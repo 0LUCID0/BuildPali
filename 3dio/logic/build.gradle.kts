@@ -1,0 +1,34 @@
+// 3dio/logic - 파일 I/O 로직 (Java 8)
+
+plugins {
+    `java-library`
+}
+
+// Ensure artifact coordinates don't collide with other '*:logic' projects
+base {
+    archivesName.set("3dio-logic")
+}
+
+// Separate group avoids clashes with other logic modules named 'logic'
+group = "dev.buildpali.3dio.logic"
+
+// Java 8 toolchain 강제
+java {
+    toolchain.languageVersion.set(JavaLanguageVersion.of(8))
+}
+
+dependencies {
+    // API 모듈 의존
+    api(project(":api"))
+
+
+    // GSON for JSON-based formats
+    implementation("com.google.code.gson:gson:${rootProject.property("gson_version")}")
+}
+subprojects {
+    repositories {
+        maven("https://maven.fabricmc.net/")
+        mavenCentral()
+        mavenLocal()
+    }
+}

@@ -1,0 +1,20 @@
+// core forge module template
+apply(from = rootProject.file("gradle/common-forge.gradle.kts"))
+
+group = project.group
+version = project.version
+
+base {
+    archivesName.set("buildpali-core-forge-${MC_VER_UNDERSCORE}")
+}
+
+// module-specific configuration goes here
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation(project(":core:logic"))
+}
+

@@ -1,0 +1,239 @@
+package dev.buildpali.core.logic.edit.mask;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Parser for mask expressions.
+ *
+ * <h2>Syntax</h2>
+ * <table>
+ *   <tr><th>Expression</th><th>Description</th></tr>
+ *   <tr><td>{@code stone}</td><td>Matches stone blocks</td></tr>
+ *   <tr><td>{@code stone,dirt}</td><td>Matches stone OR dirt</td></tr>
+ *   <tr><td>{@code !air}</td><td>Matches non-air blocks</td></tr>
+ *   <tr><td>{@code !stone,dirt}</td><td>Matches blocks that are NOT stone or dirt</td></tr>
+ *   <tr><td>{@code #solid}</td><td>Matches all solid blocks</td></tr>
+ *   <tr><td>{@code >stone}</td><td>Matches blocks above stone (y+1)</td></tr>
+ *   <tr><td>{@code <stone}</td><td>Matches blocks below stone (y-1)</td></tr>
+ *   <tr><td>{@code y>64}</td><td>Matches blocks above Y=64</td></tr>
+ *   <tr><td>{@code y<128}</td><td>Matches blocks below Y=128</td></tr>
+ *   <tr><td>{@code y=64..128}</td><td>Matches blocks between Y=64 and Y=128</td></tr>
+ *   <tr><td>{@code mask1 & mask2}</td><td>Intersection (AND)</td></tr>
+ *   <tr><td>{@code mask1 | mask2}</td><td>Union (OR)</td></tr>
+ * </table>
+ *
+ * @author BuildPali
+ */
+public final class MaskParser {
+
+    // Patterns for parsing
+    private static final Pattern HEIGHT_ABOVE = Pattern.compile("y\\s*>\\s*([-\\d]+)");
+    private static final Pattern HEIGHT_BELOW = Pattern.compile("y\\s*<\\s*([-\\d]+)");
+    private static final Pattern HEIGHT_RANGE = Pattern.compile("y\\s*=\\s*([-\\d]+)\\.\\.([-\\d]+)");
+    private static final Pattern HEIGHT_EXACT = Pattern.compile("y\\s*=\\s*([-\\d]+)");
+
+    private MaskParser() {}
+
+    /**
+     * Parses a mask expression string.
+     *
+     * @param expression the mask expression
+     * @return the parsed Mask
+     * @throws IllegalArgumentException if the expression is invalid
+     */
+    public static Mask parse(String expression) {
+        if (expression == null || expression.trim().isEmpty()) {
+            return Mask.ALLOW_ALL;
+        }
+
+        expression = expression.trim();
+
+        // Handle compound expressions with & (AND) and | (OR)
+        // Process | first (lower precedence)
+        if (expression.contains("|")) {
+            return parseUnion(expression);
+        }
+
+        // Process & (higher precedence than |)
+        if (expression.contains("&")) {
+            return parseIntersection(expression);
+        }
+
+        // Parse single mask
+        return parseSingle(expression);
+    }
+
+    /**
+     * Parses a union (OR) expression.
+     */
+    private static Mask parseUnion(String expression) {
+        String[] parts = expression.split("\\|");
+        List<Mask> masks = new ArrayList<>();
+
+        for (String part : parts) {
+            masks.add(parse(part.trim()));
+        }
+
+        return Masks.union(masks.toArray(new Mask[0]));
+    }
+
+    /**
+     * Parses an intersection (AND) expression.
+     */
+    private static Mask parseIntersection(String expression) {
+        String[] parts = expression.split("&");
+        List<Mask> masks = new ArrayList<>();
+
+        for (String part : parts) {
+            masks.add(parse(part.trim()));
+        }
+
+        return Masks.intersection(masks.toArray(new Mask[0]));
+    }
+
+    /**
+     * Parses a single mask expression (no & or |).
+     */
+    private static Mask parseSingle(String expression) {
+        expression = expression.trim();
+
+        // Empty expression
+        if (expression.isEmpty()) {
+            return Mask.ALLOW_ALL;
+        }
+
+        // Negation: !mask
+        if (expression.startsWith("!")) {
+            String inner = expression.substring(1).trim();
+            return parse(inner).negate();
+        }
+
+        // Special masks: #keyword
+        if (expression.startsWith("#")) {
+            return parseSpecialMask(expression.substring(1).trim());
+        }
+
+        // Height masks: y>64, y<128, y=64..128
+        Matcher matcher;
+
+        matcher = HEIGHT_RANGE.matcher(expression);
+        if (matcher.matches()) {
+            int min = Integer.parseInt(matcher.group(1));
+            int max = Integer.parseInt(matcher.group(2));
+            return Masks.heightRange(min, max);
+        }
+
+        matcher = HEIGHT_ABOVE.matcher(expression);
+        if (matcher.matches()) {
+            int y = Integer.parseInt(matcher.group(1));
+            return Masks.aboveY(y);
+        }
+
+        matcher = HEIGHT_BELOW.matcher(expression);
+        if (matcher.matches()) {
+            int y = Integer.parseInt(matcher.group(1));
+            return Masks.belowY(y);
+        }
+
+        matcher = HEIGHT_EXACT.matcher(expression);
+        if (matcher.matches()) {
+            int y = Integer.parseInt(matcher.group(1));
+            return Masks.heightRange(y, y);
+        }
+
+        // Block list: stone or stone,dirt,grass_block
+        return BlockMask.fromString(expression);
+    }
+
+    /**
+     * Parses special mask keywords.
+     */
+    private static Mask parseSpecialMask(String keyword) {
+        switch (keyword.toLowerCase()) {
+            case "solid":
+                return Mask.NON_AIR;
+            case "air":
+                return Mask.AIR_ONLY;
+            case "all":
+            case "any":
+                return Mask.ALLOW_ALL;
+            case "none":
+                return Mask.DENY_ALL;
+            case "surface":
+                // Blocks exposed to air - simplified version
+                return Mask.NON_AIR;
+            case "natural":
+                // Common natural blocks
+                return new BlockMask(
+                    "stone", "dirt", "grass_block", "sand", "gravel",
+                    "granite", "diorite", "andesite", "deepslate"
+                );
+            case "ore":
+            case "ores":
+                return new BlockMask(
+                    "coal_ore", "iron_ore", "gold_ore", "diamond_ore",
+                    "emerald_ore", "lapis_ore", "redstone_ore", "copper_ore",
+                    "deepslate_coal_ore", "deepslate_iron_ore", "deepslate_gold_ore",
+                    "deepslate_diamond_ore", "deepslate_emerald_ore", "deepslate_lapis_ore",
+                    "deepslate_redstone_ore", "deepslate_copper_ore",
+                    "nether_gold_ore", "nether_quartz_ore", "ancient_debris"
+                );
+            case "liquid":
+            case "fluids":
+                return new BlockMask("water", "lava", "flowing_water", "flowing_lava");
+            case "wood":
+            case "logs":
+                return new BlockMask(
+                    "oak_log", "spruce_log", "birch_log", "jungle_log",
+                    "acacia_log", "dark_oak_log", "mangrove_log", "cherry_log",
+                    "crimson_stem", "warped_stem"
+                );
+            case "leaves":
+                return new BlockMask(
+                    "oak_leaves", "spruce_leaves", "birch_leaves", "jungle_leaves",
+                    "acacia_leaves", "dark_oak_leaves", "mangrove_leaves",
+                    "cherry_leaves", "azalea_leaves", "flowering_azalea_leaves"
+                );
+            default:
+                throw new IllegalArgumentException("Unknown special mask: #" + keyword);
+        }
+    }
+
+    /**
+     * Validates a mask expression without fully parsing it.
+     *
+     * @param expression the expression to validate
+     * @return true if the expression is valid
+     */
+    public static boolean isValid(String expression) {
+        try {
+            parse(expression);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Gets a human-readable description of the mask syntax.
+     */
+    public static String getSyntaxHelp() {
+        return "Mask Syntax:\n" +
+               "  stone           - Match stone blocks\n" +
+               "  stone,dirt      - Match stone OR dirt\n" +
+               "  !air            - Match non-air blocks (NOT)\n" +
+               "  #solid          - Match all solid blocks\n" +
+               "  #ore            - Match all ore blocks\n" +
+               "  y>64            - Match blocks above Y=64\n" +
+               "  y<128           - Match blocks below Y=128\n" +
+               "  y=64..128       - Match blocks between Y=64 and Y=128\n" +
+               "  mask1 & mask2   - Match both (AND)\n" +
+               "  mask1 | mask2   - Match either (OR)\n" +
+               "\n" +
+               "Special keywords: #solid, #air, #ore, #natural, #liquid, #wood, #leaves";
+    }
+}
+

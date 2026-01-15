@@ -1,0 +1,44 @@
+# ===== BuildPali Version Catalog (SSOT) =====
+# This file provides type-safe dependency accessors.
+# Usage in build.gradle.kts: implementation(libs.gson)
+#
+# NOTE: Minecraft platform versions are managed in gradle.properties
+#       because they vary per Minecraft version (1.21.1, 1.22, etc.)
+#       Format: mc_<version>_<property> (e.g., mc_1_21_1_fabric_yarn)
+
+[versions]
+# Core Libraries (Minecraft-independent)
+fastutil = "8.5.12"
+jctools = "4.0.2"
+brigadier = "1.0.18"
+gson = "2.11.0"
+
+# Annotations
+jsr305 = "3.0.2"
+
+# Testing
+junit = "5.10.0"
+
+[libraries]
+# Core Libraries
+fastutil = { module = "it.unimi.dsi:fastutil", version.ref = "fastutil" }
+jctools = { module = "org.jctools:jctools-core", version.ref = "jctools" }
+brigadier = { module = "com.mojang:brigadier", version.ref = "brigadier" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+
+# Annotations
+jsr305 = { module = "com.google.code.findbugs:jsr305", version.ref = "jsr305" }
+
+# Testing
+junit-api = { module = "org.junit.jupiter:junit-jupiter-api", version.ref = "junit" }
+junit-engine = { module = "org.junit.jupiter:junit-jupiter-engine", version.ref = "junit" }
+junit-params = { module = "org.junit.jupiter:junit-jupiter-params", version.ref = "junit" }
+
+[bundles]
+# Convenience bundles
+junit = ["junit-api", "junit-engine", "junit-params"]
+
+[plugins]
+# Fabric Loom
+fabric-loom = { id = "fabric-loom", version = "1.6.+" }
+

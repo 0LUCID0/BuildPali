@@ -1,0 +1,17 @@
+﻿{
+  "schemaVersion": 1,
+  "id": "buildpali-ai-1_21_1",
+  "version": "${version}",
+  "name": "BuildPali AI (1.21.1)",
+  "entrypoints": {
+    "main": [
+      "dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": "*",
+    "minecraft": "*",
+    "fabric-command-api-v2": "*",
+    "buildpali-core": "*"
+  }
+}

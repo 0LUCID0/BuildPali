@@ -1,0 +1,330 @@
+package dev.buildpali.core.logic.expression;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.DoubleBinaryOperator;
+import java.util.function.DoubleUnaryOperator;
+
+/**
+ * Mathematical expression parser and evaluator for 3D generation.
+ * Supports variables (x, y, z) and common math functions.
+ *
+ * <p>Example expressions:</p>
+ * <ul>
+ *   <li>"y < sin(x/5) * 10" - Sine wave terrain</li>
+ *   <li>"x^2 + z^2 < 100" - Cylinder</li>
+ *   <li>"x^2 + y^2 + z^2 < 25" - Sphere</li>
+ *   <li>"abs(x) + abs(z) < 10" - Diamond</li>
+ * </ul>
+ */
+public class ExpressionParser {
+
+    private final String expression;
+    private int pos = -1;
+    private int ch;
+
+    // Variables for current evaluation
+    private double varX, varY, varZ;
+
+    // Pre-defined functions
+    private static final Map<String, DoubleUnaryOperator> FUNCTIONS = new HashMap<>();
+    private static final Map<String, DoubleBinaryOperator> BINARY_FUNCTIONS = new HashMap<>();
+
+    static {
+        // Trigonometric
+        FUNCTIONS.put("sin", Math::sin);
+        FUNCTIONS.put("cos", Math::cos);
+        FUNCTIONS.put("tan", Math::tan);
+        FUNCTIONS.put("asin", Math::asin);
+        FUNCTIONS.put("acos", Math::acos);
+        FUNCTIONS.put("atan", Math::atan);
+
+        // Hyperbolic
+        FUNCTIONS.put("sinh", Math::sinh);
+        FUNCTIONS.put("cosh", Math::cosh);
+        FUNCTIONS.put("tanh", Math::tanh);
+
+        // Exponential/Logarithmic
+        FUNCTIONS.put("sqrt", Math::sqrt);
+        FUNCTIONS.put("cbrt", Math::cbrt);
+        FUNCTIONS.put("exp", Math::exp);
+        FUNCTIONS.put("ln", Math::log);
+        FUNCTIONS.put("log", Math::log10);
+        FUNCTIONS.put("log2", x -> Math.log(x) / Math.log(2));
+
+        // Rounding
+        FUNCTIONS.put("abs", Math::abs);
+        FUNCTIONS.put("floor", Math::floor);
+        FUNCTIONS.put("ceil", Math::ceil);
+        FUNCTIONS.put("round", x -> (double) Math.round(x));
+        FUNCTIONS.put("sign", Math::signum);
+
+        // Other
+        FUNCTIONS.put("rand", x -> Math.random() * x);
+
+        // Binary functions
+        BINARY_FUNCTIONS.put("min", Math::min);
+        BINARY_FUNCTIONS.put("max", Math::max);
+        BINARY_FUNCTIONS.put("pow", Math::pow);
+        BINARY_FUNCTIONS.put("atan2", Math::atan2);
+        BINARY_FUNCTIONS.put("mod", (a, b) -> a % b);
+    }
+
+    // Constants
+    private static final Map<String, Double> CONSTANTS = new HashMap<>();
+    static {
+        CONSTANTS.put("pi", Math.PI);
+        CONSTANTS.put("e", Math.E);
+        CONSTANTS.put("tau", Math.PI * 2);
+    }
+
+    public ExpressionParser(String expression) {
+        this.expression = expression.toLowerCase().trim();
+    }
+
+    /**
+     * Evaluate the expression with given x, y, z coordinates.
+     *
+     * @param x X coordinate
+     * @param y Y coordinate
+     * @param z Z coordinate
+     * @return The result (for boolean expressions, 1.0 = true, 0.0 = false)
+     */
+    public double evaluate(double x, double y, double z) {
+        this.varX = x;
+        this.varY = y;
+        this.varZ = z;
+        this.pos = -1;
+        nextChar();
+        double result = parseExpression();
+        if (pos < expression.length()) {
+            throw new RuntimeException("Unexpected character: " + (char) ch);
+        }
+        return result;
+    }
+
+    /**
+     * Evaluate as a boolean (true if result > 0 or result != 0).
+     */
+    public boolean evaluateBoolean(double x, double y, double z) {
+        return evaluate(x, y, z) > 0;
+    }
+
+    private void nextChar() {
+        ch = (++pos < expression.length()) ? expression.charAt(pos) : -1;
+    }
+
+    private boolean eat(int charToEat) {
+        while (ch == ' ') nextChar();
+        if (ch == charToEat) {
+            nextChar();
+            return true;
+        }
+        return false;
+    }
+
+    // Grammar:
+    // expression = comparison
+    // comparison = term (('<' | '>' | '<=' | '>=' | '==' | '!=') term)*
+    // term = factor (('+' | '-') factor)*
+    // factor = unary (('*' | '/' | '%') unary)*
+    // unary = ('+' | '-')? power
+    // power = primary ('^' primary)?
+    // primary = number | variable | function | '(' expression ')'
+
+    private double parseExpression() {
+        return parseComparison();
+    }
+
+    private double parseComparison() {
+        double x = parseTerm();
+        for (;;) {
+            if (eat('<')) {
+                if (eat('=')) {
+                    x = (x <= parseTerm()) ? 1.0 : 0.0;
+                } else {
+                    x = (x < parseTerm()) ? 1.0 : 0.0;
+                }
+            } else if (eat('>')) {
+                if (eat('=')) {
+                    x = (x >= parseTerm()) ? 1.0 : 0.0;
+                } else {
+                    x = (x > parseTerm()) ? 1.0 : 0.0;
+                }
+            } else if (eat('=')) {
+                if (eat('=')) {
+                    x = (x == parseTerm()) ? 1.0 : 0.0;
+                }
+            } else if (eat('!')) {
+                if (eat('=')) {
+                    x = (x != parseTerm()) ? 1.0 : 0.0;
+                }
+            } else if (eat('&')) {
+                eat('&'); // Allow && or &
+                double right = parseTerm();
+                x = (x != 0 && right != 0) ? 1.0 : 0.0;
+            } else if (eat('|')) {
+                eat('|'); // Allow || or |
+                double right = parseTerm();
+                x = (x != 0 || right != 0) ? 1.0 : 0.0;
+            } else {
+                return x;
+            }
+        }
+    }
+
+    private double parseTerm() {
+        double x = parseFactor();
+        for (;;) {
+            if (eat('+')) x += parseFactor();
+            else if (eat('-')) x -= parseFactor();
+            else return x;
+        }
+    }
+
+    private double parseFactor() {
+        double x = parseUnary();
+        for (;;) {
+            if (eat('*')) x *= parseUnary();
+            else if (eat('/')) x /= parseUnary();
+            else if (eat('%')) x %= parseUnary();
+            else return x;
+        }
+    }
+
+    private double parseUnary() {
+        if (eat('+')) return +parseUnary();
+        if (eat('-')) return -parseUnary();
+        if (eat('!')) return (parseUnary() == 0) ? 1.0 : 0.0;
+        return parsePower();
+    }
+
+    private double parsePower() {
+        double x = parsePrimary();
+        if (eat('^')) x = Math.pow(x, parseUnary());
+        return x;
+    }
+
+    private double parsePrimary() {
+        // Skip whitespace
+        while (ch == ' ') nextChar();
+
+        // Number
+        if ((ch >= '0' && ch <= '9') || ch == '.') {
+            return parseNumber();
+        }
+
+        // Parentheses
+        if (eat('(')) {
+            double x = parseExpression();
+            if (!eat(')')) {
+                throw new RuntimeException("Missing closing parenthesis");
+            }
+            return x;
+        }
+
+        // Identifier (variable, constant, or function)
+        if ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_') {
+            return parseIdentifier();
+        }
+
+        throw new RuntimeException("Unexpected character: " + (char) ch);
+    }
+
+    private double parseNumber() {
+        StringBuilder sb = new StringBuilder();
+        while ((ch >= '0' && ch <= '9') || ch == '.') {
+            sb.append((char) ch);
+            nextChar();
+        }
+        return Double.parseDouble(sb.toString());
+    }
+
+    private double parseIdentifier() {
+        StringBuilder sb = new StringBuilder();
+        while ((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+               (ch >= '0' && ch <= '9') || ch == '_') {
+            sb.append((char) ch);
+            nextChar();
+        }
+        String name = sb.toString().toLowerCase();
+
+        // Check for function call
+        if (eat('(')) {
+            // Unary function
+            if (FUNCTIONS.containsKey(name)) {
+                double arg = parseExpression();
+                if (!eat(')')) {
+                    throw new RuntimeException("Missing closing parenthesis for function " + name);
+                }
+                return FUNCTIONS.get(name).applyAsDouble(arg);
+            }
+
+            // Binary function
+            if (BINARY_FUNCTIONS.containsKey(name)) {
+                double arg1 = parseExpression();
+                if (!eat(',')) {
+                    throw new RuntimeException("Expected comma in function " + name);
+                }
+                double arg2 = parseExpression();
+                if (!eat(')')) {
+                    throw new RuntimeException("Missing closing parenthesis for function " + name);
+                }
+                return BINARY_FUNCTIONS.get(name).applyAsDouble(arg1, arg2);
+            }
+
+            throw new RuntimeException("Unknown function: " + name);
+        }
+
+        // Variable
+        switch (name) {
+            case "x": return varX;
+            case "y": return varY;
+            case "z": return varZ;
+        }
+
+        // Constant
+        if (CONSTANTS.containsKey(name)) {
+            return CONSTANTS.get(name);
+        }
+
+        throw new RuntimeException("Unknown variable or constant: " + name);
+    }
+
+    /**
+     * Validate the expression without evaluating.
+     * @return null if valid, error message if invalid
+     */
+    public static String validate(String expression) {
+        try {
+            ExpressionParser parser = new ExpressionParser(expression);
+            parser.evaluate(0, 0, 0);
+            return null;
+        } catch (Exception e) {
+            return e.getMessage();
+        }
+    }
+
+    /**
+     * Get a description of available functions and variables.
+     */
+    public static String getHelpText() {
+        return "Variables: x, y, z\n" +
+            "Constants: pi, e, tau\n\n" +
+            "Operators: + - * / ^ % < > <= >= == != && ||\n\n" +
+            "Functions (unary):\n" +
+            "  sin, cos, tan, asin, acos, atan\n" +
+            "  sinh, cosh, tanh\n" +
+            "  sqrt, cbrt, exp, ln, log, log2\n" +
+            "  abs, floor, ceil, round, sign\n" +
+            "  rand(max)\n\n" +
+            "Functions (binary):\n" +
+            "  min(a,b), max(a,b), pow(a,b)\n" +
+            "  atan2(y,x), mod(a,b)\n\n" +
+            "Examples:\n" +
+            "  x^2 + z^2 < 100       (cylinder)\n" +
+            "  x^2 + y^2 + z^2 < 25  (sphere)\n" +
+            "  y < sin(x/5) * 10     (sine wave)\n" +
+            "  abs(x) + abs(z) < 10  (diamond)";
+    }
+}

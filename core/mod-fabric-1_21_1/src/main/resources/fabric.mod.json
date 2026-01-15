@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "buildpali-core",
+  "version": "${version}",
+  "name": "Buildpali Core",
+  "description": "async world editor",
+  "authors": [],
+  "contact": {},
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "icon": {
+    "16": "assets/buildpali-core/textures/icon_16.png",
+    "32": "assets/buildpali-core/textures/icon_32.png",
+    "64": "assets/buildpali-core/textures/icon_64.png",
+    "128": "assets/buildpali-core/textures/icon_128.png"
+  },
+  "entrypoints": {
+    "fabric-datagen": [
+      "dev.buildpali.core.platform.fabric.v1_21_1.client.BuildPaliCoreFabricModDataGenerator"
+    ],
+    "client": [
+      "dev.buildpali.core.platform.fabric.v1_21_1.client.BuildPaliCoreFabricModClient"
+    ],
+    "main": [
+      "dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod"
+    ]
+  },
+  "mixins": [
+    "buildpali-core.mixins.json",
+    {
+      "config": "buildpali-core.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric": "*",
+    "minecraft": "${minecraft_version}"
+  }
+}

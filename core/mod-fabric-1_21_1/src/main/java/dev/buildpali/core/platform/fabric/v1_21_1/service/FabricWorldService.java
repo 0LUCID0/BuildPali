@@ -1,0 +1,124 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.service;
+
+import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.world.impl.SimpleBlock;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.state.property.Property;
+import net.minecraft.util.math.BlockPos;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * Fabric 월드 접근 서비스
+ */
+public class FabricWorldService implements WorldAccess {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-core");
+
+    private final ServerWorld world;
+
+    public FabricWorldService(ServerWorld world) {
+        this.world = Objects.requireNonNull(world);
+    }
+
+    /**
+     * 주어진 위치의 블록 가져오기 (모든 속성 포함)
+     */
+    @Override
+    public Block getBlock(BlockPos3i pos) {
+        try {
+            BlockPos mcPos = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
+            net.minecraft.block.BlockState state = world.getBlockState(mcPos);
+            String blockId = net.minecraft.registry.Registries.BLOCK
+                .getId(state.getBlock()).toString();
+
+            // 모든 블록 속성 캡처 (facing, axis, half, open 등)
+            Map<String, String> properties = new HashMap<>();
+            for (Property<?> property : state.getProperties()) {
+                properties.put(property.getName(), getPropertyValueString(state, property));
+            }
+
+            return SimpleBlock.of(blockId, properties);
+        } catch (Exception e) {
+            LOGGER.error("Failed to get block at {}", pos, e);
+            throw new RuntimeException(e);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T extends Comparable<T>> String getPropertyValueString(
+            net.minecraft.block.BlockState state, Property<T> property) {
+        return property.name(state.get(property));
+    }
+
+    /**
+     * 주어진 위치에 블록 설정 (모든 블록 및 속성 지원)
+     */
+    @Override
+    public void setBlock(BlockPos3i pos, Block block) {
+        try {
+            BlockPos mcPos = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
+
+            String blockId = block.getId();
+            net.minecraft.util.Identifier identifier = net.minecraft.util.Identifier.tryParse(blockId);
+            if (identifier == null) {
+                LOGGER.warn("Invalid block ID: {}", blockId);
+                return;
+            }
+
+            net.minecraft.block.Block mcBlock = net.minecraft.registry.Registries.BLOCK.get(identifier);
+
+            if (mcBlock == null) {
+                LOGGER.warn("Block not found in registry: {}", blockId);
+                return;
+            }
+
+            // 기본 상태로 시작
+            net.minecraft.block.BlockState state = mcBlock.getDefaultState();
+
+            // 블록 속성 적용 (facing, axis, half, open 등)
+            Map<String, String> properties = block.getProperties();
+            if (properties != null && !properties.isEmpty()) {
+                for (Map.Entry<String, String> entry : properties.entrySet()) {
+                    state = applyProperty(state, entry.getKey(), entry.getValue());
+                }
+            }
+
+            // Flags: 2 = NOTIFY_LISTENERS (update client), 16 = FORCE_STATE (skip neighbor updates)
+            world.setBlockState(mcPos, state, 2 | 16);
+            world.getLightingProvider().checkBlock(mcPos);
+        } catch (Exception e) {
+            LOGGER.error("Failed to set block at {}", pos, e);
+        }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static net.minecraft.block.BlockState applyProperty(
+            net.minecraft.block.BlockState state, String propertyName, String value) {
+        for (Property<?> property : state.getProperties()) {
+            if (property.getName().equals(propertyName)) {
+                java.util.Optional<?> optional = property.parse(value);
+                if (optional.isPresent()) {
+                    return state.with((Property) property, (Comparable) optional.get());
+                }
+            }
+        }
+        return state;
+    }
+
+    @Override
+    public String getWorldName() {
+        return world.getRegistryKey().getValue().toString();
+    }
+
+    @Override
+    public void flush() {
+        // Fabric는 즉시 적용하므로 flush 불필요
+    }
+}

@@ -1,0 +1,83 @@
+plugins {
+    id 'net.minecraftforge.gradle' version '6.0.+'
+    id 'maven-publish'
+}
+
+// ===== SSOT: Version-specific properties for 1.21.1 =====
+def mcVersion = rootProject.property('mc_1_21_1_version')
+def forgeVersion = rootProject.property('mc_1_21_1_forge')
+def javaVersion = rootProject.property('mc_1_21_1_java').toString().toInteger()
+
+// Use group/version from root gradle.properties (SSOT)
+group = project.group
+version = project.version
+
+base {
+    archivesName = 'buildpali-core-forge-1_21_1'
+}
+
+minecraft {
+    // Use version-specific SSOT
+    mappings channel: 'official', version: mcVersion
+
+    runs {
+        client {
+            workingDirectory project.file('run')
+            args '--username', 'Player'
+            mods {
+                buildpali_core {
+                    source sourceSets.main
+                }
+            }
+        }
+
+        server {
+            workingDirectory project.file('run_server')
+            mods {
+                buildpali_core {
+                    source sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'MinecraftForge'
+        url = 'https://maven.minecraftforge.net/'
+    }
+}
+
+dependencies {
+    // Use version-specific SSOT
+    minecraft "net.minecraftforge:forge:${mcVersion}-${forgeVersion}"
+    implementation project(':core:logic')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(javaVersion)
+    }
+    withSourcesJar()
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            artifact jar
+        }
+    }
+}
+subprojects {
+    repositories {
+        maven("https://maven.fabricmc.net/")
+        mavenCentral()
+        mavenLocal()
+    }
+}

@@ -1,0 +1,30 @@
+﻿{
+  "schemaVersion": 1,
+  "id": "buildpali-3dio",
+  "version": "${version}",
+  "name": "BuildPali 3D I/O",
+  "description": "Schematic file I/O for BuildPali (save/load .schem files)",
+  "authors": ["BuildPali Team"],
+  "contact": {
+    "homepage": "https://github.com/buildpali/buildpali",
+    "sources": "https://github.com/buildpali/buildpali"
+  },
+  "license": "MIT",
+  "icon": "assets/buildpali-3dio/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.buildpali.io.platform.fabric.v1_21_1.BuildPali3dioFabricMod"
+    ]
+  },
+  "mixins": [],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": "*",
+    "buildpali-core": "*"
+  },
+  "suggests": {}
+}
+

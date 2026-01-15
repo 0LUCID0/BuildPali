@@ -1,0 +1,81 @@
+package dev.buildpali.api.io;
+
+import dev.buildpali.api.annotations.SPI;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.world.EntityData;
+
+/**
+ * Interface for accessing and modifying blocks in the world.
+ */
+@SPI
+public interface WorldAccess {
+    /**
+     * Get the block at the specified position.
+     */
+    Block getBlock(BlockPos3i pos);
+
+    /**
+     * Set the block at the specified position.
+     */
+    void setBlock(BlockPos3i pos, Block block);
+
+    /**
+     * Packed API: set block using packed position and palette id.
+     * Default implementation falls back to unpacking and calling setBlock(pos, block).
+     */
+    default void setBlockPacked(long packedPos, int blockId) {
+        // Default: unpack to BlockPos3i and lookup Block via GlobalBlockPalette if available
+        try {
+            // avoid hard dependency on core.logic by reflection to GlobalBlockPalette
+            Class<?> paletteClass = Class.forName("dev.buildpali.core.logic.palette.GlobalBlockPalette");
+            Object blockObj = paletteClass.getMethod("getBlock", int.class).invoke(null, blockId);
+            if (blockObj instanceof Block) {
+                int x = (int) ( (packedPos >>> 38) & ((1L << 26) - 1L) );
+                int z = (int) ( (packedPos >>> 12) & ((1L << 26) - 1L) );
+                int y = (int) ( packedPos & ((1L << 12) - 1L) );
+                setBlock(new BlockPos3i(x, y, z), (Block) blockObj);
+                return;
+            }
+        } catch (ClassNotFoundException e) {
+            // core logic not present; fall through
+        } catch (Exception e) {
+            // reflection error: fall through to default behavior
+        }
+
+        // As a last resort, simply call setBlock with a dummy Block or no-op
+        // This default implementation intentionally is conservative and may be overridden by platform modules.
+    }
+
+    /**
+     * Get the world's name or identifier.
+     */
+    String getWorldName();
+
+    /**
+     * Flush any pending changes to the world.
+     */
+    void flush();
+
+    /**
+     * Spawn an entity in the world.
+     */
+    default void spawnEntity(EntityData entity) {
+        // Default implementation does nothing
+    }
+
+    /**
+     * Remove an entity from the world.
+     */
+    default void removeEntity(EntityData entity) {
+        // Default implementation does nothing
+    }
+
+    /**
+     * Modify an entity in the world.
+     */
+    default void modifyEntity(EntityData before, EntityData after) {
+        removeEntity(before);
+        spawnEntity(after);
+    }
+}

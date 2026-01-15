@@ -1,0 +1,54 @@
+package dev.buildpali.ai.platform.fabric.v1_21_1.ai;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * Loads AI config from disk (config/buildpali/ai/config.json).
+ */
+public final class AiConfigLoader {
+    private static final Logger LOGGER = LoggerFactory.getLogger(AiConfigLoader.class);
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    private final Path configPath;
+
+    public AiConfigLoader(Path configDir) {
+        this.configPath = configDir.resolve("buildpali").resolve("ai").resolve("config.json");
+    }
+
+    public AiConfig load() {
+        try {
+            if (!Files.exists(configPath)) {
+                AiConfig defaults = new AiConfig();
+                save(defaults);
+                return defaults;
+            }
+            try (var reader = Files.newBufferedReader(configPath)) {
+                AiConfig cfg = GSON.fromJson(reader, AiConfig.class);
+                return cfg == null ? new AiConfig() : cfg;
+            }
+        } catch (IOException e) {
+            LOGGER.warn("Failed to load AI config, using defaults: {}", e.getMessage());
+            return new AiConfig();
+        }
+    }
+
+    public void save(AiConfig config) {
+        try {
+            Files.createDirectories(configPath.getParent());
+            Files.writeString(configPath, GSON.toJson(config));
+        } catch (IOException e) {
+            LOGGER.warn("Failed to save AI config: {}", e.getMessage());
+        }
+    }
+
+    public Path getConfigPath() {
+        return configPath;
+    }
+}

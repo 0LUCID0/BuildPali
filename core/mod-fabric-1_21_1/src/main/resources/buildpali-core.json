@@ -1,0 +1,7 @@
+{
+  "wandItemId": "minecraft:wooden_axe",
+  "wandRayDistance": 64.0,
+  "hposRayDistance": 192.0,
+  "enableLocalization": true,
+  "fallbackLocale": "ko_kr"
+}

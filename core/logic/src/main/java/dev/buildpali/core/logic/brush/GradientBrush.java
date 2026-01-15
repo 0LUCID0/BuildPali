@@ -1,0 +1,102 @@
+package dev.buildpali.core.logic.brush;
+
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+
+import java.util.Random;
+
+/**
+ * Gradient brush - creates smooth transitions between blocks based on distance.
+ * Closer to center = block1, farther = block2.
+ */
+public class GradientBrush extends AbstractBrush implements BrushTool {
+
+    private Block innerBlock;
+    private Block outerBlock;
+    private final Random random = new Random();
+
+    public GradientBrush(int radius, Block innerBlock, Block outerBlock) {
+        this.size = Math.max(1, radius);
+        this.innerBlock = innerBlock;
+        this.outerBlock = outerBlock;
+    }
+
+    @Override
+    public String getBrushId() {
+        return "gradient";
+    }
+
+    @Override
+    public String getDisplayName() {
+        return "Gradient Brush";
+    }
+
+    @Override
+    public void apply(BrushContext context) {
+        BlockPos3i center = context.getTargetPos();
+        int cx = center.getX();
+        int cy = center.getY();
+        int cz = center.getZ();
+
+        int changed = 0;
+        double radiusSq = size * size;
+
+        for (int dx = -size; dx <= size; dx++) {
+            for (int dy = -size; dy <= size; dy++) {
+                for (int dz = -size; dz <= size; dz++) {
+                    double distSq = dx * dx + dy * dy + dz * dz;
+                    if (distSq > radiusSq) continue;
+
+                    BlockPos3i pos = BlockPos3i.of(cx + dx, cy + dy, cz + dz);
+                    if (!context.isWithinBounds(pos)) continue;
+
+                    // Calculate gradient factor (0 = center, 1 = edge)
+                    double factor = Math.sqrt(distSq) / size;
+
+                    // Add some noise for natural look
+                    factor += (random.nextDouble() - 0.5) * 0.2;
+                    factor = Math.max(0, Math.min(1, factor));
+
+                    // Choose block based on factor
+                    Block chosenBlock = factor < 0.5 ? innerBlock : outerBlock;
+
+                    if (chosenBlock != null) {
+                        context.setBlock(pos, chosenBlock);
+                        changed++;
+                    }
+                }
+            }
+        }
+
+        context.sendMessage("Gradient applied: " + changed + " blocks");
+    }
+
+    @Override
+    public int getEstimatedBlockCount() {
+        return (int) (4.0 / 3.0 * Math.PI * size * size * size);
+    }
+
+    @Override
+    public Block getMaterial() {
+        return innerBlock;
+    }
+
+    @Override
+    public void setMaterial(Block block) {
+        this.innerBlock = block;
+    }
+
+    public void setOuterBlock(Block block) {
+        this.outerBlock = block;
+    }
+
+    public Block getOuterBlock() {
+        return outerBlock;
+    }
+
+    @Override
+    public BrushTool copy() {
+        return new GradientBrush(size, innerBlock, outerBlock);
+    }
+}
+

@@ -1,0 +1,105 @@
+package dev.buildpali.core.logic.brush;
+
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+
+import java.util.Random;
+
+/**
+ * Splatter brush - randomly places blocks with decreasing probability from center.
+ * Creates natural, organic-looking patterns.
+ */
+public class SplatterBrush extends AbstractBrush implements BrushTool {
+
+    private Block material;
+    private double intensity = 0.5; // 0-1, higher = more blocks
+    private final Random random = new Random();
+
+    public SplatterBrush(int radius, Block material) {
+        this.size = Math.max(1, radius);
+        this.material = material;
+    }
+
+    public SplatterBrush(int radius, Block material, double intensity) {
+        this.size = Math.max(1, radius);
+        this.material = material;
+        this.intensity = Math.max(0.1, Math.min(1.0, intensity));
+    }
+
+    @Override
+    public String getBrushId() {
+        return "splatter";
+    }
+
+    @Override
+    public String getDisplayName() {
+        return "Splatter Brush";
+    }
+
+    @Override
+    public void apply(BrushContext context) {
+        BlockPos3i center = context.getTargetPos();
+        int cx = center.getX();
+        int cy = center.getY();
+        int cz = center.getZ();
+
+        int changed = 0;
+        double radiusSq = size * size;
+
+        for (int dx = -size; dx <= size; dx++) {
+            for (int dy = -size; dy <= size; dy++) {
+                for (int dz = -size; dz <= size; dz++) {
+                    double distSq = dx * dx + dy * dy + dz * dz;
+                    if (distSq > radiusSq) continue;
+
+                    BlockPos3i pos = BlockPos3i.of(cx + dx, cy + dy, cz + dz);
+                    if (!context.isWithinBounds(pos)) continue;
+
+                    // Probability decreases with distance from center
+                    double distance = Math.sqrt(distSq);
+                    double probability = intensity * (1 - (distance / size));
+
+                    // Add randomness
+                    probability *= (0.5 + random.nextDouble());
+
+                    if (random.nextDouble() < probability) {
+                        context.setBlock(pos, material);
+                        changed++;
+                    }
+                }
+            }
+        }
+
+        context.sendMessage("Splatter applied: " + changed + " blocks");
+    }
+
+    @Override
+    public int getEstimatedBlockCount() {
+        int fullSphere = (int) (4.0 / 3.0 * Math.PI * size * size * size);
+        return (int) (fullSphere * intensity * 0.5); // Rough estimate
+    }
+
+    @Override
+    public Block getMaterial() {
+        return material;
+    }
+
+    @Override
+    public void setMaterial(Block block) {
+        this.material = block;
+    }
+
+    public double getIntensity() {
+        return intensity;
+    }
+
+    public void setIntensity(double intensity) {
+        this.intensity = Math.max(0.1, Math.min(1.0, intensity));
+    }
+
+    @Override
+    public BrushTool copy() {
+        return new SplatterBrush(size, material, intensity);
+    }
+}
+

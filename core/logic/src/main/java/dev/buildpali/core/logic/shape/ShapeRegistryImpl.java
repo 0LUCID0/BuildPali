@@ -1,0 +1,204 @@
+package dev.buildpali.core.logic.shape;
+
+import dev.buildpali.api.shape.ShapeRegistry;
+
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Implementation of ShapeRegistry with built-in shape generators.
+ */
+public class ShapeRegistryImpl implements ShapeRegistry {
+
+    private final Map<String, ShapeGenerator> generators = new ConcurrentHashMap<>();
+
+    public ShapeRegistryImpl() {
+        registerDefaultShapes();
+    }
+
+    private void registerDefaultShapes() {
+        // Sphere
+        register("sphere", params -> new SphereShape(
+            params.getDouble("radius"),
+            params.getBoolean("hollow", false)
+        ));
+
+        // Cylinder
+        register("cylinder", params -> new CylinderShape(
+            params.getDouble("radius"),
+            params.getInt("height"),
+            params.getBoolean("hollow", false)
+        ));
+
+        // Pyramid
+        register("pyramid", params -> new PyramidShape(
+            params.getInt("base"),
+            params.getInt("height"),
+            params.getBoolean("hollow", false)
+        ));
+
+        // Cone
+        register("cone", params -> new ConeShape(
+            params.getDouble("radius"),
+            params.getInt("height"),
+            params.getBoolean("hollow", false)
+        ));
+
+        // Torus
+        register("torus", params -> new TorusShape(
+            params.getDouble("major"),
+            params.getDouble("minor"),
+            params.getBoolean("hollow", false)
+        ));
+
+        // Cuboid/Cube
+        register("cuboid", params -> {
+            if (params.has("size")) {
+                return new CuboidShape(
+                    params.getInt("size"),
+                    params.getBoolean("hollow", false)
+                );
+            } else {
+                return new CuboidShape(
+                    params.getInt("width"),
+                    params.getInt("height"),
+                    params.getInt("depth"),
+                    params.getBoolean("hollow", false)
+                );
+            }
+        });
+
+        register("cube", params -> new CuboidShape(
+            params.getInt("size"),
+            params.getBoolean("hollow", false)
+        ));
+
+        // Dome (half sphere)
+        register("dome", params -> new DomeShape(
+            params.getDouble("radius"),
+            params.getBoolean("hollow", false)
+        ));
+
+        // Ellipsoid
+        register("ellipsoid", params -> new EllipsoidShape(
+            params.getDouble("rx", params.getDouble("radius", 5)),
+            params.getDouble("ry", params.getDouble("radius", 5)),
+            params.getDouble("rz", params.getDouble("radius", 5)),
+            params.getBoolean("hollow", false)
+        ));
+
+        // Circle (with axis support - replaces ring and disc)
+        // Note: axis is passed as a numeric code: 0=y, 1=x, 2=z
+        register("circle", params -> new CircleShape(
+            params.getDouble("radius"),
+            axisFromCode(params.getInt("axis", 0)),
+            params.getBoolean("hollow", false)
+        ));
+    }
+
+    private static String axisFromCode(int code) {
+        switch (code) {
+            case 1: return "x";
+            case 2: return "z";
+            default: return "y";
+        }
+    }
+
+    @Override
+    public void register(String shapeType, ShapeGenerator generator) {
+        Objects.requireNonNull(shapeType, "shapeType");
+        Objects.requireNonNull(generator, "generator");
+        generators.put(shapeType.toLowerCase(), generator);
+    }
+
+    @Override
+    public ShapeGenerator getGenerator(String shapeType) {
+        return generators.get(shapeType.toLowerCase());
+    }
+
+    @Override
+    public boolean hasGenerator(String shapeType) {
+        return generators.containsKey(shapeType.toLowerCase());
+    }
+
+    @Override
+    public Iterable<String> getShapeTypes() {
+        return new ArrayList<>(generators.keySet());
+    }
+
+    /**
+     * Map 기반의 ShapeParameters 구현체.
+     */
+    public static class SimpleShapeParameters implements ShapeParameters {
+        private final Map<String, Object> params;
+
+        public SimpleShapeParameters() {
+            this.params = new HashMap<>();
+        }
+
+        public SimpleShapeParameters(Map<String, Object> params) {
+            this.params = new HashMap<>(params);
+        }
+
+        public SimpleShapeParameters set(String key, Object value) {
+            params.put(key, value);
+            return this;
+        }
+
+        @Override
+        public double getDouble(String key) {
+            return getNumber(key).doubleValue();
+        }
+
+        @Override
+        public double getDouble(String key, double defaultValue) {
+            return has(key) ? getDouble(key) : defaultValue;
+        }
+
+        @Override
+        public int getInt(String key) {
+            return getNumber(key).intValue();
+        }
+
+        @Override
+        public int getInt(String key, int defaultValue) {
+            return has(key) ? getInt(key) : defaultValue;
+        }
+
+        @Override
+        public boolean getBoolean(String key) {
+            Object value = getRequired(key);
+            if (value instanceof Boolean) {
+                return (Boolean) value;
+            }
+            throw new IllegalArgumentException("Parameter " + key + " is not a boolean");
+        }
+
+        @Override
+        public boolean getBoolean(String key, boolean defaultValue) {
+            return has(key) ? getBoolean(key) : defaultValue;
+        }
+
+        @Override
+        public boolean has(String key) {
+            return params.containsKey(key);
+        }
+
+        private Object getRequired(String key) {
+            Object value = params.get(key);
+            if (value == null) {
+                throw new IllegalArgumentException("Missing required parameter: " + key);
+            }
+            return value;
+        }
+
+        private Number getNumber(String key) {
+            Object value = getRequired(key);
+            if (value instanceof Number) {
+                return (Number) value;
+            }
+            throw new IllegalArgumentException("Parameter " + key + " is not a number");
+        }
+    }
+}
+

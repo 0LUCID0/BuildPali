@@ -1,0 +1,49 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.command.argument;
+
+import net.fabricmc.fabric.api.command.v2.ArgumentTypeRegistry;
+import net.minecraft.command.argument.serialize.ConstantArgumentSerializer;
+import net.minecraft.util.Identifier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Registers custom ArgumentTypes with Fabric API.
+ * Must be called during mod initialization BEFORE commands are registered.
+ */
+public final class ArgumentTypeRegistration {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ArgumentTypeRegistration.class);
+    private static boolean registered = false;
+
+    private ArgumentTypeRegistration() {}
+
+    /**
+     * Registers all custom argument types.
+     * Safe to call multiple times - will only register once.
+     */
+    public static void register() {
+        if (registered) return;
+        registered = true;
+
+        try {
+            // Register PatternArgumentType
+            ArgumentTypeRegistry.registerArgumentType(
+                Identifier.of("buildpali", "pattern"),
+                PatternArgumentType.class,
+                ConstantArgumentSerializer.of(PatternArgumentType::pattern)
+            );
+            LOGGER.info("Registered PatternArgumentType");
+
+            // Register BlockIdArgumentType
+            ArgumentTypeRegistry.registerArgumentType(
+                Identifier.of("buildpali", "block_id"),
+                BlockIdArgumentType.class,
+                ConstantArgumentSerializer.of(BlockIdArgumentType::blockId)
+            );
+            LOGGER.info("Registered BlockIdArgumentType");
+
+        } catch (Exception e) {
+            LOGGER.error("Failed to register custom argument types: {}", e.getMessage());
+        }
+    }
+}
+

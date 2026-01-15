@@ -1,0 +1,31 @@
+# Ignore IDE, build and runtime artifacts
+/.gradle/
+/.idea/
+/.classpath
+/.project
+/.settings/
+
+# Ignore run folders and minecraft saves/logs
+**/run/
+**/run/**
+
+# Ignore gradle caches inside projects
+**/.gradle/
+
+# Ignore logs and saves
+**/run/logs/
+**/run/saves/
+
+# Ignore generated and temp files
+**/build/
+**/out/
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# Ignore local test databases or server files
+**/server.properties
+**/servers.dat
+**/whitelist.json
+

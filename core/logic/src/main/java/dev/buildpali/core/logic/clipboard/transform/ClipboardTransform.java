@@ -1,0 +1,531 @@
+package dev.buildpali.core.logic.clipboard.transform;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Transforms clipboard data through rotation and flipping operations.
+ *
+ * <p>Supports:</p>
+ * <ul>
+ *   <li>{@code /bp rotate <angle>} - Rotate around Y-axis (90, 180, 270 degrees)</li>
+ *   <li>{@code /bp flip <axis>} - Mirror along an axis (x, y, z)</li>
+ * </ul>
+ *
+ * <h2>Block State Transformation</h2>
+ * <p>When rotating or flipping, block states with directional properties
+ * (facing, axis, rotation, etc.) are automatically adjusted.</p>
+ *
+ * @author BuildPali
+ */
+public final class ClipboardTransform {
+
+    private ClipboardTransform() {}
+
+    /**
+     * Axis for flip operations.
+     */
+    public enum FlipAxis {
+        /** Mirror across YZ plane (flip X coordinates) */
+        X,
+        /** Mirror across XZ plane (flip Y coordinates) */
+        Y,
+        /** Mirror across XY plane (flip Z coordinates) */
+        Z
+    }
+
+    /**
+     * Rotation angles (around Y-axis).
+     */
+    public enum Rotation {
+        NONE(0),
+        CW_90(90),      // Clockwise 90°
+        CW_180(180),    // 180°
+        CW_270(270);    // Clockwise 270° (= CCW 90°)
+
+        private final int degrees;
+
+        Rotation(int degrees) {
+            this.degrees = degrees;
+        }
+
+        public int getDegrees() { return degrees; }
+
+        /**
+         * Parses rotation from degrees.
+         */
+        public static Rotation fromDegrees(int degrees) {
+            degrees = ((degrees % 360) + 360) % 360; // Normalize to 0-359
+            switch (degrees) {
+                case 0: return NONE;
+                case 90: return CW_90;
+                case 180: return CW_180;
+                case 270: return CW_270;
+                default:
+                    // Round to nearest 90
+                    if (degrees < 45) return NONE;
+                    if (degrees < 135) return CW_90;
+                    if (degrees < 225) return CW_180;
+                    if (degrees < 315) return CW_270;
+                    return NONE;
+            }
+        }
+
+        /**
+         * Combines two rotations.
+         */
+        public Rotation add(Rotation other) {
+            return fromDegrees(this.degrees + other.degrees);
+        }
+    }
+
+    // ========================================================================
+    // Rotation Operations
+    // ========================================================================
+
+    /**
+     * Rotates clipboard data around the Y-axis.
+     *
+     * @param source the source clipboard data
+     * @param rotation the rotation angle
+     * @return new transformed clipboard data
+     */
+    public static TransformedClipboard rotate(ClipboardData source, Rotation rotation) {
+        if (rotation == Rotation.NONE) {
+            return new TransformedClipboard(source);
+        }
+
+        int srcWidth = source.getWidth();
+        int srcHeight = source.getHeight();
+        int srcLength = source.getLength();
+
+        // Calculate new dimensions after rotation
+        int newWidth, newLength;
+        if (rotation == Rotation.CW_90 || rotation == Rotation.CW_270) {
+            newWidth = srcLength;
+            newLength = srcWidth;
+        } else {
+            newWidth = srcWidth;
+            newLength = srcLength;
+        }
+
+        TransformedClipboard result = new TransformedClipboard(newWidth, srcHeight, newLength);
+
+        // Transform each block
+        for (int y = 0; y < srcHeight; y++) {
+            for (int z = 0; z < srcLength; z++) {
+                for (int x = 0; x < srcWidth; x++) {
+                    String blockState = source.getBlock(x, y, z);
+                    if (blockState == null || isAir(blockState)) continue;
+
+                    // Calculate rotated position
+                    int[] rotated = rotatePosition(x, z, srcWidth, srcLength, rotation);
+                    int newX = rotated[0];
+                    int newZ = rotated[1];
+
+                    // Rotate block state properties
+                    String rotatedState = rotateBlockState(blockState, rotation);
+                    result.setBlock(newX, y, newZ, rotatedState);
+                }
+            }
+        }
+
+        // Transform offset (player position relative to clipboard min)
+        int[] srcOffset = source.getOffset();
+        int[] newOffset = rotatePosition(srcOffset[0], srcOffset[2], srcWidth, srcLength, rotation);
+        result.setOffset(newOffset[0], srcOffset[1], newOffset[1]);
+
+        // Preserve origin and selectionMin from source if available
+        if (source instanceof TransformedClipboard) {
+            TransformedClipboard tc = (TransformedClipboard) source;
+            result.setOrigin(tc.getOrigin()[0], tc.getOrigin()[1], tc.getOrigin()[2]);
+            result.setSelectionMin(tc.getSelectionMin()[0], tc.getSelectionMin()[1], tc.getSelectionMin()[2]);
+        }
+
+        return result;
+    }
+
+    /**
+     * Rotates a position around the Y-axis.
+     */
+    private static int[] rotatePosition(int x, int z, int width, int length, Rotation rotation) {
+        switch (rotation) {
+            case CW_90:
+                return new int[] { length - 1 - z, x };
+            case CW_180:
+                return new int[] { width - 1 - x, length - 1 - z };
+            case CW_270:
+                return new int[] { z, width - 1 - x };
+            default:
+                return new int[] { x, z };
+        }
+    }
+
+    /**
+     * Rotates directional block state properties.
+     */
+    private static String rotateBlockState(String blockState, Rotation rotation) {
+        if (rotation == Rotation.NONE) return blockState;
+
+        // Parse block state
+        int bracketStart = blockState.indexOf('[');
+        if (bracketStart < 0) return blockState; // No properties
+
+        String blockId = blockState.substring(0, bracketStart);
+        String propsStr = blockState.substring(bracketStart + 1, blockState.length() - 1);
+        Map<String, String> props = parseProperties(propsStr);
+
+        // Rotate facing property
+        if (props.containsKey("facing")) {
+            props.put("facing", rotateFacing(props.get("facing"), rotation));
+        }
+
+        // Rotate axis property (logs, pillars)
+        if (props.containsKey("axis")) {
+            props.put("axis", rotateAxis(props.get("axis"), rotation));
+        }
+
+        // Rotate rotation property (signs, banners, skulls - 0-15)
+        if (props.containsKey("rotation")) {
+            props.put("rotation", rotateSignRotation(props.get("rotation"), rotation));
+        }
+
+        // Rotate shape property (stairs)
+        if (props.containsKey("shape")) {
+            props.put("shape", rotateStairShape(props.get("shape"), rotation));
+        }
+
+        // Rotate hinge property (doors)
+        if (props.containsKey("hinge") && props.containsKey("facing")) {
+            // Hinge might need adjustment based on facing change
+        }
+
+        return blockId + "[" + serializeProperties(props) + "]";
+    }
+
+    /**
+     * Rotates a facing direction (north, south, east, west).
+     */
+    private static String rotateFacing(String facing, Rotation rotation) {
+        if (facing.equals("up") || facing.equals("down")) {
+            return facing; // Vertical facings don't rotate around Y
+        }
+
+        String[] cardinals = { "north", "east", "south", "west" };
+        int index = -1;
+        for (int i = 0; i < cardinals.length; i++) {
+            if (cardinals[i].equals(facing)) {
+                index = i;
+                break;
+            }
+        }
+        if (index < 0) return facing;
+
+        int rotations = rotation.getDegrees() / 90;
+        return cardinals[(index + rotations) % 4];
+    }
+
+    /**
+     * Rotates an axis property.
+     */
+    private static String rotateAxis(String axis, Rotation rotation) {
+        if (axis.equals("y")) return "y"; // Y axis unchanged
+
+        if (rotation == Rotation.CW_90 || rotation == Rotation.CW_270) {
+            // X <-> Z swap
+            return axis.equals("x") ? "z" : "x";
+        }
+        return axis;
+    }
+
+    /**
+     * Rotates sign rotation (0-15, where 0=south).
+     */
+    private static String rotateSignRotation(String rotationStr, Rotation rotation) {
+        try {
+            int rot = Integer.parseInt(rotationStr);
+            int add = rotation.getDegrees() / 90 * 4; // Each 90° = 4 rotation units
+            return String.valueOf((rot + add) % 16);
+        } catch (NumberFormatException e) {
+            return rotationStr;
+        }
+    }
+
+    /**
+     * Rotates stair shape if needed.
+     */
+    private static String rotateStairShape(String shape, Rotation rotation) {
+        // Shapes like inner_left, inner_right, outer_left, outer_right
+        // might need adjustment with facing, but straight stays straight
+        return shape;
+    }
+
+    // ========================================================================
+    // Flip Operations
+    // ========================================================================
+
+    /**
+     * Flips (mirrors) clipboard data along an axis.
+     *
+     * @param source the source clipboard data
+     * @param axis the axis to flip along
+     * @return new transformed clipboard data
+     */
+    public static TransformedClipboard flip(ClipboardData source, FlipAxis axis) {
+        int width = source.getWidth();
+        int height = source.getHeight();
+        int length = source.getLength();
+
+        TransformedClipboard result = new TransformedClipboard(width, height, length);
+
+        // Transform each block
+        for (int y = 0; y < height; y++) {
+            for (int z = 0; z < length; z++) {
+                for (int x = 0; x < width; x++) {
+                    String blockState = source.getBlock(x, y, z);
+                    if (blockState == null || isAir(blockState)) continue;
+
+                    // Calculate flipped position
+                    int newX = x, newY = y, newZ = z;
+                    switch (axis) {
+                        case X: newX = width - 1 - x; break;
+                        case Y: newY = height - 1 - y; break;
+                        case Z: newZ = length - 1 - z; break;
+                    }
+
+                    // Flip block state properties
+                    String flippedState = flipBlockState(blockState, axis);
+                    result.setBlock(newX, newY, newZ, flippedState);
+                }
+            }
+        }
+
+        // Transform offset - flip the offset relative to the center
+        int[] srcOffset = source.getOffset();
+        int[] newOffset = srcOffset.clone();
+        switch (axis) {
+            case X: newOffset[0] = width - 1 - srcOffset[0]; break;
+            case Y: newOffset[1] = height - 1 - srcOffset[1]; break;
+            case Z: newOffset[2] = length - 1 - srcOffset[2]; break;
+        }
+        result.setOffset(newOffset[0], newOffset[1], newOffset[2]);
+
+        // Preserve origin and selectionMin from source if available
+        if (source instanceof TransformedClipboard) {
+            TransformedClipboard tc = (TransformedClipboard) source;
+            result.setOrigin(tc.getOrigin()[0], tc.getOrigin()[1], tc.getOrigin()[2]);
+            result.setSelectionMin(tc.getSelectionMin()[0], tc.getSelectionMin()[1], tc.getSelectionMin()[2]);
+        }
+
+        return result;
+    }
+
+    /**
+     * Flips directional block state properties.
+     */
+    private static String flipBlockState(String blockState, FlipAxis axis) {
+        int bracketStart = blockState.indexOf('[');
+        if (bracketStart < 0) return blockState;
+
+        String blockId = blockState.substring(0, bracketStart);
+        String propsStr = blockState.substring(bracketStart + 1, blockState.length() - 1);
+        Map<String, String> props = parseProperties(propsStr);
+
+        // Flip facing property
+        if (props.containsKey("facing")) {
+            props.put("facing", flipFacing(props.get("facing"), axis));
+        }
+
+        // Flip hinge property (doors)
+        if (props.containsKey("hinge") && axis != FlipAxis.Y) {
+            String hinge = props.get("hinge");
+            props.put("hinge", hinge.equals("left") ? "right" : "left");
+        }
+
+        // Flip half property for vertical flip
+        if (props.containsKey("half") && axis == FlipAxis.Y) {
+            String half = props.get("half");
+            if (half.equals("top")) props.put("half", "bottom");
+            else if (half.equals("bottom")) props.put("half", "top");
+            else if (half.equals("upper")) props.put("half", "lower");
+            else if (half.equals("lower")) props.put("half", "upper");
+        }
+
+        // Flip shape property (stairs)
+        if (props.containsKey("shape") && axis != FlipAxis.Y) {
+            String shape = props.get("shape");
+            if (shape.contains("left")) {
+                props.put("shape", shape.replace("left", "right"));
+            } else if (shape.contains("right")) {
+                props.put("shape", shape.replace("right", "left"));
+            }
+        }
+
+        return blockId + "[" + serializeProperties(props) + "]";
+    }
+
+    /**
+     * Flips a facing direction.
+     */
+    private static String flipFacing(String facing, FlipAxis axis) {
+        switch (axis) {
+            case X:
+                if (facing.equals("east")) return "west";
+                if (facing.equals("west")) return "east";
+                break;
+            case Y:
+                if (facing.equals("up")) return "down";
+                if (facing.equals("down")) return "up";
+                break;
+            case Z:
+                if (facing.equals("north")) return "south";
+                if (facing.equals("south")) return "north";
+                break;
+        }
+        return facing;
+    }
+
+    // ========================================================================
+    // Property Parsing Utilities
+    // ========================================================================
+
+    private static Map<String, String> parseProperties(String propsStr) {
+        Map<String, String> props = new HashMap<>();
+        if (propsStr == null || propsStr.isEmpty()) return props;
+
+        for (String prop : propsStr.split(",")) {
+            String[] kv = prop.split("=", 2);
+            if (kv.length == 2) {
+                props.put(kv[0].trim(), kv[1].trim());
+            }
+        }
+        return props;
+    }
+
+    private static String serializeProperties(Map<String, String> props) {
+        StringBuilder sb = new StringBuilder();
+        boolean first = true;
+        for (Map.Entry<String, String> entry : props.entrySet()) {
+            if (!first) sb.append(",");
+            sb.append(entry.getKey()).append("=").append(entry.getValue());
+            first = false;
+        }
+        return sb.toString();
+    }
+
+    private static boolean isAir(String blockId) {
+        return blockId == null ||
+               blockId.equals("minecraft:air") ||
+               blockId.equals("air") ||
+               blockId.endsWith(":air");
+    }
+
+    // ========================================================================
+    // Clipboard Data Interface
+    // ========================================================================
+
+    /**
+     * Interface for clipboard data that can be transformed.
+     */
+    public interface ClipboardData {
+        int getWidth();
+        int getHeight();
+        int getLength();
+        int[] getOffset();
+        String getBlock(int x, int y, int z);
+    }
+
+    /**
+     * Mutable clipboard data for transformation results.
+     */
+    public static class TransformedClipboard implements ClipboardData {
+        private final int width, height, length;
+        private final Map<String, String> blocks;
+        private int[] offset;
+        private int[] origin;       // Player position during copy (world coords)
+        private int[] selectionMin; // Selection min corner (world coords)
+
+        public TransformedClipboard(int width, int height, int length) {
+            this.width = width;
+            this.height = height;
+            this.length = length;
+            this.blocks = new HashMap<>();
+            this.offset = new int[3];
+            this.origin = new int[3];
+            this.selectionMin = new int[3];
+        }
+
+        public TransformedClipboard(ClipboardData source) {
+            this(source.getWidth(), source.getHeight(), source.getLength());
+            this.offset = source.getOffset().clone();
+
+            // Copy origin and selectionMin if source is TransformedClipboard
+            if (source instanceof TransformedClipboard) {
+                TransformedClipboard tc = (TransformedClipboard) source;
+                this.origin = tc.origin.clone();
+                this.selectionMin = tc.selectionMin.clone();
+            }
+
+            for (int y = 0; y < height; y++) {
+                for (int z = 0; z < length; z++) {
+                    for (int x = 0; x < width; x++) {
+                        String block = source.getBlock(x, y, z);
+                        if (block != null && !isAir(block)) {
+                            setBlock(x, y, z, block);
+                        }
+                    }
+                }
+            }
+        }
+
+        @Override
+        public int getWidth() { return width; }
+
+        @Override
+        public int getHeight() { return height; }
+
+        @Override
+        public int getLength() { return length; }
+
+        @Override
+        public int[] getOffset() { return offset.clone(); }
+
+        public void setOffset(int x, int y, int z) {
+            this.offset = new int[] { x, y, z };
+        }
+
+        public int[] getOrigin() { return origin.clone(); }
+
+        public void setOrigin(int x, int y, int z) {
+            this.origin = new int[] { x, y, z };
+        }
+
+        public int[] getSelectionMin() { return selectionMin.clone(); }
+
+        public void setSelectionMin(int x, int y, int z) {
+            this.selectionMin = new int[] { x, y, z };
+        }
+
+        @Override
+        public String getBlock(int x, int y, int z) {
+            return blocks.getOrDefault(key(x, y, z), "minecraft:air");
+        }
+
+        public void setBlock(int x, int y, int z, String blockState) {
+            if (blockState == null || isAir(blockState)) {
+                blocks.remove(key(x, y, z));
+            } else {
+                blocks.put(key(x, y, z), blockState);
+            }
+        }
+
+        private String key(int x, int y, int z) {
+            return x + "," + y + "," + z;
+        }
+
+        public int getBlockCount() {
+            return blocks.size();
+        }
+    }
+}
+

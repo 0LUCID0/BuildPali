@@ -1,0 +1,656 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import net.minecraft.server.command.CommandManager;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.math.BlockPos;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionHistoryService;
+
+/**
+ * Selection commands with full argument support.
+ * Structure: /bp sel <subcommand> ...
+ * Subcommands: wand, pos1, pos2, hpos1, hpos2, info, clear, expand, contract, shift, inset, outset
+ */
+public final class SelCommands {
+    private SelCommands() {}
+
+    private static final String[] DIRECTIONS = {"up", "down", "north", "south", "east", "west", "me"};
+    private static final String PLAYER_ONLY = "error.player_only";
+
+    public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
+        LiteralArgumentBuilder<ServerCommandSource> sel = CommandManager.literal("sel")
+            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.sel", 2))
+            .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "sel"));
+
+        // ========== WAND ==========
+        // /bp sel wand
+        sel.then(CommandManager.literal("wand")
+            .executes(SelCommands::executeWand));
+
+        // ========== POS1 ==========
+        // /bp sel pos1 [x y z]
+        sel.then(CommandManager.literal("pos1")
+            .executes(SelCommands::executePos1AtPlayer)
+            .then(CommandManager.argument("x", IntegerArgumentType.integer())
+                .then(CommandManager.argument("y", IntegerArgumentType.integer())
+                    .then(CommandManager.argument("z", IntegerArgumentType.integer())
+                        .executes(SelCommands::executePos1WithCoords)))));
+
+        // ========== POS2 ==========
+        // /bp sel pos2 [x y z]
+        sel.then(CommandManager.literal("pos2")
+            .executes(SelCommands::executePos2AtPlayer)
+            .then(CommandManager.argument("x", IntegerArgumentType.integer())
+                .then(CommandManager.argument("y", IntegerArgumentType.integer())
+                    .then(CommandManager.argument("z", IntegerArgumentType.integer())
+                        .executes(SelCommands::executePos2WithCoords)))));
+
+        // ========== HPOS1/HPOS2 (raytrace) ==========
+        sel.then(CommandManager.literal("hpos1")
+            .executes(SelCommands::executeHPos1));
+
+        sel.then(CommandManager.literal("hpos2")
+            .executes(SelCommands::executeHPos2));
+
+        // ========== INFO (selection info) ==========
+        // /bp sel info
+        sel.then(CommandManager.literal("info")
+            .executes(SelCommands::executeSelInfo));
+
+        // ========== CLEAR ==========
+        // /bp sel clear
+        sel.then(CommandManager.literal("clear")
+            .executes(SelCommands::executeSelClear));
+
+        // ========== CHUNK ==========
+        // /bp sel chunk - select current chunk
+        sel.then(CommandManager.literal("chunk")
+            .executes(SelCommands::executeChunk));
+
+        // ========== SIZE ==========
+        // /bp sel size - show selection size (alias for info)
+        sel.then(CommandManager.literal("size")
+            .executes(SelCommands::executeSelInfo));
+
+        // ========== UNDO ==========
+        // /bp sel undo - undo last selection change
+        sel.then(CommandManager.literal("undo")
+            .executes(SelCommands::executeSelUndo));
+
+        // ========== REDO ==========
+        // /bp sel redo - redo selection change
+        sel.then(CommandManager.literal("redo")
+            .executes(SelCommands::executeSelRedo));
+
+        // ========== EXPAND ==========
+        // /bp sel expand <amount> [direction]
+        sel.then(CommandManager.literal("expand")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "expand"))
+            .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
+                .executes(ctx -> executeExpand(ctx, IntegerArgumentType.getInteger(ctx, "amount"), null))
+                .then(CommandManager.argument("direction", StringArgumentType.word())
+                    .suggests((ctx, builder) -> {
+                        for (String dir : DIRECTIONS) builder.suggest(dir);
+                        return builder.buildFuture();
+                    })
+                    .executes(ctx -> executeExpand(ctx,
+                        IntegerArgumentType.getInteger(ctx, "amount"),
+                        StringArgumentType.getString(ctx, "direction"))))));
+
+        // ========== CONTRACT ==========
+        // /bp sel contract <amount> [direction]
+        sel.then(CommandManager.literal("contract")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "contract"))
+            .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
+                .executes(ctx -> executeContract(ctx, IntegerArgumentType.getInteger(ctx, "amount"), null))
+                .then(CommandManager.argument("direction", StringArgumentType.word())
+                    .suggests((ctx, builder) -> {
+                        for (String dir : DIRECTIONS) builder.suggest(dir);
+                        return builder.buildFuture();
+                    })
+                    .executes(ctx -> executeContract(ctx,
+                        IntegerArgumentType.getInteger(ctx, "amount"),
+                        StringArgumentType.getString(ctx, "direction"))))));
+
+        // ========== SHIFT ==========
+        // /bp sel shift <amount> [direction]
+        sel.then(CommandManager.literal("shift")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "shift"))
+            .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
+                .executes(ctx -> executeShift(ctx, IntegerArgumentType.getInteger(ctx, "amount"), null))
+                .then(CommandManager.argument("direction", StringArgumentType.word())
+                    .suggests((ctx, builder) -> {
+                        for (String dir : DIRECTIONS) builder.suggest(dir);
+                        return builder.buildFuture();
+                    })
+                    .executes(ctx -> executeShift(ctx,
+                        IntegerArgumentType.getInteger(ctx, "amount"),
+                        StringArgumentType.getString(ctx, "direction"))))));
+
+        // ========== INSET ==========
+        // /bp sel inset <amount>
+        sel.then(CommandManager.literal("inset")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "inset"))
+            .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
+                .executes(ctx -> executeInset(ctx, IntegerArgumentType.getInteger(ctx, "amount")))));
+
+        // ========== OUTSET ==========
+        // /bp sel outset <amount>
+        sel.then(CommandManager.literal("outset")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "outset"))
+            .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
+                .executes(ctx -> executeOutset(ctx, IntegerArgumentType.getInteger(ctx, "amount")))));
+
+        // Register the sel category
+        parent.then(sel);
+    }
+
+    // ========== Wand ==========
+
+    /**
+     * Records current selection to history before making changes.
+     */
+    private static void recordSelectionHistory(String playerId) {
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel != null) {
+            SelectionHistoryService.recordSelection(playerId, sel.getPos1(), sel.getPos2());
+        }
+    }
+
+    // Helper: set position only if it has changed. Returns true if OK to continue, false to abort command.
+    private static boolean setPosIfChanged(ServerPlayerEntity player, String playerId, boolean isPos1, BlockPos3i newPos) {
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel != null) {
+            BlockPos3i current = isPos1 ? sel.getPos1() : sel.getPos2();
+            if (current != null && current.getX() == newPos.getX() && current.getY() == newPos.getY() && current.getZ() == newPos.getZ()) {
+                // No change — silently abort (no message)
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static int executeWand(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        net.minecraft.item.ItemStack wand = new net.minecraft.item.ItemStack(net.minecraft.item.Items.WOODEN_AXE);
+        if (player.getInventory().insertStack(wand)) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.wand.added"), false);
+        } else {
+            boolean dropped = player.dropItem(wand, false) != null;
+            player.sendMessage(dropped ?
+                BuildPaliCoreFabricMod.msg("msg.wand.drop") :
+                BuildPaliCoreFabricMod.msg("msg.wand.fail"), false);
+        }
+        return 1;
+    }
+
+    // ========== Pos1/Pos2 ==========
+
+    private static int executePos1AtPlayer(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        recordSelectionHistory(playerId);
+
+        // Use player's current block position for command invocation (no coordinate args)
+        BlockPos pos = player.getBlockPos();
+        BlockPos3i bp = new BlockPos3i(pos.getX(), pos.getY(), pos.getZ());
+        if (!setPosIfChanged(player, playerId, true, bp)) return 0;
+        boolean changed = BuildPaliCoreFabricMod.setPlayerPos1(playerId, bp);
+        if (changed) {
+            BuildPaliCoreFabricMod.sendCompassMessage(player, "msg.pos1.set",
+                "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ()));
+             BuildPaliCoreFabricMod.sendSelectionInfoIfComplete(player);
+         }
+        return 1;
+    }
+    private static int executePos1WithCoords(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        recordSelectionHistory(playerId);
+
+        int x = IntegerArgumentType.getInteger(ctx, "x");
+        int y = IntegerArgumentType.getInteger(ctx, "y");
+        int z = IntegerArgumentType.getInteger(ctx, "z");
+        BlockPos3i bp = new BlockPos3i(x, y, z);
+        if (!setPosIfChanged(player, playerId, true, bp)) return 0;
+        boolean changed = BuildPaliCoreFabricMod.setPlayerPos1(playerId, bp);
+        if (changed) {
+            BuildPaliCoreFabricMod.sendCompassMessage(player, "msg.pos1.set",
+                "x", String.valueOf(x), "y", String.valueOf(y), "z", String.valueOf(z));
+             BuildPaliCoreFabricMod.sendSelectionInfoIfComplete(player);
+         }
+        return 1;
+    }
+    private static int executePos2AtPlayer(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        recordSelectionHistory(playerId);
+
+        // Use player's current block position for command invocation (no coordinate args)
+        BlockPos pos = player.getBlockPos();
+        BlockPos3i bp = new BlockPos3i(pos.getX(), pos.getY(), pos.getZ());
+        if (!setPosIfChanged(player, playerId, false, bp)) return 0;
+        boolean changed2 = BuildPaliCoreFabricMod.setPlayerPos2(playerId, bp);
+        if (changed2) {
+            BuildPaliCoreFabricMod.sendCompassMessage(player, "msg.pos2.set",
+                "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ()));
+             BuildPaliCoreFabricMod.sendSelectionInfoIfComplete(player);
+         }
+        return 1;
+    }
+    private static int executePos2WithCoords(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        recordSelectionHistory(playerId);
+
+        int x = IntegerArgumentType.getInteger(ctx, "x");
+        int y = IntegerArgumentType.getInteger(ctx, "y");
+        int z = IntegerArgumentType.getInteger(ctx, "z");
+        BlockPos3i bp = new BlockPos3i(x, y, z);
+        if (!setPosIfChanged(player, playerId, false, bp)) return 0;
+        boolean changed3 = BuildPaliCoreFabricMod.setPlayerPos2(playerId, bp);
+        if (changed3) {
+            BuildPaliCoreFabricMod.sendCompassMessage(player, "msg.pos2.set",
+                "x", String.valueOf(x), "y", String.valueOf(y), "z", String.valueOf(z));
+             BuildPaliCoreFabricMod.sendSelectionInfoIfComplete(player);
+         }
+        return 1;
+    }
+
+    // ========== HPos1/HPos2 (raytrace) ==========
+
+    private static int executeHPos1(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+
+        // Raytrace to find the block the player is looking at
+        net.minecraft.util.hit.BlockHitResult hitResult = raytraceBlock(player, 256.0);
+        if (hitResult == null || hitResult.getType() == net.minecraft.util.hit.HitResult.Type.MISS) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.no.block"), false);
+            return 0;
+        }
+        recordSelectionHistory(playerId);
+
+        BlockPos pos = hitResult.getBlockPos();
+        BlockPos3i bp = new BlockPos3i(pos.getX(), pos.getY(), pos.getZ());
+        if (!setPosIfChanged(player, playerId, true, bp)) return 0;
+        boolean changed4 = BuildPaliCoreFabricMod.setPlayerPos1(playerId, bp);
+        if (changed4) {
+            BuildPaliCoreFabricMod.sendCompassMessage(player, "msg.pos1.set",
+                "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ()));
+             BuildPaliCoreFabricMod.sendSelectionInfoIfComplete(player);
+         }
+        return 1;
+    }
+
+    private static int executeHPos2(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+
+        // Raytrace to find the block the player is looking at
+        net.minecraft.util.hit.BlockHitResult hitResult = raytraceBlock(player, 256.0);
+        if (hitResult == null || hitResult.getType() == net.minecraft.util.hit.HitResult.Type.MISS) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.no.block"), false);
+            return 0;
+        }
+        recordSelectionHistory(playerId);
+
+        BlockPos pos = hitResult.getBlockPos();
+        BlockPos3i bp = new BlockPos3i(pos.getX(), pos.getY(), pos.getZ());
+        if (!setPosIfChanged(player, playerId, false, bp)) return 0;
+        boolean changed5 = BuildPaliCoreFabricMod.setPlayerPos2(playerId, bp);
+        if (changed5) {
+            BuildPaliCoreFabricMod.sendCompassMessage(player, "msg.pos2.set",
+                "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ()));
+             BuildPaliCoreFabricMod.sendSelectionInfoIfComplete(player);
+         }
+        return 1;
+    }
+    /**
+     * Performs a raytrace from the player's eye position in the direction they are looking.
+     * @param player The player
+     * @param maxDistance Maximum distance to trace
+     * @return BlockHitResult or null if no block found
+     */
+    private static net.minecraft.util.hit.BlockHitResult raytraceBlock(ServerPlayerEntity player, double maxDistance) {
+        net.minecraft.util.math.Vec3d eyePos = player.getEyePos();
+        net.minecraft.util.math.Vec3d lookVec = player.getRotationVec(1.0F);
+        net.minecraft.util.math.Vec3d endPos = eyePos.add(lookVec.multiply(maxDistance));
+
+        return player.getWorld().raycast(new net.minecraft.world.RaycastContext(
+            eyePos, endPos,
+            net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+            net.minecraft.world.RaycastContext.FluidHandling.NONE,
+            player
+        ));
+    }
+
+    // ========== Selection Info ==========
+
+    private static int executeSelInfo(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+        if (sel == null || !sel.isComplete()) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("error.no_selection"), false);
+            return 0;
+        }
+        BlockPos3i p1 = sel.getPos1();
+        BlockPos3i p2 = sel.getPos2();
+        int sizeX = Math.abs(p2.getX() - p1.getX()) + 1;
+        int sizeY = Math.abs(p2.getY() - p1.getY()) + 1;
+        int sizeZ = Math.abs(p2.getZ() - p1.getZ()) + 1;
+        long blocks = (long) sizeX * sizeY * sizeZ;
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.info",
+            "x1", String.valueOf(p1.getX()), "y1", String.valueOf(p1.getY()), "z1", String.valueOf(p1.getZ()),
+            "x2", String.valueOf(p2.getX()), "y2", String.valueOf(p2.getY()), "z2", String.valueOf(p2.getZ()),
+            "sizeX", String.valueOf(sizeX), "sizeY", String.valueOf(sizeY), "sizeZ", String.valueOf(sizeZ),
+            "blocks", String.valueOf(blocks)), false);
+        return 1;
+    }
+
+    private static int executeSelClear(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        recordSelectionHistory(playerId);
+
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel != null) {
+            sel.clear();
+        }
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.selection.cleared"), false);
+        return 1;
+    }
+
+    // ========== Chunk ==========
+
+    private static int executeChunk(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        recordSelectionHistory(playerId);
+
+        BlockPos pos = player.getBlockPos();
+        // Chunk is 16x16, from y=-64 to y=319 (or world height)
+        int chunkX = pos.getX() >> 4;
+        int chunkZ = pos.getZ() >> 4;
+        int minX = chunkX << 4;
+        int minZ = chunkZ << 4;
+        int maxX = minX + 15;
+        int maxZ = minZ + 15;
+        int minY = player.getWorld().getBottomY();
+        int maxY = player.getWorld().getTopY() - 1;
+
+        BuildPaliCoreFabricMod.setPlayerPos1(playerId, new BlockPos3i(minX, minY, minZ));
+        BuildPaliCoreFabricMod.setPlayerPos2(playerId, new BlockPos3i(maxX, maxY, maxZ));
+
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.chunk.selected",
+            "x1", String.valueOf(minX), "z1", String.valueOf(minZ),
+            "x2", String.valueOf(maxX), "z2", String.valueOf(maxZ)), false);
+        return 1;
+    }
+
+    // ========== Selection Undo/Redo ==========
+
+    private static int executeSelUndo(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+
+        SelectionHistoryService.SelectionState prevState = SelectionHistoryService.undo(playerId);
+        if (prevState == null) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.undo.none"), false);
+            return 0;
+        }
+
+        // Restore selection without recording to history
+        if (prevState.getPos1() != null) {
+            BuildPaliCoreFabricMod.setPlayerPos1(playerId, prevState.getPos1());
+        }
+        if (prevState.getPos2() != null) {
+            BuildPaliCoreFabricMod.setPlayerPos2(playerId, prevState.getPos2());
+        }
+
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.undo.success"), false);
+        return 1;
+    }
+
+    private static int executeSelRedo(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+
+        SelectionHistoryService.SelectionState nextState = SelectionHistoryService.redo(playerId);
+        if (nextState == null) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.redo.none"), false);
+            return 0;
+        }
+
+        // Restore selection without recording to history
+        if (nextState.getPos1() != null) {
+            BuildPaliCoreFabricMod.setPlayerPos1(playerId, nextState.getPos1());
+        }
+        if (nextState.getPos2() != null) {
+            BuildPaliCoreFabricMod.setPlayerPos2(playerId, nextState.getPos2());
+        }
+
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.redo.success"), false);
+        return 1;
+    }
+
+    // ========== Expand/Contract/Shift ==========
+
+    private record SelectionContext(String playerId, SelectionService sel, ServerPlayerEntity player) {}
+
+    private static ServerPlayerEntity requirePlayer(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(PLAYER_ONLY), false);
+            return null;
+        }
+        return player;
+    }
+
+    private static SelectionContext requireSelection(CommandContext<ServerCommandSource> ctx, boolean recordHistory) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return null;
+
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+        if (sel == null || !sel.isComplete()) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("error.no_selection"), false);
+            return null;
+        }
+        if (recordHistory) {
+            recordSelectionHistory(player.getUuidAsString());
+        }
+        return new SelectionContext(player.getUuidAsString(), sel, player);
+    }
+
+    private static int executeExpand(CommandContext<ServerCommandSource> ctx, int amount, String direction) {
+        SelectionContext selection = requireSelection(ctx, true);
+        if (selection == null) return 0;
+
+        BlockPos3i p1 = selection.sel().getPos1();
+        BlockPos3i p2 = selection.sel().getPos2();
+        String dir = resolveDirection(direction, selection.player());
+
+        int[] delta = getDirectionDelta(dir, amount);
+        if (delta == null) {
+            selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.invalid.direction", "direction", direction), false);
+            return 0;
+        }
+
+        // Expand: move the appropriate boundary outward
+        BlockPos3i newP1 = p1;
+        BlockPos3i newP2 = p2;
+
+        if (delta[0] < 0) newP1 = new BlockPos3i(p1.getX() + delta[0], p1.getY(), p1.getZ());
+        if (delta[0] > 0) newP2 = new BlockPos3i(p2.getX() + delta[0], p2.getY(), p2.getZ());
+        if (delta[1] < 0) newP1 = new BlockPos3i(newP1.getX(), p1.getY() + delta[1], newP1.getZ());
+        if (delta[1] > 0) newP2 = new BlockPos3i(newP2.getX(), p2.getY() + delta[1], newP2.getZ());
+        if (delta[2] < 0) newP1 = new BlockPos3i(newP1.getX(), newP1.getY(), p1.getZ() + delta[2]);
+        if (delta[2] > 0) newP2 = new BlockPos3i(newP2.getX(), newP2.getY(), p2.getZ() + delta[2]);
+
+        BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newP1);
+        BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newP2);
+
+        selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.selection.expanded",
+            "amount", String.valueOf(amount), "direction", dir), false);
+        return 1;
+    }
+
+    private static int executeContract(CommandContext<ServerCommandSource> ctx, int amount, String direction) {
+        SelectionContext selection = requireSelection(ctx, true);
+        if (selection == null) return 0;
+
+        BlockPos3i p1 = selection.sel().getPos1();
+        BlockPos3i p2 = selection.sel().getPos2();
+        String dir = resolveDirection(direction, selection.player());
+
+        int[] delta = getDirectionDelta(dir, amount);
+        if (delta == null) {
+            selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.invalid.direction", "direction", direction), false);
+            return 0;
+        }
+
+        // Contract: move the appropriate boundary inward (opposite of expand)
+        BlockPos3i newP1 = p1;
+        BlockPos3i newP2 = p2;
+
+        if (delta[0] < 0) newP1 = new BlockPos3i(p1.getX() - delta[0], p1.getY(), p1.getZ());
+        if (delta[0] > 0) newP2 = new BlockPos3i(p2.getX() - delta[0], p2.getY(), p2.getZ());
+        if (delta[1] < 0) newP1 = new BlockPos3i(newP1.getX(), p1.getY() - delta[1], newP1.getZ());
+        if (delta[1] > 0) newP2 = new BlockPos3i(newP2.getX(), p2.getY() - delta[1], newP2.getZ());
+        if (delta[2] < 0) newP1 = new BlockPos3i(newP1.getX(), newP1.getY(), p1.getZ() - delta[2]);
+        if (delta[2] > 0) newP2 = new BlockPos3i(newP2.getX(), newP2.getY(), p2.getZ() - delta[2]);
+
+        BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newP1);
+        BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newP2);
+
+        selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.selection.contracted",
+            "amount", String.valueOf(amount), "direction", dir), false);
+        return 1;
+    }
+
+    private static int executeShift(CommandContext<ServerCommandSource> ctx, int amount, String direction) {
+        SelectionContext selection = requireSelection(ctx, true);
+        if (selection == null) return 0;
+
+        BlockPos3i p1 = selection.sel().getPos1();
+        BlockPos3i p2 = selection.sel().getPos2();
+        String dir = resolveDirection(direction, selection.player());
+
+        int[] delta = getDirectionDelta(dir, amount);
+        if (delta == null) {
+            selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.invalid.direction", "direction", direction), false);
+            return 0;
+        }
+
+        // Shift: move both boundaries in the same direction
+        BlockPos3i newP1 = new BlockPos3i(p1.getX() + delta[0], p1.getY() + delta[1], p1.getZ() + delta[2]);
+        BlockPos3i newP2 = new BlockPos3i(p2.getX() + delta[0], p2.getY() + delta[1], p2.getZ() + delta[2]);
+
+        BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newP1);
+        BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newP2);
+
+        selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.selection.shifted",
+            "amount", String.valueOf(amount), "direction", dir), false);
+        return 1;
+    }
+
+    private static int executeInset(CommandContext<ServerCommandSource> ctx, int amount) {
+        SelectionContext selection = requireSelection(ctx, true);
+        if (selection == null) return 0;
+
+        BlockPos3i p1 = selection.sel().getPos1();
+        BlockPos3i p2 = selection.sel().getPos2();
+
+        // Inset: contract all directions (move both boundaries inward)
+        int minX = Math.min(p1.getX(), p2.getX()) + amount;
+        int minY = Math.min(p1.getY(), p2.getY()) + amount;
+        int minZ = Math.min(p1.getZ(), p2.getZ()) + amount;
+        int maxX = Math.max(p1.getX(), p2.getX()) - amount;
+        int maxY = Math.max(p1.getY(), p2.getY()) - amount;
+        int maxZ = Math.max(p1.getZ(), p2.getZ()) - amount;
+
+        BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), new BlockPos3i(minX, minY, minZ));
+        BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), new BlockPos3i(maxX, maxY, maxZ));
+
+        selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.selection.inset", "amount", String.valueOf(amount)), false);
+        return 1;
+    }
+
+    private static int executeOutset(CommandContext<ServerCommandSource> ctx, int amount) {
+        SelectionContext selection = requireSelection(ctx, true);
+        if (selection == null) return 0;
+
+        BlockPos3i p1 = selection.sel().getPos1();
+        BlockPos3i p2 = selection.sel().getPos2();
+
+        // Outset: expand all directions (move both boundaries outward)
+        int minX = Math.min(p1.getX(), p2.getX()) - amount;
+        int minY = Math.min(p1.getY(), p2.getY()) - amount;
+        int minZ = Math.min(p1.getZ(), p2.getZ()) - amount;
+        int maxX = Math.max(p1.getX(), p2.getX()) + amount;
+        int maxY = Math.max(p1.getY(), p2.getY()) + amount;
+        int maxZ = Math.max(p1.getZ(), p2.getZ()) + amount;
+
+        BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), new BlockPos3i(minX, minY, minZ));
+        BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), new BlockPos3i(maxX, maxY, maxZ));
+
+        selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.selection.outset", "amount", String.valueOf(amount)), false);
+        return 1;
+    }
+
+    // ========== Direction Helpers ==========
+
+    /**
+     * Resolves "me" direction to the player's facing direction.
+     */
+    private static String resolveDirection(String direction, ServerPlayerEntity player) {
+        if (direction == null || "me".equalsIgnoreCase(direction)) {
+            // Get player's facing direction
+            float yaw = player.getYaw();
+            // Normalize yaw to 0-360
+            yaw = ((yaw % 360) + 360) % 360;
+
+            if (yaw >= 315 || yaw < 45) return "south";
+            if (yaw >= 45 && yaw < 135) return "west";
+            if (yaw >= 135 && yaw < 225) return "north";
+            return "east";
+        }
+        return direction.toLowerCase();
+    }
+
+    /**
+     * Gets the delta values (x, y, z) for a direction.
+     * @return int[3] with delta values, or null if invalid direction
+     */
+    private static int[] getDirectionDelta(String direction, int amount) {
+        return switch (direction.toLowerCase()) {
+            case "up", "u" -> new int[]{0, amount, 0};
+            case "down", "d" -> new int[]{0, -amount, 0};
+            case "north", "n" -> new int[]{0, 0, -amount};
+            case "south", "s" -> new int[]{0, 0, amount};
+            case "east", "e" -> new int[]{amount, 0, 0};
+            case "west", "w" -> new int[]{-amount, 0, 0};
+            default -> null;
+        };
+    }
+}

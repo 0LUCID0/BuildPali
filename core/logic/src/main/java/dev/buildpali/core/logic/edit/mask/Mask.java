@@ -1,0 +1,99 @@
+package dev.buildpali.core.logic.edit.mask;
+
+import dev.buildpali.api.world.BlockPos3i;
+
+/**
+ * A mask determines which blocks should be affected by an operation.
+ *
+ * <p>Masks are used to filter block modifications based on position,
+ * block type, height, or other criteria. They integrate with the
+ * PatternParser and can be combined using boolean logic.</p>
+ *
+ * <h2>Usage Example</h2>
+ * <pre>
+ * Mask mask = MaskParser.parse("!air");
+ *
+ * for (BlockPos3i pos : selection) {
+ *     Block currentBlock = world.getBlock(pos);
+ *     if (mask.test(pos, currentBlock)) {
+ *         queue.setBlock(pos, newBlock);
+ *     }
+ * }
+ * </pre>
+ *
+ * @author BuildPali
+ */
+@FunctionalInterface
+public interface Mask {
+
+    /**
+     * Tests whether a block at the given position passes this mask.
+     *
+     * @param pos the block position
+     * @param currentBlockId the current block's ID (e.g., "minecraft:stone")
+     * @return true if the block should be affected, false to skip
+     */
+    boolean test(BlockPos3i pos, String currentBlockId);
+
+    /**
+     * Creates a mask that passes if BOTH this mask AND the other mask pass.
+     *
+     * @param other the other mask
+     * @return a new intersection (AND) mask
+     */
+    default Mask and(Mask other) {
+        return (pos, blockId) -> this.test(pos, blockId) && other.test(pos, blockId);
+    }
+
+    /**
+     * Creates a mask that passes if EITHER this mask OR the other mask passes.
+     *
+     * @param other the other mask
+     * @return a new union (OR) mask
+     */
+    default Mask or(Mask other) {
+        return (pos, blockId) -> this.test(pos, blockId) || other.test(pos, blockId);
+    }
+
+    /**
+     * Creates a mask that passes if this mask does NOT pass.
+     *
+     * @return a new negation (NOT) mask
+     */
+    default Mask negate() {
+        return (pos, blockId) -> !this.test(pos, blockId);
+    }
+
+    /**
+     * A mask that always passes (matches everything).
+     */
+    Mask ALLOW_ALL = (pos, blockId) -> true;
+
+    /**
+     * A mask that never passes (matches nothing).
+     */
+    Mask DENY_ALL = (pos, blockId) -> false;
+
+    /**
+     * A mask that only passes for air blocks.
+     */
+    Mask AIR_ONLY = (pos, blockId) -> isAir(blockId);
+
+    /**
+     * A mask that passes for non-air blocks.
+     */
+    Mask NON_AIR = (pos, blockId) -> !isAir(blockId);
+
+    /**
+     * Checks if a block ID represents air.
+     */
+    static boolean isAir(String blockId) {
+        if (blockId == null) return true;
+        return blockId.equals("minecraft:air")
+            || blockId.equals("air")
+            || blockId.endsWith(":air")
+            || blockId.equals("minecraft:cave_air")
+            || blockId.equals("minecraft:void_air");
+    }
+}
+

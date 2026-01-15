@@ -1,0 +1,428 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.edit;
+
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.BlockUpdateSuppressor;
+import net.minecraft.registry.Registries;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.chunk.light.LightingProvider;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
+
+/**
+ * Fabric-specific block placer that handles tick-based block placement.
+ * Uses time budget per tick instead of fixed blocks per tick for adaptive performance.
+ */
+@SuppressWarnings({"unused"})
+public class FabricBlockPlacer {
+
+    private final ServerWorld world;
+    private int tickBudgetMs = 25; // 시간 예산 (밀리초, 기본 25ms)
+    private volatile boolean cancelled = false;
+    private volatile boolean paused = false;
+    private final Set<ChunkPos> affectedChunks = new HashSet<>();
+
+    // Block update suppression flag
+    private boolean isPlacementActive = false;
+
+    public FabricBlockPlacer(ServerWorld world) {
+        this.world = world;
+    }
+
+    /**
+     * Sets the time budget per tick in milliseconds.
+     * @param ms time budget (5-45ms recommended)
+     */
+    public void setTickBudgetMs(int ms) {
+        this.tickBudgetMs = Math.max(5, Math.min(45, ms));
+    }
+
+    /**
+     * Gets the time budget per tick in milliseconds.
+     */
+    public int getTickBudgetMs() {
+        return tickBudgetMs;
+    }
+
+    public void cancel() {
+        this.cancelled = true;
+    }
+
+    public void pause() {
+        this.paused = true;
+    }
+
+    public void resume() {
+        this.paused = false;
+    }
+
+    public boolean isPaused() {
+        return paused;
+    }
+
+    public boolean isCancelled() {
+        return cancelled;
+    }
+
+    /**
+     * Places blocks from the change list with tick-based throttling.
+     * Blocks are sorted to prevent physics issues:
+     * 1. Air blocks first (removal)
+     * 2. Solid blocks from bottom to top
+     * 3. Dependent blocks (torches, etc.) last
+     *
+     * @param changes list of block changes to apply
+     * @param onProgress callback for progress updates (completed count)
+     * @return future that completes when all blocks are placed
+     */
+    public CompletableFuture<PlacementResult> placeBlocks(
+            List<AsyncEditSession.BlockChange> changes,
+            Consumer<Integer> onProgress) {
+
+        CompletableFuture<PlacementResult> future = new CompletableFuture<>();
+
+        if (changes.isEmpty()) {
+            future.complete(new PlacementResult(0, 0, 0));
+            return future;
+        }
+
+        // Suppress block updates during placement
+        suppressBlockUpdates();
+
+        // Sort blocks to prevent physics issues during multi-tick placement
+        List<AsyncEditSession.BlockChange> sortedChanges = sortBlocksForPlacement(changes);
+
+        int totalBlocks = sortedChanges.size();
+        AtomicInteger completedCount = new AtomicInteger(0);
+        AtomicInteger failureCount = new AtomicInteger(0);
+        long startTime = System.currentTimeMillis();
+
+        // Start processing on server thread
+        processChunk(sortedChanges, 0, completedCount, failureCount, startTime, onProgress, future, totalBlocks);
+
+        return future;
+    }
+
+    /**
+     * Sorts blocks to ensure proper placement order:
+     * 1. Air blocks first (to clear space)
+     * 2. Solid/full blocks from bottom (low Y) to top (high Y)
+     * 3. Gravity blocks (sand, gravel) from bottom to top
+     * 4. Dependent blocks (torches, signs, buttons, etc.) last
+     */
+    private List<AsyncEditSession.BlockChange> sortBlocksForPlacement(List<AsyncEditSession.BlockChange> changes) {
+        List<AsyncEditSession.BlockChange> airBlocks = new java.util.ArrayList<>();
+        List<AsyncEditSession.BlockChange> solidBlocks = new java.util.ArrayList<>();
+        List<AsyncEditSession.BlockChange> gravityBlocks = new java.util.ArrayList<>();
+        List<AsyncEditSession.BlockChange> dependentBlocks = new java.util.ArrayList<>();
+
+        for (AsyncEditSession.BlockChange change : changes) {
+            String blockId = change.getBlock().getId().toLowerCase();
+
+            if (blockId.contains("air")) {
+                airBlocks.add(change);
+            } else if (isGravityBlock(blockId)) {
+                gravityBlocks.add(change);
+            } else if (isDependentBlock(blockId)) {
+                dependentBlocks.add(change);
+            } else {
+                solidBlocks.add(change);
+            }
+        }
+
+        // Sort solid/gravity/dependent blocks by Y coordinate (bottom to top) using comparingInt
+        java.util.Comparator<AsyncEditSession.BlockChange> byY = java.util.Comparator.comparingInt(c -> c.getPosition().getY());
+        solidBlocks.sort(byY);
+        gravityBlocks.sort(byY);
+        dependentBlocks.sort(byY);
+
+        // Combine: air first, then solid, then gravity (bottom-up), then dependent
+        List<AsyncEditSession.BlockChange> result = new java.util.ArrayList<>(changes.size());
+        result.addAll(airBlocks);
+        result.addAll(solidBlocks);
+        result.addAll(gravityBlocks);
+        result.addAll(dependentBlocks);
+
+        return result;
+    }
+
+    /**
+     * Checks if a block is affected by gravity (will fall if unsupported).
+     */
+    private boolean isGravityBlock(String blockId) {
+        return blockId.contains("sand") ||
+               blockId.contains("gravel") ||
+               blockId.contains("anvil") ||
+               blockId.contains("concrete_powder") ||
+               blockId.contains("dragon_egg") ||
+               blockId.contains("scaffolding") ||
+               blockId.contains("suspicious");
+    }
+
+    /**
+     * Checks if a block is dependent on adjacent blocks (needs support).
+     */
+    private boolean isDependentBlock(String blockId) {
+        return blockId.contains("torch") ||
+               blockId.contains("button") ||
+               blockId.contains("lever") ||
+               blockId.contains("sign") ||
+               blockId.contains("banner") ||
+               blockId.contains("lantern") ||
+               blockId.contains("bell") ||
+               blockId.contains("flower") ||
+               blockId.contains("sapling") ||
+               blockId.contains("mushroom") ||
+               blockId.contains("sugar_cane") ||
+               blockId.contains("cactus") ||
+               blockId.contains("bamboo") ||
+               blockId.contains("vine") ||
+               blockId.contains("ladder") ||
+               blockId.contains("rail") ||
+               blockId.contains("pressure_plate") ||
+               blockId.contains("tripwire") ||
+               blockId.contains("redstone") ||
+               blockId.contains("repeater") ||
+               blockId.contains("comparator") ||
+               blockId.contains("carpet") ||
+               blockId.contains("snow") ||
+               blockId.contains("candle") ||
+               blockId.contains("amethyst") ||
+               blockId.contains("coral") ||
+               blockId.contains("kelp") ||
+               blockId.contains("seagrass") ||
+               blockId.contains("grass") && !blockId.contains("block") ||
+               blockId.contains("fern") ||
+               blockId.contains("dead_bush") ||
+               blockId.contains("hanging") ||
+               blockId.contains("glow_lichen") ||
+               blockId.contains("sculk_vein") ||
+               blockId.contains("pointed_dripstone");
+    }
+
+    private void processChunk(
+            List<AsyncEditSession.BlockChange> changes,
+            int startIndex,
+            AtomicInteger completedCount,
+            AtomicInteger failureCount,
+            long startTime,
+            Consumer<Integer> onProgress,
+            CompletableFuture<PlacementResult> future,
+            int totalBlocks) {
+
+        // Check cancellation
+        if (cancelled) {
+            long elapsed = System.currentTimeMillis() - startTime;
+            future.complete(new PlacementResult(completedCount.get(), failureCount.get(), elapsed));
+            return;
+        }
+
+        // Check pause
+        if (paused) {
+            // Re-schedule check after 1 tick using explicit task to avoid lambda warnings
+            world.getServer().execute(new ProcessChunkTask(this, changes, startIndex, completedCount, failureCount, startTime, onProgress, future, totalBlocks));
+            return;
+        }
+
+        // 시간 예산 기반 처리
+        long tickStart = System.currentTimeMillis();
+        int i = startIndex;
+
+        // Process blocks within time budget
+        while (i < changes.size() && !cancelled && (System.currentTimeMillis() - tickStart) < tickBudgetMs) {
+            AsyncEditSession.BlockChange change = changes.get(i);
+            try {
+                BlockPos3i pos = change.getPosition();
+                Block block = change.getBlock();
+
+                // Convert and place block
+                BlockPos mcPos = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
+                net.minecraft.block.BlockState mcState = resolveBlockState(block);
+
+                if (mcState != null) {
+                    // Flags: 2 = NOTIFY_LISTENERS, 16 = UPDATE_NEIGHBORS skip, 64 = MOVED, 128 = SKIP_LIGHTING
+                    // Combined: prevents physics, neighbor updates, and defers lighting
+                    world.setBlockState(mcPos, mcState, 2 | 16 | 64 | 128);
+                    // Track affected chunks for lighting update
+                    affectedChunks.add(new ChunkPos(mcPos));
+                    completedCount.incrementAndGet();
+                } else {
+                    failureCount.incrementAndGet();
+                }
+            } catch (Exception e) {
+                failureCount.incrementAndGet();
+            }
+            i++;
+        }
+
+        int endIndex = i;
+
+        // Report progress
+        if (onProgress != null) {
+            onProgress.accept(completedCount.get());
+        }
+
+        // Check if done
+        if (endIndex >= changes.size() || cancelled) {
+            // Restore block updates
+            restoreBlockUpdates();
+
+            // Update lighting for all affected chunks
+            updateLightingForAffectedChunks();
+
+            long elapsed = System.currentTimeMillis() - startTime;
+            future.complete(new PlacementResult(completedCount.get(), failureCount.get(), elapsed));
+            return;
+        }
+
+        // Schedule next chunk for next tick
+        world.getServer().execute(new ProcessChunkTask(this, changes, endIndex, completedCount, failureCount, startTime, onProgress, future, totalBlocks));
+    }
+
+    private net.minecraft.block.BlockState resolveBlockState(Block block) {
+        if (block == null) return null;
+
+        String blockId = block.getId();
+        if (blockId == null || blockId.isEmpty()) return null;
+
+        // Ensure minecraft: prefix
+        if (!blockId.contains(":")) {
+            blockId = "minecraft:" + blockId;
+        }
+
+        try {
+            Identifier id = Identifier.tryParse(blockId);
+            if (id == null) return null;
+
+            net.minecraft.block.Block mcBlock = Registries.BLOCK.get(id);
+            // If the registry returns the AIR sentinel, treat it as unresolved
+            if (mcBlock == net.minecraft.block.Blocks.AIR) return null;
+            return mcBlock.getDefaultState();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * Updates lighting for all chunks that were affected by block placement.
+     * This is called after all blocks are placed to ensure proper lighting.
+     */
+    private void updateLightingForAffectedChunks() {
+        if (affectedChunks.isEmpty()) {
+            return;
+        }
+
+        LightingProvider lightingProvider = world.getLightingProvider();
+
+        for (ChunkPos chunkPos : affectedChunks) {
+            try {
+                // Request light update for the chunk
+                lightingProvider.checkBlock(new BlockPos(
+                    chunkPos.getStartX() + 8,
+                    world.getSeaLevel(),
+                    chunkPos.getStartZ() + 8
+                ));
+            } catch (Exception e) {
+                // Ignore lighting errors
+            }
+        }
+
+        // Clear tracked chunks after updating
+        affectedChunks.clear();
+    }
+
+    /**
+     * Suppresses block updates during placement.
+     * This prevents physics updates (sand falling, torches breaking, etc.)
+     * across tick boundaries during multi-tick placements.
+     * Uses Mixin-based suppression to intercept neighbor updates at engine level.
+     */
+    private void suppressBlockUpdates() {
+        if (isPlacementActive) {
+            return; // Already suppressed
+        }
+
+        isPlacementActive = true;
+        BlockUpdateSuppressor.startSuppression();
+    }
+
+    /**
+     * Restores block updates after placement is complete.
+     */
+    private void restoreBlockUpdates() {
+        if (!isPlacementActive) {
+            return; // Not suppressed
+        }
+
+        isPlacementActive = false;
+        BlockUpdateSuppressor.endSuppression();
+    }
+
+
+    /**
+     * Result of block placement operation.
+     */
+    public static class PlacementResult {
+        private final int successCount;
+        private final int failureCount;
+        private final long elapsedMs;
+
+        public PlacementResult(int successCount, int failureCount, long elapsedMs) {
+            this.successCount = successCount;
+            this.failureCount = failureCount;
+            this.elapsedMs = elapsedMs;
+        }
+
+        public int getSuccessCount() { return successCount; }
+        public int getFailureCount() { return failureCount; }
+        public long getElapsedMs() { return elapsedMs; }
+        public int getTotalCount() { return successCount + failureCount; }
+    }
+
+    // Runnable task used to schedule processChunk without lambdas (avoids lambda-style warnings)
+    private static final class ProcessChunkTask implements Runnable {
+        private final FabricBlockPlacer owner;
+        private final List<AsyncEditSession.BlockChange> changes;
+        private final int startIndex;
+        private final AtomicInteger completedCount;
+        private final AtomicInteger failureCount;
+        private final long startTime;
+        private final Consumer<Integer> onProgress;
+        private final CompletableFuture<PlacementResult> future;
+        private final int totalBlocks;
+
+        ProcessChunkTask(FabricBlockPlacer owner,
+                         List<AsyncEditSession.BlockChange> changes,
+                         int startIndex,
+                         AtomicInteger completedCount,
+                         AtomicInteger failureCount,
+                         long startTime,
+                         Consumer<Integer> onProgress,
+                         CompletableFuture<PlacementResult> future,
+                         int totalBlocks) {
+            this.owner = owner;
+            this.changes = changes;
+            this.startIndex = startIndex;
+            this.completedCount = completedCount;
+            this.failureCount = failureCount;
+            this.startTime = startTime;
+            this.onProgress = onProgress;
+            this.future = future;
+            this.totalBlocks = totalBlocks;
+        }
+
+        @Override
+        public void run() {
+            owner.processChunk(changes, startIndex, completedCount, failureCount, startTime, onProgress, future, totalBlocks);
+        }
+    }
+}

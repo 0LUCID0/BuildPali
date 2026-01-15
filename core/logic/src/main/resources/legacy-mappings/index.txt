@@ -1,0 +1,4 @@
+legacy_1_7.json
+placeholder_0_255.json
+# Add more mapping files here, one per line
+

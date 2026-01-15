@@ -1,0 +1,278 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import net.minecraft.server.command.CommandManager;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.ArgsService;
+
+import java.util.Map;
+
+// ArgsCommands: manage per-player and global argument shortcuts (list/add/remove/info/clear)
+// See ArgsService for storage and behavior.
+public final class ArgsCommands {
+    private ArgsCommands() {}
+
+    private static final SuggestionProvider<ServerCommandSource> ARG_SUGGESTIONS = (ctx, builder) -> {
+        try {
+            ServerPlayerEntity player = ctx.getSource().getPlayer();
+            if (player != null) {
+                ArgsService.getInstance().listArgs(player.getUuidAsString())
+                    .keySet().forEach(builder::suggest);
+            }
+        } catch (Exception ignored) {}
+        return builder.buildFuture();
+    };
+
+    private static final SuggestionProvider<ServerCommandSource> GLOBAL_ARG_SUGGESTIONS = (ctx, builder) -> {
+        ArgsService.getInstance().listGlobalArgs().keySet().forEach(builder::suggest);
+        return builder.buildFuture();
+    };
+
+    public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
+        assert dispatcher != null;
+        LiteralArgumentBuilder<ServerCommandSource> args = CommandManager.literal("args")
+            .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "args"));
+
+        // /bp args add <name> <value>
+        args.then(CommandManager.literal("add")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "args", "add"))
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "args", "add"))
+                .then(CommandManager.argument("value", StringArgumentType.greedyString())
+                    .executes(ArgsCommands::executeAdd)
+                )
+            )
+        );
+
+        // /bp args remove <name>
+        args.then(CommandManager.literal("remove")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "args", "remove"))
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .suggests(ARG_SUGGESTIONS)
+                .executes(ArgsCommands::executeRemove)
+            )
+        );
+
+        // /bp args list
+        args.then(CommandManager.literal("list")
+            .executes(ArgsCommands::executeList)
+        );
+
+        // /bp args info <name>
+        args.then(CommandManager.literal("info")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "args", "info"))
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .suggests(ARG_SUGGESTIONS)
+                .executes(ArgsCommands::executeInfo)
+            )
+        );
+
+        // /bp args clear
+        args.then(CommandManager.literal("clear")
+            .executes(ArgsCommands::executeClear)
+        );
+
+        // /bp args global ...
+        LiteralArgumentBuilder<ServerCommandSource> global = CommandManager.literal("global")
+            .requires(source -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.hasPermission(source, "buildpali.args.global", 2)); // permission-node or OP fallback
+
+        // /bp args global add <name> <value>
+        global.then(CommandManager.literal("add")
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .then(CommandManager.argument("value", StringArgumentType.greedyString())
+                    .executes(ArgsCommands::executeGlobalAdd)
+                )
+            )
+        );
+
+        // /bp args global remove <name>
+        global.then(CommandManager.literal("remove")
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .suggests(GLOBAL_ARG_SUGGESTIONS)
+                .executes(ArgsCommands::executeGlobalRemove)
+            )
+        );
+
+        // /bp args global list
+        global.then(CommandManager.literal("list")
+            .executes(ArgsCommands::executeGlobalList)
+        );
+
+        args.then(global);
+        parent.then(args);
+    }
+
+    private static int executeAdd(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+
+        String name = StringArgumentType.getString(ctx, "name");
+        String value = StringArgumentType.getString(ctx, "value");
+        String playerId = player.getUuidAsString();
+
+        ArgsService.getInstance().setArg(playerId, name, value);
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.added",
+            "name", name, "value", value), false);
+        ctx.getSource().sendFeedback(() -> Text.literal("§7Use: §f$" + name + "§7 in commands"), false);
+        return 1;
+    }
+
+    private static int executeRemove(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+
+        String name = StringArgumentType.getString(ctx, "name");
+        String playerId = player.getUuidAsString();
+
+        if (ArgsService.getInstance().removeArg(playerId, name)) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.removed", "name", name), false);
+            return 1;
+        } else {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.not_found", "name", name), false);
+            return 0;
+        }
+    }
+
+    private static int executeList(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+
+        String playerId = player.getUuidAsString();
+        ArgsService service = ArgsService.getInstance();
+
+        Map<String, String> playerArgs = service.listPlayerArgs(playerId);
+        Map<String, String> globalArgs = service.listGlobalArgs();
+
+        if (playerArgs.isEmpty() && globalArgs.isEmpty()) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.list.empty"), false);
+            return 1;
+        }
+
+        int total = playerArgs.size() + globalArgs.size();
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.list.header",
+            "count", String.valueOf(total)), false);
+
+        // 플레이어 인자
+        if (!playerArgs.isEmpty()) {
+            ctx.getSource().sendFeedback(() -> Text.literal("§eYour Args:"), false);
+            for (Map.Entry<String, String> entry : playerArgs.entrySet()) {
+                String k = entry.getKey();
+                String v = entry.getValue();
+                ctx.getSource().sendFeedback(() -> Text.literal(" §8▸ §a$" + k + " §7= §f" + truncate(v)), false);
+            }
+        }
+
+        // 전역 인자
+        if (!globalArgs.isEmpty()) {
+            ctx.getSource().sendFeedback(() -> Text.literal("§bGlobal Args:"), false);
+            for (Map.Entry<String, String> entry : globalArgs.entrySet()) {
+                String k = entry.getKey();
+                String v = entry.getValue();
+                ctx.getSource().sendFeedback(() -> Text.literal(" §8▸ §b$" + k + " §7= §f" + truncate(v)), false);
+            }
+        }
+
+        return 1;
+    }
+
+    private static int executeInfo(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+
+        String name = StringArgumentType.getString(ctx, "name");
+        String playerId = player.getUuidAsString();
+
+        var info = ArgsService.getInstance().getArgInfo(playerId, name);
+        if (info == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.not_found", "name", name), false);
+            return 0;
+        }
+
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.info.header", "name", name), false);
+        ctx.getSource().sendFeedback(() -> Text.literal("§7Value: §f" + info.value()), false);
+        ctx.getSource().sendFeedback(() -> Text.literal("§7Scope: §f" + (info.isGlobal() ? "Global" : "Personal")), false);
+        ctx.getSource().sendFeedback(() -> Text.literal("§7Usage: §f$" + name), false);
+        return 1;
+    }
+
+    private static int executeClear(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+
+        String playerId = player.getUuidAsString();
+        int count = ArgsService.getInstance().clearArgs(playerId);
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.cleared",
+            "count", String.valueOf(count)), false);
+        return 1;
+    }
+
+    private static int executeGlobalAdd(CommandContext<ServerCommandSource> ctx) {
+        String name = StringArgumentType.getString(ctx, "name");
+        String value = StringArgumentType.getString(ctx, "value");
+
+        ArgsService.getInstance().setGlobalArg(name, value);
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.global.added",
+            "name", name, "value", value), false);
+        return 1;
+    }
+
+    private static int executeGlobalRemove(CommandContext<ServerCommandSource> ctx) {
+        String name = StringArgumentType.getString(ctx, "name");
+
+        if (ArgsService.getInstance().removeGlobalArg(name)) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.global.removed", "name", name), false);
+            return 1;
+        } else {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.not_found", "name", name), false);
+            return 0;
+        }
+    }
+
+    private static int executeGlobalList(CommandContext<ServerCommandSource> ctx) {
+        Map<String, String> globalArgs = ArgsService.getInstance().listGlobalArgs();
+
+        if (globalArgs.isEmpty()) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.global.list.empty"), false);
+            return 1;
+        }
+
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.global.list.header",
+            "count", String.valueOf(globalArgs.size())), false);
+
+        for (Map.Entry<String, String> entry : globalArgs.entrySet()) {
+            String k = entry.getKey();
+            String v = entry.getValue();
+            ctx.getSource().sendFeedback(() -> Text.literal(" §8▸ §b$" + k + " §7= §f" + truncate(v)), false);
+        }
+
+        return com.mojang.brigadier.Command.SINGLE_SUCCESS;
+    }
+
+    private static String truncate(String s) {
+        final int MAX = 40;
+        if (s.length() <= MAX) return s;
+        return s.substring(0, MAX - 3) + "...";
+    }
+}

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "buildpali-terrain",
+  "version": "${version}",
+  "name": "BuildPali Terrain",
+  "description": "Terrain editing brushes and noise generators for BuildPali",
+  "authors": ["BuildPali Team"],
+  "contact": {
+    "homepage": "https://github.com/buildpali/buildpali",
+    "sources": "https://github.com/buildpali/buildpali"
+  },
+  "license": "MIT",
+  "icon": "assets/buildpali-terrain/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.buildpali.terrain.platform.fabric.v1_21_1.BuildPaliTerrainFabricMod"
+    ]
+  },
+  "mixins": [],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": "*",
+    "buildpali-core": "*"
+  },
+  "suggests": {}
+}
+

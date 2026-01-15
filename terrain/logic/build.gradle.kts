@@ -1,0 +1,31 @@
+// terrain/logic - 지형 생성 로직 (Java 8)
+
+plugins {
+    `java-library`
+}
+
+// Unique archive name prevents coordinate clashes with other modules also named 'logic'
+base {
+    archivesName.set("terrain-logic")
+}
+
+// Distinct group keeps this artifact from colliding with other logic modules
+group = "dev.buildpali.terrain.logic"
+
+// Java 8 toolchain 강제
+java {
+    toolchain.languageVersion.set(JavaLanguageVersion.of(8))
+}
+
+dependencies {
+    // API 모듈 의존
+    api(project(":api"))
+}
+
+subprojects {
+    repositories {
+        maven("https://maven.fabricmc.net/")
+        mavenCentral()
+        mavenLocal()
+    }
+}

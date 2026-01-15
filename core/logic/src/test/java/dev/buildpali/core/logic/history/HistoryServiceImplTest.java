@@ -1,0 +1,67 @@
+package dev.buildpali.core.logic.history;
+
+import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.Collections;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class HistoryServiceImplTest {
+
+    private HistoryServiceImpl historyService;
+    private TestWorld world;
+
+    @BeforeEach
+    void setUp() {
+        historyService = new HistoryServiceImpl(5);
+        world = new TestWorld();
+    }
+
+    @Test
+    void recordPushesUndoAndClearsRedo() {
+        ChangeSet cs1 = changeSet("cs1");
+        ChangeSet cs2 = changeSet("cs2");
+        historyService.record("player", cs1);
+        historyService.record("player", cs2);
+        assertEquals(1, historyService.undo("player", 1, world));
+        assertEquals(1, historyService.redo("player", 1, world));
+    }
+
+    @Test
+    void undoReturnsZeroWhenNoHistory() {
+        assertEquals(0, historyService.undo("unknown", 1, world));
+    }
+
+    @Test
+    void clearHistoryRemovesStacks() {
+        historyService.record("player", changeSet("one"));
+        historyService.clearHistory("player");
+        assertEquals(0, historyService.undo("player", 1, world));
+    }
+
+    private static ChangeSet changeSet(String description) {
+        ChangeSetImpl cs = new ChangeSetImpl(description, "src");
+        cs.recordBlockChange(new BlockPos3i(0,0,0), block("before"), block("after"));
+        return cs;
+    }
+
+    private static Block block(String id) {
+        return new Block() {
+            @Override public String getId() { return id; }
+            @Override public java.util.Map<String, String> getProperties() { return Collections.<String, String>emptyMap(); }
+            @Override public Block withProperty(String name, String value) { return this; }
+        };
+    }
+
+    private static final class TestWorld implements WorldAccess {
+        @Override public String getWorldName() { return "test"; }
+        @Override public Block getBlock(BlockPos3i pos) { return block("air"); }
+        @Override public void setBlock(BlockPos3i pos, Block block) { }
+        @Override public void flush() { }
+    }
+}

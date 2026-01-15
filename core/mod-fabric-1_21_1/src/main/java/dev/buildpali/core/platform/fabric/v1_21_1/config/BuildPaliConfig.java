@@ -1,0 +1,208 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.config;
+
+/**
+ * Configuration class for BuildPali.
+ * Manages all settings for the mod.
+ */
+public class BuildPaliConfig {
+
+    public enum HistoryPersistenceMode {
+        MEMORY,
+        DISK,
+        HYBRID
+    }
+
+    // Player settings
+    private String wandItemId = "minecraft:wooden_axe";
+    private boolean enableLocalization = true;
+    private String fallbackLocale = "en_us";
+
+    // Ray distance (unified for wand and hpos commands)
+    private double rayTraceDistance = 256.0D;  // 16 chunks, reasonable default
+    // Whether raycasts (hpos/wand) should consider fluids (water/lava) as hittable
+    // Default: false (do not count fluids)
+    private boolean includeFluids = false;
+
+    // Server settings
+    private HistoryPersistenceMode historyPersistenceMode = HistoryPersistenceMode.HYBRID;
+    private int historyMaxSize = 20;
+    private String historyDiskPath = "buildpali/history";
+    private int historyMaxInMemory = 20;
+    private int historyMaxUndoCount = 20;
+
+    // Clipboard settings
+    private int clipboardMaxBlocks = 500000;
+    private int clipboardDiskThreshold = 100000;
+
+    // Performance settings - Time budget based (no more blocksPerTick)
+    private int tickTimeBudgetMs = 25;  // Time budget per tick in milliseconds (5-45ms)
+
+    // Selection settings
+    private int maxSelectionVolume = 10_000_000;  // 1000만 블록
+
+    // Legacy mapping failure policy (controls how platform handles unknown legacy id:meta mappings)
+    private dev.buildpali.api.materials.UnknownMappingPolicy unknownMappingPolicy = dev.buildpali.api.materials.UnknownMappingPolicy.WARN_AND_FALLBACK;
+    // Fallback canonical id to use when policy instructs fallback (default: air)
+    private String unknownMappingFallback = "minecraft:air";
+
+    public String getWandItemId() {
+        return wandItemId;
+    }
+
+    public void setWandItemId(String wandItemId) {
+        this.wandItemId = wandItemId;
+    }
+
+    /**
+     * Gets the ray trace distance for wand and hpos commands.
+     * @return distance in blocks
+     */
+    public double getRayTraceDistance() {
+        return rayTraceDistance;
+    }
+
+    /**
+     * Whether raycasts should include fluids (water/lava) as hittable blocks.
+     */
+    public boolean isIncludeFluids() {
+        return includeFluids;
+    }
+
+    /**
+     * Set whether raycasts should include fluids.
+     */
+    public void setIncludeFluids(boolean includeFluids) {
+        this.includeFluids = includeFluids;
+    }
+
+    /**
+     * Sets the ray trace distance for wand and hpos commands.
+     * @param distance distance in blocks (16-1024)
+     */
+    public void setRayTraceDistance(double distance) {
+        this.rayTraceDistance = Math.max(16, Math.min(1024, distance));
+    }
+
+    public boolean isEnableLocalization() {
+        return enableLocalization;
+    }
+
+    public void setEnableLocalization(boolean enableLocalization) {
+        this.enableLocalization = enableLocalization;
+    }
+
+    public String getFallbackLocale() {
+        return fallbackLocale;
+    }
+
+    public void setFallbackLocale(String fallbackLocale) {
+        this.fallbackLocale = fallbackLocale;
+    }
+
+    public HistoryPersistenceMode getHistoryPersistenceMode() {
+        return historyPersistenceMode;
+    }
+
+    public void setHistoryPersistenceMode(HistoryPersistenceMode historyPersistenceMode) {
+        this.historyPersistenceMode = historyPersistenceMode != null ? historyPersistenceMode : HistoryPersistenceMode.HYBRID;
+    }
+
+    public int getHistoryMaxSize() {
+        return historyMaxSize;
+    }
+
+    public void setHistoryMaxSize(int historyMaxSize) {
+        if (historyMaxSize > 0) {
+            this.historyMaxSize = historyMaxSize;
+            if (this.historyMaxInMemory <= 0) {
+                this.historyMaxInMemory = historyMaxSize;
+            }
+        }
+    }
+
+    public int getHistoryMaxInMemory() {
+        return historyMaxInMemory > 0 ? historyMaxInMemory : historyMaxSize;
+    }
+
+    public void setHistoryMaxInMemory(int historyMaxInMemory) {
+        if (historyMaxInMemory > 0) {
+            this.historyMaxInMemory = historyMaxInMemory;
+        }
+    }
+
+    public String getHistoryDiskPath() {
+        return historyDiskPath;
+    }
+
+    public void setHistoryDiskPath(String historyDiskPath) {
+        if (historyDiskPath != null && !historyDiskPath.isBlank()) {
+            this.historyDiskPath = historyDiskPath;
+        }
+    }
+
+    public int getHistoryMaxUndoCount() {
+        return historyMaxUndoCount > 0 ? historyMaxUndoCount : 100;
+    }
+
+    public void setHistoryMaxUndoCount(int historyMaxUndoCount) {
+        if (historyMaxUndoCount > 0) {
+            this.historyMaxUndoCount = historyMaxUndoCount;
+        }
+    }
+
+    /**
+     * Get the time budget per tick in milliseconds.
+     * This controls how much time BuildPali can use each server tick for block placement.
+     * Default: 25ms (safe: up to 45ms, leaving 5ms for server overhead)
+     */
+    public int getTickTimeBudgetMs() {
+        return tickTimeBudgetMs;
+    }
+
+    /**
+     * Set the time budget per tick in milliseconds.
+     * @param ms value between 5 and 45 (clamped)
+     */
+    public void setTickTimeBudgetMs(int ms) {
+        this.tickTimeBudgetMs = Math.max(5, Math.min(45, ms));
+    }
+
+    public int getClipboardMaxBlocks() {
+        return clipboardMaxBlocks;
+    }
+
+    public void setClipboardMaxBlocks(int max) {
+        this.clipboardMaxBlocks = Math.max(1000, max);
+    }
+
+    public int getClipboardDiskThreshold() {
+        return clipboardDiskThreshold;
+    }
+
+    // Clipboard disk threshold is configured via config file; setter removed because it was unused.
+    // If runtime updates are needed in future, re-introduce with proper usage.
+
+    public int getMaxSelectionVolume() {
+        return maxSelectionVolume;
+    }
+
+    public void setMaxSelectionVolume(int maxVolume) {
+        this.maxSelectionVolume = Math.max(1000, maxVolume);
+    }
+
+    public dev.buildpali.api.materials.UnknownMappingPolicy getUnknownMappingPolicy() {
+        return unknownMappingPolicy != null ? unknownMappingPolicy : dev.buildpali.api.materials.UnknownMappingPolicy.WARN_AND_FALLBACK;
+    }
+
+    public void setUnknownMappingPolicy(dev.buildpali.api.materials.UnknownMappingPolicy policy) {
+        if (policy != null) this.unknownMappingPolicy = policy;
+    }
+
+    public String getUnknownMappingFallback() {
+        return unknownMappingFallback != null ? unknownMappingFallback : "minecraft:air";
+    }
+
+    public void setUnknownMappingFallback(String fallback) {
+        if (fallback != null && !fallback.isBlank()) this.unknownMappingFallback = fallback;
+    }
+}

@@ -1,0 +1,115 @@
+package dev.buildpali.core.logic.edit.mask;
+
+import dev.buildpali.api.world.BlockPos3i;
+
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * A mask that matches specific block types.
+ *
+ * <p>Examples:</p>
+ * <ul>
+ *   <li>{@code stone} - matches only stone</li>
+ *   <li>{@code stone,dirt,grass_block} - matches any of these blocks</li>
+ *   <li>{@code minecraft:*_ore} - matches all ore blocks (if wildcard supported)</li>
+ * </ul>
+ *
+ * @author BuildPali
+ */
+public class BlockMask implements Mask {
+
+    private final Set<String> allowedBlocks;
+    private final boolean normalizeIds;
+
+    /**
+     * Creates a BlockMask that matches the specified block types.
+     *
+     * @param blockIds the block IDs to match (e.g., "stone", "minecraft:dirt")
+     */
+    public BlockMask(String... blockIds) {
+        this(Arrays.asList(blockIds));
+    }
+
+    /**
+     * Creates a BlockMask that matches the specified block types.
+     *
+     * @param blockIds collection of block IDs to match
+     */
+    public BlockMask(Collection<String> blockIds) {
+        this(blockIds, true);
+    }
+
+    /**
+     * Creates a BlockMask with optional ID normalization.
+     *
+     * @param blockIds collection of block IDs to match
+     * @param normalizeIds whether to normalize IDs (add minecraft: prefix if missing)
+     */
+    public BlockMask(Collection<String> blockIds, boolean normalizeIds) {
+        this.allowedBlocks = new HashSet<>();
+        this.normalizeIds = normalizeIds;
+
+        for (String id : blockIds) {
+            if (id != null && !id.isEmpty()) {
+                allowedBlocks.add(normalizeBlockId(id));
+            }
+        }
+    }
+
+    @Override
+    public boolean test(BlockPos3i pos, String currentBlockId) {
+        if (currentBlockId == null) return false;
+
+        String normalizedId = normalizeIds ? normalizeBlockId(currentBlockId) : currentBlockId;
+        return allowedBlocks.contains(normalizedId);
+    }
+
+    /**
+     * Normalizes a block ID by adding the minecraft: prefix if missing.
+     */
+    private static String normalizeBlockId(String blockId) {
+        if (blockId == null) return null;
+        blockId = blockId.toLowerCase().trim();
+
+        // Already has namespace
+        if (blockId.contains(":")) {
+            return blockId;
+        }
+
+        // Add default namespace
+        return "minecraft:" + blockId;
+    }
+
+    /**
+     * Gets the set of allowed block IDs.
+     *
+     * @return unmodifiable set of block IDs
+     */
+    public Set<String> getAllowedBlocks() {
+        return java.util.Collections.unmodifiableSet(allowedBlocks);
+    }
+
+    /**
+     * Creates a BlockMask from a comma-separated string.
+     *
+     * @param blockList comma-separated block IDs (e.g., "stone,dirt,grass_block")
+     * @return the created mask
+     */
+    public static BlockMask fromString(String blockList) {
+        if (blockList == null || blockList.isEmpty()) {
+            return new BlockMask();
+        }
+
+        String[] parts = blockList.split(",");
+        return new BlockMask(Arrays.asList(parts));
+    }
+
+    @Override
+    public String toString() {
+        return "BlockMask" + allowedBlocks;
+    }
+}
+
