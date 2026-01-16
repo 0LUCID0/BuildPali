@@ -3,9 +3,6 @@ plugins {
     id("maven-publish")
 }
 
-// The AI mod depends on the core mod; make sure the core project is fully evaluated
-// so Loom's custom configurations (like namedElements) are available.
-evaluationDependsOn(":core:mod-fabric-1_21_1")
 
 // ===== SSOT: Version-specific properties for 1.21.1 =====
 val mcVersion = rootProject.property("mc_1_21_1_version").toString()
@@ -44,12 +41,11 @@ configurations.all {
     exclude(group = "io.github.llamalad7", module = "mixinextras-common")
     exclude(group = "io.github.llamalad7", module = "mixinextras")
 }
+val usePublishedCore = providers.gradleProperty("usePublishedCore")
+    .orElse("false")
+    .get()
+    .toBoolean()
 
-// Toggle between project dependency (default) and locally published core jar
-val usePublishedCore = providers.gradleProperty("usePublishedCore").orElse("false").get().toBoolean()
-val coreRemapJarProvider = project(":core:mod-fabric-1_21_1")
-    .tasks.named("remapJar")
-    .map { it.outputs.files }
 
 dependencies {
     implementation(project(":api"))
@@ -58,19 +54,14 @@ dependencies {
 
     minecraft("com.mojang:minecraft:$mcVersion")
     mappings("net.fabricmc:yarn:$yarnMappings:v2")
-    // Use Loom default: loader provided to compile + dev runtime via modImplementation
     modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
     modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion") {
         exclude(group = "io.github.llamalad7", module = "mixinextras-fabric")
         exclude(group = "io.github.llamalad7", module = "mixinextras-common")
         exclude(group = "io.github.llamalad7", module = "mixinextras")
     }
-    if (usePublishedCore) {
-        modImplementation("dev.buildpali:buildpali-core-fabric-1_21_1:${project.version}")
-    } else {
-        // Use remapped jar from core project during development
-        modImplementation(files(coreRemapJarProvider))
-    }
+
+    modImplementation(project(path = ":core:mod-fabric-1_21_1", configuration = "namedElements"))
 }
 
 tasks.processResources {
