@@ -376,6 +376,9 @@ public class BuildPaliGuiScreen extends Screen {
         RenderingPerformanceMonitor.endSection("Toolbar");
         RenderingPerformanceMonitor.endFrame();
 
+       // 입력 지연 측정 완료
+       InputLatencyMonitor.recordRender();
+
         // 성능 정보 표시 (디버그 모드)
         if (RenderingPerformanceMonitor.isEnabled()) {
             renderPerformanceStats(context);
@@ -449,7 +452,17 @@ public class BuildPaliGuiScreen extends Screen {
            sb.append("Cache: ");
            appendOneDecimal(sb, RenderCacheManager.getHitRate() * 100);
            sb.append("% hit");
-          context.drawTextWithShadow(this.textRenderer, sb.toString(), x, y, 0xFFFFAA00);
+           context.drawTextWithShadow(this.textRenderer, sb.toString(), x, y, 0xFFFFAA00);
+          sb.setLength(0);
+
+          // 입력 지연 통계
+          y += 12;
+          float avgLatency = InputLatencyMonitor.getAverageLatency();
+          sb.append("Latency: ");
+          appendOneDecimal(sb, avgLatency);
+          sb.append("ms");
+          int latencyColor = avgLatency < 16 ? 0xFF00FF00 : (avgLatency < 33 ? 0xFFFFAA00 : 0xFFFF0000);
+         context.drawTextWithShadow(this.textRenderer, sb.toString(), x, y, latencyColor);
        } finally {
             ObjectPoolManager.releaseStringBuilder(sb);
        }
@@ -994,6 +1007,9 @@ public class BuildPaliGuiScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        // 입력 지연 측정 시작
+        InputLatencyMonitor.recordInput();
+
         guiStateManager.lastMouseX = mouseX;
         guiStateManager.lastMouseY = mouseY;
 
