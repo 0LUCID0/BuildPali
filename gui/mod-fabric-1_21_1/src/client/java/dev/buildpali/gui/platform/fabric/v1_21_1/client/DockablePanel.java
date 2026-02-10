@@ -153,10 +153,25 @@ public class DockablePanel {
             height = bottomHeight - TAB_BAR_HEIGHT - 5; // 간격만큼 높이 조정
         }
 
-        // 패널 배경
-        context.fill(x, y, x + width, y + height, 0xFF1E1E1E);
-        // 패널 테두리
-        context.fill(x - 1, y - 1, x + width + 1, y + height + 1, 0xFF3E3E3E);
+        // 캐시 키 생성
+        String cacheKey = "panel_bg_" + title + "_" + x + "_" + y + "_" + width + "_" + height;
+
+        // 캐시에서 배경 가져오기
+        Object cached = RenderCacheManager.get(cacheKey);
+        if (cached == null) {
+            // 캐시 미스 - 배경 렌더링
+            // 패널 배경
+            context.fill(x, y, x + width, y + height, 0xFF1E1E1E);
+            // 패널 테두리
+            context.fill(x - 1, y - 1, x + width + 1, y + height + 1, 0xFF3E3E3E);
+
+            // 캐시에 저장 (더미 객체)
+            RenderCacheManager.put(cacheKey, Boolean.TRUE);
+        } else {
+            // 캐시 히트 - 배경 재렌더링
+            context.fill(x, y, x + width, y + height, 0xFF1E1E1E);
+            context.fill(x - 1, y - 1, x + width + 1, y + height + 1, 0xFF3E3E3E);
+        }
 
         // 컨텐츠 렌더링 - 패널 타입에 따라 다르게 (타이틀바 없음)
         int contentStartY = y + 5;
