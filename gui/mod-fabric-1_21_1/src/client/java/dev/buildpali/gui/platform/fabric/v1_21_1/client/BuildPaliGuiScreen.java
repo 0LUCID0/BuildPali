@@ -270,6 +270,9 @@ public class BuildPaliGuiScreen extends Screen {
         RenderingPerformanceMonitor.startFrame();
         MemoryProfiler.update();
 
+       // 이벤트 배칭 처리
+      EventBatcher.processBatch();
+
         // FOV 배율 설정
         CameraOffsetHelper.setFovMultiplier(guiStateManager.zoom);
 
