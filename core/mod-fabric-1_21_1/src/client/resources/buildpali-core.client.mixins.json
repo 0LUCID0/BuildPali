@@ -1,7 +1,7 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "dev.buildpali.core.platform.faric.v1_21_1.mixin.client",
+  "package": "dev.buildpali.core.platform.fabric.v1_21_1.mixin.client",
   "compatibilityLevel": "JAVA_21",
   "client": [
   ],

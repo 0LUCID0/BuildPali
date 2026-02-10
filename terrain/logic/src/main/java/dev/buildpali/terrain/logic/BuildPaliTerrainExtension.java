@@ -12,6 +12,7 @@ import dev.buildpali.terrain.logic.brush.TerrainBrushAdapter;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.logging.Logger;
 
 /**
  * BuildPali Terrain 확장 모듈.
@@ -30,6 +31,8 @@ import java.util.Map;
  * @since 0.2.0
  */
 public class BuildPaliTerrainExtension implements BuildPaliExtension {
+
+    private static final Logger LOGGER = Logger.getLogger(BuildPaliTerrainExtension.class.getSimpleName());
 
     private static final String MODULE_ID = "terrain";
     private static final String DISPLAY_NAME = "BuildPali Terrain";
@@ -78,12 +81,12 @@ public class BuildPaliTerrainExtension implements BuildPaliExtension {
                     TerrainBrushAdapter adapter = new TerrainBrushAdapter(brush);
                     registry.register(adapter.getId(), adapter);
                 }
-                System.out.println("[BuildPali Terrain] Registered " + terrainBrushes.length
+                LOGGER.log(java.util.logging.Level.INFO, "Registered " + terrainBrushes.length
                     + " brushes to Core BrushRegistry");
             }
         }
 
-        System.out.println("[BuildPali Terrain] Extension enabled with " + brushes.size() + " brushes!");
+        LOGGER.log(java.util.logging.Level.INFO, "Extension enabled with " + brushes.size() + " brushes!");
     }
 
     @Override
@@ -100,7 +103,7 @@ public class BuildPaliTerrainExtension implements BuildPaliExtension {
 
         brushes.clear();
         this.coreServices = null;
-        System.out.println("[BuildPali Terrain] Extension disabled!");
+        LOGGER.log(java.util.logging.Level.INFO, "Extension disabled!");
     }
 
     /**

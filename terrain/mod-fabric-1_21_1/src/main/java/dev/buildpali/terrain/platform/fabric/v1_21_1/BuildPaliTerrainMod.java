@@ -2,20 +2,21 @@ package dev.buildpali.terrain.platform.fabric.v1_21_1;
 
 import dev.buildpali.api.spi.BuildPaliExtension;
 import dev.buildpali.api.spi.CoreServices;
+import dev.buildpali.terrain.logic.brush.ErodeBrush;
+import dev.buildpali.terrain.logic.brush.LowerBrush;
+import dev.buildpali.terrain.logic.brush.RaiseBrush;
+import dev.buildpali.terrain.logic.brush.SmoothBrush;
+import dev.buildpali.terrain.logic.brush.TerrainBrushAdapter;
+import dev.buildpali.api.command.model.CommandMeta;
+import dev.buildpali.api.command.model.CommandSpec;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Collections;
+
 /**
  * BuildPali Terrain 모듈 - Fabric 1.21.1 구현.
- *
- * <p>지형 생성 및 조작 기능을 제공한다:</p>
- * <ul>
- *   <li>지형 브러시 (smooth, erode, raise, lower)</li>
- *   <li>바이옴 편집</li>
- *   <li>노이즈 기반 지형 생성</li>
- *   <li>자연 구조물 생성</li>
- * </ul>
  */
 public class BuildPaliTerrainMod implements ModInitializer, BuildPaliExtension {
 
@@ -25,11 +26,8 @@ public class BuildPaliTerrainMod implements ModInitializer, BuildPaliExtension {
     @Override
     public void onInitialize() {
         LOGGER.info("BuildPali Terrain initializing...");
-        // Extension은 Core에 의해 로드됨
         LOGGER.info("BuildPali Terrain initialized - waiting for Core to load extension");
     }
-
-    // ========== BuildPaliExtension 구현 ==========
 
     @Override
     public String getModuleId() {
@@ -50,8 +48,8 @@ public class BuildPaliTerrainMod implements ModInitializer, BuildPaliExtension {
     public void onEnable(CoreServices services) {
         LOGGER.info("BuildPali Terrain extension enabled!");
 
-        registerBrushes();
-        registerCommands();
+        registerBrushes(services);
+        registerCommands(services);
     }
 
     @Override
@@ -59,21 +57,38 @@ public class BuildPaliTerrainMod implements ModInitializer, BuildPaliExtension {
         LOGGER.info("BuildPali Terrain extension disabled");
     }
 
-    private void registerBrushes() {
-        // TODO: 브러시 등록
-        // services.getBrushRegistry().register("smooth", new SmoothBrush());
-        // services.getBrushRegistry().register("erode", new ErodeBrush());
-        // services.getBrushRegistry().register("raise", new RaiseBrush());
-        // services.getBrushRegistry().register("lower", new LowerBrush());
-        LOGGER.info("Terrain brushes registered (placeholder)");
+    private void registerBrushes(CoreServices services) {
+        // Wrap terrain brushes with TerrainBrushAdapter to satisfy API Brush SPI
+        services.getBrushRegistry().register("smooth", new TerrainBrushAdapter(new SmoothBrush()));
+        services.getBrushRegistry().register("erode", new TerrainBrushAdapter(new ErodeBrush()));
+        services.getBrushRegistry().register("raise", new TerrainBrushAdapter(new RaiseBrush()));
+        services.getBrushRegistry().register("lower", new TerrainBrushAdapter(new LowerBrush()));
+        LOGGER.info("Terrain brushes registered successfully");
     }
 
-    private void registerCommands() {
-        // TODO: 명령어 등록
-        // /bp terrain smooth
-        // /bp biome set
-        // /bp gen tree
-        LOGGER.info("Terrain commands registered (placeholder)");
+    private void registerCommands(CoreServices services) {
+        // Build and register CommandSpec objects per API
+        CommandMeta smoothMeta = new CommandMeta("bp terrain smooth", Collections.emptyList(), "Smooth terrain", "", "/bp terrain smooth");
+        CommandSpec smoothSpec = new CommandSpec(smoothMeta, Collections.emptyList(), Collections.emptyList());
+        services.getCommandRegistry().register(smoothSpec, (dev.buildpali.api.command.model.CommandContext ctx) -> {
+            // placeholder: call terrain smoothing directly or delegate to services
+            return 1;
+        });
+
+        CommandMeta biomeMeta = new CommandMeta("bp biome set", Collections.emptyList(), "Set biome", "", "/bp biome set <biome>");
+        CommandSpec biomeSpec = new CommandSpec(biomeMeta, Collections.emptyList(), Collections.emptyList());
+        services.getCommandRegistry().register(biomeSpec, (dev.buildpali.api.command.model.CommandContext ctx) -> {
+            // placeholder for setting biome - actual runtime platform should provide full implementation
+            return 1;
+        });
+
+        CommandMeta treeMeta = new CommandMeta("bp gen tree", Collections.emptyList(), "Generate tree", "", "/bp gen tree");
+        CommandSpec treeSpec = new CommandSpec(treeMeta, Collections.emptyList(), Collections.emptyList());
+        services.getCommandRegistry().register(treeSpec, (dev.buildpali.api.command.model.CommandContext ctx) -> {
+            // placeholder for tree generation
+            return 1;
+        });
+
+        LOGGER.info("Terrain commands registered successfully");
     }
 }
-

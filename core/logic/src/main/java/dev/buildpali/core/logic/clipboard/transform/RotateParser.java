@@ -8,16 +8,13 @@ package dev.buildpali.core.logic.clipboard.transform;
 public final class RotateParser implements TransformParser {
     @Override
     public ITransform parse(String arguments) throws IllegalArgumentException {
-        if (arguments == null || arguments.trim().isEmpty()) {
+        if (TransformParseUtils.isBlank(arguments)) {
             return new RotateTransform(90);
         }
-        String a = arguments.trim();
-        try {
-            int deg = Integer.parseInt(a);
-            return new RotateTransform(deg);
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Invalid rotate degrees: " + a);
-        }
+        int deg = TransformParseUtils.parseInt("rotate", arguments, "Invalid rotate degrees: " + arguments);
+        return new RotateTransform(deg);
     }
 }
+
+
 

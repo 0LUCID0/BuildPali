@@ -1,19 +1,32 @@
 # 📁 BuildPali 프로젝트 구조
 
-> 최신 업데이트: 2026-01-07
+> 최종 업데이트: 2026-02-07  
+> **상태**: docs 간소화 완료 (핵심 가이드만 유지)
 
 ## 🏗️ 전체 구조 개요
 
 ```
 buildpali/
-├── 📄 README.md                         # 프로젝트 메인 문서
-├── 📄 LICENSE                           # 라이선스
 ├── 📄 settings.gradle.kts               # Gradle 설정
 ├── 📄 build.gradle.kts                  # 루트 빌드 설정
-├── 📄 gradlew                           # Gradle Wrapper (Unix)
-├── 📄 gradlew.bat                       # Gradle Wrapper (Windows)
-├── 📄 test.bat / test.sh               # 테스트 실행 래퍼
-├── 📄 install.bat / install.sh         # 설치 실행 래퍼
+├── 📄 gradlew / gradlew.bat            # Gradle Wrapper
+├── 📄 test.sh                          # 테스트 실행
+│
+├── 📁 docs/                             # 📚 주요 문서
+│   ├── README.md                       # 프로젝트 소개
+│   ├── STRUCTURE.md                    # 프로젝트 구조 (이 파일)
+│   └── guides/                         # 사용자 가이드
+│       ├── COMMAND_GUIDE.md
+│       ├── SHAPE_GUIDE.md
+│       ├── SELECTION_GUIDE.md
+│       ├── CLIPBOARD_GUIDE.md
+│       ├── BRUSH_GUIDE.md
+│       ├── ALIAS_GUIDE.md
+│       ├── AI_AGENT_GUIDE.md
+│       ├── LOCAL_LLM_GUIDE.md
+│       ├── MOD_UPDATE_GUIDE.md
+│       ├── MINECRAFT_TEST_GUIDE.md
+│       └── OFFLINE_NAME_CACHE_GUIDE.md
 │
 ├── 📁 api/                              # 공통 API 모듈 (Java 8)
 │   ├── build.gradle.kts
@@ -25,109 +38,67 @@ buildpali/
 │           └── world/                  # 월드 API
 │
 ├── 📁 core/                             # 핵심 모듈
-│   ├── logic/                          # 순수 로직 (Java 8)
+│   ├── logic/                           # 순수 로직 (Java 8)
 │   │   ├── build.gradle.kts
 │   │   └── src/
-│   │       ├── main/java/
-│   │       │   └── dev/buildpali/core/logic/
-│   │       │       ├── command/        # 명령어 시스템
-│   │       │       ├── edit/           # 편집 로직
-│   │       │       ├── history/        # 히스토리 관리
-│   │       │       └── shape/          # 도형 생성
-│   │       └── test/java/
+│   │       ├── main/
+│   │       │   ├── java/dev/buildpali/core/logic/
+│   │       │   │   ├── brush/              # 브러시 로직
+│   │       │   │   ├── clipboard/          # 클립보드/스키매틱
+│   │       │   │   ├── command/            # 명령어 시스템
+│   │       │   │   ├── concurrency/        # 동시성/스케줄러
+│   │       │   │   ├── edit/               # 편집 로직
+│   │       │   │   ├── expression/         # 수식 파서
+│   │       │   │   ├── extension/          # 확장/플러그인
+│   │       │   │   ├── history/            # 히스토리 관리
+│   │       │   │   ├── materials/          # 재질 매핑
+│   │       │   │   ├── palette/            # 팔레트 관리
+│   │       │   │   ├── permission/         # 권한 매핑
+│   │       │   │   ├── pos/                # 좌표 유틸
+│   │       │   │   ├── registry/           # 레지스트리
+│   │       │   │   ├── schematic/          # 스키매틱 로직
+│   │       │   │   ├── shape/              # 도형 생성
+│   │       │   │   └── util/               # 공통 유틸
+│   │       │   └── resources/
+│   │       ├── packedTest/                 # 패킹 관련 테스트 리소스
+│   │       └── test/
+│   │           └── java/
 │   │
-│   ├── mod-fabric-1_21_1/             # Fabric 1.21.1 구현
+│   ├── mod-fabric-1_21_1/              # Fabric 1.21.1 구현
 │   │   ├── build.gradle.kts
 │   │   ├── gradle.properties
-│   │   └── src/
-│   │       ├── main/java/              # 서버 + 공통 코드
-│   │       │   └── dev/buildpali/core/platform/fabric/v1_21_1/
-│   │       │       ├── BuildPaliCoreFabricMod.java
-│   │       │       ├── command/        # 명령어 등록
-│   │       │       ├── concurrency/    # 스케줄러
-│   │       │       ├── config/         # 설정
-│   │       │       ├── io/             # 월드 접근
-│   │       │       ├── network/        # 네트워크 패킷 (WandActionPayload)
-│   │       │       ├── performance/    # 성능 모니터
-│   │       │       └── service/        # 서비스
-│   │       ├── client/java/            # 클라이언트 전용 코드
-│   │       │   └── dev/buildpali/core/platform/fabric/v1_21_1/client/
-│   │       │       └── BuildPaliCoreFabricModClient.java
-│   │       └── resources/
-│   │           ├── fabric.mod.json
-│   │           └── buildpali-core.mixins.json
+│   │   └── src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/
+│   │       ├── BuildPaliCoreFabricMod.java
+│   │       ├── BuildPaliCoreInitializer.java
+│   │       ├── client/
+│   │       ├── clipboard/
+│   │       ├── command/
+│   │       ├── concurrency/
+│   │       ├── config/
+│   │       ├── edit/
+│   │       ├── event/
+│   │       ├── identity/
+│   │       ├── io/
+│   │       ├── mixin/
+│   │       ├── network/
+│   │       ├── performance/
+│   │       ├── service/
+│   │       ├── ui/
+│   │       ├── util/
+│   │       └── world/
 │   │
-│   └── mod-forge-1_21_1/              # Forge 1.21.1 구현 (예정)
+│   └── mod-forge-1_21_1/               # Forge 1.21.1 구현 (초기 스텁)
+│       └── src/main/java/dev/buildpali/buildpali_core/platform/forge/v1_21_1/
+│           ├── BuildPaliCoreForgeMod.java
+│           └── Config.java
 │
 ├── 📁 3dio/                             # 파일 I/O 모듈
-│   ├── common/                         # 공통 로직
-│   ├── mod-fabric-1_21_1/             # Fabric 구현
-│   └── mod-forge-1_21_1/              # Forge 구현
-│
 ├── 📁 ai/                               # AI 기반 편집 모듈
-│   ├── common/                         # 공통 로직
-│   ├── mod-fabric-1_21_1/             # Fabric 구현
-│   └── mod-forge-1_21_1/              # Forge 구현
-│
 ├── 📁 gui/                              # GUI 시스템 모듈
-│   ├── common/                         # 공통 로직
-│   ├── mod-fabric-1_21_1/             # Fabric 구현
-│   └── mod-forge-1_21_1/              # Forge 구현
-│
-├── 📁 docs/                             # 프로젝트 문서
-│   ├── README.md                       # 문서 인덱스
-│   ├── STRUCTURE.md                    # 프로젝트 구조
-│   ├── TODO.md                         # 개발 계획
-│   ├── COMMAND_GUIDE.md                # 명령어 가이드
-│   ├── TROUBLESHOOTING.md              # 문제 해결
-│   ├── guides/                         # 사용자 가이드
-│   │   ├── ALIAS_GUIDE.md              # 명령어 별칭
-│   │   ├── SHAPE_GUIDE.md              # 도형 가이드
-│   │   ├── MINECRAFT_TEST_GUIDE.md     # 테스트 가이드
-│   │   ├── MOD_UPDATE_GUIDE.md         # 모드 업데이트
-│   │   └── OFFLINE_NAME_CACHE_GUIDE.md # 오프라인 닉네임
-│   ├── architecture/                   # 아키텍처 문서
-│   │   ├── ARCHITECTURE_SPEC.md        # 아키텍처 명세
-│   │   └── TECHNICAL_DETAILS.md        # 기술 상세
-│   ├── implementation/                 # 구현 문서 (*_IMPL.md)
-│   │   ├── ASYNC_EDIT_IMPL.md
-│   │   ├── WORK_QUEUE_IMPL.md
-│   │   ├── PROGRESS_BAR_IMPL.md
-│   │   ├── AUTO_PERFORMANCE_IMPL.md
-│   │   ├── BLOCK_PLACEMENT_IMPL.md
-│   │   ├── UNDO_REDO_IMPL.md
-│   │   ├── PATTERN_AUTOCOMPLETE_IMPL.md
-│   │   ├── MULTI_PROGRESS_IMPL.md
-│   │   ├── COMPLETION_TIME_IMPL.md
-│   │   ├── SET_COMMAND_IMPL.md
-│   │   ├── SET_PATTERN_IMPL.md
-│   │   ├── CUSTOM_ARGUMENT_IMPL.md
-│   │   └── PACKED_API_IMPL.md
-│   └── automation/                     # 빌드 자동화
-│       └── platform-matrix.yml
+├── 📁 terrain/                          # 지형 편집 모듈
 │
 ├── 📁 tools/                            # 개발 도구
-│   ├── scripts/                        # 모든 스크립트 통합
-│   │   ├── README.md                   # 스크립트 가이드
-│   │   ├── test_minecraft.bat/.sh      # 마인크래프트 테스트
-│   │   ├── install_mod.bat/.sh         # 모드 설치
-│   │   ├── run_tests.bat/.sh           # 단위 테스트
-│   │   ├── normalize-settings.ps1      # 설정 정규화
-│   │   ├── scaffold-version.ps1        # 버전 스캐폴드 (PS)
-│   │   └── scaffold-version.sh         # 버전 스캐폴드 (Bash)
-│   └── templates/                      # 모듈 템플릿
-│       ├── fabric-mod-build.gradle.kts
-│       ├── ai/
-│       ├── common/
-│       ├── core/
-│       └── gui/
-│
 └── 📁 gradle/                           # Gradle 설정
-    ├── conventions/                    # Gradle 컨벤션
-    │   └── logic-guard.gradle.kts     # 아키텍처 가드
-    └── wrapper/                        # Gradle Wrapper
-        ├── gradle-wrapper.jar
-        └── gradle-wrapper.properties
 ```
 
 ## 📦 모듈 설명
@@ -153,10 +124,10 @@ buildpali/
 - **특징**: 플랫폼 브릿지, 어댑터, 믹스인
 
 #### `core/mod-forge-1_21_1/`
-- **목적**: Forge 1.21.1 플랫폼 구현 (완료)
+- **목적**: Forge 1.21.1 플랫폼 구현 (초기 스텁)
 - **언어**: Java 21
 - **의존성**: api, logic, Forge API
-- **특징**: 플랫폼 브릿지, 어댑터, 믹스인
+- **특징**: 기본 진입점 구성
 
 ### Feature Modules (기능)
 
@@ -173,7 +144,9 @@ buildpali/
 - **목적**: GUI 시스템 (위젯, 라이브 프리뷰)
 - **구조**: common + 플랫폼별 구현
 
----
+#### `terrain/`
+- **목적**: 지형 편집 및 브러시 시스템
+- **구조**: common + 플랫폼별 구현
 
 ## 📊 빌드 의존성 그래프
 
@@ -189,42 +162,6 @@ core/mod-forge-1_21_1
 │   └── api
 ├── Forge API
 └── Minecraft
-
-3dio/mod-fabric-1_21_1
-├── 3dio/common
-│   └── api
-├── core/logic
-└── Fabric API
-
-3dio/mod-forge-1_21_1
-├── 3dio/common
-│   └── api
-├── core/logic
-└── Forge API
-
-ai/mod-fabric-1_21_1
-├── ai/common
-│   └── api
-├── core/logic
-└── Fabric API
-
-ai/mod-forge-1_21_1
-├── ai/common
-│   └── api
-├── core/logic
-└── Forge API
-
-gui/mod-fabric-1_21_1
-├── gui/common
-│   └── api
-├── core/logic
-└── Fabric API
-
-gui/mod-forge-1_21_1
-├── gui/common
-│   └── api
-├── core/logic
-└── Forge API
 ```
 
 ## 🔒 모듈 격리 규칙
@@ -245,15 +182,14 @@ gui/mod-forge-1_21_1
 ## 🎓 네비게이션 팁
 
 ### 기능 찾기
-1. 어떤 기능인가? → 모듈 선택 (core, 3dio, ai, gui)
+1. 어떤 기능인가? → 모듈 선택 (core, 3dio, ai, gui, terrain)
 2. 로직인가 플랫폼인가? → 계층 선택 (logic/common vs mod-*)
 3. 구체적 위치 → 패키지 네비게이션
 
 ### 문서 찾기
 1. 사용법? → `docs/guides/`
-2. 설계? → `docs/architecture/`
-3. 구현? → `docs/implementation/`
-4. 스크립트? → `tools/scripts/README.md`
+2. 구조? → `docs/STRUCTURE.md`
+3. 스크립트? → `tools/scripts/README.md`
 
 ### 설정 변경
 1. 빌드 설정? → `build.gradle.kts`
@@ -262,10 +198,10 @@ gui/mod-forge-1_21_1
 
 ## 📚 관련 문서
 
-- [README.md](../README.md) - 프로젝트 개요
-- [문서 인덱스](README.md) - 모든 문서 목록
-- [스크립트 가이드](../tools/scripts/README.md) - 스크립트 사용법
-- [기술 문서](architecture/TECHNICAL_DETAILS.md) - 아키텍처 상세
+- `docs/README.md` - 프로젝트 개요
+- `docs/STRUCTURE.md` - 프로젝트 구조
+- `docs/guides/COMMAND_GUIDE.md` - 명령어 가이드
+- `tools/scripts/README.md` - 스크립트 사용법
 
 ---
 

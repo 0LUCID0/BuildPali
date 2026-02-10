@@ -42,18 +42,61 @@ repositories {
     mavenCentral()
     // Additional repos can be added here
 }
+// Commented out global excludes that remove Fabric/Mixin artifacts from all configurations
+// (They caused compile-time classes like net.fabricmc.api.* to be missing)
+// configurations.all {
+//     exclude(group = "net.fabricmc", module = "sponge-mixin")
+//     exclude(group = "net.fabricmc", module = "fabric-loader")
+// }
+
+configurations {
+    // Keep original intent to avoid bundling runtime impls, but do not globally exclude them from compile classpath
+    // Only exclude mixinextras from specific classpaths to avoid classloader conflicts
+    named("runtimeClasspath") {
+        exclude(group = "io.github.llamalad7", module = "mixinextras-fabric")
+    }
+}
 
 dependencies {
     // Core logic module
-    implementation(project(":core:logic"))
+    implementation(project(":core:logic")) {
+        exclude(group = "net.fabricmc")
+        exclude(group = "org.spongepowered")
+    }
+    implementation(project(":api")) {
+        exclude(group = "net.fabricmc")
+        exclude(group = "org.spongepowered")
+    }
 
     // Fabric + Minecraft dependencies (using version-specific SSOT)
     minecraft("com.mojang:minecraft:$mcVersion")
     mappings("net.fabricmc:yarn:$yarnMappings:v2")
-    // Ensure loader is available for dev runtime
-    modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
-    compileOnly("net.fabricmc:sponge-mixin:0.15.0+mixin.0.8.7")
+    // Fabric loader should only be present at compile time; do NOT add it as a modImplementation that ends up on the 'app' classpath
+    compileOnly("net.fabricmc:fabric-loader:$loaderVersion")
+    // Ensure the Fabric Loader implementation is available at dev runtime so KnotClient and the loader's launch classes are present
+    runtimeOnly("net.fabricmc:fabric-loader:$loaderVersion")
+    // Provide the Mixin API for compilation only (do not put implementation on the app classpath)
+    compileOnly("net.fabricmc:sponge-mixin:0.15.1+mixin.0.8.7")
+    // Ensure the Mixin implementation is available in the dev mod/classpath so MixinBootstrap and
+    // the mixin runtime classes are present when Fabric Loader initializes in dev.
+    // Use modRuntimeOnly so the implementation is added as a mod at dev runtime but is not bundled into the remapped jar.
+    modRuntimeOnly("net.fabricmc:sponge-mixin:0.15.1+mixin.0.8.7")
+    // NOTE: Do NOT put the mixin implementation into configurations that will be packaged into the remapped jar — the Mixin implementation should be
+    // provided by the Fabric Loader at runtime. Having the mixin implementation on the app runtime classpath
+    // causes ClassCastException between classes loaded by different classloaders (loader vs app).
+    // runtimeOnly("net.fabricmc:sponge-mixin:0.15.1+mixin.0.8.7")
+    // Fabric API should be available in the mod/runtime classpath during dev runs so mapped Minecraft
+    // types and Fabric entry points are present for compilation. Use modImplementation to have Loom
+    // supply the remapped dev-time artifact (it will not bundle Fabric Loader implementation classes).
     modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
+
+    // Rely on Loom / Fabric Loader to provide remapped ASM at runtime; do not add explicit ASM runtime deps to avoid classloader conflicts
+    // However add runtimeOnly ASM artifacts to ensure ClassVisitor etc. are available in the dev JVM classpath when needed
+    runtimeOnly("org.ow2.asm:asm:9.6")
+    runtimeOnly("org.ow2.asm:asm-tree:9.6")
+    runtimeOnly("org.ow2.asm:asm-analysis:9.6")
+    runtimeOnly("org.ow2.asm:asm-commons:9.6")
+    runtimeOnly("org.ow2.asm:asm-util:9.6")
 
     // Testing (JUnit 5)
     testImplementation("org.junit.jupiter:junit-jupiter-api:${rootProject.property("junit_version")}")
@@ -112,8 +155,22 @@ tasks.named<Jar>("jar") {
         "org/spongepowered/**",
         "org/spongepowered/asm/**",
         "net/fabricmc/loader/**",
+        "org/objectweb/asm/**",
         "com/llamalad7/mixinextras/**"
     )
+}
+
+// Also ensure the remapped jar produced by Loom excludes the same packages to avoid bundling runtime mixin/loader impls
+tasks.matching { it.name == "remapJar" || it.name == "remapArchives" }.configureEach {
+    if (this is Jar) {
+        exclude(
+            "org/spongepowered/**",
+            "org/spongepowered/asm/**",
+            "net/fabricmc/loader/**",
+            "org/objectweb/asm/**",
+            "com/llamalad7/mixinextras/**"
+        )
+    }
 }
 
 // Expose a consumable configuration for other modules (e.g., AI) to depend on

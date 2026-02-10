@@ -6,7 +6,8 @@ import dev.buildpali.api.concurrency.Scheduler;
 import dev.buildpali.api.edit.operation.BatchQueue;
 import dev.buildpali.api.history.HistoryService;
 import dev.buildpali.api.io.WorldAccess;
-import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.core.logic.command.worldedit.BlockProvider;
 import dev.buildpali.core.logic.command.worldedit.WorldEditCommands;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 import dev.buildpali.core.logic.edit.operation.BatchQueueImpl;
@@ -25,7 +26,6 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.parser.BlockArgumentPa
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ScheduledExecutorService;
@@ -51,55 +51,60 @@ public final class ShapeCommandExecutor {
      * Execute shape command using player position.
      */
     public static int execute(CommandContext<ServerCommandSource> ctx, String command) {
-        return execute(ctx, command, null);
+        return execute(ctx, command, null, null);
     }
 
     /**
      * Execute shape command with optional custom coordinates.
      */
     public static int execute(CommandContext<ServerCommandSource> ctx, String command, int[] coords) {
+        return execute(ctx, command, coords, null);
+    }
+
+    /**
+     * Execute shape command with optional custom coordinates and completion callback.
+     * @param onComplete callback to invoke when command execution completes (success or failure)
+     */
+    public static int execute(CommandContext<ServerCommandSource> ctx, String command, int[] coords, Runnable onComplete) {
         ServerCommandSource source = ctx.getSource();
 
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
             ServerWorld world = source.getWorld();
-
-            BlockPos pos;
-            if (coords != null && coords.length >= 3) {
-                pos = new BlockPos(coords[0], coords[1], coords[2]);
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.using_coords",
-                    "x", String.valueOf(coords[0]),
-                    "y", String.valueOf(coords[1]),
-                    "z", String.valueOf(coords[2])), false);
-            } else {
-                pos = BlockPos.ofFloored(player.getPos());
-            }
-
             String playerId = player.getUuidAsString();
-            PlayerWorkQueue workQueue = PlayerWorkQueue.getOrCreate(playerId);
 
-            int activeJobs = workQueue.getActiveCount();
-            int queuedJobs = workQueue.getQueuedCount();
+            // ✅ 명령어 문자열에서 좌표 자동 추출 (Shape 명령어의 경우)
+            String cmd = command.trim();
+            int[] extractedCoords = null;
 
-            if (!workQueue.canStartJob()) {
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.queue.added",
-                    "job", command,
-                    "active", String.valueOf(activeJobs),
-                    "max", String.valueOf(PlayerWorkQueue.MAX_CONCURRENT_JOBS_PER_PLAYER),
-                    "position", String.valueOf(queuedJobs + 1)), false);
-            } else {
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.starting",
-                    "job", command,
-                    "active", String.valueOf(activeJobs + 1),
-                    "max", String.valueOf(PlayerWorkQueue.MAX_CONCURRENT_JOBS_PER_PLAYER)), false);
+            if (coords == null && cmd.contains(" ")) {
+                String[] parts = cmd.split("\\s+");
+                if (parts.length >= 3) {
+                    try {
+                        // 마지막 3개 숫자를 좌표로 추출
+                        int x = Integer.parseInt(parts[parts.length - 3]);
+                        int y = Integer.parseInt(parts[parts.length - 2]);
+                        int z = Integer.parseInt(parts[parts.length - 1]);
+                        // 명령어에서 좌표 제거
+                        cmd = String.join(" ", java.util.Arrays.copyOfRange(parts, 0, parts.length - 3));
+                        extractedCoords = new int[]{x, y, z};  // ✅ 추출한 좌표 저장
+                    } catch (NumberFormatException e) {
+                        // 좌표가 아니면 무시
+                    }
+                }
+            } else if (coords != null) {
+                extractedCoords = coords;  // ✅ 전달된 좌표 사용
             }
 
-            workQueue.startJob(() -> executeAsync(source, player, world, pos, playerId, command, workQueue));
+            final String finalCmd = cmd;
+            final int[] finalCoords = extractedCoords;  // ✅ 최종 좌표
+            PlayerWorkQueue workQueue = PlayerWorkQueue.getOrCreate(playerId);
+            workQueue.startJob(() -> executeAsync(source, player, world, playerId, finalCmd, finalCoords, workQueue, onComplete));
 
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeShapeCommand outer", e);
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            LOGGER.log(Level.SEVERE, "Error: " + e.getMessage());
+            if (onComplete != null) onComplete.run();
             return 0;
         }
     }
@@ -108,14 +113,19 @@ public final class ShapeCommandExecutor {
             ServerCommandSource source,
             ServerPlayerEntity player,
             ServerWorld world,
-            BlockPos pos,
             String playerId,
             String command,
-            PlayerWorkQueue workQueue) {
+            int[] coords,  // ✅ 좌표 파라미터 추가
+            PlayerWorkQueue workQueue,
+            Runnable onComplete) {
 
         CompletableFuture.runAsync(() -> {
             final long startTime = System.currentTimeMillis();
             String sessionId = "shape-" + System.currentTimeMillis() + "-" + player.getName().getString();
+
+            LOGGER.log(Level.INFO, "=== Shape Command Started ===");
+            LOGGER.log(Level.INFO, "Command: " + command);
+            LOGGER.log(Level.INFO, "Player: " + player.getName().getString());
 
             try {
                 Scheduler scheduler = new FabricScheduler(source.getServer());
@@ -157,28 +167,71 @@ public final class ShapeCommandExecutor {
 
                 AsyncEditSession session = new AsyncEditSession(playerId, batchQueue);
 
-                WorldEditCommands.BlockProvider blockProvider = blockName -> {
-                    return createBlockProvider(blockName);
+                BlockProvider blockProvider = blockName -> {
+                    LOGGER.log(Level.INFO, "BlockProvider.getBlock called with: " + blockName);
+                    try {
+                        Block result = createBlockProvider(blockName);
+                        LOGGER.log(Level.INFO, "BlockProvider.getBlock success: " + blockName + " -> " + result.getId());
+                        return result;
+                    } catch (Exception e) {
+                        LOGGER.log(Level.SEVERE, "BlockProvider.getBlock failed for: " + blockName + " - " + e.getMessage());
+                        throw e;
+                    }
                 };
 
-                WorldEditCommands commands = new WorldEditCommands(session, blockProvider, worldAccess);
-                commands.setPosition(BlockPos3i.of(pos.getX(), pos.getY(), pos.getZ()));
+                // Get history service for undo/redo
+                HistoryService histSvc = CommandServices.getHistoryService();
+                LOGGER.log(Level.INFO, "HistoryService retrieved: " + (histSvc != null ? "AVAILABLE" : "NULL"));
+                if (histSvc == null) {
+                    LOGGER.log(Level.WARNING, "HistoryService is null! CommandServices.getHistoryService() returned null");
+                }
+
+                // Create WorldEditCommands with sourceId and historyService
+                WorldEditCommands commands = new WorldEditCommands(session, blockProvider, worldAccess, playerId, histSvc);
+                LOGGER.log(Level.INFO, "WorldEditCommands created with historyService: " + (histSvc != null ? "AVAILABLE" : "NULL"));
+
 
                 SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
                 if (sel != null && sel.isComplete()) {
                     commands.setSelection(sel.getPos1(), sel.getPos2());
+                } else if (sel != null && sel.getHPos1() != null && sel.getHPos2() != null) {
+                    // Fallback for wand-based long-range selection
+                    commands.setSelection(sel.getHPos1(), sel.getHPos2());
                 }
 
                 int estimatedBlocks = BlockCountEstimator.estimate(command, sel);
                 totalBlocksRef.set(estimatedBlocks);
 
-                commands.execute("/bp " + command)
-                    .thenAccept(result -> handleSuccess(source, player, workQueue, sessionId,
-                        isRunning, isCancelled, speedFutureRef, scheduler, jobName,
-                        totalBlocksRef, startTime))
+                // ✅ 좌표를 명령어에 추가
+                String cmdWithCoords = command;
+                if (coords != null && coords.length >= 3) {
+                    cmdWithCoords = command + " " + coords[0] + " " + coords[1] + " " + coords[2];
+                }
+
+                LOGGER.log(Level.INFO, "Executing WorldEditCommands: /bp " + cmdWithCoords);
+                @SuppressWarnings("deprecation")
+                CompletableFuture<dev.buildpali.core.logic.command.worldedit.CommandResult> executionFuture = commands.execute("/bp " + cmdWithCoords);
+                executionFuture
+                    .thenAccept(result -> {
+                        LOGGER.log(Level.INFO, "Command execution result: success=" + result.isSuccess() + ", message=" + result.getMessage());
+                        handleSuccess(source, player, workQueue, sessionId,
+                            isRunning, isCancelled, speedFutureRef, scheduler, jobName,
+                            totalBlocksRef, startTime);
+
+                        // Invoke completion callback
+                        if (onComplete != null) {
+                            onComplete.run();
+                        }
+                    })
                     .exceptionally(ex -> {
+                        LOGGER.log(Level.SEVERE, "Command execution exception: " + ex.getMessage(), ex);
                         handleError(source, player, workQueue, sessionId, isRunning,
                             isCancelled, speedFutureRef, scheduler, ex);
+
+                        // Invoke completion callback even on error
+                        if (onComplete != null) {
+                            onComplete.run();
+                        }
                         return null;
                     });
 
@@ -188,6 +241,11 @@ public final class ShapeCommandExecutor {
                 workQueue.unregisterCancellationFlag(sessionId);
                 source.getServer().execute(() -> workQueue.removeJob(sessionId));
                 workQueue.finishJob();
+
+                // Invoke completion callback on exception
+                if (onComplete != null) {
+                    onComplete.run();
+                }
             }
         });
     }
@@ -206,12 +264,40 @@ public final class ShapeCommandExecutor {
     }
 
     private static FabricBlockImpl createBlockProvider(String blockName) {
+        if (blockName == null || blockName.isEmpty()) {
+            throw new IllegalArgumentException("Block name cannot be null or empty");
+        }
+
+        // 첫 번째 시도: 정확한 이름으로 찾기 (네임스페이스 포함)
         net.minecraft.util.Identifier id = tryParseIdentifier(blockName);
-        if (id != null) return new FabricBlockImpl(id.toString());
-        // Try legacy numeric id:meta mapping (e.g., "5:2") using a simple mapper template
+        if (id != null) {
+            if (net.minecraft.registry.Registries.BLOCK.containsId(id)) {
+                return new FabricBlockImpl(id.toString());
+            } else {
+                throw new IllegalArgumentException("Block not found in registry: " + id);
+            }
+        }
+
+        // 두 번째 시도: 기본 네임스페이스(minecraft:) 추가
+        if (!blockName.contains(":")) {
+            try {
+                net.minecraft.util.Identifier minecraftId = net.minecraft.util.Identifier.of("minecraft", blockName);
+                if (net.minecraft.registry.Registries.BLOCK.containsId(minecraftId)) {
+                    LOGGER.log(java.util.logging.Level.FINE, "Resolved block: " + blockName + " -> " + minecraftId);
+                    return new FabricBlockImpl(minecraftId.toString());
+                } else {
+                    throw new IllegalArgumentException("Block not found: minecraft:" + blockName);
+                }
+            } catch (IllegalArgumentException e) {
+                throw e;
+            } catch (Exception e) {
+                throw new IllegalArgumentException("Invalid block name: " + blockName + " (" + e.getMessage() + ")");
+            }
+        }
+
+        // 세 번째 시도: 레거시 id:meta 매핑 (e.g., "5:2")
         try {
-            if (blockName != null && blockName.matches("\\d+:\\d+")) {
-                // Obtain configured mapping policy/fallback from CommandServices' config supplier if available
+            if (blockName.matches("\\d+:\\d+")) {
                 dev.buildpali.api.materials.UnknownMappingPolicy policy = dev.buildpali.api.materials.UnknownMappingPolicy.WARN_AND_FALLBACK;
                 String fallback = "minecraft:air";
                 try {
@@ -228,22 +314,25 @@ public final class ShapeCommandExecutor {
                 var mapper = dev.buildpali.core.logic.materials.LegacyIdMetaMapper.createFromConfig(policy, fallback);
                 try {
                     String mapped = mapper.mapLegacyToCanonical(blockName);
-                    if (mapped != null) return new FabricBlockImpl(mapped);
+                    if (mapped != null) {
+                        LOGGER.log(java.util.logging.Level.FINE, "Resolved legacy ID: " + blockName + " -> " + mapped);
+                        return new FabricBlockImpl(mapped);
+                    } else {
+                        throw new IllegalArgumentException("Cannot map legacy block ID: " + blockName);
+                    }
                 } catch (dev.buildpali.api.materials.MappingException me) {
-                    // mapping failed - fall through to other resolution methods
+                    throw new IllegalArgumentException("Failed to map legacy block ID: " + blockName + " (" + me.getMessage() + ")");
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (IllegalArgumentException e) {
+            throw e;
+        } catch (Throwable e) {
+            throw new IllegalArgumentException("Error mapping legacy block: " + blockName);
+        }
 
-        try {
-            if (blockName != null && !blockName.contains(":")) {
-                net.minecraft.util.Identifier fallbackId = net.minecraft.util.Identifier.of("minecraft", blockName);
-                if (net.minecraft.registry.Registries.BLOCK.containsId(fallbackId)) {
-                    return new FabricBlockImpl(fallbackId.toString());
-                }
-            }
-        } catch (Exception ignored) {}
-        return null;
+        // ❌ 모든 시도 실패: 명확한 에러 메시지
+        throw new IllegalArgumentException("Unknown block type: " + blockName + ". " +
+            "Use format 'blockname' (will use minecraft:blockname) or 'namespace:blockname'");
     }
 
     private static ScheduledFuture<?> scheduleSpeedFuture(ScheduledExecutorService sharedScheduler,
@@ -333,11 +422,15 @@ public final class ShapeCommandExecutor {
             AtomicInteger totalBlocksRef,
             long startTime) {
 
+        LOGGER.log(Level.INFO, "[IDLE] ========== COMPLETION START ==========");
+        LOGGER.log(Level.INFO, "[IDLE] Job: " + jobName);
+        LOGGER.log(Level.INFO, "[IDLE] isRunning.set(false)");
         isRunning.set(false);
         cancelSpeedFuture(speedFutureRef);
         workQueue.unregisterCancellationFlag(sessionId);
 
         if (isCancelled.get()) {
+            LOGGER.log(Level.INFO, "[IDLE] Job was cancelled");
             scheduler.runSync(() -> {
                 workQueue.removeJob(sessionId);
                 player.sendMessage(BuildPaliCoreFabricMod.msg("job.cancelled"), true);
@@ -347,11 +440,14 @@ public final class ShapeCommandExecutor {
                     player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.clear"), true);
                 }
             }, 40);
+            LOGGER.log(Level.INFO, "[IDLE] Calling workQueue.finishJob() for cancelled job");
             workQueue.finishJob();
+            LOGGER.log(Level.INFO, "[IDLE] ========== COMPLETION END (CANCELLED) ==========");
             return;
         }
 
         int finalTotal = totalBlocksRef.get();
+        LOGGER.log(Level.INFO, "[IDLE] Total blocks placed: " + finalTotal);
         if (finalTotal > 0) {
             scheduler.runSync(() -> player.sendMessage(
                 BuildPaliCoreFabricMod.msg("actionbar.complete", "job", jobName,
@@ -361,6 +457,7 @@ public final class ShapeCommandExecutor {
 
         scheduler.runSync(() -> {
             try {
+                LOGGER.log(Level.INFO, "[IDLE] Removing job from work queue: " + sessionId);
                 workQueue.removeJob(sessionId);
             } catch (Exception e) {
                 LOGGER.log(Level.WARNING, "Scoreboard error (ignored): " + e.getMessage(), e);
@@ -368,7 +465,10 @@ public final class ShapeCommandExecutor {
         });
 
         scheduler.runLater(() -> {
-            if (workQueue.getActiveCount() == 0) {
+            int activeCount = workQueue.getActiveCount();
+            LOGGER.log(Level.INFO, "[IDLE] Active jobs remaining: " + activeCount);
+            if (activeCount == 0) {
+                LOGGER.log(Level.INFO, "[IDLE] Clearing action bar - SYSTEM IDLE");
                 player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.clear"), true);
             }
         }, 40);
@@ -376,17 +476,24 @@ public final class ShapeCommandExecutor {
         long elapsedMs = System.currentTimeMillis() - startTime;
         double elapsedSeconds = elapsedMs / 1000.0;
         int totalBlocks = totalBlocksRef.get();
+        LOGGER.log(Level.INFO, "[IDLE] Elapsed time: " + String.format("%.2f", elapsedSeconds) + "s");
 
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.set.complete",
             "count", String.valueOf(totalBlocks),
             "time", String.format("%.2f", elapsedSeconds)), false);
 
+        LOGGER.log(Level.INFO, "[IDLE] Calling workQueue.finishJob()");
         workQueue.finishJob();
+        LOGGER.log(Level.INFO, "[IDLE] workQueue.finishJob() completed - JOB MARKED AS FINISHED");
 
         int remainingQueued = workQueue.getQueuedCount();
+        LOGGER.log(Level.INFO, "[IDLE] Queued jobs remaining: " + remainingQueued);
         if (remainingQueued > 0) {
+            LOGGER.log(Level.INFO, "[IDLE] Processing next queued job");
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.next_from_queue",
                 "remaining", String.valueOf(remainingQueued)), false);
+        } else {
+            LOGGER.log(Level.INFO, "[IDLE] ========== COMPLETION END - SYSTEM IDLE ==========");
         }
     }
 
@@ -401,13 +508,19 @@ public final class ShapeCommandExecutor {
             Scheduler scheduler,
             Throwable ex) {
 
+        LOGGER.log(Level.INFO, "[IDLE] ========== ERROR HANDLING START ==========");
+        LOGGER.log(Level.INFO, "[IDLE] Error: " + ex.getMessage());
         isRunning.set(false);
         cancelSpeedFuture(speedFutureRef);
         workQueue.unregisterCancellationFlag(sessionId);
 
         scheduler.runSync(() -> {
+            LOGGER.log(Level.INFO, "[IDLE] Removing job from work queue due to error");
             workQueue.removeJob(sessionId);
-            if (workQueue.getActiveCount() == 0) {
+            int activeCount = workQueue.getActiveCount();
+            LOGGER.log(Level.INFO, "[IDLE] Active jobs remaining: " + activeCount);
+            if (activeCount == 0) {
+                LOGGER.log(Level.INFO, "[IDLE] Clearing action bar - SYSTEM IDLE (ERROR)");
                 player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.clear"), true);
             }
         });
@@ -417,7 +530,9 @@ public final class ShapeCommandExecutor {
             LOGGER.log(Level.SEVERE, "Error during command execution (async)", ex);
         }
 
+        LOGGER.log(Level.INFO, "[IDLE] Calling workQueue.finishJob() for error");
         workQueue.finishJob();
+        LOGGER.log(Level.INFO, "[IDLE] ========== ERROR HANDLING END - SYSTEM IDLE ==========");
     }
 
     private static void cancelSpeedFuture(AtomicReference<ScheduledFuture<?>> speedFutureRef) {

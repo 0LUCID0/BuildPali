@@ -49,7 +49,7 @@ public final class MaskParser {
             return Mask.ALLOW_ALL;
         }
 
-        expression = expression.trim();
+        expression = normalizeExpression(expression);
 
         // Handle compound expressions with & (AND) and | (OR)
         // Process | first (lower precedence)
@@ -98,7 +98,7 @@ public final class MaskParser {
      * Parses a single mask expression (no & or |).
      */
     private static Mask parseSingle(String expression) {
-        expression = expression.trim();
+        expression = normalizeExpression(expression);
 
         // Empty expression
         if (expression.isEmpty()) {
@@ -152,7 +152,7 @@ public final class MaskParser {
      * Parses special mask keywords.
      */
     private static Mask parseSpecialMask(String keyword) {
-        switch (keyword.toLowerCase()) {
+        switch (normalizeKeyword(keyword)) {
             case "solid":
                 return Mask.NON_AIR;
             case "air":
@@ -202,6 +202,14 @@ public final class MaskParser {
         }
     }
 
+    private static String normalizeExpression(String expression) {
+        return expression.trim();
+    }
+
+    private static String normalizeKeyword(String keyword) {
+        return keyword == null ? "" : keyword.trim().toLowerCase();
+    }
+
     /**
      * Validates a mask expression without fully parsing it.
      *
@@ -236,4 +244,5 @@ public final class MaskParser {
                "Special keywords: #solid, #air, #ore, #natural, #liquid, #wood, #leaves";
     }
 }
+
 

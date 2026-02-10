@@ -13,6 +13,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionHistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.UnifiedHistoryService;
 
 /**
  * Selection commands with full argument support.
@@ -162,6 +163,8 @@ public final class SelCommands {
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel != null) {
             SelectionHistoryService.recordSelection(playerId, sel.getPos1(), sel.getPos2());
+            // Also record in unified history for smart undo/redo
+            UnifiedHistoryService.recordSelectionChange(playerId, sel.getPos1(), sel.getPos2());
         }
     }
 
@@ -419,6 +422,9 @@ public final class SelCommands {
             return 0;
         }
 
+        // Also undo in unified history
+        UnifiedHistoryService.undo(playerId);
+
         // Restore selection without recording to history
         if (prevState.getPos1() != null) {
             BuildPaliCoreFabricMod.setPlayerPos1(playerId, prevState.getPos1());
@@ -441,6 +447,9 @@ public final class SelCommands {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.redo.none"), false);
             return 0;
         }
+
+        // Also redo in unified history
+        UnifiedHistoryService.redo(playerId);
 
         // Restore selection without recording to history
         if (nextState.getPos1() != null) {

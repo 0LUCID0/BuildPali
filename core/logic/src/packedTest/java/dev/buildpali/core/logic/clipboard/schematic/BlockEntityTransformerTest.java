@@ -8,6 +8,8 @@ import com.google.gson.reflect.TypeToken;
 
 import java.util.*;
 
+import dev.buildpali.api.clipboard.schematic.BlockEntityTransformer;
+
 public class BlockEntityTransformerTest {
 
     @Test
@@ -101,4 +103,3 @@ public class BlockEntityTransformerTest {
         }
     }
 }
-

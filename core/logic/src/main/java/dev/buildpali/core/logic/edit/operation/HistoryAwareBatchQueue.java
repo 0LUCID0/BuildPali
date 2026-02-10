@@ -45,13 +45,20 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
         }
 
         String sourceId = batch.getSourceId();
+        System.out.println("[HISTORY DEBUG] Batch submitted: batchId=" + batch.getBatchId() +
+                         ", sourceId=" + sourceId);
+
         SourceChangeTracker tracker = sourceTrackers.computeIfAbsent(
             sourceId, k -> new SourceChangeTracker(sourceId));
         tracker.registerBatch(batch.getBatchId());
+        System.out.println("[HISTORY DEBUG] Batch registered, total batches for " + sourceId + ": " + tracker.registeredBatches.size());
 
         return super.submit(batch).thenApply(result -> {
+            System.out.println("[HISTORY DEBUG] Batch completed: batchId=" + batch.getBatchId() +
+                             ", cancelled=" + result.wasCancelled());
             tracker.completeBatch(batch.getBatchId(), result.wasCancelled());
             if (tracker.isAllComplete()) {
+                System.out.println("[HISTORY DEBUG] All batches complete after batch completion, processing tracker");
                 processCompletedTracker(sourceId, tracker);
             }
             return result;
@@ -99,10 +106,18 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
      */
     public void markRegistrationComplete(String sourceId) {
         SourceChangeTracker tracker = sourceTrackers.get(sourceId);
+        System.out.println("[HISTORY DEBUG] markRegistrationComplete called for sourceId=" + sourceId +
+                         ", tracker=" + (tracker != null ? "found" : "NULL"));
         if (tracker != null) {
             tracker.markRegistrationComplete();
+            System.out.println("[HISTORY DEBUG] Registration marked complete, isAllComplete=" + tracker.isAllComplete() +
+                             ", registeredBatches=" + tracker.registeredBatches.size() +
+                             ", completedBatches=" + tracker.completedBatches.size());
             if (tracker.isAllComplete()) {
+                System.out.println("[HISTORY DEBUG] All batches complete, processing tracker now");
                 processCompletedTracker(sourceId, tracker);
+            } else {
+                System.out.println("[HISTORY DEBUG] Not all batches complete yet, waiting...");
             }
         }
     }
@@ -152,12 +167,24 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
 
         try {
             ChangeSet changeSet = tracker.getChangeSet();
+            System.out.println("[HISTORY DEBUG] Processing completed tracker for sourceId=" + sourceId +
+                             ", blocks=" + changeSet.size() +
+                             ", cancelled=" + tracker.wasAnyCancelled());
+
             if (tracker.wasAnyCancelled() && changeSet.size() > 0) {
+                System.out.println("[HISTORY DEBUG] Reverting cancelled changes for " + sourceId);
                 changeSet.revert(worldAccess);
             } else if (changeSet.size() > 0) {
+                System.out.println("[HISTORY DEBUG] Recording " + changeSet.size() + " blocks to history for " + sourceId);
                 historyService.record(sourceId, changeSet);
+                System.out.println("[HISTORY DEBUG] ✅ History recorded successfully for " + sourceId);
+            } else {
+                System.out.println("[HISTORY DEBUG] ⚠️ No blocks to record for " + sourceId);
             }
-        } catch (Exception ignored) {}
+        } catch (Exception e) {
+            System.err.println("[HISTORY ERROR] Failed to process tracker for " + sourceId + ": " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 
     // ==================== 내부 클래스 ====================

@@ -250,6 +250,10 @@ public final class EditCommands {
         edit.then(CommandManager.literal("regen")
             .executes(EditCommands::executeRegen));
 
+        // /bp edit light - 주변 light 업데이트
+        edit.then(CommandManager.literal("light")
+            .executes(EditCommands::executeLight));
+
         // ========== SWAP/REMAP ==========
 
         // /bp edit swap <block1> <block2> - 두 블록 종류를 서로 교환
@@ -299,72 +303,78 @@ public final class EditCommands {
     }
 
     private static int executeReplaceNonAir(CommandContext<ServerCommandSource> ctx) {
-        String to = PatternArgumentType.getPattern(ctx, "from"); // only one arg = target
+        String to = PatternArgumentType.getPattern(ctx, "from");
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "replace !air " + to);
+    }
+
+    // ========== Helper Methods ==========
+
+    private static int executeCommand(CommandContext<ServerCommandSource> ctx, String command) {
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, command);
     }
 
     // ========== Structure Edges ==========
 
     private static int executeWalls(CommandContext<ServerCommandSource> ctx) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "walls " + pattern);
+        return executeCommand(ctx, "walls " + pattern);
     }
 
     private static int executeFaces(CommandContext<ServerCommandSource> ctx) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "faces " + pattern);
+        return executeCommand(ctx, "faces " + pattern);
     }
 
     private static int executeOutline(CommandContext<ServerCommandSource> ctx) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "outline " + pattern);
+        return executeCommand(ctx, "outline " + pattern);
     }
 
     private static int executeCenter(CommandContext<ServerCommandSource> ctx) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "center " + pattern);
+        return executeCommand(ctx, "center " + pattern);
     }
 
     private static int executeLine(CommandContext<ServerCommandSource> ctx) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "line " + pattern);
+        return executeCommand(ctx, "line " + pattern);
     }
 
     private static int executeHollow(CommandContext<ServerCommandSource> ctx, int thickness) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "hollow " + thickness);
+        return executeCommand(ctx, "hollow " + thickness);
     }
 
     // ========== Terrain Editing ==========
 
     private static int executeSmooth(CommandContext<ServerCommandSource> ctx, int iterations) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "smooth " + iterations);
+        return executeCommand(ctx, "smooth " + iterations);
     }
 
     private static int executeNaturalize(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "naturalize");
+        return executeCommand(ctx, "naturalize");
     }
 
     private static int executeOverlay(CommandContext<ServerCommandSource> ctx) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "overlay " + pattern);
+        return executeCommand(ctx, "overlay " + pattern);
     }
 
     // ========== Nature Effects ==========
 
     private static int executeFlora(CommandContext<ServerCommandSource> ctx, int density) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "flora " + density);
+        return executeCommand(ctx, "flora " + density);
     }
 
     private static int executeGreen(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "green");
+        return executeCommand(ctx, "green");
     }
 
     private static int executeSnow(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "snow");
+        return executeCommand(ctx, "snow");
     }
 
     private static int executeThaw(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "thaw");
+        return executeCommand(ctx, "thaw");
     }
 
     // ========== Move/Stack ==========
@@ -383,6 +393,14 @@ public final class EditCommands {
 
     private static int executeRegen(CommandContext<ServerCommandSource> ctx) {
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "regen");
+    }
+
+    /**
+     * Light: recompute lighting for the selection.
+     * Updates both block light and skylight for the affected area.
+     */
+    private static int executeLight(CommandContext<ServerCommandSource> ctx) {
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "light");
     }
 
     // ========== Swap/Remap ==========

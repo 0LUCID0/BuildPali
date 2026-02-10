@@ -15,6 +15,16 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class CustomArgRegistry {
 
+    private static final Set<String> BUILT_IN_TYPES = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+        "int", "integer", "i",
+        "double", "float", "d", "f",
+        "bool", "boolean", "b",
+        "pattern", "block", "p",
+        "player", "pl",
+        "word", "w",
+        "string", "str", "s"
+    )));
+
     /**
      * 커스텀 arg 정보
      */
@@ -88,18 +98,11 @@ public class CustomArgRegistry {
      * 커스텀 arg 생성
      */
     public boolean createArg(String ownerId, String argName, String baseType) {
-        argName = argName.toLowerCase();
+        argName = normalize(argName);
 
-        if (ownerId == null) {
-            // Global arg
-            if (globalArgs.containsKey(argName)) return false;
-            globalArgs.put(argName, new CustomArg(argName, baseType, null));
-        } else {
-            // Player arg
-            Map<String, CustomArg> playerMap = playerArgs.computeIfAbsent(ownerId, k -> new ConcurrentHashMap<>());
-            if (playerMap.containsKey(argName)) return false;
-            playerMap.put(argName, new CustomArg(argName, baseType, ownerId));
-        }
+        Map<String, CustomArg> targetMap = getArgMap(ownerId, true);
+        if (targetMap.containsKey(argName)) return false;
+        targetMap.put(argName, new CustomArg(argName, baseType, ownerId));
         return true;
     }
 
@@ -163,33 +166,28 @@ public class CustomArgRegistry {
      * 커스텀 arg 삭제
      */
     public boolean removeArg(String ownerId, String argName) {
-        argName = argName.toLowerCase();
+        argName = normalize(argName);
 
-        if (ownerId == null) {
-            return globalArgs.remove(argName) != null;
-        } else {
-            Map<String, CustomArg> playerMap = playerArgs.get(ownerId);
-            if (playerMap != null) {
-                boolean removed = playerMap.remove(argName) != null;
-                if (playerMap.isEmpty()) playerArgs.remove(ownerId);
-                return removed;
-            }
+        Map<String, CustomArg> targetMap = getArgMap(ownerId, false);
+        if (targetMap == null) return false;
+
+        boolean removed = targetMap.remove(argName) != null;
+        if (removed && ownerId != null && targetMap.isEmpty()) {
+            playerArgs.remove(ownerId);
         }
-        return false;
+        return removed;
     }
 
     /**
      * 커스텀 arg 가져오기 (player -> global 순서로 검색)
      */
     public CustomArg getArg(String ownerId, String argName) {
-        argName = argName.toLowerCase();
+        argName = normalize(argName);
 
         // 1. Player-specific arg
-        if (ownerId != null) {
-            Map<String, CustomArg> playerMap = playerArgs.get(ownerId);
-            if (playerMap != null && playerMap.containsKey(argName)) {
-                return playerMap.get(argName);
-            }
+        CustomArg playerArg = getPlayerArg(ownerId, argName);
+        if (playerArg != null) {
+            return playerArg;
         }
 
         // 2. Global arg
@@ -208,23 +206,13 @@ public class CustomArgRegistry {
      */
     public boolean isCustomArg(String typeName) {
         if (typeName == null) return false;
-        String lower = typeName.toLowerCase();
-
-        // Built-in types
-        switch (lower) {
-            case "int": case "integer": case "i":
-            case "double": case "float": case "d": case "f":
-            case "bool": case "boolean": case "b":
-            case "pattern": case "block": case "p":
-            case "player": case "pl":
-            case "word": case "w":
-            case "string": case "str": case "s":
-                return false;
-            default:
-                // Check if it's a registered custom arg
-                return globalArgs.containsKey(lower) ||
-                       playerArgs.values().stream().anyMatch(m -> m.containsKey(lower));
+        String lower = normalize(typeName);
+        if (BUILT_IN_TYPES.contains(lower)) {
+            return false;
         }
+        // Check if it's a registered custom arg
+        return globalArgs.containsKey(lower) ||
+               playerArgs.values().stream().anyMatch(m -> m.containsKey(lower));
     }
 
     /**
@@ -237,11 +225,9 @@ public class CustomArgRegistry {
         result.addAll(globalArgs.values());
 
         // Player args
-        if (ownerId != null) {
-            Map<String, CustomArg> playerMap = playerArgs.get(ownerId);
-            if (playerMap != null) {
-                result.addAll(playerMap.values());
-            }
+        Map<String, CustomArg> playerMap = getArgMap(ownerId, false);
+        if (playerMap != null) {
+            result.addAll(playerMap.values());
         }
 
         return result;
@@ -273,13 +259,32 @@ public class CustomArgRegistry {
     }
 
     private void putArg(String ownerId, String argName, CustomArg arg) {
-        argName = argName.toLowerCase();
-        if (ownerId == null || arg.ownerId == null) {
-            globalArgs.put(argName, arg);
-        } else {
-            Map<String, CustomArg> playerMap = playerArgs.computeIfAbsent(ownerId, k -> new ConcurrentHashMap<>());
-            playerMap.put(argName, arg);
+        argName = normalize(argName);
+        Map<String, CustomArg> targetMap = (ownerId == null || arg.ownerId == null)
+            ? globalArgs
+            : getOrCreatePlayerMap(ownerId);
+        targetMap.put(argName, arg);
+    }
+
+    private String normalize(String argName) {
+        return argName == null ? null : argName.toLowerCase();
+    }
+
+    private Map<String, CustomArg> getOrCreatePlayerMap(String ownerId) {
+        return playerArgs.computeIfAbsent(ownerId, k -> new ConcurrentHashMap<>());
+    }
+
+    private Map<String, CustomArg> getArgMap(String ownerId, boolean createIfMissing) {
+        if (ownerId == null) {
+            return globalArgs;
         }
+        return createIfMissing ? getOrCreatePlayerMap(ownerId) : playerArgs.get(ownerId);
+    }
+
+    private CustomArg getPlayerArg(String ownerId, String argName) {
+        if (ownerId == null) return null;
+        Map<String, CustomArg> playerMap = playerArgs.get(ownerId);
+        return playerMap != null ? playerMap.get(argName) : null;
     }
 
     /**
@@ -377,4 +382,7 @@ public class CustomArgRegistry {
         return new CustomArg(name, baseType, allowedValues, defaultValue, description, ownerId);
     }
 }
+
+
+
 

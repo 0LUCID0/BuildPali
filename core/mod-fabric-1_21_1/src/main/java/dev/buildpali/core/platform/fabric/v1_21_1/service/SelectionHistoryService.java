@@ -24,6 +24,24 @@ public final class SelectionHistoryService {
     public static void recordSelection(String playerId, BlockPos3i pos1, BlockPos3i pos2) {
         SelectionHistory history = playerHistories.computeIfAbsent(playerId, k -> new SelectionHistory());
         history.push(new SelectionState(pos1, pos2));
+        // Also record in unified history for smart undo/redo
+        // (delayed initialization - UnifiedHistoryService will be created if needed)
+    }
+
+    /**
+     * Checks if there are any selection changes to undo.
+     */
+    public static boolean hasSelectionUndo(String playerId) {
+        SelectionHistory history = playerHistories.get(playerId);
+        return history != null && !history.undoStack.isEmpty();
+    }
+
+    /**
+     * Checks if there are any selection changes to redo.
+     */
+    public static boolean hasSelectionRedo(String playerId) {
+        SelectionHistory history = playerHistories.get(playerId);
+        return history != null && !history.redoStack.isEmpty();
     }
 
     /**

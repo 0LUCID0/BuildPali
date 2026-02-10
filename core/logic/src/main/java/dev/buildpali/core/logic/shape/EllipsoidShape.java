@@ -57,11 +57,17 @@ public class EllipsoidShape extends AbstractShape {
                         if (!hollow) {
                             positions.add(center.add(x, y, z));
                         } else {
-                            // Check if on surface (inner radius)
-                            double innerDist = (x * x) / ((radiusX - 1) * (radiusX - 1)) +
-                                               (y * y) / ((radiusY - 1) * (radiusY - 1)) +
-                                               (z * z) / ((radiusZ - 1) * (radiusZ - 1));
-                            if (innerDist >= 1.0 || radiusX <= 1 || radiusY <= 1 || radiusZ <= 1) {
+                            // For hollow ellipsoid, check inner boundary
+                            double innerRadiusX = Math.max(0.5, radiusX - 1);
+                            double innerRadiusY = Math.max(0.5, radiusY - 1);
+                            double innerRadiusZ = Math.max(0.5, radiusZ - 1);
+
+                            double innerDist = (x * x) / (innerRadiusX * innerRadiusX) +
+                                               (y * y) / (innerRadiusY * innerRadiusY) +
+                                               (z * z) / (innerRadiusZ * innerRadiusZ);
+
+                            // Include if on surface (between inner and outer)
+                            if (innerDist >= 1.0) {
                                 positions.add(center.add(x, y, z));
                             }
                         }

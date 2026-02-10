@@ -33,20 +33,27 @@ repositories {
 
 dependencies {
     // API 및 terrain 로직
-    implementation(project(":api"))
-    implementation(project(":terrain:logic"))
+    implementation(project(":api")) {
+        exclude(group = "net.fabricmc")
+        exclude(group = "org.spongepowered")
+    }
+    implementation(project(":terrain:logic")) {
+        exclude(group = "net.fabricmc")
+        exclude(group = "org.spongepowered")
+    }
 
     // Core logic 의존 (API 접근용)
-    implementation(project(":core:logic"))
+    implementation(project(":core:logic")) {
+        exclude(group = "net.fabricmc")
+        exclude(group = "org.spongepowered")
+    }
 
     // Fabric + Minecraft
     minecraft("com.mojang:minecraft:$mcVersion")
     mappings("net.fabricmc:yarn:$yarnMappings:v2")
-    // Provide loader/mixin on compile classpath only (Loom provides runtime loader)
+    // Provide loader on compile classpath only; runtime loader/mixin implementation is supplied by Loom/Fabric
     compileOnly("net.fabricmc:fabric-loader:$loaderVersion")
-    compileOnly("net.fabricmc:sponge-mixin:0.15.0+mixin.0.8.7")
-    // Ensure fabric-loader jar is NOT added to the JVM runtime classpath here; let Loom handle it
-    // Fabric Loader is provided by Loom at runtime; avoid declaring it as a mod dependency here
+    // Do not declare an explicit sponge-mixin dependency here; rely on the mixin implementation provided by the loader at runtime
     // modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
     modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
 }

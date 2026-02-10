@@ -11,28 +11,31 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
 /**
- * Generation commands grouped under /bp gen (maze, heightmap, layers, generate, generatebiome).
+ * Advanced generation commands grouped under /bp gen (maze, heightmap, layers, generate, generatebiome).
+ * 📍 모든 gen 명령어는 선택적으로 마지막에 [x y z] 좌표를 받을 수 있습니다.
  */
 public final class GenCommands {
     private GenCommands() {}
 
+    @SuppressWarnings("unused")
     public static void register(LiteralArgumentBuilder<ServerCommandSource> bp, CommandDispatcher<ServerCommandSource> dispatcher) {
+        // dispatcher parameter is reserved for future use
         // Root category: /bp gen
         LiteralArgumentBuilder<ServerCommandSource> gen = CommandManager.literal("gen")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.gen", 2))
             .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "gen"));
 
-        // /bp gen maze <wallBlock> [roomSize] [wallThickness] [-a algorithm]
+        // /bp gen maze <wallBlock> [roomSize] [wallThickness] [-a algorithm] [x y z]
         gen.then(CommandManager.literal("maze")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "maze"))
             .then(CommandManager.argument("wallBlock", PatternArgumentType.pattern())
-                .executes(ctx -> executeMaze(ctx, 5, 1, "dfs"))
+                .executes(ctx -> executeMaze(ctx, 5, 1, "dfs", null))
                 .then(CommandManager.argument("roomSize", IntegerArgumentType.integer(1, 50))
-                    .executes(ctx -> executeMaze(ctx, IntegerArgumentType.getInteger(ctx, "roomSize"), 1, "dfs"))
+                    .executes(ctx -> executeMaze(ctx, IntegerArgumentType.getInteger(ctx, "roomSize"), 1, "dfs", null))
                     .then(CommandManager.argument("wallThickness", IntegerArgumentType.integer(1, 10))
                         .executes(ctx -> executeMaze(ctx,
                             IntegerArgumentType.getInteger(ctx, "roomSize"),
-                            IntegerArgumentType.getInteger(ctx, "wallThickness"), "dfs"))
+                            IntegerArgumentType.getInteger(ctx, "wallThickness"), "dfs", null))
                         .then(CommandManager.literal("-a")
                             .then(CommandManager.argument("algorithm", StringArgumentType.word())
                                 .suggests((ctx, builder) -> {
@@ -48,31 +51,52 @@ public final class GenCommands {
                                 .executes(ctx -> executeMaze(ctx,
                                     IntegerArgumentType.getInteger(ctx, "roomSize"),
                                     IntegerArgumentType.getInteger(ctx, "wallThickness"),
-                                    StringArgumentType.getString(ctx, "algorithm")))))))));
+                                    StringArgumentType.getString(ctx, "algorithm"), null))
+                                // 좌표 옵션 추가
+                                .then(CommandManager.argument("x", IntegerArgumentType.integer())
+                                    .then(CommandManager.argument("y", IntegerArgumentType.integer())
+                                        .then(CommandManager.argument("z", IntegerArgumentType.integer())
+                                            .executes(ctx -> executeMaze(ctx,
+                                                IntegerArgumentType.getInteger(ctx, "roomSize"),
+                                                IntegerArgumentType.getInteger(ctx, "wallThickness"),
+                                                StringArgumentType.getString(ctx, "algorithm"),
+                                                getCoords(ctx))))))))))));
 
-        // /bp gen heightmap <file> <pattern> [maxHeight]
+        // /bp gen heightmap <file> <pattern> [maxHeight] [x y z]
         gen.then(CommandManager.literal("heightmap")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "heightmap"))
             .then(CommandManager.argument("file", StringArgumentType.word())
                 .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                    .executes(ctx -> executeHeightmap(ctx, 64))
+                    .executes(ctx -> executeHeightmap(ctx, 255, null))
                     .then(CommandManager.argument("maxHeight", IntegerArgumentType.integer(1, 256))
-                        .executes(ctx -> executeHeightmap(ctx, IntegerArgumentType.getInteger(ctx, "maxHeight")))))));
+                        .executes(ctx -> executeHeightmap(ctx, IntegerArgumentType.getInteger(ctx, "maxHeight"), null))
+                        // 좌표 옵션 추가
+                        .then(CommandManager.argument("x", IntegerArgumentType.integer())
+                            .then(CommandManager.argument("y", IntegerArgumentType.integer())
+                                .then(CommandManager.argument("z", IntegerArgumentType.integer())
+                                    .executes(ctx -> executeHeightmap(ctx, IntegerArgumentType.getInteger(ctx, "maxHeight"), getCoords(ctx)))))))
+                    // 좌표만 있고 maxHeight 없는 경우도 지원
+                    .then(CommandManager.argument("x", IntegerArgumentType.integer())
+                        .then(CommandManager.argument("y", IntegerArgumentType.integer())
+                            .then(CommandManager.argument("z", IntegerArgumentType.integer())
+                                .executes(ctx -> executeHeightmap(ctx, 255, getCoords(ctx)))))))));
 
-        // /bp gen layers <layers>
+        // /bp gen layers <layers> [x y z]
         gen.then(CommandManager.literal("layers")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "layers"))
             .then(CommandManager.argument("layers", StringArgumentType.greedyString())
-                .executes(GenCommands::executeLayers)));
+                .executes(ctx -> executeLayers(ctx, null))));
+                // 참고: greedyString 때문에 좌표 옵션 추가가 복잡함 - 현재는 플레이어 기준으로 실행
 
-        // /bp gen generate <pattern> <expression>
+        // /bp gen generate <pattern> <expression> [x y z]
         gen.then(CommandManager.literal("generate")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "generate"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .then(CommandManager.argument("expression", StringArgumentType.greedyString())
-                    .executes(GenCommands::executeGenerate))));
+                    .executes(ctx -> executeGenerate(ctx, null)))));
+                // 참고: greedyString 때문에 좌표 옵션 추가가 복잡함 - 현재는 플레이어 기준으로 실행
 
-        // /bp gen generatebiome <biome>
+        // /bp gen generatebiome <biome> [x y z]
         gen.then(CommandManager.literal("generatebiome")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "generatebiome"))
             .then(CommandManager.argument("biome", StringArgumentType.word())
@@ -84,37 +108,72 @@ public final class GenCommands {
                     } catch (Exception ignored) {}
                     return builder.buildFuture();
                 })
-                .executes(GenCommands::executeGenerateBiome)));
+                .executes(ctx -> executeGenerateBiome(ctx, null))
+                // 좌표 옵션 추가
+                .then(CommandManager.argument("x", IntegerArgumentType.integer())
+                    .then(CommandManager.argument("y", IntegerArgumentType.integer())
+                        .then(CommandManager.argument("z", IntegerArgumentType.integer())
+                            .executes(ctx -> executeGenerateBiome(ctx, getCoords(ctx))))))));
 
         // Attach the category to /bp
         bp.then(gen);
     }
 
-    private static int executeMaze(CommandContext<ServerCommandSource> ctx, int roomSize, int wallThickness, String algorithm) {
-        String wallBlock = PatternArgumentType.getPattern(ctx, "wallBlock");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx,
-            "maze " + wallBlock + " " + roomSize + " " + wallThickness + " -a " + algorithm);
+    private static int[] getCoords(CommandContext<ServerCommandSource> ctx) {
+        try {
+            int x = IntegerArgumentType.getInteger(ctx, "x");
+            int y = IntegerArgumentType.getInteger(ctx, "y");
+            int z = IntegerArgumentType.getInteger(ctx, "z");
+            return new int[]{x, y, z};
+        } catch (Exception e) {
+            return null;
+        }
     }
 
-    private static int executeHeightmap(CommandContext<ServerCommandSource> ctx, int maxHeight) {
+    private static int executeMaze(CommandContext<ServerCommandSource> ctx, int roomSize, int wallThickness, String algorithm, int[] coords) {
+        String wallBlock = PatternArgumentType.getPattern(ctx, "wallBlock");
+        String cmd = "maze " + wallBlock + " " + roomSize + " " + wallThickness + " -a " + algorithm;
+        if (coords != null) {
+            cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
+        }
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
+    }
+
+    private static int executeHeightmap(CommandContext<ServerCommandSource> ctx, int maxHeight, int[] coords) {
         String file = StringArgumentType.getString(ctx, "file");
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "heightmap " + file + " " + pattern + " " + maxHeight);
+        String cmd = "heightmap " + file + " " + pattern + " " + maxHeight;
+        if (coords != null) {
+            cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
+        }
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
     }
 
-    private static int executeLayers(CommandContext<ServerCommandSource> ctx) {
+    private static int executeLayers(CommandContext<ServerCommandSource> ctx, int[] coords) {
         String layers = StringArgumentType.getString(ctx, "layers");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "layers " + layers);
+        String cmd = "layers " + layers;
+        if (coords != null) {
+            cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
+        }
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
     }
 
-    private static int executeGenerate(CommandContext<ServerCommandSource> ctx) {
+    private static int executeGenerate(CommandContext<ServerCommandSource> ctx, int[] coords) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
         String expression = StringArgumentType.getString(ctx, "expression");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "generate " + pattern + " " + expression);
+        String cmd = "generate " + pattern + " " + expression;
+        if (coords != null) {
+            cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
+        }
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
     }
 
-    private static int executeGenerateBiome(CommandContext<ServerCommandSource> ctx) {
+    private static int executeGenerateBiome(CommandContext<ServerCommandSource> ctx, int[] coords) {
         String biome = StringArgumentType.getString(ctx, "biome");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "generatebiome " + biome);
+        String cmd = "generatebiome " + biome;
+        if (coords != null) {
+            cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
+        }
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
     }
 }

@@ -72,7 +72,7 @@ public class BlockMask implements Mask {
      */
     private static String normalizeBlockId(String blockId) {
         if (blockId == null) return null;
-        blockId = blockId.toLowerCase().trim();
+        blockId = normalizeToken(blockId);
 
         // Already has namespace
         if (blockId.contains(":")) {
@@ -81,6 +81,10 @@ public class BlockMask implements Mask {
 
         // Add default namespace
         return "minecraft:" + blockId;
+    }
+
+    private static String normalizeToken(String token) {
+        return token == null ? null : token.toLowerCase().trim();
     }
 
     /**
@@ -112,4 +116,5 @@ public class BlockMask implements Mask {
         return "BlockMask" + allowedBlocks;
     }
 }
+
 

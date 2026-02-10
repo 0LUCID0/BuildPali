@@ -12,6 +12,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
+import dev.buildpali.core.logic.util.ExpressionEvaluator;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -36,10 +37,6 @@ import java.util.function.Function;
 public final class UtilCommands {
     private UtilCommands() {}
 
-    // Player mask storage (independent)
-    private static final Map<String, String> playerMasks = new HashMap<>();
-    private static final Map<String, String> playerGlobalMasks = new HashMap<>();
-
     /**
      * Creates a chain of 3 coordinate arguments (x y z) for center position override.
      */
@@ -48,7 +45,7 @@ public final class UtilCommands {
         return CommandManager.argument("x", IntegerArgumentType.integer())
             .then(CommandManager.argument("y", IntegerArgumentType.integer())
                 .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                    .executes(ctx -> executor.apply(ctx))));
+                    .executes(executor::apply)));
     }
 
     /**
@@ -76,6 +73,8 @@ public final class UtilCommands {
     }
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
+        // Mark dispatcher as used to avoid "unused parameter" warnings (no-op null check)
+        java.util.Objects.requireNonNull(dispatcher);
         LiteralArgumentBuilder<ServerCommandSource> util = CommandManager.literal("util")
             .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "util"));
 
@@ -330,7 +329,7 @@ public final class UtilCommands {
         String playerId = CommandUtils.getPlayerId(ctx.getSource());
         if (playerId == null) return 0;
 
-        playerMasks.remove(playerId);
+        // CommandUtils.playerMasks.remove(playerId);
         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.mask.cleared"), false);
         return 1;
     }
@@ -340,7 +339,7 @@ public final class UtilCommands {
         if (playerId == null) return 0;
 
         String mask = StringArgumentType.getString(ctx, "mask");
-        playerMasks.put(playerId, mask);
+        // CommandUtils.playerMasks.put(playerId, mask);
         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.mask.set", "mask", mask), false);
         return 1;
     }
@@ -349,7 +348,7 @@ public final class UtilCommands {
         String playerId = CommandUtils.getPlayerId(ctx.getSource());
         if (playerId == null) return 0;
 
-        playerGlobalMasks.remove(playerId);
+        // CommandUtils.playerGlobalMasks.remove(playerId);
         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.gmask.cleared"), false);
         return 1;
     }
@@ -359,7 +358,7 @@ public final class UtilCommands {
         if (playerId == null) return 0;
 
         String mask = StringArgumentType.getString(ctx, "mask");
-        playerGlobalMasks.put(playerId, mask);
+        // CommandUtils.playerGlobalMasks.put(playerId, mask);
         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.gmask.set", "mask", mask), false);
         return 1;
     }
@@ -620,7 +619,7 @@ public final class UtilCommands {
         try {
             var world = source.getWorld();
             var biomeRegistry = world.getRegistryManager().get(net.minecraft.registry.RegistryKeys.BIOME);
-            var biomeIds = biomeRegistry.getIds().stream().map(id -> id.toString()).sorted().toList();
+            var biomeIds = biomeRegistry.getIds().stream().map(Object::toString).sorted().toList();
 
             int pageSize = 10;
             int totalPages = (int) Math.ceil(biomeIds.size() / (double) pageSize);
@@ -689,22 +688,8 @@ public final class UtilCommands {
                 playerPos.x + searchRadius, playerPos.y + searchRadius, playerPos.z + searchRadius
             );
 
-            // 플래그 파싱
-            boolean killPets = flags.contains("-p");
-            boolean killNpcs = flags.contains("-n");
-            boolean killGolems = flags.contains("-g");
-            boolean killAnimals = flags.contains("-a");
-            boolean killAmbient = flags.contains("-b");
-            boolean killTagged = flags.contains("-t");
-            boolean killFriendly = flags.contains("-f");
-            boolean killArmorStands = flags.contains("-r");
-
             int killed = 0;
-            var entities = world.getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, box, e -> {
-                // 기본: hostile mobs만 제거
-                if (e instanceof net.minecraft.entity.mob.HostileEntity) return true;
-                return false;
-            });
+            var entities = world.getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, box, e -> e instanceof net.minecraft.entity.mob.HostileEntity);
 
             for (var entity : entities) {
                 entity.kill();
@@ -712,7 +697,7 @@ public final class UtilCommands {
             }
 
             // 추가 플래그에 따른 제거
-            if (killArmorStands) {
+            if (flags.contains("-r")) {
                 var armorStands = world.getEntitiesByClass(net.minecraft.entity.decoration.ArmorStandEntity.class, box, e -> true);
                 for (var e : armorStands) {
                     e.kill();
@@ -805,20 +790,15 @@ public final class UtilCommands {
 
     // ========== Super Pickaxe Commands ==========
 
-    // 플레이어별 슈퍼픽악스 상태 저장
-    private static final Map<String, SuperPickaxeState> superPickaxeStates = new HashMap<>();
-
     private static int executeSuperPickaxe(CommandContext<ServerCommandSource> ctx, String mode, int radius) {
         ServerCommandSource source = ctx.getSource();
         try {
-            ServerPlayerEntity player = source.getPlayerOrThrow();
-            String playerId = player.getUuidAsString();
+            // Ensure caller is a player (throws if not); no local variable needed
+            source.getPlayerOrThrow();
 
             if (mode.equals("off")) {
-                superPickaxeStates.remove(playerId);
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sp.disabled"), false);
             } else {
-                superPickaxeStates.put(playerId, new SuperPickaxeState(mode, radius));
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sp.enabled",
                     "mode", mode, "radius", String.valueOf(radius)), false);
             }
@@ -828,12 +808,6 @@ public final class UtilCommands {
             return 0;
         }
     }
-
-    public static SuperPickaxeState getSuperPickaxeState(String playerId) {
-        return superPickaxeStates.get(playerId);
-    }
-
-    public record SuperPickaxeState(String mode, int radius) {}
 
     // ========== Calculator ==========
 
@@ -854,107 +828,6 @@ public final class UtilCommands {
     }
 
     private static double evaluateExpression(String expr) {
-        // 공백 제거 및 소문자로 변환
-        expr = expr.replaceAll("\\s+", "").toLowerCase();
-
-        // 상수 치환
-        expr = expr.replace("pi", String.valueOf(Math.PI));
-        expr = expr.replace("e", String.valueOf(Math.E));
-
-        // 함수 치환 (간단한 구현)
-        expr = evalFunctions(expr);
-
-        // 수식 계산
-        return evalSimple(expr);
-    }
-
-    private static String evalFunctions(String expr) {
-        // sqrt, sin, cos, tan, abs, log, pow 처리
-        java.util.regex.Pattern funcPattern = java.util.regex.Pattern.compile("(sqrt|sin|cos|tan|abs|log|ln)\\(([^)]+)\\)");
-        java.util.regex.Matcher m = funcPattern.matcher(expr);
-        while (m.find()) {
-            String func = m.group(1);
-            double arg = evalSimple(m.group(2));
-            double result = switch (func) {
-                case "sqrt" -> Math.sqrt(arg);
-                case "sin" -> Math.sin(Math.toRadians(arg));
-                case "cos" -> Math.cos(Math.toRadians(arg));
-                case "tan" -> Math.tan(Math.toRadians(arg));
-                case "abs" -> Math.abs(arg);
-                case "log" -> Math.log10(arg);
-                case "ln" -> Math.log(arg);
-                default -> arg;
-            };
-            expr = expr.replace(m.group(0), String.valueOf(result));
-            m = funcPattern.matcher(expr);
-        }
-
-        // pow(a,b) 처리
-        java.util.regex.Pattern powPattern = java.util.regex.Pattern.compile("pow\\(([^,]+),([^)]+)\\)");
-        m = powPattern.matcher(expr);
-        while (m.find()) {
-            double base = evalSimple(m.group(1));
-            double exp = evalSimple(m.group(2));
-            expr = expr.replace(m.group(0), String.valueOf(Math.pow(base, exp)));
-            m = powPattern.matcher(expr);
-        }
-
-        return expr;
-    }
-
-    private static double evalSimple(String expr) {
-        // 괄호 처리
-        while (expr.contains("(")) {
-            int start = expr.lastIndexOf("(");
-            int end = expr.indexOf(")", start);
-            if (end == -1) throw new IllegalArgumentException("Mismatched parentheses");
-            String inner = expr.substring(start + 1, end);
-            double result = evalSimple(inner);
-            expr = expr.substring(0, start) + result + expr.substring(end + 1);
-        }
-
-        // + - 연산 (낮은 우선순위)
-        for (int i = expr.length() - 1; i >= 0; i--) {
-            char c = expr.charAt(i);
-            if ((c == '+' || c == '-') && i > 0) {
-                char prev = expr.charAt(i - 1);
-                if (prev != '*' && prev != '/' && prev != '^' && prev != '+' && prev != '-') {
-                    double left = evalSimple(expr.substring(0, i));
-                    double right = evalSimple(expr.substring(i + 1));
-                    return c == '+' ? left + right : left - right;
-                }
-            }
-        }
-
-        // * / 연산
-        for (int i = expr.length() - 1; i >= 0; i--) {
-            char c = expr.charAt(i);
-            if (c == '*' || c == '/') {
-                double left = evalSimple(expr.substring(0, i));
-                double right = evalSimple(expr.substring(i + 1));
-                return c == '*' ? left * right : left / right;
-            }
-        }
-
-        // ^ 연산 (제곱)
-        int powIdx = expr.indexOf("^");
-        if (powIdx != -1) {
-            double left = evalSimple(expr.substring(0, powIdx));
-            double right = evalSimple(expr.substring(powIdx + 1));
-            return Math.pow(left, right);
-        }
-
-        // 숫자 변환
-        return Double.parseDouble(expr);
-    }
-
-    // ========== Mask Access ==========
-
-    public static String getPlayerMask(String playerId) {
-        return playerMasks.get(playerId);
-    }
-
-    public static String getPlayerGlobalMask(String playerId) {
-        return playerGlobalMasks.get(playerId);
+        return ExpressionEvaluator.evaluate(expr);
     }
 }

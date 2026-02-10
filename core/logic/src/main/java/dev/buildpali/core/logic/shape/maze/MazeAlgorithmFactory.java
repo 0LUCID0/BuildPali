@@ -28,19 +28,12 @@ public class MazeAlgorithmFactory {
      * @return appropriate MazeAlgorithm implementation
      */
     public static MazeAlgorithm getAlgorithm(RoomSizeSpec spec, String flagAlgo) {
-        // If explicit algorithm flag is provided
-        if (flagAlgo != null && !flagAlgo.isEmpty()) {
-            return getByName(flagAlgo, spec);
+        String normalized = normalize(flagAlgo);
+        if (normalized != null) {
+            return getByName(normalized, spec);
         }
 
-        // Auto-select based on spec type
-        if (spec.isRandom()) {
-            // Random sizes -> BSP Dungeon
-            return new BSPDungeonMaze();
-        } else {
-            // Fixed sizes -> Recursive Backtracking
-            return new RecursiveBacktrackingMaze();
-        }
+        return autoSelect(spec);
     }
 
     /**
@@ -53,21 +46,17 @@ public class MazeAlgorithmFactory {
      */
     public static MazeAlgorithm getByName(String name, RoomSizeSpec spec) {
         if (name == null) {
-            return getAlgorithm(spec, null);
+            return autoSelect(spec);
         }
 
         switch (name.toLowerCase()) {
             case ALGO_BACKTRACKER:
             case ALGO_DFS:
-                if (spec.isRandom()) {
-                    System.out.println("[MazeFactory] Warning: Backtracker works best with fixed sizes. Using min values.");
-                }
+                warnIfRandom(spec, "Backtracker works best with fixed sizes. Using min values.");
                 return new RecursiveBacktrackingMaze(ALGO_DFS);
 
             case ALGO_PRIM:
-                if (spec.isRandom()) {
-                    System.out.println("[MazeFactory] Warning: Prim's algorithm requires fixed sizes. Using min values.");
-                }
+                warnIfRandom(spec, "Prim's algorithm requires fixed sizes. Using min values.");
                 return new RecursiveBacktrackingMaze(ALGO_PRIM);
 
             case "div":
@@ -89,8 +78,8 @@ public class MazeAlgorithmFactory {
                 return new RecursiveBacktrackingMaze(ALGO_ELLER);
 
             default:
-                System.out.println("[MazeFactory] Unknown algorithm: " + name + ", using auto-select");
-                return getAlgorithm(spec, null);
+                logInfo("Unknown algorithm: " + name + ", using auto-select");
+                return autoSelect(spec);
         }
     }
 
@@ -98,7 +87,7 @@ public class MazeAlgorithmFactory {
      * Gets default algorithm for the spec type.
      */
     public static MazeAlgorithm getDefault(RoomSizeSpec spec) {
-        return getAlgorithm(spec, null);
+        return autoSelect(spec);
     }
 
     /**
@@ -122,11 +111,40 @@ public class MazeAlgorithmFactory {
      * Checks if an algorithm name is valid.
      */
     public static boolean isValidAlgorithm(String name) {
-        if (name == null) return false;
+        String normalized = normalize(name);
+        if (normalized == null) return false;
         for (String algo : getAvailableAlgorithms()) {
-            if (algo.equalsIgnoreCase(name)) return true;
+            if (algo.equalsIgnoreCase(normalized)) return true;
         }
         return false;
     }
+
+    private static String normalize(String name) {
+        if (name == null || name.isEmpty()) {
+            return null;
+        }
+        return name.trim().toLowerCase();
+    }
+
+    private static MazeAlgorithm autoSelect(RoomSizeSpec spec) {
+        if (spec.isRandom()) {
+            return new BSPDungeonMaze();
+        }
+        return new RecursiveBacktrackingMaze();
+    }
+
+    private static void warnIfRandom(RoomSizeSpec spec, String message) {
+        if (spec.isRandom()) {
+            logInfo("Warning: " + message);
+        }
+    }
+
+    private static final java.util.logging.Logger LOGGER =
+        java.util.logging.Logger.getLogger(MazeAlgorithmFactory.class.getSimpleName());
+
+    private static void logInfo(String message) {
+        LOGGER.log(java.util.logging.Level.FINE, message);
+    }
 }
+
 

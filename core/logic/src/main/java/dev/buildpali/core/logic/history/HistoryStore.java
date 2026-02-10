@@ -38,36 +38,24 @@ final class HistoryStore {
     }
 
     synchronized ChangeSet popUndo(String sourceId) {
-        SourceHistory history = histories.get(sourceId);
-        if (history == null || history.undo.isEmpty()) {
-            return loadFromDisk(sourceId, history, true);
-        }
-        return history.undo.pop();
+        return popFromStack(sourceId, true);
     }
 
     synchronized ChangeSet popRedo(String sourceId) {
-        SourceHistory history = histories.get(sourceId);
-        if (history == null || history.redo.isEmpty()) {
-            return loadFromDisk(sourceId, history, false);
-        }
-        return history.redo.pop();
+        return popFromStack(sourceId, false);
     }
 
     synchronized void pushRedo(String sourceId, ChangeSet changeSet) {
-        histories.computeIfAbsent(sourceId, id -> new SourceHistory()).redo.push(changeSet);
+        pushToStack(sourceId, changeSet, false);
     }
 
     synchronized void pushUndo(String sourceId, ChangeSet changeSet) {
-        histories.computeIfAbsent(sourceId, id -> new SourceHistory()).undo.push(changeSet);
-        enforceInMemoryLimit(sourceId, histories.get(sourceId));
+        pushToStack(sourceId, changeSet, true);
     }
 
     synchronized void clear(String sourceId) {
         histories.remove(sourceId);
-        try {
-            Files.deleteIfExists(diskFile(sourceId));
-        } catch (IOException ignored) {
-        }
+        deleteDiskFile(sourceId);
     }
 
     private void enforceInMemoryLimit(String sourceId, SourceHistory history) {
@@ -84,8 +72,7 @@ final class HistoryStore {
     private void spillToDisk(String sourceId, ChangeSet changeSet, boolean undo) {
         try {
             Files.createDirectories(diskPath);
-            Path file = diskFile(sourceId);
-            serializer.append(file, changeSet, undo);
+            serializer.append(diskFile(sourceId), changeSet, undo);
         } catch (IOException ignored) {
         }
     }
@@ -99,6 +86,34 @@ final class HistoryStore {
         } catch (IOException ignored) {
         }
         return null;
+    }
+
+    private ChangeSet popFromStack(String sourceId, boolean undo) {
+        SourceHistory history = histories.get(sourceId);
+        if (history == null) {
+            return loadFromDisk(sourceId, null, undo);
+        }
+        Deque<ChangeSet> stack = undo ? history.undo : history.redo;
+        if (stack.isEmpty()) {
+            return loadFromDisk(sourceId, history, undo);
+        }
+        return stack.pop();
+    }
+
+    private void pushToStack(String sourceId, ChangeSet changeSet, boolean undo) {
+        SourceHistory history = histories.computeIfAbsent(sourceId, id -> new SourceHistory());
+        Deque<ChangeSet> stack = undo ? history.undo : history.redo;
+        stack.push(changeSet);
+        if (undo) {
+            enforceInMemoryLimit(sourceId, history);
+        }
+    }
+
+    private void deleteDiskFile(String sourceId) {
+        try {
+            Files.deleteIfExists(diskFile(sourceId));
+        } catch (IOException ignored) {
+        }
     }
 
     private Path diskFile(String sourceId) {

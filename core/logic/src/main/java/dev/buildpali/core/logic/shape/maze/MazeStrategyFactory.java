@@ -27,14 +27,15 @@ public class MazeStrategyFactory {
      * @return appropriate MazeStrategy implementation
      */
     public static MazeStrategy get(String id) {
-        if (id == null || id.isEmpty()) {
-            return new RecursiveBacktrackingStrategy(); // Default
+        String normalized = normalize(id);
+        if (normalized == null) {
+            return defaultStrategy();
         }
 
-        switch (id.toLowerCase()) {
+        switch (normalized) {
             case DFS:
             case BACKTRACKER:
-                return new RecursiveBacktrackingStrategy();
+                return defaultStrategy();
 
             case PRIM:
                 return new PrimsMazeStrategy();
@@ -52,7 +53,7 @@ public class MazeStrategyFactory {
                 return new EllerMazeStrategy();
 
             default:
-                return new RecursiveBacktrackingStrategy();
+                return defaultStrategy();
         }
     }
 
@@ -60,16 +61,12 @@ public class MazeStrategyFactory {
      * Gets the best strategy for the given spec.
      */
     public static MazeStrategy getForSpec(RoomSizeSpec spec, String preferredId) {
-        if (preferredId != null && !preferredId.isEmpty()) {
-            return get(preferredId);
+        String normalized = normalize(preferredId);
+        if (normalized != null) {
+            return get(normalized);
         }
 
-        // Auto-select based on spec
-        if (spec.isRandom()) {
-            return new GrowingTreeStrategy(); // Best for random sizes
-        } else {
-            return new RecursiveBacktrackingStrategy(); // Best for fixed grids
-        }
+        return autoSelect(spec);
     }
 
     /**
@@ -78,5 +75,24 @@ public class MazeStrategyFactory {
     public static String[] listAll() {
         return new String[]{DFS, PRIM, DIVISION, GROWING_TREE, KRUSKAL, ELLER};
     }
+
+    private static String normalize(String id) {
+        if (id == null || id.isEmpty()) {
+            return null;
+        }
+        return id.trim().toLowerCase();
+    }
+
+    private static MazeStrategy defaultStrategy() {
+        return new RecursiveBacktrackingStrategy();
+    }
+
+    private static MazeStrategy autoSelect(RoomSizeSpec spec) {
+        if (spec.isRandom()) {
+            return new GrowingTreeStrategy();
+        }
+        return defaultStrategy();
+    }
 }
+
 

@@ -244,6 +244,16 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor.execute(ctx, commandArgs);
     }
 
+    /**
+     * Execute a shape command with completion callback
+     * @param onComplete callback to invoke when command execution completes (success or failure)
+     */
+    public static int executeShapeCommand(com.mojang.brigadier.context.CommandContext<net.minecraft.server.command.ServerCommandSource> ctx, String commandArgs, Runnable onComplete) {
+        // 매크로 녹화 및 $변수 치환
+        commandArgs = prepareCommand(ctx.getSource(), commandArgs);
+        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor.execute(ctx, commandArgs, null, onComplete);
+    }
+
     // ========== Job Control Methods ==========
 
     public static dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.StopResult stopAllJobs(String playerId) {
@@ -308,7 +318,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
                 BuildPaliConfig cfg = getConfig();
                 if (cfg != null) {
                     if (serverBatchQueue instanceof dev.buildpali.core.logic.edit.operation.BatchQueueImpl) {
-                        ((dev.buildpali.core.logic.edit.operation.BatchQueueImpl)serverBatchQueue).setTimeBudgetMillis(cfg.getTickTimeBudgetMs());
+                        ((dev.buildpali.core.logic.edit.operation.BatchQueueImpl)serverBatchQueue).setMsBudgetPerTick(cfg.getTickTimeBudgetMs());
                     }
                 }
             } catch (Throwable ignored) {}
@@ -777,7 +787,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         SchematicManagerState.initSchematicManager(schematicsDir);
 
         // Initialize permission mapping CSV
-        try { PermissionMapper.init(configDir); } catch (Throwable ignored) {}
+        try { dev.buildpali.core.logic.permission.PermissionMapper.loadFrom(configDir); } catch (Throwable ignored) {}
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             ModCommandRegister.register(dispatcher);

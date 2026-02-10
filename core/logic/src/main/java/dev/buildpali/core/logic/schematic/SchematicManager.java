@@ -1,33 +1,32 @@
 package dev.buildpali.core.logic.schematic;
 
 import dev.buildpali.api.clipboard.Clipboard;
+import dev.buildpali.api.schematic.SchematicIO;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.ServiceLoader;
 import java.util.stream.Stream;
 
 /**
  * Manages schematic files for players.
  * Handles saving, loading, listing, and deleting schematics.
- *
- * @deprecated 이 클래스는 3dio 모듈로 이동되었습니다.
- *             {@link dev.buildpali.io.logic.schematic.SchematicManager}를 사용하세요.
- *             이 클래스는 하위 호환성을 위해 유지되며, 향후 버전에서 제거될 예정입니다.
  */
-@Deprecated
 public class SchematicManager {
 
     private final Path schematicsDir;
-    private final SchematicFormat.BlockFactory blockFactory;
+    private final BlockFactory blockFactory;
 
-    /**
-     * @deprecated {@link dev.buildpali.io.logic.schematic.SchematicManager}를 사용하세요.
-     */
-    @Deprecated
-    public SchematicManager(Path schematicsDir, SchematicFormat.BlockFactory blockFactory) {
+    /** Simple factory interface to avoid direct dependency on external modules */
+    @FunctionalInterface
+    public interface BlockFactory {
+        dev.buildpali.api.world.Block createBlock(String blockId);
+    }
+
+    public SchematicManager(Path schematicsDir, BlockFactory blockFactory) {
         this.schematicsDir = schematicsDir;
         this.blockFactory = blockFactory;
 
@@ -39,31 +38,65 @@ public class SchematicManager {
         }
     }
 
-    /**
-     * Save a clipboard to a schematic file
-     */
-    public void save(Clipboard clipboard, String name) throws IOException {
-        String safeName = sanitizeName(name);
-        Path file = schematicsDir.resolve(safeName + ".schem");
-        SchematicFormat.save(clipboard, file);
+    private SchematicIO findSchematicIO() {
+        ServiceLoader<SchematicIO> loader = ServiceLoader.load(SchematicIO.class);
+        for (SchematicIO impl : loader) return impl;
+        return null;
+    }
+
+    private SchematicIO.BlockFactory toApiBlockFactory(BlockFactory bf) {
+        return bf == null ? null : (id -> bf.createBlock(id));
     }
 
     /**
-     * Load a clipboard from a schematic file
+     * Save a clipboard to a schematic file.
+     */
+    public void save(Clipboard clipboard, String name) throws IOException {
+        SchematicIO io = findSchematicIO();
+        if (io == null) throw new UnsupportedOperationException("No SchematicIO implementation available at runtime");
+        Path file = schematicsDir.resolve(sanitizeName(name) + ".schem");
+        io.save(clipboard, file);
+    }
+
+    /**
+     * Load a clipboard from a schematic file.
      */
     public Clipboard load(String name) throws IOException {
-        String safeName = sanitizeName(name);
-        Path file = schematicsDir.resolve(safeName + ".schem");
-
+        SchematicIO io = findSchematicIO();
+        if (io == null) throw new UnsupportedOperationException("No SchematicIO implementation available at runtime");
+        Path file = schematicsDir.resolve(sanitizeName(name) + ".schem");
         if (!Files.exists(file)) {
-            // Try without extension
-            file = schematicsDir.resolve(safeName);
-            if (!Files.exists(file)) {
-                throw new IOException("Schematic not found: " + name);
-            }
+            file = schematicsDir.resolve(sanitizeName(name));
+            if (!Files.exists(file)) throw new IOException("Schematic not found: " + name);
         }
+        // Convert core BlockFactory to API BlockFactory
+        SchematicIO.BlockFactory bf = toApiBlockFactory(this.blockFactory);
+        SchematicIO.ClipboardFactory cf = metadata -> {
+            // Provide a minimal mutable clipboard implementation backed by a linked map
+            return new dev.buildpali.api.clipboard.MutableClipboard() {
+                private final java.util.Map<dev.buildpali.api.world.BlockPos3i, dev.buildpali.api.world.Block> blocks = new java.util.LinkedHashMap<>();
+                private dev.buildpali.api.world.BlockPos3i origin = dev.buildpali.api.world.BlockPos3i.ZERO;
+                private final dev.buildpali.api.clipboard.ClipboardMetadata md = metadata;
 
-        return SchematicFormat.load(file, blockFactory);
+                @Override public void setOrigin(dev.buildpali.api.world.BlockPos3i o) { this.origin = o; }
+                @Override public void set(dev.buildpali.api.world.BlockPos3i pos, dev.buildpali.api.world.Block block) { this.blocks.put(pos, block); }
+
+                @Override public dev.buildpali.api.world.BlockPos3i getOrigin() { return origin; }
+                @Override public dev.buildpali.api.clipboard.ClipboardBounds getBounds() { return dev.buildpali.api.clipboard.impl.SimpleClipboardBounds.fromPositions(blocks.keySet()); }
+                @Override public dev.buildpali.api.clipboard.Clipboard withOrigin(dev.buildpali.api.world.BlockPos3i newOrigin) {
+                    java.util.Map<dev.buildpali.api.world.BlockPos3i, String> idMap = new java.util.LinkedHashMap<>();
+                    for (java.util.Map.Entry<dev.buildpali.api.world.BlockPos3i, dev.buildpali.api.world.Block> e : blocks.entrySet()) {
+                        idMap.put(e.getKey(), e.getValue() == null ? "minecraft:air" : e.getValue().getId());
+                    }
+                    return dev.buildpali.api.clipboard.impl.SimpleClipboard.fromBlockIds(idMap, newOrigin);
+                }
+
+                @Override public int getBlockCount() { return blocks.size(); }
+                @Override public java.util.stream.Stream<dev.buildpali.api.clipboard.ClipboardBlockEntry> streamBlocks() { return blocks.entrySet().stream().map(e -> new dev.buildpali.api.clipboard.ClipboardBlockEntry(e.getKey(), e.getValue())); }
+                @Override public dev.buildpali.api.clipboard.ClipboardMetadata getMetadata() { return md; }
+            };
+        };
+        return io.load(file, bf, cf);
     }
 
     /**
@@ -173,4 +206,3 @@ public class SchematicManager {
         }
     }
 }
-

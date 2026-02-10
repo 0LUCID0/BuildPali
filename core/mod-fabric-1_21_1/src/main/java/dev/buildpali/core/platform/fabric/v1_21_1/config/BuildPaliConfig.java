@@ -35,7 +35,7 @@ public class BuildPaliConfig {
     private int clipboardDiskThreshold = 100000;
 
     // Performance settings - Time budget based (no more blocksPerTick)
-    private int tickTimeBudgetMs = 25;  // Time budget per tick in milliseconds (5-45ms)
+    private int tickTimeBudgetMs = 40;  // 🆕 Time budget per tick in milliseconds - 기본값 25ms → 40ms로 증가 (더 많은 시간 = 더 빠른 배치)
 
     // Selection settings
     private int maxSelectionVolume = 10_000_000;  // 1000만 블록
@@ -164,7 +164,7 @@ public class BuildPaliConfig {
      * @param ms value between 5 and 45 (clamped)
      */
     public void setTickTimeBudgetMs(int ms) {
-        this.tickTimeBudgetMs = Math.max(5, Math.min(45, ms));
+        this.tickTimeBudgetMs = Math.max(5, Math.min(45, ms));  // max 45ms (한 틱의 90%)
     }
 
     public int getClipboardMaxBlocks() {

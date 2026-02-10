@@ -54,8 +54,11 @@ public class ConeShape extends AbstractShape {
         int r = (int) Math.ceil(baseRadius);
 
         for (int h = 0; h < height; h++) {
-            double progress = 1.0 - ((double) h / height);
+            // Normalize h to 0.0 ~ 1.0 range, where 0 is base and 1.0 is top
+            double normalizedH = (height > 1) ? (double) h / (height - 1) : 0.0;
+            double progress = 1.0 - normalizedH;  // Reverse for cone (0 at top, 1 at base)
             double currentRadius = baseRadius * progress;
+            currentRadius = Math.max(0.5, currentRadius);  // Ensure at least 0.5 at tip
             double currentRadiusSquared = currentRadius * currentRadius;
             double innerRadiusSquared = Math.max(0, (currentRadius - 1) * (currentRadius - 1));
 

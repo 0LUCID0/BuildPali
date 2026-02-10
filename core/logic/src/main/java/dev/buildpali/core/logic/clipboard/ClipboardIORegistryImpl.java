@@ -2,9 +2,8 @@ package dev.buildpali.core.logic.clipboard;
 
 import dev.buildpali.api.clipboard.ClipboardIO;
 import dev.buildpali.api.annotations.SPI;
+import dev.buildpali.core.logic.registry.SimpleStringRegistry;
 import java.util.Collection;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -14,40 +13,34 @@ import java.util.Objects;
 @SPI
 public class ClipboardIORegistryImpl {
 
-    private final Map<String, ClipboardIO> iosByFormatId = new HashMap<>();
+    private final SimpleStringRegistry<ClipboardIO> iosByFormatId = new SimpleStringRegistry<>();
 
     /**
      * Register a clipboard I/O handler for a specific format.
      */
     public void register(String formatId, ClipboardIO io) {
-        Objects.requireNonNull(formatId, "formatId cannot be null");
-        Objects.requireNonNull(io, "io cannot be null");
-        iosByFormatId.put(formatId, io);
+        iosByFormatId.register(requireFormatId(formatId), Objects.requireNonNull(io, "io cannot be null"));
     }
 
     /**
      * Get a clipboard I/O handler by format ID.
      */
     public ClipboardIO get(String formatId) {
-        return iosByFormatId.get(formatId);
+        return iosByFormatId.get(requireFormatId(formatId));
     }
 
     /**
      * Get all registered format IDs.
      */
     public Collection<String> getAvailableFormats() {
-        return iosByFormatId.keySet();
+        return iosByFormatId.keys();
     }
 
     /**
      * Find the best handler for a given file extension.
      */
     public ClipboardIO findByExtension(String fileExtension) {
-        Objects.requireNonNull(fileExtension, "fileExtension cannot be null");
-
-        // Remove leading dot if present
-        String ext = fileExtension.startsWith(".") ? fileExtension.substring(1) : fileExtension;
-
+        String ext = normalizeExtension(fileExtension);
         for (ClipboardIO io : iosByFormatId.values()) {
             if (io.getFileExtension().equalsIgnoreCase(ext)) {
                 return io;
@@ -55,5 +48,16 @@ public class ClipboardIORegistryImpl {
         }
         return null;
     }
+
+    private String requireFormatId(String formatId) {
+        return Objects.requireNonNull(formatId, "formatId cannot be null");
+    }
+
+    private String normalizeExtension(String fileExtension) {
+        Objects.requireNonNull(fileExtension, "fileExtension cannot be null");
+        return fileExtension.startsWith(".") ? fileExtension.substring(1) : fileExtension;
+    }
 }
+
+
 

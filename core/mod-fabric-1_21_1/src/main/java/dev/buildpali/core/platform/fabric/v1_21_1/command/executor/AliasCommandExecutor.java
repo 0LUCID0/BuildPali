@@ -290,8 +290,9 @@ public final class AliasCommandExecutor {
             }
 
             String command = aliases.get(oldName);
-            registry.removeAlias(oldName, playerId);
-            registry.registerAlias(newName, command, playerId);
+            // remove alias: use non-deprecated 3-arg API (ownerId, aliasName, isAdmin=false)
+            registry.removeAlias(playerId, oldName, false);
+            registry.registerAlias(playerId, newName, command);
             saveAliases();
 
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.renamed", "old", oldName, "new", newName), false);
@@ -359,12 +360,12 @@ public final class AliasCommandExecutor {
             }
 
             for (String name : new ArrayList<>(aliases.keySet())) {
-                registry.removeAlias(name, playerId);
+                // removeAlias expects ownerId then aliasName - use 3-arg variant
+                registry.removeAlias(playerId, name, false);
             }
             saveAliases();
 
-            int finalCount = count;
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.clear.done", "count", String.valueOf(finalCount)), false);
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.clear.done", "count", String.valueOf(count)), false);
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Error in executeAliasClear", e);
@@ -430,6 +431,7 @@ public final class AliasCommandExecutor {
     /**
      * Execute an alias via /run command
      */
+    @SuppressWarnings("unused") // kept for possible reflective/registered use outside static analysis
     public static int executeRunAlias(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, String argsString) {
         String aliasName = StringArgumentType.getString(ctx, "alias");
         String[] args = argsString != null ? argsString.split("\\s+") : new String[0];

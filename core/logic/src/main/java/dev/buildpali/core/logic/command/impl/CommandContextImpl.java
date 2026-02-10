@@ -26,12 +26,25 @@ public class CommandContextImpl implements CommandContext {
                               Player sender,
                               WorldView world,
                               Scheduler scheduler) {
+        this(spec, rawArgs, sender, world, scheduler, null);
+    }
+
+    public CommandContextImpl(CommandSpec spec,
+                              List<String> rawArgs,
+                              Player sender,
+                              WorldView world,
+                              Scheduler scheduler,
+                              java.util.Map<String, Object> arguments) {
         this.spec = Objects.requireNonNull(spec, "spec");
         this.commandName = spec.getMeta().getName();
         this.rawArgs = java.util.Collections.unmodifiableList(
             new java.util.ArrayList<>(Objects.requireNonNull(rawArgs, "rawArgs"))
         );
-        this.arguments = new java.util.HashMap<>();
+        if (arguments == null) {
+            this.arguments = new java.util.HashMap<>();
+        } else {
+            this.arguments = new java.util.HashMap<>(arguments);
+        }
         this.sender = Objects.requireNonNull(sender, "sender");
         this.world = Objects.requireNonNull(world, "world");
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
@@ -84,21 +97,7 @@ public class CommandContextImpl implements CommandContext {
     }
 
     public boolean getBoolean(int index) {
-        String value = getRawArg(index).toLowerCase();
-        switch (value) {
-            case "true":
-            case "yes":
-            case "y":
-            case "1":
-                return true;
-            case "false":
-            case "no":
-            case "n":
-            case "0":
-                return false;
-            default:
-                throw new IllegalArgumentException("Invalid boolean argument: " + getRawArg(index));
-        }
+        return dev.buildpali.core.logic.command.parser.CommandArgumentParsers.parseBoolean(getRawArg(index));
     }
 
     public int getArgCount() {

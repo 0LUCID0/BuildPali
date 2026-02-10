@@ -3,6 +3,7 @@ package dev.buildpali.core.platform.fabric.v1_21_1.io;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.world.impl.SimpleBlock;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.registry.Registries;
@@ -26,6 +27,7 @@ import java.util.Objects;
  */
 public class FabricWorldAccess implements WorldAccess {
     private final ServerWorld world;
+    private static final java.util.logging.Logger LOGGER = java.util.logging.Logger.getLogger(FabricWorldAccess.class.getName());
 
     public FabricWorldAccess(ServerWorld world) {
         this.world = world;
@@ -37,7 +39,7 @@ public class FabricWorldAccess implements WorldAccess {
             BlockPos bp = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
             BlockState st = world.getBlockState(bp);
             Identifier id = Registries.BLOCK.getId(st.getBlock());
-            String sid = id != null ? id.toString() : "minecraft:air";
+            String sid = java.util.Objects.toString(id, "minecraft:air");
 
             // Extract state properties into a simple map (name -> stringValue)
             Map<String, String> props = new HashMap<>();
@@ -70,13 +72,25 @@ public class FabricWorldAccess implements WorldAccess {
     public void setBlock(BlockPos3i pos, Block block) {
         if (block == null) return;
         try {
+            int bottomY = world.getBottomY();
+            int topY = world.getTopY();
+            if (pos.getY() < bottomY || pos.getY() >= topY) {
+                LOGGER.warning("setBlock out of world bounds: " + pos + " (worldY=" + bottomY + ".." + (topY - 1) + ")");
+                return;
+            }
             String idStr = block.getId();
             Identifier id = Identifier.tryParse(idStr);
+            if (id == null) {
+                LOGGER.warning("Invalid block id: " + idStr + " at " + pos);
+            }
             net.minecraft.block.Block mcBlock = null;
             if (id != null) {
                 mcBlock = Registries.BLOCK.get(id);
             }
-            if (mcBlock == null) mcBlock = net.minecraft.block.Blocks.AIR;
+            if (mcBlock == null) {
+                LOGGER.warning("Block not found in registry: " + idStr + " at " + pos + " (placing air)");
+                mcBlock = net.minecraft.block.Blocks.AIR;
+            }
             BlockState state = mcBlock.getDefaultState();
 
             // Apply provided properties if any (use StateManager to lookup Property by name)
@@ -90,11 +104,10 @@ public class FabricWorldAccess implements WorldAccess {
                             Property<?> prop = mcBlock.getStateManager().getProperty(name);
                             if (prop == null) continue;
                             // parse the string value using the Property's parse method
-                            // Use raw Property to avoid generic inference issues; parse via raw.parse()
-                            @SuppressWarnings({"rawtypes", "unchecked"})
-                            Property raw = (Property) prop;
+                            // Keep generics and avoid raw cast - parse() returns Optional<?> on Property<?>
+                            Property<?> raw = prop;
                             try {
-                                java.util.Optional parsed = raw.parse(sval);
+                                java.util.Optional<?> parsed = raw.parse(sval);
                                 if (parsed.isPresent()) {
                                     Object parsedVal = parsed.get();
                                     try {
@@ -121,7 +134,14 @@ public class FabricWorldAccess implements WorldAccess {
                 var srv = world.getServer();
                 if (srv != null) {
                     srv.execute(() -> {
-                        try { world.setBlockState(bpFinal, stateFinal, 3); } catch (Throwable ignored) {}
+                        try {
+                            boolean placed = world.setBlockState(bpFinal, stateFinal, 3);
+                            if (!placed) {
+                                LOGGER.warning("setBlockState returned false at " + bpFinal + " for " + idStr);
+                            }
+                        } catch (Throwable t) {
+                            LOGGER.warning("setBlockState failed at " + bpFinal + " for " + idStr + ": " + t.getMessage());
+                        }
                         // After placing, apply block entity NBT if provided
                         try {
                             if (block instanceof dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock pb) {
@@ -140,7 +160,10 @@ public class FabricWorldAccess implements WorldAccess {
                         } catch (Throwable ignored) {}
                     });
                 } else {
-                    world.setBlockState(bp, state, 3);
+                    boolean placed = world.setBlockState(bp, state, 3);
+                    if (!placed) {
+                        LOGGER.warning("setBlockState returned false at " + bp + " for " + idStr);
+                    }
                 }
             } catch (Throwable t) {
                 // fallback
@@ -151,7 +174,61 @@ public class FabricWorldAccess implements WorldAccess {
 
     @Override
     public void setBlockPacked(long packedPos, int blockId) {
-        // Optional: not implemented for now
+        // Unpack coordinates from packed format
+        try {
+            int x = (int) ((packedPos >>> 38) & ((1L << 26) - 1L));
+            int z = (int) ((packedPos >>> 12) & ((1L << 26) - 1L));
+            int y = (int) (packedPos & ((1L << 12) - 1L));
+
+            BlockPos3i pos = new BlockPos3i(x, y, z);
+            BlockPos mcPos = new BlockPos(x, y, z);
+
+            // Try GlobalBlockPalette first to get Block object
+            Block block = null;
+            try {
+                Class<?> paletteClass = Class.forName("dev.buildpali.core.logic.palette.GlobalBlockPalette");
+                Object blockObj = paletteClass.getMethod("getBlock", int.class).invoke(null, blockId);
+                if (blockObj instanceof Block) {
+                    block = (Block) blockObj;
+                }
+            } catch (Exception ignored) {}
+
+            if (block != null) {
+                // GlobalBlockPalette에서 가져온 블록 사용
+                setBlock(pos, block);
+                return;
+            }
+
+            // GlobalBlockPalette 없이도 작동하도록 fallback 추가
+            // blockId로부터 블록을 재구성할 수 없으므로 적어도 돌(stone)이라도 배치
+            // 더 나은 방법: 캐시된 블록 정보를 사용
+            try {
+                Class<?> paletteClass = Class.forName("dev.buildpali.core.logic.palette.GlobalBlockPalette");
+                String canonical = (String) paletteClass.getMethod("getCanonical", int.class).invoke(null, blockId);
+                if (canonical != null && !canonical.isEmpty()) {
+                    // 정확한 블록 ID 획득
+                    Identifier id = Identifier.tryParse(canonical);
+                    if (id != null) {
+                        net.minecraft.block.Block mcBlock = Registries.BLOCK.get(id);
+                        if (mcBlock != null) {
+                            BlockState state = mcBlock.getDefaultState();
+                            var srv = world.getServer();
+                            if (srv != null) {
+                                srv.execute(() -> world.setBlockState(mcPos, state, 3));
+                            } else {
+                                world.setBlockState(mcPos, state, 3);
+                            }
+                            return;
+                        }
+                    }
+                }
+            } catch (Exception ignored) {}
+
+            // 최후의 수단: setBlock with AIR (안전한 fallback)
+            setBlock(pos, new SimpleBlock("minecraft:air", Collections.emptyMap()));
+        } catch (Throwable t) {
+            // Silent fail
+        }
     }
 
     @Override
@@ -176,6 +253,7 @@ public class FabricWorldAccess implements WorldAccess {
     public void modifyEntity(dev.buildpali.api.world.EntityData before, dev.buildpali.api.world.EntityData after) { /* no-op */ }
 
     // Helper: convert NbtCompound to Map<String,Object> (recursive conversion for compounds and lists)
+    @SuppressWarnings({"unchecked", "rawtypes"})
     private static Map<String, Object> nbtToMap(NbtCompound tag) {
         Map<String, Object> out = new HashMap<>();
         try {
@@ -200,9 +278,8 @@ public class FabricWorldAccess implements WorldAccess {
                             try {
                                 NbtList list = (NbtList) v;
                                 java.util.List<Object> arr = new java.util.ArrayList<>();
-                                for (int i = 0; i < list.size(); i++) {
+                                for (NbtElement elem : list) {
                                     try {
-                                        NbtElement elem = list.get(i);
                                         if (elem == null) { arr.add(null); continue; }
                                         if (elem.getType() == NbtElement.COMPOUND_TYPE) {
                                             arr.add(nbtToMap((NbtCompound) elem));
@@ -210,7 +287,7 @@ public class FabricWorldAccess implements WorldAccess {
                                             // nested lists: convert recursively
                                             java.util.List<Object> nested = new java.util.ArrayList<>();
                                             NbtList nl = (NbtList) elem;
-                                            for (int j = 0; j < nl.size(); j++) nested.add(nbtElementToObject(nl.get(j)));
+                                            for (NbtElement ne : nl) nested.add(nbtElementToObject(ne));
                                             arr.add(nested);
                                         } else {
                                             // primitive in list: store as string for safety
@@ -236,68 +313,68 @@ public class FabricWorldAccess implements WorldAccess {
     }
 
     private static Object nbtElementToObject(NbtElement elem) {
-        if (elem == null) return null;
-        try {
-            int t = elem.getType();
-            switch (t) {
-                case 10: return nbtToMap((NbtCompound) elem);
-                case 9: {
-                    NbtList list = (NbtList) elem;
-                    java.util.List<Object> arr = new java.util.ArrayList<>();
-                    for (int i = 0; i < list.size(); i++) arr.add(nbtElementToObject(list.get(i)));
-                    return arr;
-                }
-                default: return elem.asString();
-            }
-        } catch (Throwable ignored) { return elem.asString(); }
-    }
+         if (elem == null) return null;
+         try {
+             int t = elem.getType();
+             switch (t) {
+                 case 10: return nbtToMap((NbtCompound) elem);
+                 case 9: {
+                     NbtList list = (NbtList) elem;
+                     java.util.List<Object> arr = new java.util.ArrayList<>();
+                     for (NbtElement ne : list) arr.add(nbtElementToObject(ne));
+                     return arr;
+                 }
+                 default: return elem.asString();
+             }
+         } catch (Throwable ignored) { return elem.asString(); }
+     }
 
     // Helper: convert Map<String,Object> (primitive/string/list/compound) to NbtCompound (recursive)
+    @SuppressWarnings({"unchecked", "rawtypes"})
     private static NbtCompound mapToNbt(Map<String, Object> map) {
-        NbtCompound tag = new NbtCompound();
-        try {
-            for (Map.Entry<String, Object> e : map.entrySet()) {
-                try {
-                    String k = e.getKey();
-                    Object v = e.getValue();
-                    if (v == null) continue;
-                    if (v instanceof Map) {
-                        @SuppressWarnings("unchecked")
+         NbtCompound tag = new NbtCompound();
+         try {
+             for (Map.Entry<String, Object> e : map.entrySet()) {
+                 try {
+                     String k = e.getKey();
+                     Object v = e.getValue();
+                     if (v == null) continue;
+                     if (v instanceof Map) {
                         NbtCompound c = mapToNbt((Map<String, Object>) v);
-                        tag.put(k, c);
-                    } else if (v instanceof java.util.List) {
-                        NbtList list = new NbtList();
-                        for (Object it : (java.util.List<?>) v) {
-                            try {
-                                if (it instanceof Map) {
-                                    list.add(mapToNbt((Map<String, Object>) it));
-                                } else if (it instanceof java.util.List) {
-                                    // nested list: serialize elements as strings or nested lists recursively
-                                    // flatten nested list into NbtList of strings/compounds
-                                    NbtList nl = new NbtList();
-                                    for (Object ni : (java.util.List<?>) it) nl.add(NbtString.of(String.valueOf(ni)));
-                                    list.add(nl);
-                                } else {
-                                    list.add(NbtString.of(String.valueOf(it)));
-                                }
-                            } catch (Throwable ignored) {}
-                        }
-                        tag.put(k, list);
-                    } else if (v instanceof Byte) tag.putByte(k, (Byte) v);
-                    else if (v instanceof Short) tag.putShort(k, (Short) v);
-                    else if (v instanceof Integer) tag.putInt(k, (Integer) v);
-                    else if (v instanceof Long) tag.putLong(k, (Long) v);
-                    else if (v instanceof Float) tag.putFloat(k, (Float) v);
-                    else if (v instanceof Double) tag.putDouble(k, (Double) v);
-                    else if (v instanceof byte[]) tag.putByteArray(k, (byte[]) v);
-                    else if (v instanceof int[]) tag.putIntArray(k, (int[]) v);
-                    else if (v instanceof long[]) tag.putLongArray(k, (long[]) v);
-                    else tag.putString(k, String.valueOf(v));
-                } catch (Throwable ignored) {}
-            }
-        } catch (Throwable ignored) {}
-        return tag;
-    }
+                         tag.put(k, c);
+                     } else if (v instanceof java.util.List) {
+                         NbtList list = new NbtList();
+                         for (Object it : (java.util.List<?>) v) {
+                             try {
+                                 if (it instanceof Map) {
+                                     list.add(mapToNbt((Map<String, Object>) it));
+                                 } else if (it instanceof java.util.List) {
+                                     // nested list: serialize elements as strings or nested lists recursively
+                                     // flatten nested list into NbtList of strings/compounds
+                                     NbtList nl = new NbtList();
+                                     for (Object ni : (java.util.List<?>) it) nl.add(NbtString.of(String.valueOf(ni)));
+                                     list.add(nl);
+                                 } else {
+                                     list.add(NbtString.of(String.valueOf(it)));
+                                 }
+                             } catch (Throwable ignored) {}
+                         }
+                         tag.put(k, list);
+                     } else if (v instanceof Byte) tag.putByte(k, (Byte) v);
+                     else if (v instanceof Short) tag.putShort(k, (Short) v);
+                     else if (v instanceof Integer) tag.putInt(k, (Integer) v);
+                     else if (v instanceof Long) tag.putLong(k, (Long) v);
+                     else if (v instanceof Float) tag.putFloat(k, (Float) v);
+                     else if (v instanceof Double) tag.putDouble(k, (Double) v);
+                     else if (v instanceof byte[]) tag.putByteArray(k, (byte[]) v);
+                     else if (v instanceof int[]) tag.putIntArray(k, (int[]) v);
+                     else if (v instanceof long[]) tag.putLongArray(k, (long[]) v);
+                     else tag.putString(k, String.valueOf(v));
+                 } catch (Throwable ignored) {}
+             }
+         } catch (Throwable ignored) {}
+         return tag;
+     }
 
     // Reflection helpers to adapt to different MCP mappings / method signatures across versions
     private static NbtCompound createNbtSafely(BlockEntity be) {

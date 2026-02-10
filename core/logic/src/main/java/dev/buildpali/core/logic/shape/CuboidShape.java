@@ -47,35 +47,49 @@ public class CuboidShape extends AbstractShape {
             return generateSurface();
         }
 
-        List<BlockPos3i> positions = positions();
-        int halfWidth = width / 2;
-        int halfDepth = depth / 2;
+        List<BlockPos3i> positions = new ArrayList<>();
 
-        for (int x = -halfWidth; x < width - halfWidth; x++) {
+        // Center the cuboid properly around the origin
+        // For odd dimensions: symmetric around 0 (e.g., -2, -1, 0, 1, 2 for width=5)
+        // For even dimensions: symmetric with offset (e.g., -2, -1, 0, 1 for width=4)
+        int startX = -(width / 2);
+        int endX = startX + width;
+
+        int startZ = -(depth / 2);
+        int endZ = startZ + depth;
+
+        for (int x = startX; x < endX; x++) {
             for (int y = 0; y < height; y++) {
-                for (int z = -halfDepth; z < depth - halfDepth; z++) {
+                for (int z = startZ; z < endZ; z++) {
                     positions.add(center.add(x, y, z));
                 }
             }
         }
 
-        return stream();
+        return positions.stream();
     }
 
     @Override
     public Stream<BlockPos3i> generateSurface() {
         List<BlockPos3i> positions = new ArrayList<>();
-        int halfWidth = width / 2;
-        int halfDepth = depth / 2;
 
-        for (int x = -halfWidth; x < width - halfWidth; x++) {
+        // Center the cuboid properly around the origin
+        int startX = -(width / 2);
+        int endX = startX + width;
+
+        int startZ = -(depth / 2);
+        int endZ = startZ + depth;
+
+        int topY = height - 1;
+
+        for (int x = startX; x < endX; x++) {
             for (int y = 0; y < height; y++) {
-                for (int z = -halfDepth; z < depth - halfDepth; z++) {
+                for (int z = startZ; z < endZ; z++) {
                     // Check if on surface (any coordinate at boundary)
                     boolean onSurface =
-                        x == -halfWidth || x == width - halfWidth - 1 ||
-                        y == 0 || y == height - 1 ||
-                        z == -halfDepth || z == depth - halfDepth - 1;
+                        x == startX || x == endX - 1 ||       // Left or right face
+                        y == 0 || y == topY ||                 // Bottom or top face
+                        z == startZ || z == endZ - 1;          // Front or back face
 
                     if (onSurface) {
                         positions.add(center.add(x, y, z));
@@ -105,22 +119,28 @@ public class CuboidShape extends AbstractShape {
         int dy = pos.getY() - center.getY();
         int dz = pos.getZ() - center.getZ();
 
-        int halfWidth = width / 2;
-        int halfDepth = depth / 2;
+        int startX = -(width / 2);
+        int endX = startX + width;
 
-        return dx >= -halfWidth && dx < width - halfWidth &&
+        int startZ = -(depth / 2);
+        int endZ = startZ + depth;
+
+        return dx >= startX && dx < endX &&
                dy >= 0 && dy < height &&
-               dz >= -halfDepth && dz < depth - halfDepth;
+               dz >= startZ && dz < endZ;
     }
 
     @Override
     public ShapeBounds getBounds() {
-        int halfWidth = width / 2;
-        int halfDepth = depth / 2;
+        int startX = -(width / 2);
+        int endX = startX + width;
+
+        int startZ = -(depth / 2);
+        int endZ = startZ + depth;
+
         return bounds(
-            center.getX() - halfWidth, center.getY(), center.getZ() - halfDepth,
-            center.getX() + width - halfWidth - 1, center.getY() + height - 1,
-            center.getZ() + depth - halfDepth - 1
+            center.getX() + startX, center.getY(), center.getZ() + startZ,
+            center.getX() + endX - 1, center.getY() + height - 1, center.getZ() + endZ - 1
         );
     }
 }

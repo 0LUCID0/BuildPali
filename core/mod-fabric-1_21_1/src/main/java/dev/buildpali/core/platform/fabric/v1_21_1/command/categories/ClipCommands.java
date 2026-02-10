@@ -153,6 +153,17 @@ public final class ClipCommands {
 
     // ========== Basic Clipboard Operations ==========
 
+    private static int[] getCenterCoords(CommandContext<ServerCommandSource> ctx) {
+        try {
+            int x = IntegerArgumentType.getInteger(ctx, "x");
+            int y = IntegerArgumentType.getInteger(ctx, "y");
+            int z = IntegerArgumentType.getInteger(ctx, "z");
+            return new int[]{x, y, z};
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private static int executeCopy(CommandContext<ServerCommandSource> ctx) {
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "copy");
     }

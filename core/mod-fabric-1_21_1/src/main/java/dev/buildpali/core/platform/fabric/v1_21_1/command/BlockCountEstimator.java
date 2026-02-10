@@ -31,6 +31,16 @@ public final class BlockCountEstimator {
                         return (int) shape.generatePositions().count();
                     }
                 }
+                case "cuboid", "hcuboid" -> {
+                    if (parts.length >= 5) {
+                        int width = Integer.parseInt(parts[2]);
+                        int height = Integer.parseInt(parts[3]);
+                        int depth = Integer.parseInt(parts[4]);
+                        boolean hollow = parts.length >= 6 && isHollow(parts[5]);
+                        CuboidShape shape = new CuboidShape(width, height, depth, hollow);
+                        return (int) shape.generatePositions().count();
+                    }
+                }
                 case "cylinder", "cyl", "hcylinder", "hcyl" -> {
                     if (parts.length >= 4) {
                         double radius = Double.parseDouble(parts[2]);

@@ -56,13 +56,16 @@ public class PatternArgumentType implements ArgumentType<String> {
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         // If running on server, delegate to our PatternSuggestionProvider to produce pattern suggestions.
         try {
-            Object src = context.getSource();
-            if (src instanceof net.minecraft.server.command.ServerCommandSource) {
-                return dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider.suggestPattern((net.minecraft.server.command.ServerCommandSource) src, builder);
-            }
-        } catch (Throwable ignored) {}
-        // Fallback: no suggestions (client-side or unknown source)
-        return Suggestions.empty();
+            // Always delegate to PatternSuggestionProvider. The provider implementation is safe to run
+            // without a ServerCommandSource (its 'source' parameter is not required for suggestions).
+            return dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider.suggestPattern((net.minecraft.server.command.ServerCommandSource) null, builder);
+        } catch (Throwable t) {
+            // If anything goes wrong, log minimally and return empty suggestions so tab doesn't hang.
+            try {
+                System.err.println("PatternArgumentType.listSuggestions error: " + t.getMessage());
+            } catch (Throwable ignore) {}
+            return Suggestions.empty();
+        }
     }
 
     @Override

@@ -5,12 +5,15 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.util.Identifier;
 
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * WorldEdit-style pattern suggestion provider.
@@ -21,6 +24,32 @@ import java.util.ArrayList;
  * - 50%minecraft:stone,30%minecraft:dirt,20%minecraft:grass_block (weighted patterns)
  */
 public class PatternSuggestionProvider {
+
+    private static final Logger LOGGER = Logger.getLogger(PatternSuggestionProvider.class.getName());
+
+    // Cached list of block ids (string form). Populated once when registry is available.
+    private static final List<String> CACHED_BLOCK_IDS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    private static synchronized void ensureCachePopulated() {
+        if (!CACHED_BLOCK_IDS.isEmpty()) return;
+        try {
+            Registries.BLOCK.forEach(block -> CACHED_BLOCK_IDS.add(Registries.BLOCK.getId(block).toString()));
+        } catch (Throwable t) {
+            // ignore - cache remains empty
+        }
+    }
+
+    // Quick heuristic: check whether the block registry appears populated by probing a common block id.
+    private static boolean isBlockRegistryPopulated() {
+        try {
+            Identifier id = Identifier.tryParse("minecraft:stone");
+            if (id == null) return false;
+            net.minecraft.block.Block b = Registries.BLOCK.get(id);
+            return b != null && b != net.minecraft.block.Blocks.AIR;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
 
     /**
      * Returns a list of percentage suggestions based on the current pattern string.
@@ -47,6 +76,24 @@ public class PatternSuggestionProvider {
             SuggestionsBuilder builder) {
 
         String input = builder.getRemaining().toLowerCase();
+        LOGGER.fine(() -> "PatternSuggestionProvider.suggestPattern input='" + input + "'");
+        // Also print to stdout so it's visible in environments where JUL/FINE is not shown
+        try { System.out.println("PatternSuggestionProvider.suggestPattern input='" + input + "'"); } catch (Throwable ignore) {}
+
+        // Populate cache if possible; use cached ids for suggestions. If cache remains empty,
+        // fall back to a small curated list so the user still gets suggestions.
+        ensureCachePopulated();
+        if (CACHED_BLOCK_IDS.isEmpty()) {
+            LOGGER.fine("Block registry not populated yet (cache empty); returning curated fallback suggestions");
+            System.out.println("PatternSuggestionProvider: registry not ready, using fallback");
+            String prefix = "";
+            int lastComma = input.lastIndexOf(',');
+            if (lastComma >= 0) prefix = input.substring(0, lastComma + 1);
+            // Curated minimal suggestions (safe, common blocks)
+            String[] fallback = {"minecraft:stone", "minecraft:dirt", "minecraft:oak_planks", "minecraft:glass", "minecraft:sand"};
+            for (String s : fallback) builder.suggest(prefix + s);
+            return builder.buildFuture();
+        }
 
         // Find the last comma to determine what we're completing
         int lastComma = input.lastIndexOf(',');
@@ -72,6 +119,7 @@ public class PatternSuggestionProvider {
 
         // Step 1: Empty input - show percentage templates and common full block IDs
         if (currentPart.isEmpty()) {
+            LOGGER.fine("PatternSuggestionProvider: empty currentPart, registries size approx computing");
             // Suggest percentage templates using SmartCompletionService (format '70%')
             List<String> perc = getPercentageSuggestions(finalPrefix + finalCurrentPart);
             for (String s : perc) builder.suggest(finalPrefix + s);
@@ -81,12 +129,19 @@ public class PatternSuggestionProvider {
 
             // Also suggest other namespaces (distinct) - limit to avoid flooding
             final Set<String> seenNamespaces = new HashSet<>();
-            Registries.BLOCK.forEach(block -> {
-                String ns = Registries.BLOCK.getId(block).getNamespace();
-                if (ns != null && !seenNamespaces.contains(ns) && !"minecraft".equals(ns)) {
-                    seenNamespaces.add(ns);
-                }
-            });
+            final java.util.concurrent.atomic.AtomicInteger regCount = new java.util.concurrent.atomic.AtomicInteger(0);
+            try {
+                Registries.BLOCK.forEach(block -> {
+                    regCount.incrementAndGet();
+                    String ns = Registries.BLOCK.getId(block).getNamespace();
+                    if (ns != null && !seenNamespaces.contains(ns) && !"minecraft".equals(ns)) {
+                        seenNamespaces.add(ns);
+                    }
+                });
+            } catch (Throwable t) {
+                LOGGER.log(Level.WARNING, "Exception iterating Registries.BLOCK", t);
+            }
+            LOGGER.fine(() -> "Registries.BLOCK approx count=" + regCount.get() + " discovered namespaces=" + seenNamespaces.size());
             int nsCount = 0;
             for (String ns : seenNamespaces) {
                 if (nsCount++ >= 20) break; // cap
@@ -140,8 +195,7 @@ public class PatternSuggestionProvider {
             }
 
             // Use fuzzy suggestions for block ids within SmartCompletionService, then prefix with the percentage part
-            List<String> all = new ArrayList<>();
-            Registries.BLOCK.forEach(block -> all.add(Registries.BLOCK.getId(block).toString()));
+            List<String> all = new ArrayList<>(CACHED_BLOCK_IDS);
             List<String> fuzzy = SmartCompletionService.fuzzyBlockSuggestions(all, finalBlockNamePart, 5);
             for (String s : fuzzy) {
                 builder.suggest(finalPrefix + percentagePart + s);
@@ -158,12 +212,16 @@ public class PatternSuggestionProvider {
 
             // Also suggest other namespaces (distinct) that startWith prefix
             final Set<String> seenNamespaces = new HashSet<>();
-            Registries.BLOCK.forEach(block -> {
-                String ns = Registries.BLOCK.getId(block).getNamespace();
-                if (ns != null && ns.startsWith(finalBlockNamePart) && !seenNamespaces.contains(ns)) {
-                    seenNamespaces.add(ns);
-                }
-            });
+            try {
+                Registries.BLOCK.forEach(block -> {
+                    String ns = Registries.BLOCK.getId(block).getNamespace();
+                    if (ns != null && ns.startsWith(finalBlockNamePart) && !seenNamespaces.contains(ns)) {
+                        seenNamespaces.add(ns);
+                    }
+                });
+            } catch (Throwable t) {
+                LOGGER.log(Level.WARNING, "Exception iterating Registries.BLOCK for namespaces", t);
+            }
             int nsCount = 0;
             for (String ns : seenNamespaces) {
                 if (nsCount++ >= 20) break;
@@ -171,8 +229,7 @@ public class PatternSuggestionProvider {
             }
 
             // Use SmartCompletionService fuzzy search for block ids
-            List<String> all = new ArrayList<>();
-            Registries.BLOCK.forEach(block -> all.add(Registries.BLOCK.getId(block).toString()));
+            List<String> all = new ArrayList<>(CACHED_BLOCK_IDS);
             List<String> fuzzy = SmartCompletionService.fuzzyBlockSuggestions(all, finalBlockNamePart, 5);
             for (String s : fuzzy) builder.suggest(finalPrefix + s);
             return builder.buildFuture();
@@ -182,25 +239,22 @@ public class PatternSuggestionProvider {
         if (endsWithColon && finalBlockNamePart.length() > 1) {
             String inputNamespace = finalBlockNamePart.substring(0, finalBlockNamePart.length() - 1);
 
+            // Filter cached ids by namespace
             List<String> allNamespace = new ArrayList<>();
-            Registries.BLOCK.forEach(block -> {
-                String namespace = Registries.BLOCK.getId(block).getNamespace();
-                String fullBlockId = Registries.BLOCK.getId(block).toString();
-                if (namespace.equals(inputNamespace)) {
-                    if (!allNamespace.contains(fullBlockId)) allNamespace.add(fullBlockId);
-                }
-            });
-            // After collecting namespace candidates, suggest fuzzily
-            List<String> fuzzyNs = SmartCompletionService.fuzzyBlockSuggestions(allNamespace, "", 5);
-            for (String s : fuzzyNs) {
-                if (finalPercentIndex >= 0) {
-                    String percentagePart = finalCurrentPart.substring(0, finalPercentIndex + 1);
-                    builder.suggest(finalPrefix + percentagePart + s);
-                } else {
-                    builder.suggest(finalPrefix + s);
-                }
+            for (String idStr : CACHED_BLOCK_IDS) {
+                if (idStr.startsWith(inputNamespace + ":")) allNamespace.add(idStr);
             }
-        }
+             // After collecting namespace candidates, suggest fuzzily
+             List<String> fuzzyNs = SmartCompletionService.fuzzyBlockSuggestions(allNamespace, "", 5);
+             for (String s : fuzzyNs) {
+                 if (finalPercentIndex >= 0) {
+                     String percentagePart = finalCurrentPart.substring(0, finalPercentIndex + 1);
+                     builder.suggest(finalPrefix + percentagePart + s);
+                 } else {
+                     builder.suggest(finalPrefix + s);
+                 }
+             }
+         }
         // Step 6: User is typing after "namespace:" - filter by path
         else if (hasColon && !endsWithColon) {
             String[] parts = finalBlockNamePart.split(":", 2);
@@ -209,27 +263,22 @@ public class PatternSuggestionProvider {
                 String inputPath = parts[1];
 
                 List<String> namespaceCandidates = new ArrayList<>();
-                Registries.BLOCK.forEach(block -> {
-                    String namespace = Registries.BLOCK.getId(block).getNamespace();
-                    String fullBlockId = Registries.BLOCK.getId(block).toString();
-
-                    if (namespace.equals(inputNamespace)) {
-                        if (!namespaceCandidates.contains(fullBlockId)) namespaceCandidates.add(fullBlockId);
-                    }
-                });
-                // Use fuzzy matching within namespace
-                List<String> fuzzyNs2 = SmartCompletionService.fuzzyBlockSuggestions(namespaceCandidates, inputPath, 5);
-                for (String s : fuzzyNs2) {
-                    if (finalPercentIndex >= 0) {
-                        String percentagePart = finalCurrentPart.substring(0, finalPercentIndex + 1);
-                        builder.suggest(finalPrefix + percentagePart + s);
-                    } else {
-                        builder.suggest(finalPrefix + s);
-                    }
+                for (String idStr : CACHED_BLOCK_IDS) {
+                    if (idStr.startsWith(inputNamespace + ":")) namespaceCandidates.add(idStr);
                 }
-            }
-        }
+                 // Use fuzzy matching within namespace
+                 List<String> fuzzyNs2 = SmartCompletionService.fuzzyBlockSuggestions(namespaceCandidates, inputPath, 5);
+                 for (String s : fuzzyNs2) {
+                     if (finalPercentIndex >= 0) {
+                         String percentagePart = finalCurrentPart.substring(0, finalPercentIndex + 1);
+                         builder.suggest(finalPrefix + percentagePart + s);
+                     } else {
+                         builder.suggest(finalPrefix + s);
+                     }
+                 }
+             }
+         }
 
-        return builder.buildFuture();
-    }
+         return builder.buildFuture();
+     }
 }

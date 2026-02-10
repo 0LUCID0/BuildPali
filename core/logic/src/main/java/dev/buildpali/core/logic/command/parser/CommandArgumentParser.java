@@ -27,17 +27,10 @@ public class CommandArgumentParser {
         Map<String, Object> parsed = new HashMap<>();
         int index = 0;
         for (ArgumentSpec spec : specs) {
-            String raw = index < rawArgs.length ? rawArgs[index] : null;
+            String raw = resolveRawArg(rawArgs, index, spec);
             if (raw == null) {
-                if (spec.isRequired()) {
-                    throw new IllegalArgumentException("Missing required argument: " + spec.getName());
-                }
-                if (spec.getDefaultValue() != null) {
-                    raw = String.valueOf(spec.getDefaultValue());
-                } else {
-                    index++;
-                    continue;
-                }
+                index++;
+                continue;
             }
             ArgType type = spec.getType();
             Object value = parseByType(type, raw);
@@ -45,6 +38,20 @@ public class CommandArgumentParser {
             index++;
         }
         return parsed;
+    }
+
+    private String resolveRawArg(String[] rawArgs, int index, ArgumentSpec spec) {
+        String raw = index < rawArgs.length ? rawArgs[index] : null;
+        if (raw != null) {
+            return raw;
+        }
+
+        if (spec.isRequired()) {
+            throw new IllegalArgumentException("Missing required argument: " + spec.getName());
+        }
+
+        Object defaultValue = spec.getDefaultValue();
+        return defaultValue != null ? String.valueOf(defaultValue) : null;
     }
 
     private Object parseByType(ArgType type, String raw) {
@@ -57,21 +64,7 @@ public class CommandArgumentParser {
             case DOUBLE:
                 return Double.parseDouble(raw);
             case BOOLEAN:
-                String lowerValue = raw.toLowerCase();
-                switch (lowerValue) {
-                    case "true":
-                    case "yes":
-                    case "y":
-                    case "1":
-                        return true;
-                    case "false":
-                    case "no":
-                    case "n":
-                    case "0":
-                        return false;
-                    default:
-                        throw new IllegalArgumentException("Invalid boolean value: " + raw);
-                }
+                return CommandArgumentParsers.parseBoolean(raw);
             default:
                 return raw; // TODO: hook into ArgType registry when available
         }

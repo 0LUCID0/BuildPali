@@ -4,8 +4,7 @@ import dev.buildpali.api.command.alias.CommandAliasService;
 import dev.buildpali.api.command.model.CommandRegistry;
 import dev.buildpali.api.command.model.CommandSpec;
 import dev.buildpali.api.command.spi.CommandHandler;
-import java.util.HashMap;
-import java.util.Map;
+import dev.buildpali.core.logic.registry.SimpleStringRegistry;
 import java.util.Objects;
 
 /**
@@ -14,8 +13,8 @@ import java.util.Objects;
  */
 public class CommandRegistryImpl implements CommandRegistry {
 
-    private final Map<String, CommandSpec> specsByName = new HashMap<>();
-    private final Map<String, CommandHandler> handlersByName = new HashMap<>();
+    private final SimpleStringRegistry<CommandSpec> specsByName = new SimpleStringRegistry<>();
+    private final SimpleStringRegistry<CommandHandler> handlersByName = new SimpleStringRegistry<>();
     public CommandRegistryImpl(CommandAliasService aliasService) {
         Objects.requireNonNull(aliasService, "aliasService cannot be null");
     }
@@ -26,22 +25,21 @@ public class CommandRegistryImpl implements CommandRegistry {
         Objects.requireNonNull(handler, "handler cannot be null");
 
         String name = spec.getMeta().getName();
-        specsByName.put(name, spec);
-        handlersByName.put(name, handler);
+        specsByName.register(name, spec);
+        handlersByName.register(name, handler);
     }
 
     @Override
     public synchronized void unregister(String name) {
-        Objects.requireNonNull(name, "name cannot be null");
+        String normalized = requireName(name);
 
-        specsByName.remove(name);
-        handlersByName.remove(name);
+        specsByName.unregister(normalized);
+        handlersByName.unregister(normalized);
         // Note: alias removal should be done separately through CommandAliasService if needed
     }
 
     private synchronized CommandSpec getSpec(String name) {
-        Objects.requireNonNull(name, "name cannot be null");
-        return specsByName.get(name);
+        return specsByName.get(requireName(name));
     }
 
     @Override
@@ -51,17 +49,19 @@ public class CommandRegistryImpl implements CommandRegistry {
 
     @Override
     public synchronized CommandHandler getHandler(String name) {
-        Objects.requireNonNull(name, "name cannot be null");
-        return handlersByName.get(name);
+        return handlersByName.get(requireName(name));
     }
 
     @Override
     public synchronized boolean hasCommand(String name) {
-        Objects.requireNonNull(name, "name cannot be null");
-        return specsByName.containsKey(name);
+        return specsByName.contains(requireName(name));
     }
 
     public synchronized java.util.Collection<CommandSpec> getAllSpecs() {
-        return new java.util.ArrayList<>(specsByName.values());
+        return specsByName.values();
+    }
+
+    private String requireName(String name) {
+        return Objects.requireNonNull(name, "name cannot be null");
     }
 }

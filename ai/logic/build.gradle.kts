@@ -4,23 +4,38 @@ plugins {
     `java-library`
 }
 
-// Avoid artifact name collision with other logic modules
+// Give this module a unique published name to avoid clashes
 base {
     archivesName.set("ai-logic")
 }
 
-// Unique group keeps this module distinct from other '*:logic' artifacts
 group = "dev.buildpali.ai.logic"
 
-// Java 8 toolchain 강제
 java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of(8))
+    withSourcesJar()
+}
+
+repositories {
+    mavenCentral()
 }
 
 dependencies {
-    // API 모듈 의존
-    api(project(":api"))
+    // Core logic should NOT be a dependency of ai:logic to avoid circular coupling.
+    // If ai:logic needs shared types, depend on :api instead.
+    implementation(project(":api"))
+
+    // Remove direct core dependency if present in templates
+    // implementation(project(":core:logic"))
+
+    // Test dependencies
+    testImplementation("org.junit.jupiter:junit-jupiter-api:5.10.0")
+    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:5.10.0")
 }
+
+tasks.test {
+    useJUnitPlatform()
+}
+
 subprojects {
     repositories {
         maven("https://maven.fabricmc.net/")

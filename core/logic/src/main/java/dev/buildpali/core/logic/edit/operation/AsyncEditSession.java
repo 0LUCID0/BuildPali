@@ -79,6 +79,16 @@ public class AsyncEditSession {
     }
 
     /**
+     * Gets the source ID for this session.
+     * @return source ID (typically player UUID)
+     */
+    public String getSourceId() {
+        return sourceId;
+    }
+
+    /**
+     * Queues a block change for async processing.
+    /**
      * Queues a block change for async processing.
      *
      * @param pos block position
@@ -91,7 +101,12 @@ public class AsyncEditSession {
         synchronized (buffer) {
             buffer.add(new PendingChange(pos, block));
 
+            if (buffer.size() % 100 == 0) {
+                LOGGER.log(java.util.logging.Level.FINE, "Buffer size: " + buffer.size());
+            }
+
             if (buffer.size() >= bufferSize) {
+                LOGGER.log(java.util.logging.Level.INFO, "Auto-flushing buffer: " + buffer.size() + " blocks");
                 flushInternal();
             }
         }
@@ -130,6 +145,9 @@ public class AsyncEditSession {
         // For now, we'll evaluate the pattern immediately
         // TODO: Consider lazy evaluation in the future
         Block block = pattern.apply(null, pos, null); // ctx and currentBlock can be null for simple patterns
+        Objects.requireNonNull(block, "Pattern returned null block at " + pos);
+
+        // setBlock 호출 전에 로깅
         setBlock(pos, block);
     }
 
@@ -140,6 +158,7 @@ public class AsyncEditSession {
      */
     public CompletableFuture<Void> flush() {
         synchronized (buffer) {
+            LOGGER.log(java.util.logging.Level.INFO, "AsyncEditSession.flush() - buffer size: " + buffer.size());
             return flushInternal();
         }
     }
@@ -150,9 +169,11 @@ public class AsyncEditSession {
      * @return future that completes when all batches finish
      */
     public CompletableFuture<EditResult> commit() {
+        LOGGER.log(java.util.logging.Level.INFO, "AsyncEditSession.commit() called - pending batches: " + pendingBatches.size());
         // Don't clear pendingBatches - they may already contain batches from auto-flush
 
         return flush().thenCompose(v -> {
+            LOGGER.log(java.util.logging.Level.INFO, "AsyncEditSession flush complete, waiting for " + pendingBatches.size() + " batches");
             // Mark registration complete now that all batches are submitted
             // This prevents race condition in HistoryAwareBatchQueue
             if (batchQueue instanceof HistoryAwareBatchQueue) {

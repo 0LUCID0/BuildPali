@@ -2,19 +2,15 @@ package dev.buildpali.core.logic.edit.brush;
 
 import dev.buildpali.api.edit.brush.Brush;
 import dev.buildpali.api.edit.brush.BrushRegistry;
-import java.util.ArrayList;
+import dev.buildpali.core.logic.registry.AbstractStringRegistry;
 import java.util.Collection;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
 /**
  * Implementation of BrushRegistry.
  */
-public class BrushRegistryImpl implements BrushRegistry {
-
-    private final Map<String, Brush> brushesById = new HashMap<>();
+public class BrushRegistryImpl extends AbstractStringRegistry<Brush> implements BrushRegistry {
 
     public BrushRegistryImpl() {
         // Register built-in brushes
@@ -28,23 +24,23 @@ public class BrushRegistryImpl implements BrushRegistry {
     @Override
     public synchronized void register(Brush brush) {
         Objects.requireNonNull(brush, "brush cannot be null");
-        brushesById.put(brush.getId(), brush);
+        put(brush.getId(), brush);
     }
 
     @Override
     public synchronized void unregister(String id) {
         Objects.requireNonNull(id, "id cannot be null");
-        brushesById.remove(id);
+        remove(id);
     }
 
     @Override
     public synchronized Optional<Brush> get(String id) {
         Objects.requireNonNull(id, "id cannot be null");
-        return Optional.ofNullable(brushesById.get(id));
+        return Optional.ofNullable(getValue(id));
     }
 
     @Override
     public synchronized Collection<Brush> getAll() {
-        return java.util.Collections.unmodifiableList(new ArrayList<>(brushesById.values()));
+        return java.util.Collections.unmodifiableList((java.util.List<? extends Brush>) valuesSnapshot());
     }
 }

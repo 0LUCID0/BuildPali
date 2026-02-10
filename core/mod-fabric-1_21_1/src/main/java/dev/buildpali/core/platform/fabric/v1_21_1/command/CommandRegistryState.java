@@ -52,6 +52,9 @@ public final class CommandRegistryState {
     public static void init(Supplier<BuildPaliConfig> configSup, HistoryService history) {
         configSupplier = configSup;
         historyService = history;
+
+        // 🆕 Initialize CommandServices with the same config and history
+        CommandServices.init(configSup, history, aliasRegistry);
     }
 
     public static void initAliasStorage(Path serverConfigDir) {

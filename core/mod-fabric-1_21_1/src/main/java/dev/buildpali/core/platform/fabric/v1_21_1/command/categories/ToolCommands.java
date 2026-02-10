@@ -136,76 +136,82 @@ public final class ToolCommands {
         parent.then(tool);
     }
 
+    // ========== Helper Methods ==========
+
+    private static int executeToolCommand(CommandContext<ServerCommandSource> ctx, String command) {
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "tool " + command);
+    }
+
     // ========== Tool Management ==========
 
     private static int executeToolNone(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "tool none");
+        return executeToolCommand(ctx, "none");
     }
 
     private static int executeToolInfo(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "tool info");
+        return executeToolCommand(ctx, "info");
     }
 
     private static int executeToolList(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "tool list");
+        return executeToolCommand(ctx, "list");
     }
 
     // ========== Selection Tools ==========
 
     private static int executeSelWand(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "tool selwand");
+        return executeToolCommand(ctx, "selwand");
     }
 
     private static int executeFarWand(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "tool farwand");
+        return executeToolCommand(ctx, "farwand");
     }
 
     private static int executeNavWand(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "tool navwand");
+        return executeToolCommand(ctx, "navwand");
     }
 
     // ========== Block Tools ==========
 
     private static int executeRepl(CommandContext<ServerCommandSource> ctx) {
         String block = PatternArgumentType.getPattern(ctx, "block");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "tool repl " + block);
+        return executeToolCommand(ctx, "repl " + block);
     }
 
     private static int executeCycler(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "tool cycler");
+        return executeToolCommand(ctx, "cycler");
     }
 
     private static int executeFlood(CommandContext<ServerCommandSource> ctx, int range) {
         String block = PatternArgumentType.getPattern(ctx, "block");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "tool flood " + block + " " + range);
+        return executeToolCommand(ctx, "flood " + block + " " + range);
     }
 
     private static int executeLrBuild(CommandContext<ServerCommandSource> ctx) {
         String left = PatternArgumentType.getPattern(ctx, "leftClick");
         String right = PatternArgumentType.getPattern(ctx, "rightClick");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "tool lrbuild " + left + " " + right);
+        return executeToolCommand(ctx, "lrbuild " + left + " " + right);
     }
 
     // ========== Nature Tools ==========
 
     private static int executeTree(CommandContext<ServerCommandSource> ctx, String type) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "tool tree " + type);
+        return executeToolCommand(ctx, "tree " + type);
     }
 
     private static int executeDelTree(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "tool deltree");
+        return executeToolCommand(ctx, "deltree");
     }
 
     // ========== Info Tools ==========
 
     private static int executeBlockInfo(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "tool info");
+        return executeToolCommand(ctx, "info");
     }
 
     // ========== Custom Bind ==========
 
     private static int executeBind(CommandContext<ServerCommandSource> ctx) {
         String command = StringArgumentType.getString(ctx, "command");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "tool bind " + command);
+        return executeToolCommand(ctx, "bind " + command);
     }
 }

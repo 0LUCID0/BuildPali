@@ -22,6 +22,16 @@ import java.util.regex.Pattern;
  */
 public class CommandAliasRegistry {
 
+    private static final Set<String> BUILT_IN_TYPES = new HashSet<>(Arrays.asList(
+        "int", "integer", "i",
+        "double", "float", "d", "f",
+        "bool", "boolean", "b",
+        "pattern", "block", "p",
+        "player", "pl",
+        "word", "w",
+        "string", "str", "s"
+    ));
+
     // ownerId -> (aliasName -> commandPhrase)
     private final Map<String, Map<String, String>> aliasesByOwner = new ConcurrentHashMap<>();
     // ownerId -> last known player name (for display)
@@ -81,18 +91,7 @@ public class CommandAliasRegistry {
          */
         public boolean isCustomArg() {
             if (rawTypeName == null) return false;
-            switch (rawTypeName.toLowerCase()) {
-                case "int": case "integer": case "i":
-                case "double": case "float": case "d": case "f":
-                case "bool": case "boolean": case "b":
-                case "pattern": case "block": case "p":
-                case "player": case "pl":
-                case "word": case "w":
-                case "string": case "str": case "s":
-                    return false;
-                default:
-                    return true;
-            }
+            return !BUILT_IN_TYPES.contains(rawTypeName.toLowerCase());
         }
 
         @Override
@@ -181,7 +180,7 @@ public class CommandAliasRegistry {
         Objects.requireNonNull(aliasName, "aliasName");
         Objects.requireNonNull(commandPhrase, "commandPhrase");
 
-        aliasName = aliasName.toLowerCase();
+        aliasName = normalizeAlias(aliasName);
 
         Map<String, String> ownerMap = aliasesByOwner.computeIfAbsent(ownerId, k -> new ConcurrentHashMap<>());
         // Check if alias already exists for this owner
@@ -212,7 +211,7 @@ public class CommandAliasRegistry {
      * @return true if removed, false if not found or not authorized
      */
     public boolean removeAlias(String ownerId, String aliasName, boolean isAdmin) {
-        aliasName = aliasName.toLowerCase();
+        aliasName = normalizeAlias(aliasName);
 
         // Try remove from caller's namespace first
         Map<String, String> ownerMap = aliasesByOwner.get(ownerId);
@@ -225,14 +224,7 @@ public class CommandAliasRegistry {
         if (!isAdmin) return false;
 
         // Admin: search and remove across all owners
-        for (Map.Entry<String, Map<String, String>> e : aliasesByOwner.entrySet()) {
-            Map<String, String> m = e.getValue();
-            if (m.remove(aliasName) != null) {
-                if (m.isEmpty()) aliasesByOwner.remove(e.getKey());
-                return true;
-            }
-        }
-        return false;
+        return removeAliasFromAllOwners(aliasName, true);
     }
 
     /**
@@ -279,7 +271,7 @@ public class CommandAliasRegistry {
      * @return true if shared successfully
      */
     public boolean shareAliasWithPlayer(String ownerId, String aliasName, String targetPlayerId) {
-        aliasName = aliasName.toLowerCase();
+        aliasName = normalizeAlias(aliasName);
         Map<String, String> ownerMap = aliasesByOwner.get(ownerId);
         if (ownerMap == null || !ownerMap.containsKey(aliasName)) {
             return false;
@@ -295,7 +287,7 @@ public class CommandAliasRegistry {
      * Unshares an alias from a specific player.
      */
     public boolean unshareAliasFromPlayer(String ownerId, String aliasName, String targetPlayerId) {
-        String shareKey = ownerId + ":" + aliasName.toLowerCase();
+        String shareKey = ownerId + ":" + normalizeAlias(aliasName);
         Set<String> sharedSet = sharedWith.get(shareKey);
         if (sharedSet == null) return false;
         boolean removed = sharedSet.remove(targetPlayerId);
@@ -307,7 +299,7 @@ public class CommandAliasRegistry {
      * Gets the list of players an alias is shared with.
      */
     public Set<String> getSharedWithPlayers(String ownerId, String aliasName) {
-        String shareKey = ownerId + ":" + aliasName.toLowerCase();
+        String shareKey = ownerId + ":" + normalizeAlias(aliasName);
         Set<String> sharedSet = sharedWith.get(shareKey);
         return sharedSet != null ? new HashSet<>(sharedSet) : Collections.emptySet();
     }
@@ -317,7 +309,7 @@ public class CommandAliasRegistry {
      */
     public boolean canAccessSharedAlias(String ownerId, String aliasName, String accessorId) {
         if (ownerId.equals(accessorId)) return true; // Owner can always access
-        String shareKey = ownerId + ":" + aliasName.toLowerCase();
+        String shareKey = ownerId + ":" + normalizeAlias(aliasName);
         Set<String> sharedSet = sharedWith.get(shareKey);
         return sharedSet != null && sharedSet.contains(accessorId);
     }
@@ -330,15 +322,9 @@ public class CommandAliasRegistry {
      * @return true if published successfully
      */
     public boolean publishAliasGlobally(String aliasName) {
-        aliasName = aliasName.toLowerCase();
+        aliasName = normalizeAlias(aliasName);
         // Find the alias from any owner
-        String command = null;
-        for (Map<String, String> ownerMap : aliasesByOwner.values()) {
-            if (ownerMap.containsKey(aliasName)) {
-                command = ownerMap.get(aliasName);
-                break;
-            }
-        }
+        String command = findAliasCommand(aliasName);
         if (command == null) return false;
 
         Map<String, String> globalMap = aliasesByOwner.computeIfAbsent(GLOBAL_OWNER, k -> new ConcurrentHashMap<>());
@@ -350,7 +336,7 @@ public class CommandAliasRegistry {
      * Publishes an alias to global namespace from specific owner (admin only).
      */
     public boolean publishAliasGlobally(String ownerId, String aliasName) {
-        aliasName = aliasName.toLowerCase();
+        aliasName = normalizeAlias(aliasName);
         Map<String, String> ownerMap = aliasesByOwner.get(ownerId);
         if (ownerMap == null || !ownerMap.containsKey(aliasName)) {
             return false;
@@ -365,7 +351,7 @@ public class CommandAliasRegistry {
      * Unpublishes an alias from global namespace (admin only).
      */
     public boolean unpublishAliasGlobally(String aliasName) {
-        aliasName = aliasName.toLowerCase();
+        aliasName = normalizeAlias(aliasName);
         Map<String, String> globalMap = aliasesByOwner.get(GLOBAL_OWNER);
         if (globalMap == null) return false;
         return globalMap.remove(aliasName) != null;
@@ -375,7 +361,7 @@ public class CommandAliasRegistry {
      * Checks if an alias is published globally.
      */
     public boolean isPublishedGlobally(String aliasName) {
-        aliasName = aliasName.toLowerCase();
+        aliasName = normalizeAlias(aliasName);
         Map<String, String> globalMap = aliasesByOwner.get(GLOBAL_OWNER);
         return globalMap != null && globalMap.containsKey(aliasName);
     }
@@ -405,29 +391,6 @@ public class CommandAliasRegistry {
         return allNames;
     }
 
-    /**
-     * @deprecated Use publishAliasGlobally instead
-     */
-    @Deprecated
-    public boolean shareAlias(String ownerId, String aliasName) {
-        return publishAliasGlobally(ownerId, aliasName);
-    }
-
-    /**
-     * @deprecated Use unpublishAliasGlobally instead
-     */
-    @Deprecated
-    public boolean unshareAlias(String aliasName) {
-        return unpublishAliasGlobally(aliasName);
-    }
-
-    /**
-     * @deprecated Use isPublishedGlobally instead
-     */
-    @Deprecated
-    public boolean isShared(String aliasName) {
-        return isPublishedGlobally(aliasName);
-    }
 
     /**
      * Resolves an alias to the actual command.
@@ -444,7 +407,7 @@ public class CommandAliasRegistry {
      * @return resolved command phrase, or null if alias not found
      */
     public String resolveAliasForOwner(String ownerId, String aliasName, String... args) {
-        aliasName = aliasName.toLowerCase();
+        aliasName = normalizeAlias(aliasName);
         String commandPhrase = null;
 
         // 1. Try owner's own namespace
@@ -472,8 +435,7 @@ public class CommandAliasRegistry {
 
         // 3. Fallback to global
         if (commandPhrase == null) {
-            Map<String, String> global = aliasesByOwner.get(GLOBAL_OWNER);
-            if (global != null) commandPhrase = global.get(aliasName);
+            commandPhrase = getGlobalAlias(aliasName);
         }
 
         if (commandPhrase == null) return null;
@@ -572,7 +534,7 @@ public class CommandAliasRegistry {
             return resolveAliasForOwner(callerId, aliasName, args);
         }
 
-        aliasName = aliasName.toLowerCase();
+        aliasName = normalizeAlias(aliasName);
         String commandPhrase = null;
 
         // 1. Try caller's own namespace first (even for admin)
@@ -585,24 +547,12 @@ public class CommandAliasRegistry {
 
         // 2. Try global namespace
         if (commandPhrase == null) {
-            Map<String, String> globalMap = aliasesByOwner.get(GLOBAL_OWNER);
-            if (globalMap != null) {
-                commandPhrase = globalMap.get(aliasName);
-            }
+            commandPhrase = getGlobalAlias(aliasName);
         }
 
         // 3. Admin: search ALL other owners' aliases
         if (commandPhrase == null) {
-            for (Map.Entry<String, Map<String, String>> entry : aliasesByOwner.entrySet()) {
-                String ownerId = entry.getKey();
-                if (ownerId.equals(callerId) || ownerId.equals(GLOBAL_OWNER)) continue;
-
-                Map<String, String> ownerMap = entry.getValue();
-                if (ownerMap.containsKey(aliasName)) {
-                    commandPhrase = ownerMap.get(aliasName);
-                    break;
-                }
-            }
+            commandPhrase = findAliasCommandExcluding(aliasName, callerId, GLOBAL_OWNER);
         }
 
         if (commandPhrase == null) return null;
@@ -616,13 +566,7 @@ public class CommandAliasRegistry {
      * Returns the first owner found that has this alias.
      */
     public String findAliasOwner(String aliasName) {
-        aliasName = aliasName.toLowerCase();
-        for (Map.Entry<String, Map<String, String>> entry : aliasesByOwner.entrySet()) {
-            if (entry.getValue().containsKey(aliasName)) {
-                return entry.getKey();
-            }
-        }
-        return null;
+        return findAliasOwnerInternal(normalizeAlias(aliasName));
     }
 
     public String getOwnerName(String ownerId) {
@@ -693,16 +637,12 @@ public class CommandAliasRegistry {
      */
     public String resolveAlias(String aliasName, String... args) {
         if (aliasName == null) return null;
-        String key = aliasName.toLowerCase();
+        String key = normalizeAlias(aliasName);
 
         // Search each owner's map (including global) and return first match
-        for (Map.Entry<String, Map<String, String>> ownerEntry : aliasesByOwner.entrySet()) {
-            Map<String, String> ownerMap = ownerEntry.getValue();
-            if (ownerMap != null && ownerMap.containsKey(key)) {
-                String cmd = ownerMap.get(key);
-                // Use substituteParameters which handles defaults
-                return substituteParameters(cmd, args);
-            }
+        String cmd = findAliasCommand(key);
+        if (cmd != null) {
+            return substituteParameters(cmd, args);
         }
         return null;
     }
@@ -712,11 +652,8 @@ public class CommandAliasRegistry {
      * Checks if an alias exists.
      */
     public boolean hasAlias(String aliasName) {
-        String key = aliasName.toLowerCase();
-        for (Map<String, String> m : aliasesByOwner.values()) {
-            if (m.containsKey(key)) return true;
-        }
-        return false;
+        String key = normalizeAlias(aliasName);
+        return findAliasOwnerInternal(key) != null;
     }
 
     /**
@@ -801,11 +738,7 @@ public class CommandAliasRegistry {
      * Gets the owner of an alias.
      */
     public String getAliasOwner(String aliasName) {
-        String key = aliasName.toLowerCase();
-        for (Map.Entry<String, Map<String, String>> e : aliasesByOwner.entrySet()) {
-            if (e.getValue().containsKey(key)) return e.getKey();
-        }
-        return null;
+        return findAliasOwnerInternal(normalizeAlias(aliasName));
     }
 
     /**
@@ -899,7 +832,7 @@ public class CommandAliasRegistry {
      * Gets detailed information about an alias.
      */
     public AliasInfo getAliasInfo(String aliasName) {
-        aliasName = aliasName.toLowerCase();
+        aliasName = normalizeAlias(aliasName);
 
         // find owner that has this alias
         for (Map.Entry<String, Map<String, String>> ownerEntry : aliasesByOwner.entrySet()) {
@@ -925,7 +858,7 @@ public class CommandAliasRegistry {
         // Check if format is "alias:playername"
         int colonIdx = aliasSpec.indexOf(':');
         if (colonIdx > 0 && colonIdx < aliasSpec.length() - 1) {
-            String aliasName = aliasSpec.substring(0, colonIdx).toLowerCase();
+            String aliasName = normalizeAlias(aliasSpec.substring(0, colonIdx));
             String playerName = aliasSpec.substring(colonIdx + 1);
             
             // Resolve player name to UUID
@@ -946,5 +879,55 @@ public class CommandAliasRegistry {
         String ownerId = playerNameResolver.apply(playerName);
         if (ownerId == null) return Collections.emptyMap();
         return getAliasesForOwner(ownerId);
+    }
+
+    private String normalizeAlias(String aliasName) {
+        return aliasName == null ? null : aliasName.toLowerCase();
+    }
+
+    private String getGlobalAlias(String aliasName) {
+        Map<String, String> global = aliasesByOwner.get(GLOBAL_OWNER);
+        return global != null ? global.get(aliasName) : null;
+    }
+
+    private String findAliasCommand(String aliasName) {
+        for (Map<String, String> ownerMap : aliasesByOwner.values()) {
+            if (ownerMap != null && ownerMap.containsKey(aliasName)) {
+                return ownerMap.get(aliasName);
+            }
+        }
+        return null;
+    }
+
+    private String findAliasCommandExcluding(String aliasName, String... excludedOwners) {
+        Set<String> excluded = new HashSet<>(Arrays.asList(excludedOwners));
+        for (Map.Entry<String, Map<String, String>> entry : aliasesByOwner.entrySet()) {
+            if (excluded.contains(entry.getKey())) continue;
+            Map<String, String> ownerMap = entry.getValue();
+            if (ownerMap != null && ownerMap.containsKey(aliasName)) {
+                return ownerMap.get(aliasName);
+            }
+        }
+        return null;
+    }
+
+    private String findAliasOwnerInternal(String aliasName) {
+        for (Map.Entry<String, Map<String, String>> entry : aliasesByOwner.entrySet()) {
+            if (entry.getValue().containsKey(aliasName)) {
+                return entry.getKey();
+            }
+        }
+        return null;
+    }
+
+    private boolean removeAliasFromAllOwners(String aliasName, boolean removeEmptyOwners) {
+        for (Map.Entry<String, Map<String, String>> e : aliasesByOwner.entrySet()) {
+            Map<String, String> m = e.getValue();
+            if (m.remove(aliasName) != null) {
+                if (removeEmptyOwners && m.isEmpty()) aliasesByOwner.remove(e.getKey());
+                return true;
+            }
+        }
+        return false;
     }
 }

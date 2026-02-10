@@ -1,11 +1,14 @@
 package dev.buildpali.io.logic.schematic;
 
+import com.google.gson.Gson;
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
 import dev.buildpali.api.clipboard.ClipboardBounds;
 import dev.buildpali.api.clipboard.ClipboardMetadata;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+
+import dev.buildpali.api.nbt.NbtCompat;
 
 import java.io.*;
 import java.nio.file.Files;
@@ -25,6 +28,34 @@ public class SchematicFormat {
 
     private static final int SCHEMATIC_VERSION = 2;
     private static final int DATA_VERSION = 3465; // MC 1.21.1
+
+    // Public compatibility utilities (mirrors legacy core SchematicFormat helpers)
+    public static final int CURRENT_VERSION = SCHEMATIC_VERSION;
+    public static final String FILE_EXTENSION = ".schem";
+    public static final String LEGACY_FILE_EXTENSION = ".schematic";
+
+    public static boolean hasValidExtension(String filename) {
+        if (filename == null) return false;
+        String lower = filename.toLowerCase();
+        return lower.endsWith(FILE_EXTENSION) || lower.endsWith(LEGACY_FILE_EXTENSION);
+    }
+
+    public static String ensureExtension(String filename) {
+        if (filename == null) return null;
+        if (hasValidExtension(filename)) return filename;
+        return filename + FILE_EXTENSION;
+    }
+
+    public static int getBlockIndex(int x, int y, int z, int width, int length) {
+        return (y * length + z) * width + x;
+    }
+
+    public static int[] getCoordinates(int index, int width, int length) {
+        int x = index % width;
+        int z = (index / width) % length;
+        int y = index / (width * length);
+        return new int[]{ x, y, z };
+    }
 
     /**
      * 클립보드를 .schem 파일로 저장 (Sponge Schematic v2)
@@ -176,6 +207,12 @@ public class SchematicFormat {
             Map<Integer, String> palette = new HashMap<>();
             byte[] blockData = null;
             String author = "Unknown";
+            Object blockEntitiesObj = null;
+
+            // properties to pass via metadata
+            Map<String, String> properties = new HashMap<>();
+
+            final Gson gson = new Gson();
 
             // Parse NBT tags
             while (true) {
@@ -214,6 +251,17 @@ public class SchematicFormat {
                             skipCompound(dis);
                         }
                         break;
+                    case 9: // List (possibly BlockEntities)
+                        if ("BlockEntities".equals(tagName)) {
+                            Object list = NbtCompat.readNbtList(dis);
+                            blockEntitiesObj = list;
+                            try {
+                                properties.put("BP_BLOCK_ENTITIES", gson.toJson(list));
+                            } catch (Exception ignored) {}
+                        } else {
+                            NbtCompat.skipTag(dis, tagType);
+                        }
+                        break;
                     case 11: // Int array
                         int iaLen = dis.readInt();
                         int[] iaData = new int[iaLen];
@@ -225,7 +273,7 @@ public class SchematicFormat {
                         }
                         break;
                     default:
-                        skipTag(dis, tagType);
+                        NbtCompat.skipTag(dis, tagType);
                 }
             }
 
@@ -234,10 +282,17 @@ public class SchematicFormat {
             }
 
             // Decode varint block data
-            int[] decodedBlocks = decodeVarint(blockData, width * height * length);
+            int[] decodedBlocks = NbtCompat.decodeVarint(blockData, width * height * length);
 
             // Build clipboard using factory
-            MutableClipboard clipboard = clipboardFactory.createClipboard(new SimpleMetadata(author));
+            // include palette properties if available
+            try {
+                if (!palette.isEmpty()) {
+                    properties.put("BP_PALETTE", gson.toJson(palette));
+                }
+            } catch (Exception ignored) {}
+
+            MutableClipboard clipboard = clipboardFactory.createClipboard(new SimpleMetadata(author, properties));
             clipboard.setOrigin(new BlockPos3i(-offset[0], -offset[1], -offset[2]));
 
             for (int y = 0; y < height; y++) {
@@ -260,44 +315,6 @@ public class SchematicFormat {
         }
     }
 
-    // === Helper methods ===
-
-    private static void writeTagName(DataOutputStream dos, int type, String name) throws IOException {
-        dos.writeByte(type);
-        dos.writeUTF(name);
-    }
-
-    private static byte[] encodeVarint(byte[] data) {
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        for (byte b : data) {
-            int value = b & 0xFF;
-            while ((value & ~0x7F) != 0) {
-                baos.write((value & 0x7F) | 0x80);
-                value >>>= 7;
-            }
-            baos.write(value);
-        }
-        return baos.toByteArray();
-    }
-
-    private static int[] decodeVarint(byte[] data, int expectedSize) {
-        int[] result = new int[expectedSize];
-        int index = 0;
-        int i = 0;
-        while (i < data.length && index < expectedSize) {
-            int value = 0;
-            int shift = 0;
-            while (i < data.length) {
-                byte b = data[i++];
-                value |= (b & 0x7F) << shift;
-                if ((b & 0x80) == 0) break;
-                shift += 7;
-            }
-            result[index++] = value;
-        }
-        return result;
-    }
-
     private static Map<Integer, String> readPaletteCompound(DataInputStream dis) throws IOException {
         Map<Integer, String> palette = new HashMap<>();
         while (true) {
@@ -308,7 +325,7 @@ public class SchematicFormat {
                 int paletteIndex = dis.readInt();
                 palette.put(paletteIndex, blockId);
             } else {
-                skipTag(dis, tagType);
+                NbtCompat.skipTag(dis, tagType);
             }
         }
         return palette;
@@ -323,7 +340,7 @@ public class SchematicFormat {
             if (tagType == 8 && tagName.equals("Author")) {
                 author = dis.readUTF();
             } else {
-                skipTag(dis, tagType);
+                NbtCompat.skipTag(dis, tagType);
             }
         }
         return author;
@@ -334,30 +351,21 @@ public class SchematicFormat {
             byte tagType = dis.readByte();
             if (tagType == 0) break;
             dis.readUTF();
-            skipTag(dis, tagType);
+            NbtCompat.skipTag(dis, tagType);
         }
     }
 
-    private static void skipTag(DataInputStream dis, int type) throws IOException {
-        switch (type) {
-            case 1: dis.readByte(); break;
-            case 2: dis.readShort(); break;
-            case 3: dis.readInt(); break;
-            case 4: dis.readLong(); break;
-            case 5: dis.readFloat(); break;
-            case 6: dis.readDouble(); break;
-            case 7: { int len = dis.readInt(); dis.skipBytes(len); break; }
-            case 8: dis.readUTF(); break;
-            case 9: {
-                byte listType = dis.readByte();
-                int listLen = dis.readInt();
-                for (int i = 0; i < listLen; i++) skipTag(dis, listType);
-                break;
-            }
-            case 10: skipCompound(dis); break;
-            case 11: { int len = dis.readInt(); dis.skipBytes(len * 4); break; }
-            case 12: { int len = dis.readInt(); dis.skipBytes(len * 8); break; }
-        }
+    // Writing helpers delegated to NbtCompat
+    private static void writeTagName(DataOutputStream dos, int type, String name) throws IOException {
+        NbtCompat.writeTagName(dos, type, name);
+    }
+
+    private static byte[] encodeVarint(byte[] data) {
+        return NbtCompat.encodeVarint(data);
+    }
+
+    private static int[] decodeVarint(byte[] data, int expectedSize) {
+        return NbtCompat.decodeVarint(data, expectedSize);
     }
 
     /**
@@ -385,20 +393,21 @@ public class SchematicFormat {
     }
 
     /**
-     * 간단한 메타데이터 구현
+     * 간단한 메타데이터 구현 (properties 포함)
      */
     private static class SimpleMetadata implements ClipboardMetadata {
         private final String author;
+        private final Map<String,String> properties;
 
-        SimpleMetadata(String author) {
+        SimpleMetadata(String author, Map<String,String> properties) {
             this.author = author;
+            this.properties = properties != null ? Collections.unmodifiableMap(new HashMap<>(properties)) : Collections.emptyMap();
         }
 
         @Override public String getName() { return "Schematic"; }
         @Override public String getCreator() { return author; }
         @Override public java.time.Instant getCreatedAt() { return java.time.Instant.now(); }
         @Override public int getBlockCount() { return 0; }
-        @Override public Map<String, String> getProperties() { return Collections.emptyMap(); }
+        @Override public Map<String, String> getProperties() { return properties; }
     }
 }
-

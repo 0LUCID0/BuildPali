@@ -27,14 +27,19 @@ dependencies {
     // Use SSOT version from root gradle.properties
     implementation("com.google.code.gson:gson:${rootProject.property("gson_version")}")
 
+
     // High-performance primitive collections for BlockStateRegistry
     implementation("it.unimi.dsi:fastutil:${rootProject.property("fastutil_version")}")
+
 
     // Testing dependencies (using SSOT versions)
     testImplementation("org.junit.jupiter:junit-jupiter-api:${rootProject.property("junit_version")}")
     // The test engine must be on the runtime classpath (testRuntimeOnly) to avoid Gradle auto-loading deprecation
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${rootProject.property("junit_version")}")
     testImplementation("org.junit.jupiter:junit-jupiter-params:${rootProject.property("junit_version")}")
+
+
+    // Tests should not depend on 3dio; core provides local test helpers
 
     // Add other shared libraries here if needed
     // implementation("org.slf4j:slf4j-api:2.0.5")
@@ -56,8 +61,10 @@ dependencies {
     add("packedTestRuntimeOnly", "org.junit.jupiter:junit-jupiter-engine:${rootProject.property("junit_version")}")
     add("packedTestImplementation", "org.junit.jupiter:junit-jupiter-params:${rootProject.property("junit_version")}")
 
+
     // Allow packed tests to use Gson for JSON parsing
     add("packedTestImplementation", "com.google.code.gson:gson:${rootProject.property("gson_version")}")
+
 
     // Ensure packed tests can compile against the project's API module
     add("packedTestImplementation", project(":api"))

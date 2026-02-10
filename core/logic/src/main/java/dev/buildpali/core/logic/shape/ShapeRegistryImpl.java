@@ -2,15 +2,18 @@ package dev.buildpali.core.logic.shape;
 
 import dev.buildpali.api.shape.ShapeRegistry;
 
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import dev.buildpali.core.logic.registry.SimpleStringRegistry;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
 
 /**
  * Implementation of ShapeRegistry with built-in shape generators.
  */
 public class ShapeRegistryImpl implements ShapeRegistry {
 
-    private final Map<String, ShapeGenerator> generators = new ConcurrentHashMap<>();
+    private final SimpleStringRegistry<ShapeGenerator> registry = new SimpleStringRegistry<>();
 
     public ShapeRegistryImpl() {
         registerDefaultShapes();
@@ -108,22 +111,26 @@ public class ShapeRegistryImpl implements ShapeRegistry {
     public void register(String shapeType, ShapeGenerator generator) {
         Objects.requireNonNull(shapeType, "shapeType");
         Objects.requireNonNull(generator, "generator");
-        generators.put(shapeType.toLowerCase(), generator);
+        registry.register(normalize(shapeType), generator);
     }
 
     @Override
     public ShapeGenerator getGenerator(String shapeType) {
-        return generators.get(shapeType.toLowerCase());
+        return registry.get(normalize(shapeType));
     }
 
     @Override
     public boolean hasGenerator(String shapeType) {
-        return generators.containsKey(shapeType.toLowerCase());
+        return registry.contains(normalize(shapeType));
     }
 
     @Override
     public Iterable<String> getShapeTypes() {
-        return new ArrayList<>(generators.keySet());
+        return new ArrayList<>(registry.keys());
+    }
+
+    private String normalize(String shapeType) {
+        return shapeType == null ? null : shapeType.toLowerCase();
     }
 
     /**
@@ -201,4 +208,6 @@ public class ShapeRegistryImpl implements ShapeRegistry {
         }
     }
 }
+
+
 

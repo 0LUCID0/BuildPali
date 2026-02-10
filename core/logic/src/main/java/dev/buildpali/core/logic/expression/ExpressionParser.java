@@ -79,7 +79,11 @@ public class ExpressionParser {
     }
 
     public ExpressionParser(String expression) {
-        this.expression = expression.toLowerCase().trim();
+        this.expression = normalizeExpression(expression);
+    }
+
+    private static String normalizeExpression(String expression) {
+        return expression.toLowerCase().trim();
     }
 
     /**

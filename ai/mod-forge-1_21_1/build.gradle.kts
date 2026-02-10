@@ -17,3 +17,22 @@ subprojects {
         mavenLocal()
     }
 }
+
+// NOTE: Decoupled from core to remove ai -> core linkage.
+// The template originally added implementation(project(":core:logic")) and a project dependency on the core mod remapJar.
+// Those are commented out here to ensure AI modules do not compile against core implementation.
+
+// implementation(project(":core:logic")) {
+//    exclude(group = "net.fabricmc")
+//    exclude(group = "org.spongepowered")
+// }
+// compileOnly(project(":core:mod-forge-1_21_1"))
+// val coreProject = rootProject.project(":core:mod-forge-1_21_1")
+// val coreTask = coreProject.tasks.getByName("remapJar")
+// val coreFile = coreTask.outputs.files.singleFile
+
+// if (coreFile.exists()) {
+//    modLocalRuntime(files(coreFile))
+// }
+
+// If AI needs API types, depend on project(":api") instead or extract an interface module.

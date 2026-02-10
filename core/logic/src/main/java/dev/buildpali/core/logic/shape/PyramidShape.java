@@ -44,14 +44,10 @@ public class PyramidShape extends AbstractShape {
         List<BlockPos3i> positions = positions();
 
         for (int y = 0; y < height; y++) {
-            double progress = 1.0 - ((double) y / height);
-            int currentSize = (int) (baseSize * progress);
-
-            if (currentSize == 0) {
-                // Top point
-                positions.add(center.add(0, y, 0));
-                continue;
-            }
+            // Normalize y to 0.0 ~ 1.0 range, where 0 is base and 1.0 is top
+            double normalizedY = (height > 1) ? (double) y / (height - 1) : 0.0;
+            double progress = 1.0 - normalizedY;  // Reverse for pyramid (0 at top, 1 at base)
+            int currentSize = Math.max(1, (int) Math.round(baseSize * progress));
 
             int halfSize = currentSize / 2;
 
@@ -83,13 +79,10 @@ public class PyramidShape extends AbstractShape {
         List<BlockPos3i> positions = new ArrayList<>();
 
         for (int y = 0; y < height; y++) {
-            double progress = 1.0 - ((double) y / height);
-            int currentSize = (int) (baseSize * progress);
-
-            if (currentSize == 0) {
-                positions.add(center.add(0, y, 0));
-                continue;
-            }
+            // Normalize y to 0.0 ~ 1.0 range
+            double normalizedY = (height > 1) ? (double) y / (height - 1) : 0.0;
+            double progress = 1.0 - normalizedY;
+            int currentSize = Math.max(1, (int) Math.round(baseSize * progress));
 
             int halfSize = currentSize / 2;
 
@@ -138,8 +131,10 @@ public class PyramidShape extends AbstractShape {
             return false;
         }
 
-        double progress = 1.0 - ((double) dy / height);
-        int allowedSize = (int) (baseSize * progress) / 2;
+        // Normalize y to 0.0 ~ 1.0 range
+        double normalizedY = (height > 1) ? (double) dy / (height - 1) : 0.0;
+        double progress = 1.0 - normalizedY;
+        int allowedSize = Math.max(1, (int) Math.round(baseSize * progress)) / 2;
 
         return dx <= allowedSize && dz <= allowedSize;
     }

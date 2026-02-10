@@ -9,6 +9,7 @@ import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -42,9 +43,9 @@ public class BatchQueueImpl implements BatchQueue {
     private final AtomicInteger activeCount = new AtomicInteger(0);
     // Worker synchronization to avoid busy-waiting when concurrency limit reached
     private final Object workerLock = new Object();
-    private volatile int maxConcurrent = 4;
-    private volatile int msBudgetPerTick = 25;
-    private volatile boolean running = true;
+    private final AtomicInteger maxConcurrent = new AtomicInteger(4);
+    private final AtomicInteger msBudgetPerTick = new AtomicInteger(25);
+    private final AtomicBoolean running = new AtomicBoolean(true);
     private final Thread workerThread;
 
     // Rate limit in blocks-per-second (0 = paused/unlimited behavior controlled elsewhere)
@@ -70,10 +71,14 @@ public class BatchQueueImpl implements BatchQueue {
     }
 
     // ==================== Public API ====================
+    private static final Logger LOG = new Logger();
+
     @Override
     public CompletableFuture<BatchResult> submit(BatchOperation batch) {
         Objects.requireNonNull(batch, "batch");
         PackedBatchData packedData = packBatchData(batch);
+
+        LOG.info("Submitting batch with ID: " + batch.getBatchId() + ", Total blocks: " + packedData.total);
 
         if (packedData.total <= MICRO_BATCH_SIZE) {
             return submitSingleBatch(batch, packedData);
@@ -135,11 +140,14 @@ public class BatchQueueImpl implements BatchQueue {
     }
 
     @Override
-    public void setMaxConcurrent(int maxConcurrent) {
-        if (maxConcurrent < 1) {
-            throw new IllegalArgumentException("maxConcurrent must be >= 1");
+    public void setMaxConcurrent(int max) {
+        try {
+            if (max <= 0) throw new IllegalArgumentException("maxConcurrent must be greater than 0.");
+            maxConcurrent.set(max);
+        } catch (IllegalArgumentException e) {
+            LOG.error("Error setting max concurrent threads", e);
+            throw e;
         }
-        this.maxConcurrent = maxConcurrent;
     }
 
     @Override
@@ -147,19 +155,21 @@ public class BatchQueueImpl implements BatchQueue {
         this.rateLimitBps = blocksPerSecond;
     }
 
-    public void setTimeBudgetMillis(int ms) {
-        if (ms < 1) throw new IllegalArgumentException("msBudgetPerTick must be >= 1");
-        this.msBudgetPerTick = ms;
+    public void setMsBudgetPerTick(int budget) {
+        if (budget < 1) {
+            throw new IllegalArgumentException("Budget must be >= 1");
+        }
+        this.msBudgetPerTick.set(budget);
     }
 
     public void shutdown() {
-        running = false;
+        running.set(false);
         workerThread.interrupt();
     }
 
     // ==================== 블록 변경 Hook (서브클래스용) ====================
     protected void onBlockChange(String batchId, BlockPos3i pos, Block before, Block after) {
-        // 기본 구현은 아무것도 하지 않음. HistoryAwareBatchQueue에서 오버라이드함.
+        LOG.debug("Block changed in batch: " + batchId + ", Position: " + pos + ", From: " + before + ", To: " + after);
     }
 
     // ==================== 내부 로직: 배치 패킹 ====================
@@ -175,8 +185,9 @@ public class BatchQueueImpl implements BatchQueue {
             BatchOperation.BlockChange ch = changes.get(i);
             BlockPos3i pos = ch.getPosition();
             packedPositions[i] = dev.buildpali.core.logic.pos.PackedPos.pack(pos.getX(), pos.getY(), pos.getZ());
-            // Block 객체를 직접 전달하여 속성(properties)까지 저장
             blockIds[i] = dev.buildpali.core.logic.palette.GlobalBlockPalette.getOrCreateId(ch.getBlock());
+
+            LOG.debug("Packed block at position: " + pos + ", Block ID: " + blockIds[i]);
         }
         return new PackedBatchData(packedPositions, blockIds, total);
     }
@@ -275,10 +286,10 @@ public class BatchQueueImpl implements BatchQueue {
 
     // ==================== 워커 스레드 ====================
     private void processQueue() {
-        while (running) {
+        while (running.get()) {
             try {
                 // Respect max concurrency: wait if we already have max active batches
-                if (activeCount.get() >= maxConcurrent) {
+                if (activeCount.get() >= maxConcurrent.get()) {
                     synchronized (workerLock) {
                         try { workerLock.wait(20); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
                     }
@@ -296,7 +307,7 @@ public class BatchQueueImpl implements BatchQueue {
                 Thread.currentThread().interrupt();
                 break;
             } catch (Exception e) {
-                // 에러 로깅 후 계속 처리
+                LOG.error("Error processing batch", e);
             }
         }
     }
@@ -354,7 +365,7 @@ public class BatchQueueImpl implements BatchQueue {
 
         qb.ticksElapsed.incrementAndGet();
         long startNano = System.nanoTime();
-        long targetBudgetNanos = msBudgetPerTick * 1_000_000L;
+        long targetBudgetNanos = msBudgetPerTick.get() * 1_000_000L;
 
         int idx = startIndex;
         int total = qb.size();
@@ -431,11 +442,25 @@ public class BatchQueueImpl implements BatchQueue {
                 // before 블록 캡처 (히스토리용)
                 Block before = worldAccess.getBlock(pos);
 
-                // 블록 배치
-                worldAccess.setBlockPacked(packedPos, blockId);
+                Block blockToPlace = dev.buildpali.core.logic.palette.GlobalBlockPalette.getBlock(blockId);
+                if (blockToPlace != null) {
+                    worldAccess.setBlock(pos, blockToPlace);
+                } else {
+                    worldAccess.setBlockPacked(packedPos, blockId);
+                }
 
-                // after 블록 조회 (팔레트에서 직접)
                 Block after = dev.buildpali.core.logic.palette.GlobalBlockPalette.getBlock(blockId);
+
+                // Verify placement in world (best-effort)
+                try {
+                    Block worldAfter = worldAccess.getBlock(pos);
+                    String expectedId = blockToPlace != null ? blockToPlace.getId() : (after != null ? after.getId() : null);
+                    if (worldAfter == null || expectedId == null || !expectedId.equals(worldAfter.getId())) {
+                        if (successCount < 3) {
+                            LOG.error("Block placement mismatch at " + pos + ". Expected=" + expectedId + ", Actual=" + (worldAfter == null ? "null" : worldAfter.getId()), null);
+                        }
+                    }
+                } catch (Throwable ignored) {}
 
                 // 히스토리 콜백
                 onBlockChange(batchId, pos, before, after);
@@ -508,8 +533,11 @@ public class BatchQueueImpl implements BatchQueue {
         double remaining = Math.max(0, qb.totalBlocks - processed);
         double eta = next > 0 ? remaining / next : -1.0;
 
-        String etaDisplay = formatEta(eta);
-        return String.format("BuildPali: %d%% (ETA: %s)", percent, etaDisplay);
+        return formatProgressMessage(percent, eta);
+    }
+
+    private String formatProgressMessage(int percent, double etaSeconds) {
+        return String.format("BuildPali: %d%% (ETA: %s)", percent, formatEta(etaSeconds));
     }
 
     private String formatEta(double eta) {
@@ -619,8 +647,7 @@ public class BatchQueueImpl implements BatchQueue {
     }
 
     private void tryUpdateEta(Object display, String playerId, String jobId, double progress, double eta) {
-        String etaStr = formatEta(eta);
-        String msg = String.format("%d%% (ETA: %s)", (int) Math.round(progress), etaStr);
+        String msg = formatProgressMessage((int) Math.round(progress), eta);
 
         try {
             java.lang.reflect.Method m = display.getClass().getMethod(
@@ -761,6 +788,31 @@ public class BatchQueueImpl implements BatchQueue {
         @Override public double getEstimatedSecondsRemaining() { return 0.0; }
     }
 
+    private static class Logger {
+        private final boolean debugEnabled = Boolean.parseBoolean(System.getProperty("buildpali.debug", "false"));
+
+        private void log(String level, String message) {
+            System.out.println(level + ": " + message);
+        }
+
+        void debug(String message) {
+            if (debugEnabled) {
+                log("DEBUG", message);
+            }
+        }
+
+        void info(String message) {
+            log("INFO", message);
+        }
+
+        void error(String message, Throwable throwable) {
+            System.err.println("ERROR: " + message);
+            if (throwable != null) {
+                throwable.printStackTrace(System.err);
+            }
+        }
+    }
+
     private static class ChunkedBatchOperation implements BatchOperation {
         private final BatchOperation parent;
         private final int startIndex;
@@ -784,4 +836,3 @@ public class BatchQueueImpl implements BatchQueue {
         @Override public boolean isCancelled() { return parent.isCancelled(); }
     }
 }
-

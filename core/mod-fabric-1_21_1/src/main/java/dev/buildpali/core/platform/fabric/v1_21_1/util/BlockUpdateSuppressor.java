@@ -28,7 +28,6 @@ public final class BlockUpdateSuppressor {
     public static boolean isSuppressionActive() {
         return suppressionCount.get() > 0;
     }
-
     public static void clearAllSuppressions() {
         suppressionCount.set(0);
     }
