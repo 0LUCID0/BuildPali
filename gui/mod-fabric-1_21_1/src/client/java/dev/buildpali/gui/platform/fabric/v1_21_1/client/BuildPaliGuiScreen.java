@@ -465,7 +465,19 @@ public class BuildPaliGuiScreen extends Screen {
           appendOneDecimal(sb, avgLatency);
           sb.append("ms");
           int latencyColor = avgLatency < 16 ? 0xFF00FF00 : (avgLatency < 33 ? 0xFFFFAA00 : 0xFFFF0000);
-         context.drawTextWithShadow(this.textRenderer, sb.toString(), x, y, latencyColor);
+          context.drawTextWithShadow(this.textRenderer, sb.toString(), x, y, latencyColor);
+          sb.setLength(0);
+
+          // 이벤트 배칭 효율
+          y += 12;
+          float batchEff = EventBatcher.getBatchingEfficiency();
+          sb.append("Batch: ");
+          appendOneDecimal(sb, batchEff);
+          sb.append("% (Q:");
+          sb.append(EventBatcher.getQueueSize());
+          sb.append(")");
+          int batchColor = batchEff > 50 ? 0xFF00FF00 : (batchEff > 20 ? 0xFFFFAA00 : 0xFF888888);
+          context.drawTextWithShadow(this.textRenderer, sb.toString(), x, y, batchColor);
        } finally {
             ObjectPoolManager.releaseStringBuilder(sb);
        }
@@ -678,7 +690,12 @@ public class BuildPaliGuiScreen extends Screen {
             if (this.client != null && this.client.player != null) {
                 lastFocusedItem = this.client.player.getInventory().getStack(currentFocusedSlot).copy();
             }
-            updatePropertiesPanel(currentFocusedSlot);
+           // 속성 패널 업데이트를 배칭
+           int slot = currentFocusedSlot;
+           EventBatcher.addEvent("properties_update",
+               EventBatcher.Priority.HIGH,
+               () -> updatePropertiesPanel(slot),
+               "properties_panel");
         }
 
         // 포커싱된 슬롯의 아이템이 변경되었을 때도 업데이트
@@ -686,7 +703,12 @@ public class BuildPaliGuiScreen extends Screen {
             ItemStack currentItem = this.client.player.getInventory().getStack(currentFocusedSlot);
             if (!ItemStack.areEqual(lastFocusedItem, currentItem)) {
                 lastFocusedItem = currentItem.copy();
-                updatePropertiesPanel(currentFocusedSlot);
+               // 속성 패널 업데이트를 배칭 (중복 제거)
+               int slot = currentFocusedSlot;
+               EventBatcher.addEvent("properties_update",
+                   EventBatcher.Priority.HIGH,
+                   () -> updatePropertiesPanel(slot),
+                   "properties_panel");
             }
         }
     }
