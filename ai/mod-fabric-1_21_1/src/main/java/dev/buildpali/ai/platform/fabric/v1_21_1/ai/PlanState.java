@@ -1,10 +1,10 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.ai;
 
+import net.minecraft.datafixer.DataFixTypes;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.datafixer.DataFixTypes;
 import net.minecraft.world.PersistentState;
 
 import java.util.ArrayList;
@@ -34,6 +34,9 @@ public final class PlanState extends PersistentState {
     private String stepContext = "";
     private String userFeedback = "";  // 사용자의 중간 훈수
     private boolean stepAutoExecute = false;  // 단계별 자동 실행 여부
+
+    // 신규: 모듈 기반 계획. 기존 steps와 병행 저장(dual-read/write).
+    private final List<dev.buildpali.ai.logic.pipeline.ModuleInvocation> invocations = new ArrayList<>();
 
     public static PlanState get(ServerWorld world) {
         return world.getPersistentStateManager().getOrCreate(TYPE, STATE_ID);
@@ -212,6 +215,33 @@ public final class PlanState extends PersistentState {
         return new ArrayList<>(steps);
     }
 
+    /** 신규: 모듈 기반 호출 시퀀스. */
+    public List<dev.buildpali.ai.logic.pipeline.ModuleInvocation> getInvocations() {
+        return new ArrayList<>(invocations);
+    }
+
+    /** 신규: 모듈 기반 멀티스텝 초기화. legacy steps도 동시에 채워 dual-write 한다. */
+    public void initializeModuleInvocations(List<dev.buildpali.ai.logic.pipeline.ModuleInvocation> invs,
+                                            ServerPlayerEntity player) {
+        invocations.clear();
+        steps.clear();
+        if (invs != null) {
+            for (dev.buildpali.ai.logic.pipeline.ModuleInvocation inv : invs) {
+                if (inv == null) continue;
+                invocations.add(inv);
+                steps.add(inv.toString());
+            }
+        }
+        currentStep = 0;
+        isMultiStep = !invocations.isEmpty();
+        stepContext = "";
+        lastEditedByName = player.getName().getString();
+        lastEditedByUuid = player.getUuidAsString();
+        updatedAt = System.currentTimeMillis();
+        addEdit("module-invocations-init", "Initialized " + invocations.size() + " modules", player, updatedAt);
+        markDirty();
+    }
+
     public void setUserFeedback(String feedback) {
         this.userFeedback = feedback;
         markDirty();
@@ -260,6 +290,25 @@ public final class PlanState extends PersistentState {
         for (int i = 0; i < stepsList.size(); i++) {
             NbtCompound stepTag = stepsList.getCompound(i);
             steps.add(stepTag.getString("step"));
+        }
+
+        // 신규(dual-read): 모듈 기반 invocations. 없으면 steps에서 추론.
+        invocations.clear();
+        NbtList invList = nbt.getList("invocations", 10);
+        if (invList != null && !invList.isEmpty()) {
+            for (int i = 0; i < invList.size(); i++) {
+                NbtCompound t = invList.getCompound(i);
+                invocations.add(new dev.buildpali.ai.logic.pipeline.ModuleInvocation(
+                        t.getString("moduleId"),
+                        t.getString("subGoal")));
+            }
+        } else {
+            // 구버전 호환: 기존 steps 텍스트를 building 모듈 호출로 변환
+            for (String s : steps) {
+                if (s != null && !s.isEmpty()) {
+                    invocations.add(new dev.buildpali.ai.logic.pipeline.ModuleInvocation("building", s));
+                }
+            }
         }
     }
 

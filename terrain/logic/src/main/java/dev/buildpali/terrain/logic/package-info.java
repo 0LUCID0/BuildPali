@@ -1,16 +1,42 @@
 /**
- * BuildPali Terrain 로직 패키지.
+ * {{dev.buildpali.terrain.logic}}
  *
- * <p>지형 생성 및 편집을 위한 순수 Java 로직을 포함한다.</p>
+ * <h2>📦 Terrain Module (Terrain & Noise Generation)</h2>
+ * <p><strong>Pure terrain generation logic (no Minecraft deps)</strong> | Java 8+ | Noise & brush layer
  *
- * <h2>주요 기능</h2>
+ * <h3>📁 Sub-packages</h3>
  * <ul>
- *   <li>지형 브러시 (Smooth, Erode, Raise, Lower)</li>
- *   <li>노이즈 생성기 (Perlin, Simplex, Voronoi)</li>
- *   <li>바이옴 기반 지형 생성</li>
+ * <li><strong>brush/</strong> - Terrain brushes (smooth, flatten, raise, sculpt)
+ *   <ul>
+ *   <li>Falloff curves (linear, smooth, bell)
+ *   <li>Stencil patterns (radial, square, custom shapes)
+ *   <li>Multi-layer blending
+ *   </ul>
+ * <li><strong>noise/</strong> - Noise generation (Perlin, Simplex, Worley, fractal Brownian motion)
+ *   <ul>
+ *   <li>Noise sampling & layering
+ *   <li>Fractal octaves & persistence
+ *   <li>Biome-specific noise configuration
+ *   </ul>
  * </ul>
  *
- * @since 0.2.0
+ * <h3>🎯 Purpose</h3>
+ * <p>Provides terrain generation algorithms for natural landscape creation:
+ * - Procedural terrain from noise functions
+ * - Interactive terrain sculpting brushes
+ * - Erosion simulation & weathering
+ * - Biome-specific terrain styling</p>
+ *
+ * <h3>⚙️ Key Classes</h3>
+ * <ul>
+ * <li><code>PerlinNoiseGenerator</code> — Perlin noise implementation
+ * <li><code>SimplexNoiseGenerator</code> — Simplex noise (faster than Perlin)
+ * <li><code>NoiseLayerer</code> — Combine multiple noise octaves
+ * <li><code>TerrainBrush</code> — Interactive terrain brush (falloff + mask)
+ * <li><code>ImprovedNoise</code> — Ken Perlin's improved noise algorithm
+ * <li><code>BuildPaliTerrainExtension</code> — Module entry point
+ * </ul>
+ *
  */
 package dev.buildpali.terrain.logic;
 

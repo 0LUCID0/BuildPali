@@ -1,8 +1,15 @@
 /**
- * Core 모듈의 Schematic 패키지.
+ * {{dev.buildpali.core.logic.schematic}}
  *
- * <p><b>⚠️ DEPRECATED:</b> 이 패키지는 별도의 I/O 모듈로 마이그레이션되었습니다.
- * 이 패키지는 하위 호환성을 위해 유지되며, 향후 버전에서 제거될 예정입니다.</p>
+ * <h2>📦 Package Structure</h2>
+ * <p><strong>2 files</strong> | <strong>1 classes</strong> | <strong>1 interfaces</strong>
+ *
+ * <h3>📋 Core Types</h3>
+ * <ul>
+ * <li><strong>Contracts:</strong> <code>BlockFactory</code>
+ * <li><strong>Implementations:</strong> <code>SchematicManager</code>
+ * </ul>
+ *
  */
 package dev.buildpali.core.logic.schematic;
 

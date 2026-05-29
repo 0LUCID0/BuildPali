@@ -1,0 +1,96 @@
+package dev.buildpali.ai.logic.simulation;
+
+import java.util.List;
+
+/**
+ * A/B 테스트 및 회귀 감지 테스트
+ */
+public class ABTestRegressionTest {
+
+    public static void main(String[] args) {
+        System.out.println("=== A/B 테스트 & 회귀 감지 (Day 2) ===\n");
+
+        testABTest();
+        testRegressionDetection();
+    }
+
+    /**
+     * Test 1: A/B 테스트
+     */
+    private static void testABTest() {
+        System.out.println("🧪 Test 1: A/B 테스트 - 프롬프트 버전 비교");
+        System.out.println("─".repeat(50));
+
+        // 테스트 설정
+        ABTestFramework.ABTestConfig config = new ABTestFramework.ABTestConfig(
+            "ab_test_001",
+            "프롬프트 v1 vs v2 비교",
+            20,  // 샘플 크기 20
+            0.95  // 95% 신뢰도
+        );
+
+        // 테스트 명령어 추가
+        config.addTestCommand("/bp shape sphere stone 15");
+        config.addTestCommand("/bp shape cylinder stone_bricks 8 20");
+        config.addTestCommand("/bp fill 60%stone,40%cobblestone");
+        config.addTestCommand("/bp wand");
+
+        // 변수 정의
+        ABTestFramework.Variant variantA = new ABTestFramework.Variant("Control", "v1.0")
+            .withParameter("prompt_clarity", "standard")
+            .withParameter("context_depth", "normal");
+
+        ABTestFramework.Variant variantB = new ABTestFramework.Variant("Test", "v2.0_improved")
+            .withParameter("prompt_clarity", "enhanced")
+            .withParameter("context_depth", "deep");
+
+        // 테스트 실행
+        ABTestFramework framework = new ABTestFramework();
+        ABTestFramework.ABTestResult result = framework.runTest(config, variantA, variantB);
+
+        // 결과 해석
+        System.out.println("📈 해석");
+        if ("TIE".equals(result.getWinner())) {
+            System.out.println("  두 버전 간 유의미한 차이 없음");
+        } else {
+            System.out.println(String.format("  우승: %s (+%.2f%%)", result.getWinner(), result.getImprovementPercentage()));
+        }
+
+        System.out.println(String.format("  p-value: %.4f (작을수록 유의미)", result.getStatisticalSignificance()));
+        System.out.println();
+
+        framework.shutdown();
+    }
+
+    /**
+     * Test 2: 회귀 감지
+     */
+    private static void testRegressionDetection() {
+        System.out.println("🛡️  Test 2: 회귀 감지");
+        System.out.println("─".repeat(50));
+
+        // 기준값 설정
+        RegressionDetector.BaselineMetrics baseline = RegressionDetector.createDefaultBaseline();
+        System.out.println("📊 기준값 (v1.0):");
+        baseline.metrics.forEach((k, v) ->
+            System.out.println(String.format("  %s: %.2f", k, v))
+        );
+        System.out.println();
+
+        // 테스트 명령어 준비
+        List<String> testCommands = List.of(
+            "/bp shape sphere stone 15",
+            "/bp shape cylinder stone_bricks 8 20",
+            "/bp fill 60%stone,40%cobblestone"
+        );
+
+        // 회귀 감지 실행
+        RegressionDetector detector = new RegressionDetector();
+        RegressionDetector.RegressionReport report = detector.detectRegression(baseline, testCommands);
+
+        System.out.println(report.getSummary());
+        System.out.println();
+    }
+}
+
+

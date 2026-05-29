@@ -1,21 +1,15 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.inventory.CustomEnchantmentScreenHandler;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.screen.AnvilScreenHandler;
-import net.minecraft.screen.CraftingScreenHandler;
-import net.minecraft.screen.SmithingScreenHandler;
-import net.minecraft.screen.CartographyTableScreenHandler;
-import net.minecraft.screen.LoomScreenHandler;
-import net.minecraft.screen.StonecutterScreenHandler;
-import net.minecraft.screen.ScreenHandlerContext;
-import net.minecraft.screen.EnchantmentScreenHandler;
-import net.minecraft.text.Text;
-import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.screen.*;
+import net.minecraft.text.Text;
 
 @Environment(EnvType.CLIENT)
 public class FunctionalBlocksPanel {

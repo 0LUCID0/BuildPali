@@ -5,7 +5,7 @@
   "name": "BuildPali GUI (1.21.1)",
   "entrypoints": {
     "client": [
-      "dev.buildpali.gui.platform.fabric.v1_21_1.client.BuildPaliGuiClientMod"
+      "dev.buildpali.gui.fabric.GuiClientInitializer"
     ]
   },
   "mixins": [

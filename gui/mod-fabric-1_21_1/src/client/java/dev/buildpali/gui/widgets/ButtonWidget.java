@@ -1,0 +1,95 @@
+package dev.buildpali.gui.widgets;
+
+import dev.buildpali.gui.GuiWidget;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import java.util.function.Consumer;
+
+/**
+ * 마인크래프트 네이티브 버튼 스프라이트(NineSlice) 기반 고퀄리티 버튼 위젯.
+ */
+public class ButtonWidget implements GuiWidget {
+    private boolean pressed = false;
+
+    public ButtonWidget(int x, int y, int width, int height, Text label,
+                        Consumer<net.minecraft.client.gui.widget.ButtonWidget> onPress) {
+        this.x = x; this.y = y; this.width = width; this.height = height;
+        this.label = label; this.onPress = onPress;
+        this.dummyButton = net.minecraft.client.gui.widget.ButtonWidget
+                .builder(label, btn -> {}).dimensions(x, y, width, height).build();
+    }
+
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        hovered = mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
+
+        // 개선: 테두리 색상 (호버/누름 상태 구분)
+        int borderColor;
+        int bgColor;
+        
+        if (pressed) {
+            borderColor = 0xFF3BAF4F;      // 누름: 그린
+            bgColor = 0xFF2A7D3A;
+        } else if (hovered) {
+            borderColor = 0xFF64B5F6;      // 호버: 파란색
+            bgColor = 0xFF3BAF4F;          // 밝은 그린
+        } else {
+            borderColor = 0xFF404040;      // 기본: 회색
+            bgColor = 0xFF2D2D2D;          // 어두운 배경
+        }
+        
+        // 테두리
+        context.fill(x - 1, y - 1, x + width + 1, y + height + 1, borderColor);
+        
+        // 배경 (네이티브 텍스처 대신 커스텀)
+        context.fill(x, y, x + width, y + height, bgColor);
+        
+        // 호버 할 때 음영 강화
+        if (hovered && !pressed) {
+            context.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0x404CAF50);
+        }
+        
+        // 누를 때 안쪽 음영
+        if (pressed) {
+            context.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0x2A7D3A);
+        }
+
+        // 그림자 (호버 시만)
+        if (hovered) {
+            context.fill(x + 2, y + height + 1, x + width + 2, y + height + 3, 0x40000000);
+        }
+
+        // 텍스트 (색상 개선)
+        int tx = x + (width - MinecraftClient.getInstance().textRenderer.getWidth(label)) / 2;
+        int ty = y + (height - 8) / 2;
+        int textColor = hovered ? 0xFFFFFFFF : 0xFFE0E0E0;
+        context.drawText(MinecraftClient.getInstance().textRenderer,
+                label, tx, ty, textColor, true);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button != 0) return false;
+        if (mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height) {
+            pressed = true;
+            onPress.accept(dummyButton);
+            return true;
+        }
+        return false;
+    }
+    
+    @Override
+    public boolean mouseScrolled(double mx, double my, double h, double v) { return false; }
+    @Override
+    public boolean keyPressed(int k, int s, int m) { return false; }
+    @Override
+    public boolean isActive() { 
+        return hovered || pressed;
+    }
+    
+    public void onMouseRelease() {
+        pressed = false;
+    }
+}

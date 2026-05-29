@@ -7,6 +7,7 @@ import org.gradle.kotlin.dsl.withType
  * - 공통 Java 설정 (Java 21, UTF-8)
  * - 공통 리포지토리
  * - 공통 태스크 설정
+ * - 통합 Minecraft 게임 디렉토리 설정
  */
 
 // 1) Apply java-library if not applied
@@ -38,4 +39,5 @@ fun ssot(key: String): String {
 
 // Expose SSOT helper as extra property
 extra["ssot"] = { key: String -> ssot(key) }
+
 

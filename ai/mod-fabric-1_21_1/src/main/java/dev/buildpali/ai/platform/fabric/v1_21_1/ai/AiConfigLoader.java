@@ -15,11 +15,14 @@ import java.nio.file.Path;
 public final class AiConfigLoader {
     private static final Logger LOGGER = LoggerFactory.getLogger(AiConfigLoader.class);
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final String DIR_BUILDPALI = "buildpali";
+    private static final String DIR_AI = "ai";
+    private static final String CONFIG_FILE_NAME = "config.json";
 
     private final Path configPath;
 
     public AiConfigLoader(Path configDir) {
-        this.configPath = configDir.resolve("buildpali").resolve("ai").resolve("config.json");
+        this.configPath = configDir.resolve(DIR_BUILDPALI).resolve(DIR_AI).resolve(CONFIG_FILE_NAME);
     }
 
     public AiConfig load() {

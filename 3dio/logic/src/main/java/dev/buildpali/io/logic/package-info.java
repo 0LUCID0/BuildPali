@@ -1,16 +1,36 @@
 /**
- * BuildPali 3D I/O 로직 패키지.
+ * {{dev.buildpali.io.logic}}
  *
- * <p>파일 입출력을 위한 순수 Java 로직을 포함한다.</p>
+ * <h2>📦 3D I/O Module (Schematic Handler)</h2>
+ * <p><strong>Pure 3D file I/O logic (no Minecraft deps)</strong> | Java 8+ | Schematic format layer
  *
- * <h2>주요 기능</h2>
+ * <h3>📁 Sub-packages</h3>
  * <ul>
- *   <li>Schematic 저장/로드 (.schem, .schematic)</li>
- *   <li>Structure 파일 (.nbt)</li>
- *   <li>Litematica 호환 (.litematic)</li>
+ * <li><strong>schematic/</strong> - Schematic format parsing & serialization
+ *   <ul>
+ *   <li>NBT tag reading/writing
+ *   <li>Block state palette compression
+ *   <li>Dimension scaling & rotation
+ *   <li>Legacy format compatibility (WorldEdit, MCEdit)
+ *   </ul>
  * </ul>
  *
- * @since 0.2.0
+ * <h3>🎯 Purpose</h3>
+ * <p>Handles all schematic file I/O operations:
+ * - Save world selections to .schematic files
+ * - Load & paste schematics with rotation/scale
+ * - Convert between schematic formats
+ * - Block state palette compression/decompression</p>
+ *
+ * <h3>⚙️ Key Classes</h3>
+ * <ul>
+ * <li><code>SchematicLoader</code> — Load .schematic files into memory
+ * <li><code>SchematicSaver</code> — Save selections as .schematic
+ * <li><code>BlockStatePalette</code> — Compress block data with dict encoding
+ * <li><code>SchematicTransformer</code> — Rotate, scale, flip schematics
+ * <li><code>BuildPali3dioExtension</code> — Module entry point
+ * </ul>
+ *
  */
 package dev.buildpali.io.logic;
 

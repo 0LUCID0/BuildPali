@@ -5,25 +5,37 @@ package dev.buildpali.ai.platform.fabric.v1_21_1.ai;
  * Supports both OpenAI API and local LLM (Ollama, LM Studio, etc.)
  */
 public final class AiConfig {
+    private static final String DEFAULT_OPENAI_MODEL = "gpt-4o";
+    private static final String DEFAULT_OPENAI_CHAT_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions";
+    private static final double DEFAULT_TEMPERATURE = 0.4;
+    private static final int DEFAULT_MAX_TOKENS = 512;
+    private static final boolean DEFAULT_AUTO_EXECUTE = false;
+    private static final boolean DEFAULT_USE_LOCAL_LLM = true;
+    private static final String DEFAULT_LOCAL_LLM_URL = "http://localhost:11434/api/chat";
+    private static final String DEFAULT_LOCAL_LLM_MODEL = "mistral";
+    private static final long DEFAULT_LOCAL_MODELS_CACHE_TTL_SECONDS = 300;
+    private static final boolean DEFAULT_ENABLE_CHAIN_OF_THOUGHT = true;
+    private static final boolean DEFAULT_ENABLE_FEW_SHOT = true;
+
     private String openAiApiKey = "";
-    private String model = "gpt-4o";
-    private String baseUrl = "https://api.openai.com/v1/chat/completions";
-    private double temperature = 0.4;
-    private int maxTokens = 512;
+    private String model = DEFAULT_OPENAI_MODEL;
+    private String baseUrl = DEFAULT_OPENAI_CHAT_COMPLETIONS_URL;
+    private double temperature = DEFAULT_TEMPERATURE;
+    private int maxTokens = DEFAULT_MAX_TOKENS;
     /** If true, execute without prompting. Defaults to false (preview first). */
-    private boolean autoExecute = false;
+    private boolean autoExecute = DEFAULT_AUTO_EXECUTE;
     /** If true, use local LLM instead of OpenAI */
-    private boolean useLocalLlm = true;
-    /** Local LLM endpoint (e.g., http://localhost:11434/api/chat for Ollama) */
-    private String localLlmUrl = "http://localhost:11434/api/chat";
+    private boolean useLocalLlm = DEFAULT_USE_LOCAL_LLM;
+    /** Local LLM endpoint (e.g., {@code http://localhost:11434/api/chat} for Ollama). */
+    private String localLlmUrl = DEFAULT_LOCAL_LLM_URL;
     /** Local LLM model name (e.g., "llama2", "mistral", "neural-chat") */
-    private String localLlmModel = "mistral";
+    private String localLlmModel = DEFAULT_LOCAL_LLM_MODEL;
     /** Cache TTL for local model list (seconds). */
-    private long localModelsCacheTtlSeconds = 300;
+    private long localModelsCacheTtlSeconds = DEFAULT_LOCAL_MODELS_CACHE_TTL_SECONDS;
     /** Enable Chain of Thought reasoning for better planning */
-    private boolean enableChainOfThought = true;
+    private boolean enableChainOfThought = DEFAULT_ENABLE_CHAIN_OF_THOUGHT;
     /** Enable few-shot examples in prompts */
-    private boolean enableFewShot = true;
+    private boolean enableFewShot = DEFAULT_ENABLE_FEW_SHOT;
 
     public String getOpenAiApiKey() {
         return openAiApiKey;

@@ -20,6 +20,13 @@ loom {
         mod.sourceSet(sourceSets.main.get())
         mod.sourceSet(sourceSets.getByName("client"))
     }
+
+    // 통합 Minecraft 게임 디렉토리 설정 (상대 경로 사용)
+    val relativeGameDir = "../../../.gradle/mc-run"
+    runConfigs.configureEach {
+        ideConfigGenerated(true)
+        runDir = relativeGameDir
+    }
 }
 
 configurations {

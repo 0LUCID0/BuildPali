@@ -1,0 +1,285 @@
+package dev.buildpali.ai.logic.collection;
+
+import java.io.BufferedWriter;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * 학습 데이터 내보내기/임포트 시스템
+ */
+public final class TrainingDataExporter {
+
+    private final Path exportDir;
+
+    public TrainingDataExporter(Path exportDir) throws IOException {
+        this.exportDir = exportDir;
+        Files.createDirectories(exportDir);
+    }
+
+    /**
+     * 학습 데이터를 JSONL 형식으로 내보내기
+     */
+    public String exportToJsonL(
+        List<BuildSampleCollector.TrainingData> trainingData,
+        String filename
+    ) throws IOException {
+        Path outputFile = exportDir.resolve(filename);
+
+        try (BufferedWriter writer = Files.newBufferedWriter(
+                outputFile,
+                StandardOpenOption.CREATE,
+                StandardOpenOption.TRUNCATE_EXISTING)) {
+
+            for (BuildSampleCollector.TrainingData data : trainingData) {
+                writer.write(data.toJsonLine());
+                writer.newLine();
+            }
+        }
+
+        return String.format("✅ %d개 샘플을 %s로 내보냈습니다", trainingData.size(), filename);
+    }
+
+    /**
+     * CSV 형식으로 내보내기 (분석용)
+     */
+    public String exportToCsv(
+        List<BuildSampleCollector.BuildSample> samples,
+        String filename
+    ) throws IOException {
+        Path outputFile = exportDir.resolve(filename);
+
+        try (BufferedWriter writer = Files.newBufferedWriter(
+                outputFile,
+                StandardOpenOption.CREATE,
+                StandardOpenOption.TRUNCATE_EXISTING)) {
+
+            // 헤더
+            writer.write("ID,스타일,품질,구조타입,블록수,명령어수,검증상태");
+            writer.newLine();
+
+            // 데이터
+            for (BuildSampleCollector.BuildSample sample : samples) {
+                writer.write(String.format(
+                    "%s,%s,%s,%s,%d,%d,%s",
+                    sample.sampleId,
+                    sample.buildStyle,
+                    sample.quality.name(),
+                    sample.structureType.name(),
+                    sample.blockComposition.size(),
+                    sample.commandSequence.size(),
+                    sample.verified ? "O" : "X"
+                ));
+                writer.newLine();
+            }
+        }
+
+        return String.format("✅ %d개 샘플을 %s로 내보냈습니다", samples.size(), filename);
+    }
+
+    /**
+     * 학습 데이터셋 요약 생성
+     */
+    public String generateDatasetSummary(
+        List<BuildSampleCollector.BuildSample> samples
+    ) throws IOException {
+        StringBuilder summary = new StringBuilder();
+
+        // 기본 통계
+        summary.append("=== 데이터셋 요약 ===\n\n");
+        summary.append(String.format("총 샘플: %d개\n", samples.size()));
+        summary.append(String.format("검증됨: %d개\n",
+            samples.stream().filter(s -> s.verified).count()));
+        summary.append(String.format("학습 가능: %d개\n\n",
+            samples.stream().filter(BuildSampleCollector.BuildSample::isLearnable).count()));
+
+        // 스타일별 분포
+        Map<String, Long> styleDistribution = samples.stream()
+            .collect(Collectors.groupingBy(s -> s.buildStyle, Collectors.counting()));
+
+        summary.append("스타일별 분포:\n");
+        styleDistribution.forEach((style, count) ->
+            summary.append(String.format("  • %s: %d개\n", style, count)));
+
+        // 품질 분포
+        Map<String, Long> qualityDistribution = samples.stream()
+            .collect(Collectors.groupingBy(s -> s.quality.name(), Collectors.counting()));
+
+        summary.append("\n품질 분포:\n");
+        qualityDistribution.forEach((quality, count) ->
+            summary.append(String.format("  • %s: %d개\n", quality, count)));
+
+        // 구조 유형 분포
+        Map<String, Long> structureDistribution = samples.stream()
+            .collect(Collectors.groupingBy(s -> s.structureType.name(), Collectors.counting()));
+
+        summary.append("\n구조 유형 분포:\n");
+        structureDistribution.forEach((type, count) ->
+            summary.append(String.format("  • %s: %d개\n", type, count)));
+
+        // 파일 저장
+        Path summaryFile = exportDir.resolve("dataset_summary.txt");
+        Files.writeString(summaryFile, summary.toString());
+
+        return summary.toString();
+    }
+
+    /**
+     * 학습 가능 샘플 목록 생성
+     */
+    public String generateLearnableList(
+        List<BuildSampleCollector.BuildSample> samples
+    ) throws IOException {
+        List<BuildSampleCollector.BuildSample> learnable = samples.stream()
+            .filter(BuildSampleCollector.BuildSample::isLearnable)
+            .toList();
+
+        StringBuilder list = new StringBuilder();
+        list.append("📚 학습 가능 샘플 목록\n\n");
+        list.append(String.format("총 %d개 (전체 %.1f%%)\n\n",
+            learnable.size(),
+            100.0 * learnable.size() / samples.size()));
+
+        for (BuildSampleCollector.BuildSample sample : learnable) {
+            list.append(String.format(
+                "%s | %s | %s | %d블록 | %d명령\n",
+                sample.sampleId,
+                sample.buildStyle,
+                sample.quality.name(),
+                sample.blockComposition.size(),
+                sample.commandSequence.size()
+            ));
+        }
+
+        // 파일 저장
+        Path listFile = exportDir.resolve("learnable_samples.txt");
+        Files.writeString(listFile, list.toString());
+
+        return list.toString();
+    }
+
+    /**
+     * 검증이 필요한 샘플 인수 생성
+     */
+    public String generateVerificationPrompt(
+        List<BuildSampleCollector.BuildSample> unverifiedSamples,
+        int batchSize
+    ) throws IOException {
+        StringBuilder prompt = new StringBuilder();
+        prompt.append("=== 검증 필요 샘플 ===\n\n");
+        prompt.append(String.format("총 %d개 중 %d개씩 나누어 검증하세요\n\n",
+            unverifiedSamples.size(),
+            batchSize));
+
+        int batchNumber = 1;
+        for (int i = 0; i < unverifiedSamples.size(); i += batchSize) {
+            prompt.append(String.format("--- Batch %d ---\n", batchNumber++));
+
+            int endIdx = Math.min(i + batchSize, unverifiedSamples.size());
+            for (int j = i; j < endIdx; j++) {
+                BuildSampleCollector.BuildSample sample = unverifiedSamples.get(j);
+                prompt.append(String.format(
+                    "[%d] %s\n    스타일: %s | 예상품질: %s | 구조: %s\n    승인: [ Y / N / ?]\n\n",
+                    j - i + 1,
+                    sample.sampleId,
+                    sample.buildStyle,
+                    sample.quality.name(),
+                    sample.structureType.displayName
+                ));
+            }
+            prompt.append("\n");
+        }
+
+        // 파일 저장
+        Path promptFile = exportDir.resolve("verification_prompt.txt");
+        Files.writeString(promptFile, prompt.toString());
+
+        return prompt.toString();
+    }
+
+    /**
+     * 학습 시작 가이드 생성
+     */
+    public String generateTrainingGuide(
+        List<BuildSampleCollector.BuildSample> samples,
+        List<AutoClassifier.ClassificationResult> classifications
+    ) throws IOException {
+        long learnable = samples.stream().filter(BuildSampleCollector.BuildSample::isLearnable).count();
+
+        StringBuilder guide = new StringBuilder();
+        guide.append("🎓 AI 학습 시작 가이드\n\n");
+
+        guide.append("1️⃣ 데이터 준비\n");
+        guide.append(String.format("   • 수집된 샘플: %d개\n", samples.size()));
+        guide.append(String.format("   • 학습 가능: %d개 (%.1f%%)\n\n",
+            learnable, 100.0 * learnable / samples.size()));
+
+        guide.append("2️⃣ 분류 결과\n");
+        long avgConfidence = Math.round(
+            classifications.stream()
+                .mapToDouble(c -> c.confidenceScore)
+                .average()
+                .orElse(0) * 100
+        );
+        guide.append(String.format("   • 평균 신뢰도: %d%%\n", avgConfidence));
+        guide.append(String.format("   • 권장율: %.1f%%\n\n",
+            100.0 * classifications.stream().filter(c -> c.recommendForLearning).count() / classifications.size()));
+
+        guide.append("3️⃣ 다음 단계\n");
+        guide.append("   a) training_data.jsonl 다운로드\n");
+        guide.append("   b) 미세조정 모델에 업로드\n");
+        guide.append("   c) 에포크 3-5로 학습\n");
+        guide.append("   d) 평가셋으로 검증\n");
+        guide.append("   e) 프로덕션 모델로 업로드\n\n");
+
+        guide.append("4️⃣ 예상 효과\n");
+        guide.append(String.format("   • 성공률: 50-60%% → 65-75%%\n"));
+        guide.append(String.format("   • 평균 품질: 55-65 → 70-80\n"));
+        guide.append("   • 학습 해석: 구체적 스타일별 패턴 습득\n\n");
+
+        // 파일 저장
+        Path guideFile = exportDir.resolve("training_guide.txt");
+        Files.writeString(guideFile, guide.toString());
+
+        return guide.toString();
+    }
+
+    /**
+     * 데이터 내보내기 완전 패키지
+     */
+    public void exportComplete(
+        List<BuildSampleCollector.BuildSample> samples,
+        List<AutoClassifier.ClassificationResult> classifications
+    ) throws IOException {
+        List<BuildSampleCollector.TrainingData> trainingData = samples.stream()
+            .filter(BuildSampleCollector.BuildSample::isLearnable)
+            .map(s -> new BuildSampleCollector.TrainingData(
+                s.sampleId,
+                s.buildStyle,
+                s.commandSequence,
+                s.quality.level,
+                s.blockComposition,
+                s.structureType.name()
+            ))
+            .toList();
+
+        System.out.println(exportToJsonL(trainingData, "training_data.jsonl"));
+        System.out.println(exportToCsv(samples, "all_samples.csv"));
+        System.out.println(generateDatasetSummary(samples));
+        System.out.println(generateLearnableList(samples));
+
+        List<BuildSampleCollector.BuildSample> unverified = samples.stream()
+            .filter(s -> !s.verified)
+            .toList();
+        if (!unverified.isEmpty()) {
+            System.out.println(generateVerificationPrompt(unverified, 5));
+        }
+
+        System.out.println(generateTrainingGuide(samples, classifications));
+    }
+}
+

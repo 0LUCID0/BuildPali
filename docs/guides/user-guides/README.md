@@ -1,0 +1,26 @@
+# 👷 사용자 가이드
+
+BuildPali 기본 사용법 및 명령어 가이드입니다. 
+
+## 분류별 문서
+
+### 기본 명령어
+- [COMMAND_GUIDE.md](COMMAND_GUIDE.md) - 모든 명령어 레퍼런스
+- [SHAPE_GUIDE.md](SHAPE_GUIDE.md) - 도형 생성 명령어
+- [SELECTION_GUIDE.md](SELECTION_GUIDE.md) - 선택 도구 사용법
+- [CLIPBOARD_GUIDE.md](CLIPBOARD_GUIDE.md) - 클립보드 작업
+
+### 고급 기능
+- [ALIAS_GUIDE.md](ALIAS_GUIDE.md) - 별칭 및 매크로 만들기
+- [BRUSH_GUIDE.md](BRUSH_GUIDE.md) - 브러시 도구 사용법
+- [LORE_USAGE_GUIDE.md](LORE_USAGE_GUIDE.md) - 아이템 Lore 활용
+
+### 개발 및 배포
+- [MINECRAFT_TEST_GUIDE.md](MINECRAFT_TEST_GUIDE.md) - 테스트 환경 설정
+- [MOD_UPDATE_GUIDE.md](MOD_UPDATE_GUIDE.md) - 모드 업데이트 절차
+- [OFFLINE_NAME_CACHE_GUIDE.md](OFFLINE_NAME_CACHE_GUIDE.md) - 닉네임 캐시
+
+---
+
+**빠른 시작:** [COMMAND_GUIDE.md](COMMAND_GUIDE.md) → [SHAPE_GUIDE.md](SHAPE_GUIDE.md)
+

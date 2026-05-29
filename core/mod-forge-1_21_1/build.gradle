@@ -16,13 +16,16 @@ base {
     archivesName = 'buildpali-core-forge-1_21_1'
 }
 
+// 통합 Minecraft 게임 디렉토리 (상대 경로 사용)
+def minecraftGameDir = '../../../.gradle/mc-run'
+
 minecraft {
     // Use version-specific SSOT
     mappings channel: 'official', version: mcVersion
 
     runs {
         client {
-            workingDirectory project.file('run')
+            workingDirectory minecraftGameDir
             args '--username', 'Player'
             mods {
                 buildpali_core {
@@ -32,7 +35,7 @@ minecraft {
         }
 
         server {
-            workingDirectory project.file('run_server')
+            workingDirectory minecraftGameDir
             mods {
                 buildpali_core {
                     source sourceSets.main

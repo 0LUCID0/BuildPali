@@ -1,16 +1,14 @@
 /**
- * BuildPali 확장 모듈 로더 패키지.
+ * {{dev.buildpali.core.logic.extension}}
  *
- * <p>ServiceLoader를 통해 {@link dev.buildpali.api.spi.BuildPaliExtension} 구현체를
- * 자동으로 발견하고 로드한다.</p>
+ * <h2>📦 Package Structure</h2>
+ * <p><strong>2 files</strong> | <strong>1 classes</strong>
  *
- * <h2>주요 클래스</h2>
+ * <h3>📋 Core Types</h3>
  * <ul>
- *   <li>{@link dev.buildpali.core.logic.extension.ExtensionLoader} - 확장 모듈 로더</li>
- *   <li>{@link dev.buildpali.core.logic.extension.CoreServicesImpl} - CoreServices 구현체</li>
+ * <li><strong>Implementations:</strong> <code>CoreServicesImpl</code>
  * </ul>
  *
- * @since 0.2.0
  */
 package dev.buildpali.core.logic.extension;
 

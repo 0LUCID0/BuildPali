@@ -1,12 +1,15 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command;
 
-import java.util.concurrent.atomic.AtomicBoolean;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Tracks the execution completion of AI commands.
  * Allows waiting for a command to complete before executing the next one.
  */
 public class AiCommandExecutor {
+    private static final Logger LOG = LoggerFactory.getLogger(AiCommandExecutor.class);
+
     private volatile boolean isExecuting = false;
     private volatile boolean isCompleted = false;
     private volatile Exception lastError = null;
@@ -23,7 +26,7 @@ public class AiCommandExecutor {
         this.isExecuting = true;
         this.isCompleted = false;
         this.lastError = null;
-        System.out.println("[AI] Command execution started");
+        LOG.debug("Command execution started");
     }
 
     /**
@@ -33,7 +36,7 @@ public class AiCommandExecutor {
         this.isExecuting = false;
         this.isCompleted = true;
         this.lastError = null;
-        System.out.println("[AI] Command execution completed");
+        LOG.debug("Command execution completed");
     }
 
     /**
@@ -43,7 +46,7 @@ public class AiCommandExecutor {
         this.isExecuting = false;
         this.isCompleted = false;
         this.lastError = error;
-        System.out.println("[AI] Command execution failed: " + error.getMessage());
+        LOG.warn("Command execution failed: {}", error.getMessage());
     }
 
     /**
@@ -54,18 +57,18 @@ public class AiCommandExecutor {
         long startTime = System.currentTimeMillis();
         while (System.currentTimeMillis() - startTime < timeoutMs) {
             if (isCompleted) {
-                System.out.println("[AI] Command completed within timeout");
+                LOG.debug("Command completed within timeout");
                 return true;
             }
             if (lastError != null) {
-                System.out.println("[AI] Command failed: " + lastError.getMessage());
+                LOG.warn("Command failed: {}", lastError.getMessage());
                 return false;
             }
             try {
                 Thread.sleep(100); // Check every 100ms
             } catch (InterruptedException ignored) {}
         }
-        System.out.println("[AI] Command completion timeout (" + timeoutMs + "ms)");
+        LOG.warn("Command completion timeout ({}ms)", timeoutMs);
         return false;
     }
 

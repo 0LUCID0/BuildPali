@@ -1,0 +1,88 @@
+package dev.buildpali.ai.platform.fabric.v1_21_1.command.support;
+
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+
+/**
+ * 결합도 0인 순수 유틸리티(시간/지면/진행 메시지).
+ * <p>{@link dev.buildpali.ai.platform.fabric.v1_21_1.command.AiCommands}에서 점진적으로 이동될 첫 번째 그룹.
+ */
+public final class AiTextSupport {
+
+    private static final long DAWN_START_TICK = 450;
+    private static final long DAWN_END_TICK = 23_450;
+    private static final long DAY_END_TICK = 11_000;
+    private static final long DUSK_END_TICK = 13_000;
+
+    private static final String TIME_DAWN = "dawn";
+    private static final String TIME_DAY = "day";
+    private static final String TIME_DUSK = "dusk";
+    private static final String TIME_NIGHT = "night";
+
+    private static final String ACTION_IN_PROGRESS = "진행 중";
+    private static final String ACTION_MAKING_FOUNDATION = "기초를 만들고 있습니다";
+    private static final String ACTION_BUILDING_STRUCTURE = "구조를 세우고 있습니다";
+    private static final String ACTION_BUILDING_ROOF = "지붕을 만들고 있습니다";
+    private static final String ACTION_BUILDING_DOME_ROOF = "둥근 지붕을 만들고 있습니다";
+    private static final String ACTION_BUILDING_STAIRS_STYLE = "계단식 구조를 만들고 있습니다";
+    private static final String ACTION_ADDING_DECOR = "장식 요소를 추가하고 있습니다";
+    private static final String ACTION_HOLLOWING = "내부를 파내고 있습니다";
+    private static final String ACTION_FILLING = "내부 공간을 정리하고 있습니다";
+    private static final String ACTION_APPLYING_FINISH = "마감재를 적용하고 있습니다";
+    private static final String ACTION_GENERATING_MAZE = "미로를 생성하고 있습니다";
+    private static final String ACTION_GENERATING_TERRAIN = "지형을 생성하고 있습니다";
+
+    private static final String TOKEN_SHAPE = "shape";
+    private static final String TOKEN_SPHERE = "sphere";
+    private static final String TOKEN_CYLINDER = "cylinder";
+    private static final String TOKEN_CONE = "cone";
+    private static final String TOKEN_DOME = "dome";
+    private static final String TOKEN_PYRAMID = "pyramid";
+    private static final String TOKEN_EDIT = "edit";
+    private static final String TOKEN_HOLLOW = "hollow";
+    private static final String TOKEN_FILL = "fill";
+    private static final String TOKEN_SET = "set";
+    private static final String TOKEN_GEN = "gen";
+    private static final String TOKEN_MAZE = "maze";
+
+    private AiTextSupport() {}
+
+    public static String getTimeOfDayDescription(long ticks) {
+        if (ticks < DAWN_START_TICK || ticks >= DAWN_END_TICK) return TIME_DAWN;
+        if (ticks < DAY_END_TICK) return TIME_DAY;
+        if (ticks < DUSK_END_TICK) return TIME_DUSK;
+        return TIME_NIGHT;
+    }
+
+    /** 진행 단계 메시지: "[AI] (n/m) <설명>... /bp <cmd>". */
+    public static String getProgressMessage(String cmd, int stepNum, int totalSteps) {
+        String action = ACTION_IN_PROGRESS;
+        String n = cmd == null ? "" : cmd.toLowerCase();
+
+        if (n.contains(TOKEN_SHAPE) && n.contains(TOKEN_SPHERE) && stepNum == 1) action = ACTION_MAKING_FOUNDATION;
+        else if (n.contains(TOKEN_SHAPE) && n.contains(TOKEN_CYLINDER) && stepNum <= totalSteps / 2) action = ACTION_BUILDING_STRUCTURE;
+        else if (n.contains(TOKEN_SHAPE) && n.contains(TOKEN_CONE)) action = ACTION_BUILDING_ROOF;
+        else if (n.contains(TOKEN_SHAPE) && n.contains(TOKEN_DOME)) action = ACTION_BUILDING_DOME_ROOF;
+        else if (n.contains(TOKEN_SHAPE) && n.contains(TOKEN_PYRAMID)) action = ACTION_BUILDING_STAIRS_STYLE;
+        else if (n.contains(TOKEN_SHAPE)) action = ACTION_ADDING_DECOR;
+        else if (n.contains(TOKEN_EDIT) && n.contains(TOKEN_HOLLOW)) action = ACTION_HOLLOWING;
+        else if (n.contains(TOKEN_EDIT) && n.contains(TOKEN_FILL)) action = ACTION_FILLING;
+        else if (n.contains(TOKEN_EDIT) && n.contains(TOKEN_SET)) action = ACTION_APPLYING_FINISH;
+        else if (n.contains(TOKEN_GEN) && n.contains(TOKEN_MAZE)) action = ACTION_GENERATING_MAZE;
+        else if (n.contains(TOKEN_GEN)) action = ACTION_GENERATING_TERRAIN;
+
+        return String.format("[AI] (%d/%d) %s... /bp %s", stepNum, totalSteps, action, cmd);
+    }
+
+    public static int findGroundLevel(ServerWorld world, BlockPos pos) {
+        for (int y = pos.getY(); y > world.getBottomY(); y--) {
+            BlockPos checkPos = new BlockPos(pos.getX(), y, pos.getZ());
+            var state = world.getBlockState(checkPos);
+            if (!state.isAir() && state.isSolidBlock(world, checkPos)) {
+                return y;
+            }
+        }
+        return world.getBottomY();
+    }
+}
+

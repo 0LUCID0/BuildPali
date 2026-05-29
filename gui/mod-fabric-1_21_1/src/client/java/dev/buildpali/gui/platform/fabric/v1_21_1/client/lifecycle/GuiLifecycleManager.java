@@ -1,0 +1,99 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.lifecycle;
+
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelConfig;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
+import net.minecraft.client.MinecraftClient;
+
+/**
+ * GUI 생명주기 관리자
+ * 책임: init(), close() 관련 초기화 및 종료 로직만
+ */
+public class GuiLifecycleManager {
+
+    private final MinecraftClient client;
+    private GuiStateManager stateManager;
+    private PanelConfig.Config config;
+    private boolean wasHudHidden = false;
+
+    public GuiLifecycleManager(MinecraftClient client) {
+        this.client = client;
+    }
+
+    /**
+     * GUI 초기화
+     */
+    public void initialize(int screenWidth, int screenHeight) {
+        initializeStateManager();
+        loadConfiguration();
+        setupHudState();
+    }
+
+    /**
+     * 상태 관리자 초기화
+     */
+    private void initializeStateManager() {
+        this.stateManager = new GuiStateManager();
+    }
+
+    /**
+     * 설정 로드
+     */
+    private void loadConfiguration() {
+        this.config = PanelConfig.load();
+        if (config != null) {
+            stateManager.playerMannequinYaw = config.playerMannequinYaw;
+        }
+    }
+
+    /**
+     * HUD 상태 설정 (F1 효과)
+     * GUI를 열 때: 원래 상태를 저장하고 HUD를 숨김
+     */
+    private void setupHudState() {
+        if (client != null && client.options != null) {
+            // 현재 HUD 상태를 저장 (GUI 닫을 때 복원용)
+            wasHudHidden = client.options.hudHidden;
+            // GUI를 열 때는 HUD를 숨김 (F1 효과)
+            client.options.hudHidden = true;
+        }
+    }
+
+    /**
+     * GUI 종료
+     */
+    public void shutdown() {
+        restoreHudState();
+        saveConfiguration();
+    }
+
+    /**
+     * HUD 상태 복원
+     * GUI를 닫을 때: GUI를 열기 전의 원래 상태로 복원
+     */
+    private void restoreHudState() {
+        if (client != null && client.options != null) {
+            // GUI를 열기 전의 상태로 복원
+            client.options.hudHidden = wasHudHidden;
+        }
+    }
+
+
+    /**
+     * 설정 저장
+     */
+    private void saveConfiguration() {
+        if (config != null) {
+            config.playerMannequinYaw = stateManager.playerMannequinYaw;
+            PanelConfig.save(config);
+        }
+    }
+
+    public GuiStateManager getStateManager() {
+        return stateManager;
+    }
+
+    public PanelConfig.Config getConfig() {
+        return config;
+    }
+}
+

@@ -1,12 +1,5 @@
 // Root build.gradle.kts
 
-import org.gradle.api.plugins.JavaPlugin
-import org.gradle.api.plugins.JavaPluginExtension
-import org.gradle.jvm.toolchain.JavaLanguageVersion
-import org.gradle.jvm.toolchain.JavaToolchainService
-import org.gradle.api.tasks.compile.JavaCompile
-import org.gradle.api.tasks.testing.Test
-
 plugins {
     base
 }
@@ -62,6 +55,7 @@ subprojects {
 
             // Enable verbose linting for Java compilation to surface all warnings
             tasks.withType(JavaCompile::class.java).configureEach {
+                options.encoding = "UTF-8"   // Always compile in UTF-8 even if daemon uses CP949
                 options.compilerArgs.addAll(listOf("-Xlint:all"))
             }
         }

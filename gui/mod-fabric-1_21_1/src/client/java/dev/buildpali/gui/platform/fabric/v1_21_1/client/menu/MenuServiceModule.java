@@ -1,0 +1,159 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.menu;
+
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.RenderingModule;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabPanelManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
+import net.minecraft.client.MinecraftClient;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * 메뉴 아이템 클릭 처리 모듈
+ */
+public class MenuServiceModule {
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-menu-service");
+
+    private static final int DOCK_LEFT = 0;
+    private static final int DOCK_LEFT_TOP = 3;
+    private static final int DOCK_LEFT_BOTTOM = 4;
+    private static final int DOCK_RIGHT = 1;
+
+    /**
+     * 메뉴 아이템 클릭 처리
+     */
+    public static void handleMenuItemClick(int menuIndex, int itemIndex,
+                                          TabManager leftTabManager, TabManager leftTopTabManager,
+                                          TabManager leftBottomTabManager, TabManager rightTabManager,
+                                          TabManager rightBottomTabManager,
+                                          int LEFT_PANEL_WIDTH, int RIGHT_PANEL_WIDTH,
+                                          int TOOLBAR_HEIGHT, int TAB_BAR_HEIGHT,
+                                          int width, int height,
+                                          MinecraftClient client) {
+        switch (menuIndex) {
+            case 0: // 도구
+                handleToolsMenu(itemIndex, rightBottomTabManager,
+                    RIGHT_PANEL_WIDTH, TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, width, height);
+                break;
+            case 1: // 크리에이티브 도구
+                handleCreativeToolsMenu(itemIndex, leftTabManager, rightBottomTabManager,
+                    LEFT_PANEL_WIDTH, RIGHT_PANEL_WIDTH, TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, width, height);
+                break;
+            case 2: // 창
+                handleWindowMenu(itemIndex, leftTabManager, rightTabManager, LEFT_PANEL_WIDTH, RIGHT_PANEL_WIDTH,
+                    TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, width, height);
+                break;
+            case 3: // 설정
+                handleSettingsMenu(itemIndex);
+                break;
+        }
+    }
+
+    private static void handleToolsMenu(int itemIndex,
+                                       TabManager rightBottomTabManager,
+                                       int RIGHT_PANEL_WIDTH, int TOOLBAR_HEIGHT, int TAB_BAR_HEIGHT,
+                                       int width, int height) {
+        switch (itemIndex) {
+            case 0: // 속성 편집기
+                TabPanelManager.activateOrCreatePropertiesTab(rightBottomTabManager,
+                    RIGHT_PANEL_WIDTH, TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, height, width);
+                break;
+            case 1: // NBT 편집기
+                TabPanelManager.activateOrCreateToolTab(rightBottomTabManager,
+                    DockablePanel.PanelType.NBT_EDITOR,
+                    "NBT 편집기",
+                    RIGHT_PANEL_WIDTH, TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, height, width);
+                break;
+            case 2: // 레시피 뷰어
+                TabPanelManager.activateOrCreateToolTab(rightBottomTabManager,
+                    DockablePanel.PanelType.RECIPE_VIEWER,
+                    "레시피 뷰어",
+                    RIGHT_PANEL_WIDTH, TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, height, width);
+                break;
+            case 3: // 엔티티 관리
+                TabPanelManager.activateOrCreateToolTab(rightBottomTabManager,
+                    DockablePanel.PanelType.ENTITY_MANAGER,
+                    "엔티티 관리",
+                    RIGHT_PANEL_WIDTH, TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, height, width);
+                break;
+            case 4: // 모니터링
+                TabPanelManager.activateOrCreateToolTab(rightBottomTabManager,
+                    DockablePanel.PanelType.MONITORING,
+                    "모니터링",
+                    RIGHT_PANEL_WIDTH, TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, height, width);
+                break;
+        }
+    }
+
+    private static void handleCreativeToolsMenu(int itemIndex,
+                                               TabManager leftTabManager, TabManager rightBottomTabManager,
+                                               int LEFT_PANEL_WIDTH, int RIGHT_PANEL_WIDTH,
+                                               int TOOLBAR_HEIGHT, int TAB_BAR_HEIGHT,
+                                               int width, int height) {
+        DockablePanel.PanelType[] types = {
+            DockablePanel.PanelType.BLOCK_HISTORY,
+            DockablePanel.PanelType.BLOCK_STATE_INSPECTOR,
+            DockablePanel.PanelType.BLOCK_VIEWPORT_3D,
+            DockablePanel.PanelType.GRADIENT_BUILDER,
+            DockablePanel.PanelType.PALETTE_MANAGER,
+            DockablePanel.PanelType.COLOR_FILTER,
+            DockablePanel.PanelType.CUSTOM_COLLECTION,
+            DockablePanel.PanelType.PROPERTY_FILTER
+        };
+        String[] names = {
+            "블록 히스토리", "블록 상태 검사기", "3D 뷰포트", "그라디언트 빌더",
+            "팔레트 관리", "색상 필터", "커스텀 컬렉션", "속성 필터"
+        };
+        if (itemIndex >= 0 && itemIndex < types.length) {
+            // 히스토리, 그라디언트, 팔레트, 컬렉션은 좌측, 나머지는 우측 하단
+            boolean usedLeft = (itemIndex == 0 || itemIndex == 3 || itemIndex == 4 || itemIndex == 6);
+            if (usedLeft) {
+                TabPanelManager.activateOrCreateToolTab(leftTabManager,
+                    types[itemIndex], names[itemIndex],
+                    LEFT_PANEL_WIDTH, TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, height, width);
+            } else {
+                TabPanelManager.activateOrCreateToolTab(rightBottomTabManager,
+                    types[itemIndex], names[itemIndex],
+                    RIGHT_PANEL_WIDTH, TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, height, width);
+            }
+            LOGGER.info("Opened creative tool panel: {}", names[itemIndex]);
+        }
+    }
+
+    private static void handleWindowMenu(int itemIndex, TabManager leftTabManager, TabManager rightTabManager,
+                                        int LEFT_PANEL_WIDTH, int RIGHT_PANEL_WIDTH,
+                                        int TOOLBAR_HEIGHT, int TAB_BAR_HEIGHT,
+                                        int width, int height) {
+        switch (itemIndex) {
+            case 0: // 인벤토리
+                TabPanelManager.activateOrCreateInventoryTab(rightTabManager, RIGHT_PANEL_WIDTH,
+                    TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, width, height);
+                break;
+            case 1: // 크리에이티브
+                TabPanelManager.activateOrCreateCreativeTab(leftTabManager, LEFT_PANEL_WIDTH,
+                    TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, width, height);
+                break;
+            case 2: // 기능 블록
+                LOGGER.info("Functional Blocks opened via button, not menu");
+                break;
+        }
+    }
+
+    private static void handleSettingsMenu(int itemIndex) {
+        switch (itemIndex) {
+            case 0: // GUI 설정
+                LOGGER.info("GUI Settings - Not implemented yet");
+                break;
+            case 1: // 키 바인딩
+                LOGGER.info("Key Bindings - Not implemented yet");
+                break;
+            case 2: // 테마 전환
+                UIThemeManager.toggleThemeWithNotification();
+                String newTheme = UIThemeManager.isDarkMode() ? "다크 모드" : "라이트 모드";
+                RenderingModule.showToast("테마가 " + newTheme + "로 변경되었습니다", "success");
+                LOGGER.info("Theme changed to: {}", newTheme);
+                break;
+        }
+    }
+}

@@ -1,0 +1,234 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
+
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.font.TextRenderer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * 위젯 툴팁 관리자 - 마우스 오버 시 도움말 표시
+ * Axiom 스타일의 일관된 툴팁 구현
+ */
+public class WidgetTooltipManager {
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-tooltip");
+
+    private static final int TOOLTIP_DELAY_MS = 500;      // 0.5초 후 표시
+    private static final int TOOLTIP_WIDTH_MAX = 200;     // 최대 너비
+    private static final int TOOLTIP_PADDING = 6;         // 내부 패딩
+
+    /**
+     * 툴팁 항목
+     */
+    public static class TooltipInfo {
+        public final String text;
+        public final TooltipType type;
+        public final int width;
+
+        public TooltipInfo(String text) {
+            this(text, TooltipType.DEFAULT, TOOLTIP_WIDTH_MAX);
+        }
+
+        public TooltipInfo(String text, TooltipType type) {
+            this(text, type, TOOLTIP_WIDTH_MAX);
+        }
+
+        public TooltipInfo(String text, TooltipType type, int width) {
+            this.text = text;
+            this.type = type;
+            this.width = Math.min(width, TOOLTIP_WIDTH_MAX);
+        }
+    }
+
+    /**
+     * 툴팁 타입 (색상 구분)
+     */
+    public enum TooltipType {
+        DEFAULT("기본"),
+        INFO("정보"),
+        WARNING("경고"),
+        ERROR("오류"),
+        SUCCESS("성공"),
+        SPECIAL("특수");
+
+        private final String label;
+        TooltipType(String label) { this.label = label; }
+
+        public String getLabel() { return label; }
+
+        public int getBorderColor() {
+            return switch (this) {
+                case INFO -> UIThemeManager.getColor("info");
+                case WARNING -> UIThemeManager.getColor("warning");
+                case ERROR -> UIThemeManager.getColor("danger");
+                case SUCCESS -> UIThemeManager.getColor("success");
+                case SPECIAL -> 0xFFFFAA00;
+                default -> UIThemeManager.getColor("border");
+            };
+        }
+    }
+
+    // 등록된 툴팁들
+    private static final Map<String, TooltipInfo> registeredTooltips = new HashMap<>();
+
+    // 활성 툴팁
+    private static String activeTooltipId = null;
+    private static long hoverStartTime = 0;
+    private static int lastMouseX = 0;
+    private static int lastMouseY = 0;
+
+    /**
+     * 툴팁 등록
+     */
+    public static void registerTooltip(String widgetId, String text) {
+        registerTooltip(widgetId, new TooltipInfo(text));
+    }
+
+    /**
+     * 확장 툴팁 등록
+     */
+    public static void registerTooltip(String widgetId, TooltipInfo tooltip) {
+        registeredTooltips.put(widgetId, tooltip);
+        LOGGER.debug("Tooltip registered: {} -> {}", widgetId, tooltip.text);
+    }
+
+    /**
+     * 툴팁 제거
+     */
+    public static void unregisterTooltip(String widgetId) {
+        registeredTooltips.remove(widgetId);
+        if (activeTooltipId != null && activeTooltipId.equals(widgetId)) {
+            activeTooltipId = null;
+        }
+    }
+
+    /**
+     * 마우스 호버 이벤트 처리
+     */
+    public static void onMouseHover(String widgetId, int mouseX, int mouseY) {
+        if (widgetId == null) {
+            // 호버 중단
+            if (System.currentTimeMillis() - hoverStartTime < TOOLTIP_DELAY_MS) {
+                activeTooltipId = null;
+            }
+            return;
+        }
+
+        if (!widgetId.equals(activeTooltipId)) {
+            // 새로운 위젯으로 호버
+            activeTooltipId = widgetId;
+            hoverStartTime = System.currentTimeMillis();
+        }
+
+        lastMouseX = mouseX;
+        lastMouseY = mouseY;
+    }
+
+    /**
+     * 호버 중단
+     */
+    public static void onMouseLeave() {
+        activeTooltipId = null;
+    }
+
+    /**
+     * 툴팁 렌더링
+     */
+    public static void renderTooltip(DrawContext context, TextRenderer textRenderer) {
+        if (activeTooltipId == null) return;
+
+        TooltipInfo tooltip = registeredTooltips.get(activeTooltipId);
+        if (tooltip == null) return;
+
+        // 지연 시간 확인
+        long elapsed = System.currentTimeMillis() - hoverStartTime;
+        if (elapsed < TOOLTIP_DELAY_MS) return;
+
+        renderTooltipBox(context, tooltip, lastMouseX, lastMouseY, textRenderer);
+    }
+
+    /**
+     * 툴팁 박스 렌더링
+     */
+    private static void renderTooltipBox(DrawContext context, TooltipInfo tooltip,
+                                        int mouseX, int mouseY,
+                                        TextRenderer textRenderer) {
+        // 텍스트 표시를 위한 계산
+        String[] lines = tooltip.text.split("\n");
+        int textWidth = 0;
+        for (String line : lines) {
+            textWidth = Math.max(textWidth, textRenderer.getWidth(line));
+        }
+
+        int tooltipWidth = Math.min(tooltip.width, textWidth + TOOLTIP_PADDING * 2);
+        int textHeight = textRenderer.fontHeight;
+        int tooltipHeight = lines.length * textHeight + TOOLTIP_PADDING * 2;
+
+        // 툴팁 위치 (마우스 위쪽에 표시, 화면 경계 체크 필요시)
+        int tooltipX = mouseX + 10;
+        int tooltipY = mouseY - tooltipHeight - 10;
+
+        // 색상 준비
+        int bgColor = UIThemeManager.getColor("surface");
+        int borderColor = tooltip.type.getBorderColor();
+        int textColor = UIThemeManager.getColor("text_primary");
+
+        // 배경 렌더링
+        context.fill(tooltipX, tooltipY, tooltipX + tooltipWidth, tooltipY + tooltipHeight, bgColor);
+
+        // 테두리 렌더링 (상단 2px, 좌/우/하단 1px)
+        context.fill(tooltipX - 1, tooltipY - 2, tooltipX + tooltipWidth + 1, tooltipY - 1, borderColor);
+        context.fill(tooltipX - 1, tooltipY - 1, tooltipX + tooltipWidth + 1, tooltipY, borderColor);
+        context.fill(tooltipX - 1, tooltipY, tooltipX, tooltipY + tooltipHeight, borderColor);
+        context.fill(tooltipX + tooltipWidth, tooltipY, tooltipX + tooltipWidth + 1, tooltipY + tooltipHeight, borderColor);
+        context.fill(tooltipX - 1, tooltipY + tooltipHeight, tooltipX + tooltipWidth + 1, tooltipY + tooltipHeight + 1, borderColor);
+
+        // 텍스트 렌더링
+        int textX = tooltipX + TOOLTIP_PADDING;
+        int textY = tooltipY + TOOLTIP_PADDING;
+
+        for (String line : lines) {
+            context.drawText(textRenderer, net.minecraft.text.Text.literal(line),
+                    textX, textY, textColor, false);
+            textY += textHeight;
+        }
+    }
+
+    /**
+     * 마우스 위치 기반 자동 호버 감지 및 렌더링
+     * (@param widgetId: 호버 중인 위젯 ID, null이면 호버 해제)
+     */
+    public static void updateAndRender(DrawContext context, String hoveredWidgetId,
+                                      int mouseX, int mouseY,
+                                      TextRenderer textRenderer) {
+        onMouseHover(hoveredWidgetId, mouseX, mouseY);
+        renderTooltip(context, textRenderer);
+    }
+
+    /**
+     * 활성 툴팁 ID 확인
+     */
+    public static String getActiveTooltipId() {
+        return activeTooltipId;
+    }
+
+    /**
+     * 모든 등록된 툴팁 조회
+     */
+    public static Map<String, TooltipInfo> getRegisteredTooltips() {
+        return new HashMap<>(registeredTooltips);
+    }
+
+    /**
+     * 디버그: 모든 툴팁 출력
+     */
+    public static void debugPrintTooltips() {
+        LOGGER.info("=== Registered Tooltips ({}) ===", registeredTooltips.size());
+        registeredTooltips.forEach((id, info) ->
+            LOGGER.info("[{}] <{}> {}", id, info.type.getLabel(), info.text)
+        );
+        LOGGER.info("Active tooltip: {}", activeTooltipId != null ? activeTooltipId : "None");
+    }
+}
+

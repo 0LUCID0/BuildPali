@@ -32,6 +32,13 @@ loom {
         mod.sourceSet(sourceSets.main.get())
         mod.sourceSet(sourceSets.getByName("client"))
     }
+
+    // 통합 Minecraft 게임 디렉토리 설정 (상대 경로 사용)
+    val relativeGameDir = "../../../.gradle/mc-run"
+    runConfigs.configureEach {
+        ideConfigGenerated(true)
+        runDir = relativeGameDir
+    }
 }
 
 fabricApi {
@@ -63,10 +70,13 @@ dependencies {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")
     }
+    // Ensure non-mod project jars are available to Fabric runtime classloading in dev/prod jars.
+    include(project(":core:logic"))
     implementation(project(":api")) {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")
     }
+    include(project(":api"))
 
     // Fabric + Minecraft dependencies (using version-specific SSOT)
     minecraft("com.mojang:minecraft:$mcVersion")
@@ -151,6 +161,14 @@ tasks.withType<Jar> {
 // normal jar output so Loom's remapJar will not include them.
 // This avoids classloader/casting issues caused by bundling Mixin/Fabric implementation classes.
 tasks.named<Jar>("jar") {
+    val coreLogicMainOutput = project(":core:logic")
+        .extensions
+        .getByType(org.gradle.api.tasks.SourceSetContainer::class.java)
+        .named("main")
+
+    // Include core-logic classes directly so Fabric classloading can resolve core types at startup.
+    from(coreLogicMainOutput.map { it.output })
+
     exclude(
         "org/spongepowered/**",
         "org/spongepowered/asm/**",
