@@ -193,3 +193,13 @@ tasks.register("runAllModsClient") {
     description = "Runs Fabric client with all BuildPali Fabric module jars copied into shared mods dir"
     dependsOn(":core:mod-fabric-1_21_1:runClient")
 }
+
+project(":core:mod-fabric-1_21_1").tasks.matching { it.name == "runServer" }.configureEach {
+    dependsOn(prepareAllModsClient)
+}
+
+tasks.register("runAllModsServer") {
+    group = "application"
+    description = "Runs Fabric server with all BuildPali Fabric module jars copied into shared mods dir"
+    dependsOn(":core:mod-fabric-1_21_1:runServer")
+}
