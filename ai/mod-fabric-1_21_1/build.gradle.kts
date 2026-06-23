@@ -111,14 +111,19 @@ tasks.withType<Jar> {
 }
 
 tasks.named<Jar>("jar") {
+    // Include ai:logic classes directly so Fabric classloading can resolve AI types at startup
+    val aiLogicMainOutput = project(":ai:logic")
+        .extensions
+        .getByType(org.gradle.api.tasks.SourceSetContainer::class.java)
+        .named("main")
+    from(aiLogicMainOutput.map { it.output })
+
     exclude(
         "org/spongepowered/**",
         "net/fabricmc/loader/**",
         "org/objectweb/asm/**",
         "com/llamalad7/mixinextras/**"
     )
-
-    // ... existing exclusions ...
 }
 
 // 🆕 Ensure buildpali-core is copied to mods folder before running game
