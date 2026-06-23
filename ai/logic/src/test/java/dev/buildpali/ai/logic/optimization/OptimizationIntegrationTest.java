@@ -1,6 +1,7 @@
 package dev.buildpali.ai.logic.optimization;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -30,7 +31,7 @@ public class OptimizationIntegrationTest {
      */
     private static void testCacheOptimization() {
         System.out.println("💾 Test 1: 캐시 최적화");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         CacheOptimizer cache = new CacheOptimizer(CACHE_MAX_BYTES);
 
@@ -65,7 +66,7 @@ public class OptimizationIntegrationTest {
      */
     private static void testParallelExecution() {
         System.out.println("\n⚡ Test 2: 병렬 실행");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         ParallelExecutor executor = new ParallelExecutor(PARALLEL_WORKERS);
 
@@ -101,7 +102,7 @@ public class OptimizationIntegrationTest {
      */
     private static void testDeploymentPipeline() {
         System.out.println("\n🚀 Test 3: 배포 파이프라인");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         DeploymentPipeline pipeline = new DeploymentPipeline();
 
@@ -119,7 +120,7 @@ public class OptimizationIntegrationTest {
      */
     private static void testPerformanceMonitoring() {
         System.out.println("📊 Test 4: 성능 모니터링");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         PerformanceMonitor monitor = new PerformanceMonitor();
 
@@ -146,7 +147,7 @@ public class OptimizationIntegrationTest {
      */
     private static void testFullIntegration() {
         System.out.println("\n🔗 Test 5: 전체 통합 (기초~최적화)");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         System.out.println("📊 누적 성능 개선\n");
 
@@ -165,6 +166,12 @@ public class OptimizationIntegrationTest {
 
         System.out.println("\n🎉 BuildPali AI 최적화 완료!");
         System.out.println("   모든 단계 통합 완성");
+    }
+
+    private static String divider() {
+        char[] chars = new char[50];
+        Arrays.fill(chars, '-');
+        return new String(chars);
     }
 }
 

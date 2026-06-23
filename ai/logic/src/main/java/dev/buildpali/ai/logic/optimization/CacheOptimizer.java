@@ -84,13 +84,13 @@ public class CacheOptimizer {
     public CacheOptimizer(long maxCacheSizeBytes) {
         this.maxCacheSizeBytes = maxCacheSizeBytes;
         // 2-tier 캐시: 자주 사용되는 항목은 히트 가능성이 높음
-        this.primaryCache = Collections.synchronizedMap(new LinkedHashMap<>(100, 0.75f, true) {
-            protected boolean removeEldestEntry(Map.Entry eldest) {
+        this.primaryCache = Collections.synchronizedMap(new LinkedHashMap<String, CacheEntry>(100, 0.75f, true) {
+            protected boolean removeEldestEntry(Map.Entry<String, CacheEntry> eldest) {
                 return size() > 50;  // 최대 50개 항목
             }
         });
-        this.secondaryCache = Collections.synchronizedMap(new LinkedHashMap<>(200, 0.75f, true) {
-            protected boolean removeEldestEntry(Map.Entry eldest) {
+        this.secondaryCache = Collections.synchronizedMap(new LinkedHashMap<String, CacheEntry>(200, 0.75f, true) {
+            protected boolean removeEldestEntry(Map.Entry<String, CacheEntry> eldest) {
                 return size() > 200;  // 최대 200개 항목
             }
         });

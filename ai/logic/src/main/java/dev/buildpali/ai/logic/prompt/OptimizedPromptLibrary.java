@@ -59,28 +59,17 @@ public final class OptimizedPromptLibrary {
 
         String format(String userRequest, String contextInfo) {
             return String.format(
-                """
-                [스타일] %s
-                
-                [구조 가이드] %s
-                
-                [현재 상황]
-                %s
-                
-                [일반 패턴]
-                %s
-                
-                [피해야 할 실수]
-                %s
-                
-                [사용자 요청]
-                %s
-                
-                [응답 형식]
-                1. 계획 분석
-                2. 추천 블록/구조
-                3. 구체적 명령어 (최대 5개)
-                4. 예상 결과""",
+                "[스타일] %s\n\n" +
+                "[구조 가이드] %s\n\n" +
+                "[현재 상황]\n%s\n\n" +
+                "[일반 패턴]\n%s\n\n" +
+                "[피해야 할 실수]\n%s\n\n" +
+                "[사용자 요청]\n%s\n\n" +
+                "[응답 형식]\n" +
+                "1. 계획 분석\n" +
+                "2. 추천 블록/구조\n" +
+                "3. 구체적 명령어 (최대 5개)\n" +
+                "4. 예상 결과",
                 styleDefinition, structureHints, contextInfo, commonPatterns, failureAvoidance, userRequest
             );
         }

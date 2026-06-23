@@ -1,6 +1,7 @@
 package dev.buildpali.ai.logic.cache;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * AI 요청 캐싱 및 성능 최적화 시스템
@@ -97,7 +98,7 @@ public final class AiBuildCache {
         return buildCache.values().stream()
             .filter(CachedBuild::isHighQuality)
             .sorted((a, b) -> Integer.compare(b.successScore, a.successScore))
-            .toList();
+            .collect(Collectors.toList());
     }
 
     /**

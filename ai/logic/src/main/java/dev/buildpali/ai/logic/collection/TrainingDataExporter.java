@@ -2,6 +2,7 @@ package dev.buildpali.ai.logic.collection;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -15,6 +16,10 @@ import java.util.stream.Collectors;
 public final class TrainingDataExporter {
 
     private final Path exportDir;
+
+    private static void writeFile(Path path, String content) throws IOException {
+        Files.write(path, content.getBytes(StandardCharsets.UTF_8));
+    }
 
     public TrainingDataExporter(Path exportDir) throws IOException {
         this.exportDir = exportDir;
@@ -123,7 +128,7 @@ public final class TrainingDataExporter {
 
         // 파일 저장
         Path summaryFile = exportDir.resolve("dataset_summary.txt");
-        Files.writeString(summaryFile, summary.toString());
+        Files.write(summaryFile, summary.toString().getBytes(StandardCharsets.UTF_8));
 
         return summary.toString();
     }
@@ -136,7 +141,7 @@ public final class TrainingDataExporter {
     ) throws IOException {
         List<BuildSampleCollector.BuildSample> learnable = samples.stream()
             .filter(BuildSampleCollector.BuildSample::isLearnable)
-            .toList();
+            .collect(Collectors.toList());
 
         StringBuilder list = new StringBuilder();
         list.append("📚 학습 가능 샘플 목록\n\n");
@@ -157,7 +162,7 @@ public final class TrainingDataExporter {
 
         // 파일 저장
         Path listFile = exportDir.resolve("learnable_samples.txt");
-        Files.writeString(listFile, list.toString());
+        Files.write(listFile, list.toString().getBytes(StandardCharsets.UTF_8));
 
         return list.toString();
     }
@@ -196,7 +201,7 @@ public final class TrainingDataExporter {
 
         // 파일 저장
         Path promptFile = exportDir.resolve("verification_prompt.txt");
-        Files.writeString(promptFile, prompt.toString());
+        Files.write(promptFile, prompt.toString().getBytes(StandardCharsets.UTF_8));
 
         return prompt.toString();
     }
@@ -243,7 +248,7 @@ public final class TrainingDataExporter {
 
         // 파일 저장
         Path guideFile = exportDir.resolve("training_guide.txt");
-        Files.writeString(guideFile, guide.toString());
+        Files.write(guideFile, guide.toString().getBytes(StandardCharsets.UTF_8));
 
         return guide.toString();
     }
@@ -265,7 +270,7 @@ public final class TrainingDataExporter {
                 s.blockComposition,
                 s.structureType.name()
             ))
-            .toList();
+            .collect(Collectors.toList());
 
         System.out.println(exportToJsonL(trainingData, "training_data.jsonl"));
         System.out.println(exportToCsv(samples, "all_samples.csv"));
@@ -274,7 +279,7 @@ public final class TrainingDataExporter {
 
         List<BuildSampleCollector.BuildSample> unverified = samples.stream()
             .filter(s -> !s.verified)
-            .toList();
+            .collect(Collectors.toList());
         if (!unverified.isEmpty()) {
             System.out.println(generateVerificationPrompt(unverified, 5));
         }
@@ -282,4 +287,3 @@ public final class TrainingDataExporter {
         System.out.println(generateTrainingGuide(samples, classifications));
     }
 }
-

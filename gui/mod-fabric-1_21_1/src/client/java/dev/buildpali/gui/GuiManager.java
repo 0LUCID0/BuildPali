@@ -2,7 +2,7 @@ package dev.buildpali.gui;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliCommandScreen;
 
 /**
  * Central manager for BuildPali GUI system.
@@ -11,7 +11,7 @@ import net.minecraft.text.Text;
 public class GuiManager {
     private static GuiManager instance;
     private MinecraftClient client;
-    private MainGuiScreen currentScreen;
+    private Screen currentScreen;
 
     private GuiManager(MinecraftClient client) {
         this.client = client;
@@ -38,9 +38,7 @@ public class GuiManager {
      * Open the main BuildPali GUI screen
      */
     public void openMainGui() {
-        if (currentScreen == null) {
-            currentScreen = new MainGuiScreen(Text.literal("BuildPali"));
-        }
+        currentScreen = new BuildPaliCommandScreen();
         client.setScreen(currentScreen);
     }
 
@@ -58,7 +56,7 @@ public class GuiManager {
      * Toggle GUI visibility
      */
     public void toggleGui() {
-        if (client.currentScreen instanceof MainGuiScreen) {
+        if (isGuiOpen()) {
             closeGui();
         } else {
             openMainGui();
@@ -68,7 +66,7 @@ public class GuiManager {
     /**
      * Get the current screen instance
      */
-    public MainGuiScreen getCurrentScreen() {
+    public Screen getCurrentScreen() {
         return currentScreen;
     }
 

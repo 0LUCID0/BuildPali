@@ -1,0 +1,118 @@
+{
+  "meta": {
+    "seed": 42,
+    "k_folds": 5,
+    "stratify_key": "super_category",
+    "total": 42,
+    "fold_sizes": [
+      11,
+      9,
+      9,
+      7,
+      6
+    ],
+    "fold_index": 2,
+    "split": "val"
+  },
+  "records": [
+    {
+      "source_repo": "LightlyToastedAngel/Minecraft_Litematics-Archangel_Toast",
+      "source_license": "MIT",
+      "source_dataset": "lightly_mit",
+      "name": "TreeFarm (chests).litematic",
+      "category": "Redstone Farms",
+      "super_category": "farm",
+      "path_in_repo": "schematics/Redstone Farms/TreeFarm (chests).litematic",
+      "local_path": "datasets/external/lightly_mit/Redstone Farms/TreeFarm (chests).litematic",
+      "size_bytes": 6932
+    },
+    {
+      "source_repo": "DuskScorpio/Scorpio-File-Downloads",
+      "source_license": "CC0-1.0",
+      "source_dataset": "scorpio_cc0",
+      "name": "Scorpio MIS (Accessible) v3.15 (1.21).litematic",
+      "category": "",
+      "super_category": "misc",
+      "path_in_repo": "Files/Scorpio MIS/Litematics 1.21/Scorpio MIS (Accessible) v3.15 (1.21).litematic",
+      "local_path": "datasets/external/scorpio_cc0/Scorpio MIS (Accessible) v3.15 (1.21).litematic",
+      "size_bytes": 22230
+    },
+    {
+      "source_repo": "LightlyToastedAngel/Minecraft_Litematics-Archangel_Toast",
+      "source_license": "MIT",
+      "source_dataset": "lightly_mit",
+      "name": "Void Mob Farm.litematic",
+      "category": "Mob Farms",
+      "super_category": "farm",
+      "path_in_repo": "schematics/Mob Farms/Void Mob Farm.litematic",
+      "local_path": "datasets/external/lightly_mit/Mob Farms/Void Mob Farm.litematic",
+      "size_bytes": 2085
+    },
+    {
+      "source_repo": "LightlyToastedAngel/Minecraft_Litematics-Archangel_Toast",
+      "source_license": "MIT",
+      "source_dataset": "lightly_mit",
+      "name": "Ko-fi QR Code.litematic",
+      "category": "Builds",
+      "super_category": "architecture",
+      "path_in_repo": "schematics/Builds/Ko-fi QR Code.litematic",
+      "local_path": "datasets/external/lightly_mit/Builds/Ko-fi QR Code.litematic",
+      "size_bytes": 1663
+    },
+    {
+      "source_repo": "LightlyToastedAngel/Minecraft_Litematics-Archangel_Toast",
+      "source_license": "MIT",
+      "source_dataset": "lightly_mit",
+      "name": "250Kph~ Raid Farm.litematic",
+      "category": "Mob Farms",
+      "super_category": "farm",
+      "path_in_repo": "schematics/Mob Farms/250Kph~ Raid Farm.litematic",
+      "local_path": "datasets/external/lightly_mit/Mob Farms/250Kph~ Raid Farm.litematic",
+      "size_bytes": 20362
+    },
+    {
+      "source_repo": "LightlyToastedAngel/Minecraft_Litematics-Archangel_Toast",
+      "source_license": "MIT",
+      "source_dataset": "lightly_mit",
+      "name": "Pumpkin Pie Auto-Crafter.litematic",
+      "category": "Redstone Farms",
+      "super_category": "farm",
+      "path_in_repo": "schematics/Redstone Farms/Auto-Crafters/Pumpkin Pie Auto-Crafter.litematic",
+      "local_path": "datasets/external/lightly_mit/Redstone Farms/Pumpkin Pie Auto-Crafter.litematic",
+      "size_bytes": 2186
+    },
+    {
+      "source_repo": "LightlyToastedAngel/Minecraft_Litematics-Archangel_Toast",
+      "source_license": "MIT",
+      "source_dataset": "lightly_mit",
+      "name": "KistHus_UtanHyllor.litematic",
+      "category": "Builds",
+      "super_category": "architecture",
+      "path_in_repo": "schematics/Builds/KistHus_UtanHyllor.litematic",
+      "local_path": "datasets/external/lightly_mit/Builds/KistHus_UtanHyllor.litematic",
+      "size_bytes": 17443
+    },
+    {
+      "source_repo": "LightlyToastedAngel/Minecraft_Litematics-Archangel_Toast",
+      "source_license": "MIT",
+      "source_dataset": "lightly_mit",
+      "name": "Shop House.litematic",
+      "category": "Builds",
+      "super_category": "architecture",
+      "path_in_repo": "schematics/Builds/Shop House.litematic",
+      "local_path": "datasets/external/lightly_mit/Builds/Shop House.litematic",
+      "size_bytes": 10136
+    },
+    {
+      "source_repo": "LightlyToastedAngel/Minecraft_Litematics-Archangel_Toast",
+      "source_license": "MIT",
+      "source_dataset": "lightly_mit",
+      "name": "Wither Rose Farm.litematic",
+      "category": "Mob Farms",
+      "super_category": "farm",
+      "path_in_repo": "schematics/Mob Farms/Wither Rose Farm.litematic",
+      "local_path": "datasets/external/lightly_mit/Mob Farms/Wither Rose Farm.litematic",
+      "size_bytes": 5708
+    }
+  ]
+}

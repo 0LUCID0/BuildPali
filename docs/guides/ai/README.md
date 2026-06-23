@@ -8,6 +8,11 @@ AI 기능 사용/설정 문서 인덱스입니다.
 - `AI_AGENT_GUIDE.md` - `/bp ai` 명령 사용법
 - `AI_BUILD_EVALUATION_ANTI_BIAS_GUIDE.md` - 평가 기준/편향 완화
 - `AI_MODULE_PIPELINE.md` - 파이프라인 개념 설명
+- `MINECRAFT_CURRENT_MOD_BUILDING_GUIDE.md` - 현재 모드/블록 제약 기반 건축 생성 설계
+- `MINECRAFT_BUILDING_SCHEMA.md` - 건축 생성 모델 입력/출력 스키마
+- `DATASET_DIVERSITY_AND_CREATIVITY_PLAN.md` - 데이터셋 확장/편향 완화/창의성 강화 전략
+- `ml/README.md` - Minecraft 없이 돌리는 오프라인 학습 환경
+- `REDSTONE_CIRCUIT_OPTIMIZATION_GUIDE.md` - 레드스톤 회로 분석/압축/최적화 가이드
 
 ## 구조 문서 위치
 

@@ -285,6 +285,36 @@ public final class EditCommands {
             .then(CommandManager.argument("expression", StringArgumentType.greedyString())
                 .executes(EditCommands::executeDeform)));
 
+        // ========== MASK / GLOBAL MASK ==========
+
+        // /bp edit mask [expression] - 선택 마스크 설정 (인자 없으면 해제)
+        edit.then(CommandManager.literal("mask")
+            .executes(ctx -> executeMask(ctx, null))
+            .then(CommandManager.argument("expression", StringArgumentType.greedyString())
+                .executes(ctx -> executeMask(ctx, StringArgumentType.getString(ctx, "expression")))));
+
+        // /bp edit unmask - 마스크 해제
+        edit.then(CommandManager.literal("unmask")
+            .executes(ctx -> executeMask(ctx, null)));
+
+        // /bp edit gmask [expression] - 글로벌 마스크 설정 (인자 없으면 해제)
+        edit.then(CommandManager.literal("gmask")
+            .executes(ctx -> executeGmask(ctx, null))
+            .then(CommandManager.argument("expression", StringArgumentType.greedyString())
+                .executes(ctx -> executeGmask(ctx, StringArgumentType.getString(ctx, "expression")))));
+
+        // ========== COUNT / DISTRIBUTION ==========
+
+        // /bp edit count [block] - 선택 영역 내 블록 수 세기
+        edit.then(CommandManager.literal("count")
+            .executes(ctx -> executeCount(ctx, null))
+            .then(CommandManager.argument("block", PatternArgumentType.pattern())
+                .executes(ctx -> executeCount(ctx, PatternArgumentType.getPattern(ctx, "block")))));
+
+        // /bp edit distr - 선택 영역 블록 분포 통계
+        edit.then(CommandManager.literal("distr")
+            .executes(EditCommands::executeDistr));
+
         // Register the edit category
         parent.then(edit);
     }
@@ -432,5 +462,46 @@ public final class EditCommands {
     private static int executeDeform(CommandContext<ServerCommandSource> ctx) {
         String expression = StringArgumentType.getString(ctx, "expression");
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "deform " + expression);
+    }
+
+    // ========== Mask ==========
+
+    /**
+     * 마스크 설정/해제. null이면 해제.
+     */
+    private static int executeMask(CommandContext<ServerCommandSource> ctx, String expression) {
+        if (expression == null || expression.trim().isEmpty()) {
+            return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "mask");
+        }
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "mask " + expression);
+    }
+
+    /**
+     * 글로벌 마스크 설정/해제. null이면 해제.
+     */
+    private static int executeGmask(CommandContext<ServerCommandSource> ctx, String expression) {
+        if (expression == null || expression.trim().isEmpty()) {
+            return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "gmask");
+        }
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "gmask " + expression);
+    }
+
+    // ========== Count / Distribution ==========
+
+    /**
+     * 선택 영역 내 블록 수 세기.
+     */
+    private static int executeCount(CommandContext<ServerCommandSource> ctx, String block) {
+        if (block == null) {
+            return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "count");
+        }
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "count " + block);
+    }
+
+    /**
+     * 선택 영역 블록 분포 통계.
+     */
+    private static int executeDistr(CommandContext<ServerCommandSource> ctx) {
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "distr");
     }
 }

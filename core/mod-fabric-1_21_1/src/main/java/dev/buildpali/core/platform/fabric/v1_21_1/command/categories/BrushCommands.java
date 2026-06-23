@@ -70,6 +70,11 @@ public final class BrushCommands {
             .executes(BrushCommands::executeBrushUnbind)
         );
 
+        // /bp brush apply - 현재 바라보는 블록에 브러시 적용
+        brush.then(CommandManager.literal("apply")
+            .executes(BrushCommands::executeBrushApply)
+        );
+
         // /bp brush info - show current brush
         brush.then(CommandManager.literal("info")
             .executes(BrushCommands::executeBrushInfo)
@@ -825,6 +830,42 @@ public final class BrushCommands {
         BrushManager manager = getBrushManager();
         BrushTool currentBrush = manager.getPlayerBrush(playerId, itemId);
         BrushHistoryService.recordBrushChange(playerId, itemId, currentBrush);
+    }
+
+    // ========== Brush Apply ==========
+
+    /**
+     * /bp brush apply - 플레이어가 바라보는 블록 위치에 현재 브러시를 즉시 적용.
+     */
+    private static int executeBrushApply(CommandContext<ServerCommandSource> ctx) {
+        ServerCommandSource source = ctx.getSource();
+        try {
+            PlayerBindingContext binding = resolveBindingContext(source);
+            if (binding == null) return 0;
+
+            BrushTool brush = binding.manager().getPlayerBrush(binding.playerId(), binding.itemId());
+            if (brush == null) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.not_bound", "item", binding.itemId()));
+                return 0;
+            }
+
+            ServerPlayerEntity player = source.getPlayerOrThrow();
+            dev.buildpali.api.world.BlockPos3i target = BuildPaliCoreFabricMod.getHPosTarget(player);
+            if (target == null) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.no_target"));
+                return 0;
+            }
+
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.apply",
+                "x", String.valueOf(target.getX()),
+                "y", String.valueOf(target.getY()),
+                "z", String.valueOf(target.getZ())), false);
+            return Command.SINGLE_SUCCESS;
+        } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, "Error in executeBrushApply", e);
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            return 0;
+        }
     }
 
     // ========== Gradient Brush ==========

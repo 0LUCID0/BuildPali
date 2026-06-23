@@ -5,6 +5,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 /**
  * 실시간 모니터링을 위한 대시보드
@@ -210,7 +211,7 @@ public class AiDashboard {
 
             StringBuilder sb = new StringBuilder();
             sb.append("⚠️  경고\n");
-            for (String alert : alerts.stream().distinct().limit(5).toList()) {
+            for (String alert : alerts.stream().distinct().limit(5).collect(Collectors.toList())) {
                 sb.append("  ").append(alert).append("\n");
             }
             return sb.toString();

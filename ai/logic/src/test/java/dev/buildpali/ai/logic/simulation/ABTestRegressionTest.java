@@ -1,6 +1,7 @@
 package dev.buildpali.ai.logic.simulation;
 
 import java.util.List;
+import java.util.Arrays;
 
 /**
  * A/B 테스트 및 회귀 감지 테스트
@@ -19,7 +20,7 @@ public class ABTestRegressionTest {
      */
     private static void testABTest() {
         System.out.println("🧪 Test 1: A/B 테스트 - 프롬프트 버전 비교");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         // 테스트 설정
         ABTestFramework.ABTestConfig config = new ABTestFramework.ABTestConfig(
@@ -67,7 +68,7 @@ public class ABTestRegressionTest {
      */
     private static void testRegressionDetection() {
         System.out.println("🛡️  Test 2: 회귀 감지");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         // 기준값 설정
         RegressionDetector.BaselineMetrics baseline = RegressionDetector.createDefaultBaseline();
@@ -78,7 +79,7 @@ public class ABTestRegressionTest {
         System.out.println();
 
         // 테스트 명령어 준비
-        List<String> testCommands = List.of(
+        List<String> testCommands = Arrays.asList(
             "/bp shape sphere stone 15",
             "/bp shape cylinder stone_bricks 8 20",
             "/bp fill 60%stone,40%cobblestone"
@@ -90,6 +91,12 @@ public class ABTestRegressionTest {
 
         System.out.println(report.getSummary());
         System.out.println();
+    }
+
+    private static String divider() {
+        char[] chars = new char[50];
+        Arrays.fill(chars, '-');
+        return new String(chars);
     }
 }
 

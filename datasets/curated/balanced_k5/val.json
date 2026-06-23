@@ -1,0 +1,65 @@
+{
+  "meta": {
+    "seed": 42,
+    "source_count": 2,
+    "total": 42,
+    "train": 33,
+    "val": 4,
+    "test": 5,
+    "max_per_source": 80,
+    "max_per_super_category": 80,
+    "super_category_counts": {
+      "architecture": 14,
+      "farm": 23,
+      "minigame": 1,
+      "misc": 3,
+      "redstone": 1
+    }
+  },
+  "records": [
+    {
+      "source_repo": "LightlyToastedAngel/Minecraft_Litematics-Archangel_Toast",
+      "source_license": "MIT",
+      "source_dataset": "lightly_mit",
+      "name": "Spider Farm 2000.litematic",
+      "category": "Mob Farms",
+      "super_category": "farm",
+      "path_in_repo": "schematics/Mob Farms/Spider Farm 2000.litematic",
+      "local_path": "datasets/external/lightly_mit/Mob Farms/Spider Farm 2000.litematic",
+      "size_bytes": 14122
+    },
+    {
+      "source_repo": "LightlyToastedAngel/Minecraft_Litematics-Archangel_Toast",
+      "source_license": "MIT",
+      "source_dataset": "lightly_mit",
+      "name": "TreeFarm (Shulkers).litematic",
+      "category": "Redstone Farms",
+      "super_category": "farm",
+      "path_in_repo": "schematics/Redstone Farms/TreeFarm (Shulkers).litematic",
+      "local_path": "datasets/external/lightly_mit/Redstone Farms/TreeFarm (Shulkers).litematic",
+      "size_bytes": 6627
+    },
+    {
+      "source_repo": "DuskScorpio/Scorpio-File-Downloads",
+      "source_license": "CC0-1.0",
+      "source_dataset": "scorpio_cc0",
+      "name": "Simple Obsidian Farm Overworld.litematic",
+      "category": "",
+      "super_category": "farm",
+      "path_in_repo": "Files/Simple Obsidian Farm/Simple Obsidian Farm Overworld.litematic",
+      "local_path": "datasets/external/scorpio_cc0/Simple Obsidian Farm Overworld.litematic",
+      "size_bytes": 1753
+    },
+    {
+      "source_repo": "LightlyToastedAngel/Minecraft_Litematics-Archangel_Toast",
+      "source_license": "MIT",
+      "source_dataset": "lightly_mit",
+      "name": "72kconcretepowderconverter.litematic",
+      "category": "Redstone Farms",
+      "super_category": "farm",
+      "path_in_repo": "schematics/Redstone Farms/72kconcretepowderconverter.litematic",
+      "local_path": "datasets/external/lightly_mit/Redstone Farms/72kconcretepowderconverter.litematic",
+      "size_bytes": 3225
+    }
+  ]
+}

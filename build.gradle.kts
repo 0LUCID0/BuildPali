@@ -30,9 +30,17 @@ subprojects {
 
     // Apply toolchains + common Java task config to any project that applies Java plugin
     plugins.withType(JavaPlugin::class.java) {
-        // Default toolchain: Java 21, except :api which declares its own (e.g., Java 8)
-        if (project.path == ":api") {
-            logger.lifecycle("Skipping global Java 21 toolchain for project ${project.path} (module defines its own toolchain)")
+        // Default toolchain: Java 21.
+        // :api 및 *:logic 모듈은 Java 8 호환을 위해 각 모듈에서 직접 선언하므로 전역 설정을 건너뜁니다.
+        val isJava8Module = project.path == ":api" || project.path.endsWith(":logic")
+
+        // UTF-8 인코딩은 모든 모듈에 적용 (Windows CP949 환경 대응)
+        tasks.withType(JavaCompile::class.java).configureEach {
+            options.encoding = "UTF-8"
+        }
+
+        if (isJava8Module) {
+            logger.lifecycle("Skipping global Java 21 toolchain for project ${project.path} (module targets Java 8 for cross-version MC compatibility)")
         } else {
             extensions.configure(JavaPluginExtension::class.java) {
                 toolchain.languageVersion.set(JavaLanguageVersion.of(21))
@@ -55,7 +63,6 @@ subprojects {
 
             // Enable verbose linting for Java compilation to surface all warnings
             tasks.withType(JavaCompile::class.java).configureEach {
-                options.encoding = "UTF-8"   // Always compile in UTF-8 even if daemon uses CP949
                 options.compilerArgs.addAll(listOf("-Xlint:all"))
             }
         }
@@ -124,4 +131,65 @@ tasks.register("showToolchains") {
         }
         println("=== End ===")
     }
+}
+
+// Aggregate Fabric dev-run: build/copy all Fabric mod jars into a shared run mods folder.
+val prepareAllModsClient = tasks.register("prepareAllModsClient") {
+    group = "application"
+    description = "Builds all Fabric modules and copies latest jars to .gradle/mc-run/mods"
+
+    val fabricModules = listOf(
+        ":core:mod-fabric-1_21_1",
+        ":ai:mod-fabric-1_21_1",
+        ":gui:mod-fabric-1_21_1",
+        ":terrain:mod-fabric-1_21_1",
+        ":3dio:mod-fabric-1_21_1"
+    )
+
+    dependsOn(fabricModules.map { "$it:build" })
+
+    doLast {
+        val modsDir = rootProject.file(".gradle/mc-run/mods")
+        modsDir.mkdirs()
+
+        fun latestJarIn(dir: File): File? {
+            return dir.listFiles()
+                ?.filter { file ->
+                    file.isFile &&
+                        file.name.endsWith(".jar") &&
+                        !file.name.endsWith("-sources.jar") &&
+                        !file.name.endsWith("-javadoc.jar")
+                }
+                ?.maxByOrNull { it.lastModified() }
+        }
+
+        fun latestModuleJar(modulePath: String): File? {
+            val moduleDir = project(modulePath).projectDir
+            val devJar = latestJarIn(File(moduleDir, "build/devlibs"))
+            if (devJar != null) return devJar
+            return latestJarIn(File(moduleDir, "build/libs"))
+        }
+
+        fabricModules.forEach { modulePath ->
+            val moduleKey = modulePath.split(':')[1]
+            val moduleJar = latestModuleJar(modulePath)
+            if (moduleJar?.exists() == true) {
+                val target = modsDir.resolve("buildpali-$moduleKey.jar")
+                moduleJar.copyTo(target, overwrite = true)
+                println("Copied ${moduleJar.name} -> ${target.name}")
+            } else {
+                println("[WARN] Could not find built jar for $modulePath")
+            }
+        }
+    }
+}
+
+project(":core:mod-fabric-1_21_1").tasks.matching { it.name == "runClient" }.configureEach {
+    dependsOn(prepareAllModsClient)
+}
+
+tasks.register("runAllModsClient") {
+    group = "application"
+    description = "Runs Fabric client with all BuildPali Fabric module jars copied into shared mods dir"
+    dependsOn(":core:mod-fabric-1_21_1:runClient")
 }

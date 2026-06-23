@@ -12,12 +12,32 @@ import java.util.function.Consumer;
  */
 public final class BuildPipeline {
 
+    /**
+     * 반복 실행 중 종료 여부를 판정한다.
+     */
+    public interface GoalReachedEvaluator {
+        boolean isGoalReached(BuildContext latestContext, Run cycleRun, int iterationIndex);
+    }
+
     public static final class Run {
         public final List<ModuleResult> results = new ArrayList<>();
         public final List<String> commands = new ArrayList<>();
         public final Map<String, ModuleArtifact> artifacts = new LinkedHashMap<>();
         public boolean cancelled;
         public String failureReason = "";
+    }
+
+    /**
+     * 파이프라인 반복 실행 결과(여러 cycle의 누적).
+     */
+    public static final class RecursiveRun {
+        public final List<Run> cycles = new ArrayList<>();
+        public final List<ModuleResult> results = new ArrayList<>();
+        public final List<String> commands = new ArrayList<>();
+        public final Map<String, ModuleArtifact> artifacts = new LinkedHashMap<>();
+        public boolean goalReached;
+        public int iterations;
+        public String stopReason = "";
     }
 
     private final List<BuildModule> modules;
@@ -75,6 +95,51 @@ public final class BuildPipeline {
             }
         }
         return run;
+    }
+
+    /**
+     * 목표 달성 조건을 만족할 때까지 파이프라인을 반복 실행한다.
+     *
+     * <p>각 cycle 종료 후 산출 아티팩트를 다음 cycle 컨텍스트로 누적한다.</p>
+     */
+    public RecursiveRun executeRecursively(BuildContext initial,
+                                          int maxIterations,
+                                          GoalReachedEvaluator evaluator) {
+        RecursiveRun recursive = new RecursiveRun();
+        int safeMax = maxIterations <= 0 ? 1 : maxIterations;
+
+        BuildContext ctx = initial == null ? BuildContext.builder().build() : initial;
+        for (int i = 1; i <= safeMax; i++) {
+            Run cycle = execute(ctx);
+            recursive.cycles.add(cycle);
+            recursive.results.addAll(cycle.results);
+            recursive.commands.addAll(cycle.commands);
+            recursive.artifacts.putAll(cycle.artifacts);
+            recursive.iterations = i;
+
+            ctx = ctx.withMergedArtifacts(cycle.artifacts);
+
+            if (cycle.cancelled) {
+                recursive.goalReached = false;
+                recursive.stopReason = cycle.failureReason == null || cycle.failureReason.isEmpty()
+                        ? "cancelled"
+                        : cycle.failureReason;
+                break;
+            }
+
+            boolean reached = evaluator != null && evaluator.isGoalReached(ctx, cycle, i);
+            if (reached) {
+                recursive.goalReached = true;
+                recursive.stopReason = "goal-reached";
+                break;
+            }
+
+            if (i == safeMax) {
+                recursive.goalReached = false;
+                recursive.stopReason = "max-iterations";
+            }
+        }
+        return recursive;
     }
 }
 

@@ -1,6 +1,7 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command;
 
 import com.mojang.brigadier.Command;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -26,6 +27,8 @@ import java.util.concurrent.CompletableFuture;
  */
 public final class ModuleCommands {
 
+    private static final int DEFAULT_RECURSIVE_CYCLES = 5;
+
     private ModuleCommands() {}
 
     /** AiCommands.register 내부에서 호출하여 ai 노드에 서브커맨드를 추가. */
@@ -50,7 +53,21 @@ public final class ModuleCommands {
                                 .then(CommandManager.argument("goal", StringArgumentType.greedyString())
                                         .executes(ctx -> executeModuleRun(ctx,
                                                 StringArgumentType.getString(ctx, "id"),
-                                                StringArgumentType.getString(ctx, "goal")))))));
+                                                StringArgumentType.getString(ctx, "goal")))))
+                .then(CommandManager.literal("run-until")
+                        .then(CommandManager.argument("id", StringArgumentType.word())
+                                .suggests((c, b) -> { for (String id : ModuleRegistry.ids()) b.suggest(id); return b.buildFuture(); })
+                                .then(CommandManager.argument("goal", StringArgumentType.greedyString())
+                                        .executes(ctx -> executeModuleRunUntil(ctx,
+                                                StringArgumentType.getString(ctx, "id"),
+                                                StringArgumentType.getString(ctx, "goal"),
+                                                DEFAULT_RECURSIVE_CYCLES)))
+                                .then(CommandManager.argument("maxCycles", IntegerArgumentType.integer(1, 20))
+                                        .then(CommandManager.argument("goal", StringArgumentType.greedyString())
+                                                .executes(ctx -> executeModuleRunUntil(ctx,
+                                                        StringArgumentType.getString(ctx, "id"),
+                                                        StringArgumentType.getString(ctx, "goal"),
+                                                        IntegerArgumentType.getInteger(ctx, "maxCycles")))))))));
 
         // /bp ai pipeline list
         // /bp ai pipeline run <preset> <goal>
@@ -67,7 +84,21 @@ public final class ModuleCommands {
                                 .then(CommandManager.argument("goal", StringArgumentType.greedyString())
                                         .executes(ctx -> executePipelineRun(ctx,
                                                 StringArgumentType.getString(ctx, "preset"),
-                                                StringArgumentType.getString(ctx, "goal"))))))
+                                                StringArgumentType.getString(ctx, "goal")))))
+                .then(CommandManager.literal("run-until")
+                        .then(CommandManager.argument("preset", StringArgumentType.word())
+                                .suggests((c, b) -> { for (String n : PipelinePresets.names()) b.suggest(n); return b.buildFuture(); })
+                                .then(CommandManager.argument("goal", StringArgumentType.greedyString())
+                                        .executes(ctx -> executePipelineRunUntil(ctx,
+                                                StringArgumentType.getString(ctx, "preset"),
+                                                StringArgumentType.getString(ctx, "goal"),
+                                                DEFAULT_RECURSIVE_CYCLES)))
+                                .then(CommandManager.argument("maxCycles", IntegerArgumentType.integer(1, 20))
+                                        .then(CommandManager.argument("goal", StringArgumentType.greedyString())
+                                                .executes(ctx -> executePipelineRunUntil(ctx,
+                                                        StringArgumentType.getString(ctx, "preset"),
+                                                        StringArgumentType.getString(ctx, "goal"),
+                                                        IntegerArgumentType.getInteger(ctx, "maxCycles"))))))))
                 .then(CommandManager.literal("define")
                         .then(CommandManager.argument("name", StringArgumentType.word())
                                 .then(CommandManager.argument("csv", StringArgumentType.greedyString())
@@ -84,12 +115,14 @@ public final class ModuleCommands {
         src.sendFeedback(() -> Text.literal("  list           - 사용 가능한 모듈 목록"), false);
         src.sendFeedback(() -> Text.literal("  info <id>      - 모듈 상세 정보"), false);
         src.sendFeedback(() -> Text.literal("  run <id> <goal>- 단일 모듈 실행"), false);
+        src.sendFeedback(() -> Text.literal("  run-until <id> [maxCycles] <goal> - 목표 달성까지 반복 실행"), false);
     }
 
     private static void sendPipelineHelp(ServerCommandSource src) {
         src.sendFeedback(() -> Text.literal("§6[AI] /bp ai pipeline <list|run|define>"), false);
         src.sendFeedback(() -> Text.literal("  list                   - 프리셋 목록"), false);
         src.sendFeedback(() -> Text.literal("  run <preset> <goal>    - 프리셋 실행"), false);
+        src.sendFeedback(() -> Text.literal("  run-until <preset> [maxCycles] <goal> - 목표 달성까지 반복 실행"), false);
         src.sendFeedback(() -> Text.literal("  define <name> <csv>    - 새 프리셋 등록 (예: my=terrain,building,decoration)"), false);
     }
 
@@ -185,7 +218,22 @@ public final class ModuleCommands {
             src.sendError(Text.literal("[AI] 알 수 없는 모듈: " + id));
             return 0;
         }
-        executePipelineCore(src, Collections.singletonList(m), goal, "module:" + id);
+        executePipelineCore(src, Collections.singletonList(m), goal, "module:" + id, 1);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int executeModuleRunUntil(CommandContext<ServerCommandSource> ctx,
+                                             String id,
+                                             String goal,
+                                             int maxCycles) {
+        ServerCommandSource src = ctx.getSource();
+        BuildModule m = ModuleRegistry.get(id);
+        if (m == null) {
+            src.sendError(Text.literal("[AI] 알 수 없는 모듈: " + id));
+            return 0;
+        }
+        executePipelineCore(src, Collections.singletonList(m), goal,
+                "module:" + id + ":run-until", Math.max(1, maxCycles));
         return Command.SINGLE_SUCCESS;
     }
 
@@ -208,7 +256,22 @@ public final class ModuleCommands {
             src.sendError(Text.literal("[AI] 알 수 없는 프리셋: " + preset));
             return 0;
         }
-        executePipelineCore(src, modules, goal, "pipeline:" + preset);
+        executePipelineCore(src, modules, goal, "pipeline:" + preset, 1);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int executePipelineRunUntil(CommandContext<ServerCommandSource> ctx,
+                                               String preset,
+                                               String goal,
+                                               int maxCycles) {
+        ServerCommandSource src = ctx.getSource();
+        List<BuildModule> modules = PipelinePresets.resolve(preset);
+        if (modules.isEmpty()) {
+            src.sendError(Text.literal("[AI] 알 수 없는 프리셋: " + preset));
+            return 0;
+        }
+        executePipelineCore(src, modules, goal,
+                "pipeline:" + preset + ":run-until", Math.max(1, maxCycles));
         return Command.SINGLE_SUCCESS;
     }
 
@@ -229,7 +292,8 @@ public final class ModuleCommands {
     private static void executePipelineCore(ServerCommandSource src,
                                             List<BuildModule> modules,
                                             String goal,
-                                            String label) {
+                                            String label,
+                                            int maxCycles) {
         ServerPlayerEntity player = src.getPlayer();
         if (player == null) {
             src.sendError(Text.literal("[AI] 플레이어만 실행할 수 있습니다."));
@@ -244,13 +308,20 @@ public final class ModuleCommands {
         final int ay = player.getBlockPos().getY();
         final int az = player.getBlockPos().getZ();
 
+        var generationRequest = dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiContextSupport
+                .buildGenerationRequest(src, goal, ax, ay, az);
+        var requestArtifactData = dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiContextSupport
+                .toRequestArtifact(generationRequest);
+
         BuildContext initial = BuildContext.builder()
                 .goal(goal)
                 .playerName(player.getName().getString())
                 .worldId(player.getServerWorld().getRegistryKey().getValue().toString())
                 .anchor(ax, ay, az)
                 .biome(safeBiome(player))
-                .environmentSummary(envSummary)
+                .environmentSummary(dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiContextSupport
+                        .appendRequestSummary(envSummary, generationRequest))
+                .addArtifact("building.generation.request", new ModuleArtifact("building.generation.request", requestArtifactData))
                 .build();
 
         // ChatFn: AiService.chatWithSystemPrompt 위임
@@ -268,7 +339,8 @@ public final class ModuleCommands {
             }
         };
 
-        src.sendFeedback(() -> Text.literal("§6[AI] " + label + " 실행 시작 - 모듈 " + modules.size() + "개"), false);
+        src.sendFeedback(() -> Text.literal("§6[AI] " + label + " 실행 시작 - 모듈 " + modules.size() + "개"
+                + (maxCycles > 1 ? " | 최대 " + maxCycles + "회 반복" : "")), false);
 
         CompletableFuture.runAsync(() -> {
             BuildPipeline pipeline = new BuildPipeline(modules, chat)
@@ -280,19 +352,78 @@ public final class ModuleCommands {
                     })
                     .onError(msg -> sendOnMain(src, "§c[AI] ✗ " + msg));
 
-            BuildPipeline.Run run = pipeline.execute(initial);
+            if (maxCycles <= 1) {
+                BuildPipeline.Run run = pipeline.execute(initial);
 
-            sendOnMain(src, "§6[AI] " + label + " 종료 - 누적 명령 " + run.commands.size() + "개"
-                    + (run.cancelled ? " §c(중단: " + run.failureReason + ")" : ""));
+                sendOnMain(src, "§6[AI] " + label + " 종료 - 누적 명령 " + run.commands.size() + "개"
+                        + (run.cancelled ? " §c(중단: " + run.failureReason + ")" : ""));
 
-            if (!run.commands.isEmpty()) {
-                // 메인 스레드에서 명령 실행
+                if (!run.commands.isEmpty()) {
+                    src.getServer().execute(() -> {
+                        runtime.setPending(playerId, run.commands);
+                        dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiContextSupport.runCommands(src, run.commands, playerId);
+                    });
+                }
+                return;
+            }
+
+            BuildPipeline.RecursiveRun recursive = pipeline.executeRecursively(initial, maxCycles,
+                    (latestCtx, cycleRun, iterationIndex) -> isGoalReached(cycleRun));
+
+            sendOnMain(src, "§6[AI] " + label + " 종료 - 반복 " + recursive.iterations + "회, 누적 명령 "
+                    + recursive.commands.size() + "개"
+                    + (recursive.goalReached ? " §a(목표 달성)" : " §e(종료: " + recursive.stopReason + ")"));
+
+            if (!recursive.commands.isEmpty()) {
                 src.getServer().execute(() -> {
-                    runtime.setPending(playerId, run.commands);
-                    dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiContextSupport.runCommands(src, run.commands, playerId);
+                    runtime.setPending(playerId, recursive.commands);
+                    dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiContextSupport.runCommands(src, recursive.commands, playerId);
                 });
             }
         });
+    }
+
+    private static boolean isGoalReached(BuildPipeline.Run cycleRun) {
+        if (cycleRun == null || cycleRun.cancelled) {
+            return false;
+        }
+
+        if (cycleRun.commands.isEmpty()) {
+            return true;
+        }
+
+        for (ModuleResult result : cycleRun.results) {
+            if (result == null) {
+                continue;
+            }
+            if (containsGoalMarker(result.rawResponse())) {
+                return true;
+            }
+            for (String note : result.notes()) {
+                if (containsGoalMarker(note)) {
+                    return true;
+                }
+            }
+            for (ModuleArtifact artifact : result.artifacts().values()) {
+                if (artifact != null && containsGoalMarker(artifact.summary())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean containsGoalMarker(String text) {
+        if (text == null) {
+            return false;
+        }
+        String normalized = text.toLowerCase();
+        return normalized.contains("goal_reached")
+                || normalized.contains("goal reached")
+                || normalized.contains("목표달성")
+                || normalized.contains("목표 달성")
+                || normalized.contains("완료됨")
+                || normalized.contains("all done");
     }
 
     private static void sendOnMain(ServerCommandSource src, String msg) {

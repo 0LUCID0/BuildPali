@@ -184,14 +184,14 @@ public final class AiService {
 
         String key = strategyId.toLowerCase(Locale.ROOT);
         if ("cot".equals(key)) {
-            return basePrompt + "\n\nPHASE10_STRATEGY: cot\n"
+            return basePrompt + "\n\nstrategyLearning_STRATEGY: cot\n"
                     + "Do a short internal 3-step plan (layout -> materials -> sequence), then output commands only.";
         }
         if ("fewshot".equals(key)) {
-            return basePrompt + "\n\nPHASE10_STRATEGY: fewshot\n"
+            return basePrompt + "\n\nstrategyLearning_STRATEGY: fewshot\n"
                     + "Follow compact pattern: foundation -> shell -> hollow -> roof -> details.";
         }
-        return basePrompt + "\n\nPHASE10_STRATEGY: baseline";
+        return basePrompt + "\n\nstrategyLearning_STRATEGY: baseline";
     }
 
     private String extractContent(String body) {

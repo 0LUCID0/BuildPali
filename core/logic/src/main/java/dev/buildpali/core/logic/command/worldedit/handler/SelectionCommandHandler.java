@@ -271,7 +271,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
 
         // For now, implement as a simple approach
         return session.commit().thenApply(result ->
-            new CommandResult(true, String.format("Swapped %s ??%s (%d blocks)", block1, block2, result.getSuccessCount()))
+            new CommandResult(true, String.format("Swapped %s <-> %s (%d blocks)", block1, block2, result.getSuccessCount()))
         );
     }
 
@@ -287,7 +287,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
 
         // Note: Full remap implementation requires material variant mapping
         return session.commit().thenApply(result ->
-            new CommandResult(true, String.format("Remapped %s ??%s (%d blocks)", fromMaterial, toMaterial, result.getSuccessCount()))
+            new CommandResult(true, String.format("Remapped %s -> %s (%d blocks)", fromMaterial, toMaterial, result.getSuccessCount()))
         );
     }
 

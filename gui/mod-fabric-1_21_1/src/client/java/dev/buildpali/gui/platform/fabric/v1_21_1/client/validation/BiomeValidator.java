@@ -1,0 +1,131 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.validation;
+
+import net.minecraft.util.Identifier;
+
+/**
+ * Biome namespace 유효성 검사 및 정규화.
+ * 형식: "namespace:name" (예: "minecraft:plains")
+ */
+public class BiomeValidator {
+
+    /**
+     * Biome ID 유효성 검사.
+     * 형식: "namespace:name" 또는 shorthand (자동으로 "minecraft:" 추가)
+     */
+    public static boolean isValid(String biomeId) {
+        if (biomeId == null || biomeId.trim().isEmpty()) {
+            return false;
+        }
+
+        String trimmed = biomeId.trim();
+
+        // 네임스페이스 포함 형식 검사
+        if (!trimmed.contains(":")) {
+            // Shorthand 형식 검사 (알파벳, 숫자, 언더스코어만 허용)
+            return trimmed.matches("^[a-z0-9_]+$");
+        }
+
+        try {
+            // Minecraft Identifier 형식 검사
+            Identifier id = Identifier.of(trimmed);
+            String namespace = id.getNamespace();
+            String path = id.getPath();
+
+            // 네임스페이스와 경로가 비어있지 않고 유효한 문자만 포함
+            return !namespace.isEmpty() && !path.isEmpty()
+                && namespace.matches("^[a-z0-9_\\-]*$")
+                && path.matches("^[a-z0-9_/\\-]*$");
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * Biome ID 정규화.
+     * "plains" -> "minecraft:plains"
+     * "custom:forest" -> "custom:forest" (그대로 유지)
+     */
+    public static String normalize(String biomeId) {
+        if (biomeId == null || biomeId.trim().isEmpty()) {
+            return "minecraft:plains"; // 기본값
+        }
+
+        String trimmed = biomeId.trim();
+
+        // 이미 네임스페이스 포함
+        if (trimmed.contains(":")) {
+            return trimmed;
+        }
+
+        // Shorthand -> minecraft 추가
+        return "minecraft:" + trimmed;
+    }
+
+    /**
+     * Biome short name 추출 (표시용).
+     * "minecraft:plains" -> "plains"
+     */
+    public static String shortName(String biomeId) {
+        if (biomeId == null) {
+            return "?";
+        }
+        int idx = biomeId.indexOf(':');
+        return idx >= 0 ? biomeId.substring(idx + 1) : biomeId;
+    }
+
+    /**
+     * Biome namespace 추출.
+     * "minecraft:plains" -> "minecraft"
+     */
+    public static String namespace(String biomeId) {
+        if (biomeId == null) {
+            return "minecraft";
+        }
+        int idx = biomeId.indexOf(':');
+        return idx >= 0 ? biomeId.substring(0, idx) : "minecraft";
+    }
+
+    /**
+     * 사용자 입력에서 제안 생성.
+     * 예: "for" -> ["minecraft:forest", "minecraft:flower_forest"]
+     */
+    public static String[] getSuggestions(String partial) {
+        if (partial == null || partial.isEmpty()) {
+            return new String[] {
+                "minecraft:plains",
+                "minecraft:forest",
+                "minecraft:desert",
+                "minecraft:mountains",
+                "minecraft:taiga",
+                "minecraft:ocean"
+            };
+        }
+
+        String normalized = normalize(partial).toLowerCase();
+
+        // 일반적인 biome들
+        String[] commonBiomes = {
+            "minecraft:plains", "minecraft:forest", "minecraft:desert", "minecraft:mountains",
+            "minecraft:taiga", "minecraft:ocean", "minecraft:river", "minecraft:swamp",
+            "minecraft:jungle", "minecraft:savanna", "minecraft:badlands", "minecraft:birch_forest",
+            "minecraft:dark_forest", "minecraft:flower_forest", "minecraft:mushroom_fields",
+            "minecraft:deep_ocean", "minecraft:frozen_river", "minecraft:snowy_plains",
+            "minecraft:snowy_taiga", "minecraft:windswept_forest", "minecraft:windswept_gravelly_hills",
+            "minecraft:windswept_hills", "minecraft:cherry_grove", "minecraft:dripstone_caves",
+            "minecraft:lush_caves"
+        };
+
+        // 부분 매칭으로 제안 필터링
+        java.util.List<String> suggestions = new java.util.ArrayList<>();
+        for (String biome : commonBiomes) {
+            if (biome.toLowerCase().contains(normalized)) {
+                suggestions.add(biome);
+            }
+        }
+
+        return suggestions.isEmpty()
+            ? new String[] { normalize(partial) }
+            : suggestions.toArray(new String[0]);
+    }
+}
+

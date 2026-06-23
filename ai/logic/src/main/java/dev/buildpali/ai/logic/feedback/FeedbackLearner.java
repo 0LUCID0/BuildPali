@@ -56,7 +56,7 @@ public class FeedbackLearner {
      */
     public LearningResult learnFromFeedback(List<UserFeedback> feedbacks) {
         if (feedbacks.isEmpty()) {
-            return new LearningResult(List.of(), 0);
+            return new LearningResult(Collections.<String>emptyList(), 0);
         }
 
         List<String> improvements = new ArrayList<>();

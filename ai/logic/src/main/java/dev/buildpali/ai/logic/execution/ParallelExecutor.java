@@ -3,6 +3,7 @@ package dev.buildpali.ai.logic.execution;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 /**
  * 병렬 요청 처리 및 부하 관리
@@ -200,7 +201,7 @@ public final class ParallelExecutor {
 
         List<ExecutionResult> todayResults = completedTasks.stream()
             .filter(r -> r.startTime >= dayAgo)
-            .toList();
+            .collect(Collectors.toList());
 
         if (todayResults.isEmpty()) {
             return "오늘 완료된 작업 없음";
@@ -238,7 +239,7 @@ public final class ParallelExecutor {
 
         List<ExecutionResult> weekResults = completedTasks.stream()
             .filter(r -> r.startTime >= weekAgo)
-            .toList();
+            .collect(Collectors.toList());
 
         if (weekResults.isEmpty()) {
             return "이번 주 완료된 작업 없음";
@@ -267,4 +268,3 @@ public final class ParallelExecutor {
         return report.toString();
     }
 }
-

@@ -1,5 +1,6 @@
 package dev.buildpali.ai.logic.simulation;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -17,12 +18,19 @@ public class OfflineSimulationEngineTest {
         testComplexSimulation();
     }
 
+    /** Java 8 호환 문자열 반복 헬퍼 */
+    private static String repeatStr(String s, int count) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < count; i++) sb.append(s);
+        return sb.toString();
+    }
+
     /**
      * Test 1: 기본 도형 생성
      */
     private static void testBasicShapes() {
         System.out.println("📐 Test 1: 기본 도형 생성");
-        System.out.println("─".repeat(50));
+        System.out.println(repeatStr("─", 50));
 
         OfflineSimulationEngine engine = new OfflineSimulationEngine();
         engine.startSimulation("test_shapes");
@@ -51,7 +59,7 @@ public class OfflineSimulationEngineTest {
      */
     private static void testPatternFilling() {
         System.out.println("🎨 Test 2: 패턴 채우기");
-        System.out.println("─".repeat(50));
+        System.out.println(repeatStr("─", 50));
 
         OfflineSimulationEngine engine = new OfflineSimulationEngine();
         engine.startSimulation("test_patterns");
@@ -72,13 +80,13 @@ public class OfflineSimulationEngineTest {
      */
     private static void testMetricsCollection() {
         System.out.println("📊 Test 3: 성능 메트릭 수집");
-        System.out.println("─".repeat(50));
+        System.out.println(repeatStr("─", 50));
 
         OfflineSimulationEngine engine = new OfflineSimulationEngine();
         engine.startSimulation("test_metrics");
 
         // 여러 명령어 실행
-        List<String> commands = List.of(
+        List<String> commands = Arrays.asList(
             "/bp shape sphere stone 15",
             "/bp shape cylinder stone_bricks 8 20",
             "/bp fill 60%stone,40%cobblestone",
@@ -100,13 +108,13 @@ public class OfflineSimulationEngineTest {
      */
     private static void testComplexSimulation() {
         System.out.println("🏰 Test 4: 복잡한 건축 시뮬레이션");
-        System.out.println("─".repeat(50));
+        System.out.println(repeatStr("─", 50));
 
         OfflineSimulationEngine engine = new OfflineSimulationEngine();
         engine.startSimulation("medieval_castle");
 
         // 중세 성 건설 시뮬레이션
-        List<String> castleCommands = List.of(
+        List<String> castleCommands = Arrays.asList(
             // 기초 벽
             "/bp shape box cobblestone 50 5 50",
             // 메인 타워

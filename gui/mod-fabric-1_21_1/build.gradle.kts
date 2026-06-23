@@ -39,6 +39,7 @@ configurations {
 repositories {
     mavenCentral()
     maven("https://maven.fabricmc.net/")
+    maven("https://maven.wispforest.io")
 }
 
 dependencies {
@@ -77,6 +78,8 @@ dependencies {
     modRuntimeOnly("net.fabricmc:sponge-mixin:0.15.1+mixin.0.8.7")
     // Fabric API
     modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
+    // External GUI framework (non-vanilla): Owo UI
+    modImplementation("io.wispforest:owo-lib:0.12.15+1.21")
 
     // 4. 기타
     implementation("com.google.code.gson:gson:2.10.1")

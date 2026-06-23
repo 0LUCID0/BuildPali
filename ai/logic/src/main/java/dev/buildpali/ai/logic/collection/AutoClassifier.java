@@ -1,6 +1,8 @@
 package dev.buildpali.ai.logic.collection;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -137,8 +139,8 @@ public final class AutoClassifier {
                 sampleId,
                 confidenceScore * 100,
                 recommendForLearning ? "✅ 예" : "❌ 아니오",
-                String.join(", ", matchedRules.isEmpty() ? List.of("기본") : matchedRules),
-                String.join("; ", lessons.isEmpty() ? List.of("없음") : lessons)
+                String.join(", ", matchedRules.isEmpty() ? Collections.singletonList("기본") : matchedRules),
+                String.join("; ", lessons.isEmpty() ? Collections.singletonList("없음") : lessons)
             );
         }
     }

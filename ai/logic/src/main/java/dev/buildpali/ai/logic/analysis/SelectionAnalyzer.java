@@ -1,6 +1,7 @@
 package dev.buildpali.ai.logic.analysis;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * Selection 영역 내부의 블록 구성을 분석합니다.
@@ -54,7 +55,7 @@ public class SelectionAnalyzer {
                 .sorted((a, b) -> b.getValue().compareTo(a.getValue()))
                 .limit(3)
                 .map(e -> e.getKey())
-                .toList();
+                .collect(Collectors.toList());
 
             this.primaryMaterial = topMaterials.isEmpty() ? "none" : topMaterials.get(0);
         }

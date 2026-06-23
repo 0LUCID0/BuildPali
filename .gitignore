@@ -29,3 +29,9 @@ Thumbs.db
 **/servers.dat
 **/whitelist.json
 
+# Ignore local Python ML env outputs
+/.venv/
+**/.venv/
+ml/data/processed/
+ml/runs/
+

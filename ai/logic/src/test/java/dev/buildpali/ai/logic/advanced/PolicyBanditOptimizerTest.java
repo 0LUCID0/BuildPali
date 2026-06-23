@@ -47,7 +47,7 @@ class PolicyBanditOptimizerTest {
         PolicyBanditOptimizer optimizer = new PolicyBanditOptimizer(0.0, 9L);
         optimizer.registerStrategy("x");
 
-        Phase10LearningOrchestrator orchestrator = new Phase10LearningOrchestrator(optimizer, 20);
+        AiStrategyLearningOrchestrator orchestrator = new AiStrategyLearningOrchestrator(optimizer, 20);
         for (int i = 0; i < 50; i++) {
             orchestrator.ingestOutcome(new AiOutcomeEvent("p", "x", i % 2 == 0, 300, 80, 4, i));
         }

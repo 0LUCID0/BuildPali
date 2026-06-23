@@ -1,5 +1,7 @@
 package dev.buildpali.ai.logic.global;
 
+import java.util.Arrays;
+
 /**
  * 글로벌 확장 최종 통합 테스트
  */
@@ -21,7 +23,7 @@ public class GlobalIntegrationTest {
      */
     private static void testMultiRegionDeployment() {
         System.out.println("🌍 Test 1: 멀티 리전 배포");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         GlobalDeploymentManager manager = new GlobalDeploymentManager();
 
@@ -48,7 +50,7 @@ public class GlobalIntegrationTest {
      */
     private static void testLanguageDetection() {
         System.out.println("🌐 Test 2: 언어 감지");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         LanguageDetector detector = new LanguageDetector();
 
@@ -74,7 +76,7 @@ public class GlobalIntegrationTest {
      */
     private static void testPromptTranslation() {
         System.out.println("🔄 Test 3: 프롬프트 번역");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         PromptTranslator translator = new PromptTranslator();
 
@@ -122,7 +124,7 @@ public class GlobalIntegrationTest {
      */
     private static void testMultilingualAI() {
         System.out.println("🤖 Test 4: 다언어 AI");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         MultilingualAI ai = new MultilingualAI();
 
@@ -145,7 +147,7 @@ public class GlobalIntegrationTest {
      */
     private static void testCulturalCustomization() {
         System.out.println("🏯 Test 5: 문화별 맞춤화");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         // 한국 문화
         CultureProfile koreaProfile = new CultureProfile(CultureProfile.Culture.KOREAN);
@@ -172,7 +174,7 @@ public class GlobalIntegrationTest {
      */
     private static void testFullGlobalIntegration() {
         System.out.println("🌏 Test 6: 전체 글로벌 통합");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         System.out.println("📊 기초~글로벌 확장 누적 성능\n");
 
@@ -190,6 +192,12 @@ public class GlobalIntegrationTest {
 
         System.out.println("\n🎉 BuildPali AI 글로벌 확장 완성!");
         System.out.println("   이제 전 세계 사용자 서비스 준비 완료");
+    }
+
+    private static String divider() {
+        char[] chars = new char[50];
+        Arrays.fill(chars, '-');
+        return new String(chars);
     }
 }
 

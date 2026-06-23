@@ -21,6 +21,9 @@
  * <li><strong>metrics/</strong> - Monitoring & observability (latency, token usage, build quality)
  * <li><strong>optimization/</strong> - Prompt optimization, hyperparameter tuning
  * <li><strong>pipeline/</strong> - AI build pipeline stages (terrain → structure → detail)
+ *   <ul>
+ *   <li>schema/ - building generation model contracts & DTOs
+ *   </ul>
  * <li><strong>prompt/</strong> - Prompt templates, parsing, generation strategies
  * <li><strong>simulation/</strong> - Simulation environment for testing designs before building
  * </ul>

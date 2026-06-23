@@ -2,10 +2,10 @@
 
 ## 개요
 거대한 단일 LLM 시스템 프롬프트와 3,500줄짜리 `AiCommands.java`로 묶여 있던
-건축 흐름을, 8개 작업 모듈로 분할하고 조합 실행할 수 있는 파이프라인 계층을
-`ai/logic` 모듈에 신설했다.
+건축 흐름을, 9개 작업 모듈로 분할하고 조합 실행할 수 있는 파이프라인 계층을
+  `ai/logic` 모듈에 신설했다.
 
-## 8개 기본 모듈
+## 9개 기본 모듈
 | ID | 이름 | 역할 |
 |----|------|------|
 | `terrain` | 지형 정지 | 평탄화/기초 |
@@ -15,6 +15,7 @@
 | `interior` | 인테리어 | 바닥/계단/문/창 |
 | `decoration` | 장식 | 조명/가구/간판 |
 | `nature` | 자연/조경 | 정원/나무/물/분수 |
+| `redstone` | 레드스톤 최적화 | 회로 압축/신호 경로 단순화 |
 | `validation` | 명령 검증 | 후처리(LLM 호출 없음) |
 
 ## 사전 정의 프리셋
@@ -22,9 +23,10 @@
 - `tower`    = terrain → building → decoration → validation
 - `garden`   = terrain → nature → decoration → validation
 - `road`     = terrain → road → validation
+- `redstone` = redstone → validation
 - `village`  = terrain → road → plotLayout → building → interior → decoration → nature → validation
 - `city`     = (village와 동일 시퀀스)
-- `complex`  = 8개 모두 순차 실행
+- `complex`  = 9개 모두 순차 실행
 
 ## 새 명령
 > 기존 `/bp ai agent`, `/bp ai plan ...` 등은 그대로 유지된다.
@@ -33,11 +35,17 @@
 /bp ai module list
 /bp ai module info <id>
 /bp ai module run <id> <목표>
+/bp ai module run-until <id> [maxCycles] <목표>
 
 /bp ai pipeline list
 /bp ai pipeline run <preset> <목표>
+/bp ai pipeline run-until <preset> [maxCycles] <목표>
 /bp ai pipeline define <name> <csv>     # 예: my=terrain,building,decoration
 ```
+
+`run-until`은 모듈/프리셋을 재귀적으로 반복 실행하면서 목표 도달 여부를 판정한다.
+기본 반복 횟수는 5회이며, 목표 달성 마커(`GOAL_REACHED`, `목표 달성`) 또는
+추가 실행 명령이 더 이상 생성되지 않으면 조기 종료한다.
 
 ## 아키텍처
 - `dev.buildpali.ai.logic.pipeline.BuildModule` — 모듈 인터페이스 (`buildSystemPrompt`, `buildUserPrompt`, `parseResponse`)

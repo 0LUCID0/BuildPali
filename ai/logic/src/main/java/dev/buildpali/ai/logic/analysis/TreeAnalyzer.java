@@ -59,7 +59,8 @@ public class TreeAnalyzer {
         @Override
         public boolean equals(Object o) {
             if (this == o) return true;
-            if (!(o instanceof Position p)) return false;
+            if (!(o instanceof Position)) return false;
+            Position p = (Position) o;
             return x == p.x && y == p.y && z == p.z;
         }
 

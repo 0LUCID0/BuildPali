@@ -1,5 +1,6 @@
 package dev.buildpali.ai.logic.feedback;
 
+import java.util.Arrays;
 import java.util.Random;
 
 /**
@@ -26,7 +27,7 @@ public class FeedbackFinalIntegrationTest {
      */
     private static void testContinuousFeedbackLoop() {
         System.out.println("🔄 Test 1: 연속 피드백 루프");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         ContinuousFeedbackLoop loop = new ContinuousFeedbackLoop();
 
@@ -43,7 +44,7 @@ public class FeedbackFinalIntegrationTest {
      */
     private static void testMultipleCycles() {
         System.out.println("\n\n🔄 Test 2: 다중 사이클 (개선 추적)");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         ContinuousFeedbackLoop loop = new ContinuousFeedbackLoop();
 
@@ -110,6 +111,12 @@ public class FeedbackFinalIntegrationTest {
 
             loop.addFeedback(fb);
         }
+    }
+
+    private static String divider() {
+        char[] chars = new char[50];
+        Arrays.fill(chars, '-');
+        return new String(chars);
     }
 }
 

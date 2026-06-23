@@ -11,7 +11,9 @@ base {
 
 group = "dev.buildpali.ai.logic"
 
+// Java 8 toolchain 강제 — 마인크래프트 전 버전 호환 대상
 java {
+    toolchain.languageVersion.set(JavaLanguageVersion.of(8))
     withSourcesJar()
 }
 
@@ -37,6 +39,7 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
 }
+
 
 subprojects {
     repositories {

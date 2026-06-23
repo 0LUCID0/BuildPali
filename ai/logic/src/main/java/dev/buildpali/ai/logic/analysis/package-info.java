@@ -2,7 +2,7 @@
  * {{dev.buildpali.ai.logic.analysis}}
  *
  * <h2>📦 Package Structure</h2>
- * <p><strong>6 files</strong> | <strong>6 classes</strong> | <strong>3 interfaces</strong> | <strong>5 enums</strong> | <strong>1 sub-packages</strong>
+ * <p><strong>8+ files</strong> | <strong>analysis utilities</strong> | <strong>1 sub-packages</strong>
  *
  * <h3>📋 Core Types</h3>
  * <ul>
@@ -14,6 +14,7 @@
  * <h3>📁 Sub-packages</h3>
  * <ul>
  * <li><code>evaluation</code>
+ * <li><code>redstone</code>
  * </ul>
  *
  */

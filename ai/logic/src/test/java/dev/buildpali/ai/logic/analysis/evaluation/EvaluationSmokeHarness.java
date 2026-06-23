@@ -1,5 +1,6 @@
 package dev.buildpali.ai.logic.analysis.evaluation;
 
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -27,12 +28,19 @@ public final class EvaluationSmokeHarness {
         }
 
         ResourcePackColorVarianceDetector detector = new ResourcePackColorVarianceDetector();
+        Map<String, Map<String, Integer>> packColors = new HashMap<String, Map<String, Integer>>();
+        Map<String, Integer> vanilla = new HashMap<String, Integer>();
+        vanilla.put("minecraft:oak_planks", 0xAF8F55);
+        packColors.put("vanilla", vanilla);
+        Map<String, Integer> dark = new HashMap<String, Integer>();
+        dark.put("minecraft:oak_planks", 0x6C4C24);
+        packColors.put("dark", dark);
+        Map<String, Integer> cartoon = new HashMap<String, Integer>();
+        cartoon.put("minecraft:oak_planks", 0xFFCC66);
+        packColors.put("cartoon", cartoon);
+
         Map<String, ResourcePackColorVarianceDetector.ColorVariance> variance = detector.detectVariance(
-            Map.of(
-                "vanilla", Map.of("minecraft:oak_planks", 0xAF8F55),
-                "dark", Map.of("minecraft:oak_planks", 0x6C4C24),
-                "cartoon", Map.of("minecraft:oak_planks", 0xFFCC66)
-            )
+            packColors
         );
 
         ResourcePackColorVarianceDetector.ColorVariance oak = variance.get("minecraft:oak_planks");

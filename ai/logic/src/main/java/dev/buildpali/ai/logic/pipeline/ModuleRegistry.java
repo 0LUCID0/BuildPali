@@ -8,7 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 8개 기본 모듈을 보유하는 정적 등록소.
+ * 기본 모듈을 보유하는 정적 등록소.
  * 외부 확장(SPI/플러그인)도 register로 추가 가능.
  */
 public final class ModuleRegistry {
@@ -28,6 +28,7 @@ public final class ModuleRegistry {
         register(new BuildingModule());
         register(new InteriorModule());
         register(new DecorationModule());
+        register(new RedstoneOptimizationModule());
         register(new NatureModule());
         register(new ValidationModule());
     }

@@ -1,7 +1,9 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.ai;
 
 import dev.buildpali.ai.logic.advanced.AiOutcomeEvent;
-import dev.buildpali.ai.logic.advanced.Phase10LearningOrchestrator;
+import dev.buildpali.ai.logic.advanced.AiStrategyLearningOrchestrator;
+import dev.buildpali.ai.logic.advanced.AiPerformanceAnomalyDetector;
+import dev.buildpali.ai.logic.advanced.AiStrategyCircuitBreaker;
 import dev.buildpali.ai.logic.advanced.PolicyBanditOptimizer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,9 +30,9 @@ public final class AiRuntime {
     private static final String DIR_BUILDPALI = "buildpali";
     private static final String DIR_AI = "ai";
     private static final String DIR_LOGS = "logs";
-    private static final String PHASE11_SNAPSHOT_FILE_NAME = "phase11-strategy-snapshots.jsonl";
+    private static final String STRATEGY_SNAPSHOT_FILE_NAME = "strategy-snapshots.jsonl";
 
-    private static final long PHASE11_SNAPSHOT_LOG_INTERVAL = 25L;
+    private static final long STRATEGY_SNAPSHOT_LOG_INTERVAL = 25L;
 
     private final AiConfigLoader loader;
     private volatile AiConfig config;
@@ -39,9 +41,11 @@ public final class AiRuntime {
     private final Map<String, Boolean> joinGuideShown = new ConcurrentHashMap<>();
     private final AiService service = new AiService();
     private final AiCommandHistory commandHistory = new AiCommandHistory();
-    private final Phase10LearningOrchestrator phase10;
-    private final Phase11SnapshotSink phase11SnapshotSink;
-    private long phase10OutcomeCounter = 0L;
+    private final AiStrategyLearningOrchestrator strategyLearning;
+    private final AiStrategySnapshotWriter snapshotWriter;
+    private final AiPerformanceAnomalyDetector anomalyDetector = new AiPerformanceAnomalyDetector();
+    private AiPerformanceAnomalyDetector.SnapshotPoint lastSnapshotBaseline = null;
+    private long strategyOutcomeCounter = 0L;
 
     public AiRuntime(Path configRoot) {
         this.loader = new AiConfigLoader(configRoot);
@@ -50,14 +54,14 @@ public final class AiRuntime {
         optimizer.registerStrategy(STRATEGY_BASELINE);
         optimizer.registerStrategy(STRATEGY_COT);
         optimizer.registerStrategy(STRATEGY_FEWSHOT);
-        this.phase10 = new Phase10LearningOrchestrator(optimizer, DEFAULT_RECENT_EVENTS_WINDOW);
+        this.strategyLearning = new AiStrategyLearningOrchestrator(optimizer, DEFAULT_RECENT_EVENTS_WINDOW);
         Path snapshotPath = configRoot
                 .resolve(DIR_BUILDPALI)
                 .resolve(DIR_AI)
                 .resolve(DIR_LOGS)
-                .resolve(PHASE11_SNAPSHOT_FILE_NAME);
-        this.phase11SnapshotSink = new Phase11SnapshotSink(snapshotPath);
-        LOG.info("[Phase11] Snapshot sink initialized: {}", snapshotPath);
+                .resolve(STRATEGY_SNAPSHOT_FILE_NAME);
+        this.snapshotWriter = new AiStrategySnapshotWriter(snapshotPath);
+        LOG.info("[Strategy] Snapshot sink initialized: {}", snapshotPath);
     }
 
     public AiConfig getConfig() {
@@ -76,8 +80,8 @@ public final class AiRuntime {
         return loader;
     }
 
-    public Path getPhase11SnapshotFile() {
-        return phase11SnapshotSink.getOutputFile();
+    public Path getStrategySnapshotFile() {
+        return snapshotWriter.getOutputFile();
     }
 
     public AiSession getSession(String playerId) {
@@ -173,8 +177,8 @@ public final class AiRuntime {
     }
 
     public String chooseGenerationStrategy(String playerId, String prompt) {
-        synchronized (phase10) {
-            return phase10.recommendNextStrategy();
+        synchronized (strategyLearning) {
+            return strategyLearning.recommendNextStrategy();
         }
     }
 
@@ -191,9 +195,9 @@ public final class AiRuntime {
                 satisfaction,
                 System.currentTimeMillis()
         );
-        synchronized (phase10) {
-            double reward = phase10.ingestOutcome(event);
-            maybeLogPhase11SnapshotLocked(strategyId, reward, true);
+        synchronized (strategyLearning) {
+            double reward = strategyLearning.ingestOutcome(event);
+            maybeLogStrategySnapshotLocked(strategyId, reward, true);
             return reward;
         }
     }
@@ -208,31 +212,31 @@ public final class AiRuntime {
                 1,
                 System.currentTimeMillis()
         );
-        synchronized (phase10) {
-            double reward = phase10.ingestOutcome(event);
-            maybeLogPhase11SnapshotLocked(strategyId, reward, false);
+        synchronized (strategyLearning) {
+            double reward = strategyLearning.ingestOutcome(event);
+            maybeLogStrategySnapshotLocked(strategyId, reward, false);
             return reward;
         }
     }
 
     /**
-     * 운영 관측을 위해 N건마다 전략 스냅샷 로그를 남긴다.
-     * phase10 lock 내부에서만 호출된다.
+     * N회 성과마다 전략 스냅샷을 로그에 기록한다.
+     * strategyLearning lock 안에서 호출해야 한다.
      */
-    private void maybeLogPhase11SnapshotLocked(String lastStrategyId, double lastReward, boolean lastSuccess) {
-        phase10OutcomeCounter++;
-        if (phase10OutcomeCounter % PHASE11_SNAPSHOT_LOG_INTERVAL != 0L) {
+    private void maybeLogStrategySnapshotLocked(String lastStrategyId, double lastReward, boolean lastSuccess) {
+        strategyOutcomeCounter++;
+        if (strategyOutcomeCounter % STRATEGY_SNAPSHOT_LOG_INTERVAL != 0L) {
             return;
         }
 
-        Map<String, Phase10LearningOrchestrator.StrategyPerformance> report = phase10.getStrategyPerformanceReport();
-        Phase10LearningOrchestrator.StrategyPerformance best = phase10.getBestStrategy();
+        Map<String, AiStrategyLearningOrchestrator.StrategyPerformance> report = strategyLearning.getStrategyPerformanceReport();
+        AiStrategyLearningOrchestrator.StrategyPerformance best = strategyLearning.getBestStrategy();
 
         long totalImpressions = 0L;
         long totalSuccess = 0L;
         double weightedRewardSum = 0.0;
 
-        for (Phase10LearningOrchestrator.StrategyPerformance perf : report.values()) {
+        for (AiStrategyLearningOrchestrator.StrategyPerformance perf : report.values()) {
             totalImpressions += perf.impressions;
             totalSuccess += perf.successCount;
             weightedRewardSum += perf.averageReward * perf.impressions;
@@ -240,13 +244,13 @@ public final class AiRuntime {
 
         double successRate = totalImpressions == 0 ? 0.0 : (double) totalSuccess / totalImpressions;
         double averageReward = totalImpressions == 0 ? 0.0 : weightedRewardSum / totalImpressions;
-        double p95LatencyMs = phase10.rollingLatencyP95Ms();
+        double p95LatencyMs = strategyLearning.rollingLatencyP95Ms();
         String bestId = best == null ? "n/a" : best.strategyId;
         double bestReward = best == null ? 0.0 : best.averageReward;
 
         LOG.info(String.format(
-                "[Phase11][Snapshot] outcomes=%d strategies=%d success=%.1f%% avgReward=%.3f p95=%.1fms best=%s(%.3f) last=%s reward=%.3f success=%s",
-                phase10OutcomeCounter,
+                "[Strategy][Snapshot] outcomes=%d strategies=%d success=%.1f%% avgReward=%.3f p95=%.1fms best=%s(%.3f) last=%s reward=%.3f success=%s",
+                strategyOutcomeCounter,
                 report.size(),
                 successRate * 100.0,
                 averageReward,
@@ -258,8 +262,8 @@ public final class AiRuntime {
                 lastSuccess ? "Y" : "N"
         ));
 
-        phase11SnapshotSink.appendSnapshot(
-                phase10OutcomeCounter,
+        snapshotWriter.appendSnapshot(
+                strategyOutcomeCounter,
                 report.size(),
                 successRate,
                 averageReward,
@@ -271,21 +275,37 @@ public final class AiRuntime {
                 lastSuccess,
                 System.currentTimeMillis()
         );
+
+        // 이상 감지: 이전 스냅샷과 현재 비교
+        AiPerformanceAnomalyDetector.SnapshotPoint currentPoint =
+                new AiPerformanceAnomalyDetector.SnapshotPoint(successRate, averageReward, p95LatencyMs, System.currentTimeMillis());
+        if (lastSnapshotBaseline != null) {
+            List<AiPerformanceAnomalyDetector.AnomalyReport> anomalies =
+                    anomalyDetector.detect(lastSnapshotBaseline, currentPoint);
+            for (AiPerformanceAnomalyDetector.AnomalyReport anomaly : anomalies) {
+                if (anomaly.severity == AiPerformanceAnomalyDetector.Severity.HIGH) {
+                    LOG.warn("[Strategy][Anomaly] {}", anomaly);
+                } else {
+                    LOG.info("[Strategy][Anomaly] {}", anomaly);
+                }
+            }
+        }
+        lastSnapshotBaseline = currentPoint;
     }
 
-    public double getPhase10RollingSuccessRate() {
-        synchronized (phase10) {
-            return phase10.rollingSuccessRate();
+    public double getStrategyRollingSuccessRate() {
+        synchronized (strategyLearning) {
+            return strategyLearning.rollingSuccessRate();
         }
     }
 
     /**
-     * Get performance report for all strategies (Phase 10).
+     * Get performance report for all strategies.
      * @return map of strategy ID -> performance metrics
      */
-    public Map<String, Phase10LearningOrchestrator.StrategyPerformance> getStrategyPerformanceReport() {
-        synchronized (phase10) {
-            return phase10.getStrategyPerformanceReport();
+    public Map<String, AiStrategyLearningOrchestrator.StrategyPerformance> getStrategyPerformanceReport() {
+        synchronized (strategyLearning) {
+            return strategyLearning.getStrategyPerformanceReport();
         }
     }
 
@@ -293,9 +313,9 @@ public final class AiRuntime {
      * Get the best-performing strategy so far.
      * @return performance metrics of the best strategy, or null if no data
      */
-    public Phase10LearningOrchestrator.StrategyPerformance getBestStrategy() {
-        synchronized (phase10) {
-            return phase10.getBestStrategy();
+    public AiStrategyLearningOrchestrator.StrategyPerformance getBestStrategy() {
+        synchronized (strategyLearning) {
+            return strategyLearning.getBestStrategy();
         }
     }
 
@@ -307,8 +327,8 @@ public final class AiRuntime {
      * @param latencyWeight weight for latency (default 10%)
      */
     public void setRewardWeights(double successWeight, double qualityWeight, double satisfactionWeight, double latencyWeight) {
-        synchronized (phase10) {
-            phase10.getOptimizer().setRewardWeights(successWeight, qualityWeight, satisfactionWeight, latencyWeight);
+        synchronized (strategyLearning) {
+            strategyLearning.getOptimizer().setRewardWeights(successWeight, qualityWeight, satisfactionWeight, latencyWeight);
         }
     }
 
@@ -316,8 +336,8 @@ public final class AiRuntime {
      * Reset reward weights to defaults.
      */
     public void resetRewardWeights() {
-        synchronized (phase10) {
-            phase10.getOptimizer().resetRewardWeightsToDefaults();
+        synchronized (strategyLearning) {
+            strategyLearning.getOptimizer().resetRewardWeightsToDefaults();
         }
     }
 
@@ -326,8 +346,35 @@ public final class AiRuntime {
      * @return array [successWeight, qualityWeight, satisfactionWeight, latencyWeight]
      */
     public double[] getRewardWeights() {
-        synchronized (phase10) {
-            return phase10.getOptimizer().getRewardWeights();
+        synchronized (strategyLearning) {
+            return strategyLearning.getOptimizer().getRewardWeights();
+        }
+    }
+
+    /**
+     * Get the circuit breaker state for a specific strategy.
+     */
+    public AiStrategyCircuitBreaker.State getCircuitBreakerState(String strategyId) {
+        synchronized (strategyLearning) {
+            return strategyLearning.getCircuitBreaker().getState(strategyId);
+        }
+    }
+
+    /**
+     * Get list of strategies currently blocked by the circuit breaker.
+     */
+    public List<String> getOpenCircuitStrategies() {
+        synchronized (strategyLearning) {
+            return strategyLearning.getCircuitBreaker().getOpenStrategies();
+        }
+    }
+
+    /**
+     * Reset circuit breaker for all strategies.
+     */
+    public void resetCircuitBreaker() {
+        synchronized (strategyLearning) {
+            strategyLearning.getCircuitBreaker().resetAll();
         }
     }
 

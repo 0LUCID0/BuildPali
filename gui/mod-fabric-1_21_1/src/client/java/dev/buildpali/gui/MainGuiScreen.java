@@ -32,7 +32,14 @@ public class MainGuiScreen extends Screen {
         TERRAIN("지형 편집", 4),
         IO("3D I/O", 5),
         AI("AI 어시스턴트", 6),
-        SETTINGS("설정", 7);
+        SETTINGS("설정", 7),
+        OPERATIONS("작업(Ops)", 8),
+        BRUSH("브러시", 9),
+        GENERATE("생성", 10),
+        MASK("마스크", 11),
+        PATTERN("패턴", 12),
+        BIOME("바이옴", 13),
+        REGION_INFO("영역 정보", 14);
 
         final String label;
         final int index;
@@ -92,14 +99,21 @@ public class MainGuiScreen extends Screen {
 
     private BasePanel createPanel(Tab tab, int x, int y, int width, int height) {
         return switch (tab) {
-            case SHAPE -> new ShapePanel(x, y, width, height);
-            case SELECTION -> new SelectionPanel(x, y, width, height);
-            case CLIPBOARD -> new ClipboardPanel(x, y, width, height);
-            case HISTORY -> new HistoryPanel(x, y, width, height);
-            case TERRAIN -> new TerrainPanel(x, y, width, height);
-            case IO -> new IoPanel(x, y, width, height);
-            case AI -> new AiPanel(x, y, width, height);
-            case SETTINGS -> new SettingsPanel(x, y, width, height);
+            case SHAPE       -> new ShapePanel(x, y, width, height);
+            case SELECTION   -> new SelectionPanel(x, y, width, height);
+            case CLIPBOARD   -> new ClipboardPanel(x, y, width, height);
+            case HISTORY     -> new HistoryPanel(x, y, width, height);
+            case TERRAIN     -> new TerrainPanel(x, y, width, height);
+            case IO          -> new IoPanel(x, y, width, height);
+            case AI          -> new AiPanel(x, y, width, height);
+            case SETTINGS    -> new SettingsPanel(x, y, width, height);
+            case OPERATIONS  -> new dev.buildpali.gui.panels.OperationsPanel(x, y, width, height);
+            case BRUSH       -> new dev.buildpali.gui.panels.BrushPanel(x, y, width, height);
+            case GENERATE    -> new dev.buildpali.gui.panels.GeneratePanel(x, y, width, height);
+            case MASK        -> new dev.buildpali.gui.panels.MaskPanel(x, y, width, height);
+            case PATTERN     -> new dev.buildpali.gui.panels.PatternPanel(x, y, width, height);
+            case BIOME       -> new dev.buildpali.gui.panels.BiomePanel(x, y, width, height);
+            case REGION_INFO -> new dev.buildpali.gui.panels.RegionInfoPanel(x, y, width, height);
         };
     }
 

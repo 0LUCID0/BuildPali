@@ -15,6 +15,8 @@
 | 버전 스캐폴드 | `scaffold-version.ps1` / `scaffold-version.sh` | 새 버전 디렉터리/파일 생성 보조 |
 | 문서 정리 | `cleanup_docs_archive.ps1` | `docs/archive`에서 오래된 문서 정리 |
 | 자동화 등록 | `register_docs_cleanup_task.ps1` | Windows 작업 스케줄러에 정리 작업 등록 |
+| 데이터셋 큐레이션 | `build_balanced_dataset.py` | 외부 샘플을 균형(train/val/test) 매니페스트로 생성 |
+| ML 환경 설정 | `setup_ml_env.ps1` / `setup_ml_env.sh` | 오프라인 건축 모델 학습용 Python 환경 생성 |
 
 ## 기본 실행
 
@@ -23,6 +25,9 @@
 C:\Users\kjm28\아무거나\Workspace\projects\buildpali\tools\scripts\run_tests.bat
 C:\Users\kjm28\아무거나\Workspace\projects\buildpali\tools\scripts\test_minecraft.bat
 C:\Users\kjm28\아무거나\Workspace\projects\buildpali\tools\scripts\install_mod.bat
+python -u .\tools\scripts\build_balanced_dataset.py --external-root .\datasets\external --output-root .\datasets\curated\balanced
+python -u .\tools\scripts\build_balanced_dataset.py --external-root .\datasets\external --output-root .\datasets\curated\balanced_k5 --kfolds 5 --kfold-output-root .\datasets\curated\kfold_k5
+.\tools\scripts\setup_ml_env.ps1
 ```
 
 ```bash

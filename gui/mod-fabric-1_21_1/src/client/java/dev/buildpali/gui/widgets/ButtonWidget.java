@@ -11,6 +11,11 @@ import java.util.function.Consumer;
  * 마인크래프트 네이티브 버튼 스프라이트(NineSlice) 기반 고퀄리티 버튼 위젯.
  */
 public class ButtonWidget implements GuiWidget {
+    private int x, y, width, height;
+    private Text label;
+    private Consumer<net.minecraft.client.gui.widget.ButtonWidget> onPress;
+    private net.minecraft.client.gui.widget.ButtonWidget dummyButton;
+    private boolean hovered = false;
     private boolean pressed = false;
 
     public ButtonWidget(int x, int y, int width, int height, Text label,
@@ -91,5 +96,13 @@ public class ButtonWidget implements GuiWidget {
     
     public void onMouseRelease() {
         pressed = false;
+    }
+
+    public void setMessage(Text newLabel) {
+        this.label = newLabel;
+    }
+
+    public Text getMessage() {
+        return label;
     }
 }

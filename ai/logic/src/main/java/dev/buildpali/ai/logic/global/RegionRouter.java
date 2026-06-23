@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 /**
  * 리전 라우터
@@ -31,7 +32,7 @@ public class RegionRouter {
         // 1. 건강한 리전만 고려
         List<RegionConfig> healthyRegions = regions.values().stream()
             .filter(RegionConfig::isHealthy)
-            .toList();
+            .collect(Collectors.toList());
 
         if (healthyRegions.isEmpty()) {
             // 모두 장애 시 첫 리전 반환

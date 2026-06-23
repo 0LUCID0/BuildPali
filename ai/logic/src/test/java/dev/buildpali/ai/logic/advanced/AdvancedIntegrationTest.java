@@ -1,5 +1,7 @@
 package dev.buildpali.ai.logic.advanced;
 
+import java.util.Arrays;
+
 /**
  * 고급 AI 기능 최종 통합 테스트
  */
@@ -19,7 +21,7 @@ public class AdvancedIntegrationTest {
      */
     private static void testUserPersonalization() {
         System.out.println("👤 Test 1: 사용자 맞춤 학습");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         UserProfileLearner learner = new UserProfileLearner();
 
@@ -56,7 +58,7 @@ public class AdvancedIntegrationTest {
      */
     private static void testPredictiveAnalytics() {
         System.out.println("🔮 Test 2: 예측 분석");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         PredictiveAnalyzer analyzer = new PredictiveAnalyzer();
 
@@ -87,7 +89,7 @@ public class AdvancedIntegrationTest {
      */
     private static void testRealtimeRetraining() {
         System.out.println("🔄 Test 3: 실시간 재학습");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         UserProfileLearner profileLearner = new UserProfileLearner();
         PredictiveAnalyzer predictor = new PredictiveAnalyzer();
@@ -125,7 +127,7 @@ public class AdvancedIntegrationTest {
      */
     private static void testFullIntegration() {
         System.out.println("🔗 Test 4: 전체 통합 (기초~고급)");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         System.out.println("📊 누적 성능 개선\n");
 
@@ -146,6 +148,12 @@ public class AdvancedIntegrationTest {
         System.out.println("\n🎉 BuildPali AI 고급 기능 완성!");
         System.out.println("   모든 단계 통합 완성");
         System.out.println("   프로덕션 배포 준비 완료");
+    }
+
+    private static String divider() {
+        char[] chars = new char[50];
+        Arrays.fill(chars, '-');
+        return new String(chars);
     }
 }
 

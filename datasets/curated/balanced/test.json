@@ -1,0 +1,76 @@
+{
+  "meta": {
+    "seed": 42,
+    "source_count": 2,
+    "total": 42,
+    "train": 33,
+    "val": 4,
+    "test": 5,
+    "max_per_source": 80,
+    "max_per_super_category": 80,
+    "super_category_counts": {
+      "architecture": 14,
+      "farm": 23,
+      "minigame": 1,
+      "misc": 3,
+      "redstone": 1
+    }
+  },
+  "records": [
+    {
+      "source_repo": "LightlyToastedAngel/Minecraft_Litematics-Archangel_Toast",
+      "source_license": "MIT",
+      "source_dataset": "lightly_mit",
+      "name": "Portal.litematic",
+      "category": "Builds",
+      "super_category": "architecture",
+      "path_in_repo": "schematics/Builds/Portal.litematic",
+      "local_path": "datasets/external/lightly_mit/Builds/Portal.litematic",
+      "size_bytes": 2214
+    },
+    {
+      "source_repo": "LightlyToastedAngel/Minecraft_Litematics-Archangel_Toast",
+      "source_license": "MIT",
+      "source_dataset": "lightly_mit",
+      "name": "Donut Trading Hall.litematic",
+      "category": "Builds",
+      "super_category": "architecture",
+      "path_in_repo": "schematics/Builds/Donut Trading Hall.litematic",
+      "local_path": "datasets/external/lightly_mit/Builds/Donut Trading Hall.litematic",
+      "size_bytes": 12518
+    },
+    {
+      "source_repo": "LightlyToastedAngel/Minecraft_Litematics-Archangel_Toast",
+      "source_license": "MIT",
+      "source_dataset": "lightly_mit",
+      "name": "3x3chunk-ironFarm_wChunkLoader.litematic",
+      "category": "Mob Farms",
+      "super_category": "farm",
+      "path_in_repo": "schematics/Mob Farms/3x3chunk-ironFarm_wChunkLoader.litematic",
+      "local_path": "datasets/external/lightly_mit/Mob Farms/3x3chunk-ironFarm_wChunkLoader.litematic",
+      "size_bytes": 14224
+    },
+    {
+      "source_repo": "LightlyToastedAngel/Minecraft_Litematics-Archangel_Toast",
+      "source_license": "MIT",
+      "source_dataset": "lightly_mit",
+      "name": "RGB_WoolFarm.litematic",
+      "category": "Mob Farms",
+      "super_category": "farm",
+      "path_in_repo": "schematics/Mob Farms/RGB_WoolFarm.litematic",
+      "local_path": "datasets/external/lightly_mit/Mob Farms/RGB_WoolFarm.litematic",
+      "size_bytes": 1903
+    },
+    {
+      "source_repo": "LightlyToastedAngel/Minecraft_Litematics-Archangel_Toast",
+      "source_license": "MIT",
+      "source_dataset": "lightly_mit",
+      "name": "Teleport_House.litematic",
+      "category": "Builds",
+      "super_category": "architecture",
+      "path_in_repo": "schematics/Builds/Teleport_House.litematic",
+      "local_path": "datasets/external/lightly_mit/Builds/Teleport_House.litematic",
+      "size_bytes": 3676
+    }
+  ]
+}

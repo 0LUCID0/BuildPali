@@ -94,14 +94,14 @@ public class UserFeedback {
             throw new IllegalArgumentException("Score must be 1-5");
         }
         this.satisfactionScore = score;
-        this.satisfactionLevel = switch(score) {
-            case 1 -> SatisfactionLevel.VERY_UNSATISFIED;
-            case 2 -> SatisfactionLevel.UNSATISFIED;
-            case 3 -> SatisfactionLevel.NEUTRAL;
-            case 4 -> SatisfactionLevel.SATISFIED;
-            case 5 -> SatisfactionLevel.VERY_SATISFIED;
-            default -> SatisfactionLevel.NEUTRAL;
-        };
+        switch (score) {
+            case 1:  this.satisfactionLevel = SatisfactionLevel.VERY_UNSATISFIED; break;
+            case 2:  this.satisfactionLevel = SatisfactionLevel.UNSATISFIED; break;
+            case 3:  this.satisfactionLevel = SatisfactionLevel.NEUTRAL; break;
+            case 4:  this.satisfactionLevel = SatisfactionLevel.SATISFIED; break;
+            case 5:  this.satisfactionLevel = SatisfactionLevel.VERY_SATISFIED; break;
+            default: this.satisfactionLevel = SatisfactionLevel.NEUTRAL; break;
+        }
     }
 
     /**

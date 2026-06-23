@@ -12,6 +12,85 @@ import java.util.*;
 public class MaterialClassifier {
 
     /**
+     * 블록의 상위 역할 레이어.
+     */
+    public enum BlockRole {
+        STRUCTURAL("structural"),
+        DECORATIVE("decorative"),
+        FUNCTIONAL("functional"),
+        TRANSPARENT("transparent"),
+        FLUID("fluid"),
+        UNKNOWN("unknown");
+
+        private final String id;
+
+        BlockRole(String id) {
+            this.id = id;
+        }
+
+        public String getId() {
+            return id;
+        }
+    }
+
+    /**
+     * 블록의 형태/용도 하위 레이어.
+     */
+    public enum BlockSubtype {
+        FULL_BLOCK("full_block"),
+        STAIRS("stairs"),
+        SLAB("slab"),
+        WALL("wall"),
+        PILLAR("pillar"),
+        PANE("pane"),
+        FENCE("fence"),
+        DOOR("door"),
+        TRAPDOOR("trapdoor"),
+        LIGHT("light"),
+        CROP_OR_PLANT("crop_or_plant"),
+        INTERACTIVE("interactive"),
+        FLUID("fluid"),
+        UNKNOWN("unknown");
+
+        private final String id;
+
+        BlockSubtype(String id) {
+            this.id = id;
+        }
+
+        public String getId() {
+            return id;
+        }
+    }
+
+    /**
+     * 레이어 분류 결과 (role -> family -> subtype).
+     */
+    public static final class BlockHierarchy {
+        private final BlockRole role;
+        private final String family;
+        private final BlockSubtype subtype;
+
+        public BlockHierarchy(BlockRole role, String family, BlockSubtype subtype) {
+            this.role = role == null ? BlockRole.UNKNOWN : role;
+            this.family = family == null || family.trim().isEmpty() ? "unknown" : family.trim();
+            this.subtype = subtype == null ? BlockSubtype.UNKNOWN : subtype;
+        }
+
+        public BlockRole role() {
+            return role;
+        }
+
+        public String family() {
+            return family;
+        }
+
+        public BlockSubtype subtype() {
+            return subtype;
+        }
+    }
+
+    /**
      * 재료 타입 분류
      */
     public enum MaterialType {
@@ -274,5 +353,126 @@ public class MaterialClassifier {
         ));
 
         return suggestions.getOrDefault(style, Arrays.asList("stone", "oak_planks"));
+    }
+
+    /**
+     * 블록 ID를 레이어(role/family/subtype)로 분류.
+     */
+    public static BlockHierarchy classifyHierarchy(String blockId) {
+        if (blockId == null || blockId.isEmpty()) {
+            return new BlockHierarchy(BlockRole.UNKNOWN, "unknown", BlockSubtype.UNKNOWN);
+        }
+        String lower = blockId.toLowerCase(Locale.ROOT);
+
+        // Family는 기존 재료 분류를 재사용한다.
+        MaterialType materialType = classify(lower);
+        String family = materialType.getId();
+
+        BlockRole role = classifyRole(lower, materialType);
+        BlockSubtype subtype = classifySubtype(lower, role);
+        return new BlockHierarchy(role, family, subtype);
+    }
+
+    /**
+     * 주어진 블록 목록을 role/family/subtype 레이어별 개수로 집계.
+     */
+    public static Map<String, Map<String, Integer>> summarizeLayers(Collection<String> blockIds) {
+        Map<String, Map<String, Integer>> summary = new LinkedHashMap<String, Map<String, Integer>>();
+        summary.put("role", new LinkedHashMap<String, Integer>());
+        summary.put("family", new LinkedHashMap<String, Integer>());
+        summary.put("subtype", new LinkedHashMap<String, Integer>());
+
+        if (blockIds == null) {
+            return summary;
+        }
+
+        for (String blockId : blockIds) {
+            BlockHierarchy h = classifyHierarchy(blockId);
+            increment(summary.get("role"), h.role().getId());
+            increment(summary.get("family"), h.family());
+            increment(summary.get("subtype"), h.subtype().getId());
+        }
+        return summary;
+    }
+
+    private static void increment(Map<String, Integer> map, String key) {
+        if (map == null || key == null || key.isEmpty()) {
+            return;
+        }
+        map.put(key, map.getOrDefault(key, 0) + 1);
+    }
+
+    private static BlockRole classifyRole(String lower, MaterialType materialType) {
+        if (lower.contains("water") || lower.contains("lava")) {
+            return BlockRole.FLUID;
+        }
+        if (lower.contains("glass") || lower.contains("pane")) {
+            return BlockRole.TRANSPARENT;
+        }
+        if (lower.contains("door") || lower.contains("chest") || lower.contains("furnace") ||
+            lower.contains("crafting") || lower.contains("hopper") || lower.contains("barrel") ||
+            lower.contains("dispenser") || lower.contains("observer") || lower.contains("piston") ||
+            lower.contains("redstone")) {
+            return BlockRole.FUNCTIONAL;
+        }
+        if (materialType == MaterialType.DECORATIVE || lower.contains("lantern") || lower.contains("candle") ||
+            lower.contains("banner") || lower.contains("flower") || lower.contains("carpet") ||
+            lower.contains("painting")) {
+            return BlockRole.DECORATIVE;
+        }
+        if (materialType == MaterialType.STONE || materialType == MaterialType.WOOD ||
+            materialType == MaterialType.BRICK || materialType == MaterialType.CONCRETE ||
+            materialType == MaterialType.METAL || materialType == MaterialType.TERRACOTTA ||
+            materialType == MaterialType.WOOL) {
+            return BlockRole.STRUCTURAL;
+        }
+        return BlockRole.UNKNOWN;
+    }
+
+    private static BlockSubtype classifySubtype(String lower, BlockRole role) {
+        if (role == BlockRole.FLUID) {
+            return BlockSubtype.FLUID;
+        }
+        if (lower.contains("stairs")) {
+            return BlockSubtype.STAIRS;
+        }
+        if (lower.contains("slab")) {
+            return BlockSubtype.SLAB;
+        }
+        if (lower.contains("wall")) {
+            return BlockSubtype.WALL;
+        }
+        if (lower.contains("log") || lower.contains("pillar")) {
+            return BlockSubtype.PILLAR;
+        }
+        if (lower.contains("pane")) {
+            return BlockSubtype.PANE;
+        }
+        if (lower.contains("fence")) {
+            return BlockSubtype.FENCE;
+        }
+        if (lower.contains("trapdoor")) {
+            return BlockSubtype.TRAPDOOR;
+        }
+        if (lower.contains("door")) {
+            return BlockSubtype.DOOR;
+        }
+        if (lower.contains("lantern") || lower.contains("torch") || lower.contains("candle") || lower.contains("light")) {
+            return BlockSubtype.LIGHT;
+        }
+        if (lower.contains("flower") || lower.contains("sapling") || lower.contains("crop") || lower.contains("bush") ||
+            lower.contains("mushroom") || lower.contains("grass")) {
+            return BlockSubtype.CROP_OR_PLANT;
+        }
+        if (lower.contains("chest") || lower.contains("furnace") || lower.contains("crafting") || lower.contains("hopper") ||
+            lower.contains("barrel") || lower.contains("redstone") || lower.contains("dispenser") ||
+            lower.contains("observer") || lower.contains("piston") || lower.contains("lever") ||
+            lower.contains("button")) {
+            return BlockSubtype.INTERACTIVE;
+        }
+        if (role == BlockRole.STRUCTURAL) {
+            return BlockSubtype.FULL_BLOCK;
+        }
+        return BlockSubtype.UNKNOWN;
     }
 }

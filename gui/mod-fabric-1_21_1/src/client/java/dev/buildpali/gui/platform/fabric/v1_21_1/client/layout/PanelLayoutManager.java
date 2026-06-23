@@ -62,7 +62,7 @@ public class PanelLayoutManager {
     }
 
     /**
-     * 크��에이티브 패널 생성
+     * 크리에이티브 패널 생성
      */
     private void createCreativePanel() {
         int panelStartY = GuiLayoutConstants.TOOLBAR_HEIGHT + GuiLayoutConstants.TAB_BAR_HEIGHT;

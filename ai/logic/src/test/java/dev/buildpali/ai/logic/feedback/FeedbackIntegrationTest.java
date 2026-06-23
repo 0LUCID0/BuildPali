@@ -1,6 +1,7 @@
 package dev.buildpali.ai.logic.feedback;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
@@ -23,7 +24,7 @@ public class FeedbackIntegrationTest {
      */
     private static void testFeedbackCollection() {
         System.out.println("📝 Test 1: 피드백 수집");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         FeedbackCollector collector = new FeedbackCollector();
 
@@ -32,7 +33,7 @@ public class FeedbackIntegrationTest {
         fb1.setSatisfactionScore(5);
         fb1.setComment("완벽한 구조! 정확하고 창의적이었습니다.");
         fb1.setCategory(UserFeedback.FeedbackCategory.POSITIVE);
-        fb1.addTags(List.of("창의적", "정확한", "빠른"));
+        fb1.addTags(Arrays.asList("창의적", "정확한", "빠른"));
         fb1.setBuildStyle("MEDIEVAL");
         collector.submit(fb1);
 
@@ -40,7 +41,7 @@ public class FeedbackIntegrationTest {
         fb2.setSatisfactionScore(2);
         fb2.setComment("너무 느리고 재료 선택이 이상했습니다.");
         fb2.setCategory(UserFeedback.FeedbackCategory.NEGATIVE);
-        fb2.addTags(List.of("느린", "부정확한"));
+        fb2.addTags(Arrays.asList("느린", "부정확한"));
         fb2.setBuildStyle("MEDIEVAL");
         collector.submit(fb2);
 
@@ -48,7 +49,7 @@ public class FeedbackIntegrationTest {
         fb3.setSatisfactionScore(4);
         fb3.setComment("좋은데 대칭성을 더 신경써주면 좋겠습니다.");
         fb3.setCategory(UserFeedback.FeedbackCategory.SUGGESTION);
-        fb3.addTags(List.of("건설적", "개선필요"));
+        fb3.addTags(Arrays.asList("건설적", "개선필요"));
         fb3.setBuildStyle("MODERN");
         collector.submit(fb3);
 
@@ -56,7 +57,7 @@ public class FeedbackIntegrationTest {
         fb4.setSatisfactionScore(4);
         fb4.setComment("대부분 만족하는데 색상 조화가 조금 아쉬움");
         fb4.setCategory(UserFeedback.FeedbackCategory.SUGGESTION);
-        fb4.addTags(List.of("만족", "색상"));
+        fb4.addTags(Arrays.asList("만족", "색상"));
         fb4.setBuildStyle("RUSTIC");
         collector.submit(fb4);
 
@@ -77,7 +78,7 @@ public class FeedbackIntegrationTest {
      */
     private static void testFeedbackAnalysis() {
         System.out.println("🔍 Test 2: 피드백 분석");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         FeedbackCollector collector = new FeedbackCollector();
         List<UserFeedback> feedbacks = generateTestFeedback(collector, 10);
@@ -94,7 +95,7 @@ public class FeedbackIntegrationTest {
      */
     private static void testSentimentAnalysis() {
         System.out.println("😊 Test 3: 감정 분석");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         SentimentAnalyzer sentimentAnalyzer = new SentimentAnalyzer();
 
@@ -123,7 +124,7 @@ public class FeedbackIntegrationTest {
      */
     private static void testStatistics() {
         System.out.println("📊 Test 4: 통합 통계");
-        System.out.println("─".repeat(50));
+        System.out.println(divider());
 
         FeedbackCollector collector = new FeedbackCollector();
         generateTestFeedback(collector, 20);
@@ -197,6 +198,12 @@ public class FeedbackIntegrationTest {
         }
 
         return feedbacks;
+    }
+
+    private static String divider() {
+        char[] chars = new char[50];
+        Arrays.fill(chars, '-');
+        return new String(chars);
     }
 }
 

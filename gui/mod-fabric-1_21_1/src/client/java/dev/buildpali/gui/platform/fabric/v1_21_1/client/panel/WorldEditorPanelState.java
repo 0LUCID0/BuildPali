@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -85,5 +86,173 @@ public class WorldEditorPanelState {
     //  공통: 스크롤 오프셋
     // ═══════════════════════════════════════════════════
     public int scrollY = 0;
+
+    // ═══════════════════════════════════════════════════
+    //  OPERATIONS 패널 상태
+    // ═══════════════════════════════════════════════════
+    public static final String[] OPS_DIRECTION_LABELS = {"북(N)", "남(S)", "동(E)", "서(W)", "위(U)", "아래(D)"};
+    public static final String[] OPS_DIRECTION_IDS    = {"north","south","east","west","up","down"};
+
+    /** //fill, //replace, //overlay 등에 사용할 대상 블록 입력 */
+    public String  opsFillBlock        = "stone";
+    public boolean opsFillFocused      = false;
+    public int     opsFillCursor       = 5;
+    public String  opsReplaceFrom      = "stone";
+    public boolean opsReplaceFocused   = false;
+    public int     opsReplaceCursor    = 5;
+    public String  opsReplaceTo        = "air";
+    public boolean opsReplaceToFocused = false;
+    public int     opsReplaceToCount   = 3;
+    public double  opsHollowThickness  = 1.0;
+    public int     opsStackCount       = 1;
+    public int     opsStackDirIndex    = 4;   // 위(U)
+    public int     opsMoveAmount       = 1;
+    public int     opsMoveDirIndex     = 4;
+    public int     opsSmoothIter       = 1;
+    public String  opsDeformExpr       = "y+=sin(x*0.3)";
+    public boolean opsDeformFocused    = false;
+    public int     opsDeformCursor     = 0;
+
+    // ═══════════════════════════════════════════════════
+    //  BRUSH 패널 상태
+    // ═══════════════════════════════════════════════════
+    public static final String[] BRUSH_TYPE_LABELS = {"구형", "원통형", "평탄화", "부드럽게", "침식", "중력", "높이맵", "눈덮기"};
+    public static final String[] BRUSH_TYPE_IDS    = {"sphere","cyl","flatten","smooth","erode","gravity","heightmap","snow"};
+
+    public int     brushTypeIndex    = 0;
+    public int     brushRadius       = 5;
+    public double  brushIntensity    = 1.0;
+    public String  brushBlock        = "stone";
+    public boolean brushBlockFocused = false;
+    public int     brushBlockCursor  = 5;
+    public boolean brushActive       = false;
+    public double  brushFlattenH     = 64.0;
+
+    // ═══════════════════════════════════════════════════
+    //  GENERATE 패널 상태
+    // ═══════════════════════════════════════════════════
+    public static final String[] GEN_TREE_LABELS  = {"참나무","자작나무","소나무","정글나무","아카시아","흑색오크","대나무","버섯"};
+    public static final String[] GEN_TREE_IDS     = {"oak","birch","spruce","jungle","acacia","dark_oak","bamboo","mushroom"};
+    public static final String[] GEN_NOISE_LABELS = {"펄린","심플렉스","리지드","빌로우","보로노이"};
+    public static final String[] GEN_NOISE_IDS    = {"perlin","simplex","ridged","billow","voronoi"};
+
+    public int    genTreeIndex      = 0;
+    public String genOreBlock       = "iron_ore";
+    public double genOreSize        = 8.0;
+    public double genOreCount       = 4.0;
+    public int    genNoiseIndex     = 0;
+    public double genNoiseScale     = 0.05;
+    public String genHeightmapExpr  = "y<64?stone:air";
+    public double genCaveDensity    = 0.5;
+    public boolean genOreFocused    = false;
+    public int     genOreCursor     = 8;
+    public boolean genHeightFocused = false;
+    public int     genHeightCursor  = 0;
+
+    // ═══════════════════════════════════════════════════
+    //  MASK 패널 상태
+    // ═══════════════════════════════════════════════════
+    public static final String[] MASK_PRESET_LABELS = {"돌류", "흙류", "공기", "수분", "나무류", "사용자 정의"};
+    public static final String[] MASK_PRESET_VALUES = {
+        "#stone,cobblestone,smooth_stone,stone_bricks,mossy_stone_bricks",
+        "#dirt,grass_block,coarse_dirt,podzol,rooted_dirt",
+        "!#solid",
+        "water,lava",
+        "#logs,#leaves,#planks",
+        ""
+    };
+
+    public int     maskPresetIndex    = 5;
+    public String  maskCustomExpr     = "";
+    public boolean maskCustomFocused  = false;
+    public int     maskCustomCursor   = 0;
+    public String  gmaskExpr          = "";
+    public boolean gmaskFocused       = false;
+    public int     gmaskCursor        = 0;
+    public boolean maskEnabled        = false;
+    public boolean gmaskEnabled       = false;
+
+    // ═══════════════════════════════════════════════════
+    //  PATTERN 패널 상태
+    // ═══════════════════════════════════════════════════
+    /** 최근 선택 블록 팔레트 (시각적 팔레트 슬롯) */
+    public static final String[] PATTERN_COMMON_BLOCKS = {
+        "stone","dirt","grass_block","sand","gravel","oak_planks","bricks",
+        "stone_bricks","cobblestone","oak_log","oak_leaves","glass","white_wool",
+        "terracotta","quartz_block","iron_block","gold_block","diamond_block",
+        "obsidian","netherrack","end_stone","prismarine","purpur_block","hay_block"
+    };
+
+    /** 팔레트 슬롯별 블록 ID (최대 9개) */
+    public String[] patternSlots    = new String[]{"stone","","","","","","","",""};
+    /** 팔레트 슬롯별 가중치(%) */
+    public double[] patternWeights  = new double[]{100, 0, 0, 0, 0, 0, 0, 0, 0};
+    public int      patternSelected = 0;
+    public boolean  patternFocused  = false;
+    public int      patternCursor   = 0;
+
+    /** 팔레트 표현식 생성 */
+    public String buildPatternExpr() {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 9; i++) {
+            if (patternSlots[i] != null && !patternSlots[i].isEmpty() && patternWeights[i] > 0) {
+                if (sb.length() > 0) sb.append(",");
+                sb.append(String.format("%.0f%%%s", patternWeights[i], patternSlots[i]));
+            }
+        }
+        return sb.length() > 0 ? sb.toString() : "stone";
+    }
+
+    // ═══════════════════════════════════════════════════
+    //  BIOME 패널 상태
+    // ═══════════════════════════════════════════════════
+    public static final String[] BIOME_LABELS = {
+        "평원","사막","삼림","타이가","늪지","정글","눈덮인평원","사바나",
+        "배드랜드","산악","바다","강","버섯섬","네더황무지","소울샌드밸리",
+        "크림슨숲","뒤틀린숲","엔드황무지","체리숲","맹그로브늪"
+    };
+    public static final String[] BIOME_IDS = {
+        "minecraft:plains","minecraft:desert","minecraft:forest","minecraft:taiga",
+        "minecraft:swamp","minecraft:jungle","minecraft:snowy_plains","minecraft:savanna",
+        "minecraft:badlands","minecraft:windswept_hills","minecraft:ocean","minecraft:river",
+        "minecraft:mushroom_fields","minecraft:nether_wastes","minecraft:soul_sand_valley",
+        "minecraft:crimson_forest","minecraft:warped_forest","minecraft:the_end",
+        "minecraft:cherry_grove","minecraft:mangrove_swamp"
+    };
+
+    public int     biomeSelectedIndex  = 0;
+    public String  biomeSearchQuery    = "";
+    public boolean biomeSearchFocused  = false;
+    public int     biomeSearchCursor   = 0;
+    public boolean biomeReplaceMode    = false; // false=set, true=fill
+
+    /** 검색 필터링 결과 */
+    public int[] filteredBiomeIndices() {
+        if (biomeSearchQuery.isEmpty()) {
+            int[] all = new int[BIOME_LABELS.length];
+            for (int i = 0; i < all.length; i++) all[i] = i;
+            return all;
+        }
+        List<Integer> result = new ArrayList<Integer>();
+        String q = biomeSearchQuery.toLowerCase();
+        for (int i = 0; i < BIOME_LABELS.length; i++) {
+            if (BIOME_LABELS[i].contains(q) || BIOME_IDS[i].contains(q)) result.add(i);
+        }
+        int[] arr = new int[result.size()];
+        for (int i = 0; i < arr.length; i++) arr[i] = result.get(i);
+        return arr;
+    }
+
+    // ═══════════════════════════════════════════════════
+    //  REGION INFO 패널 상태
+    // ═══════════════════════════════════════════════════
+    public String regionInfoText     = "선택 영역 없음";
+    public String regionDistrText    = "(분포 정보 없음)";
+    public String regionCountQuery   = "stone";
+    public boolean regionCountFocused = false;
+    public int     regionCountCursor  = 5;
+    public List<String> regionDistrLines = new ArrayList<String>(Arrays.asList(
+        "stone: 42%", "dirt: 18%", "gravel: 10%", "other: 30%"
+    ));
 }
 

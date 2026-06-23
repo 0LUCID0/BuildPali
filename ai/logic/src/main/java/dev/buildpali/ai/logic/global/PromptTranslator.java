@@ -3,6 +3,7 @@ package dev.buildpali.ai.logic.global;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 프롬프트 번역기
@@ -110,7 +111,7 @@ public class PromptTranslator {
                                                   LanguageDetector.Language target) {
         return texts.stream()
             .map(text -> translate(text, source, target))
-            .toList();
+            .collect(Collectors.toList());
     }
 }
 

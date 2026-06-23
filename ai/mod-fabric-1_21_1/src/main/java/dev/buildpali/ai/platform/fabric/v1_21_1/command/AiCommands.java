@@ -194,7 +194,7 @@ public final class AiCommands {
         // Phase 10: Strategy performance monitoring
         ai.then(CommandManager.literal("strategy")
                 .executes(ctx -> {
-                    ctx.getSource().sendFeedback(() -> Text.literal("[AI] /bp ai strategy <status|weights|preset|reset>"), false);
+                    ctx.getSource().sendFeedback(() -> Text.literal("[AI] /bp ai strategy <status|weights|preset|compare|circuit|reset>"), false);
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(CommandManager.literal("status")
@@ -212,6 +212,12 @@ public final class AiCommands {
                                 .executes(ctx -> dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiStrategyHandler.executeStrategyPreset(
                                         ctx,
                                         StringArgumentType.getString(ctx, "name")))))
+                .then(CommandManager.literal("compare")
+                        .executes(dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiStrategyHandler::executeStrategyCompare))
+                .then(CommandManager.literal("circuit")
+                        .executes(dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiStrategyHandler::executeStrategyCircuit)
+                        .then(CommandManager.literal("reset")
+                                .executes(dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiStrategyHandler::executeStrategyCircuitReset)))
                 .then(CommandManager.literal("reset")
                         .executes(dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiStrategyHandler::executeStrategyReset)));
 

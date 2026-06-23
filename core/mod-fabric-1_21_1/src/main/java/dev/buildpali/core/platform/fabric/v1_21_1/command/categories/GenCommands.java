@@ -115,6 +115,78 @@ public final class GenCommands {
                         .then(CommandManager.argument("z", IntegerArgumentType.integer())
                             .executes(ctx -> executeGenerateBiome(ctx, getCoords(ctx))))))));
 
+        // ========== NEW GEN COMMANDS ==========
+
+        // /bp gen tree <type> [x y z]
+        // 지원 타입: oak, birch, spruce, jungle, acacia, dark_oak, cherry, mangrove, bamboo, azalea
+        gen.then(CommandManager.literal("tree")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "tree"))
+            .then(CommandManager.argument("type", StringArgumentType.word())
+                .suggests((ctx, builder) -> {
+                    for (String t : new String[]{"oak","birch","spruce","jungle","acacia","dark_oak",
+                            "cherry","mangrove","bamboo","azalea","big_oak","mega_spruce","mega_jungle"}) {
+                        builder.suggest(t);
+                    }
+                    return builder.buildFuture();
+                })
+                .executes(ctx -> executeTree(ctx, null))
+                .then(CommandManager.argument("x", IntegerArgumentType.integer())
+                    .then(CommandManager.argument("y", IntegerArgumentType.integer())
+                        .then(CommandManager.argument("z", IntegerArgumentType.integer())
+                            .executes(ctx -> executeTree(ctx, getCoords(ctx))))))));
+
+        // /bp gen ore <block> <size> <count> [x y z]
+        gen.then(CommandManager.literal("ore")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "ore"))
+            .then(CommandManager.argument("block", PatternArgumentType.pattern())
+                .then(CommandManager.argument("size", IntegerArgumentType.integer(1, 64))
+                    .executes(ctx -> executeOre(ctx, IntegerArgumentType.getInteger(ctx, "size"), 1, null))
+                    .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 256))
+                        .executes(ctx -> executeOre(ctx,
+                            IntegerArgumentType.getInteger(ctx, "size"),
+                            IntegerArgumentType.getInteger(ctx, "count"), null))
+                        .then(CommandManager.argument("x", IntegerArgumentType.integer())
+                            .then(CommandManager.argument("y", IntegerArgumentType.integer())
+                                .then(CommandManager.argument("z", IntegerArgumentType.integer())
+                                    .executes(ctx -> executeOre(ctx,
+                                        IntegerArgumentType.getInteger(ctx, "size"),
+                                        IntegerArgumentType.getInteger(ctx, "count"),
+                                        getCoords(ctx))))))))));
+
+        // /bp gen noise <type> <scale> [x y z]
+        // 타입: perlin, simplex, worley, value, cellular, ridged, billow, voronoi
+        gen.then(CommandManager.literal("noise")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "noise"))
+            .then(CommandManager.argument("type", StringArgumentType.word())
+                .suggests((ctx, builder) -> {
+                    for (String t : new String[]{"perlin","simplex","worley","value","cellular","ridged","billow","voronoi"}) {
+                        builder.suggest(t);
+                    }
+                    return builder.buildFuture();
+                })
+                .executes(ctx -> executeNoise(ctx, 1.0, null))
+                .then(CommandManager.argument("scale", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.01, 100.0))
+                    .executes(ctx -> executeNoise(ctx, com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "scale"), null))
+                    .then(CommandManager.argument("x", IntegerArgumentType.integer())
+                        .then(CommandManager.argument("y", IntegerArgumentType.integer())
+                            .then(CommandManager.argument("z", IntegerArgumentType.integer())
+                                .executes(ctx -> executeNoise(ctx,
+                                    com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "scale"),
+                                    getCoords(ctx)))))))));
+
+        // /bp gen caves [density] [x y z]
+        gen.then(CommandManager.literal("caves")
+            .executes(ctx -> executeCaves(ctx, 0.5, null))
+            .then(CommandManager.argument("density", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.1, 1.0))
+                .executes(ctx -> executeCaves(ctx,
+                    com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "density"), null))
+                .then(CommandManager.argument("x", IntegerArgumentType.integer())
+                    .then(CommandManager.argument("y", IntegerArgumentType.integer())
+                        .then(CommandManager.argument("z", IntegerArgumentType.integer())
+                            .executes(ctx -> executeCaves(ctx,
+                                com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "density"),
+                                getCoords(ctx))))))));
+
         // Attach the category to /bp
         bp.then(gen);
     }
@@ -171,6 +243,43 @@ public final class GenCommands {
     private static int executeGenerateBiome(CommandContext<ServerCommandSource> ctx, int[] coords) {
         String biome = StringArgumentType.getString(ctx, "biome");
         String cmd = "generatebiome " + biome;
+        if (coords != null) {
+            cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
+        }
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
+    }
+
+    // ========== New Gen Executors ==========
+
+    private static int executeTree(CommandContext<ServerCommandSource> ctx, int[] coords) {
+        String type = StringArgumentType.getString(ctx, "type");
+        String cmd = "tree " + type;
+        if (coords != null) {
+            cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
+        }
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
+    }
+
+    private static int executeOre(CommandContext<ServerCommandSource> ctx, int size, int count, int[] coords) {
+        String block = PatternArgumentType.getPattern(ctx, "block");
+        String cmd = "ore " + block + " " + size + " " + count;
+        if (coords != null) {
+            cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
+        }
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
+    }
+
+    private static int executeNoise(CommandContext<ServerCommandSource> ctx, double scale, int[] coords) {
+        String type = StringArgumentType.getString(ctx, "type");
+        String cmd = String.format("noise %s %.2f", type, scale);
+        if (coords != null) {
+            cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
+        }
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
+    }
+
+    private static int executeCaves(CommandContext<ServerCommandSource> ctx, double density, int[] coords) {
+        String cmd = String.format("caves %.2f", density);
         if (coords != null) {
             cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
         }

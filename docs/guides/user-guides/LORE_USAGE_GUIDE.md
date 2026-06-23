@@ -257,7 +257,7 @@ private static boolean validateLore(List<String> loreLines) {
 
 ---
 
-## 🎉 ��약
+## 🎉 요약
 
 ### Lore 추가
 ✅ **"+ Lore 추가"** 버튼 클릭 → 초록색 버튼

@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 캐시 영속성 관리: 파일 기반 저장/로드
@@ -127,7 +128,7 @@ public final class CachePersistence {
     public List<CacheIndex> queryIndex(String buildStyle) {
         return index.values().stream()
             .filter(ci -> ci.buildStyle.equals(buildStyle))
-            .toList();
+            .collect(Collectors.toList());
     }
 
     /**

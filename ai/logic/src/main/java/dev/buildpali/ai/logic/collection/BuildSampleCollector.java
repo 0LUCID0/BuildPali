@@ -1,6 +1,7 @@
 package dev.buildpali.ai.logic.collection;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 건축 샘플 자동 추출 및 수집 시스템
@@ -56,12 +57,13 @@ public final class BuildSampleCollector {
         }
 
         public int getScoreRange() {
-            return switch(this) {
-                case POOR -> (0 + 25) / 2;
-                case FAIR -> (25 + 50) / 2;
-                case GOOD -> (50 + 75) / 2;
-                case EXCELLENT -> (75 + 100) / 2;
-            };
+            switch (this) {
+                case POOR:      return (0 + 25) / 2;
+                case FAIR:      return (25 + 50) / 2;
+                case GOOD:      return (50 + 75) / 2;
+                case EXCELLENT: return (75 + 100) / 2;
+                default:        return 0;
+            }
         }
     }
 
@@ -180,7 +182,7 @@ public final class BuildSampleCollector {
     public List<BuildSample> getLearnableSamples() {
         return collectedSamples.stream()
             .filter(BuildSample::isLearnable)
-            .toList();
+            .collect(Collectors.toList());
     }
 
     /**
@@ -213,7 +215,7 @@ public final class BuildSampleCollector {
     public List<BuildSample> getSamplesByStyle(String style) {
         return collectedSamples.stream()
             .filter(s -> s.buildStyle.equals(style) && s.verified)
-            .toList();
+            .collect(Collectors.toList());
     }
 
     /**
@@ -229,7 +231,7 @@ public final class BuildSampleCollector {
                 sample.blockComposition,
                 sample.structureType.name()
             ))
-            .toList();
+            .collect(Collectors.toList());
     }
 
     /**
@@ -261,4 +263,3 @@ public final class BuildSampleCollector {
         }
     }
 }
-

@@ -1,0 +1,42 @@
+{
+  "meta": {
+    "seed": 42,
+    "k_folds": 5,
+    "stratify_key": "super_category",
+    "total": 42,
+    "fold_sizes": [
+      11,
+      9,
+      9,
+      7,
+      6
+    ]
+  },
+  "folds": [
+    {
+      "fold": 0,
+      "train": 31,
+      "val": 11
+    },
+    {
+      "fold": 1,
+      "train": 33,
+      "val": 9
+    },
+    {
+      "fold": 2,
+      "train": 33,
+      "val": 9
+    },
+    {
+      "fold": 3,
+      "train": 35,
+      "val": 7
+    },
+    {
+      "fold": 4,
+      "train": 36,
+      "val": 6
+    }
+  ]
+}

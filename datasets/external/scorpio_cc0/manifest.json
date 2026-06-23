@@ -1,0 +1,37 @@
+{
+  "source_repo": "DuskScorpio/Scorpio-File-Downloads",
+  "source_branch": "main",
+  "license": "CC0-1.0",
+  "files": [
+    {
+      "name": "Scorpio MIS (Decorated) v2.93 (1.21).litematic",
+      "path_in_repo": "Files/Scorpio MIS/Litematics 1.21/Scorpio MIS (Decorated) v2.93 (1.21).litematic",
+      "download_url": "https://raw.githubusercontent.com/DuskScorpio/Scorpio-File-Downloads/main/Files/Scorpio%20MIS/Litematics%201.21/Scorpio%20MIS%20(Decorated)%20v2.93%20(1.21).litematic",
+      "size_bytes": 24099
+    },
+    {
+      "name": "Scorpio MIS (Base) v3.48 (1.21).litematic",
+      "path_in_repo": "Files/Scorpio MIS/Litematics 1.21/Scorpio MIS (Base) v3.48 (1.21).litematic",
+      "download_url": "https://raw.githubusercontent.com/DuskScorpio/Scorpio-File-Downloads/main/Files/Scorpio%20MIS/Litematics%201.21/Scorpio%20MIS%20(Base)%20v3.48%20(1.21).litematic",
+      "size_bytes": 23510
+    },
+    {
+      "name": "Scorpio MIS (Accessible) v3.15 (1.21).litematic",
+      "path_in_repo": "Files/Scorpio MIS/Litematics 1.21/Scorpio MIS (Accessible) v3.15 (1.21).litematic",
+      "download_url": "https://raw.githubusercontent.com/DuskScorpio/Scorpio-File-Downloads/main/Files/Scorpio%20MIS/Litematics%201.21/Scorpio%20MIS%20(Accessible)%20v3.15%20(1.21).litematic",
+      "size_bytes": 22230
+    },
+    {
+      "name": "27.1k Cobblestone Farm.litematic",
+      "path_in_repo": "Files/Simple Cobblestone Farms/27.1k Cobblestone Farm.litematic",
+      "download_url": "https://raw.githubusercontent.com/DuskScorpio/Scorpio-File-Downloads/main/Files/Simple%20Cobblestone%20Farms/27.1k%20Cobblestone%20Farm.litematic",
+      "size_bytes": 1291
+    },
+    {
+      "name": "Simple Obsidian Farm Overworld.litematic",
+      "path_in_repo": "Files/Simple Obsidian Farm/Simple Obsidian Farm Overworld.litematic",
+      "download_url": "https://raw.githubusercontent.com/DuskScorpio/Scorpio-File-Downloads/main/Files/Simple%20Obsidian%20Farm/Simple%20Obsidian%20Farm%20Overworld.litematic",
+      "size_bytes": 1753
+    }
+  ]
+}

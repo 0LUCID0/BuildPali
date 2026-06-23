@@ -1,6 +1,8 @@
 package dev.buildpali.ai.logic.simulation;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -208,7 +210,12 @@ public class OfflineBlockPlacer {
             result.put(material, percentage);
         }
 
-        return result.isEmpty() ? Map.of(pattern, 100) : result;
+        if (result.isEmpty()) {
+            Map<String, Integer> fallback = new HashMap<String, Integer>();
+            fallback.put(pattern, 100);
+            return fallback;
+        }
+        return result;
     }
 
     /**

@@ -1,0 +1,25 @@
+data:
+  input_root: datasets/external
+  output_root: ml/data/processed
+  cube_size: 64
+  patch_size: 32
+  mask_ratio: 0.30
+  max_samples: 0
+  augment: false
+
+train:
+  batch_size: 2
+  epochs: 1
+  learning_rate: 0.0003
+  num_workers: 0
+  device: auto
+  seed: 42
+
+validation:
+  projection_output_root: ml/data/validation_views
+  projection_limit: 4
+
+model:
+  in_channels: 5
+  base_channels: 32
+  num_classes: 512
