@@ -53,6 +53,7 @@ dependencies {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")
     }
+
     // Core (compileOnly to avoid bundling)
     compileOnly(project(":core:logic"))
     runtimeOnly(project(":core:logic"))
@@ -111,7 +112,13 @@ tasks.withType<Jar> {
 }
 
 tasks.named<Jar>("jar") {
-    // Include ai:logic classes directly so Fabric classloading can resolve AI types at startup
+    // Include api + ai:logic classes directly so Fabric classloading can resolve all types at startup
+    val apiMainOutput = project(":api")
+        .extensions
+        .getByType(org.gradle.api.tasks.SourceSetContainer::class.java)
+        .named("main")
+    from(apiMainOutput.map { it.output })
+
     val aiLogicMainOutput = project(":ai:logic")
         .extensions
         .getByType(org.gradle.api.tasks.SourceSetContainer::class.java)
