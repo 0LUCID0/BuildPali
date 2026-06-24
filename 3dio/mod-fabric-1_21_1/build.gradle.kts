@@ -102,6 +102,18 @@ tasks.withType<Jar> {
 
 // Prevent bundling Fabric/Mixin impl classes into the mod jar to avoid classloader duplication
 tasks.named<Jar>("jar") {
+    val apiMainOutput = project(":api")
+        .extensions
+        .getByType(org.gradle.api.tasks.SourceSetContainer::class.java)
+        .named("main")
+    from(apiMainOutput.map { it.output })
+
+    val ioLogicMainOutput = project(":3dio:logic")
+        .extensions
+        .getByType(org.gradle.api.tasks.SourceSetContainer::class.java)
+        .named("main")
+    from(ioLogicMainOutput.map { it.output })
+
     exclude(
         "org/spongepowered/**",
         "org/spongepowered/asm/**",

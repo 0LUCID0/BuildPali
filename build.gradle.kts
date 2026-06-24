@@ -149,8 +149,15 @@ val prepareAllModsClient = tasks.register("prepareAllModsClient") {
     dependsOn(fabricModules.map { "$it:build" })
 
     doLast {
-        val modsDir = rootProject.file(".gradle/mc-run/mods")
+        // Loom runDir is configured as "../../../.gradle/mc-run" in subprojects,
+        // which resolves to <workspace>/projects/.gradle/mc-run for this repo layout.
+        val modsDir = rootProject.file("../.gradle/mc-run/mods")
         modsDir.mkdirs()
+
+        // Remove stale jars from prior runs (especially manually copied external mods).
+        modsDir.listFiles()
+            ?.filter { it.isFile && (it.name.startsWith("buildpali-") || it.name.startsWith("owo-lib-")) }
+            ?.forEach { it.delete() }
 
         fun latestJarIn(dir: File): File? {
             return dir.listFiles()
@@ -165,9 +172,28 @@ val prepareAllModsClient = tasks.register("prepareAllModsClient") {
 
         fun latestModuleJar(modulePath: String): File? {
             val moduleDir = project(modulePath).projectDir
-            val devJar = latestJarIn(File(moduleDir, "build/devlibs"))
-            if (devJar != null) return devJar
-            return latestJarIn(File(moduleDir, "build/libs"))
+            // Prefer remapped runtime jars first; dev jars can cause namespace mismatch at runtime.
+            val runtimeJar = latestJarIn(File(moduleDir, "build/libs"))
+            if (runtimeJar != null) return runtimeJar
+            return latestJarIn(File(moduleDir, "build/devlibs"))
+        }
+
+        fun accessWidenerNamespace(jarFile: File): String? {
+            return runCatching {
+                java.util.zip.ZipFile(jarFile).use { zip ->
+                    val awEntry = zip.entries().asSequence().firstOrNull { entry ->
+                        !entry.isDirectory && entry.name.endsWith(".accesswidener")
+                    } ?: return@use null
+                    zip.getInputStream(awEntry).bufferedReader().use { reader ->
+                        val header = reader.readLine() ?: return@use null
+                        when {
+                            header.contains("intermediary") -> "intermediary"
+                            header.contains("named") -> "named"
+                            else -> null
+                        }
+                    }
+                }
+            }.getOrNull()
         }
 
         fabricModules.forEach { modulePath ->
@@ -181,6 +207,31 @@ val prepareAllModsClient = tasks.register("prepareAllModsClient") {
                 println("[WARN] Could not find built jar for $modulePath")
             }
         }
+
+        // GUI 의존성(owo-lib)은 반드시 intermediary AW jar를 사용해야 dev remap 충돌이 발생하지 않음.
+        val owoRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/io.wispforest/owo-lib")
+        val owoIntermediaryJar = if (owoRepoDir.exists()) {
+            owoRepoDir.walkTopDown()
+                .maxDepth(5)
+                .firstOrNull { candidate ->
+                    candidate.isFile &&
+                        candidate.name.startsWith("owo-lib-") &&
+                        candidate.name.endsWith(".jar") &&
+                        !candidate.name.endsWith("-sources.jar") &&
+                        accessWidenerNamespace(candidate) == "intermediary"
+                }
+        } else {
+            null
+        }
+
+        if (owoIntermediaryJar != null) {
+            val target = modsDir.resolve(owoIntermediaryJar.name)
+            owoIntermediaryJar.copyTo(target, overwrite = true)
+            println("Copied ${owoIntermediaryJar.name} -> ${target.name} (intermediary AW)")
+        } else {
+            println("[WARN] Could not find intermediary owo-lib jar in Gradle cache")
+        }
+
     }
 }
 

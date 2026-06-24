@@ -25,6 +25,14 @@ loom {
     mods {
         val mod = create("buildpali-ai")
         mod.sourceSet(sourceSets.main.get())
+
+        // Ensure ai:logic classes are visible in Loom dev runtime (not only in packaged jars)
+        val aiLogicMain = project(":ai:logic")
+            .extensions
+            .getByType(org.gradle.api.tasks.SourceSetContainer::class.java)
+            .named("main")
+            .get()
+        mod.sourceSet(aiLogicMain)
     }
     val relativeGameDir = "../../../.gradle/mc-run"
     runConfigs.configureEach {
@@ -138,7 +146,7 @@ tasks.register("prepareModsFolder") {
     dependsOn(":core:mod-fabric-1_21_1:build", ":core:logic:build")
 
     doLast {
-        val modsDir = rootProject.file(".gradle/mc-run/mods")
+        val modsDir = rootProject.file("../.gradle/mc-run/mods")
         modsDir.mkdirs()
 
         fun pickRuntimeJar(dir: File, prefix: String): File? {
@@ -163,18 +171,18 @@ tasks.register("prepareModsFolder") {
                 ?.maxByOrNull { it.lastModified() }
         }
 
-        val coreJar = pickDevJar(
-            dir = rootProject.file("core/mod-fabric-1_21_1/build/devlibs"),
-            prefix = "buildpali-core-fabric-1_21_1-"
-        ) ?: pickRuntimeJar(
+        val coreJar = pickRuntimeJar(
             dir = rootProject.file("core/mod-fabric-1_21_1/build/libs"),
             prefix = "buildpali-core-fabric-1_21_1-"
+        ) ?: pickDevJar(
+            dir = rootProject.file("core/mod-fabric-1_21_1/build/devlibs"),
+            prefix = "buildpali-core-fabric-1_21_1-"
         )
-        val aiJar = pickDevJar(
-            dir = file("build/devlibs"),
-            prefix = "buildpali-ai-fabric-1_21_1-"
-        ) ?: pickRuntimeJar(
+        val aiJar = pickRuntimeJar(
             dir = file("build/libs"),
+            prefix = "buildpali-ai-fabric-1_21_1-"
+        ) ?: pickDevJar(
+            dir = file("build/devlibs"),
             prefix = "buildpali-ai-fabric-1_21_1-"
         )
         val coreLogicJar = rootProject.file("core/logic/build/libs")
@@ -218,4 +226,3 @@ tasks.withType<JavaExec>().configureEach {
         dependsOn("prepareModsFolder")
     }
 }
-
