@@ -19,6 +19,7 @@ allprojects {
         mavenCentral()
         maven("https://libraries.minecraft.net/") // For Brigadier
         maven("https://maven.fabricmc.net/")      // FabricMC Maven
+        maven("https://maven.terraformersmc.com/releases/") // ModMenu
         maven("https://jitpack.io")               // JitPack
     }
 }
@@ -138,13 +139,15 @@ val prepareAllModsClient = tasks.register("prepareAllModsClient") {
     group = "application"
     description = "Builds all Fabric modules and copies latest jars to .gradle/mc-run/mods"
 
-    val fabricModules = listOf(
-        ":core:mod-fabric-1_21_1",
-        ":ai:mod-fabric-1_21_1",
-        ":gui:mod-fabric-1_21_1",
-        ":terrain:mod-fabric-1_21_1",
-        ":3dio:mod-fabric-1_21_1"
-    )
+    // Discover all Fabric runtime modules from settings/includes to avoid manual drift.
+    val fabricModules = rootProject.subprojects
+        .map { it.path }
+        .filter { it.endsWith(":mod-fabric-1_21_1") }
+        .sorted()
+
+    if (fabricModules.isEmpty()) {
+        throw GradleException("No Fabric modules found (*:mod-fabric-1_21_1)")
+    }
 
     dependsOn(fabricModules.map { "$it:build" })
 
@@ -180,12 +183,12 @@ val prepareAllModsClient = tasks.register("prepareAllModsClient") {
 
         fun accessWidenerNamespace(jarFile: File): String? {
             return runCatching {
-                java.util.zip.ZipFile(jarFile).use { zip ->
+                java.util.zip.ZipFile(jarFile).use zipUse@{ zip ->
                     val awEntry = zip.entries().asSequence().firstOrNull { entry ->
                         !entry.isDirectory && entry.name.endsWith(".accesswidener")
-                    } ?: return@use null
-                    zip.getInputStream(awEntry).bufferedReader().use { reader ->
-                        val header = reader.readLine() ?: return@use null
+                    } ?: return@zipUse null
+                    zip.getInputStream(awEntry).bufferedReader().use readerUse@{ reader ->
+                        val header = reader.readLine() ?: return@readerUse null
                         when {
                             header.contains("intermediary") -> "intermediary"
                             header.contains("named") -> "named"
@@ -196,8 +199,16 @@ val prepareAllModsClient = tasks.register("prepareAllModsClient") {
             }.getOrNull()
         }
 
+        println("Preparing shared Fabric mods from: ${fabricModules.joinToString(", ")}")
+
         fabricModules.forEach { modulePath ->
-            val moduleKey = modulePath.split(':')[1]
+            // gui 는 owo-lib 의존성으로 인해 allMods run에서 제외
+            // (owo-lib 0.12.15.4+1.21의 DataResultMixin/NbtCompoundMixin이 Fabric Loader 0.16.x와 호환 불가)
+            // gui 는 gui:runClient 개별 런으로 테스트합니다.
+            if (modulePath == ":gui:mod-fabric-1_21_1") return@forEach
+
+            val segments = modulePath.split(':').filter { it.isNotBlank() }
+            val moduleKey = segments.dropLast(1).joinToString("-").ifBlank { segments.first() }
             val moduleJar = latestModuleJar(modulePath)
             if (moduleJar?.exists() == true) {
                 val target = modsDir.resolve("buildpali-$moduleKey.jar")
@@ -208,41 +219,54 @@ val prepareAllModsClient = tasks.register("prepareAllModsClient") {
             }
         }
 
-        // GUI 의존성(owo-lib)은 반드시 intermediary AW jar를 사용해야 dev remap 충돌이 발생하지 않음.
-        val owoRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/io.wispforest/owo-lib")
-        val owoIntermediaryJar = if (owoRepoDir.exists()) {
-            owoRepoDir.walkTopDown()
+        // owo-lib 는 core 의 modLocalRuntime 으로 Loom dev 클래스패스에서 처리
+        // (mods 폴더에 production jar 를 두면 intermediary 네임스페이스로 DataResultMixin 실패)
+        println("[INFO] owo-lib: handled via core modLocalRuntime (not copied to mods folder)")
+
+        // Optional dev helper mod: Mod Menu
+        val modMenuRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
+        val modMenuJar = if (modMenuRepoDir.exists()) {
+            modMenuRepoDir.walkTopDown()
                 .maxDepth(5)
                 .firstOrNull { candidate ->
                     candidate.isFile &&
-                        candidate.name.startsWith("owo-lib-") &&
+                            candidate.name.startsWith("modmenu-") &&
                         candidate.name.endsWith(".jar") &&
                         !candidate.name.endsWith("-sources.jar") &&
-                        accessWidenerNamespace(candidate) == "intermediary"
+                        !candidate.name.endsWith("-javadoc.jar")
                 }
         } else {
             null
         }
 
-        if (owoIntermediaryJar != null) {
-            val target = modsDir.resolve(owoIntermediaryJar.name)
-            owoIntermediaryJar.copyTo(target, overwrite = true)
-            println("Copied ${owoIntermediaryJar.name} -> ${target.name} (intermediary AW)")
+        if (modMenuJar != null) {
+            val target = modsDir.resolve(modMenuJar.name)
+            modMenuJar.copyTo(target, overwrite = true)
+            println("Copied ${modMenuJar.name} -> ${target.name}")
         } else {
-            println("[WARN] Could not find intermediary owo-lib jar in Gradle cache")
+            println("[WARN] Could not find modmenu jar in Gradle cache")
         }
 
     }
 }
 
-project(":core:mod-fabric-1_21_1").tasks.matching { it.name == "runClient" }.configureEach {
+// allMods 런: 3dio:runClient를 런처로 사용 (core:runClient는 FabricLoaderImpl classloader 문제)
+// 실행 순서:
+// 1. 3dio:prepareModsFolder → core + modmenu 복사 (buildpali-* 정리 포함)
+// 2. prepareAllModsClient → 모든 모듈 jar 추가 (mustRunAfter로 1 이후 실행 보장)
+// 3. 3dio:runClient → 모든 모듈이 mods 폴더에 있는 상태로 실행
+prepareAllModsClient.configure {
+    mustRunAfter(":3dio:mod-fabric-1_21_1:prepareModsFolder")
+}
+
+project(":3dio:mod-fabric-1_21_1").tasks.matching { it.name == "runClient" }.configureEach {
     dependsOn(prepareAllModsClient)
 }
 
 tasks.register("runAllModsClient") {
     group = "application"
-    description = "Runs Fabric client with all BuildPali Fabric module jars copied into shared mods dir"
-    dependsOn(":core:mod-fabric-1_21_1:runClient")
+    description = "Runs Fabric client with all BuildPali modules (via 3dio:runClient)"
+    dependsOn(":3dio:mod-fabric-1_21_1:runClient")
 }
 
 project(":core:mod-fabric-1_21_1").tasks.matching { it.name == "runServer" }.configureEach {
@@ -251,6 +275,6 @@ project(":core:mod-fabric-1_21_1").tasks.matching { it.name == "runServer" }.con
 
 tasks.register("runAllModsServer") {
     group = "application"
-    description = "Runs Fabric server with all BuildPali Fabric module jars copied into shared mods dir"
+    description = "Runs Fabric server with all BuildPali modules (via core:runServer)"
     dependsOn(":core:mod-fabric-1_21_1:runServer")
 }

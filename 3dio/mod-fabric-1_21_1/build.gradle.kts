@@ -1,5 +1,5 @@
-﻿plugins {
-    id("fabric-loom") version "1.6.12"
+plugins {
+    id("fabric-loom") version "1.7.4"
     id("maven-publish")
 }
 
@@ -26,7 +26,7 @@ loom {
         mod.sourceSet(sourceSets.getByName("client"))
     }
 
-    // 통합 Minecraft 게임 디렉토리 설정 (상대 경로 사용)
+    // ���� Minecraft ���� ���͸� (��� ��� ����)
     val relativeGameDir = "../../../.gradle/mc-run"
     runConfigs.configureEach {
         ideConfigGenerated(true)
@@ -39,7 +39,7 @@ repositories {
 }
 
 dependencies {
-    // API 및 3dio 로직
+    // API �� 3dio ����
     implementation(project(":api")) {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")
@@ -49,21 +49,27 @@ dependencies {
         exclude(group = "org.spongepowered")
     }
 
-    // Core logic 의존 (API 접근용)
+    // Core logic ���� (API ���ٿ�)
     implementation(project(":core:logic")) {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")
     }
 
-
-    // Fabric + Minecraft
+    // Fabric + Minecraft dependencies (using version-specific SSOT)
     minecraft("com.mojang:minecraft:$mcVersion")
     mappings("net.fabricmc:yarn:$yarnMappings:v2")
-    // Provide loader on compile classpath only; runtime loader/mixin implementation is supplied by Loom/Fabric
-    compileOnly("net.fabricmc:fabric-loader:$loaderVersion")
-    // Do not declare an explicit sponge-mixin dependency here; rely on the mixin implementation provided by the loader at runtime
-    // modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
+    // Use Loom-standard loader wiring to avoid app classloader conflicts.
+    modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
+    // Fabric API should be available in the mod/runtime classpath during dev runs so mapped Minecraft
+    // types and Fabric entry points are present for compilation. Use modImplementation to have Loom
+    // supply the remapped dev-time artifact (it will not bundle Fabric Loader implementation classes).
     modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
+
+    // Dev runtime-only UI helper (not bundled into mod jars)
+    // 진단: modmenu 제거
+    // modLocalRuntime("com.terraformersmc:modmenu:${rootProject.property("modmenu_1_21_1_version")}")
+
+    // Rely on Loom/Fabric Loader for ASM runtime wiring.
 }
 
 tasks.processResources {
@@ -102,29 +108,75 @@ tasks.withType<Jar> {
 
 // Prevent bundling Fabric/Mixin impl classes into the mod jar to avoid classloader duplication
 tasks.named<Jar>("jar") {
-    val apiMainOutput = project(":api")
-        .extensions
-        .getByType(org.gradle.api.tasks.SourceSetContainer::class.java)
-        .named("main")
-    from(apiMainOutput.map { it.output })
-
-    val ioLogicMainOutput = project(":3dio:logic")
-        .extensions
-        .getByType(org.gradle.api.tasks.SourceSetContainer::class.java)
-        .named("main")
-    from(ioLogicMainOutput.map { it.output })
 
     exclude(
         "org/spongepowered/**",
         "org/spongepowered/asm/**",
         "net/fabricmc/loader/**",
+        "org/objectweb/asm/**",
         "com/llamalad7/mixinextras/**"
     )
 }
-subprojects {
-    repositories {
-        maven("https://maven.fabricmc.net/")
-        mavenCentral()
-        mavenLocal()
+
+// 3dio ���� ����: ���� mods ���� ���� �� buildpali-core�� ����
+// (fabric.mod.json���� buildpali-core ���� �����)
+tasks.register("prepareModsFolder") {
+    dependsOn(":core:mod-fabric-1_21_1:build")
+
+    doLast {
+        val modsDir = rootProject.file("../.gradle/mc-run/mods")
+        modsDir.mkdirs()
+
+        // ���� mods ������ buildpali-* jar ���� (�ٸ� ��� �ܿ� jar �浹 ����)
+        modsDir.listFiles()
+            ?.filter { it.isFile && it.name.startsWith("buildpali-") }
+            ?.forEach { it.delete() }
+
+        fun latestJarIn(dir: File): File? {
+            if (!dir.exists()) return null
+            return dir.listFiles()
+                ?.filter { f ->
+                    f.isFile && f.name.endsWith(".jar") &&
+                        !f.name.endsWith("-sources.jar") &&
+                        !f.name.endsWith("-javadoc.jar")
+                }
+                ?.maxByOrNull { it.lastModified() }
+        }
+
+        val coreJar = latestJarIn(rootProject.file("core/mod-fabric-1_21_1/build/libs"))
+            ?: latestJarIn(rootProject.file("core/mod-fabric-1_21_1/build/devlibs"))
+
+        if (coreJar?.exists() == true) {
+            coreJar.copyTo(modsDir.resolve("buildpali-core.jar"), overwrite = true)
+            println("✅ Copied ${coreJar.name} -> buildpali-core.jar (3dio individual run)")
+        } else {
+            println("⚠️ buildpali-core.jar not found for 3dio individual run")
+        }
+
+        // modmenu: modLocalRuntime이 FabricLoaderImpl classloader 오류를 유발하므로
+        // mods 폴더에서 로드 (prepareAllModsClient와 동일한 방식)
+        val modMenuRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
+        val modMenuJar = if (modMenuRepoDir.exists()) {
+            modMenuRepoDir.walkTopDown().maxDepth(5).firstOrNull { f ->
+                f.isFile && f.name.startsWith("modmenu-") && f.name.endsWith(".jar") &&
+                    !f.name.endsWith("-sources.jar")
+            }
+        } else null
+        if (modMenuJar != null) {
+            modMenuJar.copyTo(modsDir.resolve(modMenuJar.name), overwrite = true)
+            println("✅ Copied modmenu")
+        }
+    }
+}
+
+// 개별 runClient / runServer: Java 21 toolchain + mods 폴더 준비
+tasks.withType<JavaExec>().configureEach {
+    if (name == "runClient" || name == "runServer") {
+        javaLauncher.set(
+            javaToolchains.launcherFor {
+                languageVersion.set(JavaLanguageVersion.of(rootProject.property("mc_1_21_1_java").toString()))
+            }
+        )
+        dependsOn("prepareModsFolder")
     }
 }

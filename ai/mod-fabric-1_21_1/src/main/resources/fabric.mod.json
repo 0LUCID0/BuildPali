@@ -9,8 +9,8 @@
     ]
   },
   "depends": {
-    "fabricloader": "*",
-    "minecraft": "*",
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "${minecraft_version}",
     "fabric-command-api-v2": "*",
     "buildpali-core": "*"
   }

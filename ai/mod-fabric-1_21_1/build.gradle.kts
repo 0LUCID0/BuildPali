@@ -1,5 +1,5 @@
 plugins {
-    id("fabric-loom") version "1.6.12"
+    id("fabric-loom") version "1.7.4"
     id("maven-publish")
 }
 
@@ -141,7 +141,7 @@ tasks.named<Jar>("jar") {
     )
 }
 
-// ðŸ†• Ensure buildpali-core is copied to mods folder before running game
+// ?†• Ensure buildpali-core is copied to mods folder before running game
 tasks.register("prepareModsFolder") {
     dependsOn(":core:mod-fabric-1_21_1:build", ":core:logic:build")
 
@@ -194,23 +194,35 @@ tasks.register("prepareModsFolder") {
 
         if (coreJar?.exists() == true) {
             coreJar.copyTo(modsDir.resolve("buildpali-core.jar"), overwrite = true)
-            println("âœ… Copied buildpali-core.jar")
+            println("??Copied buildpali-core.jar")
         } else {
-            println("âš ï¸ buildpali-core.jar not found under core/mod-fabric-1_21_1/build/libs")
+            println("? ï¸ buildpali-core.jar not found under core/mod-fabric-1_21_1/build/libs")
         }
 
         if (aiJar?.exists() == true) {
             aiJar.copyTo(modsDir.resolve("buildpali-ai.jar"), overwrite = true)
-            println("âœ… Copied buildpali-ai.jar")
+            println("??Copied buildpali-ai.jar")
         } else {
-            println("âš ï¸ buildpali-ai.jar not found under ai/mod-fabric-1_21_1/build/libs")
+            println("? ï¸ buildpali-ai.jar not found under ai/mod-fabric-1_21_1/build/libs")
         }
 
         if (coreLogicJar?.exists() == true) {
             coreLogicJar.copyTo(modsDir.resolve("buildpali-core-logic.jar"), overwrite = true)
-            println("âœ… Copied buildpali-core-logic.jar")
+            println("??Copied buildpali-core-logic.jar")
         } else {
-            println("âš ï¸ buildpali-core-logic.jar not found under core/logic/build/libs")
+            println("? ï¸ buildpali-core-logic.jar not found under core/logic/build/libs")
+        }
+
+        // modmenu: modLocalRuntime??FabricLoaderImpl classloader ?¤ë¥˜ë¥?? ë°œ?˜ë?ë¡?mods ?´ë”?ì„œ ë¡œë“œ
+        val modMenuRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
+        val modMenuJar = if (modMenuRepoDir.exists()) {
+            modMenuRepoDir.walkTopDown().maxDepth(5).firstOrNull { f ->
+                f.isFile && f.name.startsWith("modmenu-") && f.name.endsWith(".jar") && !f.name.endsWith("-sources.jar")
+            }
+        } else null
+        if (modMenuJar != null) {
+            modMenuJar.copyTo(modsDir.resolve(modMenuJar.name), overwrite = true)
+            println("??Copied modmenu")
         }
     }
 }

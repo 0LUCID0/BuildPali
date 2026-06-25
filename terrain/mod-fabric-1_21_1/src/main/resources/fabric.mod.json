@@ -17,7 +17,6 @@
       "dev.buildpali.terrain.platform.fabric.v1_21_1.BuildPaliTerrainFabricMod"
     ]
   },
-  "mixins": [],
   "depends": {
     "fabricloader": ">=${loader_version}",
     "minecraft": "${minecraft_version}",
