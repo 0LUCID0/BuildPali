@@ -1,19 +1,17 @@
-{
+﻿{
   "schemaVersion": 1,
   "id": "buildpali-core",
   "version": "${version}",
-  "name": "Buildpali Core",
-  "description": "async world editor",
-  "authors": [],
-  "contact": {},
-  "license": "All-Rights-Reserved",
-  "environment": "*",
-  "icon": {
-    "16": "assets/buildpali-core/textures/icon_16.png",
-    "32": "assets/buildpali-core/textures/icon_32.png",
-    "64": "assets/buildpali-core/textures/icon_64.png",
-    "128": "assets/buildpali-core/textures/icon_128.png"
+  "name": "BuildPali Core",
+  "description": "BuildPali의 핵심 모듈 - 비동기 블록 편집, 선택, 클립보드, 히스토리, 브러시, 명령어 시스템을 제공합니다.",
+  "authors": ["BuildPali Team"],
+  "contact": {
+    "homepage": "https://github.com/buildpali/buildpali",
+    "sources": "https://github.com/buildpali/buildpali"
   },
+  "license": "All-Rights-Reserved",
+  "icon": "assets/buildpali-core/icon.png",
+  "environment": "*",
   "entrypoints": {
     "fabric-datagen": [
       "dev.buildpali.core.platform.fabric.v1_21_1.client.BuildPaliCoreFabricModDataGenerator"
@@ -35,6 +33,7 @@
   "depends": {
     "fabricloader": ">=${loader_version}",
     "fabric": "*",
-    "minecraft": "${minecraft_version}"
+    "minecraft": "${minecraft_version}",
+    "java": ">=21"
   }
 }

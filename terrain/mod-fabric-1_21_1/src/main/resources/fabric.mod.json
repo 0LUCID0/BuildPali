@@ -1,15 +1,15 @@
-{
+﻿{
   "schemaVersion": 1,
   "id": "buildpali-terrain",
   "version": "${version}",
   "name": "BuildPali Terrain",
-  "description": "Terrain editing brushes and noise generators for BuildPali",
+  "description": "BuildPali의 지형 모듈 - 노이즈 기반 지형 생성과 smooth, erode, raise, lower 브러시를 제공합니다.",
   "authors": ["BuildPali Team"],
   "contact": {
     "homepage": "https://github.com/buildpali/buildpali",
     "sources": "https://github.com/buildpali/buildpali"
   },
-  "license": "MIT",
+  "license": "All-Rights-Reserved",
   "icon": "assets/buildpali-terrain/icon.png",
   "environment": "*",
   "entrypoints": {
@@ -23,7 +23,6 @@
     "java": ">=21",
     "fabric-api": "*",
     "buildpali-core": "*"
-  },
-  "suggests": {}
+  }
 }
 

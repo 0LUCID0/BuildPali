@@ -3,13 +3,13 @@
   "id": "buildpali-3dio",
   "version": "${version}",
   "name": "BuildPali 3D I/O",
-  "description": "Schematic file I/O for BuildPali (save/load .schem files)",
+  "description": "BuildPali의 스키매틱 모듈 - .schem 포맷 구조물 저장, 불러오기, 목록 관리를 제공합니다.",
   "authors": ["BuildPali Team"],
   "contact": {
     "homepage": "https://github.com/buildpali/buildpali",
     "sources": "https://github.com/buildpali/buildpali"
   },
-  "license": "MIT",
+  "license": "All-Rights-Reserved",
   "icon": "assets/buildpali-3dio/icon.png",
   "environment": "*",
   "entrypoints": {
@@ -23,7 +23,6 @@
     "java": ">=21",
     "fabric-api": "*",
     "buildpali-core": "*"
-  },
-  "suggests": {}
+  }
 }
 

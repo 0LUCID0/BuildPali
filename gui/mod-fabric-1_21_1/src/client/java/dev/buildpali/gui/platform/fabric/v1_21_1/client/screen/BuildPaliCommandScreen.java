@@ -6,6 +6,7 @@ import io.wispforest.owo.ui.component.DiscreteSliderComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.core.Component;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.Sizing;
@@ -202,44 +203,53 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
         // Module command prefixes (if registered by other modules)
         FlowLayout modulePaletteRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         modulePaletteRow.gap(4);
-        modulePaletteRow.child(Components.button(Text.literal("Terrain Palette"), button -> openCommandPalette("bp terrain ")));
-        modulePaletteRow.child(Components.button(Text.literal("AI Palette"), button -> openCommandPalette("bp ai ")));
-        modulePaletteRow.child(Components.button(Text.literal("3DIO Palette"), button -> openCommandPalette("bp 3dio ")));
+        add(modulePaletteRow, Components.button(Text.literal("Terrain Palette"), button -> openCommandPalette("bp terrain ")));
+        add(modulePaletteRow, Components.button(Text.literal("AI Palette"), button -> openCommandPalette("bp ai ")));
+        add(modulePaletteRow, Components.button(Text.literal("3DIO Palette"), button -> openCommandPalette("bp 3dio ")));
         root.child(modulePaletteRow);
 
         FlowLayout paletteRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         paletteRow.gap(4);
-        paletteRow.child(Components.button(Text.literal("Global Command Palette"), button -> openCommandPalette("bp ")));
-        paletteRow.child(Components.button(Text.literal("Open Legacy Workspace"), button -> openLegacyWorkspace()));
-        paletteRow.child(Components.button(Text.literal("Close"), button -> this.close()));
+        add(paletteRow, Components.button(Text.literal("Global Command Palette"), button -> openCommandPalette("bp ")));
+        add(paletteRow, Components.button(Text.literal("Open Legacy Workspace"), button -> openLegacyWorkspace()));
+        add(paletteRow, Components.button(Text.literal("Close"), button -> this.close()));
         root.child(paletteRow);
+    }
+
+    /**
+     * owo-lib 0.12.x에서 ButtonComponent/TextBoxComponent/SliderComponent 등은
+     * Minecraft 기본 위젯을 상속하며 Component 인터페이스는 Mixin으로 런타임에 추가됨.
+     * 컴파일 타임에 FlowLayout.child(Component) 호출을 위해 캐스트 헬퍼 사용.
+     */
+    private static FlowLayout add(FlowLayout container, Object widget) {
+        return container.child((Component) widget);
     }
 
     private FlowLayout actionRow(String category, String palettePrefix, String cmd1, String cmd2, String cmd3) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.gap(4);
-        row.child(Components.button(Text.literal(category), button -> openCommandPalette(palettePrefix)));
-        row.child(Components.button(Text.literal(cmd1), button -> sendBpCommand(cmd1)));
-        row.child(Components.button(Text.literal(cmd2), button -> sendBpCommand(cmd2)));
-        row.child(Components.button(Text.literal(cmd3), button -> sendBpCommand(cmd3)));
+        add(row, Components.button(Text.literal(category), button -> openCommandPalette(palettePrefix)));
+        add(row, Components.button(Text.literal(cmd1), button -> sendBpCommand(cmd1)));
+        add(row, Components.button(Text.literal(cmd2), button -> sendBpCommand(cmd2)));
+        add(row, Components.button(Text.literal(cmd3), button -> sendBpCommand(cmd3)));
         return row;
     }
 
     private FlowLayout buildRecentRow() {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.gap(4);
-        row.child(Components.button(Text.literal("Recent"), button -> openCommandPalette("bp ")));
+        add(row, Components.button(Text.literal("Recent"), button -> openCommandPalette("bp ")));
 
         List<String> snapshot = new ArrayList<String>(RECENT_COMMANDS);
         if (snapshot.isEmpty()) {
-            row.child(Components.button(Text.literal("(empty)"), button -> openCommandPalette("bp ")));
+            add(row, Components.button(Text.literal("(empty)"), button -> openCommandPalette("bp ")));
             return row;
         }
 
         int count = 0;
         for (String cmd : snapshot) {
             if (count >= 3) break;
-            row.child(Components.button(Text.literal(cmd), button -> sendBpCommand(cmd)));
+            add(row, Components.button(Text.literal(cmd), button -> sendBpCommand(cmd)));
             count++;
         }
         return row;
@@ -248,58 +258,58 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
     private FlowLayout buildFilterRow() {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.gap(4);
-        row.child(Components.button(Text.literal("Filter"), button -> openCommandPalette("bp ")));
-        row.child(Components.button(Text.literal("all"), button -> reopenWithFilter("all")));
-        row.child(Components.button(Text.literal("build"), button -> reopenWithFilter("build")));
-        row.child(Components.button(Text.literal("terrain"), button -> reopenWithFilter("terrain")));
-        row.child(Components.button(Text.literal("biome"), button -> reopenWithFilter("biome")));
-        row.child(Components.button(Text.literal("ai"), button -> reopenWithFilter("ai")));
-        row.child(Components.button(Text.literal("3dio"), button -> reopenWithFilter("3dio")));
-        row.child(Components.button(Text.literal("schem"), button -> reopenWithFilter("schem")));
-        row.child(Components.button(Text.literal("history"), button -> reopenWithFilter("history")));
-        row.child(Components.button(Text.literal("mask"), button -> reopenWithFilter("mask")));
-        row.child(Components.button(Text.literal("strategy"), button -> reopenWithFilter("strategy")));
+        add(row, Components.button(Text.literal("Filter"), button -> openCommandPalette("bp ")));
+        add(row, Components.button(Text.literal("all"), button -> reopenWithFilter("all")));
+        add(row, Components.button(Text.literal("build"), button -> reopenWithFilter("build")));
+        add(row, Components.button(Text.literal("terrain"), button -> reopenWithFilter("terrain")));
+        add(row, Components.button(Text.literal("biome"), button -> reopenWithFilter("biome")));
+        add(row, Components.button(Text.literal("ai"), button -> reopenWithFilter("ai")));
+        add(row, Components.button(Text.literal("3dio"), button -> reopenWithFilter("3dio")));
+        add(row, Components.button(Text.literal("schem"), button -> reopenWithFilter("schem")));
+        add(row, Components.button(Text.literal("history"), button -> reopenWithFilter("history")));
+        add(row, Components.button(Text.literal("mask"), button -> reopenWithFilter("mask")));
+        add(row, Components.button(Text.literal("strategy"), button -> reopenWithFilter("strategy")));
         return row;
     }
 
     private FlowLayout buildSearchInputRow() {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.gap(4);
-        row.child(Components.button(Text.literal("Search Box"), button -> openCommandPalette("bp ")));
+        add(row, Components.button(Text.literal("Search Box"), button -> openCommandPalette("bp ")));
 
         TextBoxComponent searchBox = Components.textBox(Sizing.fixed(220), this.searchQuery);
         searchBox.onChanged().subscribe(value -> updateSearchQuery(value));
-        row.child(searchBox);
+        add(row, searchBox);
 
-        row.child(Components.button(Text.literal("Clear Query"), button -> reopenWithState(this.activeFilter, "", this.selectedBlock, this.selectedRadius, this.selectedBiome)));
+        add(row, Components.button(Text.literal("Clear Query"), button -> reopenWithState(this.activeFilter, "", this.selectedBlock, this.selectedRadius, this.selectedBiome)));
         return row;
     }
 
     private FlowLayout buildExecutionStatusRow() {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.gap(4);
-        row.child(Components.button(Text.literal("Execution"), button -> openCommandPalette("bp ")));
-        row.child(Components.button(Text.literal(this.lastExecutionMessage), button -> openCommandPalette("bp ")));
-        row.child(Components.button(Text.literal("Retry Last"), button -> retryLastCommand()));
-        row.child(Components.button(Text.literal("Retry Failed"), button -> retryFailedCommand()));
+        add(row, Components.button(Text.literal("Execution"), button -> openCommandPalette("bp ")));
+        add(row, Components.button(Text.literal(this.lastExecutionMessage), button -> openCommandPalette("bp ")));
+        add(row, Components.button(Text.literal("Retry Last"), button -> retryLastCommand()));
+        add(row, Components.button(Text.literal("Retry Failed"), button -> retryFailedCommand()));
         return row;
     }
 
     private FlowLayout buildParameterActionsRow() {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.gap(4);
-        row.child(Components.button(Text.literal("Form Actions"), button -> openCommandPalette("bp ")));
-        row.child(Components.button(Text.literal("Set"), button -> sendBpCommand(buildSetCommand())));
-        row.child(Components.button(Text.literal("Sphere Brush"), button -> sendBpCommand(buildSphereBrushCommand())));
-        row.child(Components.button(Text.literal("Smooth"), button -> sendBpCommand(buildSmoothCommand())));
-        row.child(Components.button(Text.literal("Biome"), button -> sendBpCommand(buildBiomeCommand())));
+        add(row, Components.button(Text.literal("Form Actions"), button -> openCommandPalette("bp ")));
+        add(row, Components.button(Text.literal("Set"), button -> sendBpCommand(buildSetCommand())));
+        add(row, Components.button(Text.literal("Sphere Brush"), button -> sendBpCommand(buildSphereBrushCommand())));
+        add(row, Components.button(Text.literal("Smooth"), button -> sendBpCommand(buildSmoothCommand())));
+        add(row, Components.button(Text.literal("Biome"), button -> sendBpCommand(buildBiomeCommand())));
         return row;
     }
 
     private FlowLayout buildValidationStatusRow() {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.gap(4);
-        row.child(Components.button(Text.literal("Validation"), button -> openCommandPalette("bp ")));
+        add(row, Components.button(Text.literal("Validation"), button -> openCommandPalette("bp ")));
 
         // 폼 전체 검증
         FormInputValidator.FormValidationResult validation =
@@ -319,7 +329,7 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
         }
 
         // 각 필드 상태 표시
-        row.child(Components.button(Text.literal("Block: " +
+        add(row, Components.button(Text.literal("Block: " +
             (validation.block.valid ? "OK" : validation.block.type == FormInputValidator.ValidationResult.Type.ERROR ? "ERR" : "WARN")),
             button -> {
                 if (!validation.block.valid && validation.block.suggestion != null) {
@@ -328,7 +338,7 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
                 }
             }));
 
-        row.child(Components.button(Text.literal("Biome: " + 
+        add(row, Components.button(Text.literal("Biome: " +
             (validation.biome.valid ? "OK" : validation.biome.type == FormInputValidator.ValidationResult.Type.ERROR ? "ERR" : "WARN")),
             button -> {
                 if (!validation.biome.valid && validation.biome.suggestion != null) {
@@ -337,7 +347,7 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
                 }
             }));
 
-        row.child(Components.button(Text.literal("Radius: " + 
+        add(row, Components.button(Text.literal("Radius: " +
             (validation.radius.valid ? "OK" : validation.radius.type == FormInputValidator.ValidationResult.Type.ERROR ? "ERR" : "WARN")),
             button -> {
                 if (!validation.radius.valid && validation.radius.suggestion != null) {
@@ -356,7 +366,7 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
     private FlowLayout buildParameterInputRow() {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.gap(4);
-        row.child(Components.button(Text.literal("Form Inputs"), button -> openCommandPalette("bp ")));
+        add(row, Components.button(Text.literal("Form Inputs"), button -> openCommandPalette("bp ")));
 
         // ===== Block Input with Validation & Autocomplete =====
         ValidatedTextBoxComponent blockBox = ValidatedTextBoxComponent.forBlock(Sizing.fixed(130));
@@ -388,7 +398,7 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
 
             saveFormState();
         });
-        row.child(blockBox);
+        add(row, blockBox);
 
         DiscreteSliderComponent radiusSlider = Components.discreteSlider(Sizing.fixed(140), 1, 20)
             .setFromDiscreteValue(this.selectedRadius)
@@ -398,7 +408,7 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
             this.selectedRadius = Math.max(1, FormInputValidator.autocorrectRadius((int) Math.round(value)));
             saveFormState();
         });
-        row.child(radiusSlider);
+        add(row, radiusSlider);
 
         // ===== Biome Input with Validation & Autocomplete =====
         ValidatedTextBoxComponent biomeBox = ValidatedTextBoxComponent.forBiome(Sizing.fixed(180));
@@ -430,9 +440,9 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
 
             saveFormState();
         });
-        row.child(biomeBox);
+        add(row, biomeBox);
 
-        row.child(Components.button(Text.literal("Apply"), button -> {
+        add(row, Components.button(Text.literal("Apply"), button -> {
             // Validate all form inputs before applying
             FormInputValidator.FormValidationResult result =
                 FormInputValidator.validateForm(this.selectedBlock, this.selectedBiome, this.selectedRadius);
@@ -459,18 +469,18 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
     private FlowLayout buildGeneratedWorkflowRow() {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.gap(4);
-        row.child(Components.button(Text.literal("Generated"), button -> openCommandPalette("bp ")));
-        row.child(Components.button(Text.literal("Terraform Run"), button -> sendBpBatch(
+        add(row, Components.button(Text.literal("Generated"), button -> openCommandPalette("bp ")));
+        add(row, Components.button(Text.literal("Terraform Run"), button -> sendBpBatch(
             buildSmoothCommand(),
             "edit naturalize",
             buildSphereBrushCommand()
         )));
-        row.child(Components.button(Text.literal("Builder Run"), button -> sendBpBatch(
+        add(row, Components.button(Text.literal("Builder Run"), button -> sendBpBatch(
             buildSetCommand(),
             "edit walls " + this.selectedBlock,
             "edit hollow 1"
         )));
-        row.child(Components.button(Text.literal("Biome Run"), button -> sendBpBatch(
+        add(row, Components.button(Text.literal("Biome Run"), button -> sendBpBatch(
             "edit mask >air",
             buildBiomeCommand(),
             "edit unmask"
@@ -481,13 +491,13 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
     private FlowLayout buildBlockChooserRow() {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.gap(4);
-        row.child(Components.button(Text.literal("Block"), button -> openCommandPalette("bp edit set ")));
-        
+        add(row, Components.button(Text.literal("Block"), button -> openCommandPalette("bp edit set ")));
+
         // Default choices
         for (String block : BLOCK_CHOICES) {
-            row.child(Components.button(Text.literal(block), button -> reopenWithState(this.activeFilter, this.searchQuery, block, this.selectedRadius, this.selectedBiome)));
+            add(row, Components.button(Text.literal(block), button -> reopenWithState(this.activeFilter, this.searchQuery, block, this.selectedRadius, this.selectedBiome)));
         }
-        
+
         // Add autocomplete suggestions based on current block input
         String[] suggestions = BlockAutocomplete.suggest(this.selectedBlock);
         int shown = 0;
@@ -495,21 +505,21 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
             if (shown >= 3) break;  // show at most 3 extra suggestions
             if (!Arrays.asList(BLOCK_CHOICES).contains(suggested) && !suggested.equals(this.selectedBlock)) {
                 String shortName = BlockValidator.shortName(suggested);
-                row.child(Components.button(Text.literal(shortName), button -> 
+                add(row, Components.button(Text.literal(shortName), button ->
                     reopenWithState(this.activeFilter, this.searchQuery, suggested, this.selectedRadius, this.selectedBiome)));
                 shown++;
             }
         }
-        
+
         return row;
     }
 
     private FlowLayout buildRadiusChooserRow() {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.gap(4);
-        row.child(Components.button(Text.literal("Radius"), button -> openCommandPalette("bp brush sphere " + this.selectedBlock + " ")));
+        add(row, Components.button(Text.literal("Radius"), button -> openCommandPalette("bp brush sphere " + this.selectedBlock + " ")));
         for (int radius : RADIUS_CHOICES) {
-            row.child(Components.button(Text.literal(String.valueOf(radius)), button -> reopenWithState(this.activeFilter, this.searchQuery, this.selectedBlock, radius, this.selectedBiome)));
+            add(row, Components.button(Text.literal(String.valueOf(radius)), button -> reopenWithState(this.activeFilter, this.searchQuery, this.selectedBlock, radius, this.selectedBiome)));
         }
         return row;
     }
@@ -517,13 +527,13 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
     private FlowLayout buildBiomeChooserRow() {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.gap(4);
-        row.child(Components.button(Text.literal("Biome"), button -> openCommandPalette("bp gen generatebiome ")));
-        
+        add(row, Components.button(Text.literal("Biome"), button -> openCommandPalette("bp gen generatebiome ")));
+
         // Default choices
         for (String biome : BIOME_CHOICES) {
-            row.child(Components.button(Text.literal(shortBiome(biome)), button -> reopenWithState(this.activeFilter, this.searchQuery, this.selectedBlock, this.selectedRadius, biome)));
+            add(row, Components.button(Text.literal(shortBiome(biome)), button -> reopenWithState(this.activeFilter, this.searchQuery, this.selectedBlock, this.selectedRadius, biome)));
         }
-        
+
         // Add autocomplete suggestions based on current biome input
         String[] suggestions = BiomeAutocomplete.suggest(this.selectedBiome);
         int shown = 0;
@@ -531,30 +541,30 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
             if (shown >= 3) break;  // show at most 3 extra suggestions
             if (!Arrays.asList(BIOME_CHOICES).contains(suggested) && !suggested.equals(this.selectedBiome)) {
                 String shortName = BiomeValidator.shortName(suggested);
-                row.child(Components.button(Text.literal(shortName), button -> 
+                add(row, Components.button(Text.literal(shortName), button ->
                     reopenWithState(this.activeFilter, this.searchQuery, this.selectedBlock, this.selectedRadius, suggested)));
                 shown++;
             }
         }
-        
+
         return row;
     }
 
     private FlowLayout buildSearchResultsRow() {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.gap(4);
-        row.child(Components.button(Text.literal("Search"), button -> openCommandPalette("bp ")));
+        add(row, Components.button(Text.literal("Search"), button -> openCommandPalette("bp ")));
 
         List<String> matches = searchByFilter(this.activeFilter, this.searchQuery);
         if (matches.isEmpty()) {
-            row.child(Components.button(Text.literal("(no match)"), button -> openCommandPalette("bp ")));
+            add(row, Components.button(Text.literal("(no match)"), button -> openCommandPalette("bp ")));
             return row;
         }
 
         int shown = 0;
         for (String cmd : matches) {
             if (shown >= 4) break;
-            row.child(Components.button(Text.literal(cmd), button -> sendBpCommand(cmd)));
+            add(row, Components.button(Text.literal(cmd), button -> sendBpCommand(cmd)));
             shown++;
         }
         return row;
@@ -574,10 +584,10 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
     private FlowLayout buildFavoritesRow() {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.gap(4);
-        row.child(Components.button(Text.literal("Favorites"), button -> openCommandPalette("bp ")));
+        add(row, Components.button(Text.literal("Favorites"), button -> openCommandPalette("bp ")));
 
         for (String cmd : FAVORITES) {
-            row.child(Components.button(Text.literal(cmd), button -> sendBpCommand(cmd)));
+            add(row, Components.button(Text.literal(cmd), button -> sendBpCommand(cmd)));
         }
         return row;
     }
@@ -585,23 +595,23 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
     private FlowLayout buildScenarioRow() {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.gap(4);
-        row.child(Components.button(Text.literal("Scenarios"), button -> openCommandPalette("bp ")));
+        add(row, Components.button(Text.literal("Scenarios"), button -> openCommandPalette("bp ")));
 
-        row.child(Components.button(Text.literal("Terraform Starter"), button -> sendBpBatch(
+        add(row, Components.button(Text.literal("Terraform Starter"), button -> sendBpBatch(
             "sel wand",
             "edit smooth 2",
             "edit naturalize",
             "brush smooth 4"
         )));
 
-        row.child(Components.button(Text.literal("Builder Starter"), button -> sendBpBatch(
+        add(row, Components.button(Text.literal("Builder Starter"), button -> sendBpBatch(
             "tool selwand",
             "edit set stone",
             "edit walls stone_bricks",
             "edit hollow 1"
         )));
 
-        row.child(Components.button(Text.literal("Biome Paint"), button -> sendBpBatch(
+        add(row, Components.button(Text.literal("Biome Paint"), button -> sendBpBatch(
             "edit mask >air",
             "gen generatebiome minecraft:plains",
             "edit unmask"
@@ -613,13 +623,13 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
     private FlowLayout buildUserPresetsRow() {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.gap(4);
-        row.child(Components.button(Text.literal("My Presets"), button -> openCommandPalette("bp ")));
+        add(row, Components.button(Text.literal("My Presets"), button -> openCommandPalette("bp ")));
 
         for (int i = 0; i < this.presets.slots.length; i++) {
             final int idx = i;
             final String cmd = this.presets.slots[i];
-            row.child(Components.button(Text.literal(cmd), button -> sendBpCommand(cmd)));
-            row.child(Components.button(Text.literal("Set" + (i + 1)), button -> setPresetFromCurrentFilter(idx)));
+            add(row, Components.button(Text.literal(cmd), button -> sendBpCommand(cmd)));
+            add(row, Components.button(Text.literal("Set" + (i + 1)), button -> setPresetFromCurrentFilter(idx)));
         }
 
         return row;
@@ -858,5 +868,4 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
         this.client.setScreen(new MainGuiScreen(Text.literal("BuildPali Workspace")));
     }
 }
-
 

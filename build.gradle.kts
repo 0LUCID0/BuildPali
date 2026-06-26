@@ -202,11 +202,6 @@ val prepareAllModsClient = tasks.register("prepareAllModsClient") {
         println("Preparing shared Fabric mods from: ${fabricModules.joinToString(", ")}")
 
         fabricModules.forEach { modulePath ->
-            // gui 는 owo-lib 의존성으로 인해 allMods run에서 제외
-            // (owo-lib 0.12.15.4+1.21의 DataResultMixin/NbtCompoundMixin이 Fabric Loader 0.16.x와 호환 불가)
-            // gui 는 gui:runClient 개별 런으로 테스트합니다.
-            if (modulePath == ":gui:mod-fabric-1_21_1") return@forEach
-
             val segments = modulePath.split(':').filter { it.isNotBlank() }
             val moduleKey = segments.dropLast(1).joinToString("-").ifBlank { segments.first() }
             val moduleJar = latestModuleJar(modulePath)
@@ -219,9 +214,28 @@ val prepareAllModsClient = tasks.register("prepareAllModsClient") {
             }
         }
 
-        // owo-lib 는 core 의 modLocalRuntime 으로 Loom dev 클래스패스에서 처리
-        // (mods 폴더에 production jar 를 두면 intermediary 네임스페이스로 DataResultMixin 실패)
-        println("[INFO] owo-lib: handled via core modLocalRuntime (not copied to mods folder)")
+        // gui 모듈은 owo-lib가 필요하므로 패치된 버전을 mods 폴더에 복사.
+        // (DataResultMixin/NbtCompoundMixin 제거된 patched jar → Fabric Loader 0.16.x 호환)
+        val patchedOwoLib = File(gradle.gradleUserHomeDir, "caches/buildpali-patched/owo-lib-patched.jar")
+        if (patchedOwoLib.exists()) {
+            patchedOwoLib.copyTo(modsDir.resolve("owo-lib-patched.jar"), overwrite = true)
+            println("Copied owo-lib-patched.jar (for gui)")
+        } else {
+            println("[WARN] Patched owo-lib not found at ${patchedOwoLib.absolutePath} — gui 모듈이 제대로 작동하지 않을 수 있습니다. gui:runClient를 먼저 한 번 실행하세요.")
+        }
+
+        // endec (owo-lib 의존성, MapCarrier 클래스 제공)
+        val endecRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/io.wispforest/endec")
+        val endecJar = if (endecRepoDir.exists()) {
+            endecRepoDir.walkTopDown().maxDepth(4)
+                .firstOrNull { f -> f.isFile && f.name.startsWith("endec-") && f.name.endsWith(".jar") && !f.name.contains("sources") }
+        } else null
+        if (endecJar != null) {
+            endecJar.copyTo(modsDir.resolve(endecJar.name), overwrite = true)
+            println("Copied ${endecJar.name}")
+        } else {
+            println("[WARN] endec jar not found in Gradle cache")
+        }
 
         // Optional dev helper mod: Mod Menu
         val modMenuRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
@@ -255,26 +269,34 @@ val prepareAllModsClient = tasks.register("prepareAllModsClient") {
 // 1. 3dio:prepareModsFolder → core + modmenu 복사 (buildpali-* 정리 포함)
 // 2. prepareAllModsClient → 모든 모듈 jar 추가 (mustRunAfter로 1 이후 실행 보장)
 // 3. 3dio:runClient → 모든 모듈이 mods 폴더에 있는 상태로 실행
+//
+// ※ 개별 모듈 runClient/runServer 실행 시에는 prepareAllModsClient를 강제하지 않음.
+//   각 모듈의 prepareModsFolder만 실행되므로 해당 모듈만 빠르게 실행 가능.
 prepareAllModsClient.configure {
     mustRunAfter(":3dio:mod-fabric-1_21_1:prepareModsFolder")
 }
 
+// mustRunAfter: runAllModsClient/runAllModsServer 실행 시에는 prepareAllModsClient 이후에 실행.
+// 개별 실행(예: :3dio:mod-fabric-1_21_1:runClient)에서는 prepareAllModsClient가 태스크 그래프에
+// 없으므로 mustRunAfter 효과가 없어 자체 prepareModsFolder만 실행됨.
 project(":3dio:mod-fabric-1_21_1").tasks.matching { it.name == "runClient" }.configureEach {
-    dependsOn(prepareAllModsClient)
+    mustRunAfter(prepareAllModsClient)
 }
 
 tasks.register("runAllModsClient") {
     group = "application"
     description = "Runs Fabric client with all BuildPali modules (via 3dio:runClient)"
+    dependsOn(prepareAllModsClient)
     dependsOn(":3dio:mod-fabric-1_21_1:runClient")
 }
 
 project(":core:mod-fabric-1_21_1").tasks.matching { it.name == "runServer" }.configureEach {
-    dependsOn(prepareAllModsClient)
+    mustRunAfter(prepareAllModsClient)
 }
 
 tasks.register("runAllModsServer") {
     group = "application"
     description = "Runs Fabric server with all BuildPali modules (via core:runServer)"
+    dependsOn(prepareAllModsClient)
     dependsOn(":core:mod-fabric-1_21_1:runServer")
 }

@@ -1,8 +1,17 @@
 ﻿{
   "schemaVersion": 1,
-  "id": "buildpali-ai-1_21_1",
+  "id": "buildpali-ai",
   "version": "${version}",
-  "name": "BuildPali AI (1.21.1)",
+  "name": "BuildPali AI",
+  "description": "BuildPali의 AI 모듈 — 로컬 LLM(Ollama) 기반 자연어 월드 편집, 파이프라인, 전략 학습을 제공합니다.",
+  "authors": ["BuildPali Team"],
+  "contact": {
+    "homepage": "https://github.com/buildpali/buildpali",
+    "sources": "https://github.com/buildpali/buildpali"
+  },
+  "license": "All-Rights-Reserved",
+  "icon": "assets/buildpali-ai/icon.png",
+  "environment": "*",
   "entrypoints": {
     "main": [
       "dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod"
@@ -11,6 +20,8 @@
   "depends": {
     "fabricloader": ">=${loader_version}",
     "minecraft": "${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": "*",
     "fabric-command-api-v2": "*",
     "buildpali-core": "*"
   }
