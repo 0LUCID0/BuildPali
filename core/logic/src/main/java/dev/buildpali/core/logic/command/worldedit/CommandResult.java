@@ -2,24 +2,37 @@ package dev.buildpali.core.logic.command.worldedit;
 
 /**
  * Result of a BuildPali command execution.
- * Contains success status and a message (error or description).
+ * Contains success status, message, and optional selection update for -s flag.
  */
 public class CommandResult {
     private final boolean success;
     private final String message;
+
+    /** Optional: new pos1 for selection update (e.g. move -s). [x, y, z] or null. */
+    private int[] newPos1 = null;
+    /** Optional: new pos2 for selection update (e.g. move -s). [x, y, z] or null. */
+    private int[] newPos2 = null;
 
     public CommandResult(boolean success, String message) {
         this.success = success;
         this.message = message;
     }
 
-    public boolean isSuccess() {
-        return success;
+    /** Create result with selection update for -s flag commands. */
+    public CommandResult(boolean success, String message, int[] newPos1, int[] newPos2) {
+        this.success = success;
+        this.message = message;
+        this.newPos1 = newPos1;
+        this.newPos2 = newPos2;
     }
 
-    public String getMessage() {
-        return message;
-    }
+    public boolean isSuccess() { return success; }
+    public String getMessage() { return message; }
+
+    /** Returns true if this result includes a selection position update. */
+    public boolean hasSelectionUpdate() { return newPos1 != null && newPos2 != null; }
+    public int[] getNewPos1() { return newPos1; }
+    public int[] getNewPos2() { return newPos2; }
 
     @Override
     public String toString() {

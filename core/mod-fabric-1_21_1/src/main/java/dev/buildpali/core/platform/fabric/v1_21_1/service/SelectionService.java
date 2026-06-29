@@ -14,6 +14,10 @@ public class SelectionService {
     private BlockPos3i pos2;
     private BlockPos3i hPos1;
     private BlockPos3i hPos2;
+    /** Per-player mask expression (e.g. "!air", "stone,dirt", "y>64"). */
+    private String maskExpression = null;
+    /** Global mask expression — stacked on top of maskExpression for all operations. */
+    private String globalMaskExpression = null;
 
     // Listeners notified on any change
     private final List<Consumer<SelectionService>> listeners = new ArrayList<>();
@@ -111,6 +115,12 @@ public class SelectionService {
         hPos2 = null;
         notifyListeners();
     }
+
+    // ── Mask state ──
+    public String getMaskExpression()       { return maskExpression; }
+    public void   setMaskExpression(String e) { this.maskExpression = e; }
+    public String getGlobalMaskExpression()       { return globalMaskExpression; }
+    public void   setGlobalMaskExpression(String e) { this.globalMaskExpression = e; }
 
     /**
      * 선택 영역 정보 출력

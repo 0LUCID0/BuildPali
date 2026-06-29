@@ -79,6 +79,100 @@
 
 ---
 
+### 편집 명령 (Edit)
+
+#### 기본 채우기 / 교체
+```bash
+/bp edit set <패턴>                   # 선택 영역 전체 채우기
+/bp edit replace <대상> <교체>        # 특정 블록 교체
+/bp edit overlay <패턴>               # 표면 위에 패턴 덮기
+/bp edit naturalize                   # 상단=잔디, 하단=흙 자동 자연화
+```
+
+#### 구조 윤곽
+```bash
+/bp edit walls <패턴>                 # 4면 수직 벽
+/bp edit faces <패턴>                 # 6면 모두
+/bp edit outline <패턴>               # 12개 모서리 선
+/bp edit center <패턴>                # 중심 블록
+/bp edit line <패턴>                  # pos1→pos2 직선
+/bp edit hollow [두께]                 # 내부 비우기 (기본 두께=1)
+```
+
+#### 자연 효과
+```bash
+/bp edit green                        # 표면 흙→잔디로 변환
+/bp edit snow                         # 표면 위에 눈 배치
+/bp edit thaw                         # 선택 영역 내 눈/얼음 제거
+/bp edit flora [밀도]                  # 식생 배치 (밀도 1~100, 기본=10)
+/bp edit smooth [횟수]                 # 지형 평탄화 (기본=1)
+/bp edit light                        # 조명 업데이트 마크
+```
+
+#### 이동 / 스택
+```bash
+/bp edit move <거리> [방향] [-s]      # 선택 영역 블록 이동
+/bp edit stack <횟수> [방향] [-s]     # 선택 영역 N번 반복 적재
+
+# 방향: north, south, east, west, up, down, me(플레이어 시선)
+# -s 플래그: 작업 후 선택 영역도 함께 이동
+
+# 예시
+/bp edit move 10 north               # 북쪽으로 10블록 이동
+/bp edit stack 5 east                # 동쪽으로 5번 복사
+/bp edit stack 3 up -s               # 위로 3번 스택 + 선택 영역도 이동
+```
+
+#### 변형
+```bash
+/bp edit deform <수학식>              # 수식 기반 형상 필터링
+# - 상대 좌표(rx, ry, rz)에서 수식이 참인 위치만 블록 유지, 나머지 공기로 제거
+# - 예시:
+/bp edit deform "x^2+y^2+z^2 < 200"     # 구형 절삭
+/bp edit deform "abs(x)+abs(z) < 15"    # 다이아몬드 단면
+/bp edit deform "y < sin(x/5)*5+0"      # 사인파 경계
+
+/bp edit swap <블록1> <블록2>          # 두 블록 종류 서로 교환
+/bp edit remap <원재질> <대상재질>    # 재질 단위 일괄 교체 (oak→spruce 등)
+/bp edit regen                         # 지형 재생성
+
+# remap 예시
+/bp edit remap oak spruce              # oak_log→spruce_log, oak_planks→spruce_planks 등
+/bp edit remap stone deepslate        # stone 계열 → deepslate 계열
+```
+
+#### 마스크 (Mask) — 편집 필터
+```bash
+/bp edit mask <식>                    # 마스크 설정 (현재 블록이 식에 맞는 위치만 편집)
+/bp edit unmask                       # 마스크 해제
+/bp edit gmask <식>                   # 글로벌 마스크 설정 (모든 작업에 적용)
+/bp edit gmask                        # 글로벌 마스크 해제
+
+# 마스크 식 문법:
+# stone              → stone 블록만
+# !air               → 공기 아닌 블록
+# stone,dirt         → stone 또는 dirt
+# !stone,dirt        → stone과 dirt가 아닌 블록
+# y>64               → Y=64 이상
+# y<128              → Y=128 미만
+# y=64..128          → Y=64~128 범위
+# mask1 & mask2      → AND 조합
+# mask1 | mask2      → OR 조합
+```
+
+#### 통계
+```bash
+/bp edit count [블록]                 # 선택 영역 블록 수 (전체 또는 특정 블록)
+/bp edit distr                        # 블록 종류별 분포 통계 (상위 10종)
+
+# 예시
+/bp edit count                        # 전체 비-공기 블록 수
+/bp edit count stone                  # stone 블록 수
+/bp edit distr                        # 선택 영역 모든 블록 분포
+```
+
+---
+
 ### 도형 생성
 
 모든 도형은 플레이어 위치 기준이며, 명령 끝에 `<x> <y> <z>` 좌표를 추가하면 원하는 위치에 배치할 수 있습니다.
@@ -213,57 +307,102 @@
 
 복잡한 생성 명령어들을 다룹니다.
 
-#### 미로 (Maze)
+#### 미로 (Maze) — 선택 영역 필요
 ```bash
 /bp gen maze <벽블록> [방크기] [벽두께] [-a 알고리즘]
 
-# 기본값: 방크기=5, 벽두께=1, 알고리즘=dfs
-# 가능한 알고리즘: dfs, prim, kruskal, bsp, grow, div, eller
+# 알고리즘: dfs, prim, kruskal, bsp, grow, div, eller
 # 예시
-/bp gen maze stone                      # 기본 설정으로 미로 생성
+/bp gen maze stone                       # 기본 설정 (방크기=5, 두께=1, dfs)
 /bp gen maze oak_log 10 2               # 방크기 10, 벽두께 2
-/bp gen maze stone 5 1 -a prim          # Prim 알고리즘 사용
-/bp gen maze stone 8 2 -a eller         # Eller 알고리즘 사용
+/bp gen maze stone 5 1 -a prim          # Prim 알고리즘
+/bp gen maze stone 8 2 -a eller         # Eller 알고리즘
+```
+> 선택 영역(pos1/pos2)을 먼저 설정해야 합니다. 선택 영역 안에 미로가 생성됩니다.
+
+#### 수식 기반 생성 (Generate) — 선택 영역 필요
+```bash
+/bp gen generate <블록패턴> <수학식>
+
+# 수학식: 상대 좌표 (rx, ry, rz) 기준, 참인 위치에 블록 배치
+# 예시
+/bp gen generate stone x^2+y^2+z^2<100          # 구
+/bp gen generate glass x^2+y^2<50               # 원기둥
+/bp gen generate dirt sqrt(x^2+z^2)<20          # 원
+/bp gen generate stone abs(x)+abs(z)<10         # 다이아몬드
+/bp gen generate stone y < sin(x/5)*5           # 사인파 경계
+```
+
+#### 레이어 적용 (Layers) — 선택 영역 필요
+```bash
+/bp gen layers <레이어���의>
+
+# 레이어정의: y=start-end:block,y=start-end:block,...  (Y 좌표 범위로 블록 지정)
+# 예시
+/bp gen layers y=0-10:stone,y=11-20:dirt,y=21-50:grass_block
+/bp gen layers 0-5:bedrock,6-30:stone,31-60:dirt,61-64:grass_block
 ```
 
 #### 높이맵 적용 (Heightmap)
 ```bash
 /bp gen heightmap <파일> <블록패턴> [최대높이]
 
-# 파일: 높이맵 이미지 파일 (PNG, JPG 등)
-# 블록패턴: 사용할 블록 패턴
-# 최대높이: 최대 높이 (기본값: 255)
+# 파일: 높이맵 이미지 파일 (PNG, JPG)
 # 예시
-/bp gen heightmap mountain.png stone 100      # 최대 높이 100
+/bp gen heightmap mountain.png stone 100
 /bp gen heightmap terrain.jpg dirt,grass 200
 ```
 
-#### 레이어 적용 (Layers)
+#### 노이즈 지형 (Noise) — 선택 영역 필요
 ```bash
-/bp gen layers <레이어정의>
+/bp gen noise <타입> [스케일]
 
-# 레이어정의: y=start-end:block,y=start-end:block,...
+# 타입: perlin, simplex, ridged, billow, voronoi, cellular, value
+# 스케일: 0.01~100 (높을수록 거친 지형, 기본=1.0)
 # 예시
-/bp gen layers y=0-10:stone,y=11-20:dirt,y=21-50:grass_block
+/bp gen noise perlin 1.0                # 부드러운 Perlin 지형
+/bp gen noise ridged 2.0               # 능선 지형
+/bp gen noise voronoi 0.5              # 셀룰러/크랙 패턴
+/bp gen noise billow 1.5               # 구름 모양 지형
 ```
 
-#### 식으로 생성 (Generate)
+#### 광석 생성 (Ore) — 선택 영역 필요
 ```bash
-/bp gen generate <블록패턴> <수학식>
+/bp gen ore <블록> <크기> [개수]
 
-# 블록패턴: 생성할 블록
-# 수학식: x, y, z를 포함한 수학 표현식 (true/false 반환)
+# 크기: 광맥 반지름 (1~64)
+# 개수: ���성할 광맥 수 (기본=1)
 # 예시
-/bp gen generate stone x^2+y^2+z^2<100          # 구
-/bp gen generate glass x^2+y^2<50               # 원기둥
-/bp gen generate dirt sqrt(x^2+y^2)<20          # 원
+/bp gen ore diamond_ore 3 10           # 반지름 3의 다이아 광맥 10개
+/bp gen ore iron_ore 5 20              # 반지름 5의 철 광맥 20개
 ```
 
-#### 바이옴 생성 (GenerateBiome)
+#### 동굴 생성 (Caves) — 선택 영역 필요
+```bash
+/bp gen caves [밀도]
+
+# 밀도: 0.1(조금)~1.0(많이), 기본=0.5
+# 예시
+/bp gen caves                          # 기본 밀도 (0.5)
+/bp gen caves 0.3                      # 적은 동굴
+/bp gen caves 0.8                      # 많은 동굴
+```
+
+#### 나무 생성 (Tree)
+```bash
+/bp gen tree <타입> [x y z]
+
+# 타입: oak, birch, spruce, jungle, acacia, dark_oak, cherry, mangrove, bamboo, azalea
+#       big_oak, mega_spruce, mega_jungle
+# 예시
+/bp gen tree oak
+/bp gen tree mega_spruce 100 64 200    # 좌표 지정
+```
+
+#### 바이옴 설정 (GenerateBiome)
 ```bash
 /bp gen generatebiome <바이옴>
 
-# 바이옴: Minecraft 바이옴 이름
 # 예시
 /bp gen generatebiome forest
 /bp gen generatebiome desert

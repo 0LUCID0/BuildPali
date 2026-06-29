@@ -199,13 +199,44 @@ public final class ShapeCommandExecutor {
                     commands.setSelection(sel.getHPos1(), sel.getHPos2());
                 }
 
-                int estimatedBlocks = BlockCountEstimator.estimate(command, sel);
+                // ── Pass per-player mask state to WorldEditCommands ──
+                if (sel != null) {
+                    String maskExpr = sel.getMaskExpression();
+                    if (maskExpr != null && !maskExpr.isEmpty()) {
+                        try {
+                            commands.setActiveMask(dev.buildpali.core.logic.edit.mask.MaskParser.parse(maskExpr));
+                        } catch (Exception ignored) {}
+                    }
+                    String gmaskExpr = sel.getGlobalMaskExpression();
+                    if (gmaskExpr != null && !gmaskExpr.isEmpty()) {
+                        try {
+                            commands.setGlobalMask(dev.buildpali.core.logic.edit.mask.MaskParser.parse(gmaskExpr));
+                        } catch (Exception ignored) {}
+                    }
+                }
+
+                // ── Resolve "me" direction to player's actual facing ──
+                String resolvedCommand = command;
+                if ((resolvedCommand.startsWith("move ") || resolvedCommand.startsWith("stack "))
+                        && resolvedCommand.contains("me")) {
+                    net.minecraft.util.math.Direction facing = player.getHorizontalFacing();
+                    String dirName;
+                    switch (facing) {
+                        case NORTH: dirName = "north"; break;
+                        case EAST:  dirName = "east";  break;
+                        case WEST:  dirName = "west";  break;
+                        default:    dirName = "south"; break;
+                    }
+                    resolvedCommand = resolvedCommand.replaceAll("\\bme\\b", dirName);
+                }
+
+                int estimatedBlocks = BlockCountEstimator.estimate(resolvedCommand, sel);
                 totalBlocksRef.set(estimatedBlocks);
 
                 // ✅ 좌표를 명령어에 추가
-                String cmdWithCoords = command;
+                String cmdWithCoords = resolvedCommand;
                 if (coords != null && coords.length >= 3) {
-                    cmdWithCoords = command + " " + coords[0] + " " + coords[1] + " " + coords[2];
+                    cmdWithCoords = resolvedCommand + " " + coords[0] + " " + coords[1] + " " + coords[2];
                 }
 
                 LOGGER.log(Level.INFO, "Executing WorldEditCommands: /bp " + cmdWithCoords);
@@ -214,6 +245,28 @@ public final class ShapeCommandExecutor {
                 executionFuture
                     .thenAccept(result -> {
                         LOGGER.log(Level.INFO, "Command execution result: success=" + result.isSuccess() + ", message=" + result.getMessage());
+
+                        // ── Handle -s flag: update selection if result contains new positions ──
+                        if (result.hasSelectionUpdate() && sel != null) {
+                            int[] np1 = result.getNewPos1();
+                            int[] np2 = result.getNewPos2();
+                            sel.setPos1(dev.buildpali.api.world.BlockPos3i.of(np1[0], np1[1], np1[2]));
+                            sel.setPos2(dev.buildpali.api.world.BlockPos3i.of(np2[0], np2[1], np2[2]));
+                        }
+
+                        // ── Handle mask/gmask commands: persist expression to SelectionService ──
+                        if (sel != null && result.isSuccess()) {
+                            String msg = result.getMessage();
+                            if (msg.startsWith("Mask set: ")) {
+                                sel.setMaskExpression(msg.substring("Mask set: ".length()));
+                            } else if (msg.equals("Mask cleared")) {
+                                sel.setMaskExpression(null);
+                            } else if (msg.startsWith("Global mask set: ")) {
+                                sel.setGlobalMaskExpression(msg.substring("Global mask set: ".length()));
+                            } else if (msg.equals("Global mask cleared")) {
+                                sel.setGlobalMaskExpression(null);
+                            }
+                        }
                         handleSuccess(source, player, workQueue, sessionId,
                             isRunning, isCancelled, speedFutureRef, scheduler, jobName,
                             totalBlocksRef, startTime);

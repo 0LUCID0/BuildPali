@@ -159,9 +159,126 @@ BuildPali의 브러시 시스템으로 우클릭만으로 블록을 배치하는
 **효과:**
 - 지형을 자연스럽게 침식
 
+### 낮추기 브러시 (Lower)
+```bash
+/bp brush lower <반지름> [강도]
+
+# 예시
+/bp brush lower 5                # 지형 내리기
+/bp brush lower 10 2             # 빠르게 내리기
+```
+
+**사용 시나리오:**
+- 분지/계곡 만들기
+- 지형 파내기
+- 평탄화 전처리
+
+### 침식 브러시 (Erosion)
+```bash
+/bp brush erosion <반지름>
+
+# 예시
+/bp brush erosion 5
+/bp brush erosion 10
+```
+
+**효과:**
+- 블록들을 자연스럽게 깎아내림
+- 사면/벼랑 자연화
+
+### 중력 브러시 (Gravity)
+```bash
+/bp brush gravity <반지름>
+
+# 예시
+/bp brush gravity 5
+/bp brush gravity 10
+```
+
+**효과:**
+- 공중에 떠있는 블록을 아래로 떨어뜨림
+- 자연 지형 정리
+
+### 버처 브러시 (Butcher)
+```bash
+/bp brush butcher <반지름>
+
+# 예시
+/bp brush butcher 10              # 반지름 내 엔티티 제거
+```
+
+**효과:**
+- 해당 반지름 내 엔티티(몹 등) 제거
+- 건축 공간 정리
+
+### 소화 브러시 (Extinguish)
+```bash
+/bp brush extinguish <반지름>
+# 단축형
+/bp brush ex <반지름>
+
+# 예시
+/bp brush extinguish 10
+/bp brush ex 5
+```
+
+**효과:**
+- 화염/불 블록 제거
+
+### 채우기 브러시 (Fill)
+```bash
+/bp brush fill <블록> <반지름> [깊이]
+
+# 예시
+/bp brush fill water 5           # 반지름 5, 깊이 1
+/bp brush fill stone 3 3         # 깊이 3까지 채우기
+```
+
+**효과:**
+- 지표면 아래까지 채우기
+- 웅덩이/구멍 메우기
+
+### 직선 브러시 (Line)
+```bash
+/bp brush line <블록>
+
+# 예시
+/bp brush line stone
+/bp brush line oak_log
+```
+
+**효과:**
+- 우클릭 위치에 직선 한 블록 배치
+- 경계선/경로 그리기
+
+### 눈 브러시 (Snow)
+```bash
+/bp brush snow <반지름>
+
+# 예시
+/bp brush snow 5
+/bp brush snow 10
+```
+
+**효과:**
+- 지표면 위에 눈 레이어 배치
+
 ---
 
-## 브러시 관리
+## 브러시 히스토리 (Brush History)
+
+브러시 작업만의 별도 히스토리 스택이 있습니다:
+
+```bash
+/bp brush history           # 현재 브러시 히스토리 정보
+/bp brush history undo      # 마지막 브러시 작업 되돌리기
+/bp brush history redo      # 되돌린 브러시 작업 다시 실행
+/bp brush history clear     # 브러시 히스토리 삭제
+```
+
+**일반 `/bp history undo`와 차이:**
+- 브러시 히스토리는 브러시 작업만 추적
+- 더 세밀한 브러시 작업 관리 가능
 
 ### 현재 브러시 확인
 ```bash
