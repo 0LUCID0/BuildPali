@@ -1,183 +1,283 @@
 package dev.buildpali.core.logic.history;
 
 import dev.buildpali.api.annotations.SPI;
+import dev.buildpali.api.history.BranchHistoryService;
 import dev.buildpali.api.history.ChangeSet;
-import dev.buildpali.api.history.HistoryService;
 import dev.buildpali.api.io.WorldAccess;
-import java.util.Deque;
-import java.util.Map;
-import java.util.Objects;
 
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+/**
+ * Tree-based undo/redo history that supports branching.
+ *
+ * <p>Linear behaviour (compatible with old HistoryService callers):
+ * <ul>
+ *   <li>{@code record} always moves the cursor forward.</li>
+ *   <li>{@code undo} moves cursor to the parent.</li>
+ *   <li>{@code redo} moves cursor to the most recently visited child.</li>
+ * </ul>
+ *
+ * <p>Branch behaviour (via BranchHistoryService):
+ * <ul>
+ *   <li>When {@code record} is called while the cursor is NOT at a leaf
+ *       (i.e. undo was performed then new edits made), a new sibling branch
+ *       is created alongside the existing redo chain.</li>
+ *   <li>{@code switchBranch} lets the user choose which child to follow next.</li>
+ * </ul>
+ */
 @SPI
-public class HistoryServiceImpl implements HistoryService {
+public class HistoryServiceImpl implements BranchHistoryService {
 
+    // ── Tree node ──────────────────────────────────────────────────────────
+    private static final class Node {
+        final ChangeSet changeSet;  // null only for the virtual root
+        final Node parent;
+        final List<Node> children = new ArrayList<>(2);
+        final long timestamp = System.currentTimeMillis();
+
+        Node(ChangeSet cs, Node parent) {
+            this.changeSet = cs;
+            this.parent    = parent;
+        }
+
+        /** Depth of subtree rooted here (1 = leaf). */
+        int subtreeSize() {
+            if (children.isEmpty()) return 1;
+            int s = 1;
+            for (Node c : children) s += c.subtreeSize();
+            return s;
+        }
+    }
+
+    // ── Per-source tree state ──────────────────────────────────────────────
     private static final class SourceHistory {
-        final Deque<ChangeSet> undo = new java.util.concurrent.ConcurrentLinkedDeque<>();
-        final Deque<ChangeSet> redo = new java.util.concurrent.ConcurrentLinkedDeque<>();
+        final Node root = new Node(null, null);   // virtual root
+        Node cursor = root;                       // current position
+        /** Among cursor's children, which one will redo() follow? */
+        int redoBranchIndex = -1;                 // -1 = follow last-added child
         final Object lock = new Object();
     }
 
-    private final Map<String, SourceHistory> histories = new java.util.concurrent.ConcurrentHashMap<>();
-    private final int maxHistorySize;
+    // ── Fields ────────────────────────────────────────────────────────────
+    private final Map<String, SourceHistory> histories = new ConcurrentHashMap<>();
+    private final int maxDepth;
+
+    private static final Logger LOGGER = Logger.getLogger(HistoryServiceImpl.class.getSimpleName());
+    private static final boolean DEBUG =
+            Boolean.parseBoolean(System.getProperty("buildpali.history.debug", "false"));
 
     public HistoryServiceImpl(int maxHistorySize) {
-        if (maxHistorySize < 1) {
-            throw new IllegalArgumentException("maxHistorySize must be >= 1");
-        }
-        this.maxHistorySize = maxHistorySize;
+        if (maxHistorySize < 1) throw new IllegalArgumentException("maxHistorySize must be >= 1");
+        this.maxDepth = maxHistorySize;
     }
 
     private SourceHistory historyFor(String sourceId) {
         return histories.computeIfAbsent(sourceId, id -> new SourceHistory());
     }
 
-    private static final java.util.logging.Logger LOGGER =
-        java.util.logging.Logger.getLogger(HistoryServiceImpl.class.getSimpleName());
-
-    private static final boolean DEBUG = Boolean.parseBoolean(
-        System.getProperty("buildpali.history.debug", "false")
-    );
-
-    private static void logInfo(String message) {
-        if (DEBUG) {
-            LOGGER.log(java.util.logging.Level.FINE, message);
-        }
-    }
-
-    private static String actionLabel(boolean undo) {
-        return undo ? "undo" : "redo";
-    }
+    // ── HistoryService interface ───────────────────────────────────────────
 
     @Override
     public void record(String sourceId, ChangeSet changeSet) {
-        Objects.requireNonNull(sourceId, "sourceId");
-        Objects.requireNonNull(changeSet, "changeSet");
-        logInfo("record: sourceId=" + sourceId + " changeSetSize=" + changeSet.size());
-        SourceHistory history = historyFor(sourceId);
-        synchronized (history.lock) {
-            history.undo.push(changeSet);
-            history.redo.clear();
-            while (history.undo.size() > maxHistorySize) {
-                history.undo.removeLast();
-            }
-            logInfo("record: After push, undoStackSize=" + history.undo.size());
+        Objects.requireNonNull(sourceId);
+        Objects.requireNonNull(changeSet);
+        SourceHistory h = historyFor(sourceId);
+        synchronized (h.lock) {
+            Node newNode = new Node(changeSet, h.cursor);
+            h.cursor.children.add(newNode);
+            h.cursor = newNode;
+            h.redoBranchIndex = -1;
+            pruneOldBranches(h);
+            if (DEBUG) LOGGER.log(Level.FINE, "record: depth=" + currentDepth(h));
         }
     }
 
     @Override
     public int undo(String sourceId, int times, WorldAccess world) {
-        Objects.requireNonNull(sourceId, "sourceId");
-        Objects.requireNonNull(world, "world");
-        return executeHistorySteps(sourceId, times, world, true);
+        Objects.requireNonNull(sourceId);
+        Objects.requireNonNull(world);
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return 0;
+        synchronized (h.lock) {
+            int done = 0;
+            while (done < times && h.cursor != h.root && h.cursor.changeSet != null) {
+                h.cursor.changeSet.revert(world);
+                h.cursor = h.cursor.parent;
+                h.redoBranchIndex = -1;
+                done++;
+            }
+            return done;
+        }
     }
 
     @Override
     public int redo(String sourceId, int times, WorldAccess world) {
-        Objects.requireNonNull(sourceId, "sourceId");
-        Objects.requireNonNull(world, "world");
-        return executeHistorySteps(sourceId, times, world, false);
+        Objects.requireNonNull(sourceId);
+        Objects.requireNonNull(world);
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return 0;
+        synchronized (h.lock) {
+            int done = 0;
+            while (done < times) {
+                Node next = pickRedoChild(h);
+                if (next == null) break;
+                next.changeSet.apply(world);
+                h.cursor = next;
+                h.redoBranchIndex = -1;
+                done++;
+            }
+            return done;
+        }
     }
 
     @Override
     public void clearHistory(String sourceId) {
-        Objects.requireNonNull(sourceId, "sourceId");
         histories.remove(sourceId);
     }
 
     @Override
-    public java.util.List<ChangeSet> popForUndo(String sourceId, int times) {
-        Objects.requireNonNull(sourceId, "sourceId");
-        return popHistory(sourceId, times, true);
+    public List<ChangeSet> popForUndo(String sourceId, int times) {
+        Objects.requireNonNull(sourceId);
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return Collections.emptyList();
+        synchronized (h.lock) {
+            List<ChangeSet> result = new ArrayList<>();
+            for (int i = 0; i < times; i++) {
+                if (h.cursor == h.root || h.cursor.changeSet == null) break;
+                result.add(h.cursor.changeSet);
+                h.cursor = h.cursor.parent;
+                h.redoBranchIndex = -1;
+            }
+            return result;
+        }
     }
 
     @Override
-    public java.util.List<ChangeSet> popForRedo(String sourceId, int times) {
-        Objects.requireNonNull(sourceId, "sourceId");
-        return popHistory(sourceId, times, false);
+    public List<ChangeSet> popForRedo(String sourceId, int times) {
+        Objects.requireNonNull(sourceId);
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return Collections.emptyList();
+        synchronized (h.lock) {
+            List<ChangeSet> result = new ArrayList<>();
+            for (int i = 0; i < times; i++) {
+                Node next = pickRedoChild(h);
+                if (next == null) break;
+                result.add(next.changeSet);
+                h.cursor = next;
+                h.redoBranchIndex = -1;
+            }
+            return result;
+        }
     }
 
     @Override
     public void pushToRedo(String sourceId, ChangeSet changeSet) {
-        Objects.requireNonNull(sourceId, "sourceId");
-        Objects.requireNonNull(changeSet, "changeSet");
-        SourceHistory history = historyFor(sourceId);
-        synchronized (history.lock) {
-            history.redo.push(changeSet);
-            logInfo("pushToRedo: Pushed changeset to redo stack for sourceId: " + sourceId);
+        // For async ops: walk back one step so redo is available
+        // (caller handles actual world state; we just maintain cursor)
+        SourceHistory h = historyFor(sourceId);
+        synchronized (h.lock) {
+            // If cursor has no parent, nothing to do
+            if (h.cursor.parent != null) {
+                h.cursor = h.cursor.parent;
+            }
         }
     }
 
     @Override
     public void pushToUndo(String sourceId, ChangeSet changeSet) {
-        Objects.requireNonNull(sourceId, "sourceId");
-        Objects.requireNonNull(changeSet, "changeSet");
-        SourceHistory history = historyFor(sourceId);
-        synchronized (history.lock) {
-            history.undo.push(changeSet);
-            logInfo("pushToUndo: Pushed changeset to undo stack for sourceId: " + sourceId);
+        record(sourceId, changeSet);
+    }
+
+    // ── BranchHistoryService interface ────────────────────────────────────
+
+    @Override
+    public int branchCount(String sourceId) {
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return 0;
+        synchronized (h.lock) {
+            return h.cursor.children.size();
         }
     }
 
-    private int executeHistorySteps(String sourceId, int times, WorldAccess world, boolean undo) {
-        String action = actionLabel(undo);
-        if (times < 1) {
-            return 0;
-        }
-        SourceHistory history = histories.get(sourceId);
-        if (history == null) {
-            logInfo(action + ": No history found for sourceId: " + sourceId);
-            return 0;
-        }
-        synchronized (history.lock) {
-            logInfo(action + ": sourceId=" + sourceId +
-                " undoStackSize=" + history.undo.size() +
-                " redoStackSize=" + history.redo.size() +
-                " requestedTimes=" + times);
-            int completed = 0;
-            while (completed < times) {
-                ChangeSet changeSet = undo ? history.undo.poll() : history.redo.poll();
-                if (changeSet == null) {
-                    break;
-                }
-                logInfo(action + ": " +
-                    (undo ? "Reverting" : "Applying") + " changeSet with " + changeSet.size() + " blocks");
-                if (undo) {
-                    changeSet.revert(world);
-                    history.redo.push(changeSet);
-                } else {
-                    changeSet.apply(world);
-                    history.undo.push(changeSet);
-                }
-                completed++;
+    @Override
+    public List<BranchInfo> getBranches(String sourceId) {
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return Collections.emptyList();
+        synchronized (h.lock) {
+            List<BranchInfo> result = new ArrayList<>();
+            List<Node> children = h.cursor.children;
+            // List in reverse order (most recent first = index 0)
+            for (int i = children.size() - 1; i >= 0; i--) {
+                Node child = children.get(i);
+                int idx  = children.size() - 1 - i;
+                int size = child.subtreeSize();
+                String summary = summarize(child);
+                result.add(new BranchInfo(idx, size, summary));
             }
-            logInfo(action + ": Completed, count=" + completed);
-            return completed;
-        }
-    }
-
-    private java.util.List<ChangeSet> popHistory(String sourceId, int times, boolean undo) {
-        String action = undo ? "popForUndo" : "popForRedo";
-        if (times < 1) {
-            return java.util.Collections.emptyList();
-        }
-        SourceHistory history = histories.get(sourceId);
-        if (history == null) {
-            logInfo(action + ": No history found for sourceId: " + sourceId);
-            return java.util.Collections.emptyList();
-        }
-        synchronized (history.lock) {
-            java.util.List<ChangeSet> result = new java.util.ArrayList<>();
-            int popped = 0;
-            while (popped < times) {
-                ChangeSet changeSet = undo ? history.undo.poll() : history.redo.poll();
-                if (changeSet == null) {
-                    break;
-                }
-                result.add(changeSet);
-                popped++;
-            }
-            logInfo(action + ": Popped " + popped + " changeset(s) for sourceId: " + sourceId);
             return result;
         }
+    }
+
+    @Override
+    public boolean switchBranch(String sourceId, int branchIndex) {
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return false;
+        synchronized (h.lock) {
+            List<Node> children = h.cursor.children;
+            if (children.isEmpty()) return false;
+            // Convert public index (0=newest) → internal list index
+            int listIdx = children.size() - 1 - branchIndex;
+            if (listIdx < 0 || listIdx >= children.size()) return false;
+            h.redoBranchIndex = listIdx;
+            return true;
+        }
+    }
+
+    // ── Helpers ───────────────────────────────────────────────────────────
+
+    /** Pick which child to move to on redo. */
+    private static Node pickRedoChild(SourceHistory h) {
+        if (h.cursor.children.isEmpty()) return null;
+        int idx = h.redoBranchIndex;
+        List<Node> children = h.cursor.children;
+        if (idx < 0 || idx >= children.size()) {
+            // Default: most recently added child (last in list)
+            return children.get(children.size() - 1);
+        }
+        return children.get(idx);
+    }
+
+    /** Depth of cursor from root. */
+    private static int currentDepth(SourceHistory h) {
+        int d = 0;
+        Node n = h.cursor;
+        while (n.parent != null) { d++; n = n.parent; }
+        return d;
+    }
+
+    /**
+     * Remove old branches to stay within maxDepth.
+     * Strategy: trim the oldest (first-added) child of root when depth exceeds limit.
+     */
+    private void pruneOldBranches(SourceHistory h) {
+        while (currentDepth(h) > maxDepth) {
+            // Remove oldest child of root
+            if (!h.root.children.isEmpty()) {
+                h.root.children.remove(0);
+            } else {
+                break;
+            }
+        }
+    }
+
+    /** One-line summary of a node for branch listing. */
+    private static String summarize(Node n) {
+        if (n == null || n.changeSet == null) return "(empty)";
+        String desc = n.changeSet.toString();
+        if (desc != null && desc.length() > 40) desc = desc.substring(0, 40) + "…";
+        return desc != null ? desc : "(change)";
     }
 }

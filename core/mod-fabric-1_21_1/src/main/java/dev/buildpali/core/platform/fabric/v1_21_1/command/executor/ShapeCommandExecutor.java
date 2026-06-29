@@ -190,6 +190,10 @@ public final class ShapeCommandExecutor {
                 WorldEditCommands commands = new WorldEditCommands(session, blockProvider, worldAccess, playerId, histSvc);
                 LOGGER.log(Level.INFO, "WorldEditCommands created with historyService: " + (histSvc != null ? "AVAILABLE" : "NULL"));
 
+                // ── Set player position so commands without explicit coords use player foot ──
+                commands.setPosition(dev.buildpali.api.world.BlockPos3i.of(
+                        (int) player.getX(), (int) player.getY(), (int) player.getZ()));
+
 
                 SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
                 if (sel != null && sel.isComplete()) {
@@ -237,6 +241,15 @@ public final class ShapeCommandExecutor {
                 String cmdWithCoords = resolvedCommand;
                 if (coords != null && coords.length >= 3) {
                     cmdWithCoords = resolvedCommand + " " + coords[0] + " " + coords[1] + " " + coords[2];
+                }
+
+                // ── Minecraft-specific commands: intercept before WorldEditCommands ──
+                if (resolvedCommand.startsWith("generatebiome ")) {
+                    String biomeName = resolvedCommand.substring("generatebiome ".length()).trim();
+                    handleGenerateBiome(source, player, world, biomeName, sel, scheduler,
+                            workQueue, sessionId, isRunning, isCancelled, speedFutureRef,
+                            totalBlocksRef, startTime, onComplete);
+                    return;
                 }
 
                 LOGGER.log(Level.INFO, "Executing WorldEditCommands: /bp " + cmdWithCoords);
@@ -588,11 +601,124 @@ public final class ShapeCommandExecutor {
         LOGGER.log(Level.INFO, "[IDLE] ========== ERROR HANDLING END - SYSTEM IDLE ==========");
     }
 
+    /** Find a 4-arg set(int,int,int,T) method on a class or its supertypes. */
+    private static java.lang.reflect.Method findSetMethod(Class<?> cls) {
+        for (java.lang.reflect.Method m : cls.getMethods()) {
+            if ("set".equals(m.getName()) && m.getParameterCount() == 4) {
+                m.setAccessible(true);
+                return m;
+            }
+        }
+        return null;
+    }
+
     private static void cancelSpeedFuture(AtomicReference<ScheduledFuture<?>> speedFutureRef) {
         try {
             ScheduledFuture<?> ref = speedFutureRef.getAndSet(null);
             if (ref != null) ref.cancel(true);
         } catch (Exception ignored) {}
+    }
+
+    // ──────────────────────────────────────────────────────────────────
+    //  Minecraft-specific handlers (cannot live in WorldEditCommands)
+    // ──────────────────────────────────────────────────────────────────
+
+    /**
+     * generatebiome <biome> — sets biome for every column in the player's selection.
+     * Minecraft stores biomes at 4×4×4 granularity; we iterate and modify chunk sections.
+     */
+    private static void handleGenerateBiome(
+            ServerCommandSource source,
+            net.minecraft.server.network.ServerPlayerEntity player,
+            net.minecraft.server.world.ServerWorld world,
+            String biomeName,
+            dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService sel,
+            dev.buildpali.api.concurrency.Scheduler scheduler,
+            PlayerWorkQueue workQueue,
+            String sessionId,
+            AtomicBoolean isRunning,
+            AtomicBoolean isCancelled,
+            AtomicReference<ScheduledFuture<?>> speedFutureRef,
+            AtomicInteger totalBlocksRef,
+            long startTime,
+            Runnable onComplete) {
+
+        CompletableFuture.runAsync(() -> {
+            try {
+                if (sel == null || !sel.isComplete()) {
+                    scheduler.runSync(() -> source.sendError(
+                            BuildPaliCoreFabricMod.msg("msg.error", "message", "No selection! Set pos1/pos2 first.")));
+                    return;
+                }
+
+                // Resolve biome registry entry
+                var biomeReg = world.getRegistryManager().get(net.minecraft.registry.RegistryKeys.BIOME);
+                net.minecraft.util.Identifier biomeId;
+                try {
+                    biomeId = net.minecraft.util.Identifier.of(biomeName.contains(":") ? biomeName : "minecraft:" + biomeName);
+                } catch (Exception e) {
+                    scheduler.runSync(() -> source.sendError(
+                            BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid biome: " + biomeName)));
+                    return;
+                }
+                var biomeEntry = biomeReg.getEntry(biomeId);
+                if (biomeEntry.isEmpty()) {
+                    scheduler.runSync(() -> source.sendError(
+                            BuildPaliCoreFabricMod.msg("msg.error", "message", "Unknown biome: " + biomeName)));
+                    return;
+                }
+                var biome = biomeEntry.get();
+
+                dev.buildpali.api.world.BlockPos3i min = sel.getMin();
+                dev.buildpali.api.world.BlockPos3i max = sel.getMax();
+                int modified = 0;
+
+                // Biomes are stored per-biome-column (4x4x4 cells).
+                // We iterate columns and set biome using world chunk data.
+                for (int x = min.getX(); x <= max.getX(); x++) {
+                        for (int z = min.getZ(); z <= max.getZ(); z++) {
+                            for (int y = min.getY(); y <= max.getY(); y++) {
+                                net.minecraft.util.math.BlockPos bp = new net.minecraft.util.math.BlockPos(x, y, z);
+                                net.minecraft.world.chunk.WorldChunk chunk = world.getWorldChunk(bp);
+                                int sectionIdx = chunk.getSectionIndex(y);
+                                if (sectionIdx < 0 || sectionIdx >= chunk.countVerticalSections()) continue;
+                                var section = chunk.getSection(sectionIdx);
+                                int bx = (x & 3), by2 = (y & 3), bz = (z & 3);
+                                try {
+                                    // ReadableContainer actual runtime type is PalettedContainer — use reflection
+                                    var container = section.getBiomeContainer();
+                                    java.lang.reflect.Method setMethod = findSetMethod(container.getClass());
+                                    if (setMethod != null) {
+                                        setMethod.invoke(container, bx, by2, bz, biome);
+                                        modified++;
+                                    }
+                                } catch (Exception ignored) {}
+                            }
+                            // Mark chunk dirty for each column
+                            world.getChunk(x >> 4, z >> 4).setNeedsSaving(true);
+                        }
+                }
+
+                final int total = modified;
+                final String bName = biomeName;
+                scheduler.runSync(() -> {
+                    source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.success",
+                            "message", "Biome set to '" + bName + "' (" + total + " cells)"), false);
+                    workQueue.removeJob(sessionId);
+                    workQueue.finishJob();
+                    if (onComplete != null) onComplete.run();
+                });
+
+            } catch (Exception e) {
+                LOGGER.log(Level.SEVERE, "handleGenerateBiome error: " + e.getMessage(), e);
+                scheduler.runSync(() -> {
+                    source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+                    workQueue.removeJob(sessionId);
+                    workQueue.finishJob();
+                    if (onComplete != null) onComplete.run();
+                });
+            }
+        });
     }
 
 }

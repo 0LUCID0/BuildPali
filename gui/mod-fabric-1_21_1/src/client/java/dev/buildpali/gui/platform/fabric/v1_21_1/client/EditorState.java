@@ -1,0 +1,270 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+
+import net.minecraft.util.math.BlockPos;
+
+/**
+ * 에디터 확장 기능 상태 싱글톤.
+ *
+ * <p>RegionInfo HUD, 미러 모드, 스포이드, 기즈모, 브러시,
+ * 작업 큐, 히스토리 등 BuildPali 에디터의 공유 상태를 관리한다.</p>
+ */
+public final class EditorState {
+
+    private static final EditorState INSTANCE = new EditorState();
+    private EditorState() {}
+    public static EditorState get() { return INSTANCE; }
+
+    // ── 선택 영역 HUD ───────────────────────────────────
+    public boolean showSelectionHud = true;
+    public String  selectionSize    = "";
+    public String  pos1             = "";
+    public String  pos2             = "";
+    public boolean hasSelection     = false;
+
+    /** 3D 박스 렌더링용 블록 좌표 */
+    public BlockPos selectionPos1   = null;
+    public BlockPos selectionPos2   = null;
+
+    public void updateSelection(String size, String p1, String p2) {
+        this.selectionSize = size != null ? size : "";
+        this.pos1          = p1   != null ? p1   : "";
+        this.pos2          = p2   != null ? p2   : "";
+        this.hasSelection  = !selectionSize.isEmpty();
+        // pos1/pos2 문자열에서 BlockPos 파싱 (예: "100, 64, 200")
+        this.selectionPos1 = parseBlockPos(p1);
+        this.selectionPos2 = parseBlockPos(p2);
+    }
+
+    public void updatePos1(BlockPos pos) {
+        this.selectionPos1 = pos;
+        this.pos1          = pos != null ? pos.getX() + ", " + pos.getY() + ", " + pos.getZ() : "";
+    }
+
+    public void updatePos2(BlockPos pos) {
+        this.selectionPos2 = pos;
+        this.pos2          = pos != null ? pos.getX() + ", " + pos.getY() + ", " + pos.getZ() : "";
+        if (selectionPos1 != null && selectionPos2 != null) {
+            int dx = Math.abs(selectionPos2.getX() - selectionPos1.getX()) + 1;
+            int dy = Math.abs(selectionPos2.getY() - selectionPos1.getY()) + 1;
+            int dz = Math.abs(selectionPos2.getZ() - selectionPos1.getZ()) + 1;
+            this.selectionSize = dx + " × " + dy + " × " + dz + " (" + (dx*dy*dz) + "블록)";
+            this.hasSelection = true;
+        }
+    }
+
+    public void clearSelection() {
+        selectionSize = ""; pos1 = ""; pos2 = "";
+        selectionPos1 = null; selectionPos2 = null;
+        hasSelection = false;
+    }
+
+    private static BlockPos parseBlockPos(String s) {
+        if (s == null || s.isBlank()) return null;
+        try {
+            String[] parts = s.trim().split("[,\\s]+");
+            if (parts.length >= 3) {
+                return new BlockPos(
+                    Integer.parseInt(parts[0].trim()),
+                    Integer.parseInt(parts[1].trim()),
+                    Integer.parseInt(parts[2].trim()));
+            }
+        } catch (NumberFormatException ignored) {}
+        return null;
+    }
+
+    // ── 미러 모드 ───────────────────────────────────────
+    public boolean mirrorX = false;
+    public boolean mirrorY = false;
+    public boolean mirrorZ = false;
+    public boolean anyMirror() { return mirrorX || mirrorY || mirrorZ; }
+    public String mirrorSummary() {
+        StringBuilder sb = new StringBuilder();
+        if (mirrorX) sb.append("X ");
+        if (mirrorY) sb.append("Y ");
+        if (mirrorZ) sb.append("Z ");
+        return sb.toString().trim();
+    }
+    public void toggleMirrorX() { mirrorX = !mirrorX; }
+    public void toggleMirrorY() { mirrorY = !mirrorY; }
+    public void toggleMirrorZ() { mirrorZ = !mirrorZ; }
+
+    // ── 스포이드 ────────────────────────────────────────
+    public boolean eyedropperActive = false;
+    public String  eyedropBlock     = "";
+    public int     eyedropTargetSlot = 0;
+
+    // ── 기즈모 ──────────────────────────────────────────
+    public boolean showGizmo = true;
+
+    // ── 라디얼 메뉴 ─────────────────────────────────────
+    public boolean radialOpen = false;
+
+    // ── 토스트 알림 ─────────────────────────────────────
+    public String  toastMessage   = "";
+    public long    toastExpireMs  = 0;
+    public boolean toastIsError   = false;
+
+    public void showToast(String msg, boolean error) {
+        toastMessage  = msg;
+        toastExpireMs = System.currentTimeMillis() + 2500;
+        toastIsError  = error;
+    }
+
+    public boolean toastActive() {
+        return !toastMessage.isEmpty() && System.currentTimeMillis() < toastExpireMs;
+    }
+
+    // ── 도형 프리뷰 (주황 바운딩 박스) ───────────────────
+    /** 도형 프리뷰 활성 여부 */
+    public boolean shapePreviewActive    = false;
+    public int     shapePreviewRadius    = 5;
+    /** 높이 파라미터 (cylinder, cone, ellipsoid 등) */
+    public double  shapePreviewHeight    = 10.0;
+    public String  shapePreviewType      = "sphere";
+    public String  shapePreviewMaterial  = "stone";
+
+    /**
+     * AXIOM 스타일 도구 활성화.
+     * 파라미터를 저장하고 고스트 프리뷰를 켠다.
+     * 플레이어가 3D 월드에서 좌클릭하면 해당 위치에 배치된다.
+     */
+    public void activateShapeTool(String type, String material, double radius, double height) {
+        this.shapePreviewType     = type;
+        this.shapePreviewMaterial = material;
+        this.shapePreviewRadius   = Math.max(1, (int) radius);
+        this.shapePreviewHeight   = height;
+        this.shapePreviewActive   = true;
+        this.activeTool           = "shape";
+        showToast("§f도형 도구 활성 — §a월드 좌클릭으로 배치", false);
+    }
+
+    /** 도형 도구 비활성화 */
+    public void deactivateShapeTool() {
+        this.shapePreviewActive = false;
+        if ("shape".equals(this.activeTool)) this.activeTool = "";
+        showToast("§7도형 도구 비활성화", false);
+    }
+
+    // ── 브러시 상태 (BrushCircleRenderer 연동) ────────────
+    /** 브러시 활성 여부 */
+    public boolean brushActive   = false;
+    /** 현재 브러시 반경 */
+    public int     brushRadius   = 5;
+    /** 현재 브러시 타입 */
+    public String  brushType     = "sphere";
+
+    // ── 활성 도구 ─────────────────────────────────────────
+    /** 현재 활성 도구 이름 (wand, brush, shape, select 등) */
+    public String  activeTool    = "";
+
+    // ── 클립보드 붙여넣기 프리뷰 (초록 바운딩 박스) ──────
+    /** 클립보드에 내용이 있으면 true */
+    public boolean clipboardPreviewActive = false;
+    /** 클립보드 크기 */
+    public int clipboardW = 0, clipboardH = 0, clipboardD = 0;
+
+    public void setClipboard(int w, int h, int d) {
+        clipboardW = w; clipboardH = h; clipboardD = d;
+        clipboardPreviewActive = (w > 0 && h > 0 && d > 0);
+    }
+
+    public void clearClipboard() {
+        clipboardPreviewActive = false;
+        clipboardW = clipboardH = clipboardD = 0;
+    }
+
+    // ── 작업 큐 (Job Queue) HUD ───────────────────────────
+    private final java.util.ArrayDeque<String> jobQueue = new java.util.ArrayDeque<>();
+    public String activeJob = "";
+    public long   activeJobStartMs = 0;
+
+    public void pushJob(String jobName) {
+        jobQueue.addLast(jobName);
+        if (activeJob.isEmpty()) advanceJob();
+    }
+
+    public void completeJob() {
+        advanceJob();
+    }
+
+    private void advanceJob() {
+        if (!jobQueue.isEmpty()) {
+            activeJob       = jobQueue.pollFirst();
+            activeJobStartMs = System.currentTimeMillis();
+        } else {
+            activeJob = "";
+        }
+    }
+
+    public boolean hasActiveJob() { return !activeJob.isEmpty(); }
+
+    public java.util.List<String> getPendingJobs() {
+        return new java.util.ArrayList<>(jobQueue);
+    }
+
+    // ── 실행 히스토리 (서버 응답 기반) ───────────────────
+
+    public record HistoryEntry(String description, int blockCount, long timeMs) {}
+
+    // ── Multi-Selection (복수 선택 영역) ─────────────────
+
+    /**
+     * 추가 선택 영역 레코드.
+     * 기본 선택 외에 최대 8개까지 추가 가능.
+     */
+    public record SelectionRegion(BlockPos pos1, BlockPos pos2, String name, int colorArgb) {
+        public static SelectionRegion of(BlockPos p1, BlockPos p2, int index) {
+            int[] COLORS = {
+                0xFF9C27B0, // 보라
+                0xFFFF9800, // 주황
+                0xFF00BCD4, // 청록
+                0xFFE91E63, // 분홍
+                0xFF8BC34A, // 연두
+                0xFFFF5722, // 빨주
+                0xFF607D8B, // 청회
+                0xFFFFEB3B, // 노랑
+            };
+            return new SelectionRegion(p1, p2,
+                "선택 " + (index + 2),
+                COLORS[index % COLORS.length]);
+        }
+    }
+
+    /** 추가 선택 영역 목록 (기본 선택 외) */
+    private final java.util.List<SelectionRegion> extraSelections = new java.util.ArrayList<>();
+
+    public void addExtraSelection(BlockPos p1, BlockPos p2) {
+        extraSelections.add(SelectionRegion.of(p1, p2, extraSelections.size()));
+    }
+
+    public java.util.List<SelectionRegion> getExtraSelections() {
+        return java.util.Collections.unmodifiableList(extraSelections);
+    }
+
+    public int getExtraSelectionCount() { return extraSelections.size(); }
+
+    public void removeExtraSelection(int index) {
+        if (index >= 0 && index < extraSelections.size())
+            extraSelections.remove(index);
+    }
+
+    public void clearExtraSelections() { extraSelections.clear(); }
+
+    private final java.util.ArrayDeque<HistoryEntry> executedHistory = new java.util.ArrayDeque<>();
+    private static final int MAX_HISTORY = 50;
+
+    /** 서버 응답으로 히스토리에 추가 */
+    public void addHistory(String description, int blockCount) {
+        executedHistory.addFirst(new HistoryEntry(description, blockCount, System.currentTimeMillis()));
+        while (executedHistory.size() > MAX_HISTORY) executedHistory.removeLast();
+    }
+
+    public java.util.List<HistoryEntry> getHistory() {
+        return new java.util.ArrayList<>(executedHistory);
+    }
+
+    public boolean hasHistory() { return !executedHistory.isEmpty(); }
+
+    public void clearHistory() { executedHistory.clear(); }
+}
+

@@ -1,0 +1,298 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.block.BlockState;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.*;
+import net.minecraft.client.render.block.BlockRenderManager;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import org.joml.Matrix4f;
+
+/**
+ * : 반투명 고스트 블록 렌더러.
+ *
+ * <h3>두 단계 렌더링</h3>
+ * <ol>
+ *   <li>실제 MC 블록 텍스처 + {@link AlphaOverrideVertexConsumer} (가능한 경우)</li>
+ *   <li>폴백: 색상 큐브 (항상 작동)</li>
+ * </ol>
+ */
+public final class GhostBlockRenderer {
+
+    private GhostBlockRenderer() {}
+
+    public static void register() {
+        WorldRenderEvents.LAST.register(GhostBlockRenderer::render);
+    }
+
+    private static void render(WorldRenderContext context) {
+        EditorState f = EditorState.get();
+
+        // ── 도형 미리보기 ��─
+        if (f.shapePreviewActive) {
+            BlockPos[] positions = GhostPreviewRenderer.getCachedPositions();
+            if (positions != null && positions.length > 0) {
+                renderShapePreview(context, positions, f);
+            }
+        }
+
+        // ── 클립보드 붙여넣기 미리보기 ──
+        if (f.clipboardPreviewActive && f.clipboardW > 0 && f.clipboardH > 0 && f.clipboardD > 0) {
+            renderPastePreview(context, f);
+        }
+    }
+
+    /** 기존 도형 미리보기 렌더링 (리팩토링). */
+    private static void renderShapePreview(WorldRenderContext context, BlockPos[] positions, EditorState f) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null || mc.crosshairTarget == null) return;
+        if (!(mc.crosshairTarget instanceof BlockHitResult blockHit)) return;
+        BlockPos center = blockHit.getBlockPos();
+
+        MatrixStack matrices = context.matrixStack();
+        if (matrices == null) return;
+        Vec3d camPos = context.camera().getPos();
+
+        boolean textureSuccess = tryRenderWithTexture(mc, matrices, camPos, center, positions, f);
+        if (!textureSuccess) {
+            renderColoredCubes(matrices, camPos, center, positions, f);
+        }
+    }
+
+    // ── 클립보드 붙여넣기 미리보기 ────────────────────────
+
+    /**
+     * 크로스헤어가 향하는 블록 위에 클립보드 크기만큼의 반투명 상자를 렌더링한다.
+     * 실제 블록 데이터 없이 치수(W×H×D)만으로 영역을 시각화한다.
+     */
+    private static void renderPastePreview(WorldRenderContext context, EditorState f) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null || mc.crosshairTarget == null) return;
+        if (!(mc.crosshairTarget instanceof BlockHitResult blockHit)) return;
+        BlockPos base = blockHit.getBlockPos().up(); // paste on top of targeted block
+
+        MatrixStack matrices = context.matrixStack();
+        if (matrices == null) return;
+        Vec3d camPos = context.camera().getPos();
+
+        int w = f.clipboardW, h = f.clipboardH, d = f.clipboardD;
+
+        // Render wireframe bounding box (cyan/light-blue)
+        renderPasteBox(matrices, camPos, base, w, h, d);
+        // Render semi-transparent fill (light blue, very transparent)
+        renderPasteFill(matrices, camPos, base, w, h, d);
+    }
+
+    /** Wireframe outline of the paste region (cyan). */
+    private static void renderPasteBox(MatrixStack matrices, Vec3d cam,
+                                        BlockPos base, int w, int h, int d) {
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.depthMask(false);
+        try {
+            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+        } catch (Exception e) { RenderSystem.disableBlend(); return; }
+
+        float x1 = base.getX(), y1 = base.getY(), z1 = base.getZ();
+        float x2 = x1 + w, y2 = y1 + h, z2 = z1 + d;
+
+        matrices.push();
+        matrices.translate(-cam.x, -cam.y, -cam.z);
+        Matrix4f m = matrices.peek().getPositionMatrix();
+
+        try {
+            Tessellator tess = Tessellator.getInstance();
+            BufferBuilder bb = tess.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
+            float r = 0.2f, g = 0.8f, b = 1.0f, a = 0.9f;
+            // 12 edges of the box
+            // Bottom square
+            bb.vertex(m,x1,y1,z1).color(r,g,b,a); bb.vertex(m,x2,y1,z1).color(r,g,b,a);
+            bb.vertex(m,x2,y1,z1).color(r,g,b,a); bb.vertex(m,x2,y1,z2).color(r,g,b,a);
+            bb.vertex(m,x2,y1,z2).color(r,g,b,a); bb.vertex(m,x1,y1,z2).color(r,g,b,a);
+            bb.vertex(m,x1,y1,z2).color(r,g,b,a); bb.vertex(m,x1,y1,z1).color(r,g,b,a);
+            // Top square
+            bb.vertex(m,x1,y2,z1).color(r,g,b,a); bb.vertex(m,x2,y2,z1).color(r,g,b,a);
+            bb.vertex(m,x2,y2,z1).color(r,g,b,a); bb.vertex(m,x2,y2,z2).color(r,g,b,a);
+            bb.vertex(m,x2,y2,z2).color(r,g,b,a); bb.vertex(m,x1,y2,z2).color(r,g,b,a);
+            bb.vertex(m,x1,y2,z2).color(r,g,b,a); bb.vertex(m,x1,y2,z1).color(r,g,b,a);
+            // Vertical edges
+            bb.vertex(m,x1,y1,z1).color(r,g,b,a); bb.vertex(m,x1,y2,z1).color(r,g,b,a);
+            bb.vertex(m,x2,y1,z1).color(r,g,b,a); bb.vertex(m,x2,y2,z1).color(r,g,b,a);
+            bb.vertex(m,x2,y1,z2).color(r,g,b,a); bb.vertex(m,x2,y2,z2).color(r,g,b,a);
+            bb.vertex(m,x1,y1,z2).color(r,g,b,a); bb.vertex(m,x1,y2,z2).color(r,g,b,a);
+            BufferRenderer.drawWithGlobalProgram(bb.end());
+        } catch (Exception ignored) {}
+        matrices.pop();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableBlend();
+    }
+
+    /** Semi-transparent fill of the paste region (very light blue). */
+    private static void renderPasteFill(MatrixStack matrices, Vec3d cam,
+                                         BlockPos base, int w, int h, int d) {
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.depthMask(false);
+        try {
+            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+        } catch (Exception e) { RenderSystem.disableBlend(); return; }
+
+        float x1 = base.getX(), y1 = base.getY(), z1 = base.getZ();
+        float x2 = x1 + w, y2 = y1 + h, z2 = z1 + d;
+
+        matrices.push();
+        matrices.translate(-cam.x, -cam.y, -cam.z);
+        Matrix4f m = matrices.peek().getPositionMatrix();
+
+        float r = 0.2f, g = 0.8f, b = 1.0f, a = 0.08f;
+        try {
+            Tessellator tess = Tessellator.getInstance();
+            BufferBuilder bb = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+            // 6 faces
+            bb.vertex(m,x1,y1,z1).color(r,g,b,a); bb.vertex(m,x1,y1,z2).color(r,g,b,a);
+            bb.vertex(m,x2,y1,z2).color(r,g,b,a); bb.vertex(m,x2,y1,z1).color(r,g,b,a); // bottom
+            bb.vertex(m,x1,y2,z1).color(r,g,b,a); bb.vertex(m,x2,y2,z1).color(r,g,b,a);
+            bb.vertex(m,x2,y2,z2).color(r,g,b,a); bb.vertex(m,x1,y2,z2).color(r,g,b,a); // top
+            bb.vertex(m,x1,y1,z1).color(r,g,b,a); bb.vertex(m,x2,y1,z1).color(r,g,b,a);
+            bb.vertex(m,x2,y2,z1).color(r,g,b,a); bb.vertex(m,x1,y2,z1).color(r,g,b,a); // north
+            bb.vertex(m,x1,y1,z2).color(r,g,b,a); bb.vertex(m,x1,y2,z2).color(r,g,b,a);
+            bb.vertex(m,x2,y2,z2).color(r,g,b,a); bb.vertex(m,x2,y1,z2).color(r,g,b,a); // south
+            bb.vertex(m,x1,y1,z1).color(r,g,b,a); bb.vertex(m,x1,y2,z1).color(r,g,b,a);
+            bb.vertex(m,x1,y2,z2).color(r,g,b,a); bb.vertex(m,x1,y1,z2).color(r,g,b,a); // west
+            bb.vertex(m,x2,y1,z1).color(r,g,b,a); bb.vertex(m,x2,y1,z2).color(r,g,b,a);
+            bb.vertex(m,x2,y2,z2).color(r,g,b,a); bb.vertex(m,x2,y2,z1).color(r,g,b,a); // east
+            BufferRenderer.drawWithGlobalProgram(bb.end());
+        } catch (Exception ignored) {}
+        matrices.pop();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableBlend();
+    }
+
+    // ── 실제 블록 텍스처 렌더링 ───────────────────────────
+
+    private static boolean tryRenderWithTexture(MinecraftClient mc,
+                                                  MatrixStack matrices,
+                                                  Vec3d camPos,
+                                                  BlockPos center,
+                                                  BlockPos[] positions,
+                                                  EditorState f) {
+        try {
+            BlockRenderManager brm = mc.getBlockRenderManager();
+            if (brm == null || mc.world == null) return false;
+
+            // 재질 블록 상태 가져오기
+            String matId = f.shapePreviewMaterial;
+            BlockState state = Registries.BLOCK
+                    .get(Identifier.of(matId))
+                    .getDefaultState();
+
+            // TRANSLUCENT 레이어로 버텍스 컨슈머 생성
+            VertexConsumerProvider.Immediate immediate =
+                    mc.getBufferBuilders().getEntityVertexConsumers();
+            VertexConsumer rawVc = immediate.getBuffer(RenderLayer.getTranslucent());
+            AlphaOverrideVertexConsumer ghostVc = new AlphaOverrideVertexConsumer(rawVc, 0.35f);
+
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+
+            matrices.push();
+            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+
+            for (BlockPos offset : positions) {
+                BlockPos pos = center.add(offset);
+                matrices.push();
+                matrices.translate(pos.getX(), pos.getY(), pos.getZ());
+                try {
+                    brm.renderBlock(state, pos, mc.world, matrices,
+                            ghostVc, false, mc.world.getRandom());
+                } catch (Exception ignored) { /* 개별 블록 실패 무시 */ }
+                matrices.pop();
+            }
+
+            matrices.pop();
+            immediate.draw(RenderLayer.getTranslucent());
+            RenderSystem.disableBlend();
+            return true;
+
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    // ── 폴백: 색상 큐브 렌더링 ──────────────────────────
+
+    private static void renderColoredCubes(MatrixStack matrices,
+                                            Vec3d camPos,
+                                            BlockPos center,
+                                            BlockPos[] positions,
+                                            EditorState f) {
+        int colorInt = BlockColorHelper.getColor(f.shapePreviewMaterial);
+        float r = ((colorInt >> 16) & 0xFF) / 255f;
+        float g = ((colorInt >>  8) & 0xFF) / 255f;
+        float b = (colorInt         & 0xFF) / 255f;
+        float a = 0.28f;
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.depthMask(false);
+
+        try {
+            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+        } catch (Exception e) {
+            RenderSystem.disableBlend();
+            return;
+        }
+
+        matrices.push();
+        matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+        Matrix4f matrix = matrices.peek().getPositionMatrix();
+
+        try {
+            Tessellator tessellator = Tessellator.getInstance();
+            BufferBuilder builder = tessellator.begin(
+                    VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+
+            for (BlockPos offset : positions) {
+                BlockPos pos = center.add(offset);
+                renderBlock(builder, matrix, pos.getX(), pos.getY(), pos.getZ(), r, g, b, a);
+            }
+
+            BuiltBuffer built = builder.end();
+            BufferRenderer.drawWithGlobalProgram(built);
+        } catch (Exception ignored) {}
+
+        matrices.pop();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableBlend();
+    }
+
+    private static void renderBlock(BufferBuilder bb, Matrix4f m,
+                                     int bx, int by, int bz,
+                                     float r, float g, float bl, float a) {
+        float x1 = bx, y1 = by, z1 = bz;
+        float x2 = bx+1f, y2 = by+1f, z2 = bz+1f;
+        // Bottom
+        bb.vertex(m,x1,y1,z1).color(r,g,bl,a); bb.vertex(m,x1,y1,z2).color(r,g,bl,a);
+        bb.vertex(m,x2,y1,z2).color(r,g,bl,a); bb.vertex(m,x2,y1,z1).color(r,g,bl,a);
+        // Top
+        bb.vertex(m,x1,y2,z1).color(r,g,bl,a); bb.vertex(m,x2,y2,z1).color(r,g,bl,a);
+        bb.vertex(m,x2,y2,z2).color(r,g,bl,a); bb.vertex(m,x1,y2,z2).color(r,g,bl,a);
+        // North/South
+        bb.vertex(m,x2,y1,z1).color(r,g,bl,a*.85f); bb.vertex(m,x1,y1,z1).color(r,g,bl,a*.85f);
+        bb.vertex(m,x1,y2,z1).color(r,g,bl,a*.85f); bb.vertex(m,x2,y2,z1).color(r,g,bl,a*.85f);
+        bb.vertex(m,x1,y1,z2).color(r,g,bl,a*.85f); bb.vertex(m,x2,y1,z2).color(r,g,bl,a*.85f);
+        bb.vertex(m,x2,y2,z2).color(r,g,bl,a*.85f); bb.vertex(m,x1,y2,z2).color(r,g,bl,a*.85f);
+        // West/East
+        bb.vertex(m,x1,y1,z1).color(r,g,bl,a*.75f); bb.vertex(m,x1,y2,z1).color(r,g,bl,a*.75f);
+        bb.vertex(m,x1,y2,z2).color(r,g,bl,a*.75f); bb.vertex(m,x1,y1,z2).color(r,g,bl,a*.75f);
+        bb.vertex(m,x2,y1,z2).color(r,g,bl,a*.75f); bb.vertex(m,x2,y2,z2).color(r,g,bl,a*.75f);
+        bb.vertex(m,x2,y2,z1).color(r,g,bl,a*.75f); bb.vertex(m,x2,y1,z1).color(r,g,bl,a*.75f);
+    }
+}

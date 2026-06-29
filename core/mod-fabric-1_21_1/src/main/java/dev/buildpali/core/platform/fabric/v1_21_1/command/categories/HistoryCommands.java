@@ -148,6 +148,23 @@ public final class HistoryCommands {
         history.then(CommandManager.literal("clearall")
             .executes(HistoryCommands::executeClearAll));
 
+        // ========== BRANCH (undo tree) ==========
+
+        // /bp history branches — list available branches at current position
+        history.then(CommandManager.literal("branches")
+            .executes(HistoryCommands::executeListBranches));
+
+        // /bp history branch — alias
+        history.then(CommandManager.literal("branch")
+            .executes(HistoryCommands::executeListBranches));
+
+        // /bp history switch <index> — switch to branch by index
+        history.then(CommandManager.literal("switch")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "history", "switch"))
+            .then(CommandManager.argument("index", IntegerArgumentType.integer(0, 99))
+                .executes(ctx -> executeSwitchBranch(ctx,
+                        IntegerArgumentType.getInteger(ctx, "index")))));
+
         // Register the history category
         parent.then(history);
     }
@@ -460,6 +477,53 @@ public final class HistoryCommands {
         BrushHistoryService.clearHistory(playerId);
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.brush.cleared"), false);
         return 1;
+    }
+
+    // ========== Branch / Undo Tree ==========
+
+    private static int executeListBranches(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+
+        dev.buildpali.api.history.HistoryService histSvc = dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices.getHistoryService();
+        if (!(histSvc instanceof dev.buildpali.api.history.BranchHistoryService branchSvc)) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "Branching history not available"), false);
+            return 0;
+        }
+        java.util.List<dev.buildpali.api.history.BranchHistoryService.BranchInfo> branches = branchSvc.getBranches(playerId);
+        if (branches.isEmpty()) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.info", "message", "No branches — undo then make a new edit to create one"), false);
+            return 1;
+        }
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.info", "message",
+                "Branches from current position (" + branches.size() + "):"), false);
+        for (dev.buildpali.api.history.BranchHistoryService.BranchInfo b : branches) {
+            player.sendMessage(net.minecraft.text.Text.literal("  " + b.toString()), false);
+        }
+        player.sendMessage(net.minecraft.text.Text.literal("  Use /bp history switch <index> to follow a branch"), false);
+        return 1;
+    }
+
+    private static int executeSwitchBranch(CommandContext<ServerCommandSource> ctx, int index) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+
+        dev.buildpali.api.history.HistoryService histSvc = dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices.getHistoryService();
+        if (!(histSvc instanceof dev.buildpali.api.history.BranchHistoryService branchSvc)) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "Branching history not available"), false);
+            return 0;
+        }
+        if (branchSvc.switchBranch(playerId, index)) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.info", "message",
+                    "Switched to branch " + index + ". Use /bp history redo to follow it."), false);
+            return 1;
+        } else {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",
+                    "Branch " + index + " not found. Use /bp history branches to list options."), false);
+            return 0;
+        }
     }
 
     // ========== Clear All ==========

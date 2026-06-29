@@ -58,6 +58,7 @@ public class WorldEditCommands {
     private static final Pattern NOISE_PATTERN    = Pattern.compile("^noise\\s+(\\w+)(?:\\s+([0-9.]+))?$");
     private static final Pattern ORE_PATTERN      = Pattern.compile("^ore\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?$");
     private static final Pattern CAVES_PATTERN    = Pattern.compile("^caves(?:\\s+([0-9.]+))?$");
+    private static final Pattern TREE_PATTERN     = Pattern.compile("^tree\\s+(\\w+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
 
     private final AsyncEditSession session;
     private final BlockProvider blockProvider;
@@ -392,6 +393,20 @@ public class WorldEditCommands {
             if (cavesMatcher.matches()) {
                 double density = cavesMatcher.group(1) != null ? Double.parseDouble(cavesMatcher.group(1)) : 0.5;
                 return executeCaves(density);
+            }
+
+            // ── tree <type> [x y z] ──
+            Matcher treeMatcher = TREE_PATTERN.matcher(cmd);
+            if (treeMatcher.matches()) {
+                String treeType = treeMatcher.group(1);
+                BlockPos3i pos = currentPosition;
+                if (treeMatcher.group(2) != null) {
+                    pos = BlockPos3i.of(
+                            Integer.parseInt(treeMatcher.group(2)),
+                            Integer.parseInt(treeMatcher.group(3)),
+                            Integer.parseInt(treeMatcher.group(4)));
+                }
+                return executeTree(treeType, pos);
             }
 
             // Try to give helpful error message
@@ -1347,6 +1362,171 @@ public class WorldEditCommands {
         final int count = carved;
         return session.commit().thenApply(r ->
                 new CommandResult(true, String.format("Caves carved: %d blocks removed (density=%.1f)", count, density)));
+    }
+
+    /**
+     * tree <type> [x y z]
+     * Places a procedural tree at the given position.
+     * Types: oak, birch, spruce, jungle, acacia, dark_oak, cherry, bamboo, generic
+     */
+    private CompletableFuture<CommandResult> executeTree(String type, BlockPos3i base) {
+        String logId, leafId;
+        int height;
+        switch (type.toLowerCase()) {
+            case "birch":
+                logId = "minecraft:birch_log"; leafId = "minecraft:birch_leaves"; height = 6; break;
+            case "spruce":
+                logId = "minecraft:spruce_log"; leafId = "minecraft:spruce_leaves"; height = 9; break;
+            case "jungle":
+                logId = "minecraft:jungle_log"; leafId = "minecraft:jungle_leaves"; height = 12; break;
+            case "acacia":
+                logId = "minecraft:acacia_log"; leafId = "minecraft:acacia_leaves"; height = 5; break;
+            case "dark_oak":
+                logId = "minecraft:dark_oak_log"; leafId = "minecraft:dark_oak_leaves"; height = 6; break;
+            case "cherry":
+                logId = "minecraft:cherry_log"; leafId = "minecraft:cherry_leaves"; height = 5; break;
+            case "bamboo":
+                return executeBamboo(base, 8 + new java.util.Random().nextInt(6));
+            default: // oak, generic
+                logId = "minecraft:oak_log"; leafId = "minecraft:oak_leaves"; height = 5;
+        }
+
+        Block log  = resolveBlock(logId);
+        Block leaf = resolveBlock(leafId);
+        if (log == null || leaf == null)
+            return CompletableFuture.completedFuture(new CommandResult(false, "Missing blocks for tree type: " + type));
+
+        placeTree(type.toLowerCase(), base, height, log, leaf);
+
+        final String t = type;
+        return session.commit().thenApply(r ->
+                new CommandResult(true, "Tree '" + t + "' placed at " + base.getX() + "," + base.getY() + "," + base.getZ()));
+    }
+
+    /** Dispatch to type-specific tree builder. */
+    private void placeTree(String type, BlockPos3i base, int height, Block log, Block leaf) {
+        int bx = base.getX(), by = base.getY(), bz = base.getZ();
+        switch (type) {
+            case "spruce":    placeSpruceTree(bx, by, bz, height, log, leaf); break;
+            case "jungle":    placeJungleTree(bx, by, bz, height, log, leaf); break;
+            case "acacia":    placeAcaciaTree(bx, by, bz, height, log, leaf); break;
+            case "dark_oak":  placeDarkOakTree(bx, by, bz, height, log, leaf); break;
+            case "birch":     placeThinTree(bx, by, bz, height, log, leaf, 2); break;
+            default:          placeOakTree(bx, by, bz, height, log, leaf); break;
+        }
+    }
+
+    /** Oak: rounded canopy. */
+    private void placeOakTree(int bx, int by, int bz, int h, Block log, Block leaf) {
+        for (int y = 0; y < h; y++) setBlockIfWithin(BlockPos3i.of(bx, by+y, bz), log);
+        int top = by + h;
+        for (int[] ld : new int[][]{{2,0},{2,1},{1,2},{0,2}}) {
+            int r = ld[0], dy = ld[1];
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++)
+                    if (dx*dx+dz*dz <= r*r+1)
+                        setBlockIfWithin(BlockPos3i.of(bx+dx, top+dy-1, bz+dz), leaf);
+        }
+    }
+
+    /** Birch / generic thin tree: narrow canopy. */
+    private void placeThinTree(int bx, int by, int bz, int h, Block log, Block leaf, int canopyR) {
+        for (int y = 0; y < h; y++) setBlockIfWithin(BlockPos3i.of(bx, by+y, bz), log);
+        int top = by + h;
+        for (int dy = -1; dy <= 1; dy++) {
+            int r = (dy == 0) ? canopyR : canopyR - 1;
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++)
+                    if (dx*dx+dz*dz <= r*r+1)
+                        setBlockIfWithin(BlockPos3i.of(bx+dx, top+dy, bz+dz), leaf);
+        }
+    }
+
+    /** Spruce: conical layered canopy. */
+    private void placeSpruceTree(int bx, int by, int bz, int h, Block log, Block leaf) {
+        for (int y = 0; y < h; y++) setBlockIfWithin(BlockPos3i.of(bx, by+y, bz), log);
+        int top = by + h;
+        // Layers from top down, increasing radius
+        int[] radii = {0, 1, 2, 2, 1, 2, 3}; // per layer offset from top
+        for (int i = 0; i < radii.length && i <= h; i++) {
+            int r = radii[i];
+            int ly = top - i;
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++)
+                    if (dx*dx+dz*dz <= r*r+1)
+                        setBlockIfWithin(BlockPos3i.of(bx+dx, ly, bz+dz), leaf);
+        }
+    }
+
+    /** Jungle: tall trunk, large spherical canopy. */
+    private void placeJungleTree(int bx, int by, int bz, int h, Block log, Block leaf) {
+        // 2x2 trunk
+        for (int y = 0; y < h; y++) {
+            setBlockIfWithin(BlockPos3i.of(bx, by+y, bz), log);
+            setBlockIfWithin(BlockPos3i.of(bx+1, by+y, bz), log);
+            setBlockIfWithin(BlockPos3i.of(bx, by+y, bz+1), log);
+            setBlockIfWithin(BlockPos3i.of(bx+1, by+y, bz+1), log);
+        }
+        int top = by + h;
+        int r = 4;
+        for (int dx = -r; dx <= r; dx++)
+            for (int dy = -2; dy <= 2; dy++)
+                for (int dz = -r; dz <= r; dz++)
+                    if (dx*dx+(dy*2)*(dy*2)+dz*dz <= r*r*2)
+                        setBlockIfWithin(BlockPos3i.of(bx+dx, top+dy, bz+dz), leaf);
+    }
+
+    /** Acacia: forked trunk, flat canopy. */
+    private void placeAcaciaTree(int bx, int by, int bz, int h, Block log, Block leaf) {
+        // Straight trunk then fork
+        for (int y = 0; y < h-1; y++) setBlockIfWithin(BlockPos3i.of(bx, by+y, bz), log);
+        // Fork at h-1
+        int fy = by + h - 1;
+        int[][] forks = {{1,0},{-1,0},{0,1},{0,-1}};
+        for (int[] f : forks) {
+            setBlockIfWithin(BlockPos3i.of(bx+f[0], fy, bz+f[1]), log);
+            setBlockIfWithin(BlockPos3i.of(bx+f[0], fy+1, bz+f[1]), log);
+            // Flat canopy over each fork
+            int cx2 = bx+f[0]*2, cz2 = bz+f[1]*2;
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++)
+                    setBlockIfWithin(BlockPos3i.of(cx2+dx, fy+2, cz2+dz), leaf);
+        }
+    }
+
+    /** Dark oak: 2x2 trunk, mushroom-like flat canopy. */
+    private void placeDarkOakTree(int bx, int by, int bz, int h, Block log, Block leaf) {
+        for (int y = 0; y < h; y++) {
+            setBlockIfWithin(BlockPos3i.of(bx, by+y, bz), log);
+            setBlockIfWithin(BlockPos3i.of(bx+1, by+y, bz), log);
+            setBlockIfWithin(BlockPos3i.of(bx, by+y, bz+1), log);
+            setBlockIfWithin(BlockPos3i.of(bx+1, by+y, bz+1), log);
+        }
+        int top = by + h;
+        for (int dx = -3; dx <= 4; dx++)
+            for (int dz = -3; dz <= 4; dz++)
+                for (int dy = 0; dy <= 1; dy++)
+                    if (Math.abs(dx) + Math.abs(dz) <= 5)
+                        setBlockIfWithin(BlockPos3i.of(bx+dx, top+dy, bz+dz), leaf);
+    }
+
+    /** Bamboo: single thin culm, bamboo_block. */
+    private CompletableFuture<CommandResult> executeBamboo(BlockPos3i base, int height) {
+        Block bamboo = resolveBlock("minecraft:bamboo");
+        if (bamboo == null) bamboo = resolveBlock("bamboo");
+        if (bamboo == null) return CompletableFuture.completedFuture(new CommandResult(false, "bamboo block not found"));
+        final Block b = bamboo;
+        for (int y = 0; y < height; y++) session.setBlock(BlockPos3i.of(base.getX(), base.getY()+y, base.getZ()), b);
+        return session.commit().thenApply(r ->
+                new CommandResult(true, "Bamboo placed (" + height + " blocks)"));
+    }
+
+    /** Resolve block by id, with and without minecraft: prefix. */
+    private Block resolveBlock(String id) {
+        Block b = blockProvider.getBlock(id);
+        if (b == null && !id.contains(":")) b = blockProvider.getBlock("minecraft:" + id);
+        if (b == null &&  id.startsWith("minecraft:")) b = blockProvider.getBlock(id.substring(10));
+        return b;
     }
 
     // ── Noise helpers (inline, no terrain module dependency) ──
