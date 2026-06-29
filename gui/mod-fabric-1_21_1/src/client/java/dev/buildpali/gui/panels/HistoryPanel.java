@@ -99,7 +99,8 @@ public class HistoryPanel extends BasePanel {
     }
 
     private void onClearHistory() {
-        System.out.println("History cleared.");
+        // /bp history clear — 서버 히스토리 초기화
+        CommandBuilder.sendCommand("history clear");
         historyList.clear();
     }
 }

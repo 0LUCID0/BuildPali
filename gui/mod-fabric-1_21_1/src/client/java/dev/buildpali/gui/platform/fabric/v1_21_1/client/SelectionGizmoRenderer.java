@@ -37,6 +37,9 @@ public final class SelectionGizmoRenderer {
         EditorState f = EditorState.get();
         if (!f.showGizmo || f.selectionPos1 == null || f.selectionPos2 == null) return;
 
+        SelectionGrabHandler.Face hovered = SelectionGrabHandler.getHoveredFace();
+        SelectionGrabHandler.Face grabbed = SelectionGrabHandler.getGrabbedFace();
+
         MatrixStack matrices = context.matrixStack();
         if (matrices == null) return;
         Vec3d cam = context.camera().getPos();
@@ -81,17 +84,19 @@ public final class SelectionGizmoRenderer {
             BufferBuilder bb2 = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
             float hs = 0.4f; // handle size
             // +X red
-            drawArrow(bb2, m, maxX, (float)cy, (float)cz, hs, 0, 1f, 0.1f, 0.1f, 0.85f);
-            // -X dark red
-            drawArrow(bb2, m, minX, (float)cy, (float)cz, hs, 0, 0.6f, 0.1f, 0.1f, 0.85f);
-            // +Y green
-            drawArrow(bb2, m, (float)cx, maxY, (float)cz, hs, 1, 0.1f, 1f, 0.1f, 0.85f);
-            // -Y dark green
-            drawArrow(bb2, m, (float)cx, minY, (float)cz, hs, 1, 0.1f, 0.6f, 0.1f, 0.85f);
-            // +Z blue
-            drawArrow(bb2, m, (float)cx, (float)cy, maxZ, hs, 2, 0.1f, 0.1f, 1f, 0.85f);
-            // -Z dark blue
-            drawArrow(bb2, m, (float)cx, (float)cy, minZ, hs, 2, 0.1f, 0.1f, 0.6f, 0.85f);
+            float xMaxBright = isFaceActive(SelectionGrabHandler.Face.X_MAX, hovered, grabbed) ? 1.3f : 1.0f;
+            float xMinBright = isFaceActive(SelectionGrabHandler.Face.X_MIN, hovered, grabbed) ? 1.3f : 1.0f;
+            float yMaxBright = isFaceActive(SelectionGrabHandler.Face.Y_MAX, hovered, grabbed) ? 1.3f : 1.0f;
+            float yMinBright = isFaceActive(SelectionGrabHandler.Face.Y_MIN, hovered, grabbed) ? 1.3f : 1.0f;
+            float zMaxBright = isFaceActive(SelectionGrabHandler.Face.Z_MAX, hovered, grabbed) ? 1.3f : 1.0f;
+            float zMinBright = isFaceActive(SelectionGrabHandler.Face.Z_MIN, hovered, grabbed) ? 1.3f : 1.0f;
+            float grabA = grabbed != SelectionGrabHandler.Face.NONE ? 1.0f : 0.85f;
+            drawArrow(bb2, m, maxX, (float)cy, (float)cz, hs, 0, Math.min(1f,1f*xMaxBright), 0.1f, 0.1f, grabA);
+            drawArrow(bb2, m, minX, (float)cy, (float)cz, hs, 0, Math.min(1f,0.6f*xMinBright), 0.1f, 0.1f, grabA);
+            drawArrow(bb2, m, (float)cx, maxY, (float)cz, hs, 1, 0.1f, Math.min(1f,1f*yMaxBright), 0.1f, grabA);
+            drawArrow(bb2, m, (float)cx, minY, (float)cz, hs, 1, 0.1f, Math.min(1f,0.6f*yMinBright), 0.1f, grabA);
+            drawArrow(bb2, m, (float)cx, (float)cy, maxZ, hs, 2, 0.1f, 0.1f, Math.min(1f,1f*zMaxBright), grabA);
+            drawArrow(bb2, m, (float)cx, (float)cy, minZ, hs, 2, 0.1f, 0.1f, Math.min(1f,0.6f*zMinBright), grabA);
             BufferRenderer.drawWithGlobalProgram(bb2.end());
 
             // ── Center marker (white) ─────────────────────────────────────
@@ -105,6 +110,13 @@ public final class SelectionGizmoRenderer {
         matrices.pop();
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
+    }
+
+    /** Returns true if a face should be highlighted (hovered OR grabbed). */
+    private static boolean isFaceActive(SelectionGrabHandler.Face face,
+                                         SelectionGrabHandler.Face hovered,
+                                         SelectionGrabHandler.Face grabbed) {
+        return face == hovered || face == grabbed;
     }
 
     /** Renders a small cube centered at (x, y, z) with half-size s. */

@@ -16,7 +16,7 @@ public final class EditorState {
 
     // ── 선택 영역 HUD ───────────────────────────────────
     public boolean showSelectionHud = true;
-    public boolean showGizmo = false; // 3D selection gizmo overlay
+    public boolean showGizmo = true; // 3D selection gizmo overlay
     public String  selectionSize    = "";
     public String  pos1             = "";
     public String  pos2             = "";
@@ -95,7 +95,7 @@ public final class EditorState {
     public int     eyedropTargetSlot = 0;
 
     // ── 기즈모 ──────────────────────────────────────────
-    public boolean showGizmo = true;
+    // showGizmo declared at top of class
 
     // ── 라디얼 메뉴 ─────────────────────────────────────
     public boolean radialOpen = false;

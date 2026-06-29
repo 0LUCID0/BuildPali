@@ -1,0 +1,192 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
+
+/**
+ * 게임 HUD 오버레이 렌더러.
+ *
+ * <h3>표시 내용</h3>
+ * <ul>
+ *   <li>선택 영역 크기 / Pos1·Pos2 / 블록 수</li>
+ *   <li>미러 모드 활성 표시</li>
+ *   <li>스포이드 모드 표시</li>
+ *   <li>토스트 알림 (명령 결과 피드백)</li>
+ * </ul>
+ */
+public final class EditorHudRenderer {
+
+    private static final int MARGIN   = 8;
+    private static final int PADDING  = 6;
+    private static final int LINE_H   = 11;
+    private static final int PANEL_W  = 200;
+
+    // 색상
+    private static final int C_BG       = 0xD0111111;
+    private static final int C_BORDER   = 0xFF2A4A7A;
+    private static final int C_ACCENT   = 0xFF4A9EFF;
+    private static final int C_VALUE    = 0xFFEEEEEE;
+    private static final int C_MUTED    = 0xFF888888;
+    private static final int C_EYEDROP  = 0xFFFFD700;
+    private static final int C_MIRROR   = 0xFF4CAF50;
+    private static final int C_TOAST_OK = 0xFF1E3A1E;
+    private static final int C_TOAST_ER = 0xFF3A1E1E;
+
+    private EditorHudRenderer() {}
+
+    public static void render(DrawContext context, int screenW, int screenH) {
+        EditorState f = EditorState.get();
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.currentScreen != null) return; // GUI 열려있으면 숨김
+        if (client.player == null) return;
+
+        TextRenderer tr = client.textRenderer;
+        if (tr == null) return;
+
+        // ── 토스트 알림 (화면 상단 중앙) ──────────────
+        if (f.toastActive()) {
+            renderToast(context, tr, screenW, f);
+        }
+
+        // ── RegionInfo 패널 (우측 중앙) ──────────────
+        boolean showInfo = (f.showSelectionHud && (f.hasSelection || f.anyMirror() || f.eyedropperActive));
+        if (!showInfo) return;
+
+        // 라인 수 계산
+        int lines = 0;
+        if (f.hasSelection)            lines += 4;
+        if (f.anyMirror())             lines += 1;
+        if (f.eyedropperActive)        lines += 1;
+        if (f.clipboardPreviewActive)  lines += 1;
+        if (f.hasActiveJob())          lines += 1 + Math.min(2, f.getPendingJobs().size());
+        if (!f.activeTool.isEmpty())   lines += 1; // 활성 도구
+        if (f.brushActive)             lines += 1; // 브러시 상태
+
+        if (lines == 0) return;
+
+        int panelH = PADDING * 2 + LINE_H * lines + 4;
+        int px = screenW - PANEL_W - MARGIN;
+        int py = screenH / 2 - panelH / 2;
+
+        // 배경
+        context.fill(px - 1, py - 1, px + PANEL_W + 1, py + panelH + 1, C_BORDER);
+        context.fill(px, py, px + PANEL_W, py + panelH, C_BG);
+        // 좌측 액센트 선
+        context.fill(px, py, px + 2, py + panelH, C_ACCENT);
+
+        int cx = px + PADDING + 2;
+        int cy = py + PADDING;
+
+        // 선택 영역
+        if (f.hasSelection) {
+            context.drawTextWithShadow(tr, "§b§l선택 영역", cx, cy, C_ACCENT);
+            cy += LINE_H;
+            context.drawTextWithShadow(tr, "§f" + f.selectionSize, cx + 4, cy, C_VALUE);
+            cy += LINE_H;
+            String p1short = f.pos1.isEmpty() ? "미설정" : f.pos1;
+            String p2short = f.pos2.isEmpty() ? "미설정" : f.pos2;
+            context.drawTextWithShadow(tr, "§8P1 §7" + abbrev(p1short), cx + 4, cy, C_MUTED);
+            cy += LINE_H;
+            context.drawTextWithShadow(tr, "§8P2 §7" + abbrev(p2short), cx + 4, cy, C_MUTED);
+            cy += LINE_H;
+        }
+
+        // 미러 모드
+        if (f.anyMirror()) {
+            String mx = f.mirrorX ? "§a[X]" : "§8[X]";
+            String my = f.mirrorY ? "§a[Y]" : "§8[Y]";
+            String mz = f.mirrorZ ? "§a[Z]" : "§8[Z]";
+            context.drawTextWithShadow(tr, "§b↔ 미러: " + mx + " " + my + " " + mz, cx, cy, C_MIRROR);
+            cy += LINE_H;
+        }
+
+        // 스포이드
+        if (f.eyedropperActive) {
+            context.drawTextWithShadow(tr, "§e✦ 스포이드 [E: 선택]", cx, cy, C_EYEDROP);
+            cy += LINE_H;
+        }
+
+        // 활성 도구 상태
+        if (!f.activeTool.isEmpty()) {
+            context.drawTextWithShadow(tr,
+                "§b🔧 §f" + toolLabel(f), cx, cy, C_ACCENT);
+            cy += LINE_H;
+        }
+
+        // 브러시 활성 상태
+        if (f.brushActive) {
+            float[] col = brushColor(f.brushType);
+            int bColor = 0xFF000000
+                    | ((int)(col[0] * 255) << 16)
+                    | ((int)(col[1] * 255) << 8)
+                    | (int)(col[2] * 255);
+            context.drawTextWithShadow(tr,
+                "§b🖌 §f" + f.brushType + " r=" + f.brushRadius, cx, cy, bColor);
+            cy += LINE_H;
+        }
+
+        // 클립보드
+        if (f.clipboardPreviewActive) {
+            context.drawTextWithShadow(tr,
+                "§a📋 §f" + f.clipboardW + "×" + f.clipboardH + "×" + f.clipboardD, cx, cy, 0xFF4CAF50);
+            cy += LINE_H;
+        }
+
+        // 작업 큐
+        if (f.hasActiveJob()) {
+            long elapsed = (System.currentTimeMillis() - f.activeJobStartMs) / 1000;
+            context.drawTextWithShadow(tr,
+                "§6⚙ §f" + f.activeJob + " §8(" + elapsed + "s)", cx, cy, 0xFFFFAA00);
+            cy += LINE_H;
+            java.util.List<String> pending = f.getPendingJobs();
+            for (int i = 0; i < Math.min(2, pending.size()); i++) {
+                context.drawTextWithShadow(tr, "§8  └ " + pending.get(i), cx, cy, 0xFF666666);
+                cy += LINE_H;
+            }
+        }
+    }
+
+    /** 활성 도구 표시 문자열 */
+    private static String toolLabel(EditorState f) {
+        return switch (f.activeTool) {
+            case "wand"   -> "선택 지팡이 활성";
+            case "brush"  -> "브러시 모드"; // 브러시는 아래 별도 표시
+            case "shape"  -> "도형 프리뷰 ON";
+            default       -> f.activeTool;
+        };
+    }
+
+    /** 브러시 타입 → 색상 (BrushCircleRenderer와 동일) */
+    private static float[] brushColor(String type) {
+        if (type == null) return new float[]{1, 1, 1};
+        return switch (type.toLowerCase()) {
+            case "sphere", "smooth" -> new float[]{0.28f, 0.62f, 1.0f};
+            case "flatten"          -> new float[]{1.0f, 0.85f, 0.1f};
+            case "erode", "erosion" -> new float[]{1.0f, 0.35f, 0.1f};
+            case "raise"            -> new float[]{0.3f, 1.0f, 0.3f};
+            case "lower"            -> new float[]{1.0f, 0.3f, 0.3f};
+            default                 -> new float[]{1.0f, 1.0f, 1.0f};
+        };
+    }
+
+    private static void renderToast(DrawContext context, TextRenderer tr, int screenW,
+                                     EditorState f) {
+        int tw  = tr.getWidth(f.toastMessage) + 20;
+        int tx  = screenW / 2 - tw / 2;
+        int ty  = 12;
+        int th  = 18;
+        int bgColor = f.toastIsError ? C_TOAST_ER : C_TOAST_OK;
+        int bdColor = f.toastIsError ? 0xFF8B0000 : 0xFF1A6B1A;
+
+        context.fill(tx - 1, ty - 1, tx + tw + 1, ty + th + 1, bdColor);
+        context.fill(tx, ty, tx + tw, ty + th, bgColor);
+        context.drawCenteredTextWithShadow(tr, f.toastMessage, screenW / 2, ty + 5,
+                f.toastIsError ? 0xFFFF8888 : 0xFF88FF88);
+    }
+
+    private static String abbrev(String s) {
+        if (s == null || s.isEmpty()) return "?";
+        return s.length() > 20 ? s.substring(0, 18) + "…" : s;
+    }
+}

@@ -49,7 +49,7 @@ public class WorldEditorPanelRenderer {
     //  콘텐츠 높이 상수 (스크롤 계산에 사용)
     // ══════════════════════════════════════════════════
     public static final int SHAPE_CONTENT_H      = 360;
-    public static final int SELECTION_CONTENT_H  = 230;
+    public static final int SELECTION_CONTENT_H  = 480;
     public static final int CLIPBOARD_CONTENT_H  = 260;
     public static final int HISTORY_CONTENT_H    = 500;
     public static final int TERRAIN_CONTENT_H    = 300;
@@ -58,7 +58,7 @@ public class WorldEditorPanelRenderer {
     public static final int SETTINGS_CONTENT_H   = 260;
     public static final int OPERATIONS_CONTENT_H = 600;
     public static final int BRUSH_CONTENT_H      = 360;
-    public static final int GENERATE_CONTENT_H   = 480;
+    public static final int GENERATE_CONTENT_H   = 900;
     public static final int MASK_CONTENT_H       = 350;
     public static final int PATTERN_CONTENT_H    = 420;
     public static final int BIOME_CONTENT_H      = 480;
@@ -76,6 +76,14 @@ public class WorldEditorPanelRenderer {
         int cx = px + PAD;
         int cw = pw - PAD * 2;
         int sy = py - s.scrollY;
+
+        // ── AXIOM 스타일: 크로스헤어 타겟 표시 ────────
+        net.minecraft.util.math.BlockPos crosshair = dev.buildpali.gui.integration.CommandBuilder.getCrosshairTarget();
+        String targetStr = crosshair != null
+            ? "§6🎯 §f" + crosshair.getX() + ", " + crosshair.getY() + ", " + crosshair.getZ()
+            : "§7🎯 타겟 없음";
+        ctx.drawTextWithShadow(tr, targetStr, cx, sy + 2, 0xFFFFFF);
+        sy += LABEL_H + SEC_PAD;
 
         // ── 도형 선택 ────────────────────────────────
         sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 도형 선택");
@@ -112,17 +120,24 @@ public class WorldEditorPanelRenderer {
         // ── 반경 / 높이 ──────────────────────────────
         sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 크기 설정");
         sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "반경", s.shapeRadius, 1.0, 100.0, 1.0);
-        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "높이",  s.shapeHeight, 1.0, 100.0, 1.0);
-
+        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "높이", s.shapeHeight, 1.0, 100.0, 1.0);
         sy += ROW_GAP;
 
-        // ── 실행 버튼 ─────────────────────────────────
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 실행");
+        // ── AXIOM 스타일 도구 활성화 ────────────────────
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 도구 (AXIOM 스타일)");
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState edState =
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState.get();
+        boolean toolActive = edState.shapePreviewActive && "shape".equals(edState.activeTool);
+        // 상태 텍스트
+        String statusTxt = toolActive ? "§a● 활성 — 월드 좌클릭으로 배치 | ESC 취소" : "§7○ 비활성";
+        ctx.drawTextWithShadow(tr, statusTxt, cx + 4, sy, colText());
+        sy += LABEL_H + ROW_GAP;
+
         int halfW = (cw - ROW_GAP) / 2;
-        boolean hovPrev = isOver(mouseX, mouseY, cx, sy, halfW, BTN_H);
-        boolean hovApply = isOver(mouseX, mouseY, cx + halfW + ROW_GAP, sy, halfW, BTN_H);
-        drawButton(ctx, tr, cx, sy, halfW, BTN_H, "미리보기", false, hovPrev, false);
-        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, "적용하기", false, hovApply, false);
+        boolean hovAct = isOver(mouseX, mouseY, cx, sy, halfW, BTN_H);
+        boolean hovDe  = isOver(mouseX, mouseY, cx + halfW + ROW_GAP, sy, halfW, BTN_H);
+        drawButton(ctx, tr, cx, sy, halfW, BTN_H, "🔨 도구 활성화", toolActive, hovAct, false);
+        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, "✖ 비활성화", false, hovDe, false);
     }
 
     /** SHAPE 패널 클릭 처리 */
@@ -175,22 +190,20 @@ public class WorldEditorPanelRenderer {
 
         sy += ROW_GAP;
 
-        // 실행 버튼
+        // 실행 버튼 — AXIOM 스타일: 도구 활성화 (실제 배치는 월드 좌클릭)
         sy = skipSectionHeader(sy);
         int halfW = (cw - ROW_GAP) / 2;
         if (isOver(mx, my, cx, sy, halfW, BTN_H)) {
-            // 미리보기 = 동일한 커맨드 전송 (서버 측이 미리보기 지원 시)
-            CommandBuilder.sendShapeCommand(
-                WorldEditorPanelState.SHAPE_TYPE_IDS[s.shapeTypeIndex],
-                WorldEditorPanelState.MATERIAL_IDS[s.shapeMaterialIndex],
-                s.shapeRadius, 0);
-            return true;
-        }
-        if (isOver(mx, my, cx + halfW + ROW_GAP, sy, halfW, BTN_H)) {
-            CommandBuilder.sendShapeCommand(
+            // "도구 활성화" — 고스트 프리뷰 ON, 월드 좌클릭으로 배치
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState.get().activateShapeTool(
                 WorldEditorPanelState.SHAPE_TYPE_IDS[s.shapeTypeIndex],
                 WorldEditorPanelState.MATERIAL_IDS[s.shapeMaterialIndex],
                 s.shapeRadius, s.shapeHeight);
+            return true;
+        }
+        if (isOver(mx, my, cx + halfW + ROW_GAP, sy, halfW, BTN_H)) {
+            // "비활성화"
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState.get().deactivateShapeTool();
             return true;
         }
         return false;
@@ -214,6 +227,28 @@ public class WorldEditorPanelRenderer {
         sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, "⬛  선택 초기화", false);
 
         sy += SEC_PAD;
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 레이트레이스 선택 (바라보기)");
+        int halfW = (cw - ROW_GAP) / 2;
+        boolean hH1 = isOver(mouseX, mouseY, cx, sy, halfW, BTN_H);
+        boolean hH2 = isOver(mouseX, mouseY, cx + halfW + ROW_GAP, sy, halfW, BTN_H);
+        drawButton(ctx, tr, cx, sy, halfW, BTN_H, "🎯 HPos1", false, hH1, false);
+        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, "🎯 HPos2", false, hH2, false);
+        sy += BTN_H + ROW_GAP;
+
+        sy += SEC_PAD;
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 청크 / 이동");
+        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, "🗺  현재 청크 선택", false);
+        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "이동량", s.selShiftAmount, 1, 64, 1);
+        int w3 = (cw - ROW_GAP * 2) / 3;
+        boolean hSh = isOver(mouseX, mouseY, cx, sy, w3, BTN_H);
+        boolean hIn = isOver(mouseX, mouseY, cx + w3 + ROW_GAP, sy, w3, BTN_H);
+        boolean hOu = isOver(mouseX, mouseY, cx + (w3 + ROW_GAP) * 2, sy, w3, BTN_H);
+        drawButton(ctx, tr, cx, sy, w3, BTN_H, "Shift", false, hSh, false);
+        drawButton(ctx, tr, cx + w3 + ROW_GAP, sy, w3, BTN_H, "Inset", false, hIn, false);
+        drawButton(ctx, tr, cx + (w3 + ROW_GAP) * 2, sy, w3, BTN_H, "Outset", false, hOu, false);
+        sy += BTN_H + ROW_GAP;
+
+        sy += SEC_PAD;
         sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 선택 정보");
         ctx.drawTextWithShadow(tr, "§7현재: §f(클릭으로 정보 갱신)", cx + 4, sy, colMuted());
     }
@@ -234,7 +269,42 @@ public class WorldEditorPanelRenderer {
         if (isOver(mx, my, cx, sy, cw, BTN_H)) { CommandBuilder.sendContractCommand(5); return true; }
         sy += BTN_H + ROW_GAP;
         if (isOver(mx, my, cx, sy, cw, BTN_H)) { CommandBuilder.sendClearSelectionCommand(); return true; }
+        sy += BTN_H + ROW_GAP + SEC_PAD;
+
+        // hpos1 / hpos2
+        sy = skipSectionHeader(sy);
+        int halfW = (cw - ROW_GAP) / 2;
+        if (isOver(mx, my, cx, sy, halfW, BTN_H)) { CommandBuilder.sendSelHPos1Command(); return true; }
+        if (isOver(mx, my, cx + halfW + ROW_GAP, sy, halfW, BTN_H)) { CommandBuilder.sendSelHPos2Command(); return true; }
+        sy += BTN_H + ROW_GAP + SEC_PAD;
+
+        // 청크 / 이동
+        sy = skipSectionHeader(sy);
+        if (isOver(mx, my, cx, sy, cw, BTN_H)) { CommandBuilder.sendCommand("sel chunk"); return true; }
+        sy += BTN_H + ROW_GAP;
+        // stepper는 스텝 처리
+        int stepperH = BTN_H;
+        sy = handleStepperClick(mx, my, cx, sy, cw, "이동량", s, "selShift");
+        int w3 = (cw - ROW_GAP * 2) / 3;
+        if (isOver(mx, my, cx, sy, w3, BTN_H)) { CommandBuilder.sendCommand("sel shift " + s.selShiftAmount); return true; }
+        if (isOver(mx, my, cx + w3 + ROW_GAP, sy, w3, BTN_H)) { CommandBuilder.sendCommand("sel inset " + s.selShiftAmount); return true; }
+        if (isOver(mx, my, cx + (w3 + ROW_GAP) * 2, sy, w3, BTN_H)) { CommandBuilder.sendCommand("sel outset " + s.selShiftAmount); return true; }
         return false;
+    }
+
+    /** 스텝퍼 클릭 처리 헬퍼 (이동량용) */
+    private static int handleStepperClick(double mx, double my, int cx, int sy, int cw, String label, WorldEditorPanelState s, String field) {
+        int labelW = 70;
+        int btnW = 22;
+        int valW = cw - labelW - btnW * 2 - ROW_GAP * 2;
+        int minusBx = cx + labelW;
+        int plusBx = cx + labelW + valW + btnW + ROW_GAP;
+        if (isOver(mx, my, minusBx, sy, btnW, BTN_H) && "selShift".equals(field)) {
+            s.selShiftAmount = Math.max(1, s.selShiftAmount - 1);
+        } else if (isOver(mx, my, plusBx, sy, btnW, BTN_H) && "selShift".equals(field)) {
+            s.selShiftAmount = Math.min(64, s.selShiftAmount + 1);
+        }
+        return sy + BTN_H + ROW_GAP;
     }
 
     // ──────────────────────────────────────────────
@@ -648,12 +718,14 @@ public class WorldEditorPanelRenderer {
         sy += textAreaH + ROW_GAP + SEC_PAD;
 
         sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 실행");
-        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, "🤖  AI 실행", false);
-        int qW = (cw - ROW_GAP) / 2;
+        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, "🤖  AI 에이전트 실행", false);
+        int qW = (cw - ROW_GAP * 2) / 3;
         boolean hH = isOver(mouseX, mouseY, cx, sy, qW, BTN_H);
         boolean hC = isOver(mouseX, mouseY, cx + qW + ROW_GAP, sy, qW, BTN_H);
-        drawButton(ctx, tr, cx, sy, qW, BTN_H, "📖 실행 내역", false, hH, false);
-        drawButton(ctx, tr, cx + qW + ROW_GAP, sy, qW, BTN_H, "📊 샘플 수집", false, hC, false);
+        boolean hAp = isOver(mouseX, mouseY, cx + (qW + ROW_GAP) * 2, sy, qW, BTN_H);
+        drawButton(ctx, tr, cx, sy, qW, BTN_H, "📖 히스토리", false, hH, false);
+        drawButton(ctx, tr, cx + qW + ROW_GAP, sy, qW, BTN_H, "✅ 승인", false, hC, false);
+        drawButton(ctx, tr, cx + (qW + ROW_GAP) * 2, sy, qW, BTN_H, "❌ 거부", false, hAp, false);
         sy += BTN_H + ROW_GAP + SEC_PAD;
 
         sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 상태");
@@ -712,14 +784,18 @@ public class WorldEditorPanelRenderer {
             return true;
         }
         sy += BTN_H + ROW_GAP;
-        int qW = (cw - ROW_GAP) / 2;
+        int qW = (cw - ROW_GAP * 2) / 3;
         if (isOver(mx, my, cx, sy, qW, BTN_H)) {
             s.aiPromptFocused = false;
             CommandBuilder.sendCommand("ai history list"); return true;
         }
         if (isOver(mx, my, cx + qW + ROW_GAP, sy, qW, BTN_H)) {
             s.aiPromptFocused = false;
-            CommandBuilder.sendCommand("ai collect"); return true;
+            CommandBuilder.sendCommand("ai approve"); return true;
+        }
+        if (isOver(mx, my, cx + (qW + ROW_GAP) * 2, sy, qW, BTN_H)) {
+            s.aiPromptFocused = false;
+            CommandBuilder.sendCommand("ai reject"); return true;
         }
         return false;
     }
@@ -1352,6 +1428,54 @@ public class WorldEditorPanelRenderer {
         sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "밀도", s.genCaveDensity, 0.1, 1.0, 0.05);
         boolean hCave = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
         drawButton(ctx, tr, cx, sy, cw, BTN_H, "🕳 동굴 생성", false, hCave, false);
+        sy += BTN_H + ROW_GAP + SEC_PAD;
+
+        // ─ 파일 기반 높이맵 ──
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 파일 높이맵 (PNG→지형)");
+        ctx.drawTextWithShadow(tr, "파일:", cx, sy + (BTN_H-8)/2, colText());
+        drawInputField(ctx, tr, cx + 28, sy, cw - 28, BTN_H,
+            s.genHmFile, s.genHmFileFocused, s.genHmFileCursor, -1, -1);
+        sy += BTN_H + ROW_GAP;
+        ctx.drawTextWithShadow(tr, "블록:", cx, sy + (BTN_H-8)/2, colText());
+        drawInputField(ctx, tr, cx + 28, sy, cw - 28, BTN_H,
+            s.genHmPattern, s.genHmPatternFocused, s.genHmPatternCursor, -1, -1);
+        sy += BTN_H + ROW_GAP;
+        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "최고", s.genHmMaxHeight, 1, 256, 8);
+        boolean hHmFile = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
+        drawButton(ctx, tr, cx, sy, cw, BTN_H, "🗺 파일 높이맵 적용", false, hHmFile, false);
+        sy += BTN_H + ROW_GAP + SEC_PAD;
+
+        // ─ 미로 생성 ──
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 미로 생성");
+        ctx.drawTextWithShadow(tr, "벽 블록:", cx, sy + (BTN_H-8)/2, colText());
+        drawInputField(ctx, tr, cx + 44, sy, cw - 44, BTN_H,
+            s.genMazeWallBlock, s.genMazeWallFocused, s.genMazeWallCursor, -1, -1);
+        sy += BTN_H + ROW_GAP;
+        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "방 크기", s.genMazeRoomSize, 1, 20, 1);
+        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "벽 두께", s.genMazeWallThickness, 1, 5, 1);
+        // 알고리즘 선택 버튼
+        String[] mazeAlgoLabels = WorldEditorPanelState.GEN_MAZE_ALGO_LABELS;
+        int mazeW = (cw - (mazeAlgoLabels.length - 1) * ROW_GAP) / mazeAlgoLabels.length;
+        for (int i = 0; i < mazeAlgoLabels.length; i++) {
+            int bx = cx + i * (mazeW + ROW_GAP);
+            boolean sel = s.genMazeAlgoIndex == i;
+            boolean hov = !sel && isOver(mouseX, mouseY, bx, sy, mazeW, BTN_H);
+            drawButton(ctx, tr, bx, sy, mazeW, BTN_H, mazeAlgoLabels[i], sel, hov, false);
+        }
+        sy += BTN_H + ROW_GAP;
+        boolean hMaze = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
+        drawButton(ctx, tr, cx, sy, cw, BTN_H, "🏰 미로 생성", false, hMaze, false);
+        sy += BTN_H + ROW_GAP + SEC_PAD;
+
+        // ─ 레이어 생성 ──
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 레이어 생성");
+        ctx.drawTextWithShadow(tr, "§8형식: 3*stone,2*dirt,1*grass_block", cx, sy, colMuted());
+        sy += LABEL_H;
+        drawInputField(ctx, tr, cx, sy, cw, BTN_H,
+            s.genLayersExpr, s.genLayersFocused, s.genLayersCursor, -1, -1);
+        sy += BTN_H + ROW_GAP;
+        boolean hLayers = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
+        drawButton(ctx, tr, cx, sy, cw, BTN_H, "📐 레이어 적용", false, hLayers, false);
     }
 
     public static boolean handleGenerateClick(double mx, double my,
@@ -1423,6 +1547,55 @@ public class WorldEditorPanelRenderer {
         if (cdHit[1]) { s.genCaveDensity = Math.min(1.0, Math.round((s.genCaveDensity+0.05)*20)/20.0); return true; }
         if (isOver(mx, my, cx, sy, cw, BTN_H)) {
             CommandBuilder.sendGenCavesCommand(s.genCaveDensity); return true;
+        }
+        sy += BTN_H + ROW_GAP + SEC_PAD;
+
+        // ─ 파일 기반 높이맵 ──
+        sy = skipSectionHeader(sy);
+        if (isOver(mx, my, cx + 28, sy, cw - 28, BTN_H)) { s.genHmFileFocused = true; return true; }
+        sy += BTN_H + ROW_GAP;
+        if (isOver(mx, my, cx + 28, sy, cw - 28, BTN_H)) { s.genHmPatternFocused = true; return true; }
+        sy += BTN_H + ROW_GAP;
+        boolean[] hmHit = new boolean[2];
+        sy = handleStepperClick(mx, my, cx, sy, cw, hmHit);
+        if (hmHit[0]) { s.genHmMaxHeight = Math.max(1, s.genHmMaxHeight - 8); return true; }
+        if (hmHit[1]) { s.genHmMaxHeight = Math.min(256, s.genHmMaxHeight + 8); return true; }
+        if (isOver(mx, my, cx, sy, cw, BTN_H)) {
+            CommandBuilder.sendGenHeightmapFileCommand(s.genHmFile, s.genHmPattern, s.genHmMaxHeight); return true;
+        }
+        sy += BTN_H + ROW_GAP + SEC_PAD;
+
+        // ─ 미로 생성 ──
+        sy = skipSectionHeader(sy);
+        if (isOver(mx, my, cx + 44, sy, cw - 44, BTN_H)) { s.genMazeWallFocused = true; return true; }
+        sy += BTN_H + ROW_GAP;
+        boolean[] mrHit = new boolean[2], mwHit = new boolean[2];
+        sy = handleStepperClick(mx, my, cx, sy, cw, mrHit);
+        if (mrHit[0]) { s.genMazeRoomSize = Math.max(1, s.genMazeRoomSize - 1); return true; }
+        if (mrHit[1]) { s.genMazeRoomSize = Math.min(20, s.genMazeRoomSize + 1); return true; }
+        sy = handleStepperClick(mx, my, cx, sy, cw, mwHit);
+        if (mwHit[0]) { s.genMazeWallThickness = Math.max(1, s.genMazeWallThickness - 1); return true; }
+        if (mwHit[1]) { s.genMazeWallThickness = Math.min(5, s.genMazeWallThickness + 1); return true; }
+        String[] mazeAlgoLabels = WorldEditorPanelState.GEN_MAZE_ALGO_LABELS;
+        int mazeW = (cw - (mazeAlgoLabels.length - 1) * ROW_GAP) / mazeAlgoLabels.length;
+        for (int i = 0; i < mazeAlgoLabels.length; i++) {
+            int bx = cx + i * (mazeW + ROW_GAP);
+            if (isOver(mx, my, bx, sy, mazeW, BTN_H)) { s.genMazeAlgoIndex = i; return true; }
+        }
+        sy += BTN_H + ROW_GAP;
+        if (isOver(mx, my, cx, sy, cw, BTN_H)) {
+            CommandBuilder.sendGenMazeCommand(s.genMazeWallBlock, s.genMazeRoomSize, s.genMazeWallThickness,
+                WorldEditorPanelState.GEN_MAZE_ALGO_IDS[s.genMazeAlgoIndex]); return true;
+        }
+        sy += BTN_H + ROW_GAP + SEC_PAD;
+
+        // ─ 레이어 생성 ──
+        sy = skipSectionHeader(sy);
+        sy += LABEL_H; // 안내문
+        if (isOver(mx, my, cx, sy, cw, BTN_H)) { s.genLayersFocused = true; return true; }
+        sy += BTN_H + ROW_GAP;
+        if (isOver(mx, my, cx, sy, cw, BTN_H)) {
+            CommandBuilder.sendGenLayersCommand(s.genLayersExpr); return true;
         }
         return false;
     }

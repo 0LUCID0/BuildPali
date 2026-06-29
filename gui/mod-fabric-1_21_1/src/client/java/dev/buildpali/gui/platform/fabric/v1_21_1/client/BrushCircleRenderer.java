@@ -1,0 +1,120 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import org.joml.Matrix4f;
+
+/**
+ * 브러시 반경 원형 HUD 렌더러.
+ *
+ * <p>브러시 모드가 활성화된 경우 플레이어가 바라보는 블록 위에
+ * 브러시 반경에 해당하는 원을 그린다. VoxelSniper/Axiom의 브러시
+ * 시각화 기능과 동일한 UX.</p>
+ *
+ * <h3>색상 코딩</h3>
+ * <ul>
+ *   <li>sphere/smooth — 파란 원</li>
+ *   <li>flatten/flatten — 노란 원</li>
+ *   <li>erode/raise/lower — 빨간 원</li>
+ *   <li>기타 — 흰 원</li>
+ * </ul>
+ */
+public final class BrushCircleRenderer {
+
+    private static final int SEGMENTS = 72; // 원 분할 수
+
+    private BrushCircleRenderer() {}
+
+    public static void register() {
+        WorldRenderEvents.AFTER_ENTITIES.register(BrushCircleRenderer::render);
+    }
+
+    private static void render(WorldRenderContext context) {
+        EditorState f = EditorState.get();
+        if (!f.brushActive) return;
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null || mc.crosshairTarget == null) return;
+        if (!(mc.crosshairTarget instanceof BlockHitResult blockHit)) return;
+
+        VertexConsumerProvider consumers = context.consumers();
+        MatrixStack matrices = context.matrixStack();
+        if (consumers == null || matrices == null) return;
+
+        BlockPos target = blockHit.getBlockPos();
+        Vec3d camPos = context.camera().getPos();
+
+        // 브러시 타입별 색상
+        float[] color = brushColor(f.brushType);
+        float r = color[0], g = color[1], b = color[2], a = 0.90f;
+
+        int radius = f.brushRadius;
+
+        matrices.push();
+        matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+
+        Matrix4f pos  = matrices.peek().getPositionMatrix();
+        VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+
+        // 원 중심 (블록 위 면)
+        double cx = target.getX() + 0.5;
+        double cy = target.getY() + 1.0 + 0.02;
+        double cz = target.getZ() + 0.5;
+
+        // 원 그리기 (XZ 평면) — normal은 (0,1,0) 고정
+        for (int i = 0; i < SEGMENTS; i++) {
+            double a1 = 2 * Math.PI * i / SEGMENTS;
+            double a2 = 2 * Math.PI * (i + 1) / SEGMENTS;
+
+            float x1 = (float)(cx + Math.cos(a1) * radius);
+            float z1 = (float)(cz + Math.sin(a1) * radius);
+            float x2 = (float)(cx + Math.cos(a2) * radius);
+            float z2 = (float)(cz + Math.sin(a2) * radius);
+
+            lines.vertex(pos, x1, (float)cy, z1).color(r, g, b, a).normal(matrices.peek(), 0, 1, 0);
+            lines.vertex(pos, x2, (float)cy, z2).color(r, g, b, a).normal(matrices.peek(), 0, 1, 0);
+        }
+
+        // 반지름 눈금 (4방향)
+        for (int i = 0; i < 4; i++) {
+            double angle = Math.PI / 2 * i;
+            float ox = (float)(cx + Math.cos(angle) * radius);
+            float oz = (float)(cz + Math.sin(angle) * radius);
+            float dx = (float)(Math.cos(angle) * 0.4);
+            float dz = (float)(Math.sin(angle) * 0.4);
+            lines.vertex(pos, ox - dx, (float)cy, oz - dz).color(r, g, b, 1f).normal(matrices.peek(), 0, 1, 0);
+            lines.vertex(pos, ox + dx, (float)cy, oz + dz).color(r, g, b, 1f).normal(matrices.peek(), 0, 1, 0);
+        }
+
+        // 중심 십자
+        float crossSize = 0.3f;
+        lines.vertex(pos, (float)cx - crossSize, (float)cy, (float)cz).color(r, g, b, 0.7f).normal(matrices.peek(), 1, 0, 0);
+        lines.vertex(pos, (float)cx + crossSize, (float)cy, (float)cz).color(r, g, b, 0.7f).normal(matrices.peek(), 1, 0, 0);
+        lines.vertex(pos, (float)cx, (float)cy, (float)cz - crossSize).color(r, g, b, 0.7f).normal(matrices.peek(), 0, 0, 1);
+        lines.vertex(pos, (float)cx, (float)cy, (float)cz + crossSize).color(r, g, b, 0.7f).normal(matrices.peek(), 0, 0, 1);
+
+        matrices.pop();
+    }
+
+    private static float[] brushColor(String type) {
+        if (type == null) return new float[]{1, 1, 1};
+        return switch (type.toLowerCase()) {
+            case "sphere", "smooth"    -> new float[]{0.28f, 0.62f, 1.0f};  // 파랑
+            case "flatten", "flat"     -> new float[]{1.0f,  0.85f, 0.1f};  // 노랑
+            case "erode", "erosion"    -> new float[]{1.0f,  0.35f, 0.1f};  // 주황
+            case "raise"               -> new float[]{0.3f,  1.0f,  0.3f};  // 초록
+            case "lower"               -> new float[]{1.0f,  0.3f,  0.3f};  // 빨강
+            case "gravity"             -> new float[]{0.8f,  0.4f,  1.0f};  // 보라
+            default                    -> new float[]{1.0f,  1.0f,  1.0f};  // 흰색
+        };
+    }
+}
+

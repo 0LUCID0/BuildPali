@@ -6,6 +6,7 @@ import dev.buildpali.gui.widgets.ToggleWidget;
 import dev.buildpali.gui.widgets.SliderWidget;
 import dev.buildpali.gui.widgets.LabelWidget;
 
+import dev.buildpali.gui.integration.CommandBuilder;
 import net.minecraft.text.Text;
 
 /**
@@ -115,17 +116,19 @@ public class SettingsPanel extends BasePanel {
     }
 
     private void onResetSettings() {
-        System.out.println("Settings reset to defaults.");
         previewToggle.setValue(true);
         autoSaveToggle.setValue(true);
         speedSlider.setValue(1.0);
+        // /bp sys config reset — 서버 설정 초기화
+        CommandBuilder.sendCommand("sys config reset");
     }
 
     private void onSaveSettings() {
-        System.out.println("Settings saved.");
-        System.out.println("Preview enabled: " + previewToggle.getValue());
-        System.out.println("Auto-save enabled: " + autoSaveToggle.getValue());
-        System.out.println("Speed multiplier: " + speedSlider.getValue());
+        // /bp sys config set <key> <value> 형식으로 각 설정 저장
+        int speed = (int)(speedSlider.getValue() * 100);
+        CommandBuilder.sendCommand("sys config set preview " + previewToggle.getValue());
+        CommandBuilder.sendCommand("sys config set autosave " + autoSaveToggle.getValue());
+        CommandBuilder.sendCommand("sys config set speed " + speed);
     }
 }
 

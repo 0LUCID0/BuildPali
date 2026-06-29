@@ -1,0 +1,153 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * BuildPali 서버 응답 메시지 파싱.
+ *
+ * <h3>파싱 대상 메시지 예시</h3>
+ * <pre>
+ *   "Set 1024 blocks in 0.12s"
+ *   "Replaced 512 stone with granite"
+ *   "Selection: (100, 64, 200) → (116, 72, 216) [1024 blocks]"
+ *   "Undo: fill stone (1024 blocks)"
+ *   "Redo available"
+ *   "Brush applied (128 blocks)"
+ * </pre>
+ *
+ * <p>파싱 결과는 {@link EditorState}에 반영되어 HUD, 히스토리, 토스트 등에 표시된다.</p>
+ */
+public final class ServerResponseParser {
+
+    // ── 정규식 패턴 ──────────────────────────────────────
+
+    /** "Set N blocks in X.Xs" / "Changed N blocks" */
+    private static final Pattern BLOCKS_CHANGED = Pattern.compile(
+        "(?:Set|Changed|Filled|Replaced|Applied)\\s+(\\d+)\\s+blocks?(?:\\s+in\\s+([\\d.]+)s)?",
+        Pattern.CASE_INSENSITIVE);
+
+    /** "Selection: (x, y, z) → (x, y, z) [N blocks]" */
+    private static final Pattern SELECTION_INFO = Pattern.compile(
+        "Selection.*?\\(([-\\d]+),\\s*([-\\d]+),\\s*([-\\d]+)\\).*?\\(([-\\d]+),\\s*([-\\d]+),\\s*([-\\d]+)\\).*?(\\d+)\\s+blocks?",
+        Pattern.CASE_INSENSITIVE);
+
+    /** "Pos1: (x, y, z)" */
+    private static final Pattern POS1 = Pattern.compile(
+        "Pos1.*?\\(([-\\d]+),\\s*([-\\d]+),\\s*([-\\d]+)\\)",
+        Pattern.CASE_INSENSITIVE);
+
+    /** "Pos2: (x, y, z)" */
+    private static final Pattern POS2 = Pattern.compile(
+        "Pos2.*?\\(([-\\d]+),\\s*([-\\d]+),\\s*([-\\d]+)\\)",
+        Pattern.CASE_INSENSITIVE);
+
+    /** Undo / Redo 응답 */
+    private static final Pattern UNDO_REDO = Pattern.compile(
+        "(Undo|Redo)(?:ne)?[:\\s]+(.+?)(?:\\s+\\(([\\d]+)\\s+blocks?\\))?$",
+        Pattern.CASE_INSENSITIVE);
+
+    /** "/bp" 명령 결과 (BuildPali 전용) */
+    private static final Pattern BP_RESULT = Pattern.compile(
+        "\\[BuildPali]\\s+(.+)",
+        Pattern.CASE_INSENSITIVE);
+
+    private ServerResponseParser() {}
+
+    /**
+     * Fabric 메시지 이벤트에 등록한다.
+     * Game message 이벤트는 API 버전에 따라 try-catch로 안전하게 등록.
+     */
+    public static void register() {
+        // 채팅 메시지
+        try {
+            ClientReceiveMessageEvents.ALLOW_CHAT.register((message, signedMessage, sender, params, ts) -> {
+                parseMessage(message.getString());
+                return true;
+            });
+        } catch (Exception ignored) {}
+
+        // 시스템 메시지 (ALLOW_GAME_MESSAGE — Fabric API 버전별로 존재 여부 다름)
+        try {
+            ClientReceiveMessageEvents.ALLOW_GAME_MESSAGE.register((message, overlay) -> {
+                parseMessage(message.getString());
+                return true;
+            });
+        } catch (Exception ignored) {}
+    }
+
+    /** InGameHudMixin / ActionBar 등에서 직접 호출 */
+    public static void parseOverlayMessage(String raw) {
+        parseMessage(raw);
+    }
+
+    // ── 파싱 로직 ─────────────────────────────────────────
+
+    static void parseMessage(String raw) {
+        if (raw == null || raw.isBlank()) return;
+        // 색상 코드 제거
+        String text = raw.replaceAll("§[0-9a-fklmnorA-FK-NOR]", "").trim();
+
+        EditorState f = EditorState.get();
+
+        // 1. 블록 수 변경 결과
+        Matcher m = BLOCKS_CHANGED.matcher(text);
+        if (m.find()) {
+            int count = Integer.parseInt(m.group(1));
+            String time = m.group(2) != null ? m.group(2) + "s" : "?";
+            String msg = count + " 블록 변경 (" + time + ")";
+            f.addHistory(msg, count);
+            f.showToast("§f" + msg, false);
+            f.completeJob(); // 작업 큐 다음으로
+            return;
+        }
+
+        // 2. 선택 영역 정보
+        m = SELECTION_INFO.matcher(text);
+        if (m.find()) {
+            int x1 = Integer.parseInt(m.group(1)), y1 = Integer.parseInt(m.group(2)), z1 = Integer.parseInt(m.group(3));
+            int x2 = Integer.parseInt(m.group(4)), y2 = Integer.parseInt(m.group(5)), z2 = Integer.parseInt(m.group(6));
+            int blocks = Integer.parseInt(m.group(7));
+            f.updatePos1(new net.minecraft.util.math.BlockPos(x1, y1, z1));
+            f.updatePos2(new net.minecraft.util.math.BlockPos(x2, y2, z2));
+            f.selectionSize = (Math.abs(x2-x1)+1) + " × " + (Math.abs(y2-y1)+1) + " × " + (Math.abs(z2-z1)+1)
+                + " (" + blocks + "블록)";
+            f.hasSelection = true;
+            return;
+        }
+
+        // 3. Pos1
+        m = POS1.matcher(text);
+        if (m.find()) {
+            f.updatePos1(new net.minecraft.util.math.BlockPos(
+                Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3))));
+            return;
+        }
+
+        // 4. Pos2
+        m = POS2.matcher(text);
+        if (m.find()) {
+            f.updatePos2(new net.minecraft.util.math.BlockPos(
+                Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3))));
+            return;
+        }
+
+        // 5. Undo / Redo
+        m = UNDO_REDO.matcher(text);
+        if (m.find()) {
+            boolean isUndo = "undo".equalsIgnoreCase(m.group(1));
+            String desc = m.group(2).trim();
+            f.showToast((isUndo ? "§f↩ 실행 취소: §7" : "§f↪ 다시 실행: §7") + desc, false);
+            return;
+        }
+
+        // 6. BuildPali 전용 응답
+        m = BP_RESULT.matcher(text);
+        if (m.find()) {
+            f.showToast("§7" + m.group(1), false);
+        }
+    }
+}
+

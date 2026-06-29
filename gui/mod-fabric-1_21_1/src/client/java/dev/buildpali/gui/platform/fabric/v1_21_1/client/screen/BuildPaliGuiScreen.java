@@ -5,6 +5,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.inventory.InventorySyncM
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.PanelLayoutManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.lifecycle.GuiLifecycleManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ModuleAvailabilityRegistry;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.*;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelConfig;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GuiRenderDispatcher;
@@ -154,27 +156,88 @@ public class BuildPaliGuiScreen extends Screen {
     }
 
     private void addModuleQuickActions() {
-        // 툴바에 월드 에디터 빠른 실행 버튼 배치 (좌측부터)
-        // 각 버튼은 해당 탭을 활성화하거나 명령을 실행
-        int bW = 22; // 아이콘 버튼 폭
-        int bH = 20;
-        int bY = (GuiLayoutConstants.TOOLBAR_HEIGHT - bH) / 2;
-        int bX = GuiLayoutConstants.LEFT_PANEL_WIDTH + 8;
+        int bW  = 22;
+        int bH  = 20;
+        int bY  = (GuiLayoutConstants.TOOLBAR_HEIGHT - bH) / 2;
+        int bX  = GuiLayoutConstants.LEFT_PANEL_WIDTH + 8;
         int bGap = 2;
 
-        // ── 편집 단축 버튼들 (중앙 뷰포트 위) ──
+        // ── 기본 편집 단축 ──────────────────────────────────
         addIconAction(bX, bY, bW, bH, "U", "Undo", "history undo"); bX += bW + bGap;
         addIconAction(bX, bY, bW, bH, "R", "Redo", "history redo"); bX += bW + bGap + 4;
-        addIconAction(bX, bY, bW, bH, "X", "Cut", "clip copy"); bX += bW + bGap;
-        addIconAction(bX, bY, bW, bH, "C", "Copy", "clip copy"); bX += bW + bGap;
-        addIconAction(bX, bY, bW, bH, "V", "Paste", "clip paste"); bX += bW + bGap + 4;
-        addIconAction(bX, bY, bW, bH, "W", "Sel Wand", "sel wand"); bX += bW + bGap;
-        addIconAction(bX, bY, bW, bH, "+", "Expand+5", "sel expand 5"); bX += bW + bGap;
-        addIconAction(bX, bY, bW, bH, "0", "Clr Sel", "sel clear"); bX += bW + bGap + 4;
-        addIconAction(bX, bY, bW, bH, "T", "Trn Apply", "terrain apply"); bX += bW + bGap;
-        addIconAction(bX, bY, bW, bH, "A", "AI status", "ai status"); bX += bW + bGap;
-        addIconAction(bX, bY, bW, bH, "S", "Save", "schem save quicksave"); bX += bW + bGap;
-        addIconAction(bX, bY, bW, bH, "L", "Schem list", "schem list");
+        addIconAction(bX, bY, bW, bH, "C", "Copy",  "clip copy");   bX += bW + bGap;
+        addIconAction(bX, bY, bW, bH, "V", "Paste", "clip paste");  bX += bW + bGap + 4;
+
+        // ── owo-lib 패널 버튼 ────────────────────────────────
+        // 기본 편집 패널 (Selection/Shape/Operations)
+        int ow = 36;
+        addOwoPanel(bX, bY, ow, bH, "✦Sel",  "선택 도구 (owo)",  "sel");   bX += ow + bGap;
+        addOwoPanel(bX, bY, ow, bH, "✦도형", "도형 생성 (owo)",  "shape"); bX += ow + bGap;
+        addOwoPanel(bX, bY, ow, bH, "✦Edit", "오퍼레이션 (owo)", "ops");   bX += ow + bGap + 4;
+        // 고급 편집 패널 (Brush/Pattern/Mask)
+        addOwoPanel(bX, bY, ow, bH, "✦Brsh", "브러시 (owo)",     "brush"); bX += ow + bGap;
+        addOwoPanel(bX, bY, ow, bH, "✦Pat",  "패턴 팔레트 (owo)", "pat");  bX += ow + bGap;
+        addOwoPanel(bX, bY, ow, bH, "✦Mask", "마스크 (owo)",     "mask");  bX += ow + bGap + 4;
+        // 나머지 패널 (History/Terrain/AI/IO/Settings)
+        addOwoPanel(bX, bY, ow, bH, "✦Hist", "히스토리 (owo)",   "hist");  bX += ow + bGap;
+        addOwoPanel(bX, bY, ow, bH, "✦Trn",  "지형 편집 (owo)",  "trn");   bX += ow + bGap;
+        addOwoPanel(bX, bY, ow, bH, "✦AI",   "AI 어시스턴트 (owo)", "ai"); bX += ow + bGap;
+        addOwoPanel(bX, bY, ow, bH, "✦IO",   "3D I/O (owo)",    "io");    bX += ow + bGap;
+        addOwoPanel(bX, bY, ow, bH, "✦Set",  "설정 (owo)",       "set");   bX += ow + bGap + 4;
+
+        // ── 기타 단축 ───────────────────────────────────────
+        addIconAction(bX, bY, bW, bH, "S", "Save", "schem save quicksave");
+    }
+
+    private void addOwoPanel(int x, int y, int w, int h,
+                             String icon, String tooltip, String panelKey) {
+        this.addDrawableChild(net.minecraft.client.gui.widget.ButtonWidget.builder(
+                net.minecraft.text.Text.literal(icon),
+                button -> openOwoPanelScreen(panelKey)
+        ).dimensions(x, y, w, h)
+         .tooltip(net.minecraft.client.gui.tooltip.Tooltip.of(
+                 net.minecraft.text.Text.literal(tooltip)))
+         .build());
+    }
+
+    /** owo 패널 화면 열기 (BaseOwoScreen extends Screen — runtime cast 안전) */
+    private void openOwoPanelScreen(String panelKey) {
+        if (this.client == null) return;
+
+        // ── 모듈 가용성 체크 ──────────────────────────────
+        if (!ModuleAvailabilityRegistry.isOwoPanelAvailable(panelKey)) {
+            String mod = ModuleAvailabilityRegistry.getOwoPanelRequiredModule(panelKey);
+            if (this.client.player != null) {
+                this.client.player.sendMessage(
+                    net.minecraft.text.Text.literal(
+                        "§c[BuildPali] 이 패널은 §f" + mod + "§c 모듈이 필요합니다. " +
+                        "모드 폴더에 해당 jar를 추가하세요."),
+                    true // actionBar
+                );
+            }
+            return;
+        }
+
+        @SuppressWarnings("unchecked")
+        net.minecraft.client.gui.screen.Screen screen = switch (panelKey) {
+            case "sel"   -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoSelectionScreen(this);
+            case "shape" -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoShapeScreen(this);
+            case "ops"   -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoOperationsScreen(this);
+            case "brush" -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoBrushScreen(this);
+            case "pat"   -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoPatternScreen(this);
+            case "mask"  -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoMaskScreen(this);
+            case "hist"  -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoHistoryScreen(this);
+            case "trn"   -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoTerrainScreen(this);
+            case "ai"    -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoAiScreen(this);
+            case "io"    -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoIoScreen(this);
+            case "set"   -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoSettingsScreen(this);
+            default      -> null;
+        };
+        if (screen != null) {
+            this.client.setScreen(screen);
+        } else {
+            LOGGER.warn("Unknown owo panel key: {}", panelKey);
+        }
     }
 
     private void addIconAction(int x, int y, int w, int h, String icon, String tooltip, String command) {

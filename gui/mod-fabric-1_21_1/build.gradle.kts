@@ -1,4 +1,4 @@
-import java.util.zip.ZipInputStream
+﻿import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import java.util.zip.ZipEntry
 import java.io.FileInputStream
@@ -28,7 +28,7 @@ loom {
         mod.sourceSet(sourceSets.getByName("client"))
     }
 
-    // ���� Minecraft ���� ���͸� (���?���?����)
+    // Minecraft 게임 실행 디렉토리 (공유 설정)
     val relativeGameDir = "../../../.gradle/mc-run"
     runConfigs.configureEach {
         ideConfigGenerated(true)
@@ -99,7 +99,7 @@ repositories {
 }
 
 dependencies {
-    // 1. ���� ����
+    // 1. 내부 모듈 의존성
     implementation(project(":api")) {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")
@@ -109,7 +109,7 @@ dependencies {
         exclude(group = "org.spongepowered")
     }
 
-    // 2. Core ���?'���?Midlands'
+    // 2. Core mod jar (dev 환경 compileOnly)
     val coreBuildDir = rootProject.projectDir.resolve("core/mod-fabric-1_21_1/build/libs")
     val jarName = "buildpali-core-fabric-1_21_1-${project.version}"
     val coreDevJar = coreBuildDir.resolve("$jarName-dev.jar")
@@ -134,11 +134,11 @@ dependencies {
     }
 
     // Dev runtime-only UI helper (not bundled into mod jars)
-    // modmenu�� mods ������ ���� �ε� (modLocalRuntime�� FabricLoaderImpl classloader ���� ����)
+    // modmenu는 mods 폴더 방식으로 로드 (modLocalRuntime 대신 FabricLoaderImpl classloader 충돌 방지)
 
     // Rely on Loom/Fabric Loader for ASM runtime wiring.
 
-    // 4. ��Ÿ
+    // 4. 기타 라이브러리
     implementation("com.google.code.gson:gson:2.10.1")
     implementation("org.slf4j:slf4j-api:1.7.36")
     compileOnly("com.mojang:brigadier:${rootProject.property("brigadier_version")}")
@@ -195,7 +195,7 @@ tasks.register("prepareModsFolder") {
         val modsDir = rootProject.file("../.gradle/mc-run/mods")
         modsDir.mkdirs()
 
-        // ���� mods ������ buildpali-* jar ���� (�ٸ� ���?�ܿ� jar �浹 ����)
+        // 기존 mods 폴더에서 buildpali-* jar 제거 (다른 버전의 jar 충돌 방지)
         modsDir.listFiles()
             ?.filter { it.isFile && it.name.startsWith("buildpali-") }
             ?.forEach { it.delete() }
@@ -216,9 +216,9 @@ tasks.register("prepareModsFolder") {
 
         if (coreJar?.exists() == true) {
             coreJar.copyTo(modsDir.resolve("buildpali-core.jar"), overwrite = true)
-            println("??Copied ${coreJar.name} -> buildpali-core.jar (gui individual run)")
+            println("✅ Copied ${coreJar.name} -> buildpali-core.jar (gui individual run)")
         } else {
-            println("?�️ buildpali-core.jar not found for gui individual run")
+            println("⚠️ buildpali-core.jar not found for gui individual run")
         }
 
         val modMenuRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
@@ -268,7 +268,7 @@ tasks.withType<JavaExec>().configureEach {
     }
 }
 
-// ====== owo-lib ?�치 (?�정 ?�계?�서 즉시 ?�행) ======
-// dev ?�경?�서 DataResultMixin/NbtCompoundMixin??MixinExtras ClassCastException?�로 ?�래???�발.
-// ?�당 mixin?�을 owo.mixins.json?�서 ?�거???�치 jar�??�성?�여 ?�용.
-// Loom???�정 ?�계?�서 modImplementation??처리?��?�? ?�일??미리 ?�성?�야 ??
+// ====== owo-lib 패치 (설정 단계에서 즉시 실행) ======
+// dev 환경에서 DataResultMixin/NbtCompoundMixin이 MixinExtras ClassCastException으로 인해 오류 발생.
+// 해당 mixin들을 owo.mixins.json에서 제거한 패치 jar를 생성하여 적용.
+// Loom의 설정 단계에서 modImplementation이 처리되기 전, 파일을 미리 생성해야 함.

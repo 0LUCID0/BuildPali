@@ -45,6 +45,27 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
 
         // Note: PayloadTypeRegistry.playC2S() is registered on the server side (main entrypoint)
 
+        // ── Register ghost-block (clipboard preview) S2C receiver ──
+        try {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
+                dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads.GHOST_ID,
+                (payload, context) -> {
+                    java.util.Map<net.minecraft.util.math.BlockPos, Integer> blocks = payload.blocks();
+                    // Forward to GUI module's ClipboardGhostStore via reflection
+                    // (GUI mod is in a separate module; avoid compile-time dependency)
+                    try {
+                        Class<?> storeClass = Class.forName(
+                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.ClipboardGhostStore");
+                        storeClass.getMethod("setBlocks", java.util.Map.class).invoke(null, blocks);
+                    } catch (Exception ignored) {
+                        // GUI mod not loaded or class not found — silently skip
+                    }
+                }
+            );
+        } catch (Exception e) {
+            LOGGER.warn("Could not register ghost-block receiver: {}", e.getMessage());
+        }
+
         // Register client-side attack block callback for Shift+Left click
         AttackBlockCallback.EVENT.register(BuildPaliCoreFabricModClient::onAttackBlock);
 

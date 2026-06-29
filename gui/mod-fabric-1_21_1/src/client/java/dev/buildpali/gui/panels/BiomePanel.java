@@ -26,7 +26,6 @@ public class BiomePanel extends BasePanel {
     };
 
     private int selectedBiome = 0;
-    private boolean fillMode = false;
 
     private TextInputWidget searchInput;
     private LabelWidget selectedLabel;
@@ -41,7 +40,6 @@ public class BiomePanel extends BasePanel {
         initialized = true;
 
         int cx = x + 15, cw = width - 30, cy = y + 15;
-        int half = (cw - 8) / 2;
 
         // 검색
         addWidget(new LabelWidget(cx, cy, "▶ 바이옴 검색", 0xFFFFAA00));
@@ -77,18 +75,13 @@ public class BiomePanel extends BasePanel {
         cy += 24;
 
         // 모드 + 적용
-        addWidget(new LabelWidget(cx, cy, "▶ 적용 모드", 0xFFFFAA00));
+        addWidget(new LabelWidget(cx, cy, "▶ 바이옴 적용", 0xFFFFAA00));
         cy += 16;
-        addWidget(new ButtonWidget(cx, cy, half, 20, Text.literal("Set (포인트)"),
-            b -> fillMode = false));
-        addWidget(new ButtonWidget(cx + half + 8, cy, half, 20, Text.literal("Fill (영역)"),
-            b -> fillMode = true));
-        cy += 28;
         addWidget(new ButtonWidget(cx, cy, cw, 20, Text.literal("🌍 바이옴 적용"),
             b -> {
                 String biomeId = BIOME_IDS[selectedBiome];
-                if (fillMode) CommandBuilder.sendBiomeFillCommand(biomeId);
-                else CommandBuilder.sendBiomeSetCommand(biomeId);
+                // 서버에 /bp gen biome fill 명령 없음 — 두 모드 모두 generatebiome 사용
+                CommandBuilder.sendBiomeSetCommand(biomeId);
             }));
     }
 

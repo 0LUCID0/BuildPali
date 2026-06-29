@@ -404,10 +404,15 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
                 }
             );
 
+            // Register Ghost Block (clipboard preview) S2C payload
+            net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
+                dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads.GHOST_ID,
+                dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads.GHOST_CODEC
+            );
+
             // Register receiver for wand actions (compass toggle / super pickaxe)
             net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(
-                WandActionPayload.ID,
-                WandActionPayload.CODEC
+                WandActionPayload.ID,                WandActionPayload.CODEC
             );
             ServerPlayNetworking.registerGlobalReceiver(WandActionPayload.ID, (payload, context) -> {
                 var player = context.player();

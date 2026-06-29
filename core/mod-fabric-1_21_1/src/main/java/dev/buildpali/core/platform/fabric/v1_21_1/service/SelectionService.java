@@ -24,6 +24,8 @@ public class SelectionService {
     /** Polygon XZ lasso points. */
     private final List<int[]> lassoPoints = new ArrayList<>(); // each int[] = {x, z}
     private int lassoMinY = Integer.MIN_VALUE, lassoMaxY = Integer.MAX_VALUE;
+    /** Full 3D lasso points for convex-hull selection. */
+    private final List<int[]> lasso3dPoints = new ArrayList<>(); // each int[] = {x, y, z}
 
     /** Lightweight region record. */
     public static final class StoredRegion {
@@ -203,6 +205,85 @@ public class SelectionService {
             }
         }
         return inside;
+    }
+
+    // ── 3D Convex-Hull Lasso ──────────────────────────────
+    public void addLasso3dPoint(int x, int y, int z) { lasso3dPoints.add(new int[]{x, y, z}); }
+    public List<int[]> getLasso3dPoints() { return Collections.unmodifiableList(lasso3dPoints); }
+    public void clearLasso3d() { lasso3dPoints.clear(); }
+    public boolean hasLasso3d() { return lasso3dPoints.size() >= 4; }
+
+    /**
+     * Tests if a point is inside the convex hull of the stored 3D lasso points.
+     * Uses the "dual projection" method: checks XZ polygon + XY polygon intersection.
+     * A point must be inside BOTH projections to be considered inside the hull.
+     */
+    public boolean isInLasso3d(BlockPos3i pos) {
+        if (!hasLasso3d()) return false;
+        return isInXZProjection3d(pos.getX(), pos.getZ()) &&
+               isInXYProjection3d(pos.getX(), pos.getY()) &&
+               isInYZProjection3d(pos.getY(), pos.getZ());
+    }
+
+    private boolean isInXZProjection3d(int px, int pz) {
+        return isInConvexHull2d(lasso3dPoints, 0, 2, px, pz);
+    }
+
+    private boolean isInXYProjection3d(int px, int py) {
+        return isInConvexHull2d(lasso3dPoints, 0, 1, px, py);
+    }
+
+    private boolean isInYZProjection3d(int py, int pz) {
+        return isInConvexHull2d(lasso3dPoints, 1, 2, py, pz);
+    }
+
+    /**
+     * Point-in-polygon test on a 2D projection of the 3D point cloud.
+     * Computes the convex hull of the projection and tests containment.
+     * axisA/axisB: indices 0=X, 1=Y, 2=Z.
+     */
+    private static boolean isInConvexHull2d(List<int[]> points, int axisA, int axisB, int pa, int pb) {
+        if (points.size() < 3) return false;
+        // Extract 2D projected coordinates
+        int n = points.size();
+        int[] as = new int[n], bs = new int[n];
+        for (int i = 0; i < n; i++) { as[i] = points.get(i)[axisA]; bs[i] = points.get(i)[axisB]; }
+        // Compute convex hull (Graham scan on 2D points)
+        int[] hull = convexHull2d(as, bs, n);
+        if (hull == null || hull.length < 3) return false;
+        // Ray casting test
+        boolean inside = false;
+        for (int i = 0, j = hull.length - 1; i < hull.length; j = i++) {
+            int xi = as[hull[i]], yi = bs[hull[i]];
+            int xj = as[hull[j]], yj = bs[hull[j]];
+            if (((yi > pb) != (yj > pb)) &&
+                (pa < (long)(xj - xi) * (pb - yi) / (yj - yi) + xi)) {
+                inside = !inside;
+            }
+        }
+        return inside;
+    }
+
+    /** Jarvis march (gift wrapping) convex hull. Returns indices into the input arrays. */
+    private static int[] convexHull2d(int[] xs, int[] ys, int n) {
+        if (n < 3) return null;
+        List<Integer> hull = new ArrayList<>();
+        // Find leftmost point
+        int l = 0;
+        for (int i = 1; i < n; i++) if (xs[i] < xs[l]) l = i;
+        int p = l;
+        do {
+            hull.add(p);
+            int q = (p + 1) % n;
+            for (int i = 0; i < n; i++) {
+                long cross = (long)(xs[q]-xs[p])*(ys[i]-ys[p]) - (long)(ys[q]-ys[p])*(xs[i]-xs[p]);
+                if (cross < 0) q = i;
+            }
+            p = q;
+        } while (p != l && hull.size() <= n);
+        int[] result = new int[hull.size()];
+        for (int i = 0; i < result.length; i++) result[i] = hull.get(i);
+        return result;
     }
 
     /**

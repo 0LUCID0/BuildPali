@@ -141,7 +141,7 @@ tasks.named<Jar>("jar") {
     )
 }
 
-// ?�� Ensure buildpali-core is copied to mods folder before running game
+// ?넅 Ensure buildpali-core is copied to mods folder before running game
 tasks.register("prepareModsFolder") {
     dependsOn(":core:mod-fabric-1_21_1:build", ":core:logic:build")
 
@@ -196,24 +196,24 @@ tasks.register("prepareModsFolder") {
             coreJar.copyTo(modsDir.resolve("buildpali-core.jar"), overwrite = true)
             println("??Copied buildpali-core.jar")
         } else {
-            println("?�️ buildpali-core.jar not found under core/mod-fabric-1_21_1/build/libs")
+            println("?좑툘 buildpali-core.jar not found under core/mod-fabric-1_21_1/build/libs")
         }
 
         if (aiJar?.exists() == true) {
             aiJar.copyTo(modsDir.resolve("buildpali-ai.jar"), overwrite = true)
             println("??Copied buildpali-ai.jar")
         } else {
-            println("?�️ buildpali-ai.jar not found under ai/mod-fabric-1_21_1/build/libs")
+            println("?좑툘 buildpali-ai.jar not found under ai/mod-fabric-1_21_1/build/libs")
         }
 
         if (coreLogicJar?.exists() == true) {
             coreLogicJar.copyTo(modsDir.resolve("buildpali-core-logic.jar"), overwrite = true)
             println("??Copied buildpali-core-logic.jar")
         } else {
-            println("?�️ buildpali-core-logic.jar not found under core/logic/build/libs")
+            println("?좑툘 buildpali-core-logic.jar not found under core/logic/build/libs")
         }
 
-        // modmenu: modLocalRuntime??FabricLoaderImpl classloader ?�류�??�발?��?�?mods ?�더?�서 로드
+        // modmenu: modLocalRuntime 대신 mods 폴더 방식으로 로드 (FabricLoaderImpl classloader 충돌 방지)
         val modMenuRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
         val modMenuJar = if (modMenuRepoDir.exists()) {
             modMenuRepoDir.walkTopDown().maxDepth(5).firstOrNull { f ->

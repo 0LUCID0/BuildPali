@@ -1,0 +1,229 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.WorldRenderer;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+
+/**
+ * 3D 오버레이 렌더러.
+ *
+ * <ul>
+ *   <li>선택 박스 (파란 와이어프레임)</li>
+ *   <li>도형 프리뷰 (주황 바운딩 박스)</li>
+ *   <li>클립보드 붙여넣기 위치 (초록 바운딩 박스)</li>
+ * </ul>
+ */
+public final class SelectionBoxRenderer {
+
+    private static final float SEL_R = 0.28f, SEL_G = 0.62f, SEL_B = 1.00f, SEL_A = 0.90f;
+    private static final float PRV_R = 1.00f, PRV_G = 0.55f, PRV_B = 0.05f, PRV_A = 0.85f;
+    private static final float CLB_R = 0.30f, CLB_G = 0.90f, CLB_B = 0.30f, CLB_A = 0.80f;
+
+    private SelectionBoxRenderer() {}
+
+    public static void register() {
+        WorldRenderEvents.AFTER_ENTITIES.register(SelectionBoxRenderer::render);
+    }
+
+    private static void render(WorldRenderContext context) {
+        EditorState f = EditorState.get();
+        VertexConsumerProvider consumers = context.consumers();
+        MatrixStack matrices = context.matrixStack();
+        if (consumers == null || matrices == null) return;
+
+        Vec3d camPos = context.camera().getPos();
+
+        // 선택 박스
+        if (f.showGizmo && f.hasSelection && f.selectionPos1 != null && f.selectionPos2 != null) {
+            matrices.push();
+            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+
+            // Grab 모드 시 메인 박스 강조 (더 밝고 두껍게)
+            boolean grabbing = SelectionGrabHandler.isGrabbing();
+            float boxA = grabbing ? 1.0f : SEL_A;
+            renderBox(matrices, lines, f.selectionPos1, f.selectionPos2, SEL_R, SEL_G, SEL_B, boxA);
+
+            // Face 핸들 (호버/그랩 상태 반영)
+            renderFaceHandles(matrices, lines, f.selectionPos1, f.selectionPos2);
+
+            matrices.pop();
+        }
+
+        // Multi-Selection — 추가 선택 영역들 (보라/주황/청록 등)
+        if (!f.getExtraSelections().isEmpty()) {
+            matrices.push();
+            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+            for (EditorState.SelectionRegion region : f.getExtraSelections()) {
+                if (region.pos1() == null || region.pos2() == null) continue;
+                int c = region.colorArgb();
+                float er = ((c >> 16) & 0xFF) / 255f;
+                float eg = ((c >>  8) & 0xFF) / 255f;
+                float eb = (c         & 0xFF) / 255f;
+                renderBox(matrices, lines, region.pos1(), region.pos2(), er, eg, eb, 0.85f);
+            }
+            matrices.pop();
+        }
+
+
+        // 도형 프리뷰
+        if (f.shapePreviewActive) {
+            // (A) 고스트: 표면 블록 와이어프레임 (반지름 ≤ 16)
+            GhostPreviewRenderer.render(matrices, consumers, camPos);
+
+            // (B) 바운딩 박스: 항상 표시
+            BlockPos center = targetPos();
+            if (center != null) {
+                int r = f.shapePreviewRadius;
+                matrices.push();
+                matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+                VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+                renderBox(matrices, lines, center.add(-r,-r,-r), center.add(r,r,r),
+                        PRV_R, PRV_G, PRV_B, PRV_A * 0.5f);
+                // 중심 마커
+                renderBox(matrices, lines, center.add(-1,-1,-1), center.add(1,1,1),
+                        PRV_R, PRV_G, PRV_B, PRV_A * 0.5f);
+                matrices.pop();
+            }
+        }
+
+        // 클립보드 붙여넣기 프리뷰
+        if (f.clipboardPreviewActive && f.clipboardW > 0) {
+            BlockPos base = targetPos();
+            if (base != null) {
+                matrices.push();
+                matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+                VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+
+                // 바운딩 박스
+                renderBox(matrices, lines,
+                        base, base.add(f.clipboardW-1, f.clipboardH-1, f.clipboardD-1),
+                        CLB_R, CLB_G, CLB_B, CLB_A);
+
+                // ── 3D 축 화살표 (Gizmo 핸들) ──
+                // X축 (빨간)
+                drawAxisArrow(matrices, lines, base,
+                        f.clipboardW + 2, 0, 0, 1f, 0.2f, 0.2f, 0.9f);
+                // Y축 (초록)
+                drawAxisArrow(matrices, lines, base,
+                        0, f.clipboardH + 2, 0, 0.2f, 1f, 0.2f, 0.9f);
+                // Z축 (파랑)
+                drawAxisArrow(matrices, lines, base,
+                        0, 0, f.clipboardD + 2, 0.2f, 0.4f, 1f, 0.9f);
+
+                matrices.pop();
+            }
+        }
+    }
+
+    /** 3D 축 화살표 — 시작 블록에서 방향으로 선 + 화살촉 */
+    private static void drawAxisArrow(MatrixStack m, VertexConsumer lines,
+                                       BlockPos origin, int dx, int dy, int dz,
+                                       float r, float g, float b, float a) {
+        double ox = origin.getX() + 0.5, oy = origin.getY() + 0.5, oz = origin.getZ() + 0.5;
+        double tx = ox + dx, ty = oy + dy, tz = oz + dz;
+
+        // 기본 축 선
+        var pos = m.peek().getPositionMatrix();
+
+        // 화살촉 (끝에서 약간 뒤로 분기)
+        double ax = dx != 0 ? Math.signum(dx) : 0;
+        double ay = dy != 0 ? Math.signum(dy) : 0;
+        double az = dz != 0 ? Math.signum(dz) : 0;
+
+        // 시작 ~ 끝
+        lines.vertex(pos, (float)ox, (float)oy, (float)oz)
+             .color(r, g, b, a)
+             .normal(m.peek(), (float)ax, (float)ay, (float)az)
+             .next();
+        lines.vertex(pos, (float)tx, (float)ty, (float)tz)
+             .color(r, g, b, a)
+             .normal(m.peek(), (float)ax, (float)ay, (float)az)
+             .next();
+
+        // 화살촉 분기 (짧게)
+        double hw = 0.4;
+        double p1x = tx + (dz != 0 ? hw : 0) + (dy != 0 ? hw : 0);
+        double p1y = ty + (dx != 0 ? hw : 0) + (dz != 0 ? 0 : (dy != 0 ? 0 : hw));
+        double p1z = tz + (dx != 0 ? 0 : (dy != 0 ? hw : 0));
+
+        lines.vertex(pos, (float)tx, (float)ty, (float)tz)
+             .color(r, g, b, a)
+             .normal(m.peek(), (float)ax, (float)ay, (float)az)
+             .next();
+        lines.vertex(pos, (float)(tx - ax * 0.8 + (1-Math.abs(ax)) * hw),
+                         (float)(ty - ay * 0.8 + (1-Math.abs(ay)) * hw),
+                         (float)(tz - az * 0.8 + (1-Math.abs(az)) * hw))
+             .color(r, g, b, a * 0.7f)
+             .normal(m.peek(), (float)ax, (float)ay, (float)az)
+             .next();
+    }
+
+    private static void renderBox(MatrixStack m, VertexConsumer lines,
+                                   BlockPos a, BlockPos b,
+                                   float r, float g, float bl, float al) {
+        double x1 = Math.min(a.getX(), b.getX()), y1 = Math.min(a.getY(), b.getY()), z1 = Math.min(a.getZ(), b.getZ());
+        double x2 = Math.max(a.getX(), b.getX()) + 1.0, y2 = Math.max(a.getY(), b.getY()) + 1.0, z2 = Math.max(a.getZ(), b.getZ()) + 1.0;
+        WorldRenderer.drawBox(m, lines, new Box(x1, y1, z1, x2, y2, z2), r, g, bl, al);
+    }
+
+    /**
+     * 선택 박스 6면 중심에 작은 Face 핸들 박스를 그린다.
+     * Axiom의 Face Drag Handle과 동일한 시각적 힌트.
+     */
+    private static void renderFaceHandles(MatrixStack m, VertexConsumer lines,
+                                           BlockPos p1, BlockPos p2) {
+        double x1 = Math.min(p1.getX(), p2.getX()), y1 = Math.min(p1.getY(), p2.getY()), z1 = Math.min(p1.getZ(), p2.getZ());
+        double x2 = Math.max(p1.getX(), p2.getX()) + 1.0, y2 = Math.max(p1.getY(), p2.getY()) + 1.0, z2 = Math.max(p1.getZ(), p2.getZ()) + 1.0;
+        double mx = (x1 + x2) / 2, my = (y1 + y2) / 2, mz = (z1 + z2) / 2;
+        double hs = 0.28;
+
+        SelectionGrabHandler.Face hovered = SelectionGrabHandler.getHoveredFace();
+        SelectionGrabHandler.Face grabbed = SelectionGrabHandler.getGrabbedFace();
+
+        // 각 면을 렌더링 — 호버/그랩 시 밝게
+        renderHandle(m, lines, SelectionGrabHandler.Face.X_MIN, hovered, grabbed, x1, my-hs, mz-hs, x1+hs*2, my+hs, mz+hs, 1f, 0.3f, 0.3f);
+        renderHandle(m, lines, SelectionGrabHandler.Face.X_MAX, hovered, grabbed, x2-hs*2, my-hs, mz-hs, x2, my+hs, mz+hs, 0.8f, 0.2f, 0.2f);
+        renderHandle(m, lines, SelectionGrabHandler.Face.Y_MIN, hovered, grabbed, mx-hs, y1, mz-hs, mx+hs, y1+hs*2, mz+hs, 0.3f, 1f, 0.3f);
+        renderHandle(m, lines, SelectionGrabHandler.Face.Y_MAX, hovered, grabbed, mx-hs, y2-hs*2, mz-hs, mx+hs, y2, mz+hs, 0.2f, 0.8f, 0.2f);
+        renderHandle(m, lines, SelectionGrabHandler.Face.Z_MIN, hovered, grabbed, mx-hs, my-hs, z1, mx+hs, my+hs, z1+hs*2, 0.3f, 0.3f, 1f);
+        renderHandle(m, lines, SelectionGrabHandler.Face.Z_MAX, hovered, grabbed, mx-hs, my-hs, z2-hs*2, mx+hs, my+hs, z2, 0.2f, 0.2f, 0.8f);
+    }
+
+    private static void renderHandle(MatrixStack m, VertexConsumer lines,
+                                      SelectionGrabHandler.Face face,
+                                      SelectionGrabHandler.Face hovered,
+                                      SelectionGrabHandler.Face grabbed,
+                                      double x1, double y1, double z1,
+                                      double x2, double y2, double z2,
+                                      float r, float g, float b) {
+        float alpha;
+        if (face == grabbed) {
+            // 그랩 중 — 흰 테두리로 강조
+            alpha = 1.0f;
+            WorldRenderer.drawBox(m, lines, new Box(x1-0.05, y1-0.05, z1-0.05, x2+0.05, y2+0.05, z2+0.05), 1f, 1f, 1f, 1f);
+        } else if (face == hovered) {
+            alpha = 1.0f; // 호버 — 밝게
+        } else {
+            alpha = 0.75f;
+        }
+        WorldRenderer.drawBox(m, lines, new Box(x1, y1, z1, x2, y2, z2), r, g, b, alpha);
+    }
+
+    private static BlockPos targetPos() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null) return null;
+        return mc.crosshairTarget instanceof BlockHitResult h ? h.getBlockPos() : null;
+    }
+}

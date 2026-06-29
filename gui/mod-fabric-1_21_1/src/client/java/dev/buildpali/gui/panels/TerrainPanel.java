@@ -101,7 +101,7 @@ public class TerrainPanel extends BasePanel {
 
         contentY += 50;
 
-        // Terrain tools
+        // Terrain tools — 드롭다운 기반 적용 버튼
         int buttonWidth = (controlWidth - 20) / 3;
 
         smoothButton = new ButtonWidget(
@@ -127,6 +127,44 @@ public class TerrainPanel extends BasePanel {
                 button -> onErode()
         );
         addWidget(erodeButton);
+
+        contentY += 35;
+
+        // 올리기 / 내리기 버튼 (raise/lower 전용)
+        addWidget(new ButtonWidget(
+                contentX, contentY,
+                (controlWidth - 10) / 2, 25,
+                Text.literal("⬆ 올리기 (raise)"),
+                b -> {
+                    CommandBuilder.sendBrushCommand("raise", (int) brushSizeSlider.getValue(), "");
+                    CommandBuilder.sendBrushApplyCommand();
+                }
+        ));
+        addWidget(new ButtonWidget(
+                contentX + (controlWidth - 10) / 2 + 10, contentY,
+                (controlWidth - 10) / 2, 25,
+                Text.literal("⬇ 내리기 (lower)"),
+                b -> {
+                    CommandBuilder.sendBrushCommand("flatten", (int) brushSizeSlider.getValue(), "");
+                    CommandBuilder.sendBrushApplyCommand();
+                }
+        ));
+
+        contentY += 35;
+
+        // 선택한 브러시 타입으로 적용 버튼
+        addWidget(new ButtonWidget(
+                contentX, contentY,
+                controlWidth, 25,
+                Text.literal("▶ 드롭다운 브러시 적용"),
+                b -> onApplySelected()
+        ));
+    }
+
+    private void onApplySelected() {
+        String type = brushTypeDropdown.getSelectedValue();
+        CommandBuilder.sendBrushCommand(type, (int) brushSizeSlider.getValue(), "stone");
+        CommandBuilder.sendBrushApplyCommand();
     }
 
     private void onSmooth() {

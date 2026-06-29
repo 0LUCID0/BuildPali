@@ -1,10 +1,14 @@
 package dev.buildpali.gui.fabric;
 
+import dev.buildpali.gui.GuiManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.BrushCircleRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.GhostBlockRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.SelectionBoxRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ServerResponseParser;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
-import dev.buildpali.gui.GuiManager;
 
 /**
  * Fabric client entry point for BuildPali GUI.
@@ -14,11 +18,15 @@ public class GuiClientInitializer implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        // Initialize GUI manager
         GuiManager.initialize(MinecraftClient.getInstance());
-
-        // Initialize event handlers (key bindings, client tick)
         GuiEventHandler.initialize();
+
+        // 3D 선택 박스 렌더러 등록
+        SelectionBoxRenderer.register();
+        GhostBlockRenderer.register();
+        // 브러시 반경 원형 HUD
+        BrushCircleRenderer.register();
+        ServerResponseParser.register();
     }
 }
 

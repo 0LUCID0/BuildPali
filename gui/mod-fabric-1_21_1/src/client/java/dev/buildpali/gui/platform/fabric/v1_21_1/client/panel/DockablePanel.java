@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel;
 
 import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EventBatcher;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ModuleAvailabilityRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.BlockHistoryManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.BlockPropertyFilter;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.BlockStateInspector;
@@ -195,6 +196,12 @@ public class DockablePanel {
 
     private int configuredWidth = -1; // 사용자가 설정한 너비 (-1이면 기본값)
     private int configuredHeight = -1; // 사용자가 설정한 높이 (-1이면 기본값)
+
+    /**
+     * owo-lib가 해당 패널 콘텐츠를 독 안에 직접 렌더링할 때 true.
+     * true이면 vanilla WorldEditorPanelRenderer 렌더링을 건너뜀.
+     */
+    public boolean skipWorldEditorContent = false;
 
     /**
      * 속성 패널에 표시할 아이템 설정
@@ -1232,6 +1239,23 @@ public class DockablePanel {
      * 월드 에디터 패널 렌더링 (Scissor 는 상위에서 이미 적용됨)
      */
     private void renderWorldEditorContent(DrawContext context, int mouseX, int mouseY, TextRenderer textRenderer) {
+        // ── 필수 모듈 미로드 시 대체 메시지 표시 ─────────────
+        if (!ModuleAvailabilityRegistry.isPanelAvailable(panelType)) {
+            renderModuleUnavailable(context, textRenderer);
+            return;
+        }
+
+        // ── owo-lib가 이 콘텐츠를 이미 그리면 스킵 ─
+        if (skipWorldEditorContent) {
+            // owo-lib 콘텐츠가 위에서 렌더링됨 — 스크롤바만 표시
+            WorldEditorPanelState state = getOrCreateWorldEditorState();
+            int contentH  = getWorldEditorContentHeight();
+            int viewportH = height - ViewportRenderer.SCROLLBAR_HEIGHT;
+            int maxScrollY = Math.max(0, contentH - viewportH);
+            ViewportRenderer.renderVerticalScrollbar(context, x, y, width, height, state.scrollY, maxScrollY);
+            return;
+        }
+
         WorldEditorPanelState state = getOrCreateWorldEditorState();
         int contentH = getWorldEditorContentHeight();
         int viewportH = height - ViewportRenderer.SCROLLBAR_HEIGHT;
@@ -1929,6 +1953,43 @@ public class DockablePanel {
 
     private String boolStr(boolean val) {
         return val ? "§a켜짐" : "§8꺼짐";
+    }
+
+    /**
+     * 필수 모듈이 로드되지 않았을 때 표시하는 대체 화면.
+     * 패널 중앙에 잠금 아이콘 + 모듈 이름 + 설치 안내를 렌더링한다.
+     */
+    private void renderModuleUnavailable(DrawContext context, TextRenderer textRenderer) {
+        String requiredMod = ModuleAvailabilityRegistry.getRequiredModuleName(panelType);
+        int cx = x + width / 2;
+        int cy = y + height / 2;
+
+        // 배경 오버레이 (반투명 어두운 배경)
+        context.fill(x, y, x + width, y + height, 0xCC111111);
+
+        // 잠금 아이콘 (큰 텍스트)
+        String icon = "🔒";
+        int iconW = textRenderer.getWidth(icon) * 2;
+        context.drawTextWithShadow(textRenderer, icon,
+            cx - iconW / 2, cy - 28, 0xFFAAAAAA);
+
+        // 모듈 이름
+        String modLine = requiredMod != null ? requiredMod : "알 수 없는 모듈";
+        int modW = textRenderer.getWidth(modLine);
+        context.drawTextWithShadow(textRenderer, "§c" + modLine,
+            cx - modW / 2, cy - 6, 0xFFFFFFFF);
+
+        // 설명
+        String desc1 = "이 패널은 위 모듈이 필요합니다.";
+        String desc2 = "모드 폴더에 해당 jar를 추가하세요.";
+        int d1w = textRenderer.getWidth(desc1);
+        int d2w = textRenderer.getWidth(desc2);
+        context.drawTextWithShadow(textRenderer, "§7" + desc1, cx - d1w / 2, cy + 10, 0xFFAAAAAA);
+        context.drawTextWithShadow(textRenderer, "§8" + desc2, cx - d2w / 2, cy + 22, 0xFF777777);
+
+        // 패널 이름 (상단)
+        String panelName = "§8[" + panelType.displayName + "]";
+        context.drawTextWithShadow(textRenderer, panelName, x + 8, y + 8, 0xFF555555);
     }
 
     // ========== 리사이징 관련 메서드 ==========

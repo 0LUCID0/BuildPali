@@ -30,6 +30,14 @@ public class GuiRenderDispatcher {
     private final MinecraftClient client;
     private dev.buildpali.gui.platform.fabric.v1_21_1.client.menu.MenuHandler menuHandler;
 
+    /**
+     * owo-lib 메인 화면과 함께 사용할 때
+     * 툴바 배경과 탭바를 owo-lib가 이미 그리므로 건너뜀.
+     */
+    private boolean skipChrome = false;
+
+    public void setSkipChrome(boolean skip) { this.skipChrome = skip; }
+
     public GuiRenderDispatcher(MinecraftClient client, TextRenderer textRenderer, int screenWidth, int screenHeight) {
         this.client = client;
         this.textRenderer = textRenderer;
@@ -137,6 +145,7 @@ public class GuiRenderDispatcher {
     }
 
     private void renderToolbar(DrawContext context) {
+        if (skipChrome) return; // owo-lib가 처리
         context.fill(0, 0, screenWidth, GuiLayoutConstants.TOOLBAR_HEIGHT,
                     UIThemeManager.getColor("background"));
         context.fill(0, GuiLayoutConstants.TOOLBAR_HEIGHT - 1, screenWidth,
@@ -270,8 +279,10 @@ public class GuiRenderDispatcher {
                                    int x, int y, int width, int height) {
         if (tabManager == null) return;
 
-        // 탭 바 렌더링
-        tabManager.renderTabs(context, x, y, width, textRenderer, mouseX, mouseY);
+        // 탭 바 렌더링 — skipChrome 시 owo-lib가 이미 그리므로 건너뜀
+        if (!skipChrome) {
+            tabManager.renderTabs(context, x, y, width, textRenderer, mouseX, mouseY);
+        }
 
         // 활성 패널 렌더링
         DockablePanel activePanel = tabManager.getActivePanel();

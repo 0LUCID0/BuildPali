@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.EnhancedCreativeTabManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ModuleAvailabilityRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelConfig;
@@ -83,21 +84,24 @@ public class TabStateManager {
         // ── 좌측 탭 (크리에이티브 + 월드에디터 도구) ────────────
         leftTabManager.addTab("크리에이티브", creativePanel, true);
 
+        // Core 의존 → 항상 활성
         DockablePanel shapePanel = new DockablePanel(leftW, panelH, 0, panelStartY,
             GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.SHAPE);
         leftTabManager.addTab("도형 생성", shapePanel, true);
 
+        // 선택적 모듈 → 모듈 없으면 disabled 탭
         DockablePanel terrainPanel = new DockablePanel(leftW, panelH, 0, panelStartY,
             GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.TERRAIN);
-        leftTabManager.addTab("지형 편집", terrainPanel, true);
+        addTabWithModuleCheck(leftTabManager, "지형 편집", terrainPanel);
 
         DockablePanel aiPanel = new DockablePanel(leftW, panelH, 0, panelStartY,
             GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.AI);
-        leftTabManager.addTab("AI 어시스턴트", aiPanel, true);
+        addTabWithModuleCheck(leftTabManager, "AI 어시스턴트", aiPanel);
 
         // ── 우측 상단 탭 (인벤토리 + 편집 도구) ──────────────────
         rightTopTabManager.addTab("인벤토리", inventoryPanel, true);
 
+        // Core 의존 → 항상 활성
         DockablePanel clipPanel = new DockablePanel(rightW, topH, rightX, panelStartY,
             GuiLayoutConstants.DOCK_RIGHT_TOP, DockablePanel.PanelType.CLIPBOARD);
         rightTopTabManager.addTab("클립보드", clipPanel, true);
@@ -106,15 +110,17 @@ public class TabStateManager {
             GuiLayoutConstants.DOCK_RIGHT_TOP, DockablePanel.PanelType.SELECTION);
         rightTopTabManager.addTab("선택 도구", selPanel, true);
 
+        // 선택적 모듈 → 모듈 없으면 disabled 탭
         DockablePanel ioPanel = new DockablePanel(rightW, topH, rightX, panelStartY,
             GuiLayoutConstants.DOCK_RIGHT_TOP, DockablePanel.PanelType.IO);
-        rightTopTabManager.addTab("3D I/O", ioPanel, true);
+        addTabWithModuleCheck(rightTopTabManager, "3D I/O", ioPanel);
 
         // ── 우측 하단 탭 (속성 + 히스토리 + 모니터링 + 설정) ─────
         DockablePanel propertiesPanel = new DockablePanel(rightW, bottomH, rightX, bottomY,
             GuiLayoutConstants.DOCK_RIGHT_BOTTOM, DockablePanel.PanelType.PROPERTIES);
         rightBottomTabManager.addTab("속성", propertiesPanel, true);
 
+        // Core 의존 → 항상 활성
         DockablePanel histPanel = new DockablePanel(rightW, bottomH, rightX, bottomY,
             GuiLayoutConstants.DOCK_RIGHT_BOTTOM, DockablePanel.PanelType.HISTORY);
         rightBottomTabManager.addTab("히스토리", histPanel, true);
@@ -145,22 +151,25 @@ public class TabStateManager {
         if (creativePanel != null && !hasPanelType(leftTabManager, DockablePanel.PanelType.CREATIVE)) {
             leftTabManager.addTab("크리에이티브", creativePanel, true);
         }
+        // Core 의존 → 항상 활성
         if (!hasPanelType(leftTabManager, DockablePanel.PanelType.SHAPE)) {
             leftTabManager.addTab("도형 생성", new DockablePanel(leftW, panelH, 0, panelStartY,
                 GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.SHAPE), true);
         }
+        // 선택적 모듈
         if (!hasPanelType(leftTabManager, DockablePanel.PanelType.TERRAIN)) {
-            leftTabManager.addTab("지형 편집", new DockablePanel(leftW, panelH, 0, panelStartY,
-                GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.TERRAIN), true);
+            addTabWithModuleCheck(leftTabManager, "지형 편집", new DockablePanel(leftW, panelH, 0, panelStartY,
+                GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.TERRAIN));
         }
         if (!hasPanelType(leftTabManager, DockablePanel.PanelType.AI)) {
-            leftTabManager.addTab("AI 어시스턴트", new DockablePanel(leftW, panelH, 0, panelStartY,
-                GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.AI), true);
+            addTabWithModuleCheck(leftTabManager, "AI 어시스턴트", new DockablePanel(leftW, panelH, 0, panelStartY,
+                GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.AI));
         }
 
         if (inventoryPanel != null && !hasPanelType(rightTopTabManager, DockablePanel.PanelType.INVENTORY)) {
             rightTopTabManager.addTab("인벤토리", inventoryPanel, true);
         }
+        // Core 의존 → 항상 활성
         if (!hasPanelType(rightTopTabManager, DockablePanel.PanelType.CLIPBOARD)) {
             rightTopTabManager.addTab("클립보드", new DockablePanel(rightW, topH, rightX, panelStartY,
                 GuiLayoutConstants.DOCK_RIGHT_TOP, DockablePanel.PanelType.CLIPBOARD), true);
@@ -169,15 +178,17 @@ public class TabStateManager {
             rightTopTabManager.addTab("선택 도구", new DockablePanel(rightW, topH, rightX, panelStartY,
                 GuiLayoutConstants.DOCK_RIGHT_TOP, DockablePanel.PanelType.SELECTION), true);
         }
+        // 선택적 모듈
         if (!hasPanelType(rightTopTabManager, DockablePanel.PanelType.IO)) {
-            rightTopTabManager.addTab("3D I/O", new DockablePanel(rightW, topH, rightX, panelStartY,
-                GuiLayoutConstants.DOCK_RIGHT_TOP, DockablePanel.PanelType.IO), true);
+            addTabWithModuleCheck(rightTopTabManager, "3D I/O", new DockablePanel(rightW, topH, rightX, panelStartY,
+                GuiLayoutConstants.DOCK_RIGHT_TOP, DockablePanel.PanelType.IO));
         }
 
         if (!hasPanelType(rightBottomTabManager, DockablePanel.PanelType.PROPERTIES)) {
             rightBottomTabManager.addTab("속성", new DockablePanel(rightW, bottomH, rightX, bottomY,
                 GuiLayoutConstants.DOCK_RIGHT_BOTTOM, DockablePanel.PanelType.PROPERTIES), true);
         }
+        // Core 의존 → 항상 활성
         if (!hasPanelType(rightBottomTabManager, DockablePanel.PanelType.HISTORY)) {
             rightBottomTabManager.addTab("히스토리", new DockablePanel(rightW, bottomH, rightX, bottomY,
                 GuiLayoutConstants.DOCK_RIGHT_BOTTOM, DockablePanel.PanelType.HISTORY), true);
@@ -202,6 +213,20 @@ public class TabStateManager {
             if (tab.panel != null && tab.panel.panelType == type) return true;
         }
         return false;
+    }
+
+    /**
+     * 탭을 추가한다. 필수 모듈이 없으면 자동으로 disabled 상태로 추가.
+     */
+    private void addTabWithModuleCheck(TabManager manager, String name,
+                                       DockablePanel panel) {
+        DockablePanel.PanelType type = panel.panelType;
+        if (!ModuleAvailabilityRegistry.isPanelAvailable(type)) {
+            String reqMod = ModuleAvailabilityRegistry.getRequiredModuleName(type);
+            manager.getTabs().add(TabManager.Tab.disabled(name, panel, reqMod));
+        } else {
+            manager.addTab(name, panel, true);
+        }
     }
 
     private void normalizeActiveTab(TabManager manager) {

@@ -1,5 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.mixin;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorHudRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ServerResponseParser;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ShortcutHudRenderer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.hud.InGameHud;
 import net.minecraft.client.gui.DrawContext;
@@ -16,11 +19,32 @@ public class InGameHudMixin {
     private void onRenderHud(DrawContext context, RenderTickCounter tickCounter, CallbackInfo ci) {
         MinecraftClient client = MinecraftClient.getInstance();
 
-        // BuildPaliGuiScreen이 열려있으면 HUD 렌더링 취소
-        if (client.currentScreen != null &&
-            client.currentScreen.getClass().getSimpleName().equals("BuildPaliGuiScreen")) {
-            ci.cancel();
+        // BuildPali GUI 계열 화면이 열려있으면 HUD 렌더링 취소
+        if (client.currentScreen != null) {
+            String simpleName = client.currentScreen.getClass().getSimpleName();
+            if (simpleName.contains("BuildPali") || simpleName.contains("Owo")) {
+                ci.cancel();
+                return;
+            }
         }
     }
-}
 
+    /**
+     * HUD 렌더링 완료 후 에디터 HUD 오버레이 추가.
+     * 또한 오버레이 메시지(ActionBar)를 ServerResponseParser로 전달.
+     */
+    @Inject(method = "render", at = @At("TAIL"))
+    private void onRenderHudTail(DrawContext context, RenderTickCounter tickCounter, CallbackInfo ci) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.currentScreen != null) return;
+        if (client.player == null) return;
+
+        // 오버레이 메시지 파싱 (ActionBar) — getOverlayRemaining() API removed in 1.21.1
+        // Parsing is now handled via ALLOW_GAME_MESSAGE event elsewhere
+
+        EditorHudRenderer.render(context, client.getWindow().getScaledWidth(),
+                                           client.getWindow().getScaledHeight());
+        ShortcutHudRenderer.render(context, client.getWindow().getScaledWidth(),
+                                            client.getWindow().getScaledHeight());
+    }
+}

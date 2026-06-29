@@ -7,8 +7,10 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
 
 /**
- * Operations Panel — //fill, //replace, //set, //overlay, //naturalize,
- *                    //walls, //faces, //hollow, //stack, //move, //smooth, //deform
+ * Operations Panel — fill, replace, set, overlay, naturalize,
+ *                    walls, faces, outline, center, line, hollow,
+ *                    stack, move, smooth, deform, swap, remap,
+ *                    regen, flora, green, snow, thaw, light
  */
 public class OperationsPanel extends BasePanel {
 
@@ -127,6 +129,77 @@ public class OperationsPanel extends BasePanel {
         deformBtn = new ButtonWidget(cx + cw - 50, cy, 50, 20, Text.literal("실행"),
             b -> CommandBuilder.sendDeformCommand(deformExprInput.getText()));
         addWidget(deformBtn);
+        cy += 36;
+
+        // ─ 추가 구조 명령 (Outline / Center / Line) ─
+        addWidget(new LabelWidget(cx, cy, "▶ 구조 추가 명령", 0xFFFFAA00));
+        cy += 16;
+        int w3 = (cw - 8) / 3;
+        addWidget(new ButtonWidget(cx, cy, w3, 20, Text.literal("Outline"),
+            b -> CommandBuilder.sendCommand("edit outline " + fillBlockInput.getText())));
+        addWidget(new ButtonWidget(cx + w3 + 4, cy, w3, 20, Text.literal("Center"),
+            b -> CommandBuilder.sendCommand("edit center " + fillBlockInput.getText())));
+        addWidget(new ButtonWidget(cx + (w3+4)*2, cy, w3, 20, Text.literal("Line"),
+            b -> CommandBuilder.sendCommand("edit line " + fillBlockInput.getText())));
+        cy += 28;
+
+        // ─ Swap / Remap ─
+        addWidget(new LabelWidget(cx, cy, "▶ Swap / Remap", 0xFFFFAA00));
+        cy += 16;
+        TextInputWidget swapBlock1 = new TextInputWidget(cx, cy, (cw-8)/2, 20, Text.literal("stone"));
+        addWidget(swapBlock1);
+        TextInputWidget swapBlock2 = new TextInputWidget(cx + (cw-8)/2 + 8, cy, (cw-8)/2, 20, Text.literal("dirt"));
+        addWidget(swapBlock2);
+        cy += 28;
+        addWidget(new ButtonWidget(cx, cy, (cw-8)/2, 20, Text.literal("Swap"),
+            b -> CommandBuilder.sendCommand("edit swap " + swapBlock1.getText() + " " + swapBlock2.getText())));
+        addWidget(new ButtonWidget(cx + (cw-8)/2 + 8, cy, (cw-8)/2, 20, Text.literal("Remap"),
+            b -> CommandBuilder.sendCommand("edit remap " + swapBlock1.getText() + " " + swapBlock2.getText())));
+        cy += 36;
+
+        // ─ 자연 효과 ─
+        addWidget(new LabelWidget(cx, cy, "▶ 자연 효과", 0xFFFFAA00));
+        cy += 16;
+        int bw4 = (cw - 12) / 4;
+        addWidget(new ButtonWidget(cx, cy, bw4, 20, Text.literal("Flora"),
+            b -> CommandBuilder.sendCommand("edit flora")));
+        addWidget(new ButtonWidget(cx + bw4 + 4, cy, bw4, 20, Text.literal("Green"),
+            b -> CommandBuilder.sendCommand("edit green")));
+        addWidget(new ButtonWidget(cx + (bw4+4)*2, cy, bw4, 20, Text.literal("Snow"),
+            b -> CommandBuilder.sendCommand("edit snow")));
+        addWidget(new ButtonWidget(cx + (bw4+4)*3, cy, bw4, 20, Text.literal("Thaw"),
+            b -> CommandBuilder.sendCommand("edit thaw")));
+        cy += 28;
+
+        // ─ 기타 ─
+        addWidget(new LabelWidget(cx, cy, "▶ 기타", 0xFFFFAA00));
+        cy += 16;
+        int bw2 = (cw - 8) / 3;
+        addWidget(new ButtonWidget(cx, cy, bw2, 20, Text.literal("Regen"),
+            b -> CommandBuilder.sendCommand("edit regen")));
+        addWidget(new ButtonWidget(cx + bw2 + 4, cy, bw2, 20, Text.literal("Light"),
+            b -> CommandBuilder.sendCommand("edit light")));
+        cy += 36;
+
+        // ─ AXIOM 스타일: Extrude (Stack 1 -s) ─
+        addWidget(new LabelWidget(cx, cy, "▶ Extrude (AXIOM 스타일) — Stack + 선택 이동", 0xFFFFAA00));
+        cy += 16;
+        addWidget(new LabelWidget(cx, cy, "§7선택 영역을 1블록씩 밀어내며 복사", 0xFF888888));
+        cy += 12;
+        int bwDir = (cw - 16) / 3;
+        addWidget(new ButtonWidget(cx, cy, bwDir, 20, Text.literal("↑ 위"),
+            b -> CommandBuilder.sendCommand("edit stack 1 up -s")));
+        addWidget(new ButtonWidget(cx + bwDir + 8, cy, bwDir, 20, Text.literal("↓ 아래"),
+            b -> CommandBuilder.sendCommand("edit stack 1 down -s")));
+        addWidget(new ButtonWidget(cx + (bwDir + 8) * 2, cy, bwDir, 20, Text.literal("▶ 방향"),
+            b -> CommandBuilder.sendCommand("edit stack 1 me -s")));
+        cy += 26;
+        addWidget(new ButtonWidget(cx, cy, bwDir, 20, Text.literal("← 북"),
+            b -> CommandBuilder.sendCommand("edit stack 1 north -s")));
+        addWidget(new ButtonWidget(cx + bwDir + 8, cy, bwDir, 20, Text.literal("→ 남"),
+            b -> CommandBuilder.sendCommand("edit stack 1 south -s")));
+        addWidget(new ButtonWidget(cx + (bwDir + 8) * 2, cy, bwDir, 20, Text.literal("⇔ 동/서"),
+            b -> CommandBuilder.sendCommand("edit stack 1 east -s")));
     }
 
     private static String dirIdFromLabel(String label) {

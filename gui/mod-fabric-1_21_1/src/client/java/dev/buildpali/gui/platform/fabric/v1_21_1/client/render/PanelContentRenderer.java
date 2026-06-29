@@ -2159,5 +2159,53 @@ public class PanelContentRenderer {
         context.drawTextWithShadow(textRenderer, "§7[미리보기]",
             centerX - 25, centerY + radius + 20, 0xFF888888);
     }
+
+    // ══════════════════════════════════════════════════════
+    //  OwoCreativeScreen / OwoInventoryScreen 연동 API
+    // ══════════════════════════════════════════════════════
+
+    /**
+     * owo-lib 검색바에서 검색어를 설정한다.
+     * OwoCreativeScreen 의 TextBox 변경 시 호출.
+     */
+    public static void setSearchQuery(String query) {
+        searchQuery  = query == null ? "" : query.toLowerCase();
+        isSearching  = !searchQuery.isEmpty();
+        cachedSearchResults = null; // 캐시 무효화
+    }
+
+    /**
+     * owo-lib 카테고리 버튼 클릭 시 해당 카테고리 활성화 토글.
+     * @param categoryLabel 카테고리 표시 이름 (예: "건축", "도구")
+     */
+    public static void toggleCategory(String categoryLabel) {
+        for (CreativeCategory cat : CATEGORY_ORDER) {
+            if (cat.getLabel().equals(categoryLabel)) {
+                boolean current = Boolean.TRUE.equals(CATEGORY_ENABLED.get(cat));
+                CATEGORY_ENABLED.put(cat, !current);
+                cachedCategoryMask = -1; // 캐시 무효화
+                return;
+            }
+        }
+    }
+
+    /**
+     * 모든 카테고리를 한번에 켜거나 끈다.
+     * @param enabled true=모두 켜기, false=모두 끄기
+     */
+    public static void setAllCategories(boolean enabled) {
+        for (CreativeCategory cat : CATEGORY_ORDER) {
+            CATEGORY_ENABLED.put(cat, enabled);
+        }
+        cachedCategoryMask = -1;
+    }
+
+    /**
+     * 현재 검색어를 반환한다. (OwoCreativeScreen 초기화 시 참조용)
+     */
+    public static String getCurrentSearchQuery() {
+        return searchQuery;
+    }
 }
+
 

@@ -41,11 +41,23 @@ public class TabManager {
         public String name;
         public DockablePanel panel; // 탭에 부착된 패널
         public boolean canClose;
+        /** 필수 모듈이 없어서 비활성화된 탭 */
+        public boolean disabled = false;
+        /** 비활성화된 경우 표시할 필수 모듈 이름 */
+        public String requiredModule = null;
 
         public Tab(String name, DockablePanel panel, boolean canClose) {
             this.name = name;
             this.panel = panel;
             this.canClose = canClose;
+        }
+
+        /** 비활성 탭 생성 헬퍼 */
+        public static Tab disabled(String name, DockablePanel panel, String requiredModule) {
+            Tab t = new Tab(name, panel, true);
+            t.disabled = true;
+            t.requiredModule = requiredModule;
+            return t;
         }
     }
 
@@ -137,12 +149,18 @@ public class TabManager {
                 }
 
                 // 탭 배경
-                if (isActive) {
+                if (isActive && !tab.disabled) {
                     // 활성 탭: 테마 색상 + 하단 강조선
                     int activeBgColor = UIThemeManager.isLightMode() ? 0xFFF5F3F1 : 0xFF2E2E2E;
                     context.fill(tabX, tabY, tabX + tabWidth, tabY + tabHeight, activeBgColor);
                     // 하단 강조선 (주요 색상)
                     context.fill(tabX, tabY + tabHeight - 3, tabX + tabWidth, tabY + tabHeight - 1, UIThemeManager.getColor("primary"));
+                } else if (tab.disabled) {
+                    // 비활성(모듈 미로드) 탭: 어둡고 줄무늬
+                    int disabledBg = UIThemeManager.isLightMode() ? 0xFFDDDDDD : 0xFF1A1A1A;
+                    context.fill(tabX, tabY, tabX + tabWidth, tabY + tabHeight, disabledBg);
+                    // 상단 빨간 줄
+                    context.fill(tabX, tabY, tabX + tabWidth, tabY + 2, 0xFFAA3333);
                 } else if (isHovered) {
                     // 호버 탭: 약간 밝게
                     int hoverBgColor = UIThemeManager.isLightMode() ? 0xFFECECEC : 0xFF252525;
@@ -156,7 +174,7 @@ public class TabManager {
                 }
 
                 // 탭 텍스트 (패딩 조정)
-                String displayName = tab.name;
+                String displayName = tab.disabled ? "🔒 " + tab.name : tab.name;
                 int textWidth = textRenderer.getWidth(displayName);
                 int maxTextWidth = tabWidth - 35; // 닫기 버튼 여백
 
@@ -169,7 +187,12 @@ public class TabManager {
                     displayName += "...";
                 }
 
-                int textColor = isActive ? 0xFFFFFFFF : (isHovered ? 0xFFDDDDDD : 0xFFAAAAAA);
+                int textColor;
+                if (tab.disabled) {
+                    textColor = 0xFF666666; // 비활성: 어두운 회색
+                } else {
+                    textColor = isActive ? 0xFFFFFFFF : (isHovered ? 0xFFDDDDDD : 0xFFAAAAAA);
+                }
                 context.drawTextWithShadow(textRenderer, displayName,
                     tabX + 8, tabY + 8, textColor);
 
@@ -228,6 +251,23 @@ public class TabManager {
 
             if (mouseX >= tabX && mouseX < tabX + tabWidth &&
                 mouseY >= tabY && mouseY < tabY + tabHeight) {
+
+                // 비활성(모듈 미로드) 탭: 클릭 무시 (닫기만 허용)
+                if (tab.disabled) {
+                    // 닫기 버튼만 허용
+                    if (tab.canClose) {
+                        int closeX = tabX + tabWidth - 18;
+                        int closeY = tabY + 7;
+                        int closeSize = 12;
+                        if (mouseX >= closeX && mouseX < closeX + closeSize &&
+                            mouseY >= closeY && mouseY < closeY + closeSize) {
+                            closeTab(i);
+                            return true;
+                        }
+                    }
+                    // 클릭은 소비하되 활성화 안 함 (아무 패널도 열지 않음)
+                    return true;
+                }
 
                 // 닫기 버튼 클릭 확인
                 if (tab.canClose) {

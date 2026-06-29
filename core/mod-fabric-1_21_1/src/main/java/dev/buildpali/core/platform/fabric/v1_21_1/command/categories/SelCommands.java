@@ -150,6 +150,14 @@ public final class SelCommands {
             .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
                 .executes(ctx -> executeOutset(ctx, IntegerArgumentType.getInteger(ctx, "amount")))));
 
+        // ========== SMART FACE DETECTION ==========
+        // /bp sel face [maxBlocks]  — flood-fill select connected coplanar same-type face
+        sel.then(CommandManager.literal("face")
+            .executes(ctx -> executeSmartFace(ctx, 2000))
+            .then(CommandManager.argument("maxBlocks", IntegerArgumentType.integer(1, 50000))
+                .executes(ctx -> executeSmartFace(ctx,
+                        IntegerArgumentType.getInteger(ctx, "maxBlocks")))));
+
         // ========== MULTI-REGION STORAGE ==========
 
         // /bp sel store [name]  — save current selection as a named region
@@ -195,6 +203,26 @@ public final class SelCommands {
                                 IntegerArgumentType.getInteger(ctx, "maxY"))))))
             .then(CommandManager.literal("clear")
                 .executes(SelCommands::executeLassoClear)));
+
+        // ========== 3D CONVEX HULL LASSO ==========
+        // /bp sel lasso3d add [x y z]   — add 3D point (≥4 needed)
+        // /bp sel lasso3d finish         — compute convex hull and activate
+        // /bp sel lasso3d clear
+        sel.then(CommandManager.literal("lasso3d")
+            .executes(SelCommands::executeLasso3dInfo)
+            .then(CommandManager.literal("add")
+                .executes(ctx -> executeLasso3dAdd(ctx, null, null, null))
+                .then(CommandManager.argument("x", IntegerArgumentType.integer())
+                    .then(CommandManager.argument("y", IntegerArgumentType.integer())
+                        .then(CommandManager.argument("z", IntegerArgumentType.integer())
+                            .executes(ctx -> executeLasso3dAdd(ctx,
+                                    IntegerArgumentType.getInteger(ctx, "x"),
+                                    IntegerArgumentType.getInteger(ctx, "y"),
+                                    IntegerArgumentType.getInteger(ctx, "z")))))))
+            .then(CommandManager.literal("finish")
+                .executes(SelCommands::executeLasso3dFinish))
+            .then(CommandManager.literal("clear")
+                .executes(SelCommands::executeLasso3dClear)));
 
         // Register the sel category
         parent.then(sel);
@@ -770,7 +798,133 @@ public final class SelCommands {
         return 1;
     }
 
-    // ── Lasso (polygon) commands ─────────────────────────────────────────
+    private static int executeLasso3dInfo(CommandContext<ServerCommandSource> ctx) {        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel == null) return 0;
+        int pts = sel.getLasso3dPoints().size();
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§e3D Lasso: " + pts + " point(s). " +
+            (pts < 4 ? "Need ≥4 points. Use /bp sel lasso3d add [x y z]"
+                     : "Use /bp sel lasso3d finish to activate.")), false);
+        return 1;
+    }
+
+    private static int executeLasso3dAdd(CommandContext<ServerCommandSource> ctx,
+                                          Integer x, Integer y, Integer z) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel == null) return 0;
+        int px = x != null ? x : player.getBlockX();
+        int py = y != null ? y : player.getBlockY();
+        int pz = z != null ? z : player.getBlockZ();
+        sel.addLasso3dPoint(px, py, pz);
+        int pts = sel.getLasso3dPoints().size();
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a3D Lasso point " + pts + " → (" + px + "," + py + "," + pz + ")" +
+            (pts >= 4 ? " §7— ready!" : "")), false);
+        return 1;
+    }
+
+    private static int executeLasso3dFinish(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel == null || !sel.hasLasso3d()) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§cNeed ≥4 points for 3D lasso. Use /bp sel lasso3d add."), false);
+            return 0;
+        }
+        int pts = sel.getLasso3dPoints().size();
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a3D Convex-Hull lasso activated! " + pts + " hull vertices. " +
+            "Operations will apply inside the 3D convex hull."), false);
+        return 1;
+    }
+
+    private static int executeLasso3dClear(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel != null) sel.clearLasso3d();
+        player.sendMessage(net.minecraft.text.Text.literal("§a3D Lasso cleared."), false);
+        return 1;
+    }
+
+    /**
+     * Smart face selection: flood-fills all connected blocks of the same type
+     * on the same face plane as the player's crosshair target.
+     */
+    private static int executeSmartFace(CommandContext<ServerCommandSource> ctx, int maxBlocks) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+
+        dev.buildpali.api.world.BlockPos3i target = BuildPaliCoreFabricMod.getHPosTarget(player);
+        if (target == null) {
+            player.sendMessage(net.minecraft.text.Text.literal("§cNo target block in range."), false);
+            return 0;
+        }
+
+        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+        net.minecraft.util.math.BlockPos tpos = new net.minecraft.util.math.BlockPos(
+                target.getX(), target.getY(), target.getZ());
+        net.minecraft.block.BlockState targetState = world.getBlockState(tpos);
+        if (targetState.isAir()) {
+            player.sendMessage(net.minecraft.text.Text.literal("§cTarget block is air."), false);
+            return 0;
+        }
+
+        // Determine face axis from view direction
+        net.minecraft.util.math.Vec3d look = player.getRotationVec(1.0f);
+        double ax = Math.abs(look.x), ay = Math.abs(look.y), az = Math.abs(look.z);
+        int axis = (ax >= ay && ax >= az) ? 0 : (ay >= az) ? 1 : 2;
+
+        int[][] dirs = axis == 1 ? new int[][]{{1,0,0},{-1,0,0},{0,0,1},{0,0,-1}}
+                     : axis == 0 ? new int[][]{{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}}
+                                 : new int[][]{{1,0,0},{-1,0,0},{0,1,0},{0,-1,0}};
+
+        java.util.Set<net.minecraft.util.math.BlockPos> visited = new java.util.HashSet<>();
+        java.util.Queue<net.minecraft.util.math.BlockPos> queue = new java.util.LinkedList<>();
+        queue.add(tpos); visited.add(tpos);
+        String targetId = net.minecraft.registry.Registries.BLOCK.getId(targetState.getBlock()).toString();
+        int minX = tpos.getX(), minY = tpos.getY(), minZ = tpos.getZ();
+        int maxX = minX, maxY = minY, maxZ = minZ;
+
+        while (!queue.isEmpty() && visited.size() < maxBlocks) {
+            net.minecraft.util.math.BlockPos cur = queue.poll();
+            minX = Math.min(minX, cur.getX()); maxX = Math.max(maxX, cur.getX());
+            minY = Math.min(minY, cur.getY()); maxY = Math.max(maxY, cur.getY());
+            minZ = Math.min(minZ, cur.getZ()); maxZ = Math.max(maxZ, cur.getZ());
+            for (int[] d : dirs) {
+                net.minecraft.util.math.BlockPos next = cur.add(d[0], d[1], d[2]);
+                if (visited.contains(next)) continue;
+                net.minecraft.block.BlockState ns = world.getBlockState(next);
+                if (!targetId.equals(
+                        net.minecraft.registry.Registries.BLOCK.getId(ns.getBlock()).toString())) continue;
+                visited.add(next); queue.add(next);
+            }
+        }
+
+        dev.buildpali.api.world.BlockPos3i p1 = new dev.buildpali.api.world.BlockPos3i(minX, minY, minZ);
+        dev.buildpali.api.world.BlockPos3i p2 = new dev.buildpali.api.world.BlockPos3i(maxX, maxY, maxZ);
+        SelectionService selSvc = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (selSvc != null) { selSvc.setPos1(p1); selSvc.setPos2(p2); }
+        BuildPaliCoreFabricMod.setPlayerPos1(playerId, p1);
+        BuildPaliCoreFabricMod.setPlayerPos2(playerId, p2);
+
+        final int count = visited.size();
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§aSmart face: §b" + count + "§a connected §f" + targetId + " §ablocks → selection"), false);
+        return 1;
+    }
+
+    // ── Lasso (polygon XZ) commands ──────────────────────────────────────
 
     private static int executeLassoInfo(CommandContext<ServerCommandSource> ctx) {
         ServerPlayerEntity player = requirePlayer(ctx);

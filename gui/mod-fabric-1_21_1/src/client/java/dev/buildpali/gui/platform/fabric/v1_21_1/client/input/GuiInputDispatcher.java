@@ -146,6 +146,11 @@ public class GuiInputDispatcher {
 
             // 패널 포커싱
             handlePanelFocusing(mouseX, mouseY, tabManagers);
+
+            // ═══ AXIOM 스타일 도구 처리 ═══
+            // 패널 영역 외부의 중앙 뷰포트를 좌클릭했을 때 활성 도구를 실행한다.
+            if (handleActiveToolClick(mouseX, mouseY)) return true;
+
         } else if (button == 1) {
             // 좌클릭 드래그 중 우클릭 시 취소
             if (stateManager.dragStartSlotForSplit != -1 && stateManager.dragButton == 0) {
@@ -416,6 +421,16 @@ public class GuiInputDispatcher {
      * - 포커싱 없으면: 메인핸드 아이템 버리기
      */
     public boolean handleKeyPress(int keyCode, int scanCode, int modifiers) {
+        // ESC (keyCode 256) — 활성 도구 비활성화
+        if (keyCode == 256) {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState state =
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState.get();
+            if (state.shapePreviewActive || !"".equals(state.activeTool)) {
+                state.deactivateShapeTool();
+                return true;
+            }
+        }
+
         // 속성 패널 키 입력 우선 처리
         if (ItemPropertiesPanel.handleKeyPress(keyCode, scanCode)) {
             return true;
@@ -1191,6 +1206,47 @@ public class GuiInputDispatcher {
                                    int centerWidth, int centerHeight) {
         return mouseX >= centerX && mouseX < centerX + centerWidth &&
                mouseY >= centerY && mouseY < centerY + centerHeight;
+    }
+
+    /**
+     * AXIOM 스타일 활성 도구 처리.
+     * 패널 외부 중앙 뷰포트 좌클릭 시 활성 도구를 실행한다.
+     *
+     * <ul>
+     *   <li>shape 도구: 크로스헤어가 가리키는 블록 위치에 도형 배치</li>
+     * </ul>
+     */
+    private boolean handleActiveToolClick(double mouseX, double mouseY) {
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState state =
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState.get();
+
+        if (!state.shapePreviewActive || !"shape".equals(state.activeTool)) return false;
+        if (client == null || client.currentScreen == null) return false;
+
+        // 중앙 뷰포트 영역인지 확인 (패널이 없는 중간 영역)
+        int centerX = GuiLayoutConstants.LEFT_PANEL_WIDTH;
+        int centerY = GuiLayoutConstants.TOOLBAR_HEIGHT;
+        int centerWidth  = client.currentScreen.width  - GuiLayoutConstants.LEFT_PANEL_WIDTH - GuiLayoutConstants.RIGHT_PANEL_WIDTH;
+        int centerHeight = client.currentScreen.height - GuiLayoutConstants.TOOLBAR_HEIGHT;
+        if (!isInCenterArea(mouseX, mouseY, centerX, centerY, centerWidth, centerHeight)) return false;
+
+        // 크로스헤어 타겟 블록 위치 읽기
+        net.minecraft.util.hit.HitResult hit = client.crosshairTarget;
+        if (!(hit instanceof net.minecraft.util.hit.BlockHitResult bhr)) return false;
+        if (bhr.getType() == net.minecraft.util.hit.HitResult.Type.MISS) return false;
+
+        net.minecraft.util.math.BlockPos pos = bhr.getBlockPos();
+
+        // 도형 명령 전송 — 클릭된 블록 위치를 중심으로
+        dev.buildpali.gui.integration.CommandBuilder.placeShapeAtPos(
+            state.shapePreviewType,
+            state.shapePreviewMaterial,
+            state.shapePreviewRadius,
+            state.shapePreviewHeight,
+            pos.getX(), pos.getY(), pos.getZ()
+        );
+
+        return true; // 클릭 소비
     }
 
     /**

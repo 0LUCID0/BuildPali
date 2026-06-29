@@ -244,8 +244,38 @@ public class WorldEditorPanelState {
     }
 
     // ═══════════════════════════════════════════════════
-    //  REGION INFO 패널 상태
+    //  GENERATE 패널 - 미로/파일높이맵/레이어 추가 상태
     // ═══════════════════════════════════════════════════
+    public static final String[] GEN_MAZE_ALGO_LABELS = {"DFS","프림","크루스칼","BSP","성장","분할","엘러"};
+    public static final String[] GEN_MAZE_ALGO_IDS    = {"dfs","prim","kruskal","bsp","grow","div","eller"};
+
+    /** 미로 */
+    public String  genMazeWallBlock      = "stone_bricks";
+    public int     genMazeRoomSize       = 5;
+    public int     genMazeWallThickness  = 1;
+    public int     genMazeAlgoIndex      = 0;
+    public boolean genMazeWallFocused    = false;
+    public int     genMazeWallCursor     = 12;
+
+    /** 파일 기반 높이맵 */
+    public String  genHmFile             = "heightmap.png";
+    public String  genHmPattern          = "stone";
+    public int     genHmMaxHeight        = 128;
+    public boolean genHmFileFocused      = false;
+    public int     genHmFileCursor       = 14;
+    public boolean genHmPatternFocused   = false;
+    public int     genHmPatternCursor    = 5;
+
+    /** 레이어 */
+    public String  genLayersExpr         = "3*stone,2*dirt,1*grass_block";
+    public boolean genLayersFocused      = false;
+    public int     genLayersCursor       = 0;
+
+    // ═══════════════════════════════════════════════════
+    //  SELECTION 패널 추가 상태
+    // ═══════════════════════════════════════════════════
+    /** sel shift/inset/outset 공유 수량 */
+    public int selShiftAmount = 1;
     public String regionInfoText     = "선택 영역 없음";
     public String regionDistrText    = "(분포 정보 없음)";
     public String regionCountQuery   = "stone";

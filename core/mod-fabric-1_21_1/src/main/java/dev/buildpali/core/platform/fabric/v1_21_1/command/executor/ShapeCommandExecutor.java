@@ -253,6 +253,8 @@ public final class ShapeCommandExecutor {
                 }
 
                 LOGGER.log(Level.INFO, "Executing WorldEditCommands: /bp " + cmdWithCoords);
+                // Take a final snapshot of resolvedCommand for use in the thenAccept lambda
+                final String resolvedCmdSnapshot = resolvedCommand;
                 @SuppressWarnings("deprecation")
                 CompletableFuture<dev.buildpali.core.logic.command.worldedit.CommandResult> executionFuture = commands.execute("/bp " + cmdWithCoords);
                 executionFuture
@@ -279,6 +281,11 @@ public final class ShapeCommandExecutor {
                             } else if (msg.equals("Global mask cleared")) {
                                 sel.setGlobalMaskExpression(null);
                             }
+                        }
+
+                        // ── Clipboard copy: send ghost block map to client for paste preview ──
+                        if (result.isSuccess() && resolvedCmdSnapshot.equals("copy") && sel != null && sel.isComplete()) {
+                            sendClipboardGhostMap(player, world, sel);
                         }
                         handleSuccess(source, player, workQueue, sessionId,
                             isRunning, isCancelled, speedFutureRef, scheduler, jobName,
@@ -601,9 +608,48 @@ public final class ShapeCommandExecutor {
         LOGGER.log(Level.INFO, "[IDLE] ========== ERROR HANDLING END - SYSTEM IDLE ==========");
     }
 
+    /**
+     * Reads the selection's block states and sends them to the client as a ghost-block map
+     * so that the client can render a live paste preview.
+     * Capped at MAX_GHOST_BLOCKS to avoid bandwidth issues on large selections.
+     */
+    private static final int MAX_GHOST_BLOCKS = 5000;
+
+    private static void sendClipboardGhostMap(
+            net.minecraft.server.network.ServerPlayerEntity player,
+            net.minecraft.server.world.ServerWorld world,
+            dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService sel) {
+        try {
+            dev.buildpali.api.world.BlockPos3i min = sel.getMin();
+            dev.buildpali.api.world.BlockPos3i max = sel.getMax();
+            if (min == null || max == null) return;
+
+            java.util.Map<net.minecraft.util.math.BlockPos, Integer> ghostMap = new java.util.LinkedHashMap<>();
+            int originX = min.getX(), originY = min.getY(), originZ = min.getZ();
+            outer:
+            for (int x = min.getX(); x <= max.getX(); x++) {
+                for (int y = min.getY(); y <= max.getY(); y++) {
+                    for (int z = min.getZ(); z <= max.getZ(); z++) {
+                        net.minecraft.util.math.BlockPos wp = new net.minecraft.util.math.BlockPos(x, y, z);
+                        net.minecraft.block.BlockState state = world.getBlockState(wp);
+                        if (state.isAir()) continue;
+                        // Store as relative offset from selection origin
+                        net.minecraft.util.math.BlockPos rel = new net.minecraft.util.math.BlockPos(
+                            x - originX, y - originY, z - originZ);
+                        int rawId = net.minecraft.block.Block.STATE_IDS.getRawId(state);
+                        ghostMap.put(rel, rawId);
+                        if (ghostMap.size() >= MAX_GHOST_BLOCKS) break outer;
+                    }
+                }
+            }
+            dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler.sendGhostBlockMap(player, ghostMap);
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "sendClipboardGhostMap failed: " + e.getMessage());
+        }
+    }
+
     /** Find a 4-arg set(int,int,int,T) method on a class or its supertypes. */
-    private static java.lang.reflect.Method findSetMethod(Class<?> cls) {
-        for (java.lang.reflect.Method m : cls.getMethods()) {
+    private static java.lang.reflect.Method findSetMethod(Class<?> cls) {        for (java.lang.reflect.Method m : cls.getMethods()) {
             if ("set".equals(m.getName()) && m.getParameterCount() == 4) {
                 m.setAccessible(true);
                 return m;

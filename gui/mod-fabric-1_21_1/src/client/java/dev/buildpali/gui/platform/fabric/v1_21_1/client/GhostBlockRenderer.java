@@ -45,7 +45,17 @@ public final class GhostBlockRenderer {
 
         // ── 클립보드 붙여넣기 미리보기 ──
         if (f.clipboardPreviewActive && f.clipboardW > 0 && f.clipboardH > 0 && f.clipboardD > 0) {
-            renderPastePreview(context, f);
+            // Try actual blocks first (from ClipboardGhostStore), then fall back to wireframe
+            boolean rendered = false;
+            try {
+                var blocks = dev.buildpali.gui.platform.fabric.v1_21_1.client.ClipboardGhostStore.getBlocks();
+                if (!blocks.isEmpty()) {
+                    rendered = renderActualClipboardBlocks(context, blocks, f);
+                }
+            } catch (Exception ignored) {}
+            if (!rendered) {
+                renderPastePreview(context, f);
+            }
         }
     }
 
@@ -63,6 +73,63 @@ public final class GhostBlockRenderer {
         boolean textureSuccess = tryRenderWithTexture(mc, matrices, camPos, center, positions, f);
         if (!textureSuccess) {
             renderColoredCubes(matrices, camPos, center, positions, f);
+        }
+    }
+
+    /**
+     * Renders actual clipboard blocks as translucent ghosts at the crosshair target position.
+     * Uses raw block-state IDs from {@link dev.buildpali.core.platform.fabric.v1_21_1.client.ClipboardGhostStore}.
+     *
+     * @return true if rendering succeeded; false triggers wireframe fallback
+     */
+    private static boolean renderActualClipboardBlocks(WorldRenderContext context,
+            java.util.Map<BlockPos, Integer> blocks, EditorState f) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null || mc.world == null || mc.crosshairTarget == null) return false;
+        if (!(mc.crosshairTarget instanceof BlockHitResult bhr)) return false;
+        BlockPos paste = bhr.getBlockPos().up();
+
+        MatrixStack matrices = context.matrixStack();
+        if (matrices == null) return false;
+        Vec3d cam = context.camera().getPos();
+
+        try {
+            net.minecraft.client.render.block.BlockRenderManager brm = mc.getBlockRenderManager();
+            if (brm == null) return false;
+
+            VertexConsumerProvider.Immediate immediate = mc.getBufferBuilders().getEntityVertexConsumers();
+            VertexConsumer rawVc = immediate.getBuffer(RenderLayer.getTranslucent());
+            AlphaOverrideVertexConsumer ghostVc = new AlphaOverrideVertexConsumer(rawVc, 0.35f);
+
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+
+            matrices.push();
+            matrices.translate(-cam.x, -cam.y, -cam.z);
+
+            int rendered = 0;
+            for (java.util.Map.Entry<BlockPos, Integer> e : blocks.entrySet()) {
+                BlockPos rel = e.getKey();
+                net.minecraft.block.BlockState state =
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.ClipboardGhostStore.resolveState(e.getValue());
+                if (state == null) continue;
+                BlockPos abs = paste.add(rel);
+                matrices.push();
+                matrices.translate(abs.getX(), abs.getY(), abs.getZ());
+                try {
+                    brm.renderBlock(state, abs, mc.world, matrices, ghostVc, false, mc.world.getRandom());
+                } catch (Exception ignored) {}
+                matrices.pop();
+                rendered++;
+            }
+
+            matrices.pop();
+            immediate.draw(RenderLayer.getTranslucent());
+            RenderSystem.disableBlend();
+            return rendered > 0;
+
+        } catch (Exception e) {
+            return false;
         }
     }
 

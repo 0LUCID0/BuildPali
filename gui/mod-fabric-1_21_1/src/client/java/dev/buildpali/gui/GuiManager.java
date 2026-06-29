@@ -2,11 +2,13 @@ package dev.buildpali.gui;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliCommandScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 
 /**
  * Central manager for BuildPali GUI system.
- * Handles opening/closing screens, managing state, and coordinating between panels.
+ *
+ * <p>메인 화면을 {@link BuildPaliOwoMainScreen} (BaseOwoScreen 기반)으로 교체.
+ * 기존 {@code BuildPaliCommandScreen}과 {@code BuildPaliGuiScreen}은 하위 호환성 유지를 위해 보존.</p>
  */
 public class GuiManager {
     private static GuiManager instance;
@@ -17,34 +19,26 @@ public class GuiManager {
         this.client = client;
     }
 
-    /**
-     * Initialize the GUI manager singleton
-     */
     public static void initialize(MinecraftClient client) {
         instance = new GuiManager(client);
     }
 
-    /**
-     * Get the singleton instance
-     */
     public static GuiManager getInstance() {
-        if (instance == null) {
-            throw new IllegalStateException("GuiManager not initialized");
-        }
+        if (instance == null) throw new IllegalStateException("GuiManager not initialized");
         return instance;
     }
 
     /**
-     * Open the main BuildPali GUI screen
+     * 메인 GUI 열기.
+     * owo-lib 기반 {@link BuildPaliOwoMainScreen} 사용.
      */
     public void openMainGui() {
-        currentScreen = new BuildPaliCommandScreen();
+        // BuildPaliOwoMainScreen 으로 교체
+        // (BaseOwoScreen extends Screen — cast 안전)
+        currentScreen = (Screen)(Object) new BuildPaliOwoMainScreen();
         client.setScreen(currentScreen);
     }
 
-    /**
-     * Close the current GUI screen
-     */
     public void closeGui() {
         if (currentScreen != null) {
             client.setScreen(null);
@@ -52,27 +46,13 @@ public class GuiManager {
         }
     }
 
-    /**
-     * Toggle GUI visibility
-     */
     public void toggleGui() {
-        if (isGuiOpen()) {
-            closeGui();
-        } else {
-            openMainGui();
-        }
+        if (isGuiOpen()) closeGui();
+        else openMainGui();
     }
 
-    /**
-     * Get the current screen instance
-     */
-    public Screen getCurrentScreen() {
-        return currentScreen;
-    }
+    public Screen getCurrentScreen() { return currentScreen; }
 
-    /**
-     * Check if GUI is open
-     */
     public boolean isGuiOpen() {
         return currentScreen != null && client.currentScreen == currentScreen;
     }
