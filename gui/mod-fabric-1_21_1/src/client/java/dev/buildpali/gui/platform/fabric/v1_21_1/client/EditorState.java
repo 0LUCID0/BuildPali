@@ -16,6 +16,7 @@ public final class EditorState {
 
     // ── 선택 영역 HUD ───────────────────────────────────
     public boolean showSelectionHud = true;
+    public boolean showGizmo = false; // 3D selection gizmo overlay
     public String  selectionSize    = "";
     public String  pos1             = "";
     public String  pos2             = "";

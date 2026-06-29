@@ -150,6 +150,52 @@ public final class SelCommands {
             .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
                 .executes(ctx -> executeOutset(ctx, IntegerArgumentType.getInteger(ctx, "amount")))));
 
+        // ========== MULTI-REGION STORAGE ==========
+
+        // /bp sel store [name]  — save current selection as a named region
+        sel.then(CommandManager.literal("store")
+            .executes(ctx -> executeStoreRegion(ctx, "region" +
+                    (System.currentTimeMillis() % 1000)))
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .executes(ctx -> executeStoreRegion(ctx,
+                        StringArgumentType.getString(ctx, "name")))));
+
+        // /bp sel regions  — list stored regions
+        sel.then(CommandManager.literal("regions")
+            .executes(SelCommands::executeListRegions));
+
+        // /bp sel delregion <name|index>  — remove a stored region
+        sel.then(CommandManager.literal("delregion")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "delregion"))
+            .then(CommandManager.argument("nameOrIndex", StringArgumentType.word())
+                .executes(ctx -> executeRemoveRegion(ctx,
+                        StringArgumentType.getString(ctx, "nameOrIndex")))));
+
+        // /bp sel clearregions  — clear all stored regions
+        sel.then(CommandManager.literal("clearregions")
+            .executes(SelCommands::executeClearRegions));
+
+        // ========== POLYGON / LASSO SELECTION ==========
+
+        // /bp sel lasso add [x z]
+        sel.then(CommandManager.literal("lasso")
+            .executes(SelCommands::executeLassoInfo)
+            .then(CommandManager.literal("add")
+                .executes(ctx -> executeLassoAdd(ctx, null, null))
+                .then(CommandManager.argument("x", IntegerArgumentType.integer())
+                    .then(CommandManager.argument("z", IntegerArgumentType.integer())
+                        .executes(ctx -> executeLassoAdd(ctx,
+                                IntegerArgumentType.getInteger(ctx, "x"),
+                                IntegerArgumentType.getInteger(ctx, "z"))))))
+            .then(CommandManager.literal("finish")
+                .then(CommandManager.argument("minY", IntegerArgumentType.integer())
+                    .then(CommandManager.argument("maxY", IntegerArgumentType.integer())
+                        .executes(ctx -> executeLassoFinish(ctx,
+                                IntegerArgumentType.getInteger(ctx, "minY"),
+                                IntegerArgumentType.getInteger(ctx, "maxY"))))))
+            .then(CommandManager.literal("clear")
+                .executes(SelCommands::executeLassoClear)));
+
         // Register the sel category
         parent.then(sel);
     }
@@ -661,5 +707,124 @@ public final class SelCommands {
             case "west", "w" -> new int[]{-amount, 0, 0};
             default -> null;
         };
+    }
+
+    // ── Multi-region commands ────────────────────────────────────────────
+
+    private static int executeStoreRegion(CommandContext<ServerCommandSource> ctx, String name) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel == null || !sel.isComplete()) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "No selection! Set pos1/pos2 first."), false);
+            return 0;
+        }
+        sel.storeRegion(name);
+        int total = sel.getStoredRegions().size();
+        player.sendMessage(net.minecraft.text.Text.literal("§aRegion saved as '" + name + "' (total: " + total + " stored)"), false);
+        return 1;
+    }
+
+    private static int executeListRegions(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel == null) return 0;
+        java.util.List<SelectionService.StoredRegion> regions = sel.getStoredRegions();
+        if (regions.isEmpty()) {
+            player.sendMessage(net.minecraft.text.Text.literal("§7No stored regions. Use /bp sel store [name]."), false);
+            return 1;
+        }
+        player.sendMessage(net.minecraft.text.Text.literal("§eStored regions (" + regions.size() + "):"), false);
+        for (int i = 0; i < regions.size(); i++) {
+            SelectionService.StoredRegion r = regions.get(i);
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§f  [" + (i+1) + "] §b" + r.name + " §7" + r.p1 + " → " + r.p2), false);
+        }
+        return 1;
+    }
+
+    private static int executeRemoveRegion(CommandContext<ServerCommandSource> ctx, String nameOrIndex) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel == null) return 0;
+        if (sel.removeRegion(nameOrIndex)) {
+            player.sendMessage(net.minecraft.text.Text.literal("§aRegion '" + nameOrIndex + "' removed."), false);
+        } else {
+            player.sendMessage(net.minecraft.text.Text.literal("§cRegion '" + nameOrIndex + "' not found."), false);
+        }
+        return 1;
+    }
+
+    private static int executeClearRegions(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel != null) sel.clearStoredRegions();
+        player.sendMessage(net.minecraft.text.Text.literal("§aAll stored regions cleared."), false);
+        return 1;
+    }
+
+    // ── Lasso (polygon) commands ─────────────────────────────────────────
+
+    private static int executeLassoInfo(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel == null) return 0;
+        int pts = sel.getLassoPoints().size();
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§eLasso: " + pts + " point(s). " +
+            (pts < 3 ? "Add more with /bp sel lasso add" : "Use /bp sel lasso finish <minY> <maxY>")), false);
+        return 1;
+    }
+
+    private static int executeLassoAdd(CommandContext<ServerCommandSource> ctx, Integer x, Integer z) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel == null) return 0;
+        int px = x != null ? x : player.getBlockX();
+        int pz = z != null ? z : player.getBlockZ();
+        sel.addLassoPoint(px, pz);
+        int pts = sel.getLassoPoints().size();
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§aLasso point " + pts + " added at (" + px + ", " + pz + ")" +
+            (pts >= 3 ? " — ready to finish!" : "")), false);
+        return 1;
+    }
+
+    private static int executeLassoFinish(CommandContext<ServerCommandSource> ctx, int minY, int maxY) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel == null || !sel.hasLasso()) {
+            player.sendMessage(net.minecraft.text.Text.literal("§cNeed at least 3 lasso points. Use /bp sel lasso add."), false);
+            return 0;
+        }
+        sel.setLassoYRange(Math.min(minY, maxY), Math.max(minY, maxY));
+        int pts = sel.getLassoPoints().size();
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§aLasso selection finished! " + pts + " points, Y=" + minY + "~" + maxY +
+            ". Operations will apply inside the polygon."), false);
+        return 1;
+    }
+
+    private static int executeLassoClear(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel != null) sel.clearLasso();
+        player.sendMessage(net.minecraft.text.Text.literal("§aLasso cleared."), false);
+        return 1;
     }
 }

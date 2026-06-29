@@ -1,0 +1,158 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.*;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import org.joml.Matrix4f;
+
+/**
+ * 3D Selection Gizmo Renderer.
+ *
+ * <p>Draws visual transform handles at the corners and faces of the current
+ * selection box, similar to Axiom's gizmo system:</p>
+ * <ul>
+ *   <li>§c Red arrow   → +X face handle</li>
+ *   <li>§a Green arrow → +Y face handle</li>
+ *   <li>§9 Blue arrow  → +Z face handle</li>
+ *   <li>§e Yellow corners → selection corners</li>
+ * </ul>
+ *
+ * <p>The gizmo is purely visual; use {@code /bp sel expand|shift} or
+ * the GUI to interact with it. Future work: click-to-drag via mouse.</p>
+ */
+public final class SelectionGizmoRenderer {
+
+    private SelectionGizmoRenderer() {}
+
+    public static void register() {
+        WorldRenderEvents.LAST.register(SelectionGizmoRenderer::render);
+    }
+
+    private static void render(WorldRenderContext context) {
+        EditorState f = EditorState.get();
+        if (!f.showGizmo || f.selectionPos1 == null || f.selectionPos2 == null) return;
+
+        MatrixStack matrices = context.matrixStack();
+        if (matrices == null) return;
+        Vec3d cam = context.camera().getPos();
+
+        BlockPos p1 = f.selectionPos1, p2 = f.selectionPos2;
+        int minX = Math.min(p1.getX(), p2.getX()), maxX = Math.max(p1.getX(), p2.getX()) + 1;
+        int minY = Math.min(p1.getY(), p2.getY()), maxY = Math.max(p1.getY(), p2.getY()) + 1;
+        int minZ = Math.min(p1.getZ(), p2.getZ()), maxZ = Math.max(p1.getZ(), p2.getZ()) + 1;
+
+        double cx = (minX + maxX) / 2.0;
+        double cy = (minY + maxY) / 2.0;
+        double cz = (minZ + maxZ) / 2.0;
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.depthMask(false);
+        try { RenderSystem.setShader(GameRenderer::getPositionColorProgram); }
+        catch (Exception e) { RenderSystem.disableBlend(); return; }
+
+        matrices.push();
+        matrices.translate(-cam.x, -cam.y, -cam.z);
+        Matrix4f m = matrices.peek().getPositionMatrix();
+
+        try {
+            Tessellator tess = Tessellator.getInstance();
+
+            // ── Corner markers (yellow small cubes) ──────────────────────
+            BufferBuilder bb = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+            float yr = 1f, yg = 0.85f, yb = 0f, ya = 0.9f;
+            float cs = 0.2f; // corner size
+            drawCornerCube(bb, m, minX, minY, minZ, cs, yr, yg, yb, ya);
+            drawCornerCube(bb, m, maxX, minY, minZ, cs, yr, yg, yb, ya);
+            drawCornerCube(bb, m, minX, maxY, minZ, cs, yr, yg, yb, ya);
+            drawCornerCube(bb, m, maxX, maxY, minZ, cs, yr, yg, yb, ya);
+            drawCornerCube(bb, m, minX, minY, maxZ, cs, yr, yg, yb, ya);
+            drawCornerCube(bb, m, maxX, minY, maxZ, cs, yr, yg, yb, ya);
+            drawCornerCube(bb, m, minX, maxY, maxZ, cs, yr, yg, yb, ya);
+            drawCornerCube(bb, m, maxX, maxY, maxZ, cs, yr, yg, yb, ya);
+            BufferRenderer.drawWithGlobalProgram(bb.end());
+
+            // ── Face handle arrows ────────────────────────────────────────
+            BufferBuilder bb2 = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+            float hs = 0.4f; // handle size
+            // +X red
+            drawArrow(bb2, m, maxX, (float)cy, (float)cz, hs, 0, 1f, 0.1f, 0.1f, 0.85f);
+            // -X dark red
+            drawArrow(bb2, m, minX, (float)cy, (float)cz, hs, 0, 0.6f, 0.1f, 0.1f, 0.85f);
+            // +Y green
+            drawArrow(bb2, m, (float)cx, maxY, (float)cz, hs, 1, 0.1f, 1f, 0.1f, 0.85f);
+            // -Y dark green
+            drawArrow(bb2, m, (float)cx, minY, (float)cz, hs, 1, 0.1f, 0.6f, 0.1f, 0.85f);
+            // +Z blue
+            drawArrow(bb2, m, (float)cx, (float)cy, maxZ, hs, 2, 0.1f, 0.1f, 1f, 0.85f);
+            // -Z dark blue
+            drawArrow(bb2, m, (float)cx, (float)cy, minZ, hs, 2, 0.1f, 0.1f, 0.6f, 0.85f);
+            BufferRenderer.drawWithGlobalProgram(bb2.end());
+
+            // ── Center marker (white) ─────────────────────────────────────
+            BufferBuilder bb3 = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+            float ws = 0.15f;
+            drawCornerCube(bb3, m, (float)cx, (float)cy, (float)cz, ws, 1f, 1f, 1f, 0.9f);
+            BufferRenderer.drawWithGlobalProgram(bb3.end());
+
+        } catch (Exception ignored) {}
+
+        matrices.pop();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableBlend();
+    }
+
+    /** Renders a small cube centered at (x, y, z) with half-size s. */
+    private static void drawCornerCube(BufferBuilder bb, Matrix4f m,
+                                        float x, float y, float z, float s,
+                                        float r, float g, float b, float a) {
+        float x1 = x-s, y1 = y-s, z1 = z-s;
+        float x2 = x+s, y2 = y+s, z2 = z+s;
+        // Bottom
+        bb.vertex(m,x1,y1,z1).color(r,g,b,a); bb.vertex(m,x1,y1,z2).color(r,g,b,a);
+        bb.vertex(m,x2,y1,z2).color(r,g,b,a); bb.vertex(m,x2,y1,z1).color(r,g,b,a);
+        // Top
+        bb.vertex(m,x1,y2,z1).color(r,g,b,a); bb.vertex(m,x2,y2,z1).color(r,g,b,a);
+        bb.vertex(m,x2,y2,z2).color(r,g,b,a); bb.vertex(m,x1,y2,z2).color(r,g,b,a);
+        // Sides
+        for (int i = 0; i < 4; i++) {
+            float ax = i==0?x1:i==1?x2:i==2?x1:x2;
+            float bx = i==0?x1:i==1?x2:i==2?x2:x1;
+            float az = i==0?z2:i==1?z1:i==2?z1:z2;
+            float bz2 = i==0?z2:i==1?z1:i==2?z2:z1; // bz2 to avoid conflict
+            bb.vertex(m,ax,y1,az).color(r,g,b,a*0.85f); bb.vertex(m,ax,y2,az).color(r,g,b,a*0.85f);
+            bb.vertex(m,bx,y2,bz2).color(r,g,b,a*0.85f); bb.vertex(m,bx,y1,bz2).color(r,g,b,a*0.85f);
+        }
+    }
+
+    /**
+     * Draws a flat diamond/arrow handle at (x,y,z).
+     * axis: 0=X, 1=Y, 2=Z
+     */
+    private static void drawArrow(BufferBuilder bb, Matrix4f m,
+                                   float x, float y, float z, float s,
+                                   int axis, float r, float g, float b, float a) {
+        if (axis == 0) { // X-facing diamond
+            bb.vertex(m,x,  y-s,z  ).color(r,g,b,a); bb.vertex(m,x+s,y,  z  ).color(r,g,b,a);
+            bb.vertex(m,x,  y+s,z  ).color(r,g,b,a); bb.vertex(m,x-s,y,  z  ).color(r,g,b,a);
+            bb.vertex(m,x,  y,  z-s).color(r,g,b,a); bb.vertex(m,x+s,y,  z  ).color(r,g,b,a);
+            bb.vertex(m,x,  y,  z+s).color(r,g,b,a); bb.vertex(m,x-s,y,  z  ).color(r,g,b,a);
+        } else if (axis == 1) { // Y-facing diamond
+            bb.vertex(m,x-s,y,  z  ).color(r,g,b,a); bb.vertex(m,x,  y+s,z  ).color(r,g,b,a);
+            bb.vertex(m,x+s,y,  z  ).color(r,g,b,a); bb.vertex(m,x,  y-s,z  ).color(r,g,b,a);
+            bb.vertex(m,x,  y,  z-s).color(r,g,b,a); bb.vertex(m,x,  y+s,z  ).color(r,g,b,a);
+            bb.vertex(m,x,  y,  z+s).color(r,g,b,a); bb.vertex(m,x,  y-s,z  ).color(r,g,b,a);
+        } else { // Z-facing diamond
+            bb.vertex(m,x-s,y,  z  ).color(r,g,b,a); bb.vertex(m,x,  y,  z+s).color(r,g,b,a);
+            bb.vertex(m,x+s,y,  z  ).color(r,g,b,a); bb.vertex(m,x,  y,  z-s).color(r,g,b,a);
+            bb.vertex(m,x,  y-s,z  ).color(r,g,b,a); bb.vertex(m,x,  y,  z+s).color(r,g,b,a);
+            bb.vertex(m,x,  y+s,z  ).color(r,g,b,a); bb.vertex(m,x,  y,  z-s).color(r,g,b,a);
+        }
+    }
+}
+

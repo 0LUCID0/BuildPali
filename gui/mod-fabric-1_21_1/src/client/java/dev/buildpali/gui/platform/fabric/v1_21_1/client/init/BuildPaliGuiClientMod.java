@@ -40,6 +40,10 @@ public class BuildPaliGuiClientMod implements ClientModInitializer {
         // 클라이언트 틱마다 키 입력 확인 (토글 방식)
         ClientTickEvents.END_CLIENT_TICK.register(BuildPaliGuiClientMod::onClientTick);
 
+        // ── 3D 기즈모 + 고스트 렌더러 등록 ──
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.GhostBlockRenderer.register();
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.SelectionGizmoRenderer.register();
+
         LOGGER.info("BuildPali GUI Client initialized successfully!");
     }
 
