@@ -1,4 +1,4 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+﻿package dev.buildpali.gui.platform.fabric.v1_21_1.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -431,13 +431,13 @@ public final class GhostBlockRenderer {
     /**
      * 트리 종류별 실루엣을 크로스헤어 대상 블록 바로 위에 렌더한다.
      * <p>
-     * ⚠ 서버측 {@code WorldEditCommands.placeTree}(oak/birch/spruce/jungle/acacia/
-     * dark_oak/cherry/bamboo) 알고리즘과 <b>블록 단위로 완전히 일치</b>한다.
-     * 캐노피=초록, 기둥=갈색 반투명 큐브. 서버는 확률 요소가 없으므로 프리뷰가
-     * 실제 결과와 100% 동일하다 (bamboo 만 높이가 8-14 랜덤 → 프리뷰는 평균 11 표시).
+     * ⚠ 서버측 {@code WorldEditCommands.placeTree} 와 <b>완전히 동일한 코드</b>
+     * ({@link dev.buildpali.core.logic.generator.tree.TreeShapeGenerator}) 를 호출한다.
+     * 위치+타입 기반 결정적 시드로 같은 위치·같은 타입 → 항상 같은 나무이므로
+     * 프리뷰가 실제 배치 결과와 <b>수학적으로 100% 일치</b>한다.
      * <p>
-     * 서버가 지원하지 않는 타입(mangrove/azalea/big_oak/mega_spruce/mega_jungle 등)은
-     * 서버의 default 브랜치를 따라 oak 실루엣으로 폴백한다.
+     * vanilla 트리 대비: 형태의 다양성은 낮지만 예측 가능한 프리뷰가 가능.
+     * 캐노피=초록, 기둥=갈색 반투명 큐브.
      */
     private static void renderTreePreview(WorldRenderContext context, EditorState f) {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -447,10 +447,12 @@ public final class GhostBlockRenderer {
 
         // 트리 밑동 = 크로스헤어 블록 바로 위 (서버가 base 로 사용하는 좌표)
         BlockPos base = bhr.getBlockPos().up();
-        java.util.List<int[]> trunkPositions = new java.util.ArrayList<>();
-        java.util.List<int[]> leafPositions  = new java.util.ArrayList<>();
-        buildTreeSilhouette(f.treePlantType, base.getX(), base.getY(), base.getZ(),
-                trunkPositions, leafPositions);
+        // 서버와 동일한 공유 알고리즘 호출 → 결과 100% 일치 보장
+        dev.buildpali.core.logic.generator.tree.TreeShapeGenerator.Type type =
+                dev.buildpali.core.logic.generator.tree.TreeShapeGenerator.Type.from(f.treePlantType);
+        dev.buildpali.core.logic.generator.tree.TreeShapeGenerator.Shape shape =
+                dev.buildpali.core.logic.generator.tree.TreeShapeGenerator.generate(
+                        type, base.getX(), base.getY(), base.getZ());
 
         MatrixStack matrices = context.matrixStack();
         if (matrices == null) return;
@@ -475,15 +477,15 @@ public final class GhostBlockRenderer {
             Tessellator tess = Tessellator.getInstance();
             BufferBuilder bb = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
-            // 기둥 (갈색 반투명)
+            // 기둥 (갈색 반투명) — 서버가 log 를 놓을 정확한 좌표
             float tr = 0.45f, tg = 0.30f, tb = 0.15f, ta = 0.55f;
-            for (int[] p : trunkPositions) {
+            for (int[] p : shape.trunk) {
                 renderBlock(bb, matrix, p[0], p[1], p[2], tr, tg, tb, ta);
             }
 
-            // 캐노피 (초록 반투명) — 서버의 정확한 leaf 좌표 그대로
+            // 캐노피 (초록 반투명) — 서버가 leaf 를 놓을 정확한 좌표
             float lr = 0.20f, lg = 0.70f, lb = 0.20f, la = 0.40f;
-            for (int[] p : leafPositions) {
+            for (int[] p : shape.leaves) {
                 renderBlock(bb, matrix, p[0], p[1], p[2], lr, lg, lb, la);
             }
 
@@ -494,129 +496,6 @@ public final class GhostBlockRenderer {
         matrices.pop();
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
-    }
-
-    /**
-     * 서버측 {@code WorldEditCommands.placeTree} 와 동일한 알고리즘으로 실루엣 좌표를 채운다.
-     * 서버 코드가 바뀌면 이 메서드도 동기화해야 한다.
-     */
-    private static void buildTreeSilhouette(String type, int bx, int by, int bz,
-            java.util.List<int[]> trunk, java.util.List<int[]> leaf) {
-        if (type == null) type = "oak";
-        // 서버 executeTree() 의 타입별 높이 (WorldEditCommands.java:1372-1392)
-        switch (type.toLowerCase()) {
-            case "birch":    buildThinTreeSilhouette(trunk, leaf, bx, by, bz, /*h*/6, /*canopyR*/2); break;
-            case "spruce":   buildSpruceSilhouette (trunk, leaf, bx, by, bz, /*h*/9);                break;
-            case "jungle":   buildJungleSilhouette (trunk, leaf, bx, by, bz, /*h*/12);               break;
-            case "acacia":   buildAcaciaSilhouette (trunk, leaf, bx, by, bz, /*h*/5);                break;
-            case "dark_oak": buildDarkOakSilhouette(trunk, leaf, bx, by, bz, /*h*/6);                break;
-            case "cherry":   buildOakSilhouette    (trunk, leaf, bx, by, bz, /*h*/5); break; // 서버: cherry 는 oak 형태
-            case "bamboo":   buildBambooSilhouette (trunk,        bx, by, bz, /*avg*/11); break; // 서버: 8-14 랜덤 → 평균
-            // 서버 default: oak 형태 (mangrove/azalea/big_oak/mega_* 등 폴백)
-            default:         buildOakSilhouette    (trunk, leaf, bx, by, bz, /*h*/5);                break;
-        }
-    }
-
-    /** Oak: rounded canopy — WorldEditCommands.placeOakTree 1:1. */
-    private static void buildOakSilhouette(java.util.List<int[]> trunk, java.util.List<int[]> leaf,
-            int bx, int by, int bz, int h) {
-        for (int y = 0; y < h; y++) trunk.add(new int[]{bx, by + y, bz});
-        int top = by + h;
-        int[][] layers = {{2,0},{2,1},{1,2},{0,2}};
-        for (int[] ld : layers) {
-            int r = ld[0], dy = ld[1];
-            for (int dx = -r; dx <= r; dx++)
-                for (int dz = -r; dz <= r; dz++)
-                    if (dx*dx + dz*dz <= r*r + 1)
-                        leaf.add(new int[]{bx + dx, top + dy - 1, bz + dz});
-        }
-    }
-
-    /** Birch / thin: narrow canopy — WorldEditCommands.placeThinTree 1:1. */
-    private static void buildThinTreeSilhouette(java.util.List<int[]> trunk, java.util.List<int[]> leaf,
-            int bx, int by, int bz, int h, int canopyR) {
-        for (int y = 0; y < h; y++) trunk.add(new int[]{bx, by + y, bz});
-        int top = by + h;
-        for (int dy = -1; dy <= 1; dy++) {
-            int r = (dy == 0) ? canopyR : canopyR - 1;
-            for (int dx = -r; dx <= r; dx++)
-                for (int dz = -r; dz <= r; dz++)
-                    if (dx*dx + dz*dz <= r*r + 1)
-                        leaf.add(new int[]{bx + dx, top + dy, bz + dz});
-        }
-    }
-
-    /** Spruce: conical layered canopy — WorldEditCommands.placeSpruceTree 1:1. */
-    private static void buildSpruceSilhouette(java.util.List<int[]> trunk, java.util.List<int[]> leaf,
-            int bx, int by, int bz, int h) {
-        for (int y = 0; y < h; y++) trunk.add(new int[]{bx, by + y, bz});
-        int top = by + h;
-        int[] radii = {0, 1, 2, 2, 1, 2, 3};
-        for (int i = 0; i < radii.length && i <= h; i++) {
-            int r = radii[i];
-            int ly = top - i;
-            for (int dx = -r; dx <= r; dx++)
-                for (int dz = -r; dz <= r; dz++)
-                    if (dx*dx + dz*dz <= r*r + 1)
-                        leaf.add(new int[]{bx + dx, ly, bz + dz});
-        }
-    }
-
-    /** Jungle: 2×2 trunk, ellipsoid canopy — WorldEditCommands.placeJungleTree 1:1. */
-    private static void buildJungleSilhouette(java.util.List<int[]> trunk, java.util.List<int[]> leaf,
-            int bx, int by, int bz, int h) {
-        for (int y = 0; y < h; y++) {
-            trunk.add(new int[]{bx,     by + y, bz});
-            trunk.add(new int[]{bx + 1, by + y, bz});
-            trunk.add(new int[]{bx,     by + y, bz + 1});
-            trunk.add(new int[]{bx + 1, by + y, bz + 1});
-        }
-        int top = by + h;
-        int r = 4;
-        for (int dx = -r; dx <= r; dx++)
-            for (int dy = -2; dy <= 2; dy++)
-                for (int dz = -r; dz <= r; dz++)
-                    if (dx*dx + (dy*2)*(dy*2) + dz*dz <= r*r*2)
-                        leaf.add(new int[]{bx + dx, top + dy, bz + dz});
-    }
-
-    /** Acacia: forked trunk, flat canopy — WorldEditCommands.placeAcaciaTree 1:1. */
-    private static void buildAcaciaSilhouette(java.util.List<int[]> trunk, java.util.List<int[]> leaf,
-            int bx, int by, int bz, int h) {
-        for (int y = 0; y < h - 1; y++) trunk.add(new int[]{bx, by + y, bz});
-        int fy = by + h - 1;
-        int[][] forks = {{1,0},{-1,0},{0,1},{0,-1}};
-        for (int[] fArr : forks) {
-            trunk.add(new int[]{bx + fArr[0], fy,     bz + fArr[1]});
-            trunk.add(new int[]{bx + fArr[0], fy + 1, bz + fArr[1]});
-            int cx2 = bx + fArr[0] * 2, cz2 = bz + fArr[1] * 2;
-            for (int dx = -1; dx <= 1; dx++)
-                for (int dz = -1; dz <= 1; dz++)
-                    leaf.add(new int[]{cx2 + dx, fy + 2, cz2 + dz});
-        }
-    }
-
-    /** Dark oak: 2×2 trunk, diamond flat canopy — WorldEditCommands.placeDarkOakTree 1:1. */
-    private static void buildDarkOakSilhouette(java.util.List<int[]> trunk, java.util.List<int[]> leaf,
-            int bx, int by, int bz, int h) {
-        for (int y = 0; y < h; y++) {
-            trunk.add(new int[]{bx,     by + y, bz});
-            trunk.add(new int[]{bx + 1, by + y, bz});
-            trunk.add(new int[]{bx,     by + y, bz + 1});
-            trunk.add(new int[]{bx + 1, by + y, bz + 1});
-        }
-        int top = by + h;
-        for (int dx = -3; dx <= 4; dx++)
-            for (int dz = -3; dz <= 4; dz++)
-                for (int dy = 0; dy <= 1; dy++)
-                    if (Math.abs(dx) + Math.abs(dz) <= 5)
-                        leaf.add(new int[]{bx + dx, top + dy, bz + dz});
-    }
-
-    /** Bamboo: single vertical column — WorldEditCommands.executeBamboo 1:1 (평균 높이). */
-    private static void buildBambooSilhouette(java.util.List<int[]> trunk,
-            int bx, int by, int bz, int h) {
-        for (int y = 0; y < h; y++) trunk.add(new int[]{bx, by + y, bz});
     }
 }
 

@@ -4,6 +4,7 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.core.logic.generator.tree.TreeShapeGenerator;
 import dev.buildpali.core.logic.shape.*;
 
 import java.util.*;
@@ -1403,20 +1404,33 @@ public class WorldEditCommands {
                 new CommandResult(true, "Tree '" + t + "' placed at " + base.getX() + "," + base.getY() + "," + base.getZ()));
     }
 
-    /** Dispatch to type-specific tree builder. */
+    /** Dispatch to shared TreeShapeGenerator (single source of truth with client preview). */
     private void placeTree(String type, BlockPos3i base, int height, Block log, Block leaf) {
         int bx = base.getX(), by = base.getY(), bz = base.getZ();
-        switch (type) {
-            case "spruce":    placeSpruceTree(bx, by, bz, height, log, leaf); break;
-            case "jungle":    placeJungleTree(bx, by, bz, height, log, leaf); break;
-            case "acacia":    placeAcaciaTree(bx, by, bz, height, log, leaf); break;
-            case "dark_oak":  placeDarkOakTree(bx, by, bz, height, log, leaf); break;
-            case "birch":     placeThinTree(bx, by, bz, height, log, leaf, 2); break;
-            default:          placeOakTree(bx, by, bz, height, log, leaf); break;
+        // 기존 하드코딩 알고리즘 대신 공유 TreeShapeGenerator 사용.
+        // 이를 통해 클라이언트 프리뷰(GhostBlockRenderer.buildTreeSilhouette) 와
+        // 결과가 100% 일치한다 (같은 위치·같은 타입 → 결정적 시드 → 같은 결과).
+        // ⚠ height 파라미터는 하위 호환성 위해 남겨두었으나 실제 높이는 TreeShapeGenerator 가
+        //   위치 기반 시드로 결정한다 (vanilla-like 자연스러운 변동).
+        TreeShapeGenerator.Type t = TreeShapeGenerator.Type.from(type);
+        TreeShapeGenerator.Shape shape = TreeShapeGenerator.generate(t, bx, by, bz);
+        for (int[] p : shape.trunk) {
+            setBlockIfWithin(BlockPos3i.of(p[0], p[1], p[2]), log);
+        }
+        for (int[] p : shape.leaves) {
+            setBlockIfWithin(BlockPos3i.of(p[0], p[1], p[2]), leaf);
         }
     }
 
-    /** Oak: rounded canopy. */
+    // ────────────────────────────────────────────────────────────────────
+    // Legacy per-type tree builders kept as reference (unused since Phase D
+    // switched to TreeShapeGenerator). Do not delete — useful for regression
+    // testing and to compare against future vanilla-inspired variants.
+    // ────────────────────────────────────────────────────────────────────
+
+    /** Oak: rounded canopy. @deprecated Use TreeShapeGenerator instead. */
+    @SuppressWarnings("unused")
+    @Deprecated
     private void placeOakTree(int bx, int by, int bz, int h, Block log, Block leaf) {
         for (int y = 0; y < h; y++) setBlockIfWithin(BlockPos3i.of(bx, by+y, bz), log);
         int top = by + h;
@@ -1429,7 +1443,9 @@ public class WorldEditCommands {
         }
     }
 
-    /** Birch / generic thin tree: narrow canopy. */
+    /** Birch / generic thin tree: narrow canopy. @deprecated Use TreeShapeGenerator instead. */
+    @SuppressWarnings("unused")
+    @Deprecated
     private void placeThinTree(int bx, int by, int bz, int h, Block log, Block leaf, int canopyR) {
         for (int y = 0; y < h; y++) setBlockIfWithin(BlockPos3i.of(bx, by+y, bz), log);
         int top = by + h;
@@ -1442,7 +1458,9 @@ public class WorldEditCommands {
         }
     }
 
-    /** Spruce: conical layered canopy. */
+    /** Spruce: conical layered canopy. @deprecated Use TreeShapeGenerator instead. */
+    @SuppressWarnings("unused")
+    @Deprecated
     private void placeSpruceTree(int bx, int by, int bz, int h, Block log, Block leaf) {
         for (int y = 0; y < h; y++) setBlockIfWithin(BlockPos3i.of(bx, by+y, bz), log);
         int top = by + h;
@@ -1458,7 +1476,9 @@ public class WorldEditCommands {
         }
     }
 
-    /** Jungle: tall trunk, large spherical canopy. */
+    /** Jungle: tall trunk, large spherical canopy. @deprecated Use TreeShapeGenerator instead. */
+    @SuppressWarnings("unused")
+    @Deprecated
     private void placeJungleTree(int bx, int by, int bz, int h, Block log, Block leaf) {
         // 2x2 trunk
         for (int y = 0; y < h; y++) {
@@ -1476,7 +1496,9 @@ public class WorldEditCommands {
                         setBlockIfWithin(BlockPos3i.of(bx+dx, top+dy, bz+dz), leaf);
     }
 
-    /** Acacia: forked trunk, flat canopy. */
+    /** Acacia: forked trunk, flat canopy. @deprecated Use TreeShapeGenerator instead. */
+    @SuppressWarnings("unused")
+    @Deprecated
     private void placeAcaciaTree(int bx, int by, int bz, int h, Block log, Block leaf) {
         // Straight trunk then fork
         for (int y = 0; y < h-1; y++) setBlockIfWithin(BlockPos3i.of(bx, by+y, bz), log);
@@ -1494,7 +1516,9 @@ public class WorldEditCommands {
         }
     }
 
-    /** Dark oak: 2x2 trunk, mushroom-like flat canopy. */
+    /** Dark oak: 2x2 trunk, mushroom-like flat canopy. @deprecated Use TreeShapeGenerator instead. */
+    @SuppressWarnings("unused")
+    @Deprecated
     private void placeDarkOakTree(int bx, int by, int bz, int h, Block log, Block leaf) {
         for (int y = 0; y < h; y++) {
             setBlockIfWithin(BlockPos3i.of(bx, by+y, bz), log);
