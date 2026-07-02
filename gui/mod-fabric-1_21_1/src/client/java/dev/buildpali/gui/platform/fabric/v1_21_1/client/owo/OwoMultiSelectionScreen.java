@@ -28,7 +28,7 @@ import dev.buildpali.gui.integration.CommandBuilder;
 public class OwoMultiSelectionScreen extends BaseOwoEditorPanel {
 
     public OwoMultiSelectionScreen(Screen parentScreen) {
-        super(Text.literal("✦ 복수 선택"), parentScreen);
+        super(Text.translatable("gui.screen.multi_selection"), parentScreen);
     }
 
     @Override
@@ -99,7 +99,7 @@ public class OwoMultiSelectionScreen extends BaseOwoEditorPanel {
         header.gap(4);
         header.child(Components.label(Text.literal(colorCode + "■ §f" + region.name()))
                 .sizing(Sizing.fill(), Sizing.content()));
-        header.child(ws(Components.button(Text.literal("🗑"), b -> {
+        header.child(ws(Components.button(Text.translatable("gui.button.trash"), b -> {
             f.removeExtraSelection(idx);
             if (this.client != null) this.client.setScreen(new OwoMultiSelectionScreen(null));
         }), Sizing.fixed(20), Sizing.fixed(14)));

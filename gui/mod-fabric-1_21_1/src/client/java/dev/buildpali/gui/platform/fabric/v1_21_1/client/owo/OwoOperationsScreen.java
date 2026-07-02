@@ -32,7 +32,7 @@ public class OwoOperationsScreen extends BaseOwoEditorPanel {
     private static final String[] DIR_IDS    = {"north","south","east","west","up","down"};
 
     public OwoOperationsScreen(Screen parentScreen) {
-        super(Text.literal("✦ 오퍼레이션"), parentScreen);
+        super(Text.translatable("gui.screen.operations"), parentScreen);
     }
 
     @Override
@@ -89,10 +89,10 @@ public class OwoOperationsScreen extends BaseOwoEditorPanel {
         row.gap(3).padding(Insets.of(0, 0, 3, 0));
         int availW = PANEL_WIDTH - 20;
         int btnW   = (availW - 9) / 4;
-        row.child(ws(Components.button(Text.literal("Fill"),       b -> CommandBuilder.sendFillCommand(fillBlock)),      Sizing.fixed(btnW), Sizing.fixed(20)));
-        row.child(ws(Components.button(Text.literal("Set"),        b -> CommandBuilder.sendSetCommand(fillBlock)),       Sizing.fixed(btnW), Sizing.fixed(20)));
-        row.child(ws(Components.button(Text.literal("Overlay"),    b -> CommandBuilder.sendOverlayCommand(fillBlock)),   Sizing.fixed(btnW), Sizing.fixed(20)));
-        row.child(ws(Components.button(Text.literal("Nat"),        b -> CommandBuilder.sendNaturalizeCommand()),         Sizing.fixed(btnW), Sizing.fixed(20)));
+        row.child(ws(Components.button(Text.translatable("gui.button.fill"),       b -> CommandBuilder.sendFillCommand(fillBlock)),      Sizing.fixed(btnW), Sizing.fixed(20)));
+        row.child(ws(Components.button(Text.translatable("gui.button.set"),        b -> CommandBuilder.sendSetCommand(fillBlock)),       Sizing.fixed(btnW), Sizing.fixed(20)));
+        row.child(ws(Components.button(Text.translatable("gui.button.overlay"),    b -> CommandBuilder.sendOverlayCommand(fillBlock)),   Sizing.fixed(btnW), Sizing.fixed(20)));
+        row.child(ws(Components.button(Text.translatable("gui.button.naturalize"),        b -> CommandBuilder.sendNaturalizeCommand()),         Sizing.fixed(btnW), Sizing.fixed(20)));
         return row;
     }
 

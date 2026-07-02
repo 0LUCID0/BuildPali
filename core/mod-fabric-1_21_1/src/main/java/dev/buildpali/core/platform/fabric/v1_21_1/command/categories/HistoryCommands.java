@@ -547,7 +547,7 @@ public final class HistoryCommands {
         for (dev.buildpali.api.history.BranchHistoryService.BranchInfo b : branches) {
             player.sendMessage(net.minecraft.text.Text.literal("  " + b.toString()), false);
         }
-        player.sendMessage(net.minecraft.text.Text.literal("  Use /bp history switch <index> to follow a branch"), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.branch_hint"), false);
         return 1;
     }
 

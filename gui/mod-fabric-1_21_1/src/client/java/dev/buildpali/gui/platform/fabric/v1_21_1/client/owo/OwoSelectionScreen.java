@@ -33,7 +33,7 @@ public class OwoSelectionScreen extends BaseOwoEditorPanel {
     private static final String[] SEL_TYPE_LABELS = {"직육면체", "구형", "원통형", "폴리곤"};
 
     public OwoSelectionScreen(Screen parentScreen) {
-        super(Text.literal("✦ 선택 도구"), parentScreen);
+        super(Text.translatable("gui.screen.selection"), parentScreen);
     }
 
     @Override

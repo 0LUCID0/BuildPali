@@ -29,7 +29,7 @@ public class OwoClipboardScreen extends BaseOwoEditorPanel {
     private int offsetX = 0, offsetY = 0, offsetZ = 0;
 
     public OwoClipboardScreen(Screen parentScreen) {
-        super(Text.literal("✦ 클립보드"), parentScreen);
+        super(Text.translatable("gui.screen.clipboard"), parentScreen);
     }
 
     @Override
@@ -123,13 +123,13 @@ public class OwoClipboardScreen extends BaseOwoEditorPanel {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
         row.gap(3).padding(Insets.of(0, 0, 4, 0));
         int btnW = (PANEL_WIDTH - 20 - 8) / 3;
-        row.child(ws(Components.button(Text.literal("↔ X뒤집기"),
+        row.child(ws(Components.button(Text.translatable("gui.button.flip_x"),
                 b -> CommandBuilder.sendFlipCommand("x")),
                 Sizing.fixed(btnW), Sizing.fixed(20)));
-        row.child(ws(Components.button(Text.literal("↕ Y뒤집기"),
+        row.child(ws(Components.button(Text.translatable("gui.button.flip_y"),
                 b -> CommandBuilder.sendFlipCommand("y")),
                 Sizing.fixed(btnW), Sizing.fixed(20)));
-        row.child(ws(Components.button(Text.literal("⟺ Z뒤집기"),
+        row.child(ws(Components.button(Text.translatable("gui.button.flip_z"),
                 b -> CommandBuilder.sendFlipCommand("z")),
                 Sizing.fixed(btnW), Sizing.fixed(20)));
         return row;

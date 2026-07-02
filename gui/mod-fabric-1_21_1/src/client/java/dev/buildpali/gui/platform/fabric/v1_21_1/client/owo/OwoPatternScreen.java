@@ -40,7 +40,7 @@ public class OwoPatternScreen extends BaseOwoEditorPanel {
     };
 
     public OwoPatternScreen(Screen parentScreen) {
-        super(Text.literal("✦ 패턴 팔레트"), parentScreen);
+        super(Text.translatable("gui.screen.pattern_palette"), parentScreen);
     }
 
     @Override
@@ -125,7 +125,7 @@ public class OwoPatternScreen extends BaseOwoEditorPanel {
     private FlowLayout weightRow() {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
         row.gap(6).padding(Insets.of(0, 0, 3, 0));
-        row.child(Components.label(Text.literal("가중치:"))
+        row.child(Components.label(Text.translatable("gui.label.weight"))
                 .color(Color.ofArgb(COL_MUTED)).sizing(Sizing.fixed(44), Sizing.content()));
         DiscreteSliderComponent slider = Components
                 .discreteSlider(Sizing.fill(), 0, 100)

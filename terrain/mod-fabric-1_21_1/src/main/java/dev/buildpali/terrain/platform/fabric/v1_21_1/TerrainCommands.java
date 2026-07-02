@@ -121,28 +121,20 @@ public class TerrainCommands {
 
             TerrainBrush brush = getExtension().getBrush(type);
             if (brush == null) {
-                source.sendFeedback(() -> Text.literal(
-                    "§c[BuildPali Terrain] Unknown brush type: " + type
-                ), false);
+                source.sendFeedback(() -> Text.translatable("terrain.brush.unknown_type", type), false);
                 return 0;
             }
 
             // 브러시 설정 저장
             playerBrushes.put(player.getUuid(), new BrushSettings(type, radius, intensity));
 
-            source.sendFeedback(() -> Text.literal(
-                "§a[BuildPali Terrain] Brush set: " + type +
-                " (radius=" + radius + ", intensity=" + String.format("%.2f", intensity) + ")"
-            ), false);
-            source.sendFeedback(() -> Text.literal(
-                "§7Use '/bp terrain apply' to apply the brush at your position."
-            ), false);
+            source.sendFeedback(() -> Text.translatable("terrain.brush.set",
+                type, radius, String.format("%.2f", intensity)), false);
+            source.sendFeedback(() -> Text.translatable("terrain.brush.hint_apply"), false);
             return 1;
 
         } catch (Exception e) {
-            source.sendFeedback(() -> Text.literal(
-                "§c[BuildPali Terrain] Error: " + e.getMessage()
-            ), false);
+            source.sendFeedback(() -> Text.translatable("terrain.error", e.getMessage()), false);
             return 0;
         }
     }
@@ -156,17 +148,13 @@ public class TerrainCommands {
 
             BrushSettings settings = playerBrushes.get(player.getUuid());
             if (settings == null) {
-                source.sendFeedback(() -> Text.literal(
-                    "§c[BuildPali Terrain] No brush selected! Use '/bp terrain brush <type>' first."
-                ), false);
+                source.sendFeedback(() -> Text.translatable("terrain.apply.no_brush"), false);
                 return 0;
             }
 
             TerrainBrush brush = getExtension().getBrush(settings.type);
             if (brush == null) {
-                source.sendFeedback(() -> Text.literal(
-                    "§c[BuildPali Terrain] Brush not found: " + settings.type
-                ), false);
+                source.sendFeedback(() -> Text.translatable("terrain.apply.brush_not_found", settings.type), false);
                 return 0;
             }
 
@@ -212,15 +200,11 @@ public class TerrainCommands {
             }
 
             final int finalCount = count;
-            source.sendFeedback(() -> Text.literal(
-                "§a[BuildPali Terrain] Applied " + settings.type + " brush: " + finalCount + " blocks changed"
-            ), false);
+            source.sendFeedback(() -> Text.translatable("terrain.apply.done", settings.type, finalCount), false);
             return 1;
 
         } catch (Exception e) {
-            source.sendFeedback(() -> Text.literal(
-                "§c[BuildPali Terrain] Error: " + e.getMessage()
-            ), false);
+            source.sendFeedback(() -> Text.translatable("terrain.error", e.getMessage()), false);
             return 0;
         }
     }
@@ -246,9 +230,7 @@ public class TerrainCommands {
                     noise = null; // 평평한 지형
                     break;
                 default:
-                    source.sendFeedback(() -> Text.literal(
-                        "§c[BuildPali Terrain] Unknown generator: " + type
-                    ), false);
+                    source.sendFeedback(() -> Text.translatable("terrain.generate.unknown", type), false);
                     return 0;
             }
 
@@ -286,15 +268,11 @@ public class TerrainCommands {
             }
 
             final int finalBlocks = blocksPlaced;
-            source.sendFeedback(() -> Text.literal(
-                "§a[BuildPali Terrain] Generated " + type + " terrain: " + finalBlocks + " blocks"
-            ), false);
+            source.sendFeedback(() -> Text.translatable("terrain.generate.done", type, finalBlocks), false);
             return 1;
 
         } catch (Exception e) {
-            source.sendFeedback(() -> Text.literal(
-                "§c[BuildPali Terrain] Error: " + e.getMessage()
-            ), false);
+            source.sendFeedback(() -> Text.translatable("terrain.error", e.getMessage()), false);
             return 0;
         }
     }

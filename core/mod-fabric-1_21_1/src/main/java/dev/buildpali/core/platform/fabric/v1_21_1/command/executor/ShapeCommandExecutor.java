@@ -473,7 +473,7 @@ public final class ShapeCommandExecutor {
                                     "progress", String.format("%.0f", finalProgress),
                                     "completed", String.valueOf(finalCompleted),
                                     "total", String.valueOf(finalTotal))
-                                    .append(net.minecraft.text.Text.literal(" ETA:" + eta)), true);
+                                    .append(BuildPaliCoreFabricMod.msg("msg.shape.eta", "eta", eta)), true);
                             }
                         });
                     }

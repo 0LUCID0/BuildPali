@@ -545,5 +545,55 @@
     "help.category.sel.modify.desc":  "Modify selection",
     "help.category.sel.basic.desc":  "Basic selection commands",
     "help.category.edit.desc":  "Edit blocks in selection",
-    "help.category.sel.info.desc":  "Selection info"
+    "help.category.sel.info.desc":  "Selection info",
+
+    "arg.no_selection":  "No selection defined. Use /bp pos1 and /bp pos2 first.",
+    "arg.selection_incomplete":  "Selection incomplete. Both pos1 and pos2 required.",
+    "arg.unknown_position_selector":  "Unknown position selector: @{selector}. Use /bp help center for valid selectors.",
+    "arg.unknown_region_selector":  "Unknown selector: @{selector}. Use /bp help region for valid selectors.",
+    "arg.invalid_argument":  "Invalid argument: {arg}",
+    "arg.no_block_in_range":  "No block in range. Look at a block or increase distance.",
+    "arg.invalid_coords_pos":  "Invalid coordinate format. Use: x,y,z or x y z",
+    "arg.invalid_coords_region":  "Invalid coordinate format. Use: x1,y1,z1,x2,y2,z2",
+    "arg.selector_requires_player_pos":  "@{selector} requires a player. Use coordinates (x,y,z) instead.",
+    "arg.selector_requires_player_region":  "@{selector} requires a player. Use coordinates (x1,y1,z1,x2,y2,z2) instead.",
+
+    "msg.args.usage_hint":  "§7Use: §f${name}§7 in commands",
+    "msg.args.list.your":  "§eYour Args:",
+    "msg.args.list.global":  "§bGlobal Args:",
+    "msg.args.list.entry_personal":  " §8▸ §a${name} §7= §f{value}",
+    "msg.args.list.entry_global":  " §8▸ §b${name} §7= §f{value}",
+    "msg.args.info.value":  "§7Value: §f{value}",
+    "msg.args.info.scope":  "§7Scope: §f{scope}",
+    "msg.args.info.usage":  "§7Usage: §f${name}",
+    "msg.args.scope.global":  "Global",
+    "msg.args.scope.personal":  "Personal",
+
+    "msg.edit.no_fire":  "§e[BuildPali] §r끌 불이 없습니다.",
+    "msg.gen.waypoints_cleared":  "§a[BuildPali] §r웨이포인트 초기화 완료.",
+    "msg.history.branch_hint":  "  Use /bp history switch <index> to follow a branch",
+
+    "msg.macro.list.entry":  " §8▸ §e{name}",
+    "msg.macro.commands_header":  "§7Commands:",
+    "msg.macro.command_line":  " §8{lineNum}. §f{cmd}",
+    "msg.macro.more":  " §8... and {more} more",
+
+    "msg.sel.region.saved":  "§aRegion saved as '{name}' (total: {total} stored)",
+    "msg.sel.region.none":  "§7No stored regions. Use /bp sel store [name].",
+    "msg.sel.region.header":  "§eStored regions ({count}):",
+    "msg.sel.region.removed":  "§aRegion '{name}' removed.",
+    "msg.sel.region.not_found":  "§cRegion '{name}' not found.",
+    "msg.sel.region.cleared":  "§aAll stored regions cleared.",
+    "msg.sel.lasso.3d.cleared":  "§a3D Lasso cleared.",
+    "msg.sel.lasso.no_target":  "§cNo target block in range.",
+    "msg.sel.lasso.air_target":  "§cTarget block is air.",
+    "msg.sel.lasso.need_points":  "§cNeed at least 3 lasso points. Use /bp sel lasso add.",
+    "msg.sel.lasso.cleared":  "§aLasso cleared.",
+
+    "msg.util.biome.entry":  " §7- §e{biome}",
+
+    "msg.alias.owner_header":  "§6{owner}:",
+    "msg.alias.entry":  "  §f{name}{published} §7→ /bp {command}",
+
+    "msg.shape.eta":  " ETA:{eta}"
 }

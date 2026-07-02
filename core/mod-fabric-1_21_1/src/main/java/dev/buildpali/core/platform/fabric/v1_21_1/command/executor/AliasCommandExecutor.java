@@ -7,7 +7,6 @@ import dev.buildpali.core.logic.command.alias.CommandAliasRegistry;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -107,11 +106,12 @@ public final class AliasCommandExecutor {
 
                 for (var ownerEntry : byOwner.entrySet()) {
                     String ownerDisplay = ownerEntry.getKey().equals("__global__") ? "§e[GLOBAL]" : "§7" + ownerEntry.getKey();
-                    source.sendFeedback(() -> Text.literal("§6" + ownerDisplay + ":"), false);
+                    source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.alias.owner_header", "owner", ownerDisplay), false);
                     for (var alias : ownerEntry.getValue()) {
                         boolean isPublished = registry.isPublishedGlobally(alias.aliasName);
                         String publishedTag = isPublished ? " §a[global]" : "";
-                        source.sendFeedback(() -> Text.literal("  §f" + alias.aliasName + publishedTag + " §7→ /bp " + alias.command), false);
+                        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.alias.entry",
+                            "name", alias.aliasName, "published", publishedTag, "command", alias.command), false);
                     }
                 }
             }

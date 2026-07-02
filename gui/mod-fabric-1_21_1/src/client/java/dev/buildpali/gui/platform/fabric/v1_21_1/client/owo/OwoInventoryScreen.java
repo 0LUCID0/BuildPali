@@ -46,7 +46,7 @@ public class OwoInventoryScreen extends BaseOwoScreen<FlowLayout> {
     private final Screen parentScreen;
 
     public OwoInventoryScreen(Screen parentScreen) {
-        super(Text.literal("✦ 인벤토리"));
+        super(Text.translatable("gui.screen.inventory"));
         this.parentScreen = parentScreen;
     }
 
@@ -67,11 +67,11 @@ public class OwoInventoryScreen extends BaseOwoScreen<FlowLayout> {
         header.surface(Surface.flat(0xFF121212))
               .padding(Insets.of(5, 8, 5, 8));
         header.child(
-            Components.label(Text.literal("§b인벤토리"))
+            Components.label(Text.translatable("gui.label.inventory"))
                 .sizing(Sizing.fill(), Sizing.content())
         );
         header.child(
-            Components.button(Text.literal("✕"), b -> close())
+            Components.button(Text.translatable("gui.button.close"), b -> close())
                 .sizing(Sizing.fixed(18), Sizing.fixed(16))
         );
         root.child(header);
@@ -102,11 +102,11 @@ public class OwoInventoryScreen extends BaseOwoScreen<FlowLayout> {
                 Sizing.fill(100), Sizing.fixed(22));
         hotbarRow.gap(3);
         hotbarRow.child(
-            Components.button(Text.literal("정리"), b -> sendCmd("inv sort hotbar"))
+            Components.button(Text.translatable("gui.button.sort"), b -> sendCmd("inv sort hotbar"))
                 .sizing(Sizing.fill(), Sizing.fixed(20))
         );
         hotbarRow.child(
-            Components.button(Text.literal("비우기"), b -> sendCmd("inv clear hotbar"))
+            Components.button(Text.translatable("gui.button.clear"), b -> sendCmd("inv clear hotbar"))
                 .sizing(Sizing.fill(), Sizing.fixed(20))
         );
         actions.child(hotbarRow);

@@ -1,0 +1,13 @@
+{
+  "_comment": "BuildPali Terrain English Language File",
+  "terrain.brush.unknown_type": "§c[BuildPali Terrain] Unknown brush type: %s",
+  "terrain.brush.set": "§a[BuildPali Terrain] Brush set: %s (radius=%s, intensity=%s)",
+  "terrain.brush.hint_apply": "§7Use '/bp terrain apply' to apply the brush at your position.",
+  "terrain.error": "§c[BuildPali Terrain] Error: %s",
+  "terrain.apply.no_brush": "§c[BuildPali Terrain] No brush selected! Use '/bp terrain brush <type>' first.",
+  "terrain.apply.brush_not_found": "§c[BuildPali Terrain] Brush not found: %s",
+  "terrain.apply.done": "§a[BuildPali Terrain] Applied %s brush: %s blocks changed",
+  "terrain.generate.unknown": "§c[BuildPali Terrain] Unknown generator: %s",
+  "terrain.generate.done": "§a[BuildPali Terrain] Generated %s terrain: %s blocks"
+}
+

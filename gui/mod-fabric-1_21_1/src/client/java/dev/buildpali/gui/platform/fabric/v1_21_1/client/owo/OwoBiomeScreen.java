@@ -36,7 +36,7 @@ public class OwoBiomeScreen extends BaseOwoEditorPanel {
     private static final int MAX_VISIBLE = 12;
 
     public OwoBiomeScreen(Screen parentScreen) {
-        super(Text.literal("✦ 바이옴"), parentScreen);
+        super(Text.translatable("gui.screen.biome"), parentScreen);
     }
 
     @Override

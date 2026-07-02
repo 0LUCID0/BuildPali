@@ -36,7 +36,7 @@ public class OwoIoScreen extends BaseOwoEditorPanel {
     private static final String[] FORMAT_LABELS = WorldEditorPanelState.FORMAT_LABELS;
 
     public OwoIoScreen(Screen parentScreen) {
-        super(Text.literal("✦ 3D I/O"), parentScreen);
+        super(Text.translatable("gui.screen.io"), parentScreen);
         // 데모 파일 목록
         fileList.add("structure_01.nbt");
         fileList.add("castle_template.schematic");

@@ -179,7 +179,7 @@ public class ValidatedTextBoxComponent extends TextBoxComponent {
      */
     public Text getStatusTooltip() {
         if (this.lastValidation.valid) {
-            return Text.literal("유효한 입력");
+            return Text.translatable("gui.validated.valid");
         }
 
         StringBuilder sb = new StringBuilder();

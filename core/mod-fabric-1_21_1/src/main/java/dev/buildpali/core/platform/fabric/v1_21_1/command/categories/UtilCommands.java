@@ -657,7 +657,7 @@ public final class UtilCommands {
 
             for (int i = start; i < end; i++) {
                 final String biomeId = biomeIds.get(i);
-                source.sendFeedback(() -> net.minecraft.text.Text.literal(" §7- §e" + biomeId), false);
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.util.biome.entry", "biome", biomeId), false);
             }
 
             if (actualPage < totalPages) {

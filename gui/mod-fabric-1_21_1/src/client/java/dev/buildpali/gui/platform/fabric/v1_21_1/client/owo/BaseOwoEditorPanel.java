@@ -48,7 +48,7 @@ public abstract class BaseOwoEditorPanel extends BaseOwoScreen<FlowLayout> {
         // spacer
         titleBar.child(Components.label(Text.empty()).sizing(Sizing.fill(), Sizing.content()));
         // close button - use explicit cast since ButtonComponent doesn't compile-time implement Component
-        ButtonComponent closeBtn = Components.button(Text.literal("✕"), btn -> close());
+        ButtonComponent closeBtn = Components.button(Text.translatable("gui.button.close"), btn -> close());
         ((io.wispforest.owo.ui.core.Component)(Object) closeBtn).sizing(Sizing.fixed(18), Sizing.fixed(16));
         titleBar.child((io.wispforest.owo.ui.core.Component)(Object) closeBtn);
 

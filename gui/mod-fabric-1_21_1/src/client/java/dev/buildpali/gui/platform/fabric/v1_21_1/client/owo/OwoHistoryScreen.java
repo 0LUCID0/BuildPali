@@ -20,7 +20,7 @@ import dev.buildpali.gui.integration.CommandBuilder;
 public class OwoHistoryScreen extends BaseOwoEditorPanel {
 
     public OwoHistoryScreen(Screen parentScreen) {
-        super(Text.literal("✦ 히스토리"), parentScreen);
+        super(Text.translatable("gui.screen.history"), parentScreen);
     }
 
     @Override

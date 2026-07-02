@@ -43,7 +43,7 @@ public class OwoGenerateScreen extends BaseOwoEditorPanel {
     private static String layersExpr  = "3*stone,2*dirt,1*grass_block";
 
     public OwoGenerateScreen(Screen parentScreen) {
-        super(Text.literal("✦ 생성"), parentScreen);
+        super(Text.translatable("gui.screen.generate"), parentScreen);
     }
 
     @Override

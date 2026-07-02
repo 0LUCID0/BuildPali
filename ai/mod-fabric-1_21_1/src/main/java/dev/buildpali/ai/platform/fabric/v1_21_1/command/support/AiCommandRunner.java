@@ -87,15 +87,15 @@ public final class AiCommandRunner {
         AiCommandExecutor executor = commandExecutors.computeIfAbsent(playerId, k -> new AiCommandExecutor(COMMAND_EXECUTOR_TIMEOUT_MS));
 
         if (index >= cmds.size()) {
-            source.sendFeedback(() -> Text.literal("[AI] 건축 완료! 멋진 건축물이 만들어졌습니다! ✨"), false);
-            source.sendFeedback(() -> Text.literal("[AI] 조명과 중력을 업데이트하는 중..."), false);
+            source.sendFeedback(() -> Text.translatable("ai.run.build_complete"), false);
+            source.sendFeedback(() -> Text.translatable("ai.run.updating"), false);
 
             source.getServer().execute(() -> {
                 try { Thread.sleep(FINAL_UPDATE_DELAY_MS); } catch (InterruptedException ignored) {}
 
                 applyFinalUpdates(source, playerId);
 
-                source.sendFeedback(() -> Text.literal("[AI] 업데이트 완료! /bp ai history로 언제든 되돌릴 수 있습니다."), false);
+                source.sendFeedback(() -> Text.translatable("ai.run.update_done"), false);
 
                 commandExecutors.remove(playerId);
                 AiContextSupport.initialAnchorStrings.remove(playerId);
@@ -112,20 +112,20 @@ public final class AiCommandRunner {
         double progress = (index * 100.0) / totalCmds;
         ServerPlayerEntity player = source.getPlayer();
         if (player != null) {
-            player.sendMessage(Text.literal(String.format(
-                "§7[AI] ███████ %d/%d (%.0f%%) §r", index + 1, totalCmds, progress)), true);
+            player.sendMessage(Text.translatable("ai.run.progress_actionbar",
+                index + 1, totalCmds, String.format("%.0f", progress)), true);
         }
 
         if (cmd == null || cmd.isBlank()) {
             LOG.warn("Command is null or blank, skipping");
-            source.sendFeedback(() -> Text.literal("[AI] @offset 형식이 아니어서 명령어를 건너뜁니다: " + originalCmd), false);
+            source.sendFeedback(() -> Text.translatable("ai.cmd.skip_no_offset", originalCmd), false);
             source.getServer().execute(() ->
                 executeNextCommand(source, cmds, nextIndex, playerId, rt, autoExecute, completedCommands, totalCmds));
             return;
         }
 
         if (!cmd.equals(originalCmd)) {
-            source.sendFeedback(() -> Text.literal("[AI] 기준점 좌표 적용: " + cmd), false);
+            source.sendFeedback(() -> Text.translatable("ai.run.anchor_applied", cmd), false);
         }
 
         String progressMsg = AiTextSupport.getProgressMessage(cmd, nextIndex, totalCmds);
@@ -140,7 +140,7 @@ public final class AiCommandRunner {
             } catch (Exception e) {
                 LOG.error("Error executing command: {}", cmd, e);
                 executor.markFailed(e);
-                source.sendError(Text.literal("[AI] 명령어 실행 중 오류: " + cmd + " - " + e.getMessage()));
+                source.sendError(Text.translatable("ai.run.exec_error", cmd, e.getMessage()));
                 executor.markCompleted();
             }
 
@@ -199,9 +199,9 @@ public final class AiCommandRunner {
             waitThread.setDaemon(true);
             waitThread.start();
         } else {
-            source.sendFeedback(() -> Text.literal("[AI] 이 명령어를 실행하겠습니까?"), false);
-            source.sendFeedback(() -> Text.literal("      다음 명령어: /bp " + cmd), false);
-            source.sendFeedback(() -> Text.literal("      승인: /bp ai approve | 거절: /bp ai reject"), false);
+            source.sendFeedback(() -> Text.translatable("ai.run.confirm"), false);
+            source.sendFeedback(() -> Text.translatable("ai.run.next_command", cmd), false);
+            source.sendFeedback(() -> Text.translatable("ai.run.approve_reject"), false);
 
             rt.setPending(playerId, cmds.subList(index, cmds.size()));
         }
@@ -234,7 +234,7 @@ public final class AiCommandRunner {
             if (!tempCmd.startsWith("bp ")) {
                 LOG.warn("Invalid command format: {}", cmd);
                 executor.markFailed(new IllegalArgumentException("Invalid command format"));
-                source.sendError(Text.literal("[AI] 명령어 형식 오류 (bp 접두사 필요): " + cmd));
+                source.sendError(Text.translatable("ai.run.invalid_format", cmd));
                 return;
             }
 
@@ -242,7 +242,7 @@ public final class AiCommandRunner {
             if (afterBp.isEmpty()) {
                 LOG.warn("Empty command after 'bp ': {}", cmd);
                 executor.markFailed(new IllegalArgumentException("Empty command"));
-                source.sendError(Text.literal("[AI] 빈 명령어입니다: " + cmd));
+                source.sendError(Text.translatable("ai.run.empty_command", cmd));
                 return;
             }
 
@@ -305,7 +305,7 @@ public final class AiCommandRunner {
         } catch (Exception e) {
             LOG.error("Command execution failed: {} ({})", cmd, e.getClass().getName(), e);
             executor.markFailed(e);
-            source.sendError(Text.literal("[AI] 명령어 실행 실패: " + e.getMessage()));
+            source.sendError(Text.translatable("ai.run.exec_failed", e.getMessage()));
         }
     }
 

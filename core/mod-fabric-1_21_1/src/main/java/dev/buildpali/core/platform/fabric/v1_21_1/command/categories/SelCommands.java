@@ -1038,7 +1038,8 @@ public final class SelCommands {
         }
         sel.storeRegion(name);
         int total = sel.getStoredRegions().size();
-        player.sendMessage(net.minecraft.text.Text.literal("§aRegion saved as '" + name + "' (total: " + total + " stored)"), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.region.saved",
+            "name", name, "total", String.valueOf(total)), false);
         return 1;
     }
 
@@ -1050,10 +1051,11 @@ public final class SelCommands {
         if (sel == null) return 0;
         java.util.List<SelectionService.StoredRegion> regions = sel.getStoredRegions();
         if (regions.isEmpty()) {
-            player.sendMessage(net.minecraft.text.Text.literal("§7No stored regions. Use /bp sel store [name]."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.region.none"), false);
             return 1;
         }
-        player.sendMessage(net.minecraft.text.Text.literal("§eStored regions (" + regions.size() + "):"), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.region.header",
+            "count", String.valueOf(regions.size())), false);
         for (int i = 0; i < regions.size(); i++) {
             SelectionService.StoredRegion r = regions.get(i);
             player.sendMessage(net.minecraft.text.Text.literal(
@@ -1069,9 +1071,9 @@ public final class SelCommands {
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel == null) return 0;
         if (sel.removeRegion(nameOrIndex)) {
-            player.sendMessage(net.minecraft.text.Text.literal("§aRegion '" + nameOrIndex + "' removed."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.region.removed", "name", nameOrIndex), false);
         } else {
-            player.sendMessage(net.minecraft.text.Text.literal("§cRegion '" + nameOrIndex + "' not found."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.region.not_found", "name", nameOrIndex), false);
         }
         return 1;
     }
@@ -1082,7 +1084,7 @@ public final class SelCommands {
         String playerId = player.getUuidAsString();
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel != null) sel.clearStoredRegions();
-        player.sendMessage(net.minecraft.text.Text.literal("§aAll stored regions cleared."), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.region.cleared"), false);
         return 1;
     }
 
@@ -1140,7 +1142,7 @@ public final class SelCommands {
         String playerId = player.getUuidAsString();
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel != null) sel.clearLasso3d();
-        player.sendMessage(net.minecraft.text.Text.literal("§a3D Lasso cleared."), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.lasso.3d.cleared"), false);
         return 1;
     }
 
@@ -1155,7 +1157,7 @@ public final class SelCommands {
 
         BlockPos3i target = BuildPaliCoreFabricMod.getHPosTarget(player);
         if (target == null) {
-            player.sendMessage(net.minecraft.text.Text.literal("§cNo target block in range."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.lasso.no_target"), false);
             return 0;
         }
 
@@ -1164,7 +1166,7 @@ public final class SelCommands {
                 target.getX(), target.getY(), target.getZ());
         net.minecraft.block.BlockState targetState = world.getBlockState(tpos);
         if (targetState.isAir()) {
-            player.sendMessage(net.minecraft.text.Text.literal("§cTarget block is air."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.lasso.air_target"), false);
             return 0;
         }
 
@@ -1249,7 +1251,7 @@ public final class SelCommands {
         String playerId = player.getUuidAsString();
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel == null || !sel.hasLasso()) {
-            player.sendMessage(net.minecraft.text.Text.literal("§cNeed at least 3 lasso points. Use /bp sel lasso add."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.lasso.need_points"), false);
             return 0;
         }
         sel.setLassoYRange(Math.min(minY, maxY), Math.max(minY, maxY));
@@ -1266,7 +1268,7 @@ public final class SelCommands {
         String playerId = player.getUuidAsString();
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel != null) sel.clearLasso();
-        player.sendMessage(net.minecraft.text.Text.literal("§aLasso cleared."), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.lasso.cleared"), false);
         return 1;
     }
 

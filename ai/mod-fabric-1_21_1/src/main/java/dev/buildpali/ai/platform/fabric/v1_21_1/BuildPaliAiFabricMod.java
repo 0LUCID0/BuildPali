@@ -70,7 +70,7 @@ public class BuildPaliAiFabricMod implements ModInitializer {
                     // 비동기로 로컬 LLM 목록을 가져와서 접속 안내 표시
                     server.execute(() -> {
                         player.sendMessage(
-                            net.minecraft.text.Text.literal("§6[BuildPali AI] §f/bp ai <chat|agent|status|config|plan> 로 AI를 사용하세요."),
+                            net.minecraft.text.Text.translatable("ai.join.guide"),
                             false
                         );
                         // 로컬 모델 목록 초기 로드 (Ollama)
@@ -79,10 +79,11 @@ public class BuildPaliAiFabricMod implements ModInitializer {
                                 java.util.List<String> models =
                                     dev.buildpali.ai.platform.fabric.v1_21_1.command.support.LocalModelCache.refreshLocalModelCache();
                                 if (!models.isEmpty()) {
+                                    String summary = String.join(", ", models.subList(0, Math.min(3, models.size())))
+                                        + (models.size() > 3 ? " +" + (models.size() - 3) : "");
                                     server.execute(() -> player.sendMessage(
-                                        net.minecraft.text.Text.literal("§7[AI] 로컬 모델 (" + models.size() + "개): §f"
-                                            + String.join(", ", models.subList(0, Math.min(3, models.size())))
-                                            + (models.size() > 3 ? " +" + (models.size() - 3) + "개" : "")),
+                                        net.minecraft.text.Text.translatable("ai.join.local_models",
+                                            models.size(), summary),
                                         false
                                     ));
                                 }

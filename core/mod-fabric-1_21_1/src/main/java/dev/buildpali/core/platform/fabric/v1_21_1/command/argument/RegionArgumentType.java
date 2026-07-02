@@ -41,25 +41,25 @@ public class RegionArgumentType implements ArgumentType<RegionArgumentType.Parse
 
     // Exception types - using i18n via BuildPaliCoreFabricMod
     private static final SimpleCommandExceptionType NO_SELECTION =
-        new SimpleCommandExceptionType(Text.literal("No selection defined. Use /bp pos1 and /bp pos2 first."));
+        new SimpleCommandExceptionType(BuildPaliCoreFabricMod.msg("arg.no_selection"));
 
     private static final SimpleCommandExceptionType INCOMPLETE_SELECTION =
-        new SimpleCommandExceptionType(Text.literal("Selection incomplete. Both pos1 and pos2 required."));
+        new SimpleCommandExceptionType(BuildPaliCoreFabricMod.msg("arg.selection_incomplete"));
 
     private static final DynamicCommandExceptionType UNKNOWN_SELECTOR =
-        new DynamicCommandExceptionType(selector -> Text.literal("Unknown selector: @" + selector + ". Use /bp help region for valid selectors."));
+        new DynamicCommandExceptionType(selector -> BuildPaliCoreFabricMod.msg("arg.unknown_region_selector", "selector", String.valueOf(selector)));
 
     private static final DynamicCommandExceptionType INVALID_ARGUMENT =
-        new DynamicCommandExceptionType(arg -> Text.literal("Invalid argument: " + arg));
+        new DynamicCommandExceptionType(arg -> BuildPaliCoreFabricMod.msg("arg.invalid_argument", "arg", String.valueOf(arg)));
 
     private static final SimpleCommandExceptionType NO_BLOCK_IN_RANGE =
-        new SimpleCommandExceptionType(Text.literal("No block in range. Look at a block or increase distance."));
+        new SimpleCommandExceptionType(BuildPaliCoreFabricMod.msg("arg.no_block_in_range"));
 
     private static final SimpleCommandExceptionType INVALID_COORDS =
-        new SimpleCommandExceptionType(Text.literal("Invalid coordinate format. Use: x1,y1,z1,x2,y2,z2"));
+        new SimpleCommandExceptionType(BuildPaliCoreFabricMod.msg("arg.invalid_coords_region"));
 
     private static final DynamicCommandExceptionType SELECTOR_REQUIRES_PLAYER =
-        new DynamicCommandExceptionType(selector -> Text.literal("@" + selector + " requires a player. Use coordinates (x1,y1,z1,x2,y2,z2) instead."));
+        new DynamicCommandExceptionType(selector -> BuildPaliCoreFabricMod.msg("arg.selector_requires_player_region", "selector", String.valueOf(selector)));
 
     // Valid selector identifiers
     private static final Set<String> VALID_SELECTORS = Set.of(

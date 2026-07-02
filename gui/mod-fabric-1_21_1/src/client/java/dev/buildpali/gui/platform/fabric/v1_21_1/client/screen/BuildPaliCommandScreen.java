@@ -298,7 +298,7 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.gap(4);
         add(row, Components.button(Text.literal("Form Actions"), button -> openCommandPalette("bp ")));
-        add(row, Components.button(Text.literal("Set"), button -> sendBpCommand(buildSetCommand())));
+        add(row, Components.button(Text.translatable("gui.button.set"), button -> sendBpCommand(buildSetCommand())));
         add(row, Components.button(Text.literal("Sphere Brush"), button -> sendBpCommand(buildSphereBrushCommand())));
         add(row, Components.button(Text.literal("Smooth"), button -> sendBpCommand(buildSmoothCommand())));
         add(row, Components.button(Text.literal("Biome"), button -> sendBpCommand(buildBiomeCommand())));

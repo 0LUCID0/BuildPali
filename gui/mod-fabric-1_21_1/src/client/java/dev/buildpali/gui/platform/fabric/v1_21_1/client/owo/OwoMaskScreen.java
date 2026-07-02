@@ -35,7 +35,7 @@ public class OwoMaskScreen extends BaseOwoEditorPanel {
     };
 
     public OwoMaskScreen(Screen parentScreen) {
-        super(Text.literal("✦ 마스크"), parentScreen);
+        super(Text.translatable("gui.screen.mask"), parentScreen);
     }
 
     @Override

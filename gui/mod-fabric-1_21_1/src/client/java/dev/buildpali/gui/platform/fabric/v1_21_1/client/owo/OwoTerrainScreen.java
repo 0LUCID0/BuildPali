@@ -28,7 +28,7 @@ public class OwoTerrainScreen extends BaseOwoEditorPanel {
     private static final String[] NOISE_IDS    = {"perlin", "simplex", "ridged", "billow"};
 
     public OwoTerrainScreen(Screen parentScreen) {
-        super(Text.literal("✦ 지형 편집"), parentScreen);
+        super(Text.translatable("gui.screen.terrain"), parentScreen);
     }
 
     @Override
@@ -49,14 +49,14 @@ public class OwoTerrainScreen extends BaseOwoEditorPanel {
         int w3 = (PANEL_WIDTH - 20 - 8) / 3;
         FlowLayout quickRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
         quickRow.gap(4).padding(Insets.of(0, 0, 4, 0));
-        quickRow.child(ws(Components.button(Text.literal("부드럽게"), b -> {
+        quickRow.child(ws(Components.button(Text.translatable("gui.button.smooth"), b -> {
             CommandBuilder.sendTerrainBrushCommand("smooth", terrainSize, strength);
             CommandBuilder.sendTerrainApplyCommand();
         }), Sizing.fixed(w3), Sizing.fixed(20)));
-        quickRow.child(ws(Components.button(Text.literal("평탄화"), b -> {
+        quickRow.child(ws(Components.button(Text.translatable("gui.button.flatten"), b -> {
             CommandBuilder.sendTerrainGenerateCommand("flat", terrainSize);
         }), Sizing.fixed(w3), Sizing.fixed(20)));
-        quickRow.child(ws(Components.button(Text.literal("지형 적용"), b -> {
+        quickRow.child(ws(Components.button(Text.translatable("gui.button.apply_terrain"), b -> {
             CommandBuilder.sendTerrainBrushCommand(
                     WorldEditorPanelState.BRUSH_IDS[brushIndex], terrainSize, strength);
             CommandBuilder.sendTerrainApplyCommand();

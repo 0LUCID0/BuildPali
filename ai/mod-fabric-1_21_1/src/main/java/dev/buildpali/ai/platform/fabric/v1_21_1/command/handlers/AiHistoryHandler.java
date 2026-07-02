@@ -13,10 +13,7 @@ import net.minecraft.text.Text;
 
 import java.util.List;
 
-/**
- * /bp ai history 서브커맨드 핸들러.
- * <p>이전에 {@code AiCommands}에 인라인되어 있던 6개 함수를 이전했다.
- */
+/** /bp ai history 서브커맨드 핸들러 (i18n). */
 public final class AiHistoryHandler {
 
     private AiHistoryHandler() {}
@@ -33,46 +30,46 @@ public final class AiHistoryHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.literal("[AI] Players only."));
+            source.sendError(Text.translatable("ai.common.players_only"));
             return 0;
         }
         if (count < 1 || count > 50) {
-            source.sendError(Text.literal("[AI] 횟수는 1~50 사이여야 합니다."));
+            source.sendError(Text.translatable("ai.history.count_range"));
             return 0;
         }
 
         AiRuntime r = rt();
         String playerId = player.getUuidAsString();
 
-        source.sendFeedback(() -> Text.literal("§e[AI] " + count + "단계 되돌리는 중..."), false);
+        source.sendFeedback(() -> Text.translatable("ai.history.undo_progress", count), false);
 
         int undoneCount = 0;
         for (int i = 0; i < count; i++) {
             AiCommandHistory.HistoryEntry entry = r.undoAiCommand(playerId);
             if (entry == null) {
                 if (i == 0) {
-                    source.sendFeedback(() -> Text.literal("[AI] 되돌릴 AI 명령어가 없습니다."), false);
+                    source.sendFeedback(() -> Text.translatable("ai.history.undo_none"), false);
                 } else {
                     final int done = i;
-                    source.sendFeedback(() -> Text.literal("§a[AI] " + done + "단계 되돌렸습니다. (더 이상 기록이 없음)"), false);
+                    source.sendFeedback(() -> Text.translatable("ai.history.undo_partial", done), false);
                 }
                 return undoneCount;
             }
             final int stepNum = i + 1;
             final String cmdDesc = entry.toString();
-            source.sendFeedback(() -> Text.literal("§7[AI] " + stepNum + "/" + count + ": " + cmdDesc), false);
+            source.sendFeedback(() -> Text.translatable("ai.history.undo_entry", stepNum, count, cmdDesc), false);
 
             try {
                 source.getServer().getCommandManager().executeWithPrefix(source, "/bp history undo");
                 undoneCount++;
                 Thread.sleep(200);
             } catch (Exception e) {
-                source.sendFeedback(() -> Text.literal("§c[AI] ⚠️ 되돌리기 중 오류: " + e.getMessage()), false);
+                source.sendFeedback(() -> Text.translatable("ai.history.undo_error", e.getMessage()), false);
             }
         }
 
         final int finalCount = undoneCount;
-        source.sendFeedback(() -> Text.literal("§a[AI] ✓ " + finalCount + "단계 되돌렸습니다!"), false);
+        source.sendFeedback(() -> Text.translatable("ai.history.undo_done", finalCount), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -84,46 +81,46 @@ public final class AiHistoryHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.literal("[AI] Players only."));
+            source.sendError(Text.translatable("ai.common.players_only"));
             return 0;
         }
         if (count < 1 || count > 50) {
-            source.sendError(Text.literal("[AI] 횟수는 1~50 사이여야 합니다."));
+            source.sendError(Text.translatable("ai.history.count_range"));
             return 0;
         }
 
         AiRuntime r = rt();
         String playerId = player.getUuidAsString();
 
-        source.sendFeedback(() -> Text.literal("§e[AI] " + count + "단계 다시 실행 중..."), false);
+        source.sendFeedback(() -> Text.translatable("ai.history.redo_progress", count), false);
 
         int redoneCount = 0;
         for (int i = 0; i < count; i++) {
             AiCommandHistory.HistoryEntry entry = r.redoAiCommand(playerId);
             if (entry == null) {
                 if (i == 0) {
-                    source.sendFeedback(() -> Text.literal("[AI] 다시 실행할 AI 명령어가 없습니다."), false);
+                    source.sendFeedback(() -> Text.translatable("ai.history.redo_none"), false);
                 } else {
                     final int done = i;
-                    source.sendFeedback(() -> Text.literal("§a[AI] " + done + "단계 다시 실행했습니다. (더 이상 기록이 없음)"), false);
+                    source.sendFeedback(() -> Text.translatable("ai.history.redo_partial", done), false);
                 }
                 return redoneCount;
             }
             final int stepNum = i + 1;
             final String cmdDesc = entry.toString();
-            source.sendFeedback(() -> Text.literal("§7[AI] " + stepNum + "/" + count + ": " + cmdDesc), false);
+            source.sendFeedback(() -> Text.translatable("ai.history.redo_entry", stepNum, count, cmdDesc), false);
 
             try {
                 source.getServer().getCommandManager().executeWithPrefix(source, "/bp history redo");
                 redoneCount++;
                 Thread.sleep(200);
             } catch (Exception e) {
-                source.sendFeedback(() -> Text.literal("§c[AI] ⚠️ 다시 실행 중 오류: " + e.getMessage()), false);
+                source.sendFeedback(() -> Text.translatable("ai.history.redo_error", e.getMessage()), false);
             }
         }
 
         final int finalCount = redoneCount;
-        source.sendFeedback(() -> Text.literal("§a[AI] ✓ " + finalCount + "단계 다시 실행했습니다!"), false);
+        source.sendFeedback(() -> Text.translatable("ai.history.redo_done", finalCount), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -131,25 +128,25 @@ public final class AiHistoryHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.literal("[AI] Players only."));
+            source.sendError(Text.translatable("ai.common.players_only"));
             return 0;
         }
         AiRuntime r = rt();
         String playerId = player.getUuidAsString();
 
-        source.sendFeedback(() -> Text.literal("[AI] 명령어 히스토리:"), false);
-        source.sendFeedback(() -> Text.literal("[AI] " + r.getAiHistoryStats(playerId)), false);
+        source.sendFeedback(() -> Text.translatable("ai.history.list_header"), false);
+        source.sendFeedback(() -> Text.translatable("ai.history.list_stats", r.getAiHistoryStats(playerId)), false);
 
         List<AiCommandHistory.HistoryEntry> entries = r.getAiCommandHistory(playerId, limit);
         if (entries.isEmpty()) {
-            source.sendFeedback(() -> Text.literal("[AI] 히스토리가 비어있습니다."), false);
+            source.sendFeedback(() -> Text.translatable("ai.history.list_empty"), false);
             return 0;
         }
 
         int index = 1;
         for (AiCommandHistory.HistoryEntry entry : entries) {
             final int idx = index++;
-            source.sendFeedback(() -> Text.literal(String.format("[AI] %d. %s", idx, entry)), false);
+            source.sendFeedback(() -> Text.translatable("ai.history.list_entry", idx, entry.toString()), false);
         }
         return Command.SINGLE_SUCCESS;
     }
@@ -158,11 +155,11 @@ public final class AiHistoryHandler {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
-            source.sendError(Text.literal("[AI] Players only."));
+            source.sendError(Text.translatable("ai.common.players_only"));
             return 0;
         }
         rt().clearAiCommandHistory(player.getUuidAsString());
-        source.sendFeedback(() -> Text.literal("[AI] 명령어 히스토리가 초기화되었습니다."), false);
+        source.sendFeedback(() -> Text.translatable("ai.history.cleared"), false);
         return Command.SINGLE_SUCCESS;
     }
 }

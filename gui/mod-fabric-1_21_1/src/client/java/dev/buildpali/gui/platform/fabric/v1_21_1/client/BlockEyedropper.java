@@ -29,7 +29,7 @@ public final class BlockEyedropper {
 
         HitResult hit = client.crosshairTarget;
         if (hit == null || hit.getType() != HitResult.Type.BLOCK) {
-            client.player.sendMessage(Text.literal("§c[스포이드] 블록을 바라봐야 합니다."), true);
+            client.player.sendMessage(Text.translatable("gui.eyedrop.no_block"), true);
             return null;
         }
 
@@ -44,11 +44,10 @@ public final class BlockEyedropper {
         String shortId = blockId.replace("minecraft:", "");
         if (targetSlot >= 0 && targetSlot <= 8) {
             client.player.sendMessage(
-                Text.literal("§e[스포이드] §f" + shortId
-                        + " §7→ 슬롯 " + (targetSlot + 1)), true);
+                Text.translatable("gui.eyedrop.selected_slot", shortId, targetSlot + 1), true);
         } else {
             client.player.sendMessage(
-                Text.literal("§e[스포이드] §f" + shortId + " §7선택됨"), true);
+                Text.translatable("gui.eyedrop.selected", shortId), true);
         }
 
         return blockId;
@@ -95,9 +94,7 @@ public final class BlockEyedropper {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null && client.player != null)
             client.player.sendMessage(
-                Text.literal(f.eyedropperActive
-                    ? "§e[스포이드] §a활성 — E키로 블록 선택"
-                    : "§e[스포이드] §7비활성"), true);
+                Text.translatable(f.eyedropperActive ? "gui.eyedrop.toggle_on" : "gui.eyedrop.toggle_off"), true);
     }
 }
 

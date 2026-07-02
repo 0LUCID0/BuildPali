@@ -92,7 +92,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     private FlowLayout rightBottomContentArea;
 
     public BuildPaliOwoMainScreen() {
-        super(Text.literal("BuildPali IDE"));
+        super(Text.translatable("gui.screen.ide"));
     }
 
     // ══════════════════════════════════════════════════
@@ -242,7 +242,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         toolbar.child((Component)(Object) owoBtn("📋", "클립보드 Gizmo", "clip"));
         toolbar.child((Component)(Object) owoBtn("🔧", "NBT 에디터",     "nbt"));
         toolbar.child((Component)(Object) owoBtn("🎬", "매크로",          "macro"));
-        toolbar.child(Components.button(Text.literal("✕"), b -> close())
+        toolbar.child(Components.button(Text.translatable("gui.button.close"), b -> close())
                 .sizing(Sizing.fixed(22), Sizing.fixed(TOOLBAR_H - 8)));
     }
 
@@ -362,7 +362,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
                             ? tab.requiredModule : "알 수 없음";
                     if (this.client != null && this.client.player != null)
                         this.client.player.sendMessage(
-                            Text.literal("§c[BuildPali] §f" + mod + " §c필요"), true);
+                            Text.translatable("gui.module.required", mod), true);
                 } else {
                     manager_.setActiveTab(idx);
                     rebuildAllDockTabs(); // 활성 표시 갱신
@@ -590,7 +590,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         String mod = ModuleAvailabilityRegistry.getOwoPanelRequiredModule(panelKey);
         if (this.client != null && this.client.player != null)
             this.client.player.sendMessage(
-                Text.literal("§c[BuildPali] §f" + mod + " §c모듈이 필요합니다."), true);
+                Text.translatable("gui.module.required_verbose", mod), true);
     }
 
     private void sendCmd(String command) {
@@ -611,7 +611,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     }
 
     private ButtonComponent owoBtn(String label, String tooltip, String panelKey) {
-        var btn = Components.button(Text.literal("✦" + label),
+        var btn = Components.button(Text.translatable("gui.button.plus", label),
                 b -> openOwoPanelScreen(panelKey));
         btn.sizing(Sizing.fixed(label.length() * 6 + 18), Sizing.fixed(TOOLBAR_H - 8));
         btn.tooltip(Text.literal(tooltip + " (owo)"));

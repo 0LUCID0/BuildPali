@@ -123,7 +123,7 @@ public final class ArgsCommands {
         ArgsService.getInstance().setArg(playerId, name, value);
         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.added",
             "name", name, "value", value), false);
-        ctx.getSource().sendFeedback(() -> Text.literal("§7Use: §f$" + name + "§7 in commands"), false);
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.usage_hint", "name", name), false);
         return 1;
     }
 
@@ -170,21 +170,23 @@ public final class ArgsCommands {
 
         // 플레이어 인자
         if (!playerArgs.isEmpty()) {
-            ctx.getSource().sendFeedback(() -> Text.literal("§eYour Args:"), false);
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.list.your"), false);
             for (Map.Entry<String, String> entry : playerArgs.entrySet()) {
                 String k = entry.getKey();
                 String v = entry.getValue();
-                ctx.getSource().sendFeedback(() -> Text.literal(" §8▸ §a$" + k + " §7= §f" + truncate(v)), false);
+                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.list.entry_personal",
+                    "name", k, "value", truncate(v)), false);
             }
         }
 
         // 전역 인자
         if (!globalArgs.isEmpty()) {
-            ctx.getSource().sendFeedback(() -> Text.literal("§bGlobal Args:"), false);
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.list.global"), false);
             for (Map.Entry<String, String> entry : globalArgs.entrySet()) {
                 String k = entry.getKey();
                 String v = entry.getValue();
-                ctx.getSource().sendFeedback(() -> Text.literal(" §8▸ §b$" + k + " §7= §f" + truncate(v)), false);
+                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.list.entry_global",
+                    "name", k, "value", truncate(v)), false);
             }
         }
 
@@ -208,9 +210,10 @@ public final class ArgsCommands {
         }
 
         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.info.header", "name", name), false);
-        ctx.getSource().sendFeedback(() -> Text.literal("§7Value: §f" + info.value()), false);
-        ctx.getSource().sendFeedback(() -> Text.literal("§7Scope: §f" + (info.isGlobal() ? "Global" : "Personal")), false);
-        ctx.getSource().sendFeedback(() -> Text.literal("§7Usage: §f$" + name), false);
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.info.value", "value", String.valueOf(info.value())), false);
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.info.scope",
+            "scope", BuildPaliCoreFabricMod.getLocalizedString(info.isGlobal() ? "msg.args.scope.global" : "msg.args.scope.personal")), false);
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.info.usage", "name", name), false);
         return 1;
     }
 
@@ -264,7 +267,8 @@ public final class ArgsCommands {
         for (Map.Entry<String, String> entry : globalArgs.entrySet()) {
             String k = entry.getKey();
             String v = entry.getValue();
-            ctx.getSource().sendFeedback(() -> Text.literal(" §8▸ §b$" + k + " §7= §f" + truncate(v)), false);
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.args.list.entry_global",
+                "name", k, "value", truncate(v)), false);
         }
 
         return com.mojang.brigadier.Command.SINGLE_SUCCESS;

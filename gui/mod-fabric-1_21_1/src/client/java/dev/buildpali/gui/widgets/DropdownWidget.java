@@ -88,7 +88,7 @@ public class DropdownWidget implements GuiWidget {
 
                 // 체크 마크 (선택된 항목)
                 if (i == selectedIndex) {
-                    context.drawText(tr, Text.literal("✓"), x + 5, itemY + (height - 8) / 2, 0xFF7FD857, false);
+                    context.drawText(tr, Text.translatable("gui.button.confirm"), x + 5, itemY + (height - 8) / 2, 0xFF7FD857, false);
                 }
                 
                 // 항목 텍스트

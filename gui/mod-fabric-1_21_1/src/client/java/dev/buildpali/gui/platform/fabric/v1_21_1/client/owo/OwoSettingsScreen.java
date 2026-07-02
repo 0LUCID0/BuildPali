@@ -27,7 +27,7 @@ public class OwoSettingsScreen extends BaseOwoEditorPanel {
     private int     speedTenths    = 10; // 0.1~3.0 → 1~30
 
     public OwoSettingsScreen(Screen parentScreen) {
-        super(Text.literal("✦ 설정"), parentScreen);
+        super(Text.translatable("gui.screen.settings"), parentScreen);
     }
 
     @Override

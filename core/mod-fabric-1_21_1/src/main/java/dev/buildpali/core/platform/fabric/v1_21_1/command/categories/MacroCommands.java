@@ -226,7 +226,7 @@ public final class MacroCommands {
             "count", String.valueOf(macros.size())), false);
 
         for (String name : macros) {
-            ctx.getSource().sendFeedback(() -> net.minecraft.text.Text.literal(" §8▸ §e" + name), false);
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.macro.list.entry", "name", name), false);
         }
         return 1;
     }
@@ -275,16 +275,18 @@ public final class MacroCommands {
             "global", info.isGlobal() ? "Yes" : "No"), false);
 
         // 처음 5개 명령어 표시
-        ctx.getSource().sendFeedback(() -> net.minecraft.text.Text.literal("§7Commands:"), false);
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.macro.commands_header"), false);
         int limit = Math.min(5, info.commands().size());
         for (int idx = 0; idx < limit; idx++) {
             final int lineNum = idx + 1;
             final String cmd = info.commands().get(idx);
-            ctx.getSource().sendFeedback(() -> net.minecraft.text.Text.literal(" §8" + lineNum + ". §f" + cmd), false);
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.macro.command_line",
+                "lineNum", String.valueOf(lineNum), "cmd", cmd), false);
         }
         if (info.commands().size() > 5) {
             final int more = info.commands().size() - 5;
-            ctx.getSource().sendFeedback(() -> net.minecraft.text.Text.literal(" §8... and " + more + " more"), false);
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.macro.more",
+                "more", String.valueOf(more)), false);
         }
 
         return 1;

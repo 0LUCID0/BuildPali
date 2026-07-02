@@ -92,7 +92,7 @@ public final class MirrorModeManager {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null && client.player != null)
             client.player.sendMessage(
-                net.minecraft.text.Text.literal("§b[미러] " + msg), true);
+                net.minecraft.text.Text.translatable("gui.mirror.notify", msg), true);
     }
 }
 

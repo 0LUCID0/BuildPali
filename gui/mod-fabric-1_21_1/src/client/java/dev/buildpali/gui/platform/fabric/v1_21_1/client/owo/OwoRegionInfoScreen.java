@@ -26,7 +26,7 @@ import dev.buildpali.gui.integration.CommandBuilder;
 public class OwoRegionInfoScreen extends BaseOwoEditorPanel {
 
     public OwoRegionInfoScreen(Screen parentScreen) {
-        super(Text.literal("✦ 영역 정보"), parentScreen);
+        super(Text.translatable("gui.screen.region_info"), parentScreen);
     }
 
     @Override

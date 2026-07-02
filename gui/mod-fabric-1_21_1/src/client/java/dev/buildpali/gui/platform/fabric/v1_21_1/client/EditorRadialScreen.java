@@ -63,7 +63,7 @@ public class EditorRadialScreen extends Screen {
     private int cx, cy; // 메뉴 중심 (화면 중앙)
 
     public EditorRadialScreen(Screen parentScreen) {
-        super(Text.literal("BuildPali 도구 선택"));
+        super(Text.translatable("gui.screen.tool_select"));
         this.parentScreen = parentScreen;
     }
 
@@ -176,7 +176,7 @@ public class EditorRadialScreen extends Screen {
             String mod = ModuleAvailabilityRegistry.getOwoPanelRequiredModule(panelKey);
             if (this.client.player != null)
                 this.client.player.sendMessage(
-                    Text.literal("§c[BuildPali] §f" + mod + " §c필요"), true);
+                    Text.translatable("gui.module.required", mod), true);
             this.client.setScreen(parentScreen);
             return;
         }

@@ -74,7 +74,7 @@ public final class OwoBlockField {
 
         // 유효성 검사 아이콘 버튼 (클릭하면 자동완성 첫 번째 선택)
         inputRow.child(
-            Components.button(Text.literal("✓"), b -> {
+            Components.button(Text.translatable("gui.button.confirm"), b -> {
                 String[] sug = BlockAutocomplete.suggest(currentValue[0]);
                 if (sug.length > 0) {
                     textBox.setText(sug[0]);

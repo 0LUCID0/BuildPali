@@ -26,7 +26,7 @@ public class OwoBrushScreen extends BaseOwoEditorPanel {
     private boolean active     = false;
 
     public OwoBrushScreen(Screen parentScreen) {
-        super(Text.literal("✦ 브러시"), parentScreen);
+        super(Text.translatable("gui.screen.brush"), parentScreen);
     }
 
     @Override

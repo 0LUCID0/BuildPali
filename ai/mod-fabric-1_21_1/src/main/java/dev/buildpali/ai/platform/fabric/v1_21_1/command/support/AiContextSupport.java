@@ -64,13 +64,13 @@ public final class AiContextSupport {
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) return;
         if (raw == null || raw.isBlank()) {
-            player.sendMessage(Text.literal("[AI] (빈 응답)"), false);
+            player.sendMessage(Text.translatable("ai.chat.empty"), false);
             return;
         }
         for (String line : raw.split("\\r?\\n")) {
             String trimmed = line.trim();
             if (trimmed.isEmpty()) continue;
-            player.sendMessage(Text.literal("[AI] " + trimmed), false);
+            player.sendMessage(Text.translatable("ai.chat.line", trimmed), false);
         }
     }
 
@@ -86,14 +86,14 @@ public final class AiContextSupport {
         for (String cmd : commands) {
             String injected = applyOffsetCommand(cmd, playerId);
             if (injected == null || injected.isBlank()) {
-                source.sendFeedback(() -> Text.literal("[AI] @offset 형식이 아니어서 명령어를 건너뜁니다: " + cmd), false);
+                source.sendFeedback(() -> Text.translatable("ai.cmd.skip_no_offset", cmd), false);
                 continue;
             }
             String withSlash = injected.startsWith("/") ? injected : "/" + injected;
             try {
                 mgr.executeWithPrefix(source, withSlash);
             } catch (Exception e) {
-                source.sendError(Text.literal("[AI] Failed to run '" + injected + "': " + e.getMessage()));
+                source.sendError(Text.translatable("ai.cmd.run_failed", injected, e.getMessage()));
             }
         }
     }
@@ -339,27 +339,26 @@ public final class AiContextSupport {
             if (shouldBeAerial) {
                 if (heightAboveGround >= 5) {
                     LOG.info("[AI ANCHOR] 공중 구조물 감지 - 공중 좌표 유지: Y={} (지면+{})", y, heightAboveGround);
-                    source.sendFeedback(() -> Text.literal("[AI] 공중 구조물 - 현재 높이 유지"), false);
+                    source.sendFeedback(() -> Text.translatable("ai.anchor.aerial_keep"), false);
                     return anchor;
                 } else {
                     int aerialY = groundY + 20;
                     LOG.info("[AI ANCHOR] 공중 구조물이지만 지상에 있음 - 높이 조정: Y={} -> Y={}", y, aerialY);
-                    source.sendFeedback(() -> Text.literal("[AI] 공중 구조물 - 지면에서 20블록 위로 조정"), false);
+                    source.sendFeedback(() -> Text.translatable("ai.anchor.aerial_lift"), false);
                     return new int[] {x, aerialY, z};
                 }
             } else {
                 if (heightAboveGround < 10) {
                     if (y != groundY) {
                         LOG.info("[AI ANCHOR] 지상 구조물 - 지면으로 조정: Y={} -> Y={}", y, groundY);
-                        source.sendFeedback(() -> Text.literal("[AI] 지상 구조물 - 지면 기준으로 조정"), false);
+                        source.sendFeedback(() -> Text.translatable("ai.anchor.ground_adjust"), false);
                     }
                     return new int[] {x, groundY, z};
                 } else {
                     final int delta = heightAboveGround;
                     LOG.info("[AI ANCHOR] 지상 구조물이지만 공중에 있음 - 지면으로 조정: Y={} -> Y={} (-{}블록)",
                             y, groundY, heightAboveGround);
-                    source.sendFeedback(() -> Text.literal(String.format(
-                        "[AI] 지상 구조물 - 지면으로 조정 (-%d블록)", delta)), false);
+                    source.sendFeedback(() -> Text.translatable("ai.anchor.ground_lower", delta), false);
                     return new int[] {x, groundY, z};
                 }
             }

@@ -31,7 +31,7 @@ public class OwoAiScreen extends BaseOwoEditorPanel {
     private String status  = "대기 중";
 
     public OwoAiScreen(Screen parentScreen) {
-        super(Text.literal("✦ AI 어시스턴트"), parentScreen);
+        super(Text.translatable("gui.screen.ai"), parentScreen);
     }
 
     @Override

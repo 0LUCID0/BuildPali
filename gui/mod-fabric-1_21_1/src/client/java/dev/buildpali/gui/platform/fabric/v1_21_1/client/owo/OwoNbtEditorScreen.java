@@ -32,7 +32,7 @@ public class OwoNbtEditorScreen extends BaseOwoEditorPanel {
     private String customName = "";
 
     public OwoNbtEditorScreen(Screen parentScreen) {
-        super(Text.literal("✦ NBT 에디터"), parentScreen);
+        super(Text.translatable("gui.screen.nbt_editor"), parentScreen);
     }
 
     @Override
@@ -84,7 +84,7 @@ public class OwoNbtEditorScreen extends BaseOwoEditorPanel {
         nameBox.onChanged().subscribe(v -> customName = v);
         nameRow.child(w(nameBox));
         nameRow.child(
-            Components.button(Text.literal("적용"), b -> {
+            Components.button(Text.translatable("gui.button.apply"), b -> {
                 if (!customName.isBlank()) {
                     sendRename(customName);
                 }

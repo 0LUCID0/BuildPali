@@ -162,7 +162,7 @@ public class SchematicCommands {
             BlockPos3i origin = getOriginFromCore(playerId);
 
             if (clipboardData == null || clipboardData.isEmpty()) {
-                source.sendFeedback(() -> Text.literal("§c[BuildPali] Clipboard is empty!"), false);
+                source.sendFeedback(() -> Text.translatable("schem.save.clipboard_empty"), false);
                 return 0;
             }
 
@@ -171,15 +171,11 @@ public class SchematicCommands {
             SchematicFormat.save(clipboard, schematicsDir.resolve(name + ".schem"));
 
             int blockCount = clipboardData.size();
-            source.sendFeedback(() -> Text.literal(
-                "§a[BuildPali] Saved schematic '" + name + "' (" + blockCount + " blocks)"
-            ), false);
+            source.sendFeedback(() -> Text.translatable("schem.save.success", name, blockCount), false);
             return 1;
 
         } catch (Exception e) {
-            source.sendFeedback(() -> Text.literal(
-                "§c[BuildPali] Failed to save schematic: " + e.getMessage()
-            ), false);
+            source.sendFeedback(() -> Text.translatable("schem.save.failed", e.getMessage()), false);
             return 0;
         }
     }
@@ -196,9 +192,7 @@ public class SchematicCommands {
             Clipboard clipboard = getManager().load(name);
 
             if (clipboard == null || clipboard.getBlockCount() == 0) {
-                source.sendFeedback(() -> Text.literal(
-                    "§c[BuildPali] Schematic '" + name + "' is empty or not found!"
-                ), false);
+                source.sendFeedback(() -> Text.translatable("schem.load.empty_or_missing", name), false);
                 return 0;
             }
 
@@ -209,15 +203,11 @@ public class SchematicCommands {
             setClipboardToCore(playerId, blockData, clipboard.getOrigin());
 
             int blockCount = blockData.size();
-            source.sendFeedback(() -> Text.literal(
-                "§a[BuildPali] Loaded schematic '" + name + "' (" + blockCount + " blocks)"
-            ), false);
+            source.sendFeedback(() -> Text.translatable("schem.load.success", name, blockCount), false);
             return 1;
 
         } catch (Exception e) {
-            source.sendFeedback(() -> Text.literal(
-                "§c[BuildPali] Failed to load schematic: " + e.getMessage()
-            ), false);
+            source.sendFeedback(() -> Text.translatable("schem.load.failed", e.getMessage()), false);
             return 0;
         }
     }
@@ -229,25 +219,19 @@ public class SchematicCommands {
             List<SchematicManager.SchematicInfo> schematics = getManager().list();
 
             if (schematics.isEmpty()) {
-                source.sendFeedback(() -> Text.literal("§e[BuildPali] No schematics found."), false);
+                source.sendFeedback(() -> Text.translatable("schem.list.empty"), false);
                 return 1;
             }
 
-            source.sendFeedback(() -> Text.literal(
-                "§e[BuildPali] Schematics (" + schematics.size() + "):"
-            ), false);
+            source.sendFeedback(() -> Text.translatable("schem.list.header", schematics.size()), false);
 
             for (SchematicManager.SchematicInfo info : schematics) {
-                source.sendFeedback(() -> Text.literal(
-                    "§7  - §f" + info.getName() + " §7(" + info.getFormattedSize() + ")"
-                ), false);
+                source.sendFeedback(() -> Text.translatable("schem.list.entry", info.getName(), info.getFormattedSize()), false);
             }
             return 1;
 
         } catch (Exception e) {
-            source.sendFeedback(() -> Text.literal(
-                "§c[BuildPali] Failed to list schematics: " + e.getMessage()
-            ), false);
+            source.sendFeedback(() -> Text.translatable("schem.list.failed", e.getMessage()), false);
             return 0;
         }
     }
@@ -260,21 +244,15 @@ public class SchematicCommands {
             boolean deleted = getManager().delete(name);
 
             if (deleted) {
-                source.sendFeedback(() -> Text.literal(
-                    "§a[BuildPali] Deleted schematic '" + name + "'"
-                ), false);
+                source.sendFeedback(() -> Text.translatable("schem.delete.success", name), false);
                 return 1;
             } else {
-                source.sendFeedback(() -> Text.literal(
-                    "§c[BuildPali] Schematic '" + name + "' not found!"
-                ), false);
+                source.sendFeedback(() -> Text.translatable("schem.delete.not_found", name), false);
                 return 0;
             }
 
         } catch (Exception e) {
-            source.sendFeedback(() -> Text.literal(
-                "§c[BuildPali] Failed to delete schematic: " + e.getMessage()
-            ), false);
+            source.sendFeedback(() -> Text.translatable("schem.delete.failed", e.getMessage()), false);
             return 0;
         }
     }
@@ -420,7 +398,7 @@ public class SchematicCommands {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) {
             ctx.getSource().sendFeedback(() ->
-                Text.literal("§c[BuildPali] §rPlayer only."), false);
+                Text.translatable("schem.verify.player_only"), false);
             return 0;
         }
 
@@ -453,8 +431,7 @@ public class SchematicCommands {
 
         java.nio.file.Path file = tryFind(dir, fileName);
         if (file == null) {
-            player.sendMessage(Text.literal(
-                "§c[BuildPali] §r파일 '" + fileName + "' 을 찾을 수 없습니다."), false);
+            player.sendMessage(Text.translatable("schem.verify.file_not_found", fileName), false);
             return 0;
         }
 
@@ -469,12 +446,12 @@ public class SchematicCommands {
                 blocks = toStringMap(LegacySchematicFormat.load(file).blocks);
             }
         } catch (Exception e) {
-            player.sendMessage(Text.literal("§c[BuildPali] §r로드 실패: §7" + e.getMessage()), false);
+            player.sendMessage(Text.translatable("schem.verify.load_failed", e.getMessage()), false);
             return 0;
         }
 
         if (blocks == null || blocks.isEmpty()) {
-            player.sendMessage(Text.literal("§c[BuildPali] §r스키매틱이 비어 있습니다."), false);
+            player.sendMessage(Text.translatable("schem.verify.empty"), false);
             return 0;
         }
 
@@ -506,16 +483,16 @@ public class SchematicCommands {
                 java.util.Map.class)
                 .invoke(null, player, anchor, rawMap);
         } catch (Exception e) {
-            player.sendMessage(Text.literal("§c[BuildPali] §r검증 패킷 전송 실패."), false);
+            player.sendMessage(Text.translatable("schem.verify.packet_failed"), false);
             return 0;
         }
 
         final int total = rawMap.size();
         final net.minecraft.util.math.BlockPos finalAnchor = anchor;
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §r검증 시작: §e" + file.getFileName()
-            + "§r §b" + total + "§r 블록 | 앵커: §e("
-            + finalAnchor.getX() + "," + finalAnchor.getY() + "," + finalAnchor.getZ() + ")"), false);
+        player.sendMessage(Text.translatable("schem.verify.started",
+            file.getFileName().toString(),
+            total,
+            finalAnchor.getX(), finalAnchor.getY(), finalAnchor.getZ()), false);
         return 1;
     }
 
@@ -529,14 +506,12 @@ public class SchematicCommands {
                 net.minecraft.server.network.ServerPlayerEntity.class)
                 .invoke(null, player);
         } catch (Exception ignored) {}
-        player.sendMessage(Text.literal("§a[BuildPali] §r스키매틱 검증 종료."), false);
+        player.sendMessage(Text.translatable("schem.verify.stopped"), false);
         return 1;
     }
 
     private static int executeVerifyStatus(CommandContext<ServerCommandSource> ctx) {
-        ctx.getSource().sendFeedback(() -> Text.literal(
-            "§e[BuildPali] §r검증 활성: 선택 박스 주변에 색상 하이라이트가 표시됩니다.\n"
-            + "  §c빨강§r = 잘못된 블록 │ §6주황§r = 누락 블록"), false);
+        ctx.getSource().sendFeedback(() -> Text.translatable("schem.verify.status"), false);
         return 1;
     }
 

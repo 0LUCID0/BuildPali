@@ -997,7 +997,7 @@ public final class EditCommands {
 
         final int r = removed;
         if (r == 0) {
-            player.sendMessage(net.minecraft.text.Text.literal("§e[BuildPali] §r끌 불이 없습니다."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.edit.no_fire"), false);
         } else {
             player.sendMessage(net.minecraft.text.Text.literal(
                 "§a[BuildPali] §r불 §b" + r + "§r블록 제거 완료."), false);

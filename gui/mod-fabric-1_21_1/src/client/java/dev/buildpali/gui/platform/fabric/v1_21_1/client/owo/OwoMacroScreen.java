@@ -28,7 +28,7 @@ public class OwoMacroScreen extends BaseOwoEditorPanel {
     private String newMacroName = "my_macro";
 
     public OwoMacroScreen(Screen parentScreen) {
-        super(Text.literal("✦ 매크로"), parentScreen);
+        super(Text.translatable("gui.screen.macro"), parentScreen);
     }
 
     @Override
@@ -50,7 +50,7 @@ public class OwoMacroScreen extends BaseOwoEditorPanel {
             nameBox.onChanged().subscribe(v -> newMacroName = v);
             nameRow.child(w(nameBox));
             nameRow.child(
-                Components.button(Text.literal("● REC"), b -> {
+                Components.button(Text.translatable("gui.button.record"), b -> {
                     MacroManager.startRecording(newMacroName.isBlank() ? "untitled" : newMacroName);
                     if (this.client != null) this.client.setScreen(new OwoMacroScreen(null));
                 }), Sizing.fixed(52), Sizing.fixed(18)
@@ -100,13 +100,13 @@ public class OwoMacroScreen extends BaseOwoEditorPanel {
         FlowLayout btns = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         btns.gap(4);
         btns.child(
-            Components.button(Text.literal("▶ 실행"), b -> {
+            Components.button(Text.translatable("gui.button.play"), b -> {
                 MacroManager.playMacro(macro.name());
             }), Sizing.fill(), Sizing.fixed(18)
         );
         // 내장 매크로가 아니면 삭제 버튼
         btns.child(
-            Components.button(Text.literal("🗑"), b -> {
+            Components.button(Text.translatable("gui.button.trash"), b -> {
                 MacroManager.deleteMacro(macro.name());
                 if (this.client != null) this.client.setScreen(new OwoMacroScreen(null));
             }), Sizing.fixed(22), Sizing.fixed(18)

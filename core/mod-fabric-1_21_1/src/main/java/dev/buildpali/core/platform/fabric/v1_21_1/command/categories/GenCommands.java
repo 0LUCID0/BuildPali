@@ -139,7 +139,7 @@ public final class GenCommands {
                             .executes(ctx -> executeTree(ctx, getCoords(ctx), 0L))
                             .then(CommandManager.argument("salt", com.mojang.brigadier.arguments.LongArgumentType.longArg())
                                 .executes(ctx -> executeTree(ctx, getCoords(ctx),
-                                    com.mojang.brigadier.arguments.LongArgumentType.getLong(ctx, "salt"))))))))));
+                                    com.mojang.brigadier.arguments.LongArgumentType.getLong(ctx, "salt")))))))));
 
         // /bp gen ore <block> <size> <count> [x y z]
         gen.then(CommandManager.literal("ore")
@@ -357,7 +357,7 @@ public final class GenCommands {
             return 0;
         }
         CurveGenerator.clearWaypoints(player.getUuidAsString());
-        player.sendMessage(net.minecraft.text.Text.literal("§a[BuildPali] §r웨이포인트 초기화 완료."), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.gen.waypoints_cleared"), false);
         return 1;
     }
 

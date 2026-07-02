@@ -14,11 +14,7 @@ import net.minecraft.text.Text;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-/**
- * /bp ai config 서브커맨드 핸들러.
- * <p>이전에 {@code AiCommands}에 인라인되어 있던 함수를 이전했다.
- * 호출자는 {@code AiCommands.register}의 람다에서 본 클래스의 정적 메서드를 참조한다.
- */
+/** /bp ai config 서브커맨드 핸들러 (i18n). */
 public final class AiConfigHandler {
 
     private AiConfigHandler() {}
@@ -29,18 +25,23 @@ public final class AiConfigHandler {
 
     public static int help(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource src = ctx.getSource();
-        src.sendFeedback(() -> Text.literal("[AI] 설정 명령어:"), false);
-        src.sendFeedback(() -> Text.literal("  /bp ai config useLocal <true|false> - 로컬 LLM 사용 여부"), false);
-        src.sendFeedback(() -> Text.literal("  /bp ai config model <모델명> - OpenAI 모델 (gpt-4o, o1-preview, o1-mini)"), false);
-        src.sendFeedback(() -> Text.literal("  /bp ai config localModel <모델명> - 로컬 모델"), false);
-        src.sendFeedback(() -> Text.literal("    예: llama2 또는 \"llama2:latest\" (콜론 포함시 따옴표 필수)"), false);
-        src.sendFeedback(() -> Text.literal("  /bp ai config apiKey <API키> - OpenAI API 키"), false);
-        src.sendFeedback(() -> Text.literal("  /bp ai config temperature <0.0~1.0> - 창의성 (0=정확, 1=창의)"), false);
-        src.sendFeedback(() -> Text.literal("  /bp ai config maxTokens <숫자> - 최대 토큰 (512-4096)"), false);
-        src.sendFeedback(() -> Text.literal("  /bp ai config autoExecute <true|false> - 자동 실행"), false);
-        src.sendFeedback(() -> Text.literal("  /bp ai config chainOfThought <true|false> - 사고 과정 추론 (권장)"), false);
-        src.sendFeedback(() -> Text.literal("  /bp ai config fewShot <true|false> - 예제 학습 활성화 (권장)"), false);
-        src.sendFeedback(() -> Text.literal("  /bp ai config localCacheTtl <초> - 로컬 모델 목록 캐시 TTL"), false);
+        String[] keys = {
+                "ai.config.help.header",
+                "ai.config.help.useLocal",
+                "ai.config.help.model",
+                "ai.config.help.localModel",
+                "ai.config.help.localModelHint",
+                "ai.config.help.apiKey",
+                "ai.config.help.temperature",
+                "ai.config.help.maxTokens",
+                "ai.config.help.autoExecute",
+                "ai.config.help.chainOfThought",
+                "ai.config.help.fewShot",
+                "ai.config.help.localCacheTtl"
+        };
+        for (String k : keys) {
+            src.sendFeedback(() -> Text.translatable(k), false);
+        }
         return Command.SINGLE_SUCCESS;
     }
 
@@ -51,8 +52,7 @@ public final class AiConfigHandler {
         boolean useLocal = "true".equalsIgnoreCase(enabled);
         cfg.setUseLocalLlm(useLocal);
         r.saveConfig();
-        src.sendFeedback(() -> Text.literal(
-                "[AI] 로컬 LLM: " + (useLocal ? "활성화 (mistral)" : "비활성화 (OpenAI)")), false);
+        src.sendFeedback(() -> Text.translatable(useLocal ? "ai.config.useLocal.on" : "ai.config.useLocal.off"), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -61,8 +61,8 @@ public final class AiConfigHandler {
         AiRuntime r = rt();
         r.getConfig().setModel(modelName);
         r.saveConfig();
-        src.sendFeedback(() -> Text.literal("[AI] OpenAI 모델 변경: " + modelName), false);
-        src.sendFeedback(() -> Text.literal("[AI] 참고: gpt-4o (추천), gpt-4 (느림), gpt-3.5-turbo (저비용)"), false);
+        src.sendFeedback(() -> Text.translatable("ai.config.model.set", modelName), false);
+        src.sendFeedback(() -> Text.translatable("ai.config.model.hint"), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -71,14 +71,14 @@ public final class AiConfigHandler {
         AiRuntime r = rt();
         String trimmed = normalizeModelName(modelName);
         if (trimmed.isEmpty()) {
-            src.sendError(Text.literal("[AI] 로컬 모델명이 비어있습니다."));
+            src.sendError(Text.translatable("ai.config.localModel.empty"));
             return 0;
         }
         r.getConfig().setLocalLlmModel(trimmed);
         r.saveConfig();
-        src.sendFeedback(() -> Text.literal("[AI] 로컬 모델 변경: " + trimmed), false);
-        src.sendFeedback(() -> Text.literal("[AI] Ollama에서 다운로드: ollama pull " + trimmed), false);
-        src.sendFeedback(() -> Text.literal("[AI] 콜론 포함 모델명(예: llama2:latest)은 따옴표로 감싸주세요"), false);
+        src.sendFeedback(() -> Text.translatable("ai.config.localModel.set", trimmed), false);
+        src.sendFeedback(() -> Text.translatable("ai.config.localModel.pullHint", trimmed), false);
+        src.sendFeedback(() -> Text.translatable("ai.config.localModel.quoteHint"), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -88,8 +88,8 @@ public final class AiConfigHandler {
         r.getConfig().setOpenAiApiKey(apiKey);
         r.saveConfig();
         String masked = apiKey.length() > 10 ? apiKey.substring(0, 10) + "..." : "***";
-        src.sendFeedback(() -> Text.literal("[AI] OpenAI API 키 설정: " + masked), false);
-        src.sendFeedback(() -> Text.literal("[AI] /bp ai config useLocal false 로 OpenAI 모드 활성화"), false);
+        src.sendFeedback(() -> Text.translatable("ai.config.apiKey.set", masked), false);
+        src.sendFeedback(() -> Text.translatable("ai.config.apiKey.hint"), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -99,16 +99,15 @@ public final class AiConfigHandler {
         try {
             double temp = Double.parseDouble(tempStr);
             if (temp < 0 || temp > 1) {
-                src.sendError(Text.literal("[AI] 온도는 0.0~1.0 사이여야 합니다."));
+                src.sendError(Text.translatable("ai.config.temp.range"));
                 return 0;
             }
             r.getConfig().setTemperature(temp);
             r.saveConfig();
-            src.sendFeedback(() -> Text.literal(
-                    "[AI] 온도 변경: " + temp + " (0=정확함, 0.5=균형, 1=창의적)"), false);
+            src.sendFeedback(() -> Text.translatable("ai.config.temp.set", temp), false);
             return Command.SINGLE_SUCCESS;
         } catch (NumberFormatException e) {
-            src.sendError(Text.literal("[AI] 유효한 숫자를 입력하세요 (예: 0.4)"));
+            src.sendError(Text.translatable("ai.config.number.invalid", "0.4"));
             return 0;
         }
     }
@@ -119,8 +118,7 @@ public final class AiConfigHandler {
         boolean autoExec = "true".equalsIgnoreCase(enabled);
         r.getConfig().setAutoExecute(autoExec);
         r.saveConfig();
-        src.sendFeedback(() -> Text.literal(
-                "[AI] 자동 실행: " + (autoExec ? "활성화" : "비활성화 (승인 필요)")), false);
+        src.sendFeedback(() -> Text.translatable(autoExec ? "ai.config.autoExec.on" : "ai.config.autoExec.off"), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -130,15 +128,15 @@ public final class AiConfigHandler {
         try {
             long seconds = Long.parseLong(secondsStr);
             if (seconds < 0 || seconds > 86400) {
-                src.sendError(Text.literal("[AI] TTL은 0~86400초 사이여야 합니다."));
+                src.sendError(Text.translatable("ai.config.ttl.range"));
                 return 0;
             }
             r.getConfig().setLocalModelsCacheTtlSeconds(seconds);
             r.saveConfig();
-            src.sendFeedback(() -> Text.literal("[AI] 로컬 모델 캐시 TTL 변경: " + seconds + "초"), false);
+            src.sendFeedback(() -> Text.translatable("ai.config.ttl.set", seconds), false);
             return Command.SINGLE_SUCCESS;
         } catch (NumberFormatException e) {
-            src.sendError(Text.literal("[AI] 유효한 숫자를 입력하세요 (예: 300)"));
+            src.sendError(Text.translatable("ai.config.number.invalid", "300"));
             return 0;
         }
     }
@@ -149,21 +147,20 @@ public final class AiConfigHandler {
         try {
             int tokens = Integer.parseInt(tokensStr);
             if (tokens < 128 || tokens > 16384) {
-                src.sendError(Text.literal("[AI] maxTokens는 128~16384 사이여야 합니다."));
+                src.sendError(Text.translatable("ai.config.tokens.range"));
                 return 0;
             }
             r.getConfig().setMaxTokens(tokens);
             r.saveConfig();
-            String sizeDesc;
-            if (tokens <= 512) sizeDesc = "작은 구조물";
-            else if (tokens <= 1024) sizeDesc = "중간 구조물";
-            else if (tokens <= 2048) sizeDesc = "큰 구조물";
-            else sizeDesc = "거대 프로젝트";
-            src.sendFeedback(() -> Text.literal(
-                    "[AI] 최대 토큰 변경: " + tokens + " (" + sizeDesc + ")"), false);
+            String sizeKey;
+            if (tokens <= 512) sizeKey = "ai.config.tokens.small";
+            else if (tokens <= 1024) sizeKey = "ai.config.tokens.medium";
+            else if (tokens <= 2048) sizeKey = "ai.config.tokens.large";
+            else sizeKey = "ai.config.tokens.xlarge";
+            src.sendFeedback(() -> Text.translatable("ai.config.tokens.set", tokens, Text.translatable(sizeKey)), false);
             return Command.SINGLE_SUCCESS;
         } catch (NumberFormatException e) {
-            src.sendError(Text.literal("[AI] 유효한 숫자를 입력하세요 (예: 1024)"));
+            src.sendError(Text.translatable("ai.config.number.invalid", "1024"));
             return 0;
         }
     }
@@ -174,9 +171,7 @@ public final class AiConfigHandler {
         boolean enable = "true".equalsIgnoreCase(enabled);
         r.getConfig().setEnableChainOfThought(enable);
         r.saveConfig();
-        src.sendFeedback(() -> Text.literal(
-                "[AI] Chain of Thought (사고 과정 추론): " +
-                (enable ? "활성화 - AI가 계획을 먼저 수립합니다" : "비활성화")), false);
+        src.sendFeedback(() -> Text.translatable(enable ? "ai.config.cot.on" : "ai.config.cot.off"), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -186,9 +181,7 @@ public final class AiConfigHandler {
         boolean enable = "true".equalsIgnoreCase(enabled);
         r.getConfig().setEnableFewShot(enable);
         r.saveConfig();
-        src.sendFeedback(() -> Text.literal(
-                "[AI] Few-Shot Learning (예제 학습): " +
-                (enable ? "활성화 - AI가 예제로부터 학습합니다" : "비활성화")), false);
+        src.sendFeedback(() -> Text.translatable(enable ? "ai.config.fewshot.on" : "ai.config.fewshot.off"), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -200,20 +193,20 @@ public final class AiConfigHandler {
     public static void listLocalModelsAsync(ServerCommandSource src, boolean showHeader) {
         var server = src.getServer();
         if (showHeader) {
-            src.sendFeedback(() -> Text.literal("[AI] 로컬 LLM 목록 조회 중..."), false);
+            src.sendFeedback(() -> Text.translatable("ai.config.local.listing"), false);
         }
         CompletableFuture.runAsync(() -> {
             List<String> models = LocalModelCache.refreshLocalModelCache();
             server.execute(() -> {
                 if (models.isEmpty()) {
-                    src.sendFeedback(() -> Text.literal("[AI] 로컬 모델이 없습니다. (예: ollama pull mistral)"), false);
+                    src.sendFeedback(() -> Text.translatable("ai.config.local.none"), false);
                     return;
                 }
                 if (showHeader) {
-                    src.sendFeedback(() -> Text.literal("[AI] 로컬 모델 목록:"), false);
+                    src.sendFeedback(() -> Text.translatable("ai.config.local.header"), false);
                 }
                 for (String m : models) {
-                    src.sendFeedback(() -> Text.literal(" - " + m), false);
+                    src.sendFeedback(() -> Text.translatable("ai.config.local.entry", m), false);
                 }
             });
         });

@@ -28,7 +28,7 @@ public class OwoToolPresetScreen extends BaseOwoEditorPanel {
     private String saveSlot = "6";
 
     public OwoToolPresetScreen(Screen parentScreen) {
-        super(Text.literal("✦ 도구 프리셋"), parentScreen);
+        super(Text.translatable("gui.screen.tool_preset"), parentScreen);
     }
 
     @Override
@@ -51,7 +51,7 @@ public class OwoToolPresetScreen extends BaseOwoEditorPanel {
                     .sizing(Sizing.fill(), Sizing.content())
             );
             row.child(
-                Components.button(Text.literal("▶ 실행"), b ->
+                Components.button(Text.translatable("gui.button.play"), b ->
                         ToolPresetManager.activatePreset(slot))
                     .sizing(Sizing.fixed(55), Sizing.fixed(18))
             );
@@ -65,7 +65,7 @@ public class OwoToolPresetScreen extends BaseOwoEditorPanel {
 
         FlowLayout nameRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
         nameRow.gap(4).padding(Insets.of(0, 0, 2, 0));
-        nameRow.child(Components.label(Text.literal("§8이름:"))
+        nameRow.child(Components.label(Text.translatable("gui.label.name_prefix"))
                 .sizing(Sizing.fixed(36), Sizing.content()));
         TextBoxComponent nameBox = Components.textBox(Sizing.fill(), saveName);
         nameBox.onChanged().subscribe(v -> saveName = v);
@@ -74,13 +74,13 @@ public class OwoToolPresetScreen extends BaseOwoEditorPanel {
 
         FlowLayout slotRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
         slotRow.gap(4).padding(Insets.of(0, 0, 4, 0));
-        slotRow.child(Components.label(Text.literal("§8슬롯:"))
+        slotRow.child(Components.label(Text.translatable("gui.label.slot_prefix"))
                 .sizing(Sizing.fixed(36), Sizing.content()));
         TextBoxComponent slotBox = Components.textBox(Sizing.fixed(40), saveSlot);
         slotBox.onChanged().subscribe(v -> saveSlot = v);
         slotRow.child(slotBox);
         slotRow.child(
-            Components.button(Text.literal("💾 저장"), b -> {
+            Components.button(Text.translatable("gui.button.save"), b -> {
                 ToolPresetManager.saveCurrentTool(saveSlot, saveName.isBlank() ? "preset" : saveName);
                 if (this.client != null) this.client.setScreen(new OwoToolPresetScreen(null));
             }), Sizing.fill(), Sizing.fixed(18)

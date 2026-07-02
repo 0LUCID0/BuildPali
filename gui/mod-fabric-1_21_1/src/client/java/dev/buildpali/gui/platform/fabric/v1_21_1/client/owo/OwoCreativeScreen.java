@@ -43,7 +43,7 @@ public class OwoCreativeScreen extends BaseOwoScreen<FlowLayout> {
     private final Screen parentScreen;
 
     public OwoCreativeScreen(Screen parentScreen) {
-        super(Text.literal("✦ 크리에이티브"));
+        super(Text.translatable("gui.screen.creative"));
         this.parentScreen = parentScreen;
     }
 
@@ -63,8 +63,8 @@ public class OwoCreativeScreen extends BaseOwoScreen<FlowLayout> {
                 Sizing.fill(100), Sizing.fixed(28));
         header.surface(Surface.flat(0xFF121212))
               .padding(Insets.of(5, 8, 5, 8));
-        header.child(Components.label(Text.literal("§b크리에이티브")).sizing(Sizing.fill(), Sizing.content()));
-        header.child(ws(Components.button(Text.literal("✕"), b -> close()),
+        header.child(Components.label(Text.translatable("gui.label.creative")).sizing(Sizing.fill(), Sizing.content()));
+        header.child(ws(Components.button(Text.translatable("gui.button.close"), b -> close()),
                 Sizing.fixed(18), Sizing.fixed(16)));
         root.child(header);
 
@@ -76,7 +76,7 @@ public class OwoCreativeScreen extends BaseOwoScreen<FlowLayout> {
                  .gap(4);
 
         TextBoxComponent searchBox = Components.textBox(Sizing.fill(), searchQuery);
-        searchBox.setPlaceholder(Text.literal("§8검색..."));
+        searchBox.setPlaceholder(Text.translatable("gui.label.search_placeholder"));
         searchBox.onChanged().subscribe(v -> {
             searchQuery = v;
             PanelContentRenderer.setSearchQuery(v);
@@ -84,7 +84,7 @@ public class OwoCreativeScreen extends BaseOwoScreen<FlowLayout> {
         searchRow.child(w(searchBox));
 
         searchRow.child(
-            Components.button(Text.literal("✕"), b -> {
+            Components.button(Text.translatable("gui.button.close"), b -> {
                 searchQuery = "";
                 PanelContentRenderer.setSearchQuery("");
                 // 검색박스 초기화를 위해 화면 재빌드
@@ -101,7 +101,7 @@ public class OwoCreativeScreen extends BaseOwoScreen<FlowLayout> {
                   .padding(Insets.of(4, 6, 4, 6))
                   .gap(3);
 
-        catSection.child(Components.label(Text.literal("§7카테고리")).sizing(Sizing.fill(100), Sizing.content()));
+        catSection.child(Components.label(Text.translatable("gui.label.category")).sizing(Sizing.fill(100), Sizing.content()));
 
         // 4열 카테고리 버튼
         int cols = 4;
@@ -127,10 +127,10 @@ public class OwoCreativeScreen extends BaseOwoScreen<FlowLayout> {
         FlowLayout ctrlRow = Containers.horizontalFlow(
                 Sizing.fill(100), Sizing.fixed(18));
         ctrlRow.gap(4);
-        ctrlRow.child(ws(Components.button(Text.literal("모두 켜기"),
+        ctrlRow.child(ws(Components.button(Text.translatable("gui.button.all_on"),
                 b -> PanelContentRenderer.setAllCategories(true)),
                 Sizing.fill(), Sizing.fixed(16)));
-        ctrlRow.child(ws(Components.button(Text.literal("모두 끄기"),
+        ctrlRow.child(ws(Components.button(Text.translatable("gui.button.all_off"),
                 b -> PanelContentRenderer.setAllCategories(false)),
                 Sizing.fill(), Sizing.fixed(16)));
         catSection.child(ctrlRow);
@@ -148,14 +148,14 @@ public class OwoCreativeScreen extends BaseOwoScreen<FlowLayout> {
         footer.surface(Surface.flat(0xFF121212))
               .padding(Insets.of(3, 6, 3, 6))
               .gap(4);
-        footer.child(Components.label(Text.literal("§8들고 있는 블록으로:")).sizing(Sizing.fixed(90), Sizing.content()));
-        footer.child(ws(Components.button(Text.literal("Fill"),
+        footer.child(Components.label(Text.translatable("gui.label.holding")).sizing(Sizing.fixed(90), Sizing.content()));
+        footer.child(ws(Components.button(Text.translatable("gui.button.fill"),
                 b -> sendCmd("edit fill {hand}")),
                 Sizing.fixed(40), Sizing.fixed(16)));
-        footer.child(ws(Components.button(Text.literal("Set"),
+        footer.child(ws(Components.button(Text.translatable("gui.button.set"),
                 b -> sendCmd("edit set {hand}")),
                 Sizing.fixed(40), Sizing.fixed(16)));
-        footer.child(ws(Components.button(Text.literal("Brush"),
+        footer.child(ws(Components.button(Text.translatable("gui.button.brush"),
                 b -> sendCmd("brush sphere {hand} 5")),
                 Sizing.fixed(45), Sizing.fixed(16)));
         root.child(footer);

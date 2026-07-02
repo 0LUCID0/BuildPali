@@ -34,7 +34,7 @@ public class OwoShapeScreen extends BaseOwoEditorPanel {
     private boolean hollow         = false;
 
     public OwoShapeScreen(Screen parentScreen) {
-        super(Text.literal("✦ 도형 생성"), parentScreen);
+        super(Text.translatable("gui.screen.shape"), parentScreen);
     }
 
     @Override

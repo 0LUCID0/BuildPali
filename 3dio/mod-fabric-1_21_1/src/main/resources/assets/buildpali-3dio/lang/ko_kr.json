@@ -1,0 +1,26 @@
+{
+  "_comment": "BuildPali 3D I/O 한국어 언어 파일",
+  "schem.prefix": "§6[BuildPali]§r ",
+  "schem.save.clipboard_empty": "§6[BuildPali]§r §c클립보드가 비어 있습니다!",
+  "schem.save.success": "§6[BuildPali]§r §a저장됨: '%s' (%s블록)",
+  "schem.save.failed": "§6[BuildPali]§r §c스키매틱 저장 실패: %s",
+  "schem.load.empty_or_missing": "§6[BuildPali]§r §c스키매틱 '%s' 이(가) 비어 있거나 찾을 수 없습니다!",
+  "schem.load.success": "§6[BuildPali]§r §a불러옴: '%s' (%s블록)",
+  "schem.load.failed": "§6[BuildPali]§r §c스키매틱 로드 실패: %s",
+  "schem.list.empty": "§6[BuildPali]§r §e스키매틱이 없습니다.",
+  "schem.list.header": "§6[BuildPali]§r §e스키매틱 (%s):",
+  "schem.list.entry": "§7  - §f%s §7(%s)",
+  "schem.list.failed": "§6[BuildPali]§r §c스키매틱 목록 조회 실패: %s",
+  "schem.delete.success": "§6[BuildPali]§r §a삭제됨: '%s'",
+  "schem.delete.not_found": "§6[BuildPali]§r §c스키매틱 '%s' 을(를) 찾을 수 없습니다!",
+  "schem.delete.failed": "§6[BuildPali]§r §c스키매틱 삭제 실패: %s",
+  "schem.verify.player_only": "§6[BuildPali]§r §c플레이어 전용입니다.",
+  "schem.verify.file_not_found": "§6[BuildPali]§r §c파일 '%s' 을 찾을 수 없습니다.",
+  "schem.verify.load_failed": "§6[BuildPali]§r §c로드 실패: §7%s",
+  "schem.verify.empty": "§6[BuildPali]§r §c스키매틱이 비어 있습니다.",
+  "schem.verify.packet_failed": "§6[BuildPali]§r §c검증 패킷 전송 실패.",
+  "schem.verify.started": "§6[BuildPali]§r §a검증 시작: §e%s§r §b%s§r 블록 | 앵커: §e(%s, %s, %s)",
+  "schem.verify.stopped": "§6[BuildPali]§r §a스키매틱 검증 종료.",
+  "schem.verify.status": "§6[BuildPali]§r §e검증 활성: 선택 박스 주변에 색상 하이라이트가 표시됩니다.\n  §c빨강§r = 잘못된 블록 │ §6주황§r = 누락 블록"
+}
+
