@@ -28,6 +28,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.ItemStack;
+import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * 도킹 가능한 패널 - 탭에 부착되는 콘텐츠 컨테이너
@@ -127,7 +128,15 @@ public class DockablePanel {
         TERRAIN("지형 편집"),
         IO("3D I/O"),
         AI("AI 어시스턴트"),
-        SETTINGS("설정");
+        SETTINGS("설정"),
+        // ── 편집 도구 (owo 전용, Phase B 도킹 통합) ──
+        OPERATIONS("편집"),
+        BRUSH("브러시"),
+        GENERATE("생성"),
+        MASK("마스크"),
+        PATTERN("패턴 팔레트"),
+        BIOME("바이옴"),
+        REGION_INFO("영역 정보");
 
         public final String displayName;
 
@@ -1205,7 +1214,8 @@ public class DockablePanel {
      */
     public boolean isWorldEditorPanel() {
         return switch (panelType) {
-            case SHAPE, SELECTION, CLIPBOARD, HISTORY, TERRAIN, IO, AI, SETTINGS -> true;
+            case SHAPE, SELECTION, CLIPBOARD, HISTORY, TERRAIN, IO, AI, SETTINGS,
+                 OPERATIONS, BRUSH, GENERATE, MASK, PATTERN, BIOME, REGION_INFO -> true;
             default -> false;
         };
     }
@@ -2098,3 +2108,5 @@ public class DockablePanel {
         }
     }
 }
+
+

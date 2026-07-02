@@ -98,6 +98,14 @@ public class TabStateManager {
             GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.AI);
         addTabWithModuleCheck(leftTabManager, "AI 어시스턴트", aiPanel);
 
+        // Phase B 도킹 통합: 편집 / 브러시 → 좌측 (도구)
+        DockablePanel opsPanel = new DockablePanel(leftW, panelH, 0, panelStartY,
+            GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.OPERATIONS);
+        leftTabManager.addTab("편집", opsPanel, true);
+        DockablePanel brushPanel = new DockablePanel(leftW, panelH, 0, panelStartY,
+            GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.BRUSH);
+        leftTabManager.addTab("브러시", brushPanel, true);
+
         // ── 우측 상단 탭 (인벤토리 + 편집 도구) ──────────────────
         rightTopTabManager.addTab("인벤토리", inventoryPanel, true);
 
@@ -114,6 +122,14 @@ public class TabStateManager {
         DockablePanel ioPanel = new DockablePanel(rightW, topH, rightX, panelStartY,
             GuiLayoutConstants.DOCK_RIGHT_TOP, DockablePanel.PanelType.IO);
         addTabWithModuleCheck(rightTopTabManager, "3D I/O", ioPanel);
+
+        // Phase B 도킹 통합: 마스크 / 패턴 → 우측 상단 (편집 조력)
+        DockablePanel maskPanel = new DockablePanel(rightW, topH, rightX, panelStartY,
+            GuiLayoutConstants.DOCK_RIGHT_TOP, DockablePanel.PanelType.MASK);
+        rightTopTabManager.addTab("마스크", maskPanel, true);
+        DockablePanel patPanel = new DockablePanel(rightW, topH, rightX, panelStartY,
+            GuiLayoutConstants.DOCK_RIGHT_TOP, DockablePanel.PanelType.PATTERN);
+        rightTopTabManager.addTab("패턴", patPanel, true);
 
         // ── 우측 하단 탭 (속성 + 히스토리 + 모니터링 + 설정) ─────
         DockablePanel propertiesPanel = new DockablePanel(rightW, bottomH, rightX, bottomY,
@@ -132,6 +148,11 @@ public class TabStateManager {
         DockablePanel settingsPanel = new DockablePanel(rightW, bottomH, rightX, bottomY,
             GuiLayoutConstants.DOCK_RIGHT_BOTTOM, DockablePanel.PanelType.SETTINGS);
         rightBottomTabManager.addTab("설정", settingsPanel, true);
+
+        // Phase B 도킹 통합: 영역 정보 → 우측 하단 (정보 계열)
+        DockablePanel regionInfoPanel = new DockablePanel(rightW, bottomH, rightX, bottomY,
+            GuiLayoutConstants.DOCK_RIGHT_BOTTOM, DockablePanel.PanelType.REGION_INFO);
+        rightBottomTabManager.addTab("영역 정보", regionInfoPanel, true);
     }
 
     /**

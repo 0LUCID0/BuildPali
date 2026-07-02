@@ -313,6 +313,16 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             case AI        -> new OwoAiScreen(this);
             case IO        -> new OwoIoScreen(this);
             case SETTINGS  -> new OwoSettingsScreen(this);
+            // Phase B 도킹 통합 — 이전에는 BuildPaliCommandScreen 툴바 오버레이로만 접근 가능
+            case OPERATIONS  -> new OwoOperationsScreen(this);
+            case BRUSH       -> new OwoBrushScreen(this);
+            case MASK        -> new OwoMaskScreen(this);
+            case PATTERN     -> new OwoPatternScreen(this);
+            case REGION_INFO -> new OwoRegionInfoScreen(this);
+            // GENERATE 와 BIOME 은 owo 스크린 미구현 (Owo*Screen 클래스 부재) — null 로 두면
+            // DockablePanel 이 vanilla WorldEditorPanelRenderer 로 폴백. 하지만 그 렌더러의
+            // legacy 섹션도 제거된 상태이므로 실제 UI 는 비어 보일 수 있음. 별도 세션에서
+            // OwoGenerateScreen/OwoBiomeScreen 을 추가하거나 legacy 섹션을 복구할 것.
             // INVENTORY, CREATIVE, PROPERTIES, MONITORING, NBT_EDITOR 등 → 바닐라 유지
             default        -> null;
         };
