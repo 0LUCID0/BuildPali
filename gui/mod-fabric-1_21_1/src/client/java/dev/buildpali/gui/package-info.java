@@ -46,13 +46,15 @@
  *
  * <h3>⚙️ Key Classes</h3>
  * <ul>
- * <li><code>MainGuiScreen</code> — Main mod screen entry point
- * <li><code>GuiManager</code> — Panel lifecycle & event routing
- * <li><code>BasePanel</code> — Base class for all feature panels
- * <li><code>DockingManager</code> — Panel docking, resizing, floating
- * <li><code>GuiWidget</code> — Base UI widget class
- * <li><code>UIThemeManager</code> — Color scheme & theme system
+ * <li><code>GuiManager</code> — Main GUI toggle facade ({@link dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen} opener)
+ * <li><code>UIThemeManager</code> — Color scheme &amp; theme system
  * </ul>
+ *
+ * <p>See {@code docs/guides/gui-development/AXIOM_UNIFICATION_PLAN.md} for the
+ * migration roadmap from the removed {@code MainGuiScreen}/{@code BasePanel}
+ * legacy screen and the plan to consolidate the remaining GUI systems
+ * ({@code BuildPaliGuiScreen}/{@code DockablePanel}) into
+ * {@code BuildPaliOwoMainScreen}.</p>
  *
  */
 package dev.buildpali.gui;

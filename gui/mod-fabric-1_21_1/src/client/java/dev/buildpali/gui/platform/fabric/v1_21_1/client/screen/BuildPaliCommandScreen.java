@@ -12,7 +12,7 @@ import io.wispforest.owo.ui.core.OwoUIAdapter;
 import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.text.Text;
-import dev.buildpali.gui.MainGuiScreen;
+
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.validation.*;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete.*;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.component.ValidatedTextBoxComponent;
@@ -211,7 +211,6 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
         FlowLayout paletteRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         paletteRow.gap(4);
         add(paletteRow, Components.button(Text.literal("Global Command Palette"), button -> openCommandPalette("bp ")));
-        add(paletteRow, Components.button(Text.literal("Open Legacy Workspace"), button -> openLegacyWorkspace()));
         add(paletteRow, Components.button(Text.literal("Close"), button -> this.close()));
         root.child(paletteRow);
     }
@@ -859,13 +858,6 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
             this.tag1 = tag1;
             this.tag2 = tag2;
         }
-    }
-
-    private void openLegacyWorkspace() {
-        if (this.client == null) {
-            return;
-        }
-        this.client.setScreen(new MainGuiScreen(Text.literal("BuildPali Workspace")));
     }
 }
 
