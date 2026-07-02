@@ -307,7 +307,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         return switch (type) {
             case SHAPE     -> new OwoShapeScreen(this);
             case SELECTION -> new OwoSelectionScreen(this);
-            case CLIPBOARD -> new OwoHistoryScreen(this);   // 클립보드 → 히스토리 화면 임시 공유
+            case CLIPBOARD -> new OwoClipboardScreen(this);
             case HISTORY   -> new OwoHistoryScreen(this);
             case TERRAIN   -> new OwoTerrainScreen(this);
             case AI        -> new OwoAiScreen(this);
