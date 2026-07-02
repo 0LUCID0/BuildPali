@@ -165,6 +165,9 @@ public final class EditorHudRenderer {
             case "sel_pos2"    -> "§9🎯 Pos2 지정 대기 §7(좌클릭 확정)";
             case "mesh_deform" -> "§a🗿 Mesh Deform " + f.meshDeformOp
                                   + " r=" + f.meshDeformRadius + " §7(좌클릭=적용)";
+            case "biome_paint" -> "§e🖌 Biome " + f.biomeToolId.replace("minecraft:", "")
+                                  + (f.biomeToolFill ? " §7[Fill]" : " §7[Set]")
+                                  + " §7(좌클릭=페인트)";
             default            -> f.activeTool;
         };
     }

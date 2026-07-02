@@ -84,7 +84,7 @@ public class OwoBiomeScreen extends BaseOwoEditorPanel {
         content.child(sectionHeader("▶ 실행"));
         String curLabel = validIndex() ? WorldEditorPanelState.BIOME_LABELS[selectedBiome] : "?";
         content.child(infoLabel("§7현재 선택: §f" + curLabel));
-        content.child(fullWidthBtn("🌍 바이옴 적용", b -> {
+        content.child(fullWidthBtn("🌍 바이옴 적용 (즉시)", b -> {
             if (!validIndex()) {
                 EditorState.get().showToast("§c바이옴을 먼저 선택하세요", true);
                 return;
@@ -92,6 +92,25 @@ public class OwoBiomeScreen extends BaseOwoEditorPanel {
             String biomeId = WorldEditorPanelState.BIOME_IDS[selectedBiome];
             if (fillMode) CommandBuilder.sendBiomeFillCommand(biomeId);
             else          CommandBuilder.sendBiomeSetCommand(biomeId);
+        }));
+
+        // AXIOM 도구 토글: 활성 시 크로스헤어에 원 프리뷰 + 좌클릭마다 연속 페인팅
+        boolean toolActive = EditorState.get().biomeToolActive;
+        String toolLabel = toolActive
+                ? "§a● Biome 페인트 도구 ON — 월드 좌클릭 반복 (다시 클릭=OFF)"
+                : "🖌 Biome 페인트 도구 활성화 (AXIOM 스타일)";
+        content.child(fullWidthBtn(toolLabel, b -> {
+            EditorState ed = EditorState.get();
+            if (ed.biomeToolActive) {
+                ed.deactivateBiomeTool();
+            } else {
+                if (!validIndex()) {
+                    ed.showToast("§c바이옴을 먼저 선택하세요", true);
+                    return;
+                }
+                ed.activateBiomeTool(WorldEditorPanelState.BIOME_IDS[selectedBiome], fillMode);
+            }
+            refresh();
         }));
     }
 

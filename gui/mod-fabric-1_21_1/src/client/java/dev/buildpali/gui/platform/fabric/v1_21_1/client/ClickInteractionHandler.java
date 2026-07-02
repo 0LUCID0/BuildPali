@@ -46,7 +46,8 @@ public final class ClickInteractionHandler {
 
         EditorState f = EditorState.get();
         if (!f.eyedropperActive && !f.clickReplaceActive
-                && !f.selectionPosToolActive && !f.meshDeformToolActive) {
+                && !f.selectionPosToolActive && !f.meshDeformToolActive
+                && !f.biomeToolActive) {
             wasAttack = wasUse = false;
             return;
         }
@@ -88,6 +89,15 @@ public final class ClickInteractionHandler {
                 "gen deform %s %d %.1f %s %s",
                 f.meshDeformOp, f.meshDeformRadius, f.meshDeformStrength,
                 f.meshDeformFalloff, f.meshDeformMaterial));
+            return;
+        }
+
+        // ── Biome 페인트 (AXIOM 스타일) ───────────────────────────────────────
+        // 좌클릭: biome set/fill 명령 실행. 도구는 활성 유지 → 연속 페인팅 가능.
+        if (f.biomeToolActive && attackJust) {
+            attackCooldown = COOLDOWN;
+            if (f.biomeToolFill) CommandBuilder.sendBiomeFillCommand(f.biomeToolId);
+            else                 CommandBuilder.sendBiomeSetCommand(f.biomeToolId);
             return;
         }
 

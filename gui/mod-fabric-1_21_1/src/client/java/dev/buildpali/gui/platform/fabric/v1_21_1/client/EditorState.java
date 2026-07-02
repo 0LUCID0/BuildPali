@@ -217,6 +217,36 @@ public final class EditorState {
         this.brushActive = false;
     }
 
+    // ── Biome 페인트 AXIOM 도구 ────────────────────────────
+    /**
+     * 활성 시 크로스헤어에 노란색 반경 원({@link BrushCircleRenderer})이 그려지고
+     * 좌클릭({@link ClickInteractionHandler})마다 {@code biome set/fill} 명령이
+     * 실행된다. 도구는 활성 유지 → 연속 페인팅 가능.
+     */
+    public boolean biomeToolActive = false;
+    public String  biomeToolId     = "minecraft:plains";
+    /** false = Set(포인트), true = Fill(선택 영역). */
+    public boolean biomeToolFill   = false;
+
+    public void activateBiomeTool(String biomeId, boolean fillMode) {
+        this.biomeToolId       = biomeId == null ? "minecraft:plains" : biomeId;
+        this.biomeToolFill     = fillMode;
+        this.biomeToolActive   = true;
+        this.brushActive       = true;
+        this.brushRadius       = 4;       // 시각 힌트용 (실제 페인팅은 서버측 명령이 결정)
+        this.brushType         = "biome";  // BrushCircleRenderer#brushColor 미정의 → 기본 흰색
+        this.activeTool        = "biome_paint";
+        showToast("§f🌍 Biome §a" + this.biomeToolId.replace("minecraft:", "")
+            + (fillMode ? " §7[Fill]" : " §7[Set]")
+            + " §8— 월드 좌클릭 (ESC 취소)", false);
+    }
+
+    public void deactivateBiomeTool() {
+        this.biomeToolActive = false;
+        if ("biome_paint".equals(this.activeTool)) this.activeTool = "";
+        this.brushActive = false;
+    }
+
     // ── 브러시 상태 (BrushCircleRenderer 연동) ────────────
     /** 브러시 활성 여부 */
     public boolean brushActive   = false;
