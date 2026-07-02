@@ -146,9 +146,15 @@
 - [x] Phase A-3: BuildPaliGuiScreen 폐기 (`663396a`) — **주의**: `DockablePanel`은 폐기 대상이 아님. `BuildPaliOwoMainScreen` 이 embedded owo-lib 방식으로 도킹 인프라를 재사용 중이므로 유지.
 - [x] Phase B: **15개 owo 스크린 도킹 통합 완료** (`8b174a1`, `b6e74e3`, `284c45f`)
 - [x] Phase C-1: SelectionSection AXIOM Pos 지정 도구 (`fbe01a5`)
-- [x] Phase C-2 (대부분): Terrain Mesh Deform (`4952f6e`) + Biome 페인트 (`8151edf`) AXIOM 도구화. `BrushCircleRenderer` 인프라 재사용, 좌클릭 반복 적용.
-- [ ] Phase C-2 (남음): Generate 트리 실루엣 프리뷰. 트리 생성 명령이 크로스헤어 기반이 아닌 선택 영역 기반이라 AXIOM 도구화가 아니라 다른 UX(예: 트리 배치 미리보기 창) 접근이 적합.
-- [x] Phase C-3 (완료): EditorHudRenderer 확장 (`7f44002`, `4952f6e`, `8151edf`, `576c671`) — toolLabel 에 sculpt/sel_pos1/sel_pos2/mesh_deform/biome_paint 케이스 추가. **화면 좌하단 히스토리 타임라인 오버레이** (`576c671`) 신규 추가로 로드맵의 명시적 남은 항목 모두 처리.
+- [x] Phase C-2 (완결): AXIOM 도구 5개 완성
+    - Terrain Mesh Deform (`4952f6e`) — `BrushCircleRenderer` 재사용
+    - Biome Paint (`8151edf`) — 위와 동일 패턴
+    - **Tree Plant 3D 실루엣 프리뷰** (`9a80cce`) — `GhostBlockRenderer#renderTreePreview` 신규 (8종 트리별 기둥+캐노피 실루엣 큐브 렌더링)
+- [x] Phase C-3 (완결): EditorHudRenderer 확장 (`7f44002`, `4952f6e`, `8151edf`, `9a80cce`, `576c671`) — toolLabel 에 sculpt/sel_pos1/sel_pos2/mesh_deform/biome_paint/tree_plant 케이스 추가. **화면 좌하단 히스토리 타임라인 오버레이** (`576c671`).
+
+## 🎉 로드맵 완료 요약
+
+**모든 명시적 로드맵 항목이 완료됨.** 5개 AXIOM 도구 (Shape / Selection Pos / Mesh Deform / Biome Paint / Tree Plant) + 히스토리 타임라인 HUD + 15개 owo 도킹 통합.
 
 ---
 
