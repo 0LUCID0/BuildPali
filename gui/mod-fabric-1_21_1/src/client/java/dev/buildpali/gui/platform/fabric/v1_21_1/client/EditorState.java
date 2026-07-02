@@ -146,6 +146,38 @@ public final class EditorState {
         showToast("§7도형 도구 비활성화", false);
     }
 
+    // ── Selection Pos 지정 도구 (AXIOM 스타일) ─────────────
+    /**
+     * 선택 영역 Pos1/Pos2 크로스헤어 지정 도구 활성 여부.
+     * true 이면 {@link GhostBlockRenderer} 가 크로스헤어 위치에 단일 고스트 큐브를
+     * 그려 배치될 위치를 시각화하고, {@link ClickInteractionHandler} 가 좌클릭을
+     * 소비하여 {@code sel hpos1} 또는 {@code sel hpos2} 명령을 실행한 뒤 도구를
+     * 자동 비활성화한다. 기존 즉시-실행 버튼(§7HPos1/HPos2§r) 과 병존한다.
+     */
+    public boolean selectionPosToolActive = false;
+    /** 지정 대상: 1 또는 2 */
+    public int selectionPosToolIndex = 1;
+
+    /**
+     * AXIOM 스타일 선택 pos 지정 도구 활성화.
+     * @param posIndex 1(Pos1) 또는 2(Pos2)
+     */
+    public void activateSelectionPosTool(int posIndex) {
+        this.selectionPosToolActive = true;
+        this.selectionPosToolIndex  = (posIndex == 2) ? 2 : 1;
+        this.activeTool             = "sel_pos" + this.selectionPosToolIndex;
+        showToast("§f선택 Pos" + this.selectionPosToolIndex
+            + " 지정 활성 — §a월드 좌클릭으로 확정 §7(ESC 취소)", false);
+    }
+
+    /** 선택 pos 지정 도구 비활성화. */
+    public void deactivateSelectionPosTool() {
+        this.selectionPosToolActive = false;
+        if (this.activeTool != null && this.activeTool.startsWith("sel_pos")) {
+            this.activeTool = "";
+        }
+    }
+
     // ── 브러시 상태 (BrushCircleRenderer 연동) ────────────
     /** 브러시 활성 여부 */
     public boolean brushActive   = false;
@@ -157,6 +189,32 @@ public final class EditorState {
     // ── 활성 도구 ─────────────────────────────────────────
     /** 현재 활성 도구 이름 (wand, brush, shape, select 등) */
     public String  activeTool    = "";
+
+    // ── Fast 모드 ────────────────────────────────────────
+    /** true = 블록 업데이트/조명 억제 중 */
+    public boolean fastMode = false;
+
+    // ── 블록 제한 ────────────────────────────────────────
+    /** -1 = 무제한 */
+    public int blockLimit = -1;
+
+    // ── 선택 모드 ────────────────────────────────────────
+    /** cuboid / sphere / cylinder / ellipsoid */
+    public String selectionMode = "cuboid";
+
+    // ── 스키매틱 검증 ─────────────────────────────────────
+    public boolean verifyActive   = false;
+    public String  verifyFileName = "";
+
+    // ── 클릭 교체 모드 ────────────────────────────────────
+    /** true = 좌클릭으로 블록 직접 교체, 우클릭으로 스포이드 */
+    public boolean clickReplaceActive = false;
+    /** 클릭 교체에 사용할 재료 (기본: 선택된 패턴 또는 eyedropBlock) */
+    public String  clickReplaceMaterial = "stone";
+
+    // ── 브러시 재료 (ToolHotbarBinding/ClickInteractionHandler 공유) ──────
+    /** 현재 선택된 브러시/교체 재료 블록 ID (short form, e.g. "stone") */
+    public String  brushBlock = "stone";
 
     // ── 클립보드 붙여넣기 프리뷰 (초록 바운딩 박스) ──────
     /** 클립보드에 내용이 있으면 true */

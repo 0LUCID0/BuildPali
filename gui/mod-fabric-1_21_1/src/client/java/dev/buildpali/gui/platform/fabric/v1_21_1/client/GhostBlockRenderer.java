@@ -48,7 +48,7 @@ public final class GhostBlockRenderer {
             // Try actual blocks first (from ClipboardGhostStore), then fall back to wireframe
             boolean rendered = false;
             try {
-                var blocks = dev.buildpali.gui.platform.fabric.v1_21_1.client.ClipboardGhostStore.getBlocks();
+                var blocks = ClipboardGhostStore.getBlocks();
                 if (!blocks.isEmpty()) {
                     rendered = renderActualClipboardBlocks(context, blocks, f);
                 }
@@ -56,6 +56,13 @@ public final class GhostBlockRenderer {
             if (!rendered) {
                 renderPastePreview(context, f);
             }
+        }
+
+        // ── Selection Pos 지정 미리보기 (AXIOM 스타일) ──
+        // 크로스헤어가 향하는 블록 위에 단일 반투명 큐브를 그려 다음 좌클릭 시
+        // 확정될 위치를 시각화한다. Pos1 = 빨강, Pos2 = 파랑.
+        if (f.selectionPosToolActive) {
+            renderSelectionPosPreview(context, f);
         }
     }
 
@@ -111,7 +118,7 @@ public final class GhostBlockRenderer {
             for (java.util.Map.Entry<BlockPos, Integer> e : blocks.entrySet()) {
                 BlockPos rel = e.getKey();
                 net.minecraft.block.BlockState state =
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.ClipboardGhostStore.resolveState(e.getValue());
+                        ClipboardGhostStore.resolveState(e.getValue());
                 if (state == null) continue;
                 BlockPos abs = paste.add(rel);
                 matrices.push();
@@ -362,4 +369,55 @@ public final class GhostBlockRenderer {
         bb.vertex(m,x2,y1,z2).color(r,g,bl,a*.75f); bb.vertex(m,x2,y2,z2).color(r,g,bl,a*.75f);
         bb.vertex(m,x2,y2,z1).color(r,g,bl,a*.75f); bb.vertex(m,x2,y1,z1).color(r,g,bl,a*.75f);
     }
+
+    // ── Selection Pos 지정 미리보기 렌더링 (AXIOM 스타일) ─────────────
+    /**
+     * 크로스헤어가 향하는 블록 위에 단일 반투명 큐브를 그린다.
+     * Pos1 = 빨강, Pos2 = 파랑으로 색상 구분하여 어느 지점을 지정 중인지 시각화한다.
+     */
+    private static void renderSelectionPosPreview(WorldRenderContext context, EditorState f) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null || mc.crosshairTarget == null) return;
+        if (!(mc.crosshairTarget instanceof BlockHitResult bhr)) return;
+        if (bhr.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return;
+        BlockPos target = bhr.getBlockPos();
+
+        MatrixStack matrices = context.matrixStack();
+        if (matrices == null) return;
+        Vec3d camPos = context.camera().getPos();
+
+        // Pos1 = 빨강, Pos2 = 파랑
+        float r, g, b;
+        if (f.selectionPosToolIndex == 2) { r = 0.3f; g = 0.5f; b = 1.0f; }
+        else                              { r = 1.0f; g = 0.3f; b = 0.3f; }
+        float a = 0.45f;
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.depthMask(false);
+
+        try {
+            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+        } catch (Exception e) {
+            RenderSystem.disableBlend();
+            return;
+        }
+
+        matrices.push();
+        matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+        Matrix4f matrix = matrices.peek().getPositionMatrix();
+
+        try {
+            Tessellator tess = Tessellator.getInstance();
+            BufferBuilder bb = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+            renderBlock(bb, matrix, target.getX(), target.getY(), target.getZ(), r, g, b, a);
+            BuiltBuffer built = bb.end();
+            BufferRenderer.drawWithGlobalProgram(built);
+        } catch (Exception ignored) {}
+
+        matrices.pop();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableBlend();
+    }
 }
+

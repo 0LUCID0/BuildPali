@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.section;
 
 import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.WorldEditorSectionRenderer;
 import net.minecraft.client.font.TextRenderer;
@@ -11,7 +12,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.ui
 /** SELECTION 섹션: 마법 지팡이/확대/축소/모드/불리언 등 선택 조작. */
 public final class SelectionSectionRenderer implements WorldEditorSectionRenderer {
 
-    public static final int CONTENT_H = 480;
+    public static final int CONTENT_H = 540;
 
     @Override
     public void render(DrawContext ctx, TextRenderer tr,
@@ -36,6 +37,27 @@ public final class SelectionSectionRenderer implements WorldEditorSectionRendere
         drawButton(ctx, tr, cx, sy, halfW, BTN_H, "🎯 HPos1", false, hH1, false);
         drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, "🎯 HPos2", false, hH2, false);
         sy += BTN_H + ROW_GAP;
+
+        // ── AXIOM 스타일 Pos 지정 (프리뷰 후 좌클릭 확정) ──────────
+        sy += SEC_PAD;
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 🎯 AXIOM Pos 지정 (프리뷰)");
+        EditorState edState = EditorState.get();
+        boolean pos1Active = edState.selectionPosToolActive && edState.selectionPosToolIndex == 1;
+        boolean pos2Active = edState.selectionPosToolActive && edState.selectionPosToolIndex == 2;
+        String statusTxt;
+        if (pos1Active)      statusTxt = "§c● Pos1 활성 — 월드 좌클릭으로 확정 | ESC 취소";
+        else if (pos2Active) statusTxt = "§9● Pos2 활성 — 월드 좌클릭으로 확정 | ESC 취소";
+        else                 statusTxt = "§7○ 비활성 (버튼 클릭으로 도구 활성)";
+        ctx.drawTextWithShadow(tr, statusTxt, cx + 4, sy, colText());
+        sy += LABEL_H + ROW_GAP;
+        boolean hAx1 = !pos1Active && isOver(mouseX, mouseY, cx, sy, halfW, BTN_H);
+        boolean hAx2 = !pos2Active && isOver(mouseX, mouseY, cx + halfW + ROW_GAP, sy, halfW, BTN_H);
+        drawButton(ctx, tr, cx, sy, halfW, BTN_H, "🔴 Pos1 지정", pos1Active, hAx1, false);
+        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, "🔵 Pos2 지정", pos2Active, hAx2, false);
+        sy += BTN_H + ROW_GAP;
+        // 힌트: G 키로 면 잡기 (이미 존재하는 기능을 UI 에 노출)
+        ctx.drawTextWithShadow(tr, "§8힌트: 게임 화면에서 §fG§8 = 선택 면 잡기 (Face Grab)", cx + 4, sy, colMuted());
+        sy += LABEL_H + ROW_GAP;
 
         sy += SEC_PAD;
         sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 청크 / 이동");
@@ -107,6 +129,31 @@ public final class SelectionSectionRenderer implements WorldEditorSectionRendere
         if (isOver(mx, my, cx, sy, halfW, BTN_H)) { CommandBuilder.sendSelHPos1Command(); return true; }
         if (isOver(mx, my, cx + halfW + ROW_GAP, sy, halfW, BTN_H)) { CommandBuilder.sendSelHPos2Command(); return true; }
         sy += BTN_H + ROW_GAP + SEC_PAD;
+
+        // AXIOM 스타일 Pos 지정 (프리뷰 후 좌클릭 확정) — render() 와 좌표 동기화
+        sy = skipSectionHeader(sy);
+        sy += LABEL_H + ROW_GAP; // status 라벨 줄
+        EditorState edState = EditorState.get();
+        if (isOver(mx, my, cx, sy, halfW, BTN_H)) {
+            // Pos1 도구 토글
+            if (edState.selectionPosToolActive && edState.selectionPosToolIndex == 1) {
+                edState.deactivateSelectionPosTool();
+            } else {
+                edState.activateSelectionPosTool(1);
+            }
+            return true;
+        }
+        if (isOver(mx, my, cx + halfW + ROW_GAP, sy, halfW, BTN_H)) {
+            // Pos2 도구 토글
+            if (edState.selectionPosToolActive && edState.selectionPosToolIndex == 2) {
+                edState.deactivateSelectionPosTool();
+            } else {
+                edState.activateSelectionPosTool(2);
+            }
+            return true;
+        }
+        sy += BTN_H + ROW_GAP;
+        sy += LABEL_H + ROW_GAP; // 힌트 라벨 줄
 
         // 청크 / 이동
         sy = skipSectionHeader(sy);
