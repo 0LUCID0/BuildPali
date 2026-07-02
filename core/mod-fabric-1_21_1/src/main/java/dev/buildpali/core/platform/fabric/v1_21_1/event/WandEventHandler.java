@@ -13,6 +13,7 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.world.World;
+import dev.buildpali.api.world.BlockPos3i;
 
 /**
  * Handles wand (wooden axe) interactions for selection.
@@ -53,6 +54,12 @@ public class WandEventHandler {
         BlockPos3i newPos = BlockPos3i.of(pos.getX(), pos.getY(), pos.getZ());
         String playerId = serverPlayer.getUuidAsString();
 
+        // ── Interactive selection mode (sphere/cylinder/ellipsoid) ──
+        if (dev.buildpali.core.platform.fabric.v1_21_1.command.categories.SelCommands
+                .handleInteractiveClick(playerId, newPos, true, serverPlayer)) {
+            return ActionResult.SUCCESS;
+        }
+
         // Attempt to set pos1; only notify if an actual change occurred
         boolean changed = BuildPaliCoreFabricMod.setPlayerPos1(playerId, newPos);
         if (changed) {
@@ -91,6 +98,12 @@ public class WandEventHandler {
         BlockPos3i newPos = BlockPos3i.of(pos.getX(), pos.getY(), pos.getZ());
         String playerId = serverPlayer.getUuidAsString();
 
+        // ── Interactive selection mode (sphere/cylinder/ellipsoid) ──
+        if (dev.buildpali.core.platform.fabric.v1_21_1.command.categories.SelCommands
+                .handleInteractiveClick(playerId, newPos, false, serverPlayer)) {
+            return ActionResult.SUCCESS;
+        }
+
         // Attempt to set pos2; only notify if an actual change occurred
         boolean changed2 = BuildPaliCoreFabricMod.setPlayerPos2(playerId, newPos);
         if (changed2) {
@@ -126,3 +139,5 @@ public class WandEventHandler {
          }
      }
  }
+
+

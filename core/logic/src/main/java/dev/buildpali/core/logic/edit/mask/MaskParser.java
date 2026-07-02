@@ -34,6 +34,18 @@ public final class MaskParser {
     private static final Pattern HEIGHT_BELOW = Pattern.compile("y\\s*<\\s*([-\\d]+)");
     private static final Pattern HEIGHT_RANGE = Pattern.compile("y\\s*=\\s*([-\\d]+)\\.\\.([-\\d]+)");
     private static final Pattern HEIGHT_EXACT = Pattern.compile("y\\s*=\\s*([-\\d]+)");
+    /** #offset[dx,dy,dz]<inner>  — e.g. #offset[0,-1,0]stone */
+    private static final Pattern OFFSET_PATTERN =
+        Pattern.compile("offset\\[\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*](.+)?",
+                        Pattern.CASE_INSENSITIVE);
+    /** #noise[scale]  or  #noise[scale,threshold]  */
+    private static final Pattern NOISE_PATTERN =
+        Pattern.compile("noise\\[\\s*([\\d.]+)\\s*(?:,\\s*([\\d.]+)\\s*)?]",
+                        Pattern.CASE_INSENSITIVE);
+    /** #brightness[min][max]  or  #brightness[min][max][sky] */
+    private static final Pattern BRIGHTNESS_PATTERN =
+        Pattern.compile("brightness\\[\\s*(\\d+)\\s*]\\[\\s*(\\d+)\\s*](?:\\[\\s*(sky)\\s*])?",
+                        Pattern.CASE_INSENSITIVE);
 
     private MaskParser() {}
 
@@ -105,6 +117,19 @@ public final class MaskParser {
             return Mask.ALLOW_ALL;
         }
 
+        // ── Percentage mask: %50 or %25.5 ──────────────────────────────────
+        if (expression.startsWith("%")) {
+            String rest = expression.substring(1).trim();
+            // Strip a trailing % if present (e.g. %50%)
+            if (rest.endsWith("%")) rest = rest.substring(0, rest.length() - 1).trim();
+            try {
+                double pct = Double.parseDouble(rest);
+                return new PercentMask(pct);
+            } catch (NumberFormatException ignored) {
+                // fall through — might be a surface-layer pattern %n%block
+            }
+        }
+
         // Negation: !mask
         if (expression.startsWith("!")) {
             String inner = expression.substring(1).trim();
@@ -152,7 +177,40 @@ public final class MaskParser {
      * Parses special mask keywords.
      */
     private static Mask parseSpecialMask(String keyword) {
+        // --- #offset[dx,dy,dz]<inner> ---
+        Matcher offsetMatcher = OFFSET_PATTERN.matcher(keyword);
+        if (offsetMatcher.matches()) {
+            int dx = Integer.parseInt(offsetMatcher.group(1));
+            int dy = Integer.parseInt(offsetMatcher.group(2));
+            int dz = Integer.parseInt(offsetMatcher.group(3));
+            String innerExpr = offsetMatcher.group(4);
+            Mask inner = (innerExpr != null && !innerExpr.trim().isEmpty())
+                ? parse(innerExpr.trim())
+                : Mask.NON_AIR;
+            return new OffsetMask(dx, dy, dz, inner);
+        }
+
+        // --- #noise[scale] or #noise[scale,threshold] ---
+        Matcher noiseMatcher = NOISE_PATTERN.matcher(keyword);
+        if (noiseMatcher.matches()) {
+            double scale     = Double.parseDouble(noiseMatcher.group(1));
+            double threshold = noiseMatcher.group(2) != null
+                ? Double.parseDouble(noiseMatcher.group(2))
+                : 0.5;
+            return new NoiseMask(scale, threshold);
+        }
+
+        // --- #brightness[min][max] or #brightness[min][max][sky] ---
+        Matcher brightnessMatcher = BRIGHTNESS_PATTERN.matcher(keyword);
+        if (brightnessMatcher.matches()) {
+            int minL = Integer.parseInt(brightnessMatcher.group(1));
+            int maxL = Integer.parseInt(brightnessMatcher.group(2));
+            boolean sky = "sky".equalsIgnoreCase(brightnessMatcher.group(3));
+            return new BrightnessMask(minL, maxL, sky);
+        }
+
         switch (normalizeKeyword(keyword)) {
+            // ---- Existing keywords ----
             case "solid":
                 return Mask.NON_AIR;
             case "air":
@@ -162,11 +220,38 @@ public final class MaskParser {
                 return Mask.ALLOW_ALL;
             case "none":
                 return Mask.DENY_ALL;
-            case "surface":
-                // Blocks exposed to air - simplified version
+
+            // ---- NEW: #existing — any non-air block (WorldEdit compatible) ----
+            case "existing":
                 return Mask.NON_AIR;
+
+            // ---- NEW: #region — inside current selection (resolved at command time) ----
+            // Returns pass-all here; actual region is injected by the command handler
+            // when it detects a RegionMask placeholder by calling MaskParser.resolveRegion()
+            case "region":
+                return new RegionMask(
+                    new dev.buildpali.api.world.BlockPos3i(Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE),
+                    new dev.buildpali.api.world.BlockPos3i(Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE)
+                ) {
+                    @Override public String toString() { return "#region(unresolved)"; }
+                    @Override public boolean test(dev.buildpali.api.world.BlockPos3i pos, String blockId) { return true; }
+                };
+
+            // ---- NEW: #surface — blocks exposed to air on at least one face ----
+            case "surface":
+            case "exposed":
+                return new SurfaceMask(false);
+
+            // ---- NEW: #wall — blocks exposed to air on horizontal faces only ----
+            case "wall":
+                return new SurfaceMask(true);
+
+            // ---- NEW: #underground — blocks NOT exposed to air (opposite of #surface) ----
+            case "underground":
+                return new SurfaceMask(false).negate();
+
+            // ---- Existing category keywords ----
             case "natural":
-                // Common natural blocks
                 return new BlockMask(
                     "stone", "dirt", "grass_block", "sand", "gravel",
                     "granite", "diorite", "andesite", "deepslate"
@@ -202,6 +287,30 @@ public final class MaskParser {
         }
     }
 
+    /**
+     * Replaces any unresolved {@code #region} placeholder in {@code mask} with a
+     * concrete {@link RegionMask} for the given bounds.
+     *
+     * <p>Call this after parsing, once the selection region is known.</p>
+     *
+     * @param mask the parsed mask (may contain a #region placeholder)
+     * @param min  selection minimum position
+     * @param max  selection maximum position
+     * @return the same mask with #region substituted, or the original if no placeholder found
+     */
+    public static Mask resolveRegion(Mask mask,
+                                     dev.buildpali.api.world.BlockPos3i min,
+                                     dev.buildpali.api.world.BlockPos3i max) {
+        if (mask == null || min == null || max == null) return mask;
+        if ("#region(unresolved)".equals(mask.toString())) {
+            return new RegionMask(min, max);
+        }
+        // For composite masks (AND/OR/NOT), we cannot easily recurse here
+        // without additional infrastructure — the unresolved placeholder will
+        // behave as pass-all (harmless but imprecise).
+        return mask;
+    }
+
     private static String normalizeExpression(String expression) {
         return expression.trim();
     }
@@ -230,18 +339,30 @@ public final class MaskParser {
      */
     public static String getSyntaxHelp() {
         return "Mask Syntax:\n" +
-               "  stone           - Match stone blocks\n" +
-               "  stone,dirt      - Match stone OR dirt\n" +
-               "  !air            - Match non-air blocks (NOT)\n" +
-               "  #solid          - Match all solid blocks\n" +
-               "  #ore            - Match all ore blocks\n" +
-               "  y>64            - Match blocks above Y=64\n" +
-               "  y<128           - Match blocks below Y=128\n" +
-               "  y=64..128       - Match blocks between Y=64 and Y=128\n" +
-               "  mask1 & mask2   - Match both (AND)\n" +
-               "  mask1 | mask2   - Match either (OR)\n" +
+               "  stone                    - Match stone blocks\n" +
+               "  stone,dirt               - Match stone OR dirt\n" +
+               "  !air                     - Match non-air blocks (NOT)\n" +
+               "  #solid / #existing       - Match all solid/non-air blocks\n" +
+               "  #surface                 - Blocks exposed to air (any face)\n" +
+               "  #wall                    - Blocks exposed to air (horizontal faces)\n" +
+               "  #underground             - Blocks NOT exposed to air\n" +
+               "  #region                  - Only inside current selection\n" +
+               "  #ore                     - Match all ore blocks\n" +
+               "  #noise[0.1]              - Perlin noise mask (scale=0.1, threshold=0.5)\n" +
+               "  #noise[0.1,0.7]          - Noise mask with custom threshold\n" +
+               "  #brightness[0][4]        - Block light 0–4 (dark areas)\n" +
+               "  #brightness[12][15]      - Block light 12–15 (bright areas)\n" +
+               "  #brightness[0][4][sky]   - Sky light variant\n" +
+               "  #offset[0,-1,0]stone     - Block below current pos is stone\n" +
+               "  y>64                     - Match blocks above Y=64\n" +
+               "  y<128                    - Match blocks below Y=128\n" +
+               "  y=64..128                - Match blocks between Y=64 and Y=128\n" +
+               "  mask1 & mask2            - Match both (AND)\n" +
+               "  mask1 | mask2            - Match either (OR)\n" +
                "\n" +
-               "Special keywords: #solid, #air, #ore, #natural, #liquid, #wood, #leaves";
+               "Special: #solid, #existing, #surface, #wall, #underground, #region,\n" +
+               "         #ore, #natural, #liquid, #wood, #leaves,\n" +
+               "         #noise[s,t], #brightness[min][max][sky?], #offset[dx,dy,dz]<mask>";
     }
 }
 

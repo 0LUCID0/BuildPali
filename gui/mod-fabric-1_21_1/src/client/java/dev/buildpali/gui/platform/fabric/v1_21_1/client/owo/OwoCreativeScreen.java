@@ -63,10 +63,9 @@ public class OwoCreativeScreen extends BaseOwoScreen<FlowLayout> {
                 Sizing.fill(100), Sizing.fixed(28));
         header.surface(Surface.flat(0xFF121212))
               .padding(Insets.of(5, 8, 5, 8));
-        header.child(Components.label(Text.literal("§b크리에이티브"))
-                .sizing(Sizing.fill(), Sizing.content()));
-        header.child(Components.button(Text.literal("✕"), b -> close())
-                .sizing(Sizing.fixed(18), Sizing.fixed(16)));
+        header.child(Components.label(Text.literal("§b크리에이티브")).sizing(Sizing.fill(), Sizing.content()));
+        header.child(ws(Components.button(Text.literal("✕"), b -> close()),
+                Sizing.fixed(18), Sizing.fixed(16)));
         root.child(header);
 
         // ── 검색바 (owo-lib TextBox) ──────────────────────
@@ -82,7 +81,7 @@ public class OwoCreativeScreen extends BaseOwoScreen<FlowLayout> {
             searchQuery = v;
             PanelContentRenderer.setSearchQuery(v);
         });
-        searchRow.child(searchBox);
+        searchRow.child(w(searchBox));
 
         searchRow.child(
             Components.button(Text.literal("✕"), b -> {
@@ -91,7 +90,7 @@ public class OwoCreativeScreen extends BaseOwoScreen<FlowLayout> {
                 // 검색박스 초기화를 위해 화면 재빌드
                 if (this.client != null)
                     this.client.setScreen(new OwoCreativeScreen(parentScreen));
-            }).sizing(Sizing.fixed(18), Sizing.fixed(16))
+            }), Sizing.fixed(18), Sizing.fixed(16)
         );
         root.child(searchRow);
 
@@ -102,8 +101,7 @@ public class OwoCreativeScreen extends BaseOwoScreen<FlowLayout> {
                   .padding(Insets.of(4, 6, 4, 6))
                   .gap(3);
 
-        catSection.child(Components.label(Text.literal("§7카테고리"))
-                .sizing(Sizing.fill(100), Sizing.content()));
+        catSection.child(Components.label(Text.literal("§7카테고리")).sizing(Sizing.fill(100), Sizing.content()));
 
         // 4열 카테고리 버튼
         int cols = 4;
@@ -117,9 +115,9 @@ public class OwoCreativeScreen extends BaseOwoScreen<FlowLayout> {
                 if (idx >= CAT_LABELS.length) break;
                 final String cat = CAT_LABELS[idx];
                 catRow.child(
-                    Components.button(Text.literal(cat), b ->
-                            PanelContentRenderer.toggleCategory(cat))
-                        .sizing(Sizing.fixed(catBtnW), Sizing.fixed(16))
+                    ws(Components.button(Text.literal(cat), b ->
+                            PanelContentRenderer.toggleCategory(cat)),
+                        Sizing.fixed(catBtnW), Sizing.fixed(16))
                 );
             }
             catSection.child(catRow);
@@ -129,12 +127,12 @@ public class OwoCreativeScreen extends BaseOwoScreen<FlowLayout> {
         FlowLayout ctrlRow = Containers.horizontalFlow(
                 Sizing.fill(100), Sizing.fixed(18));
         ctrlRow.gap(4);
-        ctrlRow.child(Components.button(Text.literal("모두 켜기"),
-                b -> PanelContentRenderer.setAllCategories(true))
-                .sizing(Sizing.fill(), Sizing.fixed(16)));
-        ctrlRow.child(Components.button(Text.literal("모두 끄기"),
-                b -> PanelContentRenderer.setAllCategories(false))
-                .sizing(Sizing.fill(), Sizing.fixed(16)));
+        ctrlRow.child(ws(Components.button(Text.literal("모두 켜기"),
+                b -> PanelContentRenderer.setAllCategories(true)),
+                Sizing.fill(), Sizing.fixed(16)));
+        ctrlRow.child(ws(Components.button(Text.literal("모두 끄기"),
+                b -> PanelContentRenderer.setAllCategories(false)),
+                Sizing.fill(), Sizing.fixed(16)));
         catSection.child(ctrlRow);
         root.child(catSection);
 
@@ -150,17 +148,16 @@ public class OwoCreativeScreen extends BaseOwoScreen<FlowLayout> {
         footer.surface(Surface.flat(0xFF121212))
               .padding(Insets.of(3, 6, 3, 6))
               .gap(4);
-        footer.child(Components.label(Text.literal("§8들고 있는 블록으로:"))
-                .sizing(Sizing.fixed(90), Sizing.content()));
-        footer.child(Components.button(Text.literal("Fill"),
-                b -> sendCmd("edit fill {hand}"))
-                .sizing(Sizing.fixed(40), Sizing.fixed(16)));
-        footer.child(Components.button(Text.literal("Set"),
-                b -> sendCmd("edit set {hand}"))
-                .sizing(Sizing.fixed(40), Sizing.fixed(16)));
-        footer.child(Components.button(Text.literal("Brush"),
-                b -> sendCmd("brush sphere {hand} 5"))
-                .sizing(Sizing.fixed(45), Sizing.fixed(16)));
+        footer.child(Components.label(Text.literal("§8들고 있는 블록으로:")).sizing(Sizing.fixed(90), Sizing.content()));
+        footer.child(ws(Components.button(Text.literal("Fill"),
+                b -> sendCmd("edit fill {hand}")),
+                Sizing.fixed(40), Sizing.fixed(16)));
+        footer.child(ws(Components.button(Text.literal("Set"),
+                b -> sendCmd("edit set {hand}")),
+                Sizing.fixed(40), Sizing.fixed(16)));
+        footer.child(ws(Components.button(Text.literal("Brush"),
+                b -> sendCmd("brush sphere {hand} 5")),
+                Sizing.fixed(45), Sizing.fixed(16)));
         root.child(footer);
     }
 

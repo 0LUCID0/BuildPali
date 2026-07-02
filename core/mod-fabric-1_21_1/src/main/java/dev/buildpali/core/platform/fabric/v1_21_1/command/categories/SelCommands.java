@@ -14,6 +14,12 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionHistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.UnifiedHistoryService;
+import dev.buildpali.api.region.CompositeRegions;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.region.EllipsoidRegion;
+import dev.buildpali.api.region.CylinderRegion;
+import dev.buildpali.api.region.SphereRegion;
+import dev.buildpali.core.logic.edit.FuzzySelector;
 
 /**
  * Selection commands with full argument support.
@@ -72,9 +78,12 @@ public final class SelCommands {
             .executes(SelCommands::executeSelClear));
 
         // ========== CHUNK ==========
-        // /bp sel chunk - select current chunk
+        // /bp sel chunk       - select current chunk
+        // /bp sel chunk -s    - expand selection to cover all chunks within it
         sel.then(CommandManager.literal("chunk")
-            .executes(SelCommands::executeChunk));
+            .executes(SelCommands::executeChunk)
+            .then(CommandManager.literal("-s")
+                .executes(SelCommands::executeChunkExpand)));
 
         // ========== SIZE ==========
         // /bp sel size - show selection size (alias for info)
@@ -224,11 +233,244 @@ public final class SelCommands {
             .then(CommandManager.literal("clear")
                 .executes(SelCommands::executeLasso3dClear)));
 
+        // ========== SPHERE SELECTION ==========
+        // /bp sel sphere <cx> <cy> <cz> <radius>
+        // — sets pos1/pos2 to the axis-aligned bounding box of the sphere
+        sel.then(CommandManager.literal("sphere")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "sphere"))
+            .then(CommandManager.argument("cx", IntegerArgumentType.integer())
+                .then(CommandManager.argument("cy", IntegerArgumentType.integer())
+                    .then(CommandManager.argument("cz", IntegerArgumentType.integer())
+                        .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 512))
+                            .executes(ctx -> executeSelSphere(ctx,
+                                IntegerArgumentType.getInteger(ctx, "cx"),
+                                IntegerArgumentType.getInteger(ctx, "cy"),
+                                IntegerArgumentType.getInteger(ctx, "cz"),
+                                IntegerArgumentType.getInteger(ctx, "radius"))))))));
+
+        // ========== CYLINDER SELECTION ==========
+        // /bp sel cyl <cx> <cy> <cz> <radius> <height>
+        // — sets pos1/pos2 to the axis-aligned bounding box of the cylinder
+        sel.then(CommandManager.literal("cyl")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "cyl"))
+            .then(CommandManager.argument("cx", IntegerArgumentType.integer())
+                .then(CommandManager.argument("cy", IntegerArgumentType.integer())
+                    .then(CommandManager.argument("cz", IntegerArgumentType.integer())
+                        .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 512))
+                            .then(CommandManager.argument("height", IntegerArgumentType.integer(1, 512))
+                                .executes(ctx -> executeSelCylinder(ctx,
+                                    IntegerArgumentType.getInteger(ctx, "cx"),
+                                    IntegerArgumentType.getInteger(ctx, "cy"),
+                                    IntegerArgumentType.getInteger(ctx, "cz"),
+                                    IntegerArgumentType.getInteger(ctx, "radius"),
+                                    IntegerArgumentType.getInteger(ctx, "height")))))))));
+
+        // ========== FUZZY SELECTION ==========
+        // /bp sel fuzzy [maxBlocks]
+        // — flood-fill from crosshair target, selecting all 6-connected same-type blocks
+        sel.then(CommandManager.literal("fuzzy")
+            .executes(ctx -> executeSelFuzzy(ctx, 50_000))
+            .then(CommandManager.argument("maxBlocks", IntegerArgumentType.integer(1, 500_000))
+                .executes(ctx -> executeSelFuzzy(ctx,
+                    IntegerArgumentType.getInteger(ctx, "maxBlocks")))));
+
+        // ========== ELLIPSOID SELECTION ==========
+        // /bp sel ellipsoid <cx> <cy> <cz> <rx> <ry> <rz>
+        sel.then(CommandManager.literal("ellipsoid")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "ellipsoid"))
+            .then(CommandManager.argument("cx", IntegerArgumentType.integer())
+                .then(CommandManager.argument("cy", IntegerArgumentType.integer())
+                    .then(CommandManager.argument("cz", IntegerArgumentType.integer())
+                        .then(CommandManager.argument("rx", IntegerArgumentType.integer(1, 512))
+                            .then(CommandManager.argument("ry", IntegerArgumentType.integer(1, 512))
+                                .then(CommandManager.argument("rz", IntegerArgumentType.integer(1, 512))
+                                    .executes(ctx -> executeSelEllipsoid(ctx,
+                                        IntegerArgumentType.getInteger(ctx, "cx"),
+                                        IntegerArgumentType.getInteger(ctx, "cy"),
+                                        IntegerArgumentType.getInteger(ctx, "cz"),
+                                        IntegerArgumentType.getInteger(ctx, "rx"),
+                                        IntegerArgumentType.getInteger(ctx, "ry"),
+                                        IntegerArgumentType.getInteger(ctx, "rz"))))))))));
+
+        // ========== GROW SELECTION ==========
+        // /bp sel grow [amount]  — expand selection outward by flood-filling adjacent non-air
+        sel.then(CommandManager.literal("grow")
+            .executes(ctx -> executeSelGrow(ctx, 1))
+            .then(CommandManager.argument("amount", IntegerArgumentType.integer(1, 64))
+                .executes(ctx -> executeSelGrow(ctx,
+                    IntegerArgumentType.getInteger(ctx, "amount")))));
+
+        // ========== BOOLEAN OPERATIONS ==========
+        // /bp sel union        — expand current selection to include stored region
+        sel.then(CommandManager.literal("union")
+            .executes(ctx -> executeSelBoolean(ctx, "union")));
+
+        // /bp sel intersect    — shrink current selection to only the overlap with stored region
+        sel.then(CommandManager.literal("intersect")
+            .executes(ctx -> executeSelBoolean(ctx, "intersect")));
+
+        // /bp sel subtract     — remove stored region from current selection
+        sel.then(CommandManager.literal("subtract")
+            .executes(ctx -> executeSelBoolean(ctx, "subtract")));
+
+        // ========== INTERACTIVE SELECTION MODE ==========
+        // /bp sel mode <type>  — 다음 Wand 클릭을 특정 선택 모드로 해석
+        // cuboid (기본), sphere, cylinder, ellipsoid, off
+        sel.then(CommandManager.literal("mode")
+            .executes(ctx -> executeSelMode(ctx, null))
+            .then(CommandManager.argument("type", StringArgumentType.word())
+                .suggests((ctx, builder) -> {
+                    for (String t : new String[]{"cuboid","sphere","cylinder","ellipsoid","off"})
+                        builder.suggest(t);
+                    return builder.buildFuture();
+                })
+                .executes(ctx -> executeSelMode(ctx,
+                    StringArgumentType.getString(ctx, "type")))));
+
         // Register the sel category
         parent.then(sel);
     }
 
     // ========== Wand ==========
+
+    // ── Interactive Selection Mode ────────────────────────────────────────────
+    // Tracks each player's current wand interaction mode.
+    // cuboid = default, sphere = click sets center then radius, etc.
+    private static final java.util.Map<String, String> PLAYER_SEL_MODE =
+        new java.util.concurrent.ConcurrentHashMap<>();
+    // For sphere/cylinder: stores the first click (center)
+    private static final java.util.Map<String, BlockPos3i> PENDING_CENTER =
+        new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Returns the current selection mode for a player ("cuboid" is the default).
+     */
+    public static String getSelMode(String playerId) {
+        return PLAYER_SEL_MODE.getOrDefault(playerId, "cuboid");
+    }
+
+    /**
+     * /bp sel mode <type>
+     * Sets the interactive selection mode.  In sphere/cylinder mode, the first
+     * Wand click sets the center and the second click sets the radius
+     * (distance from center to clicked block).
+     */
+    private static int executeSelMode(CommandContext<ServerCommandSource> ctx, String type) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+
+        if (type == null || type.equalsIgnoreCase("off")
+                || type.equalsIgnoreCase("cuboid")) {
+            PLAYER_SEL_MODE.remove(playerId);
+            PENDING_CENTER.remove(playerId);
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§a[BuildPali] §r선택 모드: §b직육면체 (기본)§r 으로 변경."), false);
+            return 1;
+        }
+
+        String normalized = type.toLowerCase();
+        switch (normalized) {
+            case "sphere", "cylinder", "ellipsoid" -> {
+                PLAYER_SEL_MODE.put(playerId, normalized);
+                PENDING_CENTER.remove(playerId);
+                player.sendMessage(net.minecraft.text.Text.literal(
+                    "§a[BuildPali] §r선택 모드: §b" + normalized + "§r\n"
+                    + "  §7첫 번째 Wand 클릭 = 중심, 두 번째 클릭 = 반지름/크기"), false);
+            }
+            default -> {
+                player.sendMessage(net.minecraft.text.Text.literal(
+                    "§c[BuildPali] §r알 수 없는 모드: §e" + type
+                    + "§r. 사용 가능: §7cuboid, sphere, cylinder, ellipsoid"), false);
+                return 0;
+            }
+        }
+        return 1;
+    }
+
+    /**
+     * Called by {@link dev.buildpali.core.platform.fabric.v1_21_1.event.WandEventHandler}
+     * when a wand click occurs.  Handles the multi-click interactive modes.
+     *
+     * @return {@code true} if the click was handled by the interactive mode
+     *         (caller should skip normal pos1/pos2 assignment).
+     */
+    public static boolean handleInteractiveClick(String playerId,
+                                                  BlockPos3i clickedPos,
+                                                  boolean isLeftClick,
+                                                  net.minecraft.server.network.ServerPlayerEntity player) {
+        String mode = PLAYER_SEL_MODE.getOrDefault(playerId, "cuboid");
+        if ("cuboid".equals(mode)) return false; // normal handling
+
+        BlockPos3i pending = PENDING_CENTER.get(playerId);
+
+        if (pending == null) {
+            // First click — store as center
+            PENDING_CENTER.put(playerId, clickedPos);
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§a[BuildPali] §r중심 §e(" + clickedPos.getX() + ","
+                + clickedPos.getY() + "," + clickedPos.getZ() + ")§r 설정.\n"
+                + "  §7두 번째 클릭으로 반지름/크기를 결정하세요."), false);
+            return true;
+        }
+
+        // Second click — compute radius/size and apply
+        PENDING_CENTER.remove(playerId);
+        int cx = pending.getX(), cy = pending.getY(), cz = pending.getZ();
+        int tx = clickedPos.getX(), ty = clickedPos.getY(), tz = clickedPos.getZ();
+
+        switch (mode) {
+            case "sphere" -> {
+                int r = (int) Math.round(Math.sqrt(
+                    (double)(tx-cx)*(tx-cx) + (double)(ty-cy)*(ty-cy) + (double)(tz-cz)*(tz-cz)));
+                r = Math.max(1, r);
+                BlockPos3i p1 = new BlockPos3i(cx-r, cy-r, cz-r);
+                BlockPos3i p2 = new BlockPos3i(cx+r, cy+r, cz+r);
+                BuildPaliCoreFabricMod.setPlayerPos1(playerId, p1);
+                BuildPaliCoreFabricMod.setPlayerPos2(playerId, p2);
+                SelectionService selSvc = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+                if (selSvc != null) selSvc.setActiveRegion(
+                    new SphereRegion(pending, r));
+                player.sendMessage(net.minecraft.text.Text.literal(
+                    "§a[BuildPali] §r구형 선택: 중심 §e(" + cx + "," + cy + "," + cz
+                    + ")§r 반지름 §e" + r), false);
+            }
+            case "cylinder" -> {
+                int r = (int) Math.round(Math.sqrt(
+                    (double)(tx-cx)*(tx-cx) + (double)(tz-cz)*(tz-cz)));
+                r = Math.max(1, r);
+                int h = Math.max(1, Math.abs(ty - cy) + 1);
+                int baseY = Math.min(cy, ty);
+                BlockPos3i p1 = new BlockPos3i(cx-r, baseY, cz-r);
+                BlockPos3i p2 = new BlockPos3i(cx+r, baseY+h-1, cz+r);
+                BuildPaliCoreFabricMod.setPlayerPos1(playerId, p1);
+                BuildPaliCoreFabricMod.setPlayerPos2(playerId, p2);
+                SelectionService selSvc = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+                if (selSvc != null) selSvc.setActiveRegion(
+                    new CylinderRegion(
+                        new BlockPos3i(cx, baseY, cz), r, h));
+                player.sendMessage(net.minecraft.text.Text.literal(
+                    "§a[BuildPali] §r원통 선택: 중심 §e(" + cx + "," + cy + "," + cz
+                    + ")§r 반지름 §e" + r + "§r 높이 §e" + h), false);
+            }
+            case "ellipsoid" -> {
+                int rx = Math.max(1, Math.abs(tx - cx));
+                int ry = Math.max(1, Math.abs(ty - cy));
+                int rz = Math.max(1, Math.abs(tz - cz));
+                BlockPos3i p1 = new BlockPos3i(cx-rx, cy-ry, cz-rz);
+                BlockPos3i p2 = new BlockPos3i(cx+rx, cy+ry, cz+rz);
+                BuildPaliCoreFabricMod.setPlayerPos1(playerId, p1);
+                BuildPaliCoreFabricMod.setPlayerPos2(playerId, p2);
+                SelectionService selSvc = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+                if (selSvc != null) selSvc.setActiveRegion(
+                    new EllipsoidRegion(pending, rx, ry, rz));
+                player.sendMessage(net.minecraft.text.Text.literal(
+                    "§a[BuildPali] §r타원체 선택: 중심 §e(" + cx + "," + cy + "," + cz
+                    + ")§r 반축 §e(" + rx + "," + ry + "," + rz + ")"), false);
+            }
+        }
+        return true;
+    }
 
     /**
      * Records current selection to history before making changes.
@@ -480,6 +722,52 @@ public final class SelCommands {
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.chunk.selected",
             "x1", String.valueOf(minX), "z1", String.valueOf(minZ),
             "x2", String.valueOf(maxX), "z2", String.valueOf(maxZ)), false);
+        return 1;
+    }
+
+    /**
+     * /bp sel chunk -s
+     * Expands pos1/pos2 to cover all full chunks that overlap the current selection.
+     * Equivalent to WorldEdit's {@code //chunk -s}.
+     */
+    private static int executeChunkExpand(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+
+        SelectionService sel =
+            BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel == null || !sel.isComplete()) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§c[BuildPali] §r선택 영역이 필요합니다."), false);
+            return 0;
+        }
+
+        recordSelectionHistory(playerId);
+
+        BlockPos3i min = sel.getMin();
+        BlockPos3i max = sel.getMax();
+
+        // Snap to chunk boundaries
+        int chunkMinX = (min.getX() >> 4) << 4;
+        int chunkMinZ = (min.getZ() >> 4) << 4;
+        int chunkMaxX = ((max.getX() >> 4) << 4) + 15;
+        int chunkMaxZ = ((max.getZ() >> 4) << 4) + 15;
+        int minY = player.getWorld().getBottomY();
+        int maxY = player.getWorld().getTopY() - 1;
+
+        BuildPaliCoreFabricMod.setPlayerPos1(playerId,
+            new BlockPos3i(chunkMinX, minY, chunkMinZ));
+        BuildPaliCoreFabricMod.setPlayerPos2(playerId,
+            new BlockPos3i(chunkMaxX, maxY, chunkMaxZ));
+
+        int chunkCount =
+            ((chunkMaxX - chunkMinX) / 16 + 1) *
+            ((chunkMaxZ - chunkMinZ) / 16 + 1);
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r선택 영역을 §b" + chunkCount + "§r 청크로 확장 완료\n"
+            + "  §7(" + chunkMinX + "," + chunkMinZ + ") ~ ("
+            + chunkMaxX + "," + chunkMaxZ + ")"), false);
         return 1;
     }
 
@@ -865,7 +1153,7 @@ public final class SelCommands {
         if (player == null) return 0;
         String playerId = player.getUuidAsString();
 
-        dev.buildpali.api.world.BlockPos3i target = BuildPaliCoreFabricMod.getHPosTarget(player);
+        BlockPos3i target = BuildPaliCoreFabricMod.getHPosTarget(player);
         if (target == null) {
             player.sendMessage(net.minecraft.text.Text.literal("§cNo target block in range."), false);
             return 0;
@@ -911,8 +1199,8 @@ public final class SelCommands {
             }
         }
 
-        dev.buildpali.api.world.BlockPos3i p1 = new dev.buildpali.api.world.BlockPos3i(minX, minY, minZ);
-        dev.buildpali.api.world.BlockPos3i p2 = new dev.buildpali.api.world.BlockPos3i(maxX, maxY, maxZ);
+        BlockPos3i p1 = new BlockPos3i(minX, minY, minZ);
+        BlockPos3i p2 = new BlockPos3i(maxX, maxY, maxZ);
         SelectionService selSvc = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (selSvc != null) { selSvc.setPos1(p1); selSvc.setPos2(p2); }
         BuildPaliCoreFabricMod.setPlayerPos1(playerId, p1);
@@ -981,4 +1269,291 @@ public final class SelCommands {
         player.sendMessage(net.minecraft.text.Text.literal("§aLasso cleared."), false);
         return 1;
     }
+
+    // ========== Boolean Operations ==========
+
+    /**
+     * /bp sel union | intersect | subtract
+     *
+     * Uses the LAST stored region (from /bp sel store) as the second operand.
+     * Updates pos1/pos2 to the resulting bounding box.
+     */
+    private static int executeSelBoolean(CommandContext<ServerCommandSource> ctx, String op) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel == null || !sel.isComplete()) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§c[BuildPali] §r현재 선택 영역이 없습니다."), false);
+            return 0;
+        }
+        if (sel.getStoredRegions().isEmpty()) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§c[BuildPali] §r저장된 영역이 없습니다. §7/bp sel store§r 로 먼저 저장하세요."), false);
+            return 0;
+        }
+
+        // Current selection as a CuboidRegion
+        dev.buildpali.api.region.CuboidRegion current =
+            new dev.buildpali.api.region.CuboidRegion(sel.getPos1(), sel.getPos2());
+
+        // Use the last stored region
+        SelectionService.StoredRegion stored =
+            sel.getStoredRegions().get(sel.getStoredRegions().size() - 1);
+        dev.buildpali.api.region.CuboidRegion other =
+            new dev.buildpali.api.region.CuboidRegion(stored.p1, stored.p2);
+
+        dev.buildpali.api.region.Region result;
+        String opName;
+        switch (op) {
+            case "union":
+                result  = new CompositeRegions.UnionRegion(current, other);
+                opName  = "합집합";
+                break;
+            case "intersect":
+                result  = new CompositeRegions.IntersectionRegion(current, other);
+                opName  = "교집합";
+                break;
+            default: // subtract
+                result  = new CompositeRegions.DifferenceRegion(current, other);
+                opName  = "차집합";
+                break;
+        }
+
+        recordSelectionHistory(playerId);
+        BlockPos3i newMin = result.getMinimumPoint();
+        BlockPos3i newMax = result.getMaximumPoint();
+        BuildPaliCoreFabricMod.setPlayerPos1(playerId, newMin);
+        BuildPaliCoreFabricMod.setPlayerPos2(playerId, newMax);
+
+        // Optionally store as active region for contains-aware ops
+        sel.setActiveRegion(result);
+
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r" + opName + " 완료: §e("
+            + newMin.getX() + "," + newMin.getY() + "," + newMin.getZ() + ")§r → §e("
+            + newMax.getX() + "," + newMax.getY() + "," + newMax.getZ() + ")§r"), false);
+        return 1;
+    }
+
+    // ========== Ellipsoid Selection ==========
+
+    private static int executeSelEllipsoid(CommandContext<ServerCommandSource> ctx,
+                                           int cx, int cy, int cz, int rx, int ry, int rz) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        recordSelectionHistory(playerId);
+
+        BlockPos3i p1 = new BlockPos3i(cx - rx, cy - ry, cz - rz);
+        BlockPos3i p2 = new BlockPos3i(cx + rx, cy + ry, cz + rz);
+        BuildPaliCoreFabricMod.setPlayerPos1(playerId, p1);
+        BuildPaliCoreFabricMod.setPlayerPos2(playerId, p2);
+
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel != null) {
+            sel.setActiveRegion(new EllipsoidRegion(
+                new BlockPos3i(cx, cy, cz), rx, ry, rz));
+        }
+
+        EllipsoidRegion rgn =
+            new EllipsoidRegion(new BlockPos3i(cx,cy,cz), rx, ry, rz);
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r타원체 선택: 중심 §e(" + cx + "," + cy + "," + cz
+            + ")§r 반축 §e(" + rx + "," + ry + "," + rz + ")§r (~§b" + rgn.getVolume() + "§r 블록)"), false);
+        return 1;
+    }
+
+    // ========== Grow Selection ==========
+
+    /**
+     * /bp sel grow [amount]
+     * Expands the selection outward by including all non-air blocks adjacent
+     * to the current selection boundary.
+     */
+    private static int executeSelGrow(CommandContext<ServerCommandSource> ctx, int amount) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel == null || !sel.isComplete()) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§c[BuildPali] §r선택 영역이 필요합니다."), false);
+            return 0;
+        }
+
+        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+        BlockPos3i min = sel.getMin();
+        BlockPos3i max = sel.getMax();
+
+        int[][] faces = {{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
+        int newMinX = min.getX(), newMinY = min.getY(), newMinZ = min.getZ();
+        int newMaxX = max.getX(), newMaxY = max.getY(), newMaxZ = max.getZ();
+
+        for (int step = 0; step < amount; step++) {
+            // Expand by checking boundary blocks
+            for (int x = newMinX; x <= newMaxX; x++)
+            for (int y = newMinY; y <= newMaxY; y++)
+            for (int z = newMinZ; z <= newMaxZ; z++) {
+                // Only process boundary
+                if (x > newMinX && x < newMaxX && y > newMinY && y < newMaxY
+                    && z > newMinZ && z < newMaxZ) continue;
+                net.minecraft.util.math.BlockPos p = new net.minecraft.util.math.BlockPos(x, y, z);
+                if (world.getBlockState(p).isAir()) continue;
+                for (int[] d : faces) {
+                    int nx = x+d[0], ny = y+d[1], nz = z+d[2];
+                    net.minecraft.util.math.BlockPos np = new net.minecraft.util.math.BlockPos(nx,ny,nz);
+                    if (!world.getBlockState(np).isAir()) {
+                        if (nx < newMinX) newMinX = nx;
+                        if (ny < newMinY) newMinY = ny;
+                        if (nz < newMinZ) newMinZ = nz;
+                        if (nx > newMaxX) newMaxX = nx;
+                        if (ny > newMaxY) newMaxY = ny;
+                        if (nz > newMaxZ) newMaxZ = nz;
+                    }
+                }
+            }
+        }
+
+        recordSelectionHistory(playerId);
+        BuildPaliCoreFabricMod.setPlayerPos1(playerId, new BlockPos3i(newMinX, newMinY, newMinZ));
+        BuildPaliCoreFabricMod.setPlayerPos2(playerId, new BlockPos3i(newMaxX, newMaxY, newMaxZ));
+
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r선택 영역 §e" + amount + "§r칸 확장 완료."), false);
+        return 1;
+    }
+
+    // ========== Fuzzy Selection ==========
+
+    /**
+     * /bp sel fuzzy [maxBlocks]     *
+     * <p>Flood-fills from the player's crosshair target block, selecting all
+     * 6-connected blocks that share the same block type.  pos1/pos2 are set to
+     * the axis-aligned bounding box of the selected set.</p>
+     */
+    private static int executeSelFuzzy(CommandContext<ServerCommandSource> ctx, int maxBlocks) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+
+        BlockPos3i target = BuildPaliCoreFabricMod.getHPosTarget(player);
+        if (target == null) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§c[BuildPali] §r바라보는 블록이 없습니다."), false);
+            return 0;
+        }
+
+        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+
+        // World accessor: absolute pos → blockId
+        java.util.function.Function<BlockPos3i, String> accessor = pos -> {
+            net.minecraft.util.math.BlockPos bp =
+                new net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ());
+            net.minecraft.block.BlockState state = world.getBlockState(bp);
+            return net.minecraft.registry.Registries.BLOCK
+                .getId(state.getBlock()).toString();
+        };
+
+        FuzzySelector.Result result =
+            FuzzySelector.selectWithResult(target, accessor, maxBlocks);
+
+        if (result.positions.isEmpty()) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§e[BuildPali] §r선택된 블록이 없습니다."), false);
+            return 0;
+        }
+
+        BlockPos3i[] bbox = FuzzySelector.boundingBox(result.positions);
+        if (bbox == null) return 0;
+
+        recordSelectionHistory(playerId);
+        BuildPaliCoreFabricMod.setPlayerPos1(playerId, bbox[0]);
+        BuildPaliCoreFabricMod.setPlayerPos2(playerId, bbox[1]);
+
+        String limitMsg = result.limitHit ? " §c(한도 도달 — 일부 누락)" : "";
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §rFuzzy 선택 완료: §e" + result.targetBlockId
+            + "§r §b" + result.positions.size() + "§r개 블록" + limitMsg), false);
+        return 1;
+    }
+
+    // ========== Sphere Selection ==========
+
+    /**
+     * /bp sel sphere &lt;cx&gt; &lt;cy&gt; &lt;cz&gt; &lt;radius&gt;
+     *
+     * <p>Sets pos1 and pos2 to the axis-aligned bounding box of the sphere so that
+     * all standard edit operations work correctly. The {@link SphereRegion}
+     * model is also stored on the SelectionService for operations that can use it directly.</p>
+     */
+    private static int executeSelSphere(CommandContext<ServerCommandSource> ctx,
+                                        int cx, int cy, int cz, int radius) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        recordSelectionHistory(playerId);
+
+        // AABB of sphere: (cx±r, cy±r, cz±r)
+        BlockPos3i p1 = new BlockPos3i(cx - radius, cy - radius, cz - radius);
+        BlockPos3i p2 = new BlockPos3i(cx + radius, cy + radius, cz + radius);
+
+        BuildPaliCoreFabricMod.setPlayerPos1(playerId, p1);
+        BuildPaliCoreFabricMod.setPlayerPos2(playerId, p2);
+
+        // Store the sphere region for mask-aware operations
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel != null) {
+            sel.setActiveRegion(new SphereRegion(
+                    new BlockPos3i(cx, cy, cz), radius));
+        }
+
+        long vol = Math.round((4.0 / 3.0) * Math.PI * radius * radius * radius);
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r구형 선택 완료: 중심 §e(" + cx + ", " + cy + ", " + cz + ")§r"
+            + " 반지름 §e" + radius + "§r (~§b" + vol + "§r 블록)"), false);
+        return 1;
+    }
+
+    // ========== Cylinder Selection ==========
+
+    /**
+     * /bp sel cyl &lt;cx&gt; &lt;cy&gt; &lt;cz&gt; &lt;radius&gt; &lt;height&gt;
+     *
+     * <p>Sets pos1 and pos2 to the axis-aligned bounding box of a Y-axis cylinder.
+     * The {@link CylinderRegion} model is also stored on
+     * the SelectionService for operations that can use it directly.</p>
+     */
+    private static int executeSelCylinder(CommandContext<ServerCommandSource> ctx,
+                                          int cx, int cy, int cz, int radius, int height) {
+        ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        recordSelectionHistory(playerId);
+
+        // AABB of cylinder
+        BlockPos3i p1 = new BlockPos3i(cx - radius, cy, cz - radius);
+        BlockPos3i p2 = new BlockPos3i(cx + radius, cy + height - 1, cz + radius);
+
+        BuildPaliCoreFabricMod.setPlayerPos1(playerId, p1);
+        BuildPaliCoreFabricMod.setPlayerPos2(playerId, p2);
+
+        // Store the cylinder region for mask-aware operations
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel != null) {
+            sel.setActiveRegion(new CylinderRegion(
+                    new BlockPos3i(cx, cy, cz), radius, height));
+        }
+
+        long vol = Math.round(Math.PI * radius * radius * height);
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r원통 선택 완료: 중심 §e(" + cx + ", " + cy + ", " + cz + ")§r"
+            + " 반지름 §e" + radius + "§r 높이 §e" + height + "§r (~§b" + vol + "§r 블록)"), false);
+        return 1;
+    }
 }
+
+

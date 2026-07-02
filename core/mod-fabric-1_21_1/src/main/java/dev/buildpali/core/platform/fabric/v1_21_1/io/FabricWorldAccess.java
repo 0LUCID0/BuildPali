@@ -20,6 +20,7 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.Objects;
+import dev.buildpali.api.world.BlockPos3i;
 
 /**
  * Minimal WorldAccess adapter for Fabric server worlds.
@@ -440,3 +441,5 @@ public class FabricWorldAccess implements WorldAccess {
     }
 
 }
+
+

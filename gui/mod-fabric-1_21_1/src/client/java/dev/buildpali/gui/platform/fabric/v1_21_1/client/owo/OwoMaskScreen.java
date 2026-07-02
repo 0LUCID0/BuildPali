@@ -10,6 +10,7 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * MASK 패널 — owo-lib 마이그레이션.
@@ -112,11 +113,11 @@ public class OwoMaskScreen extends BaseOwoEditorPanel {
                 int idx = r * cols + c;
                 if (idx >= PRESET_LABELS.length) break;
                 final int fi = idx;
-                rowL.child(Components.button(Text.literal(PRESET_LABELS[fi]), b -> {
+                rowL.child(ws(Components.button(Text.literal(PRESET_LABELS[fi]), b -> {
                         maskExpr = PRESET_VALUES[fi];
                         if (this.client != null)
                             this.client.setScreen(new OwoMaskScreen(null));
-                    }).sizing(Sizing.fixed(btnW), Sizing.fixed(18)));
+                    }), Sizing.fixed(btnW), Sizing.fixed(18)));
             }
             grid.child(rowL);
         }
@@ -127,9 +128,11 @@ public class OwoMaskScreen extends BaseOwoEditorPanel {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
         row.padding(Insets.of(0, 0, 4, 0));
         TextBoxComponent tb = Components.textBox(Sizing.fill(), initial);
-        tb.onChanged().subscribe(setter);
+        tb.onChanged().subscribe(v -> setter.accept(v));
         row.child(tb);
         return row;
     }
 }
+
+
 

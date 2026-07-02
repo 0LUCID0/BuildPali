@@ -7,6 +7,7 @@ import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.*;
+import dev.buildpali.api.world.BlockPos3i;
 
 /**
  * Memory-optimized clipboard manager with palette compression and disk swap.
@@ -22,6 +23,8 @@ public class ClipboardManager {
     private static final int DEFAULT_DISK_THRESHOLD = 100_000;
 
     private final Map<String, ClipboardData> clipboards = new ConcurrentHashMap<>();
+    /** Named clipboard slots: playerId → (slotName → data) */
+    private final Map<String, Map<String, ClipboardData>> namedClipboards = new ConcurrentHashMap<>();
     private final Path swapDirectory;
     private int maxBlocks = DEFAULT_MAX_BLOCKS;
     private int diskThreshold = DEFAULT_DISK_THRESHOLD;
@@ -248,6 +251,121 @@ public class ClipboardManager {
         }
     }
 
+    // ========== Named Clipboard Slots ==========
+
+    /**
+     * Saves the current player clipboard under {@code slotName}.
+     * The current clipboard data is deep-copied so subsequent edits
+     * to the live clipboard do not affect the saved slot.
+     *
+     * @param playerId player UUID string
+     * @param slotName name of the slot (case-insensitive)
+     * @return number of blocks saved, 0 if the clipboard is empty, -1 if not found
+     */
+    public int saveNamedClipboard(String playerId, String slotName) {
+        ClipboardData src = clipboards.get(playerId);
+        if (src == null) return -1;
+
+        // Ensure in-memory for copying
+        if (src.swappedToDisk) loadFromDisk(playerId, src);
+        if (src.positions == null) return 0;
+
+        String key = slotName.toLowerCase(java.util.Locale.ROOT);
+        Map<String, ClipboardData> playerSlots =
+                namedClipboards.computeIfAbsent(playerId, k -> new ConcurrentHashMap<>());
+
+        // Discard old slot
+        ClipboardData old = playerSlots.remove(key);
+        if (old != null) old.cleanup();
+
+        // Deep copy
+        ClipboardData copy = new ClipboardData(src.origin);
+        copy.palette = Arrays.copyOf(src.palette, src.palette.length);
+        copy.positions = Arrays.copyOf(src.positions, src.positions.length);
+        copy.paletteIndices = Arrays.copyOf(src.paletteIndices, src.paletteIndices.length);
+
+        playerSlots.put(key, copy);
+        return copy.positions.length;
+    }
+
+    /**
+     * Loads a previously saved named clipboard into the player's active clipboard.
+     *
+     * @param playerId player UUID string
+     * @param slotName slot name (case-insensitive)
+     * @return number of blocks loaded, or -1 if the slot does not exist
+     */
+    public int loadNamedClipboard(String playerId, String slotName) {
+        String key = slotName.toLowerCase(java.util.Locale.ROOT);
+        Map<String, ClipboardData> playerSlots = namedClipboards.get(playerId);
+        if (playerSlots == null) return -1;
+
+        ClipboardData src = playerSlots.get(key);
+        if (src == null) return -1;
+
+        // Remove old active clipboard
+        ClipboardData old = clipboards.remove(playerId);
+        if (old != null) {
+            old.cleanup();
+            try { Files.deleteIfExists(getSwapFile(playerId)); } catch (IOException ignored) {}
+        }
+
+        // Deep copy into active slot
+        ClipboardData copy = new ClipboardData(src.origin);
+        copy.palette = Arrays.copyOf(src.palette, src.palette.length);
+        copy.positions = Arrays.copyOf(src.positions, src.positions.length);
+        copy.paletteIndices = Arrays.copyOf(src.paletteIndices, src.paletteIndices.length);
+
+        clipboards.put(playerId, copy);
+        return copy.positions.length;
+    }
+
+    /**
+     * Returns an immutable list of named slot names for the given player,
+     * sorted alphabetically.
+     *
+     * @param playerId player UUID string
+     * @return sorted list of slot names (never null, may be empty)
+     */
+    public List<String> listNamedClipboards(String playerId) {
+        Map<String, ClipboardData> playerSlots = namedClipboards.get(playerId);
+        if (playerSlots == null || playerSlots.isEmpty()) return Collections.emptyList();
+        List<String> names = new ArrayList<>(playerSlots.keySet());
+        Collections.sort(names);
+        return Collections.unmodifiableList(names);
+    }
+
+    /**
+     * Deletes a named clipboard slot.
+     *
+     * @param playerId player UUID string
+     * @param slotName slot name (case-insensitive)
+     * @return {@code true} if a slot was removed, {@code false} if not found
+     */
+    public boolean deleteNamedClipboard(String playerId, String slotName) {
+        String key = slotName.toLowerCase(java.util.Locale.ROOT);
+        Map<String, ClipboardData> playerSlots = namedClipboards.get(playerId);
+        if (playerSlots == null) return false;
+        ClipboardData removed = playerSlots.remove(key);
+        if (removed != null) {
+            removed.cleanup();
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Returns the block count for a named slot without loading it, or -1 if absent.
+     */
+    public int getNamedClipboardSize(String playerId, String slotName) {
+        String key = slotName.toLowerCase(java.util.Locale.ROOT);
+        Map<String, ClipboardData> playerSlots = namedClipboards.get(playerId);
+        if (playerSlots == null) return -1;
+        ClipboardData data = playerSlots.get(key);
+        if (data == null) return -1;
+        return data.positions != null ? data.positions.length : data.blockCount;
+    }
+
     // ========== Disk Swap ==========
 
     private Path getSwapFile(String playerId) {
@@ -349,4 +467,6 @@ public class ClipboardManager {
         }
     }
 }
+
+
 

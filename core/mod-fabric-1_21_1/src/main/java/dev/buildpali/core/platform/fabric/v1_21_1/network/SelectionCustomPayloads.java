@@ -57,5 +57,48 @@ public final class SelectionCustomPayloads {
     public record GhostPacketPayload(Map<BlockPos, Integer> blocks) implements CustomPayload {
         @Override public Id<? extends CustomPayload> getId() { return GHOST_ID; }
     }
+
+    // ── Schematic Verification ──────────────────────────────────────────────
+
+    /**
+     * S2C payload for schematic verification.
+     * Contains the schematic's expected block map (relative positions + raw MC block-state IDs)
+     * and the world-space anchor position.
+     * On {@code clear=true} the client simply clears its verification store.
+     */
+    public static final CustomPayload.Id<VerifyPayload> VERIFY_ID =
+        new CustomPayload.Id<>(Identifier.of("buildpali", "schem_verify"));
+
+    public static final PacketCodec<PacketByteBuf, VerifyPayload> VERIFY_CODEC =
+        PacketCodec.of(
+            (payload, buf) -> {
+                buf.writeBoolean(payload.clear());
+                if (!payload.clear()) {
+                    buf.writeBlockPos(payload.anchor());
+                    Map<BlockPos, Integer> map = payload.blocks();
+                    buf.writeInt(map.size());
+                    for (Map.Entry<BlockPos, Integer> e : map.entrySet()) {
+                        buf.writeBlockPos(e.getKey());
+                        buf.writeInt(e.getValue());
+                    }
+                }
+            },
+            buf -> {
+                boolean clear = buf.readBoolean();
+                if (clear) return new VerifyPayload(null, null, true);
+                BlockPos anchor = buf.readBlockPos();
+                int size = buf.readInt();
+                Map<BlockPos, Integer> map = new HashMap<>(Math.max(4, size));
+                for (int i = 0; i < size; i++) {
+                    map.put(buf.readBlockPos(), buf.readInt());
+                }
+                return new VerifyPayload(anchor, map, false);
+            }
+        );
+
+    public record VerifyPayload(BlockPos anchor, Map<BlockPos, Integer> blocks, boolean clear)
+            implements CustomPayload {
+        @Override public Id<? extends CustomPayload> getId() { return VERIFY_ID; }
+    }
 }
 

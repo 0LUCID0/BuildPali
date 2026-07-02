@@ -13,6 +13,8 @@ import org.slf4j.LoggerFactory;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.UtilCommands;
 
 /**
  * Fabric 월드 접근 서비스
@@ -22,9 +24,17 @@ public class FabricWorldService implements WorldAccess {
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-core");
 
     private final ServerWorld world;
+    /** Player UUID string — used for fast-mode check. May be null for non-player operations. */
+    private String playerId = null;
 
     public FabricWorldService(ServerWorld world) {
         this.world = Objects.requireNonNull(world);
+    }
+
+    /** Sets the acting player ID for fast-mode checking. */
+    public FabricWorldService withPlayer(String playerId) {
+        this.playerId = playerId;
+        return this;
     }
 
     /**
@@ -90,9 +100,25 @@ public class FabricWorldService implements WorldAccess {
                 }
             }
 
-            // Flags: 2 = NOTIFY_LISTENERS (update client), 16 = FORCE_STATE (skip neighbor updates)
-            world.setBlockState(mcPos, state, 2 | 16);
-            world.getLightingProvider().checkBlock(mcPos);
+            // ── Fast mode: skip neighbour updates for speed ──────────────────
+            // Normal:  flags = NOTIFY_LISTENERS(2) only (block updates fire normally)
+            // Fast:    flags = NOTIFY_LISTENERS(2) | SKIP_DROPS(4) | NO_REDRAW(32)
+            //          This suppresses: neighbour block updates, redstone, lighting recalc
+            //          Trade-off: running //fast off afterwards re-enables everything.
+            boolean fastMode = playerId != null &&
+                UtilCommands
+                    .isFastMode(playerId);
+            int flags = fastMode
+                ? (net.minecraft.block.Block.NOTIFY_LISTENERS   // 2: sync to clients
+                 | net.minecraft.block.Block.SKIP_DROPS         // 4: no item drops
+                 | net.minecraft.block.Block.FORCE_STATE)       // 16: skip neighbor updates
+                : (net.minecraft.block.Block.NOTIFY_LISTENERS
+                 | net.minecraft.block.Block.FORCE_STATE);
+
+            world.setBlockState(mcPos, state, flags);
+            if (!fastMode) {
+                world.getLightingProvider().checkBlock(mcPos);
+            }
         } catch (Exception e) {
             LOGGER.error("Failed to set block at {}", pos, e);
         }
@@ -122,3 +148,5 @@ public class FabricWorldService implements WorldAccess {
         // Fabric는 즉시 적용하므로 flush 불필요
     }
 }
+
+

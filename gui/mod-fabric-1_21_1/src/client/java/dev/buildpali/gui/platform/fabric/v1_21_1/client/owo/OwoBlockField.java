@@ -70,7 +70,7 @@ public final class OwoBlockField {
             rebuildSuggestions(container, textBox, v, onChange, currentValue);
         });
 
-        inputRow.child(textBox);
+        inputRow.child(w(textBox));
 
         // 유효성 검사 아이콘 버튼 (클릭하면 자동완성 첫 번째 선택)
         inputRow.child(
@@ -81,7 +81,7 @@ public final class OwoBlockField {
                     currentValue[0] = sug[0];
                     onChange.accept(sug[0]);
                 }
-            }).sizing(Sizing.fixed(20), Sizing.fixed(18))
+            }), Sizing.fixed(20), Sizing.fixed(18)
         );
 
         container.child(inputRow);
@@ -121,7 +121,7 @@ public final class OwoBlockField {
                     textBox.setText(sug);
                     currentValue[0] = sug;
                     onChange.accept(sug);
-                }).sizing(Sizing.fill(100), Sizing.fixed(14))
+                }), Sizing.fill(100), Sizing.fixed(14)
             );
             container.child(sugRow);
         }

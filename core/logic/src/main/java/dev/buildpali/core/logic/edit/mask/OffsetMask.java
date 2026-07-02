@@ -1,0 +1,75 @@
+package dev.buildpali.core.logic.edit.mask;
+
+import dev.buildpali.api.world.BlockPos3i;
+
+/**
+ * A mask that tests the block at position + {@code (dx, dy, dz)} instead of
+ * the current position.
+ *
+ * <p>Equivalent to WorldEdit's {@code #offset[dx,dy,dz]<inner-mask>} mask.
+ * Example: {@code #offset[0,-1,0]stone} — only places a block if the block
+ * directly below is stone.</p>
+ *
+ * <p>Requires a {@link WorldAwareMask.WorldAccessor} bound via
+ * {@link #bindWorld}.</p>
+ *
+ * @author BuildPali
+ * @since 0.5.0
+ */
+public class OffsetMask implements WorldAwareMask {
+
+    private final int dx, dy, dz;
+    /** Inner mask applied to the offset position's block ID. */
+    private final Mask inner;
+
+    private WorldAccessor world;
+
+    /**
+     * @param dx    X offset
+     * @param dy    Y offset
+     * @param dz    Z offset
+     * @param inner mask to apply at the offset position
+     */
+    public OffsetMask(int dx, int dy, int dz, Mask inner) {
+        this.dx    = dx;
+        this.dy    = dy;
+        this.dz    = dz;
+        this.inner = inner;
+    }
+
+    /** Convenience factory: checks if the block BELOW matches {@code inner}. */
+    public static OffsetMask below(Mask inner) {
+        return new OffsetMask(0, -1, 0, inner);
+    }
+
+    /** Convenience factory: checks if the block ABOVE matches {@code inner}. */
+    public static OffsetMask above(Mask inner) {
+        return new OffsetMask(0, 1, 0, inner);
+    }
+
+    @Override
+    public void bindWorld(WorldAccessor accessor) {
+        this.world = accessor;
+        // Also bind world to inner mask if it is world-aware
+        WorldAwareMask.bindIfAware(inner, accessor);
+    }
+
+    @Override
+    public boolean isWorldBound() {
+        return world != null;
+    }
+
+    @Override
+    public boolean test(BlockPos3i pos, String currentBlockId) {
+        if (world == null) return true; // safe fallback
+        BlockPos3i offset = pos.add(dx, dy, dz);
+        String offsetBlock = world.getBlockAt(offset);
+        return inner.test(offset, offsetBlock != null ? offsetBlock : "air");
+    }
+
+    @Override
+    public String toString() {
+        return "#offset[" + dx + "," + dy + "," + dz + "](" + inner + ")";
+    }
+}
+

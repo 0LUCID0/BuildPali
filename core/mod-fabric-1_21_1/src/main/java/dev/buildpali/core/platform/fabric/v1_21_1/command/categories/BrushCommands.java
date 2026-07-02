@@ -41,6 +41,7 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.function.BiFunction;
+import dev.buildpali.api.world.BlockPos3i;
 
 /**
  * Brush commands - WorldEdit style brush system
@@ -945,7 +946,7 @@ public final class BrushCommands {
             }
 
             ServerPlayerEntity player = source.getPlayerOrThrow();
-            dev.buildpali.api.world.BlockPos3i target = BuildPaliCoreFabricMod.getHPosTarget(player);
+            BlockPos3i target = BuildPaliCoreFabricMod.getHPosTarget(player);
             if (target == null) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.no_target"));
                 return 0;
@@ -1088,3 +1089,5 @@ public final class BrushCommands {
         } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
     }
 }
+
+

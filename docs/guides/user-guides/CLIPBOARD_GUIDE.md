@@ -330,6 +330,45 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 
 ---
 
+## 📂 이름 기반 클립보드 슬롯 (Named Slots)
+
+클립보드를 이름으로 저장하고 나중에 불러올 수 있습니다.  
+슬롯은 플레이어별로 분리되며 서버 재시작까지 메모리에 유지됩니다.
+
+```bash
+/bp clip save <이름>      # 현재 클립보드를 이름 슬롯에 저장
+/bp clip load <이름>      # 이름 슬롯을 활성 클립보드로 불러오기
+/bp clip slots            # 저장된 슬롯 목록 보기
+/bp clip delete <이름>    # 슬롯 삭제
+```
+
+### 예시 워크플로우
+
+```bash
+# 1. 건물 A 복사 후 저장
+/bp sel wand               # 영역 선택
+/bp clip copy
+/bp clip save buildingA    # "buildingA" 슬롯에 저장
+
+# 2. 나무 복사 후 저장
+/bp clip copy
+/bp clip save tree01
+
+# 3. 슬롯 목록 확인
+/bp clip slots
+# [BuildPali] 클립보드 슬롯 목록 (2개):
+#   buildingA — 1234 블록
+#   tree01    — 87 블록
+
+# 4. 나중에 buildingA 불러오기
+/bp clip load buildingA
+/bp clip paste
+```
+
+> **팁**: 슬롯 이름은 대소문자를 구분하지 않습니다. `BuildingA`와 `buildingA`는 동일한 슬롯입니다.
+
+---
+
 ## 관련 가이드
 
 - [COMMAND_GUIDE.md](COMMAND_GUIDE.md) - 전체 명령어 레퍼런스
@@ -338,4 +377,4 @@ BuildPali의 클립보드 시스템을 사용하여 영역을 복사, 붙여넣�
 
 ---
 
-**마지막 업데이트**: 2026-02-07
+**마지막 업데이트**: 2026-07-02

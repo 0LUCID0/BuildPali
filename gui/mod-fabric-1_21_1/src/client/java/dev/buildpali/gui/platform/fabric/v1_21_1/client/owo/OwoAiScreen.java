@@ -10,6 +10,7 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * AI 패널 — owo-lib 마이그레이션.
@@ -85,8 +86,7 @@ public class OwoAiScreen extends BaseOwoEditorPanel {
     private FlowLayout buildStatusRow() {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
         row.gap(6).padding(Insets.of(2, 0, 4, 0));
-        row.child(Components.label(Text.literal("§7상태: §f" + status))
-                .sizing(Sizing.fill(), Sizing.content()));
+        row.child(Components.label(Text.literal("§7상태: §f" + status)).sizing(Sizing.fill(), Sizing.content()));
         return row;
     }
 
@@ -105,12 +105,12 @@ public class OwoAiScreen extends BaseOwoEditorPanel {
                 if (idx >= labels.length) break;
                 final int fi = idx;
                 boolean sel = styleIndex == fi;
-                rowL.child(Components.button(
+                rowL.child(ws(Components.button(
                         Text.literal(sel ? "§b✔ " + labels[fi] : labels[fi]), b -> {
                             styleIndex = fi;
                             if (this.client != null)
                                 this.client.setScreen(new OwoAiScreen(null));
-                        }).sizing(Sizing.fixed(btnW), Sizing.fixed(18)));
+                        }), Sizing.fixed(btnW), Sizing.fixed(18)));
             }
             grid.child(rowL);
         }
@@ -137,12 +137,14 @@ public class OwoAiScreen extends BaseOwoEditorPanel {
         int btnW = (PANEL_WIDTH - 20 - 4 * (presets.length - 1)) / presets.length;
         for (int i = 0; i < presets.length; i++) {
             final String preset = presets[i];
-            rowL.child(Components.button(Text.literal(labels[i]), b ->
-                    CommandBuilder.sendCommand("ai strategy preset " + preset))
-                    .sizing(Sizing.fixed(btnW), Sizing.fixed(18)));
+            rowL.child(ws(Components.button(Text.literal(labels[i]), b ->
+                    CommandBuilder.sendCommand("ai strategy preset " + preset)),
+                    Sizing.fixed(btnW), Sizing.fixed(18)));
         }
         grid.child(rowL);
         return grid;
     }
 }
+
+
 

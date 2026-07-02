@@ -10,6 +10,8 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
+import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * SELECTION 패널 — owo-lib 마이그레이션 버전.
@@ -156,7 +158,7 @@ public class OwoSelectionScreen extends BaseOwoEditorPanel {
                 .discreteSlider(Sizing.fill(), min, max)
                 .setFromDiscreteValue(initial)
                 .decimalPlaces(0);
-        slider.message(v -> Text.literal(String.valueOf((int) Math.round(v))));
+        slider.message(v -> Text.literal(String.valueOf((int) Double.parseDouble(v))));
         slider.onChanged().subscribe(v -> setter.accept((int) Math.round(v)));
         ctrlRow.child(slider);
 
@@ -169,3 +171,5 @@ public class OwoSelectionScreen extends BaseOwoEditorPanel {
         return col;
     }
 }
+
+

@@ -51,4 +51,36 @@ public final class VisualizerNetworkHandler {
             LOGGER.log(Level.WARNING, "Failed to send ghost packet", e);
         }
     }
+
+    /**
+     * Sends the schematic block map to the client to start verification mode.
+     *
+     * @param player  target player
+     * @param anchor  world-space position of the schematic origin (typically selection pos1)
+     * @param blocks  relative block positions → raw MC block-state ID
+     */
+    public static void sendVerificationMap(ServerPlayerEntity player,
+                                           BlockPos anchor,
+                                           Map<BlockPos, Integer> blocks) {
+        try {
+            if (player == null) return;
+            ServerPlayNetworking.send(player,
+                new SelectionCustomPayloads.VerifyPayload(anchor, blocks, false));
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "Failed to send verification packet", e);
+        }
+    }
+
+    /**
+     * Tells the client to clear/stop the verification overlay.
+     */
+    public static void clearVerification(ServerPlayerEntity player) {
+        try {
+            if (player == null) return;
+            ServerPlayNetworking.send(player,
+                new SelectionCustomPayloads.VerifyPayload(null, null, true));
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "Failed to send verification-clear packet", e);
+        }
+    }
 }

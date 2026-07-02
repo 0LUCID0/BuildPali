@@ -11,6 +11,8 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
 import java.util.List;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
+import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * HISTORY 패널 — 서버 응답 기반 실시간 히스토리 .
@@ -76,8 +78,10 @@ public class OwoHistoryScreen extends BaseOwoEditorPanel {
                 // 현재는 N번 undo 전송
                 for (int i = 0; i <= idx; i++)
                     CommandBuilder.sendUndoCommand();
-            }).sizing(Sizing.fill(100), Sizing.fixed(20))
+            }), Sizing.fill(100), Sizing.fixed(20)
         );
         return row;
     }
 }
+
+

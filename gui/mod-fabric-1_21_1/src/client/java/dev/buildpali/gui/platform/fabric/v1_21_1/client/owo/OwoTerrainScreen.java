@@ -10,6 +10,7 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * TERRAIN 패널 — owo-lib 마이그레이션.
@@ -48,18 +49,18 @@ public class OwoTerrainScreen extends BaseOwoEditorPanel {
         int w3 = (PANEL_WIDTH - 20 - 8) / 3;
         FlowLayout quickRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
         quickRow.gap(4).padding(Insets.of(0, 0, 4, 0));
-        quickRow.child(Components.button(Text.literal("부드럽게"), b -> {
+        quickRow.child(ws(Components.button(Text.literal("부드럽게"), b -> {
             CommandBuilder.sendTerrainBrushCommand("smooth", terrainSize, strength);
             CommandBuilder.sendTerrainApplyCommand();
-        }).sizing(Sizing.fixed(w3), Sizing.fixed(20)));
-        quickRow.child(Components.button(Text.literal("평탄화"), b -> {
+        }), Sizing.fixed(w3), Sizing.fixed(20)));
+        quickRow.child(ws(Components.button(Text.literal("평탄화"), b -> {
             CommandBuilder.sendTerrainGenerateCommand("flat", terrainSize);
-        }).sizing(Sizing.fixed(w3), Sizing.fixed(20)));
-        quickRow.child(Components.button(Text.literal("지형 적용"), b -> {
+        }), Sizing.fixed(w3), Sizing.fixed(20)));
+        quickRow.child(ws(Components.button(Text.literal("지형 적용"), b -> {
             CommandBuilder.sendTerrainBrushCommand(
                     WorldEditorPanelState.BRUSH_IDS[brushIndex], terrainSize, strength);
             CommandBuilder.sendTerrainApplyCommand();
-        }).sizing(Sizing.fixed(w3), Sizing.fixed(20)));
+        }), Sizing.fixed(w3), Sizing.fixed(20)));
         content.child(quickRow);
 
         // ── 노이즈 생성 ───────────────────────────────────
@@ -88,12 +89,12 @@ public class OwoTerrainScreen extends BaseOwoEditorPanel {
                 if (idx >= labels.length) break;
                 final int fi = idx;
                 boolean sel = brushIndex == fi;
-                rowL.child(Components.button(
+                rowL.child(ws(Components.button(
                         Text.literal(sel ? "§b✔ " + labels[fi] : labels[fi]), b -> {
                             brushIndex = fi;
                             if (this.client != null)
                                 this.client.setScreen(new OwoTerrainScreen(null));
-                        }).sizing(Sizing.fixed(btnW), Sizing.fixed(18)));
+                        }), Sizing.fixed(btnW), Sizing.fixed(18)));
             }
             grid.child(rowL);
         }
@@ -107,12 +108,12 @@ public class OwoTerrainScreen extends BaseOwoEditorPanel {
         for (int i = 0; i < NOISE_LABELS.length; i++) {
             final int fi = i;
             boolean sel = noiseTypeIndex == fi;
-            row.child(Components.button(
+            row.child(ws(Components.button(
                     Text.literal(sel ? "§b✔" + NOISE_LABELS[fi] : NOISE_LABELS[fi]), b -> {
                         noiseTypeIndex = fi;
                         if (this.client != null)
                             this.client.setScreen(new OwoTerrainScreen(null));
-                    }).sizing(Sizing.fixed(btnW), Sizing.fixed(18)));
+                    }), Sizing.fixed(btnW), Sizing.fixed(18)));
         }
         return row;
     }
@@ -125,7 +126,7 @@ public class OwoTerrainScreen extends BaseOwoEditorPanel {
                 .color(Color.ofArgb(COL_MUTED)).sizing(Sizing.fixed(32), Sizing.content()));
         DiscreteSliderComponent s = Components.discreteSlider(Sizing.fill(), min, max)
                 .setFromDiscreteValue(initial).decimalPlaces(0);
-        s.message(v -> Text.literal(String.valueOf((int) Math.round(v))));
+        s.message(v -> Text.literal(String.valueOf((int) Double.parseDouble(v))));
         s.onChanged().subscribe(v -> setter.accept((int) Math.round(v)));
         row.child(s);
         return row;
@@ -145,4 +146,6 @@ public class OwoTerrainScreen extends BaseOwoEditorPanel {
         return row;
     }
 }
+
+
 

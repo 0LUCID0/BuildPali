@@ -13,6 +13,7 @@ import io.wispforest.owo.ui.core.*;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 
 /**
  * SETTINGS 패널 — owo-lib 마이그레이션.
@@ -77,18 +78,18 @@ public class OwoSettingsScreen extends BaseOwoEditorPanel {
         content.child(infoLabel("§8Alt+X/Y/Z 또는 버튼으로 토글"));
         FlowLayout mirrorRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
         mirrorRow.gap(4).padding(Insets.of(0, 0, 4, 0));
-        mirrorRow.child(Components.button(Text.literal(f.mirrorX ? "§aX 켜짐" : "§8X 꺼짐"), b -> {
+        mirrorRow.child(ws(Components.button(Text.literal(f.mirrorX ? "§aX 켜짐" : "§8X 꺼짐"), b -> {
             MirrorModeManager.toggleX();
             if (this.client != null) this.client.setScreen(new OwoSettingsScreen(null));
-        }).sizing(Sizing.fixed(60), Sizing.fixed(20)));
-        mirrorRow.child(Components.button(Text.literal(f.mirrorY ? "§aY 켜짐" : "§8Y 꺼짐"), b -> {
+        }), Sizing.fixed(60), Sizing.fixed(20)));
+        mirrorRow.child(ws(Components.button(Text.literal(f.mirrorY ? "§aY 켜짐" : "§8Y 꺼짐"), b -> {
             MirrorModeManager.toggleY();
             if (this.client != null) this.client.setScreen(new OwoSettingsScreen(null));
-        }).sizing(Sizing.fixed(60), Sizing.fixed(20)));
-        mirrorRow.child(Components.button(Text.literal(f.mirrorZ ? "§aZ 켜짐" : "§8Z 꺼짐"), b -> {
+        }), Sizing.fixed(60), Sizing.fixed(20)));
+        mirrorRow.child(ws(Components.button(Text.literal(f.mirrorZ ? "§aZ 켜짐" : "§8Z 꺼짐"), b -> {
             MirrorModeManager.toggleZ();
             if (this.client != null) this.client.setScreen(new OwoSettingsScreen(null));
-        }).sizing(Sizing.fixed(60), Sizing.fixed(20)));
+        }), Sizing.fixed(60), Sizing.fixed(20)));
         content.child(mirrorRow);
         content.child(fullWidthBtn("모두 해제", b -> {
             MirrorModeManager.clearAll();
@@ -116,9 +117,8 @@ public class OwoSettingsScreen extends BaseOwoEditorPanel {
         row.gap(8).padding(Insets.of(0, 0, 4, 0));
         row.child(Components.label(Text.literal(label))
                 .color(Color.ofArgb(COL_TEXT)).sizing(Sizing.fill(), Sizing.content()));
-        row.child(Components.button(
-                Text.literal(enabled ? "§a켜짐" : "§8꺼짐"), onToggle::accept)
-                .sizing(Sizing.fixed(48), Sizing.fixed(18)));
+        row.child(ws(Components.button(
+                Text.literal(enabled ? "§a켜짐" : "§8꺼짐"), onToggle::accept),                 Sizing.fixed(48), Sizing.fixed(18)));
         return row;
     }
 
@@ -135,7 +135,7 @@ public class OwoSettingsScreen extends BaseOwoEditorPanel {
                 .decimalPlaces(0);
         slider.message(v -> Text.literal(String.format("%.1f×", v / 10.0)));
         slider.onChanged().subscribe(v -> speedTenths = (int) Math.round(v));
-        row.child(slider);
+        row.child(w(slider));
         col.child(row);
         return col;
     }
@@ -149,4 +149,6 @@ public class OwoSettingsScreen extends BaseOwoEditorPanel {
         return row;
     }
 }
+
+
 

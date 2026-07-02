@@ -15,9 +15,11 @@ base {
 // Distinct group prevents dependency resolution from collapsing other '*:logic' projects into this one
 group = "dev.buildpali.core.logic"
 
-// Force Java 8 toolchain for this module to satisfy project policy
-extensions.configure(JavaPluginExtension::class.java) {
+// Force Java 8 toolchain and compatibility for this module to satisfy project policy
+java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(8))
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
 }
 
 dependencies {
@@ -26,6 +28,7 @@ dependencies {
 
     // Use SSOT version from root gradle.properties
     implementation("com.google.code.gson:gson:${rootProject.property("gson_version")}")
+    implementation("org.java-websocket:Java-WebSocket:1.5.4")
 
 
     // High-performance primitive collections for BlockStateRegistry

@@ -419,6 +419,46 @@ stone,dirt,gravel
 
 ---
 
+## 🔷 도형 기반 선택 (Sphere / Cylinder)
+
+pos1/pos2 외에 구(球) 또는 원통으로 선택 영역을 설정할 수 있습니다.  
+내부적으로 pos1/pos2는 도형의 바운딩 박스로 설정되고, 도형 모델이 함께 저장되어  
+도형 인식 연산(`containsPos`)이 올바르게 동작합니다.
+
+### 구형 선택 (Sphere)
+```bash
+/bp sel sphere <cx> <cy> <cz> <radius>
+
+# 예시
+/bp sel sphere 100 64 200 20   # 반지름 20의 구 선택
+/bp sel sphere 0 70 0 10       # 반지름 10의 구
+```
+
+| 인자 | 설명 |
+|------|------|
+| `cx cy cz` | 구의 중심 좌표 |
+| `radius` | 반지름 (1~512) |
+
+### 원통형 선택 (Cylinder)
+```bash
+/bp sel cyl <cx> <cy> <cz> <radius> <height>
+
+# 예시
+/bp sel cyl 100 60 200 15 30   # 반지름 15, 높이 30의 원통
+/bp sel cyl 0 64 0 10 20       # 반지름 10, 높이 20
+```
+
+| 인자 | 설명 |
+|------|------|
+| `cx cy cz` | 원통 바닥 중심 좌표 |
+| `radius` | 수평 반지름 (1~512) |
+| `height` | 높이 (Y 방향 레이어 수, 1~512) |
+
+> **참고**: 이 명령어들은 WorldEdit의 `/sel sphere`, `/sel cyl`과 동일한 역할입니다.  
+> 구/원통 선택 후 다른 편집 명령어를 사용하면 도형의 바운딩 박스 안에서 작업됩니다.
+
+---
+
 ## 관련 가이드
 
 - [COMMAND_GUIDE.md](COMMAND_GUIDE.md) - 전체 명령어 레퍼런스
@@ -427,4 +467,4 @@ stone,dirt,gravel
 
 ---
 
-**마지막 업데이트**: 2026-02-07
+**마지막 업데이트**: 2026-07-02

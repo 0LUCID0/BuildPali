@@ -11,6 +11,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.contextmenu.ContextMenuC
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import net.minecraft.item.ItemStack;
 import net.minecraft.client.MinecraftClient;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
+import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * GUI 입력 디스패처
@@ -423,8 +425,8 @@ public class GuiInputDispatcher {
     public boolean handleKeyPress(int keyCode, int scanCode, int modifiers) {
         // ESC (keyCode 256) — 활성 도구 비활성화
         if (keyCode == 256) {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState state =
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState.get();
+            EditorState state =
+                EditorState.get();
             if (state.shapePreviewActive || !"".equals(state.activeTool)) {
                 state.deactivateShapeTool();
                 return true;
@@ -1217,8 +1219,8 @@ public class GuiInputDispatcher {
      * </ul>
      */
     private boolean handleActiveToolClick(double mouseX, double mouseY) {
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState state =
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState.get();
+        EditorState state =
+            EditorState.get();
 
         if (!state.shapePreviewActive || !"shape".equals(state.activeTool)) return false;
         if (client == null || client.currentScreen == null) return false;
@@ -1238,7 +1240,7 @@ public class GuiInputDispatcher {
         net.minecraft.util.math.BlockPos pos = bhr.getBlockPos();
 
         // 도형 명령 전송 — 클릭된 블록 위치를 중심으로
-        dev.buildpali.gui.integration.CommandBuilder.placeShapeAtPos(
+        CommandBuilder.placeShapeAtPos(
             state.shapePreviewType,
             state.shapePreviewMaterial,
             state.shapePreviewRadius,
@@ -1301,3 +1303,5 @@ public class GuiInputDispatcher {
         }
     }
 }
+
+

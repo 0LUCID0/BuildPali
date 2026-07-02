@@ -11,6 +11,8 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
+import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * BRUSH 패널 — owo-lib 마이그레이션.
@@ -41,14 +43,15 @@ public class OwoBrushScreen extends BaseOwoEditorPanel {
 
         // 강도 슬라이더 (1~50 → /10.0)
         FlowLayout intRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
-        intRow.gap(4).padding(Insets.of(0, 0, 4, 0));
+        intRow.gap(4);
+        intRow.padding(Insets.of(0, 0, 4, 0));
         DiscreteSliderComponent intSlider = Components
                 .discreteSlider(Sizing.fill(), 1, 50)
                 .setFromDiscreteValue((int)(intensity * 10))
                 .decimalPlaces(0);
-        intSlider.message(v -> Text.literal(String.format("%.1f", v / 10.0)));
+        intSlider.message(v -> Text.literal(String.format("%.1f", Double.parseDouble(v) / 10.0)));
         intSlider.onChanged().subscribe(v -> intensity = v / 10.0);
-        intRow.child(intSlider);
+        intRow.child(w(intSlider));
         content.child(intRow);
 
         // ── 제어 ─────────────────────────────────────────
@@ -113,7 +116,8 @@ public class OwoBrushScreen extends BaseOwoEditorPanel {
 
     private FlowLayout buildTypeGrid() {
         FlowLayout grid = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        grid.gap(3).padding(Insets.of(2, 0, 6, 0));
+        grid.gap(3);
+        grid.padding(Insets.of(2, 0, 6, 0));
         String[] labels = WorldEditorPanelState.BRUSH_TYPE_LABELS;
         int cols = 4;
         int btnW = (PANEL_WIDTH - 20 - 4 * (cols - 1)) / cols;
@@ -127,12 +131,12 @@ public class OwoBrushScreen extends BaseOwoEditorPanel {
                 final int fi = idx;
                 boolean sel = brushTypeIndex == fi;
                 rowL.child(
-                    Components.button(Text.literal(sel ? "§b✔" + labels[fi] : labels[fi]),
+                    ws(Components.button(Text.literal(sel ? "§b✔" + labels[fi] : labels[fi]),
                         b -> {
                             brushTypeIndex = fi;
                             if (this.client != null)
                                 this.client.setScreen(new OwoBrushScreen(null));
-                        }).sizing(Sizing.fixed(btnW), Sizing.fixed(18))
+                        }), Sizing.fixed(btnW), Sizing.fixed(18))
                 );
             }
             grid.child(rowL);
@@ -143,14 +147,15 @@ public class OwoBrushScreen extends BaseOwoEditorPanel {
     private FlowLayout buildIntSliderRow(String label, int min, int max, int initial,
                                           java.util.function.Consumer<Integer> setter) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
-        row.gap(6).padding(Insets.of(0, 0, 4, 0));
+        row.gap(6);
+        row.padding(Insets.of(0, 0, 4, 0));
         row.child(Components.label(Text.literal(label))
                 .color(Color.ofArgb(COL_MUTED)).sizing(Sizing.fixed(32), Sizing.content()));
         DiscreteSliderComponent s = Components.discreteSlider(Sizing.fill(), min, max)
                 .setFromDiscreteValue(initial).decimalPlaces(0);
-        s.message(v -> Text.literal(String.valueOf((int) Math.round(v))));
+        s.message(v -> Text.literal(String.valueOf((int) Double.parseDouble(v))));
         s.onChanged().subscribe(v -> setter.accept((int) Math.round(v)));
-        row.child(s);
+        row.child(w(s));
         return row;
     }
 
@@ -161,4 +166,6 @@ public class OwoBrushScreen extends BaseOwoEditorPanel {
         return row;
     }
 }
+
+
 

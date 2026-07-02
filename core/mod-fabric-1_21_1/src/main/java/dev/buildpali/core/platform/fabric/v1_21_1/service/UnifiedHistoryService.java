@@ -5,6 +5,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import dev.buildpali.api.world.BlockPos3i;
 
 /**
  * Unified history service that tracks both block edits and selection changes.
@@ -135,3 +136,5 @@ public final class UnifiedHistoryService {
         }
     }
 }
+
+

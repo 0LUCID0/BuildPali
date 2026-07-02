@@ -45,6 +45,11 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.hit.BlockHitResult;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.shape.MeshDeformEngine;
+import dev.buildpali.core.platform.fabric.v1_21_1.clipboard.ClipboardManager;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.UtilCommands;
 
 /**
  * BuildPali Core Fabric Mod Initializer
@@ -67,9 +72,10 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
     private dev.buildpali.core.logic.history.HistoryServiceImpl historyService;
     private static ProgressDisplay progressDisplay = null;
     private static net.minecraft.server.MinecraftServer serverInstance;
+    private static dev.buildpali.core.platform.fabric.v1_21_1.network.BuildPaliBridge bridge;
 
     // Optimized clipboard manager with palette compression and disk swap
-    private static dev.buildpali.core.platform.fabric.v1_21_1.clipboard.ClipboardManager clipboardManager;
+    private static ClipboardManager clipboardManager;
 
     // Brush manager for player brush bindings
     private static dev.buildpali.core.logic.brush.BrushManager brushManager;
@@ -113,8 +119,8 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
             s.addChangeListener(sel -> {
                 try {
                     if (!sel.isComplete()) return;
-                    dev.buildpali.api.world.BlockPos3i b1 = sel.getPos1();
-                    dev.buildpali.api.world.BlockPos3i b2 = sel.getPos2();
+                    BlockPos3i b1 = sel.getPos1();
+                    BlockPos3i b2 = sel.getPos2();
                     if (b1 == null || b2 == null) return;
                     net.minecraft.util.math.BlockPos p1 = new net.minecraft.util.math.BlockPos(b1.getX(), b1.getY(), b1.getZ());
                     net.minecraft.util.math.BlockPos p2 = new net.minecraft.util.math.BlockPos(b2.getX(), b2.getY(), b2.getZ());
@@ -130,26 +136,57 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
 
     /**
      * Sets the player's pos1. Returns true if changed.
+     * Also triggers a S2C visualizer packet so the client can render the selection box.
      */
-    public static boolean setPlayerPos1(String playerId, dev.buildpali.api.world.BlockPos3i pos) {
+    public static boolean setPlayerPos1(String playerId, BlockPos3i pos) {
         SelectionService s = getPlayerSelection(playerId);
         if (s == null) return false;
-        dev.buildpali.api.world.BlockPos3i cur = s.getPos1();
+        BlockPos3i cur = s.getPos1();
         if (cur != null && cur.equals(pos)) return false;
         s.setPos1(pos);
+        sendSelectionPacketIfReady(playerId, s);
         return true;
     }
 
     /**
      * Sets the player's pos2. Returns true if changed.
+     * Also triggers a S2C visualizer packet so the client can render the selection box.
      */
-    public static boolean setPlayerPos2(String playerId, dev.buildpali.api.world.BlockPos3i pos) {
+    public static boolean setPlayerPos2(String playerId, BlockPos3i pos) {
         SelectionService s = getPlayerSelection(playerId);
         if (s == null) return false;
-        dev.buildpali.api.world.BlockPos3i cur = s.getPos2();
+        BlockPos3i cur = s.getPos2();
         if (cur != null && cur.equals(pos)) return false;
         s.setPos2(pos);
+        sendSelectionPacketIfReady(playerId, s);
         return true;
+    }
+
+    /**
+     * Sends a selection visualizer packet to the player if both positions are set.
+     * Marks the player as a mod user automatically.
+     */
+    private static void sendSelectionPacketIfReady(String playerId, SelectionService sel) {
+        try {
+            if (sel == null || !sel.isComplete()) return;
+            BlockPos3i p1 = sel.getPos1();
+            BlockPos3i p2 = sel.getPos2();
+            if (p1 == null || p2 == null) return;
+
+            // Auto-mark player as mod user so packets are sent
+            try {
+                VisualizerNetworkHandler
+                    .markPlayerAsMod(java.util.UUID.fromString(playerId));
+            } catch (Exception ignored) {}
+
+            net.minecraft.util.math.BlockPos bp1 = new net.minecraft.util.math.BlockPos(p1.getX(), p1.getY(), p1.getZ());
+            net.minecraft.util.math.BlockPos bp2 = new net.minecraft.util.math.BlockPos(p2.getX(), p2.getY(), p2.getZ());
+            VisualizerNetworkHandler
+                .sendSelectionToPlayer(playerId, bp1, bp2,
+                    dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionPackets.RegionType.CUBOID);
+        } catch (Exception ignored) {
+            // Network may not be ready — silently skip
+        }
     }
 
     /**
@@ -162,7 +199,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
     /**
      * Gets the clipboard manager for clipboard operations
      */
-    public static dev.buildpali.core.platform.fabric.v1_21_1.clipboard.ClipboardManager getClipboardManager() {
+    public static ClipboardManager getClipboardManager() {
         return clipboardManager;
     }
 
@@ -241,6 +278,8 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
     public static int executeShapeCommand(com.mojang.brigadier.context.CommandContext<net.minecraft.server.command.ServerCommandSource> ctx, String commandArgs) {
         // 매크로 녹화 및 $변수 치환
         commandArgs = prepareCommand(ctx.getSource(), commandArgs);
+        // Limit 경고 체크 (선택 영역 크기가 제한을 초과하면 경고)
+        checkAndWarnLimit(ctx.getSource());
         return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor.execute(ctx, commandArgs);
     }
 
@@ -255,6 +294,142 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
     }
 
     // ========== Job Control Methods ==========
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Sculpt Action handler — receives SculptActionPayload (C2S) and directly
+    //  applies the mesh-deform logic WITHOUT going through the command parser.
+    //  This is the authoritative server-side handler for sculpt/mesh-deform.
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /** Per-player sculpt rate limiter (ms timestamp of last handled packet). */
+    private static final java.util.Map<java.util.UUID, Long> SCULPT_LAST_MS =
+        new java.util.concurrent.ConcurrentHashMap<>();
+    /** Minimum ms between sculpt packets per player (server-side rate limiting). */
+    private static final long SCULPT_MIN_INTERVAL_MS = 100L; // 100ms = 2 ticks
+
+    /**
+     * Handles a {@link dev.buildpali.core.platform.fabric.v1_21_1.network.SculptActionPayload}
+     * received from the client.
+     *
+     * <p><strong>Server responsibility</strong>: validate the request,
+     * rate-limit, resolve block registry, run the deformation engine,
+     * apply changes to the world.</p>
+     */
+    private static void handleSculptAction(
+            net.minecraft.server.network.ServerPlayerEntity player,
+            dev.buildpali.core.platform.fabric.v1_21_1.network.SculptActionPayload payload) {
+        try {
+            // ── 1. Server-side rate limit ─────────────────────────────────────
+            long now = System.currentTimeMillis();
+            Long last = SCULPT_LAST_MS.put(player.getUuid(), now);
+            if (last != null && (now - last) < SCULPT_MIN_INTERVAL_MS) return;
+
+            // ── 2. Permission check ───────────────────────────────────────────
+            if (!hasPermission(player.getCommandSource(), "buildpali.sculpt", 2)) return;
+
+            // ── 3. Parse & validate params ────────────────────────────────────
+            int radius = Math.max(1, Math.min(64, payload.radius()));
+            double strength = Math.max(0.1, Math.min(50.0, payload.strength()));
+
+            MeshDeformEngine.Op op;
+            try {
+                op = MeshDeformEngine.Op
+                    .valueOf(payload.op().toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                op = MeshDeformEngine.Op.RAISE;
+            }
+
+            MeshDeformEngine.Falloff falloff;
+            try {
+                falloff = MeshDeformEngine.Falloff
+                    .valueOf(payload.falloff().toUpperCase(java.util.Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                falloff = MeshDeformEngine.Falloff.COSINE;
+            }
+
+            String material = (payload.material() == null || payload.material().isBlank())
+                ? "minecraft:grass_block" : payload.material();
+
+            net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+            net.minecraft.util.math.BlockPos centre = payload.center();
+            BlockPos3i centerBp =
+                new BlockPos3i(centre.getX(), centre.getY(), centre.getZ());
+
+            // ── 4. Surface finder ─────────────────────────────────────────────
+            java.util.function.BiFunction<Integer, Integer, Integer> surfaceFinder = (bx, bz) -> {
+                for (int y = world.getTopY() - 1; y >= world.getBottomY(); y--) {
+                    if (!world.getBlockState(new net.minecraft.util.math.BlockPos(bx, y, bz)).isAir())
+                        return y;
+                }
+                return -1;
+            };
+
+            // ── 5. World accessor ─────────────────────────────────────────────
+            java.util.function.BiFunction<BlockPos3i, String, String> accessor =
+                (pos, ignored) -> net.minecraft.registry.Registries.BLOCK
+                    .getId(world.getBlockState(new net.minecraft.util.math.BlockPos(
+                        pos.getX(), pos.getY(), pos.getZ())).getBlock()).toString();
+
+            // ── 6. Compute deformation ────────────────────────────────────────
+            java.util.List<MeshDeformEngine.BlockChange> changes =
+                MeshDeformEngine.compute(
+                    surfaceFinder, accessor, centerBp,
+                    radius, strength, op, falloff, material, centre.getY());
+
+            // ── 7. Apply changes (fast mode aware) ───────────────────────────
+            boolean fastMode = UtilCommands
+                .isFastMode(player.getUuidAsString());
+            int flags = fastMode
+                ? (net.minecraft.block.Block.NOTIFY_LISTENERS | net.minecraft.block.Block.FORCE_STATE)
+                : net.minecraft.block.Block.NOTIFY_ALL;
+
+            for (MeshDeformEngine.BlockChange c : changes) {
+                BlockPos3i p = c.pos();
+                net.minecraft.util.math.BlockPos mcPos =
+                    new net.minecraft.util.math.BlockPos(p.getX(), p.getY(), p.getZ());
+                if (!world.isInBuildLimit(mcPos)) continue;
+                try {
+                    String id = c.blockId().contains(":") ? c.blockId() : "minecraft:" + c.blockId();
+                    net.minecraft.block.Block block = net.minecraft.registry.Registries.BLOCK
+                        .getOrEmpty(net.minecraft.util.Identifier.of(id)).orElse(null);
+                    if (block != null) world.setBlockState(mcPos, block.getDefaultState(), flags);
+                } catch (Exception ignored) {}
+            }
+
+        } catch (Exception e) {
+            LOGGER.warn("handleSculptAction error for {}: {}", player.getName().getString(), e.getMessage());
+        }
+    }
+
+    /**
+     * Checks the player's block limit against the current selection volume.
+     * If the limit would be exceeded, sends a warning message.
+     * (Does NOT block the operation — limit is advisory.)
+     */
+    private static void checkAndWarnLimit(net.minecraft.server.command.ServerCommandSource source) {        try {
+            net.minecraft.server.network.ServerPlayerEntity player = source.getPlayer();
+            if (player == null) return;
+            String id = player.getUuidAsString();
+            int limit = UtilCommands.getPlayerLimit(id);
+            if (limit < 0) return; // unlimited
+
+            SelectionService sel = getPlayerSelection(id);
+            if (sel == null || !sel.isComplete()) return;
+            // Compute volume inline (SelectionService has getMin/getMax)
+            dev.buildpali.api.world.BlockPos3i min = sel.getMin();
+            dev.buildpali.api.world.BlockPos3i max = sel.getMax();
+            if (min == null || max == null) return;
+            long vol = (long)(Math.abs(max.getX()-min.getX())+1)
+                     * (Math.abs(max.getY()-min.getY())+1)
+                     * (Math.abs(max.getZ()-min.getZ())+1);
+            if (vol > limit) {
+                final long v = vol; final int l = limit;
+                player.sendMessage(net.minecraft.text.Text.literal(
+                    "§e⚠ [BuildPali] §r선택 영역 §b" + v + "§r 블록 > 제한 §b" + l
+                    + "§r 블록. §7/bp util limit unlimited§r 으로 해제 가능."), false);
+            }
+        } catch (Exception ignored) {}
+    }
 
     public static dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.StopResult stopAllJobs(String playerId) {
         var queue = dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.get(playerId);
@@ -350,7 +525,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         this.historyService = new dev.buildpali.core.logic.history.HistoryServiceImpl(config.getHistoryMaxUndoCount());
 
         // Initialize optimized clipboard manager
-        clipboardManager = new dev.buildpali.core.platform.fabric.v1_21_1.clipboard.ClipboardManager(
+        clipboardManager = new ClipboardManager(
             net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir());
         clipboardManager.setMaxBlocks(config.getClipboardMaxBlocks());
         clipboardManager.setDiskThreshold(config.getClipboardDiskThreshold());
@@ -406,8 +581,37 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
 
             // Register Ghost Block (clipboard preview) S2C payload
             net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
-                dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads.GHOST_ID,
-                dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads.GHOST_CODEC
+                SelectionCustomPayloads.GHOST_ID,
+                SelectionCustomPayloads.GHOST_CODEC
+            );
+
+            // Register Selection Visualizer S2C payload (selection box rendering on client)
+            net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
+                SelectionCustomPayloads.SELECTION_ID,
+                SelectionCustomPayloads.SELECTION_CODEC
+            );
+
+            // Register Schematic Verification S2C payload
+            net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playS2C().register(
+                SelectionCustomPayloads.VERIFY_ID,
+                SelectionCustomPayloads.VERIFY_CODEC
+            );
+
+            // ── Sculpt Action (C2S) ─────────────────────────────────────────────
+            // Client sends compact sculpt/deform packets instead of command strings.
+            // Server handles them directly — no command parser overhead.
+            net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(
+                dev.buildpali.core.platform.fabric.v1_21_1.network.SculptActionPayload.ID,
+                dev.buildpali.core.platform.fabric.v1_21_1.network.SculptActionPayload.CODEC
+            );
+            ServerPlayNetworking.registerGlobalReceiver(
+                dev.buildpali.core.platform.fabric.v1_21_1.network.SculptActionPayload.ID,
+                (payload, context) -> {
+                    var player = context.player();
+                    var server = player.getServer();
+                    if (server == null) return;
+                    server.execute(() -> handleSculptAction(player, payload));
+                }
             );
 
             // Register receiver for wand actions (compass toggle / super pickaxe)
@@ -593,6 +797,17 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(BuildPaliCoreFabricMod::onServerStarted);
         ServerLifecycleEvents.SERVER_STOPPING.register(BuildPaliCoreFabricMod::onServerStopping);
 
+        // Hook into server tick to run the WebSocket bridge sync
+        try {
+            net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> {
+                if (bridge != null) {
+                    try {
+                        bridge.sync();
+                    } catch (Throwable ignored) {}
+                }
+            });
+        } catch (Throwable ignored) {}
+
         // Register player join/disconnect handlers to restore/save per-player selections
         try {
             // On player join, attempt to restore persisted selection for that player
@@ -713,6 +928,13 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         serverInstance = server;
         LOGGER.debug("Server started - persistence hooks placeholder");
         try {
+            bridge = new dev.buildpali.core.platform.fabric.v1_21_1.network.BuildPaliBridge(server);
+            String bridgeUrl = System.getProperty("buildpali.bridgeUrl", "ws://localhost:3000");
+            bridge.connect(bridgeUrl, "Minecraft_BuildPali", "");
+        } catch (Throwable t) {
+            LOGGER.error("Failed to start BuildPaliBridge: {}", t.getMessage());
+        }
+        try {
             java.nio.file.Path cfg = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir();
             java.nio.file.Path file = cfg.resolve("buildpali").resolve("selections.json");
             Map<String, dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionStorage.PersistedSelection> loaded = dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionStorage.load(file);
@@ -739,6 +961,12 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
 
     private static void onServerStopping(net.minecraft.server.MinecraftServer server) {
         LOGGER.debug("Server stopping - persistence hooks placeholder");
+        if (bridge != null) {
+            try {
+                bridge.disconnect();
+            } catch (Throwable ignored) {}
+            bridge = null;
+        }
         try {
             messageScheduler.shutdownNow();
         } catch (Throwable ignored) {}
@@ -990,7 +1218,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         net.minecraft.util.hit.HitResult hit = player.raycast((float)dist, 0, includeFluids);
          if (hit instanceof net.minecraft.util.hit.BlockHitResult blockHit) {
              BlockPos pos = blockHit.getBlockPos();
-             if (setPlayerPos1(player.getUuidAsString(), new dev.buildpali.api.world.BlockPos3i(pos.getX(), pos.getY(), pos.getZ()))) {
+             if (setPlayerPos1(player.getUuidAsString(), new BlockPos3i(pos.getX(), pos.getY(), pos.getZ()))) {
                  sendCompassMessage(player, "msg.pos1.set", "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ()));
                  sendSelectionInfoIfComplete(player);
               }
@@ -999,7 +1227,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
             BlockHitResult retry = raycastBlockOnly(player, dist, includeFluids);
             if (retry != null) {
                 BlockPos pos = retry.getBlockPos();
-                if (setPlayerPos1(player.getUuidAsString(), new dev.buildpali.api.world.BlockPos3i(pos.getX(), pos.getY(), pos.getZ()))) {
+                if (setPlayerPos1(player.getUuidAsString(), new BlockPos3i(pos.getX(), pos.getY(), pos.getZ()))) {
                     sendCompassMessage(player, "msg.pos1.set", "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ()));
                     sendSelectionInfoIfComplete(player);
                 }
@@ -1017,7 +1245,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         net.minecraft.util.hit.HitResult hit = player.raycast((float)dist, 0, includeFluids);
          if (hit instanceof net.minecraft.util.hit.BlockHitResult blockHit) {
              BlockPos pos = blockHit.getBlockPos();
-             if (setPlayerPos2(player.getUuidAsString(), new dev.buildpali.api.world.BlockPos3i(pos.getX(), pos.getY(), pos.getZ()))) {
+             if (setPlayerPos2(player.getUuidAsString(), new BlockPos3i(pos.getX(), pos.getY(), pos.getZ()))) {
                  sendCompassMessage(player, "msg.pos2.set", "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ()));
                 sendSelectionInfoIfComplete(player);
               }
@@ -1025,7 +1253,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
             BlockHitResult retry = raycastBlockOnly(player, dist, includeFluids);
             if (retry != null) {
                 BlockPos pos = retry.getBlockPos();
-                if (setPlayerPos2(player.getUuidAsString(), new dev.buildpali.api.world.BlockPos3i(pos.getX(), pos.getY(), pos.getZ()))) {
+                if (setPlayerPos2(player.getUuidAsString(), new BlockPos3i(pos.getX(), pos.getY(), pos.getZ()))) {
                     sendCompassMessage(player, "msg.pos2.set", "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ()));
                     sendSelectionInfoIfComplete(player);
                 }
@@ -1120,8 +1348,8 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
             String playerId = player.getUuidAsString();
             SelectionService s = getPlayerSelection(playerId);
             if (s == null || !s.isComplete()) return;
-            dev.buildpali.api.world.BlockPos3i p1 = s.getPos1();
-            dev.buildpali.api.world.BlockPos3i p2 = s.getPos2();
+            BlockPos3i p1 = s.getPos1();
+            BlockPos3i p2 = s.getPos2();
             if (p1 == null || p2 == null) return;
             int sizeX = Math.abs(p2.getX() - p1.getX()) + 1;
             int sizeY = Math.abs(p2.getY() - p1.getY()) + 1;
@@ -1169,11 +1397,11 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
                     // Build SimpleBatchOperation from clipboard
                     String batchId = "paste-" + java.util.UUID.randomUUID();
                     dev.buildpali.core.logic.edit.operation.SimpleBatchOperation.Builder builder = new dev.buildpali.core.logic.edit.operation.SimpleBatchOperation.Builder(batchId, player.getUuidAsString()).priority(5);
-                    Map<dev.buildpali.api.world.BlockPos3i, String> data = null;
+                    Map<BlockPos3i, String> data = null;
                     try { data = clipboardManager != null ? clipboardManager.getClipboard(player.getUuidAsString()) : null; } catch (Throwable ignored) {}
                     if (data == null) {
                         try {
-                            java.util.Map<dev.buildpali.api.world.BlockPos3i, String> collected = new java.util.HashMap<>();
+                            java.util.Map<BlockPos3i, String> collected = new java.util.HashMap<>();
                             cb.streamBlocks().forEach(be -> {
                                 try {
                                     collected.put(be.position(), be.block() != null ? be.block().getId() : "minecraft:air");
@@ -1183,7 +1411,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
                         } catch (Throwable ignored) { data = null; }
                     }
                     if (data != null) {
-                        for (Map.Entry<dev.buildpali.api.world.BlockPos3i, String> e : data.entrySet()) {
+                        for (Map.Entry<BlockPos3i, String> e : data.entrySet()) {
                             dev.buildpali.api.world.Block pb = new dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock(e.getValue());
                             builder.addChange(e.getKey(), pb);
                         }
@@ -1293,14 +1521,14 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
             }
             if (action.equalsIgnoreCase("hpos1")) { performHPos1(player); return; }
             if (action.equalsIgnoreCase("hpos2")) { performHPos2(player); return; }
-            if (action.startsWith("pos1:")) { String coords = action.substring("pos1:".length()); String[] parts = coords.split(","); if (parts.length == 3) { int x = Integer.parseInt(parts[0]); int y = Integer.parseInt(parts[1]); int z = Integer.parseInt(parts[2]); if (setPlayerPos1(player.getUuidAsString(), new dev.buildpali.api.world.BlockPos3i(x,y,z))) { sendCompassMessage(player, "msg.pos1.set", "x", String.valueOf(x), "y", String.valueOf(y), "z", String.valueOf(z)); sendSelectionInfoIfComplete(player); } } return; }
-            if (action.startsWith("pos2:")) { String coords = action.substring("pos2:".length()); String[] parts = coords.split(","); if (parts.length == 3) { int x = Integer.parseInt(parts[0]); int y = Integer.parseInt(parts[1]); int z = Integer.parseInt(parts[2]); if (setPlayerPos2(player.getUuidAsString(), new dev.buildpali.api.world.BlockPos3i(x,y,z))) { sendCompassMessage(player, "msg.pos2.set", "x", String.valueOf(x), "y", String.valueOf(y), "z", String.valueOf(z)); sendSelectionInfoIfComplete(player); } } return; }
+            if (action.startsWith("pos1:")) { String coords = action.substring("pos1:".length()); String[] parts = coords.split(","); if (parts.length == 3) { int x = Integer.parseInt(parts[0]); int y = Integer.parseInt(parts[1]); int z = Integer.parseInt(parts[2]); if (setPlayerPos1(player.getUuidAsString(), new BlockPos3i(x,y,z))) { sendCompassMessage(player, "msg.pos1.set", "x", String.valueOf(x), "y", String.valueOf(y), "z", String.valueOf(z)); sendSelectionInfoIfComplete(player); } } return; }
+            if (action.startsWith("pos2:")) { String coords = action.substring("pos2:".length()); String[] parts = coords.split(","); if (parts.length == 3) { int x = Integer.parseInt(parts[0]); int y = Integer.parseInt(parts[1]); int z = Integer.parseInt(parts[2]); if (setPlayerPos2(player.getUuidAsString(), new BlockPos3i(x,y,z))) { sendCompassMessage(player, "msg.pos2.set", "x", String.valueOf(x), "y", String.valueOf(y), "z", String.valueOf(z)); sendSelectionInfoIfComplete(player); } } return; }
         } catch (Throwable t) { LOGGER.warn("handleWandAction error: {}", t.getMessage()); }
     }
 
     // Toggle compass
     private static void toggleCompassForPlayer(ServerPlayerEntity player) {
-        UUID id = player.getUuid(); boolean enabled = compassEnabled.getOrDefault(id, Boolean.FALSE); enabled = !enabled; compassEnabled.put(id, enabled); sendCompassMessage(player, "msg.compass.toggle", "state", enabled ? "enabled" : "disabled"); if (enabled) { SelectionService s = getPlayerSelection(player.getUuidAsString()); if (s != null && s.isComplete()) { dev.buildpali.api.world.BlockPos3i b1 = s.getPos1(); dev.buildpali.api.world.BlockPos3i b2 = s.getPos2(); if (b1 != null && b2 != null) { int cx = (b1.getX() + b2.getX()) / 2; int cy = (b1.getY() + b2.getY()) / 2; int cz = (b1.getZ() + b2.getZ()) / 2; BlockPos center = new BlockPos(cx, cy, cz); BlockPos p = player.getBlockPos(); double dx = center.getX() - p.getX(); double dz = center.getZ() - p.getZ(); double dist = Math.sqrt(dx*dx + dz*dz); String dir = dx == 0 && dz == 0 ? "here" : (Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? "east" : "west") : (dz > 0 ? "south" : "north")); sendCompassMessage(player, "msg.compass.selection_center", "x", String.valueOf(cx), "y", String.valueOf(cy), "z", String.valueOf(cz), "dir", dir, "dist", String.format("%.1f", dist)); } } }
+        UUID id = player.getUuid(); boolean enabled = compassEnabled.getOrDefault(id, Boolean.FALSE); enabled = !enabled; compassEnabled.put(id, enabled); sendCompassMessage(player, "msg.compass.toggle", "state", enabled ? "enabled" : "disabled"); if (enabled) { SelectionService s = getPlayerSelection(player.getUuidAsString()); if (s != null && s.isComplete()) { BlockPos3i b1 = s.getPos1(); BlockPos3i b2 = s.getPos2(); if (b1 != null && b2 != null) { int cx = (b1.getX() + b2.getX()) / 2; int cy = (b1.getY() + b2.getY()) / 2; int cz = (b1.getZ() + b2.getZ()) / 2; BlockPos center = new BlockPos(cx, cy, cz); BlockPos p = player.getBlockPos(); double dx = center.getX() - p.getX(); double dz = center.getZ() - p.getZ(); double dist = Math.sqrt(dx*dx + dz*dz); String dir = dx == 0 && dz == 0 ? "here" : (Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? "east" : "west") : (dz > 0 ? "south" : "north")); sendCompassMessage(player, "msg.compass.selection_center", "x", String.valueOf(cx), "y", String.valueOf(cy), "z", String.valueOf(cz), "dir", dir, "dist", String.format("%.1f", dist)); } } }
     }
 
     // helper to save with retries using exponential backoff
@@ -1342,3 +1570,5 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
     }
 
 }
+
+

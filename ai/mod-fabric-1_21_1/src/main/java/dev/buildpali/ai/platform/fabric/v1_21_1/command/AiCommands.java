@@ -96,6 +96,17 @@ public final class AiCommands {
         ai.then(CommandManager.literal("analyzeTree")
                 .executes(dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiAnalysisHandler::executeAnalyzeTree));
 
+        // Build evaluation audit command
+        ai.then(CommandManager.literal("evaluate")
+                .executes(dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiAnalysisHandler::executeEvaluate)
+                .then(CommandManager.argument("scores", StringArgumentType.greedyString())
+                        .executes(ctx -> dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiAnalysisHandler.executeEvaluateWithArgs(ctx, StringArgumentType.getString(ctx, "scores")))));
+
+        // Color variance command
+        ai.then(CommandManager.literal("colorvariance")
+                .executes(dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiAnalysisHandler::executeColorVariance));
+
+
         // Config command
         ai.then(CommandManager.literal("config")
                 .executes(dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiConfigHandler::help)

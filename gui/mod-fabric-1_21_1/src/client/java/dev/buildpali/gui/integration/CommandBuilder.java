@@ -7,6 +7,8 @@ import net.minecraft.client.network.ClientPlayNetworkHandler;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.SculptModeHandler;
 
 /**
  * Bridge between GUI and Core command system.
@@ -678,4 +680,132 @@ public class CommandBuilder {
             EditorState.get().showToast("§fPos2 → " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ(), false);
         }
     }
+
+    // ═══════════════ FAST MODE ═══════════════
+
+    /** /bp util fast on|off */
+    public static void sendFastModeCommand(boolean on) {
+        sendCommand("util fast " + (on ? "on" : "off"));
+        EditorState.get().fastMode = on;
+        EditorState.get().showToast(on ? "§aFast 모드 ON" : "§cFast 모드 OFF", false);
+    }
+
+    /** Fast 모드 토글 */
+    public static void sendFastModeToggle() {
+        sendFastModeCommand(!EditorState.get().fastMode);
+    }
+
+    // ═══════════════ LIMIT ═══════════════
+
+    /** /bp util limit <n> or unlimited */
+    public static void sendLimitCommand(int limit) {
+        if (limit <= 0) {
+            sendCommand("util limit unlimited");
+            EditorState.get().showToast("§b블록 제한 해제", false);
+        } else {
+            sendCommand("util limit " + limit);
+            EditorState.get().showToast("§b블록 제한: " + limit, false);
+        }
+    }
+
+    // ═══════════════ SCHEMATIC VERIFY ═══════════════
+
+    /** /bp schem verify start <file> */
+    public static void sendVerifyStartCommand(String fileName) {
+        if (fileName == null || fileName.isBlank()) return;
+        sendCommand("schem verify start " + sanitizeCommandToken(fileName));
+        EditorState.get().verifyActive = true;
+        EditorState.get().verifyFileName = fileName;
+        EditorState.get().showToast("§a검증 시작: " + fileName, false);
+    }
+
+    /** /bp schem verify stop */
+    public static void sendVerifyStopCommand() {
+        sendCommand("schem verify stop");
+        EditorState.get().verifyActive = false;
+        EditorState.get().verifyFileName = "";
+        EditorState.get().showToast("§7검증 종료", false);
+    }
+
+    // ═══════════════ SNAPSHOT ═══════════════
+
+    /** /bp history snapshot [name] */
+    public static void sendSnapshotCommand(String name) {
+        String cmd = name == null || name.isBlank()
+            ? "history snapshot" : "history snapshot " + sanitizeCommandToken(name);
+        sendCommand(cmd);
+        EditorState.get().showToast("§a스냅샷 저장: " + (name == null ? "default" : name), false);
+    }
+
+    /** /bp history restore [name] */
+    public static void sendRestoreCommand(String name) {
+        String cmd = name == null || name.isBlank()
+            ? "history restore" : "history restore " + sanitizeCommandToken(name);
+        sendCommand(cmd);
+        EditorState.get().showToast("§a스냅샷 복원: " + (name == null ? "latest" : name), false);
+    }
+
+    // ═══════════════ SEL MODE ═══════════════
+
+    /** /bp sel mode <type> */
+    public static void sendSelModeCommand(String mode) {
+        sendCommand("sel mode " + mode);
+        EditorState.get().selectionMode = mode;
+        EditorState.get().showToast("§b선택 모드: " + mode, false);
+    }
+
+    // ═══════════════ SEL BOOLEAN OPS ═══════════════
+
+    /** /bp sel union */
+    public static void sendSelUnionCommand() {
+        sendCommand("sel union");
+        EditorState.get().showToast("§b선택 합집합 완료", false);
+    }
+
+    /** /bp sel intersect */
+    public static void sendSelIntersectCommand() {
+        sendCommand("sel intersect");
+        EditorState.get().showToast("§b선택 교집합 완료", false);
+    }
+
+    /** /bp sel subtract */
+    public static void sendSelSubtractCommand() {
+        sendCommand("sel subtract");
+        EditorState.get().showToast("§b선택 차집합 완료", false);
+    }
+
+    /** /bp sel chunk -s */
+    public static void sendSelChunkExpandCommand() {
+        sendCommand("sel chunk -s");
+        EditorState.get().showToast("§b청크 경계로 선택 확장", false);
+    }
+
+    // ═══════════════ DISTR -D ═══════════════
+
+    /** /bp edit distr -d (세부 분포) */
+    public static void sendRegionDistrDetailedCommand() {
+        sendCommand("edit distr -d");
+    }
+
+    /** /bp edit nbt (NBT 뷰어) */
+    public static void sendNbtViewerCommand() {
+        sendCommand("edit nbt");
+    }
+
+    // ═══════════════ SCULPT MODE ═══════════════
+
+    /**
+     * Toggles sculpt mode — continuous block painting at crosshair position.
+     * Left mouse = add, right mouse = remove.
+     */
+    public static void sendSculptToggle() {
+        SculptModeHandler.toggle();
+    }
+
+    /** Sets sculpt active/inactive. */
+    public static void sendSculptSet(boolean on) {
+        SculptModeHandler.setActive(on);
+    }
 }
+
+

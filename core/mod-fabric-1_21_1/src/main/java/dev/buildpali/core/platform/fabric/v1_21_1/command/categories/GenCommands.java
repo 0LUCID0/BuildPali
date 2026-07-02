@@ -9,6 +9,9 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.shape.CurveGenerator;
+import dev.buildpali.core.logic.shape.MeshDeformEngine;
 
 /**
  * Advanced generation commands grouped under /bp gen (maze, heightmap, layers, generate, generatebiome).
@@ -187,8 +190,206 @@ public final class GenCommands {
                                 com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "density"),
                                 getCoords(ctx))))))));
 
+        // ========== CURVE (Catmull-Rom spline) ==========
+
+        // /bp gen curve waypoint [x y z]  — add a waypoint at player/coords
+        // /bp gen curve run <pattern> [tension] [thickness]  — generate the spline
+        // /bp gen curve clear            — clear stored waypoints
+        // /bp gen curve list             — show stored waypoints
+        LiteralArgumentBuilder<net.minecraft.server.command.ServerCommandSource> curveNode =
+            CommandManager.literal("curve")
+                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "curve"));
+
+        // waypoint sub-command
+        curveNode.then(CommandManager.literal("waypoint")
+            .executes(ctx -> executeCurveWaypoint(ctx, null))
+            .then(CommandManager.argument("x", IntegerArgumentType.integer())
+                .then(CommandManager.argument("y", IntegerArgumentType.integer())
+                    .then(CommandManager.argument("z", IntegerArgumentType.integer())
+                        .executes(ctx -> executeCurveWaypoint(ctx,
+                            new int[]{
+                                IntegerArgumentType.getInteger(ctx, "x"),
+                                IntegerArgumentType.getInteger(ctx, "y"),
+                                IntegerArgumentType.getInteger(ctx, "z")
+                            }))))));
+
+        // run sub-command
+        curveNode.then(CommandManager.literal("run")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "curve run"))
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .executes(ctx -> executeCurveRun(ctx, 0.5, 0))
+                .then(CommandManager.argument("tension", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.0, 1.0))
+                    .executes(ctx -> executeCurveRun(ctx,
+                        com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "tension"), 0))
+                    .then(CommandManager.argument("thickness", IntegerArgumentType.integer(0, 16))
+                        .executes(ctx -> executeCurveRun(ctx,
+                            com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "tension"),
+                            IntegerArgumentType.getInteger(ctx, "thickness")))))));
+
+        // clear sub-command
+        curveNode.then(CommandManager.literal("clear")
+            .executes(GenCommands::executeCurveClear));
+
+        // list sub-command
+        curveNode.then(CommandManager.literal("list")
+            .executes(GenCommands::executeCurveList));
+
+        gen.then(curveNode);
+
+        // ========== MESH DEFORM ==========
+        // /bp gen deform <op> <radius> [strength] [falloff] [x y z]
+        // op: raise, lower, smooth, spike, flatten
+        // falloff: cosine(기본), gaussian, linear, sharp
+        LiteralArgumentBuilder<net.minecraft.server.command.ServerCommandSource> deformNode =
+            CommandManager.literal("deform")
+                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "deform"));
+
+        for (String opName : new String[]{"raise","lower","smooth","spike","flatten"}) {
+            deformNode.then(CommandManager.literal(opName)
+                .executes(ctx -> executeDeform(ctx, opName, 10, 5.0, "cosine", null, null))
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 128))
+                    .executes(ctx -> executeDeform(ctx, opName,
+                        IntegerArgumentType.getInteger(ctx, "radius"), 5.0, "cosine", null, null))
+                    .then(CommandManager.argument("strength",
+                            com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.1, 50.0))
+                        .executes(ctx -> executeDeform(ctx, opName,
+                            IntegerArgumentType.getInteger(ctx, "radius"),
+                            com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "strength"),
+                            "cosine", null, null))
+                        .then(CommandManager.argument("falloff", StringArgumentType.word())
+                            .suggests((ctx, builder) -> {
+                                for (String f : new String[]{"cosine","gaussian","linear","sharp"})
+                                    builder.suggest(f);
+                                return builder.buildFuture();
+                            })
+                            .executes(ctx -> executeDeform(ctx, opName,
+                                IntegerArgumentType.getInteger(ctx, "radius"),
+                                com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "strength"),
+                                StringArgumentType.getString(ctx, "falloff"), null, null))
+                            .then(CommandManager.argument("material", PatternArgumentType.pattern())
+                                .executes(ctx -> executeDeform(ctx, opName,
+                                    IntegerArgumentType.getInteger(ctx, "radius"),
+                                    com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "strength"),
+                                    StringArgumentType.getString(ctx, "falloff"),
+                                    null,
+                                    PatternArgumentType.getPattern(ctx, "material"))))))));
+        }
+
+        gen.then(deformNode);
+
         // Attach the category to /bp
         bp.then(gen);
+    }
+
+    // ========== Curve Executors ==========
+
+    private static int executeCurveWaypoint(CommandContext<net.minecraft.server.command.ServerCommandSource> ctx, int[] coords) {
+        net.minecraft.server.network.ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+        String playerId = player.getUuidAsString();
+        BlockPos3i pos;
+        if (coords != null) {
+            pos = new BlockPos3i(coords[0], coords[1], coords[2]);
+        } else {
+            net.minecraft.util.math.BlockPos bp = player.getBlockPos();
+            pos = new BlockPos3i(bp.getX(), bp.getY(), bp.getZ());
+        }
+        int count = CurveGenerator.addWaypoint(playerId, pos);
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r웨이포인트 §e" + count + "§r 추가: §b(" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")§r"
+            + (count >= 2 ? "  §7— /bp gen curve run <패턴> 으로 생성" : "")), false);
+        return 1;
+    }
+
+    private static int executeCurveRun(CommandContext<net.minecraft.server.command.ServerCommandSource> ctx,
+                                       double tension, int thickness) {
+        net.minecraft.server.network.ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+        String playerId = player.getUuidAsString();
+        java.util.List<BlockPos3i> waypoints =
+            CurveGenerator.getWaypoints(playerId);
+
+        if (waypoints.size() < 2) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§c[BuildPali] §r최소 2개의 웨이포인트가 필요합니다. "
+                + "현재: §e" + waypoints.size() + "§r개. /bp gen curve waypoint 로 추가하세요."), false);
+            return 0;
+        }
+
+        String pattern = PatternArgumentType.getPattern(ctx, "pattern");
+        java.util.List<BlockPos3i> curvePts =
+            CurveGenerator.catmullRom(waypoints, tension, thickness);
+
+        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+        // Place blocks along the curve
+        int placed = 0;
+        for (BlockPos3i pos : curvePts) {
+            net.minecraft.util.math.BlockPos bp =
+                new net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ());
+            if (!world.isInBuildLimit(bp)) continue;
+            // Resolve pattern to block ID (simple single-block support for now)
+            net.minecraft.block.Block block = resolveBlock(pattern);
+            if (block != null) {
+                world.setBlockState(bp, block.getDefaultState());
+                placed++;
+            }
+        }
+
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r곡선 생성 완료: §b" + placed + "§r개 블록"
+            + " (웨이포인트 §e" + waypoints.size() + "§r개, 텐션 §e" + tension + "§r, 두께 §e" + thickness + "§r)"), false);
+        return 1;
+    }
+
+    private static int executeCurveClear(CommandContext<net.minecraft.server.command.ServerCommandSource> ctx) {
+        net.minecraft.server.network.ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+        CurveGenerator.clearWaypoints(player.getUuidAsString());
+        player.sendMessage(net.minecraft.text.Text.literal("§a[BuildPali] §r웨이포인트 초기화 완료."), false);
+        return 1;
+    }
+
+    private static int executeCurveList(CommandContext<net.minecraft.server.command.ServerCommandSource> ctx) {
+        net.minecraft.server.network.ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+        java.util.List<BlockPos3i> pts =
+            CurveGenerator.getWaypoints(player.getUuidAsString());
+        if (pts.isEmpty()) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§e[BuildPali] §r저장된 웨이포인트가 없습니다. /bp gen curve waypoint 로 추가하세요."), false);
+            return 1;
+        }
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r웨이포인트 목록 (" + pts.size() + "개):"), false);
+        for (int i = 0; i < pts.size(); i++) {
+            BlockPos3i p = pts.get(i);
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "  §e" + (i+1) + ". §b(" + p.getX() + ", " + p.getY() + ", " + p.getZ() + ")"), false);
+        }
+        return 1;
+    }
+
+    /** Resolves a block ID string to a Minecraft Block. Returns null on failure. */
+    private static net.minecraft.block.Block resolveBlock(String pattern) {
+        try {
+            String id = pattern.contains(":") ? pattern : "minecraft:" + pattern;
+            net.minecraft.util.Identifier identifier = net.minecraft.util.Identifier.of(id);
+            return net.minecraft.registry.Registries.BLOCK.getOrEmpty(identifier).orElse(null);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private static int[] getCoords(CommandContext<ServerCommandSource> ctx) {
@@ -285,4 +486,119 @@ public final class GenCommands {
         }
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
     }
+
+    // ========== Mesh Deform Executor ==========
+
+    /**
+     * /bp gen deform <op> <radius> [strength] [falloff] [material]
+     *
+     * <p>Executes smooth, falloff-weighted terrain deformation at the player's
+     * crosshair position (or explicit coordinates).  Uses {@link MeshDeformEngine}
+     * for the per-column weight calculations.</p>
+     */
+    private static int executeDeform(
+            CommandContext<ServerCommandSource> ctx,
+            String opName, int radius, double strength,
+            String falloffName, int[] coords, String material) {
+
+        net.minecraft.server.network.ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+
+        // Resolve centre
+        net.minecraft.util.math.BlockPos centre;
+        if (coords != null) {
+            centre = new net.minecraft.util.math.BlockPos(coords[0], coords[1], coords[2]);
+        } else {
+            // Raytrace to find crosshair target
+            net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+            net.minecraft.util.math.Vec3d eye  = player.getEyePos();
+            net.minecraft.util.math.Vec3d look = player.getRotationVec(1.0f);
+            net.minecraft.util.math.Vec3d end  = eye.add(look.multiply(16.0));
+            net.minecraft.util.hit.BlockHitResult hit = world.raycast(
+                new net.minecraft.world.RaycastContext(eye, end,
+                    net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                    net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+            centre = (hit != null && hit.getType() != net.minecraft.util.hit.HitResult.Type.MISS)
+                ? hit.getBlockPos() : player.getBlockPos();
+        }
+
+        // Resolve op + falloff + material
+        MeshDeformEngine.Op op;
+        try { op = MeshDeformEngine.Op.valueOf(opName.toUpperCase()); }
+        catch (IllegalArgumentException e) { op = MeshDeformEngine.Op.RAISE; }
+
+        MeshDeformEngine.Falloff falloff;
+        try { falloff = MeshDeformEngine.Falloff.valueOf(
+                (falloffName != null ? falloffName : "cosine").toUpperCase()); }
+        catch (IllegalArgumentException e) { falloff = MeshDeformEngine.Falloff.COSINE; }
+
+        String mat = (material != null && !material.isBlank()) ? material : "grass_block";
+        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+
+        BlockPos3i centerBp = new BlockPos3i(
+            centre.getX(), centre.getY(), centre.getZ());
+
+        // Surface finder: returns top-most non-air Y in column (bx, bz)
+        java.util.function.BiFunction<Integer, Integer, Integer> surfaceFinder = (bx, bz) -> {
+            int topY = world.getTopY() - 1;
+            for (int y = topY; y >= world.getBottomY(); y--) {
+                net.minecraft.block.BlockState bs = world.getBlockState(
+                    new net.minecraft.util.math.BlockPos(bx, y, bz));
+                if (!bs.isAir()) return y;
+            }
+            return -1;
+        };
+
+        // World accessor
+        java.util.function.BiFunction<BlockPos3i, String, String> accessor =
+            (pos, ignored) -> {
+                net.minecraft.block.BlockState bs = world.getBlockState(
+                    new net.minecraft.util.math.BlockPos(pos.getX(), pos.getY(), pos.getZ()));
+                return net.minecraft.registry.Registries.BLOCK.getId(bs.getBlock()).toString();
+            };
+
+        // Compute changes
+        java.util.List<MeshDeformEngine.BlockChange> changes =
+            MeshDeformEngine.compute(
+                surfaceFinder, accessor, centerBp,
+                radius, strength, op, falloff, mat,
+                centre.getY() /* targetY for flatten */);
+
+        // Fast mode flag
+        boolean fastMode = UtilCommands
+            .isFastMode(player.getUuidAsString());
+        int notifyFlags = fastMode
+            ? (net.minecraft.block.Block.NOTIFY_LISTENERS | net.minecraft.block.Block.FORCE_STATE)
+            : (net.minecraft.block.Block.NOTIFY_ALL);
+
+        // Apply changes
+        int applied = 0;
+        for (MeshDeformEngine.BlockChange c : changes) {
+            BlockPos3i p = c.pos();
+            net.minecraft.util.math.BlockPos mcPos =
+                new net.minecraft.util.math.BlockPos(p.getX(), p.getY(), p.getZ());
+            if (!world.isInBuildLimit(mcPos)) continue;
+            try {
+                String id = c.blockId().contains(":") ? c.blockId() : "minecraft:" + c.blockId();
+                net.minecraft.util.Identifier ident = net.minecraft.util.Identifier.of(id);
+                net.minecraft.block.Block block =
+                    net.minecraft.registry.Registries.BLOCK.getOrEmpty(ident).orElse(null);
+                if (block == null) continue;
+                world.setBlockState(mcPos, block.getDefaultState(), notifyFlags);
+                applied++;
+            } catch (Exception ignored) {}
+        }
+
+        final int a = applied;
+        final String opStr = opName;
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r메시 변형 §e" + opStr + "§r: §b" + a + "§r 블록 변경\n"
+            + "  §7반경 §e" + radius + "§r 강도 §e" + strength + "§r 감쇠 §e" + falloffName), false);
+        return a > 0 ? 1 : 0;
+    }
 }
+
+

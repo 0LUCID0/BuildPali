@@ -22,6 +22,7 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.world.World;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
 
 /**
  * BuildPali Core Fabric Client Mod Initializer
@@ -44,26 +45,88 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         LOGGER.info("================================");
 
         // Note: PayloadTypeRegistry.playC2S() is registered on the server side (main entrypoint)
+        // ── Register C2S payload type for sculpt (client must also register for send) ──
+        try {
+            net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(
+                dev.buildpali.core.platform.fabric.v1_21_1.network.SculptActionPayload.ID,
+                dev.buildpali.core.platform.fabric.v1_21_1.network.SculptActionPayload.CODEC
+            );
+        } catch (Exception e) {
+            LOGGER.warn("SculptActionPayload C2S already registered or failed: {}", e.getMessage());
+        }
 
         // ── Register ghost-block (clipboard preview) S2C receiver ──
         try {
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
-                dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads.GHOST_ID,
+                SelectionCustomPayloads.GHOST_ID,
                 (payload, context) -> {
                     java.util.Map<net.minecraft.util.math.BlockPos, Integer> blocks = payload.blocks();
                     // Forward to GUI module's ClipboardGhostStore via reflection
-                    // (GUI mod is in a separate module; avoid compile-time dependency)
                     try {
                         Class<?> storeClass = Class.forName(
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.ClipboardGhostStore");
                         storeClass.getMethod("setBlocks", java.util.Map.class).invoke(null, blocks);
-                    } catch (Exception ignored) {
-                        // GUI mod not loaded or class not found — silently skip
-                    }
+                    } catch (Exception ignored) {}
                 }
             );
         } catch (Exception e) {
             LOGGER.warn("Could not register ghost-block receiver: {}", e.getMessage());
+        }
+
+        // ── Register selection S2C receiver ──
+        // Updates both the core VisualizerClientInit.STATE and the GUI EditorState (via reflection)
+        try {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
+                SelectionCustomPayloads.SELECTION_ID,
+                (payload, context) -> {
+                    net.minecraft.util.math.BlockPos p1 = payload.pos1();
+                    net.minecraft.util.math.BlockPos p2 = payload.pos2();
+
+                    // Update core renderer state
+                    VisualizerClientInit.STATE.updateSelection(p1, p2);
+
+                    // Update GUI EditorState via reflection (GUI mod may not be loaded)
+                    try {
+                        Class<?> stateClass = Class.forName(
+                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState");
+                        Object instance = stateClass.getMethod("get").invoke(null);
+                        stateClass.getMethod("updatePos1", net.minecraft.util.math.BlockPos.class)
+                            .invoke(instance, p1);
+                        stateClass.getMethod("updatePos2", net.minecraft.util.math.BlockPos.class)
+                            .invoke(instance, p2);
+                    } catch (Exception ignored) {}
+                }
+            );
+        } catch (Exception e) {
+            LOGGER.warn("Could not register selection receiver: {}", e.getMessage());
+        }
+
+        // ── Register schematic verification S2C receiver ──
+        try {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
+                SelectionCustomPayloads.VERIFY_ID,
+                (payload, context) -> {
+                    if (payload.clear()) {
+                        // Clear via reflection (GUI mod may not be loaded)
+                        try {
+                            Class<?> storeClass = Class.forName(
+                                "dev.buildpali.gui.platform.fabric.v1_21_1.client.VerificationStore");
+                            storeClass.getMethod("clear").invoke(null);
+                        } catch (Exception ignored) {}
+                    } else {
+                        // Set verification data
+                        try {
+                            Class<?> storeClass = Class.forName(
+                                "dev.buildpali.gui.platform.fabric.v1_21_1.client.VerificationStore");
+                            storeClass.getMethod("setVerification",
+                                net.minecraft.util.math.BlockPos.class, java.util.Map.class)
+                                .invoke(null, payload.anchor(), payload.blocks());
+                        } catch (Exception ignored) {}
+                    }
+                }
+            );
+        } catch (Exception e) {
+            LOGGER.warn("Could not register verification receiver: {}", e.getMessage());
         }
 
         // Register client-side attack block callback for Shift+Left click
@@ -236,3 +299,4 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         }
     }
 }
+

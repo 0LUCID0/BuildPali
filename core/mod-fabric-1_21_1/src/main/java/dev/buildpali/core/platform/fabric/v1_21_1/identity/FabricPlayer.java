@@ -8,6 +8,7 @@ import net.minecraft.text.Text;
 
 import java.util.Objects;
 import java.util.UUID;
+import dev.buildpali.api.world.BlockPos3i;
 
 /**
  * Fabric implementation of Player interface.
@@ -64,3 +65,5 @@ public class FabricPlayer implements Player {
         return "FabricPlayer{" + minecraftPlayer.getName().getString() + "}";
     }
 }
+
+

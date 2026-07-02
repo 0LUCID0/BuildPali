@@ -13,6 +13,7 @@ import net.minecraft.text.Text;
 
 import java.util.ArrayList;
 import java.util.List;
+import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * IO 패널 (스키매틱 저장/불러오기) — owo-lib 마이그레이션.
@@ -69,11 +70,11 @@ public class OwoIoScreen extends BaseOwoEditorPanel {
         for (int i = 0; i < FORMAT_LABELS.length; i++) {
             final int fi = i;
             boolean sel = formatIndex == fi;
-            row.child(Components.button(
+            row.child(ws(Components.button(
                     Text.literal(sel ? "§b✔ " + FORMAT_LABELS[fi] : FORMAT_LABELS[fi]), b -> {
                         formatIndex = fi;
                         if (this.client != null) this.client.setScreen(new OwoIoScreen(null));
-                    }).sizing(Sizing.fixed(btnW), Sizing.fixed(18)));
+                    }), Sizing.fixed(btnW), Sizing.fixed(18)));
         }
         return row;
     }
@@ -90,11 +91,11 @@ public class OwoIoScreen extends BaseOwoEditorPanel {
                 final String fname = fileList.get(i);
                 boolean sel = selectedFile == fi;
                 String lbl  = sel ? "§b▶ " + fname : "§7  " + fname;
-                list.child(Components.button(Text.literal(lbl), b -> {
+                list.child(ws(Components.button(Text.literal(lbl), b -> {
                         selectedFile = fi;
                         fileName = fname;
                         if (this.client != null) this.client.setScreen(new OwoIoScreen(null));
-                    }).sizing(Sizing.fill(100), Sizing.fixed(20)));
+                    }), Sizing.fill(100), Sizing.fixed(20)));
             }
         }
         return list;
@@ -146,4 +147,6 @@ public class OwoIoScreen extends BaseOwoEditorPanel {
         return col;
     }
 }
+
+
 

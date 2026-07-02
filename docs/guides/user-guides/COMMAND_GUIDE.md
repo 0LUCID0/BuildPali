@@ -50,6 +50,10 @@
 /bp sel hpos2             # 바라보는 블록을 pos2로 (장거리)
 
 /bp sel info              # 선택 영역 정보
+
+# 도형 기반 선택
+/bp sel sphere <cx> <cy> <cz> <radius>              # 구형 선택
+/bp sel cyl <cx> <cy> <cz> <radius> <height>        # 원통형 선택
 ```
 
 #### 영역 조작
@@ -286,6 +290,12 @@
 
 /bp clip rotate <각도>      # 클립보드 회전 (90, 180, 270, -90)
 /bp clip flip [방향]        # 클립보드 뒤집기
+
+# 이름 기반 슬롯
+/bp clip save <이름>        # 현재 클립보드를 이름 슬롯에 저장
+/bp clip load <이름>        # 이름 슬롯을 활성 클립보드로 불러오기
+/bp clip slots              # 저장된 슬롯 목록
+/bp clip delete <이름>      # 슬롯 삭제
 ```
 
 #### flip 방향 (WorldEdit 스타일)
@@ -552,6 +562,92 @@
 
 ---
 
+## 🆕 추가된 기능 (v0.5 ~ v0.7)
+
+### 마스크
+```bash
+/bp edit mask #existing                    # 공기가 아닌 모든 블록
+/bp edit mask #surface                     # 공기에 노출된 블록
+/bp edit mask #wall                        # 수평 방향만 노출된 블록
+/bp edit mask #underground                 # 전혀 노출되지 않은 블록
+/bp edit mask "#noise[0.1,0.7]"            # Perlin 노이즈 마스크
+/bp edit mask "#offset[0,-1,0]stone"       # 아래 블록이 stone인 위치만
+/bp edit mask "%50"                        # 50% 확률로만 적용 (새)
+/bp edit mask "%25"                        # 25% 확률
+```
+
+### 패턴
+```bash
+/bp edit set #clipboard                    # 클립보드 내용을 공간적 패턴으로
+/bp edit set ##                            # 현재 블록 유지
+/bp edit set #hand                         # 손에 든 블록
+/bp edit set #biome                        # 바이옴 표면 블록
+/bp edit set "%2%grass_block"              # 상위 2레이어 표면만
+/bp edit set "#perlin[0.05](stone,dirt,grass_block)"  # 노이즈 패턴 (새)
+```
+
+### 선택
+```bash
+/bp sel fuzzy [max]                        # 연결된 같은 블록 전부 선택
+/bp sel sphere <cx cy cz r>               # 구형 선택
+/bp sel cyl <cx cy cz r h>               # 원통형 선택
+/bp sel ellipsoid <cx cy cz rx ry rz>    # 타원체 선택 (새)
+/bp sel grow [amount]                     # 인접 블록으로 확장 (새)
+/bp sel union                             # 현재 + 저장 영역 합집합 (새)
+/bp sel intersect                         # 교집합 (새)
+/bp sel subtract                          # 차집합 (새)
+```
+
+### 편집
+```bash
+/bp edit drain [radius]                   # 물/용암 제거
+/bp edit fill <pattern> <r> [depth]       # 구멍 채우기
+/bp edit removeabove/removebelow          # 상/하 블록 제거
+/bp edit extinguish [radius]              # 불 끄기
+/bp edit fall [reverse]                   # 중력 시뮬레이션
+/bp edit butcher [radius] [-p/-n/-a]     # 몹 제거
+/bp edit expandvert                       # 전체 높이로 확장
+/bp edit fixlighting                      # 조명 갱신
+/bp edit distr -d                         # 블록 상태까지 세부 분포 (새)
+/bp edit nbt                              # 시선 블록 엔티티 NBT 뷰어 (새)
+```
+
+### 스냅샷
+```bash
+/bp history snapshot [name]               # 선택 영역 스냅샷 저장
+/bp history restore [name]                # 스냅샷 복원
+/bp history snapshots                     # 목록
+/bp history delsnap <name>               # 삭제
+```
+
+### 클립보드
+```bash
+/bp clip copy -e                          # 엔티티 포함 복사
+/bp clip share <플레이어>                 # 클립보드 공유 (새)
+/bp clip save/load/slots/delete          # 이름 기반 슬롯
+```
+
+### 스키매틱
+```bash
+/bp schem materials                       # 클립보드 재료 목록 (새)
+/bp schem save <이름>.schem              # Sponge v2
+/bp schem save <이름>.nbt               # MC 구조물
+/bp schem save <이름>.schematic         # MCEdit 레거시
+/bp schem save <이름>.litematic         # Litematica
+```
+
+### Curve / Gen
+```bash
+/bp gen curve waypoint [x y z]           # 웨이포인트 추가
+/bp gen curve run <pattern> [t] [thick]  # 곡선 생성
+/bp gen maze stone -a prim               # 미로 (7 알고리즘)
+```
+
+> **스크립팅 대신 매크로**: `/bp macro record <이름>` → 실행 → `/bp macro stop`  
+> 재생: `/bp macro play <이름>` | 목록: `/bp macro list`
+
+---
+
 ## 🔧 문제 해결
 
 | 오류 | 해결 |
@@ -560,6 +656,7 @@
 | "Unknown block" | `/bp shape sphere [TAB]`으로 확인 |
 | 별칭 안됨 | `/bp alias list`로 확인 |
 | 비행 느림 | `/bp util speed 3` |
+| #surface 작동 안함 | WorldAwareMask — 편집 실행 시 자동 주입됨 |
 
 ---
 

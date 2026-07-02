@@ -12,6 +12,7 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * PATTERN 패널 — owo-lib 마이그레이션.
@@ -132,7 +133,7 @@ public class OwoPatternScreen extends BaseOwoEditorPanel {
                 .decimalPlaces(0);
         slider.message(v -> Text.literal((int) Math.round(v) + "%"));
         slider.onChanged().subscribe(v -> slotWeightInt = (int) Math.round(v));
-        row.child(slider);
+        row.child(w(slider));
         return row;
     }
 
@@ -175,7 +176,7 @@ public class OwoPatternScreen extends BaseOwoEditorPanel {
         row.child(Components.label(Text.literal(label))
                 .color(Color.ofArgb(COL_MUTED)).sizing(Sizing.fixed(30), Sizing.content()));
         TextBoxComponent tb = Components.textBox(Sizing.fill(), initial);
-        tb.onChanged().subscribe(setter);
+        tb.onChanged().subscribe(v -> setter.accept(v));
         row.child(tb);
         return row;
     }
@@ -199,4 +200,6 @@ public class OwoPatternScreen extends BaseOwoEditorPanel {
         return sb.length() > 0 ? sb.toString() : "stone";
     }
 }
+
+
 

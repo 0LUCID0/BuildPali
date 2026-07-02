@@ -12,6 +12,10 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionHistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushHistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.UnifiedHistoryService;
+import dev.buildpali.core.logic.history.SnapshotManager;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.history.SnapshotManager;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
 
 /**
  * History commands - unified history management for all operations.
@@ -164,6 +168,48 @@ public final class HistoryCommands {
             .then(CommandManager.argument("index", IntegerArgumentType.integer(0, 99))
                 .executes(ctx -> executeSwitchBranch(ctx,
                         IntegerArgumentType.getInteger(ctx, "index")))));
+
+        // ========== SNAPSHOT ==========
+        // /bp history snapshot [name]   — 현재 선택 영역 스냅샷 저장
+        history.then(CommandManager.literal("snapshot")
+            .executes(ctx -> executeSnapshot(ctx, "default"))
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .executes(ctx -> executeSnapshot(ctx,
+                    StringArgumentType.getString(ctx, "name")))));
+
+        // /bp history restore [name]    — 스냅샷 복원
+        history.then(CommandManager.literal("restore")
+            .executes(ctx -> executeRestore(ctx, null))
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .suggests((ctx, builder) -> {
+                    ServerPlayerEntity p = ctx.getSource().getPlayer();
+                    if (p != null) {
+                        SnapshotManager.list(p.getUuidAsString())
+                            .forEach(builder::suggest);
+                    }
+                    return builder.buildFuture();
+                })
+                .executes(ctx -> executeRestore(ctx,
+                    StringArgumentType.getString(ctx, "name")))));
+
+        // /bp history snapshots         — 스냅샷 목록
+        history.then(CommandManager.literal("snapshots")
+            .executes(HistoryCommands::executeSnapshotList));
+
+        // /bp history delsnap <name>    — 스냅샷 삭제
+        history.then(CommandManager.literal("delsnap")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "history", "delsnap"))
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .suggests((ctx, builder) -> {
+                    ServerPlayerEntity p = ctx.getSource().getPlayer();
+                    if (p != null) {
+                        SnapshotManager.list(p.getUuidAsString())
+                            .forEach(builder::suggest);
+                    }
+                    return builder.buildFuture();
+                })
+                .executes(ctx -> executeDeleteSnapshot(ctx,
+                    StringArgumentType.getString(ctx, "name")))));
 
         // Register the history category
         parent.then(history);
@@ -542,4 +588,138 @@ public final class HistoryCommands {
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.clearall.success"), false);
         return 1;
     }
+
+    // ========== Snapshot ==========
+
+    /**
+     * /bp history snapshot [name]
+     * Captures all blocks in the current selection and stores them under {@code name}.
+     */
+    private static int executeSnapshot(CommandContext<ServerCommandSource> ctx, String name) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+        String playerId = player.getUuidAsString();
+
+        SelectionService sel =
+            BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel == null || !sel.isComplete()) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§c[BuildPali] §r선택 영역이 없습니다. /bp sel wand 로 선택 후 사용하세요."), false);
+            return 0;
+        }
+
+        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+        BlockPos3i min = sel.getMin();
+        BlockPos3i max = sel.getMax();
+
+        java.util.Map<BlockPos3i, String> blocks = new java.util.LinkedHashMap<>();
+        for (int x = min.getX(); x <= max.getX(); x++)
+            for (int y = min.getY(); y <= max.getY(); y++)
+                for (int z = min.getZ(); z <= max.getZ(); z++) {
+                    net.minecraft.util.math.BlockPos bp = new net.minecraft.util.math.BlockPos(x, y, z);
+                    net.minecraft.block.BlockState state = world.getBlockState(bp);
+                    String id = net.minecraft.registry.Registries.BLOCK
+                        .getId(state.getBlock()).toString();
+                    blocks.put(new BlockPos3i(x, y, z), id);
+                }
+
+        int count = SnapshotManager.save(playerId, name, blocks);
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r스냅샷 §e'" + name + "'§r 저장 완료: §b" + count + "§r 블록."), false);
+        return 1;
+    }
+
+    /**
+     * /bp history restore [name]
+     * Restores all blocks from the snapshot back to the world.
+     */
+    private static int executeRestore(CommandContext<ServerCommandSource> ctx, String name) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+        String playerId = player.getUuidAsString();
+
+        String resolvedName = name != null ? name : SnapshotManager.latestName(playerId);
+        if (resolvedName == null) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§c[BuildPali] §r저장된 스냅샷이 없습니다."), false);
+            return 0;
+        }
+
+        SnapshotManager.SnapshotData snap = SnapshotManager.get(playerId, resolvedName);
+        if (snap == null) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§c[BuildPali] §r스냅샷 §e'" + resolvedName + "'§r 을 찾을 수 없습니다."), false);
+            return 0;
+        }
+
+        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+        int restored = 0;
+        for (java.util.Map.Entry<BlockPos3i, String> e : snap.blocks.entrySet()) {
+            BlockPos3i p = e.getKey();
+            net.minecraft.util.math.BlockPos bp = new net.minecraft.util.math.BlockPos(
+                p.getX(), p.getY(), p.getZ());
+            if (!world.isInBuildLimit(bp)) continue;
+            try {
+                String id = e.getValue().contains(":") ? e.getValue() : "minecraft:" + e.getValue();
+                net.minecraft.util.Identifier ident = net.minecraft.util.Identifier.of(id);
+                net.minecraft.block.Block block =
+                    net.minecraft.registry.Registries.BLOCK.getOrEmpty(ident).orElse(null);
+                if (block != null) {
+                    world.setBlockState(bp, block.getDefaultState());
+                    restored++;
+                }
+            } catch (Exception ex) { /* skip unknown blocks */ }
+        }
+
+        final int r = restored;
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r스냅샷 §e'" + resolvedName + "'§r 복원 완료: §b" + r + "§r 블록"
+            + " §7(저장 시각: " + snap.formattedTime() + ")"), false);
+        return 1;
+    }
+
+    /** /bp history snapshots — list all named snapshots */
+    private static int executeSnapshotList(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        java.util.List<String> snaps = SnapshotManager.list(player.getUuidAsString());
+        if (snaps.isEmpty()) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§e[BuildPali] §r저장된 스냅샷이 없습니다."), false);
+            return 1;
+        }
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r스냅샷 목록 (" + snaps.size() + "개):"), false);
+        for (String s : snaps) {
+            SnapshotManager.SnapshotData sd =
+                SnapshotManager.get(player.getUuidAsString(), s);
+            String size = sd != null ? String.valueOf(sd.size()) : "?";
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "  §e" + s + " §7— §b" + size + "§7 블록"), false);
+        }
+        return 1;
+    }
+
+    /** /bp history delsnap <name> */
+    private static int executeDeleteSnapshot(CommandContext<ServerCommandSource> ctx, String name) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        boolean removed = SnapshotManager.delete(player.getUuidAsString(), name);
+        if (!removed) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§c[BuildPali] §r스냅샷 §e'" + name + "'§r 을 찾을 수 없습니다."), false);
+            return 0;
+        }
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r스냅샷 §e'" + name + "'§r 삭제 완료."), false);
+        return 1;
+    }
 }
+
+

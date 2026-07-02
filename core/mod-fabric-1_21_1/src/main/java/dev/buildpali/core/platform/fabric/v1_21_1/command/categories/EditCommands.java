@@ -12,6 +12,8 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
 import java.util.function.Function;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
 
 /**
  * Edit commands - operations that require a selection.
@@ -313,7 +315,114 @@ public final class EditCommands {
 
         // /bp edit distr - 선택 영역 블록 분포 통계
         edit.then(CommandManager.literal("distr")
-            .executes(EditCommands::executeDistr));
+            .executes(EditCommands::executeDistr)
+            .then(CommandManager.literal("-d")
+                .executes(EditCommands::executeDistrDetailed)));
+
+        // ========== NBT VIEWER ==========
+        // /bp edit nbt  — 시선 블록 엔티티 NBT 데이터 표시
+        edit.then(CommandManager.literal("nbt")
+            .executes(EditCommands::executeNbt));
+
+        // ========== DRAIN ==========
+        // /bp edit drain [radius]  — 물/용암 제거 (선택 영역 또는 반경)
+        edit.then(CommandManager.literal("drain")
+            .executes(ctx -> executeDrain(ctx, 0))
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 512))
+                .executes(ctx -> executeDrain(ctx,
+                    IntegerArgumentType.getInteger(ctx, "radius")))));
+
+        // ========== FILL ==========
+        // /bp edit fill <pattern> <radius> [depth]  — 구멍 채우기
+        edit.then(CommandManager.literal("fill")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "fill"))
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
+                    .executes(ctx -> executeFill(ctx,
+                        IntegerArgumentType.getInteger(ctx, "radius"), 0))
+                    .then(CommandManager.argument("depth", IntegerArgumentType.integer(1, 256))
+                        .executes(ctx -> executeFill(ctx,
+                            IntegerArgumentType.getInteger(ctx, "radius"),
+                            IntegerArgumentType.getInteger(ctx, "depth")))))));
+
+        // /bp edit fillr <pattern> <radius>  — 재귀 채우기
+        edit.then(CommandManager.literal("fillr")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "fillr"))
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
+                    .executes(ctx -> executeFillRecursive(ctx,
+                        IntegerArgumentType.getInteger(ctx, "radius"))))));
+
+        // ========== REMOVEABOVE / REMOVEBELOW ==========
+        // /bp edit removeabove [size] [height]
+        edit.then(CommandManager.literal("removeabove")
+            .executes(ctx -> executeRemoveAbove(ctx, 1, 256))
+            .then(CommandManager.argument("size", IntegerArgumentType.integer(1, 512))
+                .executes(ctx -> executeRemoveAbove(ctx,
+                    IntegerArgumentType.getInteger(ctx, "size"), 256))
+                .then(CommandManager.argument("height", IntegerArgumentType.integer(1, 512))
+                    .executes(ctx -> executeRemoveAbove(ctx,
+                        IntegerArgumentType.getInteger(ctx, "size"),
+                        IntegerArgumentType.getInteger(ctx, "height"))))));
+
+        // /bp edit removebelow [size] [depth]
+        edit.then(CommandManager.literal("removebelow")
+            .executes(ctx -> executeRemoveBelow(ctx, 1, 256))
+            .then(CommandManager.argument("size", IntegerArgumentType.integer(1, 512))
+                .executes(ctx -> executeRemoveBelow(ctx,
+                    IntegerArgumentType.getInteger(ctx, "size"), 256))
+                .then(CommandManager.argument("depth", IntegerArgumentType.integer(1, 512))
+                    .executes(ctx -> executeRemoveBelow(ctx,
+                        IntegerArgumentType.getInteger(ctx, "size"),
+                        IntegerArgumentType.getInteger(ctx, "depth"))))));
+
+        // ========== EXTINGUISH ==========
+        // /bp edit extinguish [radius]  — 불 끄기
+        edit.then(CommandManager.literal("extinguish")
+            .executes(ctx -> executeExtinguish(ctx, 0))
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 512))
+                .executes(ctx -> executeExtinguish(ctx,
+                    IntegerArgumentType.getInteger(ctx, "radius")))));
+        // alias: ext
+        edit.then(CommandManager.literal("ext")
+            .executes(ctx -> executeExtinguish(ctx, 0))
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 512))
+                .executes(ctx -> executeExtinguish(ctx,
+                    IntegerArgumentType.getInteger(ctx, "radius")))));
+
+        // ========== FALL ==========
+        // /bp edit fall [reverse]  — 중력 시뮬레이션
+        edit.then(CommandManager.literal("fall")
+            .executes(ctx -> executeFall(ctx, false))
+            .then(CommandManager.literal("reverse")
+                .executes(ctx -> executeFall(ctx, true))));
+
+        // ========== BUTCHER ==========
+        // /bp edit butcher [radius] [-p peaceful] [-n npc] [-g golems]
+        edit.then(CommandManager.literal("butcher")
+            .executes(ctx -> executeButcher(ctx, 10, false, false, false))
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 512))
+                .executes(ctx -> executeButcher(ctx,
+                    IntegerArgumentType.getInteger(ctx, "radius"), false, false, false))
+                .then(CommandManager.literal("-p")
+                    .executes(ctx -> executeButcher(ctx,
+                        IntegerArgumentType.getInteger(ctx, "radius"), true, false, false)))
+                .then(CommandManager.literal("-n")
+                    .executes(ctx -> executeButcher(ctx,
+                        IntegerArgumentType.getInteger(ctx, "radius"), false, true, false)))
+                .then(CommandManager.literal("-a")
+                    .executes(ctx -> executeButcher(ctx,
+                        IntegerArgumentType.getInteger(ctx, "radius"), true, true, true)))));
+
+        // ========== EXPAND VERT ==========
+        // /bp edit expandvert  — 선택 영역을 월드 높이 전체로 확장
+        edit.then(CommandManager.literal("expandvert")
+            .executes(EditCommands::executeExpandVert));
+
+        // ========== FIX LIGHTING ==========
+        // /bp edit fixlighting  — 선택 영역 조명 강제 갱신
+        edit.then(CommandManager.literal("fixlighting")
+            .executes(EditCommands::executeFixLighting));
 
         // Register the edit category
         parent.then(edit);
@@ -504,4 +613,606 @@ public final class EditCommands {
     private static int executeDistr(CommandContext<ServerCommandSource> ctx) {
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "distr");
     }
+
+    /**
+     * /bp edit distr -d — 블록 상태(block state)까지 포함한 세부 분포.
+     */
+    private static int executeDistrDetailed(CommandContext<ServerCommandSource> ctx) {
+        net.minecraft.server.network.ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+
+        SelectionService sel = getSelection(player);
+        if (sel == null || !sel.isComplete()) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§c[BuildPali] §r선택 영역이 없습니다."), false);
+            return 0;
+        }
+
+        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+        BlockPos3i min = sel.getMin();
+        BlockPos3i max = sel.getMax();
+
+        // Count block states (id + full property string)
+        java.util.Map<String, Integer> counts = new java.util.TreeMap<>();
+        int total = 0;
+
+        for (int x = min.getX(); x <= max.getX(); x++)
+            for (int y = min.getY(); y <= max.getY(); y++)
+                for (int z = min.getZ(); z <= max.getZ(); z++) {
+                    net.minecraft.util.math.BlockPos p =
+                        new net.minecraft.util.math.BlockPos(x, y, z);
+                    net.minecraft.block.BlockState state = world.getBlockState(p);
+                    String id = net.minecraft.registry.Registries.BLOCK
+                        .getId(state.getBlock()).toString();
+                    // Append properties if non-trivial
+                    String stateStr = state.toString();
+                    String key = stateStr.contains("[") ? stateStr : id;
+                    counts.merge(key, 1, Integer::sum);
+                    total++;
+                }
+
+        java.util.List<java.util.Map.Entry<String, Integer>> sorted =
+            new java.util.ArrayList<>(counts.entrySet());
+        sorted.sort((a, b) -> b.getValue() - a.getValue());
+
+        final int tot = total;
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r세부 분포 (§b" + tot + "§r 블록, §e" + sorted.size() + "§r 종):"), false);
+
+        int shown = 0;
+        for (java.util.Map.Entry<String, Integer> e : sorted) {
+            if (shown++ >= 25) break;
+            double pct = e.getValue() * 100.0 / tot;
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "  §b" + e.getValue() + " §7(" + String.format("%.1f", pct) + "%§7) §e"
+                + e.getKey()), false);
+        }
+        if (sorted.size() > 25) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "  §7... 외 §e" + (sorted.size()-25) + "§7 종"), false);
+        }
+        return 1;
+    }
+
+    // ========== NBT Viewer ==========
+
+    /**
+     * /bp edit nbt
+     * Displays the NBT data of the block entity the player is looking at.
+     */
+    private static int executeNbt(CommandContext<ServerCommandSource> ctx) {
+        net.minecraft.server.network.ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+
+        // Raytrace to find target block
+        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+        net.minecraft.util.math.Vec3d eye  = player.getEyePos();
+        net.minecraft.util.math.Vec3d look = player.getRotationVec(1.0F);
+        net.minecraft.util.math.Vec3d end  = eye.add(look.multiply(10.0));
+        net.minecraft.util.hit.BlockHitResult hit = world.raycast(
+            new net.minecraft.world.RaycastContext(eye, end,
+                net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                net.minecraft.world.RaycastContext.FluidHandling.NONE, player));
+
+        if (hit == null || hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§c[BuildPali] §r바라보는 블록이 없습니다 (최대 10블록)."), false);
+            return 0;
+        }
+
+        net.minecraft.util.math.BlockPos bp = hit.getBlockPos();
+        net.minecraft.block.BlockState state = world.getBlockState(bp);
+        String blockId = net.minecraft.registry.Registries.BLOCK.getId(state.getBlock()).toString();
+
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §rNBT 뷰어: §e" + blockId
+            + " §7(" + bp.getX() + "," + bp.getY() + "," + bp.getZ() + ")"), false);
+
+        // Block state properties
+        String stateStr = state.toString();
+        if (stateStr.contains("[")) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "  §7블록 상태: §b" + stateStr.substring(stateStr.indexOf('['))), false);
+        }
+
+        // Block entity NBT
+        net.minecraft.block.entity.BlockEntity be = world.getBlockEntity(bp);
+        if (be == null) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "  §7블록 엔티티 없음 (일반 블록)"), false);
+        } else {
+            net.minecraft.nbt.NbtCompound nbt = be.createNbtWithId(world.getRegistryManager());
+            // Display each top-level key
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "  §7블록 엔티티 NBT (§e" + nbt.getKeys().size() + "§7 키):"), false);
+            int shown = 0;
+            for (String key : nbt.getKeys()) {
+                if (shown++ >= 20) {
+                    player.sendMessage(net.minecraft.text.Text.literal(
+                        "  §7... 외 §e" + (nbt.getKeys().size()-20) + "§7 키"), false);
+                    break;
+                }
+                net.minecraft.nbt.NbtElement el = nbt.get(key);
+                String val = el != null ? el.asString() : "null";
+                if (val.length() > 60) val = val.substring(0, 57) + "...";
+                player.sendMessage(net.minecraft.text.Text.literal(
+                    "  §e" + key + "§7: §f" + val), false);
+            }
+        }
+        return 1;
+    }
+
+    // =====================================================================
+    // ==================== WORLD-ACCESS COMMANDS ==========================
+    // =====================================================================
+
+    // Helper: require player and return null with message if console
+    private static net.minecraft.server.network.ServerPlayerEntity requirePlayer(
+            CommandContext<ServerCommandSource> ctx) {
+        net.minecraft.server.network.ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null)
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+        return player;
+    }
+
+    // Helper: get player selection or null
+    private static SelectionService
+            getSelection(net.minecraft.server.network.ServerPlayerEntity player) {
+        return BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+    }
+
+    // ========== DRAIN ==========
+
+    /**
+     * /bp edit drain [radius]
+     * Removes all water/lava blocks from the player's selection (radius=0)
+     * or within the given radius from the player.
+     */
+    private static int executeDrain(CommandContext<ServerCommandSource> ctx, int radius) {
+        net.minecraft.server.network.ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+
+        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+        net.minecraft.util.math.BlockPos center = player.getBlockPos();
+
+        int removed = 0;
+        if (radius > 0) {
+            // Drain in sphere radius
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dy = -radius; dy <= radius; dy++) {
+                    for (int dz = -radius; dz <= radius; dz++) {
+                        if ((long)dx*dx+(long)dy*dy+(long)dz*dz > (long)radius*radius) continue;
+                        net.minecraft.util.math.BlockPos p =
+                            center.add(dx, dy, dz);
+                        if (isFluid(world, p)) {
+                            world.setBlockState(p, net.minecraft.block.Blocks.AIR.getDefaultState());
+                            removed++;
+                        }
+                    }
+                }
+            }
+        } else {
+            // Drain selection
+            SelectionService sel = getSelection(player);
+            if (sel == null || !sel.isComplete()) {
+                player.sendMessage(net.minecraft.text.Text.literal(
+                    "§c[BuildPali] §r선택 영역 없음. /bp sel wand 으로 선택하거나 반경을 지정하세요."), false);
+                return 0;
+            }
+            BlockPos3i min = sel.getMin();
+            BlockPos3i max = sel.getMax();
+            for (int x = min.getX(); x <= max.getX(); x++)
+                for (int y = min.getY(); y <= max.getY(); y++)
+                    for (int z = min.getZ(); z <= max.getZ(); z++) {
+                        net.minecraft.util.math.BlockPos p =
+                            new net.minecraft.util.math.BlockPos(x, y, z);
+                        if (isFluid(world, p)) {
+                            world.setBlockState(p, net.minecraft.block.Blocks.AIR.getDefaultState());
+                            removed++;
+                        }
+                    }
+        }
+        final int r = removed;
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r물/용암 §b" + r + "§r블록 제거 완료."), false);
+        return r > 0 ? 1 : 0;
+    }
+
+    private static boolean isFluid(net.minecraft.server.world.ServerWorld world,
+                                   net.minecraft.util.math.BlockPos p) {
+        net.minecraft.block.BlockState s = world.getBlockState(p);
+        return s.getBlock() == net.minecraft.block.Blocks.WATER
+            || s.getBlock() == net.minecraft.block.Blocks.LAVA
+            || !s.getFluidState().isEmpty();
+    }
+
+    // ========== FILL ==========
+
+    /**
+     * /bp edit fill <pattern> <radius> [depth]
+     * Fills air holes (air blocks) from the player's feet downward within radius.
+     */
+    private static int executeFill(CommandContext<ServerCommandSource> ctx, int radius, int depth) {
+        net.minecraft.server.network.ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+
+        String pattern = PatternArgumentType.getPattern(ctx, "pattern");
+        net.minecraft.block.Block block = resolveBlock(pattern);
+        if (block == null) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§c[BuildPali] §r알 수 없는 블록: §e" + pattern), false);
+            return 0;
+        }
+
+        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+        net.minecraft.util.math.BlockPos origin = player.getBlockPos();
+        int effectiveDepth = depth <= 0 ? 256 : depth;
+        int filled = 0;
+
+        // Flood-fill downward from origin within radius cylinder
+        java.util.Deque<net.minecraft.util.math.BlockPos> queue = new java.util.ArrayDeque<>();
+        java.util.Set<net.minecraft.util.math.BlockPos> visited = new java.util.HashSet<>();
+        queue.add(origin);
+        visited.add(origin);
+
+        while (!queue.isEmpty()) {
+            net.minecraft.util.math.BlockPos cur = queue.poll();
+            if (!world.getBlockState(cur).isAir()) continue;
+            if (origin.getY() - cur.getY() > effectiveDepth) continue;
+            double dx = cur.getX() - origin.getX(), dz = cur.getZ() - origin.getZ();
+            if (dx*dx + dz*dz > (double)radius*radius) continue;
+
+            world.setBlockState(cur, block.getDefaultState());
+            filled++;
+
+            for (net.minecraft.util.math.Direction dir : net.minecraft.util.math.Direction.values()) {
+                net.minecraft.util.math.BlockPos nb = cur.offset(dir);
+                if (!visited.contains(nb)) {
+                    visited.add(nb);
+                    if (world.getBlockState(nb).isAir()) queue.add(nb);
+                }
+            }
+        }
+
+        final int f = filled;
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §rfill: §b" + f + "§r블록 채움 완료."), false);
+        return f > 0 ? 1 : 0;
+    }
+
+    /**
+     * /bp edit fillr <pattern> <radius>
+     * Recursive fill — same as fill but without depth limit.
+     */
+    private static int executeFillRecursive(CommandContext<ServerCommandSource> ctx, int radius) {
+        return executeFill(ctx, radius, 0); // depth=0 means unlimited
+    }
+
+    // ========== REMOVEABOVE / REMOVEBELOW ==========
+
+    /**
+     * /bp edit removeabove [size] [height]
+     * Removes non-air blocks above the player up to <height> blocks, within <size> radius.
+     */
+    private static int executeRemoveAbove(CommandContext<ServerCommandSource> ctx,
+                                          int size, int height) {
+        net.minecraft.server.network.ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+
+        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+        net.minecraft.util.math.BlockPos origin = player.getBlockPos();
+        int removed = 0;
+
+        for (int dx = -size; dx <= size; dx++)
+            for (int dz = -size; dz <= size; dz++)
+                for (int dy = 1; dy <= height; dy++) {
+                    net.minecraft.util.math.BlockPos p = origin.add(dx, dy, dz);
+                    if (!world.isInBuildLimit(p)) continue;
+                    if (!world.getBlockState(p).isAir()) {
+                        world.setBlockState(p, net.minecraft.block.Blocks.AIR.getDefaultState());
+                        removed++;
+                    }
+                }
+
+        final int r = removed;
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §rremoveabove: §b" + r + "§r블록 제거."), false);
+        return r > 0 ? 1 : 0;
+    }
+
+    /**
+     * /bp edit removebelow [size] [depth]
+     * Removes non-air blocks below the player down to <depth> blocks, within <size> radius.
+     */
+    private static int executeRemoveBelow(CommandContext<ServerCommandSource> ctx,
+                                          int size, int depth) {
+        net.minecraft.server.network.ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+
+        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+        net.minecraft.util.math.BlockPos origin = player.getBlockPos();
+        int removed = 0;
+
+        for (int dx = -size; dx <= size; dx++)
+            for (int dz = -size; dz <= size; dz++)
+                for (int dy = 1; dy <= depth; dy++) {
+                    net.minecraft.util.math.BlockPos p = origin.add(dx, -dy, dz);
+                    if (!world.isInBuildLimit(p)) continue;
+                    if (!world.getBlockState(p).isAir()) {
+                        world.setBlockState(p, net.minecraft.block.Blocks.AIR.getDefaultState());
+                        removed++;
+                    }
+                }
+
+        final int r = removed;
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §rremovebelow: §b" + r + "§r블록 제거."), false);
+        return r > 0 ? 1 : 0;
+    }
+
+    // ========== EXTINGUISH ==========
+
+    /**
+     * /bp edit extinguish [radius]
+     * Removes fire blocks from selection (radius=0) or within sphere radius.
+     */
+    private static int executeExtinguish(CommandContext<ServerCommandSource> ctx, int radius) {
+        net.minecraft.server.network.ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+
+        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+        net.minecraft.util.math.BlockPos center = player.getBlockPos();
+        int removed = 0;
+
+        if (radius > 0) {
+            for (int dx = -radius; dx <= radius; dx++)
+                for (int dy = -radius; dy <= radius; dy++)
+                    for (int dz = -radius; dz <= radius; dz++) {
+                        if ((long)dx*dx+(long)dy*dy+(long)dz*dz > (long)radius*radius) continue;
+                        net.minecraft.util.math.BlockPos p = center.add(dx, dy, dz);
+                        if (isFire(world, p)) {
+                            world.setBlockState(p, net.minecraft.block.Blocks.AIR.getDefaultState());
+                            removed++;
+                        }
+                    }
+        } else {
+            SelectionService sel = getSelection(player);
+            if (sel == null || !sel.isComplete()) {
+                // default: 40-block radius
+                return executeExtinguish(ctx, 40);
+            }
+            BlockPos3i min = sel.getMin();
+            BlockPos3i max = sel.getMax();
+            for (int x = min.getX(); x <= max.getX(); x++)
+                for (int y = min.getY(); y <= max.getY(); y++)
+                    for (int z = min.getZ(); z <= max.getZ(); z++) {
+                        net.minecraft.util.math.BlockPos p =
+                            new net.minecraft.util.math.BlockPos(x, y, z);
+                        if (isFire(world, p)) {
+                            world.setBlockState(p, net.minecraft.block.Blocks.AIR.getDefaultState());
+                            removed++;
+                        }
+                    }
+        }
+
+        final int r = removed;
+        if (r == 0) {
+            player.sendMessage(net.minecraft.text.Text.literal("§e[BuildPali] §r끌 불이 없습니다."), false);
+        } else {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§a[BuildPali] §r불 §b" + r + "§r블록 제거 완료."), false);
+        }
+        return 1;
+    }
+
+    private static boolean isFire(net.minecraft.server.world.ServerWorld world,
+                                   net.minecraft.util.math.BlockPos p) {
+        net.minecraft.block.Block b = world.getBlockState(p).getBlock();
+        return b == net.minecraft.block.Blocks.FIRE
+            || b == net.minecraft.block.Blocks.SOUL_FIRE;
+    }
+
+    // ========== FALL ==========
+
+    /**
+     * /bp edit fall [reverse]
+     * Simulates gravity: floating blocks fall down to the first solid surface.
+     * reverse=true: floating blocks fall UP (anti-gravity).
+     */
+    private static int executeFall(CommandContext<ServerCommandSource> ctx, boolean reverse) {
+        net.minecraft.server.network.ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+
+        SelectionService sel = getSelection(player);
+        if (sel == null || !sel.isComplete()) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§c[BuildPali] §r선택 영역이 필요합니다."), false);
+            return 0;
+        }
+
+        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+        BlockPos3i min = sel.getMin();
+        BlockPos3i max = sel.getMax();
+        int moved = 0;
+
+        // Per-column fall simulation
+        for (int x = min.getX(); x <= max.getX(); x++) {
+            for (int z = min.getZ(); z <= max.getZ(); z++) {
+                if (!reverse) {
+                    // Normal fall: scan top-to-bottom, drop blocks down
+                    int emptyY = min.getY(); // lowest air position in column
+                    for (int y = min.getY(); y <= max.getY(); y++) {
+                        net.minecraft.util.math.BlockPos p =
+                            new net.minecraft.util.math.BlockPos(x, y, z);
+                        net.minecraft.block.BlockState state = world.getBlockState(p);
+                        if (!state.isAir()) {
+                            if (y > emptyY) {
+                                world.setBlockState(
+                                    new net.minecraft.util.math.BlockPos(x, emptyY, z), state);
+                                world.setBlockState(p, net.minecraft.block.Blocks.AIR.getDefaultState());
+                                moved++;
+                            }
+                            emptyY++;
+                        }
+                    }
+                } else {
+                    // Reverse fall: scan bottom-to-top
+                    int emptyY = max.getY();
+                    for (int y = max.getY(); y >= min.getY(); y--) {
+                        net.minecraft.util.math.BlockPos p =
+                            new net.minecraft.util.math.BlockPos(x, y, z);
+                        net.minecraft.block.BlockState state = world.getBlockState(p);
+                        if (!state.isAir()) {
+                            if (y < emptyY) {
+                                world.setBlockState(
+                                    new net.minecraft.util.math.BlockPos(x, emptyY, z), state);
+                                world.setBlockState(p, net.minecraft.block.Blocks.AIR.getDefaultState());
+                                moved++;
+                            }
+                            emptyY--;
+                        }
+                    }
+                }
+            }
+        }
+
+        final int m = moved;
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §rfall" + (reverse ? " reverse" : "") + ": §b" + m + "§r블록 이동."), false);
+        return m > 0 ? 1 : 0;
+    }
+
+    // ========== BUTCHER ==========
+
+    /**
+     * /bp edit butcher [radius] [-p] [-n] [-a]
+     * Kills hostile mobs (and optionally peaceful/NPCs/all) within radius.
+     */
+    private static int executeButcher(CommandContext<ServerCommandSource> ctx,
+                                      int radius, boolean killPeaceful,
+                                      boolean killNpcs, boolean killAll) {
+        net.minecraft.server.network.ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+
+        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+        net.minecraft.util.math.Box box = net.minecraft.util.math.Box.of(
+            player.getPos(), radius * 2.0, radius * 2.0, radius * 2.0);
+
+        java.util.List<net.minecraft.entity.mob.MobEntity> mobs =
+            world.getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, box,
+                e -> {
+                    double d = e.squaredDistanceTo(player);
+                    if (d > (double)radius*radius) return false;
+                    if (killAll) return true;
+                    // Always kill hostiles
+                    if (e instanceof net.minecraft.entity.mob.HostileEntity) return true;
+                    // Kill peaceful if flag set
+                    if (killPeaceful && e instanceof net.minecraft.entity.passive.PassiveEntity)
+                        return true;
+                    // Kill NPCs (villagers) if flag set
+                    if (killNpcs && e instanceof net.minecraft.entity.passive.VillagerEntity)
+                        return true;
+                    return false;
+                });
+
+        int killed = mobs.size();
+        for (net.minecraft.entity.mob.MobEntity mob : mobs) {
+            mob.discard();
+        }
+
+        final int k = killed;
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §rbutcher: §b" + k + "§r개 몹 제거 (반경 §e" + radius + "§r블록)."), false);
+        return 1;
+    }
+
+    // ========== EXPAND VERT ==========
+
+    /**
+     * /bp edit expandvert
+     * Expands the selection to encompass the full world height (minY to maxY).
+     */
+    private static int executeExpandVert(CommandContext<ServerCommandSource> ctx) {
+        net.minecraft.server.network.ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+
+        SelectionService sel = getSelection(player);
+        if (sel == null || !sel.isComplete()) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§c[BuildPali] §r선택 영역이 필요합니다."), false);
+            return 0;
+        }
+
+        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+        int minY = world.getBottomY();
+        int maxY = world.getTopY() - 1;
+
+        BlockPos3i p1 = sel.getPos1();
+        BlockPos3i p2 = sel.getPos2();
+
+        BuildPaliCoreFabricMod.setPlayerPos1(player.getUuidAsString(),
+            new BlockPos3i(p1.getX(), minY, p1.getZ()));
+        BuildPaliCoreFabricMod.setPlayerPos2(player.getUuidAsString(),
+            new BlockPos3i(p2.getX(), maxY, p2.getZ()));
+
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r선택 영역 수직 확장: Y=§e" + minY + "§r ~ Y=§e" + maxY + "§r"), false);
+        return 1;
+    }
+
+    // ========== Helper ==========
+
+    // ========== Fix Lighting ==========
+
+    /**
+     * /bp edit fixlighting
+     * Forces Minecraft to re-evaluate all lighting in the current selection.
+     * Iterates each block and triggers a block-update notification.
+     */
+    private static int executeFixLighting(CommandContext<ServerCommandSource> ctx) {
+        net.minecraft.server.network.ServerPlayerEntity player = requirePlayer(ctx);
+        if (player == null) return 0;
+
+        SelectionService sel = getSelection(player);
+        if (sel == null || !sel.isComplete()) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§c[BuildPali] §r선택 영역이 필요합니다."), false);
+            return 0;
+        }
+
+        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+        BlockPos3i min = sel.getMin();
+        BlockPos3i max = sel.getMax();
+        int updated = 0;
+
+        for (int x = min.getX(); x <= max.getX(); x++)
+            for (int y = min.getY(); y <= max.getY(); y++)
+                for (int z = min.getZ(); z <= max.getZ(); z++) {
+                    net.minecraft.util.math.BlockPos p =
+                        new net.minecraft.util.math.BlockPos(x, y, z);
+                    net.minecraft.block.BlockState state = world.getBlockState(p);
+                    // Re-set same state to trigger light recalculation
+                    world.setBlockState(p, state,
+                        net.minecraft.block.Block.NOTIFY_LISTENERS
+                        | net.minecraft.block.Block.FORCE_STATE);
+                    updated++;
+                }
+
+        final int u = updated;
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r조명 갱신 완료: §b" + u + "§r 블록."), false);
+        return 1;
+    }
+
+    private static net.minecraft.block.Block resolveBlock(String pattern) {
+        try {
+            String id = pattern.contains(":") ? pattern : "minecraft:" + pattern;
+            net.minecraft.util.Identifier identifier = net.minecraft.util.Identifier.of(id);
+            return net.minecraft.registry.Registries.BLOCK.getOrEmpty(identifier).orElse(null);
+        } catch (Exception e) {
+            return null;
+        }
+    }
 }
+
+

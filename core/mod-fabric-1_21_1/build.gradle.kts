@@ -70,6 +70,10 @@ dependencies {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")
     }
+    implementation("org.java-websocket:Java-WebSocket:1.5.4")
+    include("org.java-websocket:Java-WebSocket:1.5.4")
+    // NOTE: core must NOT depend on 3dio, ai, terrain, or gui.
+    // Those modules depend on core — not the other way around.
 
     // Fabric + Minecraft dependencies (using version-specific SSOT)
     minecraft("com.mojang:minecraft:$mcVersion")

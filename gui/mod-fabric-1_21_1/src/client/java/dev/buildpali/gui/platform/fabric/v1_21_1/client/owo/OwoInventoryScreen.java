@@ -16,6 +16,7 @@ import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 import org.jetbrains.annotations.NotNull;
+import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * INVENTORY 패널 — owo-lib 하이브리드 마이그레이션.
@@ -170,8 +171,7 @@ public class OwoInventoryScreen extends BaseOwoScreen<FlowLayout> {
     private FlowLayout fullBtn(String label,
             java.util.function.Consumer<ButtonComponent> onPress) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
-        row.child(Components.button(Text.literal(label), onPress::accept)
-                .sizing(Sizing.fill(100), Sizing.fixed(18)));
+        row.child(ws(Components.button(Text.literal(label), onPress::accept),                 Sizing.fill(100), Sizing.fixed(18)));
         return row;
     }
 
@@ -187,4 +187,6 @@ public class OwoInventoryScreen extends BaseOwoScreen<FlowLayout> {
                 cmd.startsWith("bp ") ? cmd : "bp " + cmd);
     }
 }
+
+
 

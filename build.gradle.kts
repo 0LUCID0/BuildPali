@@ -27,7 +27,8 @@ allprojects {
 subprojects {
     // Only treat the core logic project as the protected logic module.
     // NOTE: `:api` must not be considered a logic module here to avoid circular dependencies.
-    val isLogicModule = (path == ":core:logic")
+    // ALL *:logic modules are protected — they must remain pure Java (no MC/Fabric).
+    val isLogicModule = project.path.endsWith(":logic") && project.path != ":api"
 
     // Apply toolchains + common Java task config to any project that applies Java plugin
     plugins.withType(JavaPlugin::class.java) {
@@ -79,9 +80,11 @@ subprojects {
             // Brigadier only in logic
             add("implementation", "com.mojang:brigadier:${rootProject.property("brigadier_version")}")
 
-            // Terrain Noise library (custom)
-            // Use local terrain logic project instead of unresolved external artifact
-            add("implementation", project(":terrain:logic"))
+            // Terrain Noise library — only add to non-terrain logic modules
+            // (terrain:logic must not depend on itself)
+            if (project.path != ":terrain:logic") {
+                add("implementation", project(":terrain:logic"))
+            }
         }
 
         // Override java toolchain for logic modules to Java 8

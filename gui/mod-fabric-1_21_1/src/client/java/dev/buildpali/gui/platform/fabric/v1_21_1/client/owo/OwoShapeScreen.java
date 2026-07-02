@@ -12,6 +12,8 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
+import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * SHAPE 패널 — owo-lib 마이그레이션 버전.
@@ -133,7 +135,7 @@ public class OwoShapeScreen extends BaseOwoEditorPanel {
                         GhostPreviewRenderer.invalidateCache(); // 도형 타입 변경 시 재계산
                         if (this.client != null)
                             this.client.setScreen(new OwoShapeScreen(null));
-                    }).sizing(Sizing.fixed(btnW), Sizing.fixed(18))
+                    }), Sizing.fixed(btnW), Sizing.fixed(18)
                 );
             }
             grid.child(rowLayout);
@@ -160,10 +162,12 @@ public class OwoShapeScreen extends BaseOwoEditorPanel {
                 .discreteSlider(Sizing.fill(), min, max)
                 .setFromDiscreteValue(initial)
                 .decimalPlaces(0);
-        slider.message(v -> Text.literal(String.valueOf((int) Math.round(v))));
+        slider.message(v -> Text.literal(String.valueOf((int) Double.parseDouble(v))));
         slider.onChanged().subscribe(v -> setter.accept((int) Math.round(v)));
         row.child(slider);
 
         return row;
     }
 }
+
+

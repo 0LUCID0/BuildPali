@@ -25,6 +25,7 @@ dependencies {
     // Core logic should NOT be a dependency of ai:logic to avoid circular coupling.
     // If ai:logic needs shared types, depend on :api instead.
     implementation(project(":api"))
+    implementation("com.google.code.gson:gson:${rootProject.property("gson_version")}")
 
     // Remove direct core dependency if present in templates
     // implementation(project(":core:logic"))

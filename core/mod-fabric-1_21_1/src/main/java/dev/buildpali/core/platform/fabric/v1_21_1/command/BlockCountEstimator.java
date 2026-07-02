@@ -5,6 +5,7 @@ import dev.buildpali.core.logic.shape.*;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
 
 import java.util.Locale;
+import dev.buildpali.api.world.BlockPos3i;
 
 /**
  * Estimates block count based on command type and parameters.
@@ -245,4 +246,6 @@ public final class BlockCountEstimator {
         };
     }
 }
+
+
 

@@ -11,6 +11,8 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 
 import java.util.List;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
+import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * Multi-Selection 관리 패널.
@@ -97,10 +99,10 @@ public class OwoMultiSelectionScreen extends BaseOwoEditorPanel {
         header.gap(4);
         header.child(Components.label(Text.literal(colorCode + "■ §f" + region.name()))
                 .sizing(Sizing.fill(), Sizing.content()));
-        header.child(Components.button(Text.literal("🗑"), b -> {
+        header.child(ws(Components.button(Text.literal("🗑"), b -> {
             f.removeExtraSelection(idx);
             if (this.client != null) this.client.setScreen(new OwoMultiSelectionScreen(null));
-        }).sizing(Sizing.fixed(20), Sizing.fixed(14)));
+        }), Sizing.fixed(20), Sizing.fixed(14)));
         row.child(header);
 
         // 크기 정보
@@ -149,4 +151,6 @@ public class OwoMultiSelectionScreen extends BaseOwoEditorPanel {
         return "§e";
     }
 }
+
+
 

@@ -13,6 +13,7 @@ import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.entry.RegistryEntry;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 
 /**
  * NBT / 아이템 속성 에디터 — owo-lib 기반.
@@ -81,13 +82,13 @@ public class OwoNbtEditorScreen extends BaseOwoEditorPanel {
         nameRow.gap(4).padding(Insets.of(0, 0, 4, 0));
         TextBoxComponent nameBox = Components.textBox(Sizing.fill(), customName);
         nameBox.onChanged().subscribe(v -> customName = v);
-        nameRow.child(nameBox);
+        nameRow.child(w(nameBox));
         nameRow.child(
             Components.button(Text.literal("적용"), b -> {
                 if (!customName.isBlank()) {
                     sendRename(customName);
                 }
-            }).sizing(Sizing.fixed(40), Sizing.fixed(18))
+            }), Sizing.fixed(40), Sizing.fixed(18)
         );
         content.child(nameRow);
         content.child(infoLabel("§8/bp tool rename <이름> 명령을 사용합니다"));
@@ -126,7 +127,7 @@ public class OwoNbtEditorScreen extends BaseOwoEditorPanel {
                 || client.player.networkHandler == null) return;
         String cmd = name.isBlank() ? "bp tool clearname" : "bp tool rename " + name;
         client.player.networkHandler.sendChatCommand(cmd);
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState.get()
+        EditorState.get()
                 .showToast(name.isBlank() ? "§f커스텀 이름 제거됨" : "§f이름 변경: §b" + name, false);
     }
 
@@ -134,10 +135,12 @@ public class OwoNbtEditorScreen extends BaseOwoEditorPanel {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null) {
             client.keyboard.setClipboard(text);
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState.get()
+            EditorState.get()
                     .showToast("§f클립보드에 복사됨: §7" + text, false);
         }
     }
 }
+
+
 
 

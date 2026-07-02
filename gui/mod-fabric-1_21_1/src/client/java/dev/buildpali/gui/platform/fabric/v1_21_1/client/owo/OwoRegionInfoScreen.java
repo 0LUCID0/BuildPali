@@ -9,6 +9,8 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
+import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * 선택 영역 통계 패널 — Axiom의 "Region Info" 패널과 동일한 기능.
@@ -128,4 +130,6 @@ public class OwoRegionInfoScreen extends BaseOwoEditorPanel {
         return String.format("%.1f분", volume / 60_000.0);
     }
 }
+
+
 

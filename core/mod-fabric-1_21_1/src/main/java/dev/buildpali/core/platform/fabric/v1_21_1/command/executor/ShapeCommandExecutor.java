@@ -37,6 +37,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler;
 
 /**
  * Executes shape commands asynchronously with progress tracking.
@@ -191,7 +193,7 @@ public final class ShapeCommandExecutor {
                 LOGGER.log(Level.INFO, "WorldEditCommands created with historyService: " + (histSvc != null ? "AVAILABLE" : "NULL"));
 
                 // ── Set player position so commands without explicit coords use player foot ──
-                commands.setPosition(dev.buildpali.api.world.BlockPos3i.of(
+                commands.setPosition(BlockPos3i.of(
                         (int) player.getX(), (int) player.getY(), (int) player.getZ()));
 
 
@@ -265,8 +267,8 @@ public final class ShapeCommandExecutor {
                         if (result.hasSelectionUpdate() && sel != null) {
                             int[] np1 = result.getNewPos1();
                             int[] np2 = result.getNewPos2();
-                            sel.setPos1(dev.buildpali.api.world.BlockPos3i.of(np1[0], np1[1], np1[2]));
-                            sel.setPos2(dev.buildpali.api.world.BlockPos3i.of(np2[0], np2[1], np2[2]));
+                            sel.setPos1(BlockPos3i.of(np1[0], np1[1], np1[2]));
+                            sel.setPos2(BlockPos3i.of(np2[0], np2[1], np2[2]));
                         }
 
                         // ── Handle mask/gmask commands: persist expression to SelectionService ──
@@ -618,10 +620,10 @@ public final class ShapeCommandExecutor {
     private static void sendClipboardGhostMap(
             net.minecraft.server.network.ServerPlayerEntity player,
             net.minecraft.server.world.ServerWorld world,
-            dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService sel) {
+            SelectionService sel) {
         try {
-            dev.buildpali.api.world.BlockPos3i min = sel.getMin();
-            dev.buildpali.api.world.BlockPos3i max = sel.getMax();
+            BlockPos3i min = sel.getMin();
+            BlockPos3i max = sel.getMax();
             if (min == null || max == null) return;
 
             java.util.Map<net.minecraft.util.math.BlockPos, Integer> ghostMap = new java.util.LinkedHashMap<>();
@@ -642,7 +644,7 @@ public final class ShapeCommandExecutor {
                     }
                 }
             }
-            dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler.sendGhostBlockMap(player, ghostMap);
+            VisualizerNetworkHandler.sendGhostBlockMap(player, ghostMap);
         } catch (Exception e) {
             LOGGER.log(Level.WARNING, "sendClipboardGhostMap failed: " + e.getMessage());
         }
@@ -678,7 +680,7 @@ public final class ShapeCommandExecutor {
             net.minecraft.server.network.ServerPlayerEntity player,
             net.minecraft.server.world.ServerWorld world,
             String biomeName,
-            dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService sel,
+            SelectionService sel,
             dev.buildpali.api.concurrency.Scheduler scheduler,
             PlayerWorkQueue workQueue,
             String sessionId,
@@ -715,8 +717,8 @@ public final class ShapeCommandExecutor {
                 }
                 var biome = biomeEntry.get();
 
-                dev.buildpali.api.world.BlockPos3i min = sel.getMin();
-                dev.buildpali.api.world.BlockPos3i max = sel.getMax();
+                BlockPos3i min = sel.getMin();
+                BlockPos3i max = sel.getMax();
                 int modified = 0;
 
                 // Biomes are stored per-biome-column (4x4x4 cells).
@@ -768,3 +770,5 @@ public final class ShapeCommandExecutor {
     }
 
 }
+
+

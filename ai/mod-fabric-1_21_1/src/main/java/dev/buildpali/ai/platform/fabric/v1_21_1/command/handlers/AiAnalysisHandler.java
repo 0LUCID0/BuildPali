@@ -6,6 +6,11 @@ import dev.buildpali.ai.logic.analysis.MaterialClassifier;
 import dev.buildpali.ai.logic.analysis.PatternRecognition;
 import dev.buildpali.ai.logic.analysis.SymmetryAnalysis;
 import dev.buildpali.ai.logic.analysis.TreeAnalyzer;
+import dev.buildpali.ai.logic.analysis.evaluation.AntiBiasBuildEvaluator;
+import dev.buildpali.ai.logic.analysis.evaluation.BuildEvaluationRequest;
+import dev.buildpali.ai.logic.analysis.evaluation.BuildEvaluationResult;
+import dev.buildpali.ai.logic.analysis.evaluation.EvaluationDimension;
+import dev.buildpali.ai.logic.analysis.evaluation.ResourcePackColorVarianceDetector;
 import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiSession;
@@ -307,5 +312,234 @@ public final class AiAnalysisHandler {
 
         return PatternRecognition.analyzePattern(accessor, minX, minY, minZ, maxX, maxY, maxZ);
     }
+
+    public static Map<EvaluationDimension, Integer> calculateDynamicScores(ServerPlayerEntity player) {
+        Map<EvaluationDimension, Integer> scores = new java.util.EnumMap<>(EvaluationDimension.class);
+        scores.put(EvaluationDimension.AESTHETICS, 75);
+        scores.put(EvaluationDimension.FUNCTIONALITY, 70);
+        scores.put(EvaluationDimension.STRUCTURAL_QUALITY, 75);
+        scores.put(EvaluationDimension.CONTEXT_FIT, 80);
+        scores.put(EvaluationDimension.SURVIVAL_SAFETY, 85);
+        scores.put(EvaluationDimension.PERFORMANCE, 80);
+
+        try {
+            Class<?> coreModClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
+            Object selService = coreModClass.getMethod("getPlayerSelection", String.class)
+                    .invoke(null, player.getUuidAsString());
+            if (selService != null) {
+                boolean isComplete = (boolean) selService.getClass().getMethod("isComplete").invoke(selService);
+                if (isComplete) {
+                    Object min = selService.getClass().getMethod("getMin").invoke(selService);
+                    Object max = selService.getClass().getMethod("getMax").invoke(selService);
+                    if (min != null && max != null) {
+                        int minX = (int) min.getClass().getMethod("getX").invoke(min);
+                        int minY = (int) min.getClass().getMethod("getY").invoke(min);
+                        int minZ = (int) min.getClass().getMethod("getZ").invoke(min);
+                        int maxX = (int) max.getClass().getMethod("getX").invoke(max);
+                        int maxY = (int) max.getClass().getMethod("getY").invoke(max);
+                        int maxZ = (int) max.getClass().getMethod("getZ").invoke(max);
+
+                        long sizeX = (long) (maxX - minX) + 1;
+                        long sizeY = (long) (maxY - minY) + 1;
+                        long sizeZ = (long) (maxZ - minZ) + 1;
+                        long totalBlocks = sizeX * sizeY * sizeZ;
+
+                        int sampleRate = totalBlocks > 10000 ? 2 : 1;
+                        Map<String, Integer> blockCounts = new HashMap<>();
+                        long filledBlocks = 0;
+
+                        for (int x = minX; x <= maxX; x += sampleRate) {
+                            for (int y = minY; y <= maxY; y += sampleRate) {
+                                for (int z = minZ; z <= maxZ; z += sampleRate) {
+                                    var blockPos = new BlockPos(x, y, z);
+                                    var blockState = player.getServerWorld().getBlockState(blockPos);
+                                    if (!blockState.isAir()) {
+                                        String blockName = blockState.getBlock().getName().getString()
+                                                .replace("block.minecraft.", "");
+                                        blockCounts.put(blockName, blockCounts.getOrDefault(blockName, 0) + 1);
+                                        filledBlocks++;
+                                    }
+                                }
+                            }
+                        }
+
+                        // 1. Aesthetics: block variety + symmetry
+                        int uniqueBlocks = blockCounts.size();
+                        int aesthetics = 60 + Math.min(25, uniqueBlocks * 3);
+                        SymmetryAnalysis.Result symmetry = analyzeSymmetry(player.getServerWorld(), minX, minY, minZ, maxX, maxY, maxZ);
+                        if (symmetry.getSymmetryScore() > 0.5) {
+                            aesthetics += 10;
+                        }
+                        scores.put(EvaluationDimension.AESTHETICS, Math.min(100, aesthetics));
+
+                        // 2. Functionality: count functional blocks
+                        int functionalCount = 0;
+                        int lightCount = 0;
+                        int supportingCount = 0;
+                        for (Map.Entry<String, Integer> entry : blockCounts.entrySet()) {
+                            String name = entry.getKey().toLowerCase();
+                            if (name.contains("chest") || name.contains("door") || name.contains("bed") 
+                                    || name.contains("furnace") || name.contains("table") || name.contains("hopper")
+                                    || name.contains("lectern") || name.contains("anvil")) {
+                                    functionalCount += entry.getValue();
+                            }
+                            if (name.contains("torch") || name.contains("lantern") || name.contains("glowstone") 
+                                    || name.contains("sea_lantern") || name.contains("lamp")) {
+                                    lightCount += entry.getValue();
+                            }
+                            if (name.contains("stone") || name.contains("brick") || name.contains("log") 
+                                    || name.contains("wood") || name.contains("iron") || name.contains("obsidian") 
+                                    || name.contains("concrete")) {
+                                    supportingCount += entry.getValue();
+                            }
+                        }
+                        scores.put(EvaluationDimension.FUNCTIONALITY, 45 + Math.min(45, functionalCount * 5));
+
+                        // 3. Structural Quality: supporting blocks ratio
+                        double supportingRatio = filledBlocks > 0 ? (double) supportingCount / filledBlocks : 0.0;
+                        scores.put(EvaluationDimension.STRUCTURAL_QUALITY, 50 + (int) Math.round(supportingRatio * 45.0));
+
+                        // 4. Survival Safety: light count
+                        scores.put(EvaluationDimension.SURVIVAL_SAFETY, 50 + Math.min(45, lightCount * 10));
+
+                        // 5. Performance: size penalty
+                        scores.put(EvaluationDimension.PERFORMANCE, Math.max(50, 95 - Math.min(40, (int)(totalBlocks / 2000))));
+                    }
+                }
+            }
+        } catch (Exception ignored) {}
+
+        return scores;
+    }
+
+    public static int executeEvaluate(CommandContext<ServerCommandSource> ctx) {
+        ServerCommandSource source = ctx.getSource();
+        ServerPlayerEntity player = source.getPlayer();
+
+        Map<EvaluationDimension, Integer> scores;
+        if (player != null) {
+            scores = calculateDynamicScores(player);
+        } else {
+            scores = new java.util.EnumMap<>(EvaluationDimension.class);
+            scores.put(EvaluationDimension.AESTHETICS, 75);
+            scores.put(EvaluationDimension.FUNCTIONALITY, 70);
+            scores.put(EvaluationDimension.STRUCTURAL_QUALITY, 75);
+            scores.put(EvaluationDimension.CONTEXT_FIT, 80);
+            scores.put(EvaluationDimension.SURVIVAL_SAFETY, 85);
+            scores.put(EvaluationDimension.PERFORMANCE, 80);
+        }
+
+        BuildEvaluationRequest request = BuildEvaluationRequest.builder()
+            .score(EvaluationDimension.AESTHETICS, scores.get(EvaluationDimension.AESTHETICS))
+            .score(EvaluationDimension.FUNCTIONALITY, scores.get(EvaluationDimension.FUNCTIONALITY))
+            .score(EvaluationDimension.STRUCTURAL_QUALITY, scores.get(EvaluationDimension.STRUCTURAL_QUALITY))
+            .score(EvaluationDimension.CONTEXT_FIT, scores.get(EvaluationDimension.CONTEXT_FIT))
+            .score(EvaluationDimension.SURVIVAL_SAFETY, scores.get(EvaluationDimension.SURVIVAL_SAFETY))
+            .score(EvaluationDimension.PERFORMANCE, scores.get(EvaluationDimension.PERFORMANCE))
+            .hiddenAuditScore(75)
+            .humanReviewScore(80)
+            .similarityToRecentBuilds(0.25)
+            .build();
+
+        return runAndDisplayEvaluation(source, request);
+    }
+
+    public static int executeEvaluateWithArgs(CommandContext<ServerCommandSource> ctx, String args) {
+        ServerCommandSource source = ctx.getSource();
+        String[] split = args.trim().split("\\s+");
+        
+        int aesthetics = 75;
+        int functionality = 70;
+        int structuralQuality = 75;
+        int contextFit = 80;
+        int survivalSafety = 85;
+        int performance = 80;
+        int hiddenScore = 75;
+        int humanScore = 80;
+        double similarity = 0.25;
+
+        try {
+            if (split.length > 0) aesthetics = Integer.parseInt(split[0]);
+            if (split.length > 1) functionality = Integer.parseInt(split[1]);
+            if (split.length > 2) structuralQuality = Integer.parseInt(split[2]);
+            if (split.length > 3) contextFit = Integer.parseInt(split[3]);
+            if (split.length > 4) survivalSafety = Integer.parseInt(split[4]);
+            if (split.length > 5) performance = Integer.parseInt(split[5]);
+            if (split.length > 6) hiddenScore = Integer.parseInt(split[6]);
+            if (split.length > 7) humanScore = Integer.parseInt(split[7]);
+            if (split.length > 8) similarity = Double.parseDouble(split[8]);
+        } catch (NumberFormatException ignored) {}
+
+        BuildEvaluationRequest request = BuildEvaluationRequest.builder()
+            .score(EvaluationDimension.AESTHETICS, aesthetics)
+            .score(EvaluationDimension.FUNCTIONALITY, functionality)
+            .score(EvaluationDimension.STRUCTURAL_QUALITY, structuralQuality)
+            .score(EvaluationDimension.CONTEXT_FIT, contextFit)
+            .score(EvaluationDimension.SURVIVAL_SAFETY, survivalSafety)
+            .score(EvaluationDimension.PERFORMANCE, performance)
+            .hiddenAuditScore(hiddenScore)
+            .humanReviewScore(humanScore)
+            .similarityToRecentBuilds(similarity)
+            .build();
+
+        return runAndDisplayEvaluation(source, request);
+    }
+
+    private static int runAndDisplayEvaluation(ServerCommandSource source, BuildEvaluationRequest request) {
+        AntiBiasBuildEvaluator evaluator = new AntiBiasBuildEvaluator();
+        BuildEvaluationResult result = evaluator.evaluate(request);
+
+        source.sendFeedback(() -> Text.literal("§6━━━━━━━━━━━ 건축 평가 결과 (Audit) ━━━━━━━━━━━"), false);
+        source.sendFeedback(() -> Text.literal("§e공개 지표 점수 (Visible): §b" + result.getVisibleScore() + "점"), false);
+        source.sendFeedback(() -> Text.literal("§e보정 점수 (Adjusted): §b" + result.getAntiBiasAdjustedScore() + "점"), false);
+        source.sendFeedback(() -> Text.literal("§e최종 점수 (Final): §b" + result.getFinalScore() + "점"), false);
+        source.sendFeedback(() -> Text.literal("§e통과 여부 (Passed): " + (result.isPassed() ? "§aPASS" : "§cFAIL")), false);
+        source.sendFeedback(() -> Text.literal("§e상세 감사 메모:"), false);
+        for (String note : result.getNotes()) {
+            source.sendFeedback(() -> Text.literal("  §7- " + note), false);
+        }
+        source.sendFeedback(() -> Text.literal("§6━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"), false);
+
+        return Command.SINGLE_SUCCESS;
+    }
+
+    public static int executeColorVariance(CommandContext<ServerCommandSource> ctx) {
+        ServerCommandSource source = ctx.getSource();
+        ResourcePackColorVarianceDetector detector = new ResourcePackColorVarianceDetector();
+        
+        Map<String, Map<String, Integer>> packColors = new HashMap<>();
+        
+        Map<String, Integer> vanilla = new HashMap<>();
+        vanilla.put("minecraft:oak_planks", 0xAF8F55);
+        vanilla.put("minecraft:stone", 0x7F7F7F);
+        vanilla.put("minecraft:grass_block", 0x55AF55);
+        packColors.put("vanilla", vanilla);
+
+        Map<String, Integer> dark = new HashMap<>();
+        dark.put("minecraft:oak_planks", 0x6C4C24);
+        dark.put("minecraft:stone", 0x828282);
+        dark.put("minecraft:grass_block", 0x337733);
+        packColors.put("dark", dark);
+
+        Map<String, Integer> cartoon = new HashMap<>();
+        cartoon.put("minecraft:oak_planks", 0xFFCC66);
+        cartoon.put("minecraft:stone", 0x7E7E7E);
+        cartoon.put("minecraft:grass_block", 0x44D944);
+        packColors.put("cartoon", cartoon);
+
+        Map<String, ResourcePackColorVarianceDetector.ColorVariance> variance = detector.detectVariance(packColors);
+
+        source.sendFeedback(() -> Text.literal("§6━━━━━━━━ 리소스팩 색상 변동 감지 ━━━━━━━━"), false);
+        for (Map.Entry<String, ResourcePackColorVarianceDetector.ColorVariance> entry : variance.entrySet()) {
+            ResourcePackColorVarianceDetector.ColorVariance cv = entry.getValue();
+            String color = cv.isHighVariance() ? "§c" : "§a";
+            source.sendFeedback(() -> Text.literal(String.format("§e%s: %s평균 RGB 거리 %.1f (HighVariance: %b)", 
+                entry.getKey(), color, cv.getAverageDistance(), cv.isHighVariance())), false);
+        }
+        source.sendFeedback(() -> Text.literal("§6━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"), false);
+
+        return Command.SINGLE_SUCCESS;
+    }
 }
+
 

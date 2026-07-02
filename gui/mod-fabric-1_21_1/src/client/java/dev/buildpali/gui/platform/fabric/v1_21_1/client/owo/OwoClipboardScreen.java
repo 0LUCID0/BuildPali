@@ -10,6 +10,8 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
+import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * 클립보드 조작 패널 — Axiom 스타일 Gizmo 컨트롤.
@@ -111,7 +113,7 @@ public class OwoClipboardScreen extends BaseOwoEditorPanel {
                 .decimalPlaces(0);
         slider.message(v -> Text.literal(String.valueOf((int)Math.round(v))));
         slider.onChanged().subscribe(v -> setter.accept((int)Math.round(v)));
-        row.child(slider);
+        row.child(w(slider));
         return row;
     }
 
@@ -121,16 +123,18 @@ public class OwoClipboardScreen extends BaseOwoEditorPanel {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
         row.gap(3).padding(Insets.of(0, 0, 4, 0));
         int btnW = (PANEL_WIDTH - 20 - 8) / 3;
-        row.child(Components.button(Text.literal("↔ X뒤집기"),
-                b -> CommandBuilder.sendFlipCommand("x"))
-                .sizing(Sizing.fixed(btnW), Sizing.fixed(20)));
-        row.child(Components.button(Text.literal("↕ Y뒤집기"),
-                b -> CommandBuilder.sendFlipCommand("y"))
-                .sizing(Sizing.fixed(btnW), Sizing.fixed(20)));
-        row.child(Components.button(Text.literal("⟺ Z뒤집기"),
-                b -> CommandBuilder.sendFlipCommand("z"))
-                .sizing(Sizing.fixed(btnW), Sizing.fixed(20)));
+        row.child(ws(Components.button(Text.literal("↔ X뒤집기"),
+                b -> CommandBuilder.sendFlipCommand("x")),
+                Sizing.fixed(btnW), Sizing.fixed(20)));
+        row.child(ws(Components.button(Text.literal("↕ Y뒤집기"),
+                b -> CommandBuilder.sendFlipCommand("y")),
+                Sizing.fixed(btnW), Sizing.fixed(20)));
+        row.child(ws(Components.button(Text.literal("⟺ Z뒤집기"),
+                b -> CommandBuilder.sendFlipCommand("z")),
+                Sizing.fixed(btnW), Sizing.fixed(20)));
         return row;
     }
 }
+
+
 

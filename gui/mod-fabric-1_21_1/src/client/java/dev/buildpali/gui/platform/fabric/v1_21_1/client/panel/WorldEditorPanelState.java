@@ -82,6 +82,42 @@ public class WorldEditorPanelState {
     public boolean settingsAutoSave       = true;
     public double  settingsSpeed          = 1.0;
 
+    // ── Fast mode / Limit (Settings 패널) ────────────────
+    // (실제 상태는 EditorState에서, 여기서는 UI만)
+    public boolean settingsFastMode = false;
+    public String  settingsLimitStr = "";
+    public boolean settingsLimitFocused = false;
+    public int     settingsLimitCursor  = 0;
+
+    // ── Verify (IO 패널) ─────────────────────────────────
+    public String  ioVerifyFile        = "";
+    public boolean ioVerifyFocused     = false;
+    public int     ioVerifyCursor      = 0;
+
+    // ── Snapshot (History 패널) ──────────────────────────
+    public String  historySnapName     = "";
+    public boolean historySnapFocused  = false;
+    public int     historySnapCursor   = 0;
+
+    // ── Sel Mode (Selection 패널) ────────────────────────
+    public static final String[] SEL_MODE_LABELS = {"직육면체", "구형", "원통", "타원체"};
+    public static final String[] SEL_MODE_IDS    = {"cuboid", "sphere", "cylinder", "ellipsoid"};
+    public int selModeIndex = 0;
+
+    // ═══════════════════════════════════════════════════
+    //  MESH DEFORM 패널 상태
+    // ═══════════════════════════════════════════════════
+    public static final String[] MESH_OP_IDS      = {"raise","lower","smooth","spike","flatten"};
+    public static final String[] MESH_FALLOFF_IDS = {"cosine","gaussian","linear","sharp"};
+
+    public int     meshDeformOpIndex      = 0;   // raise by default
+    public int     meshDeformFalloffIndex = 0;   // cosine by default
+    public double  meshDeformRadius       = 10.0;
+    public double  meshDeformStrength     = 5.0;
+    public String  meshDeformMaterial     = "grass_block";
+    public boolean meshDeformMatFocused   = false;
+    public int     meshDeformMatCursor    = 11;
+
     // ═══════════════════════════════════════════════════
     //  공통: 스크롤 오프셋
     // ═══════════════════════════════════════════════════

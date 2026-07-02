@@ -10,6 +10,7 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * OPERATIONS 패널 — owo-lib 마이그레이션 버전.
@@ -88,10 +89,10 @@ public class OwoOperationsScreen extends BaseOwoEditorPanel {
         row.gap(3).padding(Insets.of(0, 0, 3, 0));
         int availW = PANEL_WIDTH - 20;
         int btnW   = (availW - 9) / 4;
-        row.child(Components.button(Text.literal("Fill"),       b -> CommandBuilder.sendFillCommand(fillBlock))      .sizing(Sizing.fixed(btnW), Sizing.fixed(20)));
-        row.child(Components.button(Text.literal("Set"),        b -> CommandBuilder.sendSetCommand(fillBlock))       .sizing(Sizing.fixed(btnW), Sizing.fixed(20)));
-        row.child(Components.button(Text.literal("Overlay"),    b -> CommandBuilder.sendOverlayCommand(fillBlock))   .sizing(Sizing.fixed(btnW), Sizing.fixed(20)));
-        row.child(Components.button(Text.literal("Nat"),        b -> CommandBuilder.sendNaturalizeCommand())         .sizing(Sizing.fixed(btnW), Sizing.fixed(20)));
+        row.child(ws(Components.button(Text.literal("Fill"),       b -> CommandBuilder.sendFillCommand(fillBlock)),      Sizing.fixed(btnW), Sizing.fixed(20)));
+        row.child(ws(Components.button(Text.literal("Set"),        b -> CommandBuilder.sendSetCommand(fillBlock)),       Sizing.fixed(btnW), Sizing.fixed(20)));
+        row.child(ws(Components.button(Text.literal("Overlay"),    b -> CommandBuilder.sendOverlayCommand(fillBlock)),   Sizing.fixed(btnW), Sizing.fixed(20)));
+        row.child(ws(Components.button(Text.literal("Nat"),        b -> CommandBuilder.sendNaturalizeCommand()),         Sizing.fixed(btnW), Sizing.fixed(20)));
         return row;
     }
 
@@ -137,8 +138,8 @@ public class OwoOperationsScreen extends BaseOwoEditorPanel {
                 .sizing(Sizing.fixed(30), Sizing.content())
         );
         TextBoxComponent textBox = Components.textBox(Sizing.fill(), initial);
-        textBox.onChanged().subscribe(setter);
-        row.child(textBox);
+        textBox.onChanged().subscribe(v -> setter.accept(v));
+        row.child(w(textBox));
         return row;
     }
 
@@ -164,9 +165,9 @@ public class OwoOperationsScreen extends BaseOwoEditorPanel {
                 .discreteSlider(Sizing.fill(), min, max)
                 .setFromDiscreteValue(initial)
                 .decimalPlaces(0);
-        slider.message(v -> Text.literal(String.valueOf((int) Math.round(v))));
+        slider.message(v -> Text.literal(String.valueOf((int) Double.parseDouble(v))));
         slider.onChanged().subscribe(v -> setter.accept((int) Math.round(v)));
-        ctrlRow.child(slider);
+        ctrlRow.child(w(slider));
 
         if (onPress != null && !btnLabel.isEmpty()) {
             ctrlRow.child(
@@ -179,3 +180,5 @@ public class OwoOperationsScreen extends BaseOwoEditorPanel {
         return col;
     }
 }
+
+

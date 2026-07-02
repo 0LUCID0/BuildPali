@@ -1,10 +1,14 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.region.Region;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.function.Consumer;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.region.CylinderRegion;
+import dev.buildpali.api.region.SphereRegion;
 
 /**
  * 플레이어 선택 영역 관리
@@ -26,6 +30,13 @@ public class SelectionService {
     private int lassoMinY = Integer.MIN_VALUE, lassoMaxY = Integer.MAX_VALUE;
     /** Full 3D lasso points for convex-hull selection. */
     private final List<int[]> lasso3dPoints = new ArrayList<>(); // each int[] = {x, y, z}
+    /**
+     * Optional non-cuboid active region (e.g. SphereRegion, CylinderRegion).
+     * When set, operations that respect region shapes use this for containment checks
+     * instead of the plain pos1/pos2 bounding box.
+     * Cleared automatically when pos1 or pos2 is changed manually.
+     */
+    private Region activeRegion = null;
 
     /** Lightweight region record. */
     public static final class StoredRegion {
@@ -48,6 +59,7 @@ public class SelectionService {
     public void setPos1(BlockPos3i pos) {
         if (posEquals(this.pos1, pos)) return;
         this.pos1 = pos;
+        this.activeRegion = null; // reset shape region when manually changing pos
         notifyListeners();
     }
 
@@ -57,6 +69,7 @@ public class SelectionService {
     public void setPos2(BlockPos3i pos) {
         if (posEquals(this.pos2, pos)) return;
         this.pos2 = pos;
+        this.activeRegion = null; // reset shape region when manually changing pos
         notifyListeners();
     }
 
@@ -334,4 +347,51 @@ public class SelectionService {
         if (a == null || b == null) return false;
         return a.equals(b);
     }
+
+    // ========== Active Region (Sphere / Cylinder / etc.) ==========
+
+    /**
+     * Sets the active non-cuboid region for shape-aware operations.
+     * This is set automatically by {@code /bp sel sphere} and {@code /bp sel cyl}.
+     *
+     * @param region the region, or {@code null} to reset to plain cuboid
+     */
+    public void setActiveRegion(Region region) {
+        this.activeRegion = region;
+    }
+
+    /**
+     * Returns the current active region, or {@code null} if using the default cuboid selection.
+     *
+     * <p>Consumers should fall back to pos1/pos2 when this is {@code null}.</p>
+     */
+    public Region getActiveRegion() {
+        return activeRegion;
+    }
+
+    /**
+     * Checks whether a position is inside the active selection.
+     * Uses {@link #getActiveRegion()} when present; otherwise tests the plain cuboid.
+     *
+     * @param pos the block position to test
+     * @return {@code true} if inside the selection
+     */
+    public boolean containsPos(BlockPos3i pos) {
+        if (activeRegion != null) {
+            return activeRegion.contains(pos);
+        }
+        // Default cuboid test
+        if (pos1 == null || pos2 == null) return false;
+        int minX = Math.min(pos1.getX(), pos2.getX());
+        int minY = Math.min(pos1.getY(), pos2.getY());
+        int minZ = Math.min(pos1.getZ(), pos2.getZ());
+        int maxX = Math.max(pos1.getX(), pos2.getX());
+        int maxY = Math.max(pos1.getY(), pos2.getY());
+        int maxZ = Math.max(pos1.getZ(), pos2.getZ());
+        return pos.getX() >= minX && pos.getX() <= maxX
+            && pos.getY() >= minY && pos.getY() <= maxY
+            && pos.getZ() >= minZ && pos.getZ() <= maxZ;
+    }
 }
+
+

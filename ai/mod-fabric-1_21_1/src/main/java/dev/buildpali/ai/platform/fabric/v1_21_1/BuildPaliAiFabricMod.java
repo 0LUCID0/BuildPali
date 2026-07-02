@@ -93,6 +93,12 @@ public class BuildPaliAiFabricMod implements ModInitializer {
             });
         }
 
+        // 5. Register Platform Scorer and register AI WebSocket packet handler using BridgeClientRegistry
+        dev.buildpali.ai.logic.analysis.evaluation.PlatformScorerRegistry.setScorer(
+            new dev.buildpali.ai.platform.fabric.v1_21_1.network.FabricBuildScorer()
+        );
+        dev.buildpali.ai.logic.analysis.evaluation.AiAuditBridgeHandler.register();
+
         System.out.println("[BuildPali AI] Initialized.");
     }
 }

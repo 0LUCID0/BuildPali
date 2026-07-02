@@ -20,6 +20,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
+import dev.buildpali.api.world.BlockPos3i;
 
 /**
  * Utility commands - operations based on player position (no selection required) or utility functions.
@@ -318,6 +319,30 @@ public final class UtilCommands {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "calc"))
             .then(CommandManager.argument("expression", StringArgumentType.greedyString())
                 .executes(UtilCommands::executeCalc)));
+
+        // ========== LIMIT ==========
+        // ========== LIMIT ==========
+        util.then(CommandManager.literal("limit")
+            .executes(UtilCommands::executeLimitInfo)
+            .then(CommandManager.argument("blocks", IntegerArgumentType.integer(1, 20_000_000))
+                .suggests((ctx, builder) -> {
+                    for (String s : new String[]{"100000","500000","1000000","unlimited"})
+                        builder.suggest(s);
+                    return builder.buildFuture();
+                })
+                .executes(ctx -> executeLimit(ctx,
+                    IntegerArgumentType.getInteger(ctx, "blocks"))))
+            .then(CommandManager.literal("unlimited")
+                .executes(ctx -> executeLimit(ctx, -1))));
+
+        // ========== FAST MODE ==========
+        // /bp util fast [on|off]  — 블록 업데이트/조명/물리 업데이트를 억제하여 대규모 작업 가속
+        util.then(CommandManager.literal("fast")
+            .executes(UtilCommands::executeFastToggle)
+            .then(CommandManager.literal("on")
+                .executes(ctx -> executeFastSet(ctx, true)))
+            .then(CommandManager.literal("off")
+                .executes(ctx -> executeFastSet(ctx, false))));
 
         // Register the util category
         parent.then(util);
@@ -830,4 +855,114 @@ public final class UtilCommands {
     private static double evaluateExpression(String expr) {
         return ExpressionEvaluator.evaluate(expr);
     }
+
+    // ========== Fast Mode ==========
+
+    /**
+     * Per-player fast mode.
+     * When enabled, block placement uses {@code Block.NOTIFY_LISTENERS} only
+     * (skips neighbour updates + block entity ticks during the operation).
+     * The executor in ShapeCommandExecutor checks this flag.
+     */
+    private static final java.util.Set<String> FAST_MODE_PLAYERS =
+        java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+
+    /** Returns {@code true} if the player has fast mode enabled. */
+    public static boolean isFastMode(String playerId) {
+        return FAST_MODE_PLAYERS.contains(playerId);
+    }
+
+    private static int executeFastToggle(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() ->
+                BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+        String id = player.getUuidAsString();
+        boolean nowOn = !FAST_MODE_PLAYERS.contains(id);
+        return applyFastMode(player, id, nowOn);
+    }
+
+    private static int executeFastSet(CommandContext<ServerCommandSource> ctx, boolean on) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() ->
+                BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+        return applyFastMode(player, player.getUuidAsString(), on);
+    }
+
+    private static int applyFastMode(ServerPlayerEntity player, String id, boolean on) {
+        if (on) {
+            FAST_MODE_PLAYERS.add(id);
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§a[BuildPali] §rFast 모드 §bON§r.\n"
+                + "  §7블록 물리/조명 업데이트 억제 — 대규모 작업이 빨라집니다.\n"
+                + "  §e/bp util fast off§r 으로 반드시 해제 후 정상 플레이."), false);
+        } else {
+            FAST_MODE_PLAYERS.remove(id);
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§a[BuildPali] §rFast 모드 §cOFF§r. 블록 업데이트 정상화."), false);
+        }
+        return 1;
+    }
+
+    // ========== Limit ==========
+
+    /** Per-player block limit. -1 = unlimited. */
+    private static final java.util.Map<String, Integer> PLAYER_LIMITS =
+        new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Returns the current block limit for a player, or -1 (unlimited) if none set.
+     */
+    public static int getPlayerLimit(String playerId) {
+        return PLAYER_LIMITS.getOrDefault(playerId, -1);
+    }
+
+    private static int executeLimitInfo(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() ->
+                BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+        int limit = getPlayerLimit(player.getUuidAsString());
+        if (limit < 0) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§e[BuildPali] §r최대 블록 제한: §b무제한\n"
+                + "  §7/bp util limit <숫자>§r 로 제한 설정"), false);
+        } else {
+            final int l = limit;
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§e[BuildPali] §r최대 블록 제한: §b" + l + "§r 블록/작업\n"
+                + "  §7/bp util limit unlimited§r 으로 해제"), false);
+        }
+        return 1;
+    }
+
+    private static int executeLimit(CommandContext<ServerCommandSource> ctx, int limit) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() ->
+                BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+        String id = player.getUuidAsString();
+        if (limit < 0) {
+            PLAYER_LIMITS.remove(id);
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§a[BuildPali] §r블록 제한 §b해제§r."), false);
+        } else {
+            PLAYER_LIMITS.put(id, limit);
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§a[BuildPali] §r블록 제한: §b" + limit + "§r 블록/작업 설정.\n"
+                + "  §7이 이상 편집 시 경고가 표시됩니다."), false);
+        }
+        return 1;
+    }
 }
+
+

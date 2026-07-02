@@ -1,0 +1,171 @@
+package dev.buildpali.api.region;
+
+import dev.buildpali.api.world.BlockPos3i;
+
+import java.util.Iterator;
+import java.util.NoSuchElementException;
+
+/**
+ * A spherical region defined by a center point and radius.
+ *
+ * <p>All block positions within distance {@code radius} (inclusive) from the
+ * center are contained in this region. Iteration visits positions inside the
+ * bounding box that satisfy the sphere equation.</p>
+ *
+ * @author BuildPali
+ * @since 0.4.0
+ */
+public class SphereRegion implements Region {
+
+    private final BlockPos3i center;
+    private final int radius;
+
+    /**
+     * Creates a sphere region.
+     *
+     * @param center center block position
+     * @param radius radius in blocks (≥ 0)
+     */
+    public SphereRegion(BlockPos3i center, int radius) {
+        if (radius < 0) throw new IllegalArgumentException("radius must be >= 0");
+        this.center = center;
+        this.radius = radius;
+    }
+
+    /** Returns the center of the sphere. */
+    public BlockPos3i getCenter() {
+        return center;
+    }
+
+    /** Returns the radius of the sphere. */
+    public int getRadius() {
+        return radius;
+    }
+
+    @Override
+    public BlockPos3i getMinimumPoint() {
+        return new BlockPos3i(center.getX() - radius, center.getY() - radius, center.getZ() - radius);
+    }
+
+    @Override
+    public BlockPos3i getMaximumPoint() {
+        return new BlockPos3i(center.getX() + radius, center.getY() + radius, center.getZ() + radius);
+    }
+
+    @Override
+    public boolean contains(BlockPos3i pos) {
+        long dx = pos.getX() - center.getX();
+        long dy = pos.getY() - center.getY();
+        long dz = pos.getZ() - center.getZ();
+        return dx * dx + dy * dy + dz * dz <= (long) radius * radius;
+    }
+
+    /**
+     * Returns the exact number of discrete block positions contained in this sphere.
+     *
+     * <p>Unlike the continuous formula {@code 4/3 * π * r³}, this counts every integer
+     * coordinate (dx, dy, dz) that satisfies {@code dx² + dy² + dz² ≤ r²}, which is
+     * the same test used by {@link #contains}. The result matches the iterator count
+     * exactly — no floating-point approximation error.</p>
+     *
+     * <p>Time complexity: O(r²) — iterates over all (dy, dx) pairs and computes
+     * the valid dz range analytically, avoiding an O(r³) brute-force scan.</p>
+     *
+     * @return exact discrete block count
+     */
+    public long getVolume() {
+        long count = 0;
+        long r2 = (long) radius * radius;
+        for (int dy = -radius; dy <= radius; dy++) {
+            long remaining_y = r2 - (long) dy * dy;
+            if (remaining_y < 0) continue;
+            for (int dx = -radius; dx <= radius; dx++) {
+                long remaining_xz = remaining_y - (long) dx * dx;
+                if (remaining_xz < 0) continue;
+                // dz ranges from -floor(sqrt(remaining_xz)) to +floor(sqrt(remaining_xz))
+                int dzMax = (int) Math.floor(Math.sqrt((double) remaining_xz));
+                // Guard against floating-point drift: ensure dzMax² ≤ remaining_xz
+                while ((long) dzMax * dzMax > remaining_xz) dzMax--;
+                while ((long) (dzMax + 1) * (dzMax + 1) <= remaining_xz) dzMax++;
+                count += 2L * dzMax + 1;
+            }
+        }
+        return count;
+    }
+
+    @Override
+    public Iterable<BlockPos3i> positions() {
+        return () -> new SphereIterator(center, radius);
+    }
+
+    @Override
+    public String toString() {
+        return "SphereRegion{center=" + center + ", radius=" + radius + "}";
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // Iterator — scans bounding box, yields only positions inside the sphere
+    // ──────────────────────────────────────────────────────────────────────────
+
+    private static class SphereIterator implements Iterator<BlockPos3i> {
+
+        private final int cx, cy, cz;
+        private final int r;
+        private final long r2;
+
+        private int x, y, z;
+        private BlockPos3i next;
+
+        SphereIterator(BlockPos3i center, int radius) {
+            this.cx = center.getX();
+            this.cy = center.getY();
+            this.cz = center.getZ();
+            this.r  = radius;
+            this.r2 = (long) radius * radius;
+            this.x  = cx - r;
+            this.y  = cy - r;
+            this.z  = cz - r;
+            advance();
+        }
+
+        private void advance() {
+            next = null;
+            outer:
+            while (y <= cy + r) {
+                while (z <= cz + r) {
+                    while (x <= cx + r) {
+                        long dx = x - cx;
+                        long dy = y - cy;
+                        long dz = z - cz;
+                        if (dx * dx + dy * dy + dz * dz <= r2) {
+                            next = new BlockPos3i(x, y, z);
+                            x++;
+                            break outer;
+                        }
+                        x++;
+                    }
+                    x = cx - r;
+                    z++;
+                }
+                z = cz - r;
+                y++;
+            }
+        }
+
+        @Override
+        public boolean hasNext() {
+            return next != null;
+        }
+
+        @Override
+        public BlockPos3i next() {
+            if (next == null) throw new NoSuchElementException();
+            BlockPos3i result = next;
+            advance();
+            return result;
+        }
+    }
+}
+
+
+

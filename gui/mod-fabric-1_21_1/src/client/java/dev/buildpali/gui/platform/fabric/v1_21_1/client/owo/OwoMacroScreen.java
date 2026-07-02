@@ -48,12 +48,12 @@ public class OwoMacroScreen extends BaseOwoEditorPanel {
             nameRow.gap(4).padding(Insets.of(0, 0, 3, 0));
             TextBoxComponent nameBox = Components.textBox(Sizing.fill(), newMacroName);
             nameBox.onChanged().subscribe(v -> newMacroName = v);
-            nameRow.child(nameBox);
+            nameRow.child(w(nameBox));
             nameRow.child(
                 Components.button(Text.literal("● REC"), b -> {
                     MacroManager.startRecording(newMacroName.isBlank() ? "untitled" : newMacroName);
                     if (this.client != null) this.client.setScreen(new OwoMacroScreen(null));
-                }).sizing(Sizing.fixed(52), Sizing.fixed(18))
+                }), Sizing.fixed(52), Sizing.fixed(18)
             );
             content.child(nameRow);
         }
@@ -102,14 +102,14 @@ public class OwoMacroScreen extends BaseOwoEditorPanel {
         btns.child(
             Components.button(Text.literal("▶ 실행"), b -> {
                 MacroManager.playMacro(macro.name());
-            }).sizing(Sizing.fill(), Sizing.fixed(18))
+            }), Sizing.fill(), Sizing.fixed(18)
         );
         // 내장 매크로가 아니면 삭제 버튼
         btns.child(
             Components.button(Text.literal("🗑"), b -> {
                 MacroManager.deleteMacro(macro.name());
                 if (this.client != null) this.client.setScreen(new OwoMacroScreen(null));
-            }).sizing(Sizing.fixed(22), Sizing.fixed(18))
+            }), Sizing.fixed(22), Sizing.fixed(18)
         );
         row.child(btns);
 

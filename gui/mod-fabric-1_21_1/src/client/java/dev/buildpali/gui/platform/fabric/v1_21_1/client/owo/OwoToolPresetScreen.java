@@ -69,7 +69,7 @@ public class OwoToolPresetScreen extends BaseOwoEditorPanel {
                 .sizing(Sizing.fixed(36), Sizing.content()));
         TextBoxComponent nameBox = Components.textBox(Sizing.fill(), saveName);
         nameBox.onChanged().subscribe(v -> saveName = v);
-        nameRow.child(nameBox);
+        nameRow.child(w(nameBox));
         content.child(nameRow);
 
         FlowLayout slotRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
@@ -83,7 +83,7 @@ public class OwoToolPresetScreen extends BaseOwoEditorPanel {
             Components.button(Text.literal("💾 저장"), b -> {
                 ToolPresetManager.saveCurrentTool(saveSlot, saveName.isBlank() ? "preset" : saveName);
                 if (this.client != null) this.client.setScreen(new OwoToolPresetScreen(null));
-            }).sizing(Sizing.fill(), Sizing.fixed(18))
+            }), Sizing.fill(), Sizing.fixed(18)
         );
         content.child(slotRow);
     }
