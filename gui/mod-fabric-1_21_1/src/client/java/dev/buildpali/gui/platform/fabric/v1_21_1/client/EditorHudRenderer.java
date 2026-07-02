@@ -3,6 +3,10 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * 게임 HUD 오버레이 렌더러.
@@ -48,6 +52,9 @@ public final class EditorHudRenderer {
         if (f.toastActive()) {
             renderToast(context, tr, screenW, f);
         }
+
+        // ── 호버 블록 정보 툴팁 (화면 하단 중앙) ────────
+        renderHoverTooltip(context, tr, client, screenW, screenH, f);
 
         // ── RegionInfo 패널 (우측 중앙) ──────────────
         boolean showInfo = (f.showSelectionHud && (f.hasSelection || f.anyMirror() || f.eyedropperActive));
@@ -150,10 +157,13 @@ public final class EditorHudRenderer {
     /** 활성 도구 표시 문자열 */
     private static String toolLabel(EditorState f) {
         return switch (f.activeTool) {
-            case "wand"   -> "선택 지팡이 활성";
-            case "brush"  -> "브러시 모드"; // 브러시는 아래 별도 표시
-            case "shape"  -> "도형 프리뷰 ON";
-            default       -> f.activeTool;
+            case "wand"     -> "선택 지팡이 활성";
+            case "brush"    -> "브러시 모드"; // 브러시는 아래 별도 표시
+            case "shape"    -> "도형 프리뷰 ON";
+            case "sculpt"   -> "🗿 Sculpt 모드";
+            case "sel_pos1" -> "§c🎯 Pos1 지정 대기 §7(좌클릭 확정)";
+            case "sel_pos2" -> "§9🎯 Pos2 지정 대기 §7(좌클릭 확정)";
+            default         -> f.activeTool;
         };
     }
 
@@ -183,6 +193,54 @@ public final class EditorHudRenderer {
         context.fill(tx, ty, tx + tw, ty + th, bgColor);
         context.drawCenteredTextWithShadow(tr, f.toastMessage, screenW / 2, ty + 5,
                 f.toastIsError ? 0xFFFF8888 : 0xFF88FF88);
+    }
+
+    // ── HUD 추가: 활성 모드 뱃지 (2026-07-02 데드 스텁 제거) ──────────────────
+    // 별도 상단 좌측 뱃지가 필요하면 여기에 renderModeBadges 를 추가한다.
+    // 현재는 우측 중앙 패널의 f.eyedropperActive / f.anyMirror() / activeTool
+    // 라인이 동일 정보를 제공하므로 별도 뱃지는 생략.
+
+    /**
+     * 호버 블록 정보 툴팁 (화면 하단 중앙 또는 크로스헤어 근처).
+     * 바라보는 블록의 ID + 좌표를 표시한다.
+     */
+    private static void renderHoverTooltip(DrawContext ctx, TextRenderer tr,
+                                            MinecraftClient mc,
+                                            int screenW, int screenH,
+                                            EditorState f) {
+        if (mc.world == null) return;
+        HitResult hit = mc.crosshairTarget;
+        if (!(hit instanceof BlockHitResult bhr)
+                || bhr.getType() == HitResult.Type.MISS) return;
+
+        BlockPos pos = bhr.getBlockPos();
+        String blockId = Registries.BLOCK.getId(
+            mc.world.getBlockState(pos).getBlock()).toString();
+        String shortId = blockId.replace("minecraft:", "");
+
+        // Show mode hints alongside block info
+        String modeHint = "";
+        if (f.eyedropperActive)    modeHint = " §e[좌클릭=선택]";
+        else if (f.clickReplaceActive) {
+            String mat = f.clickReplaceMaterial != null
+                ? f.clickReplaceMaterial.replace("minecraft:", "") : "stone";
+            modeHint = " §c[좌=교체→" + mat + "] §e[우=샘플]";
+        }
+
+        String line1 = "§f" + shortId + "  §8(" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")" + modeHint;
+
+        int textW  = tr.getWidth(line1) + 10;
+        int panelX = screenW / 2 - textW / 2;
+        int panelY = screenH - 36;
+        int panelH = 14;
+
+        // Background
+        ctx.fill(panelX - 2, panelY - 2, panelX + textW + 2, panelY + panelH + 2, 0xAA000000);
+        ctx.fill(panelX - 2, panelY - 2, panelX + textW + 2, panelY - 1,
+            f.eyedropperActive ? 0xFFFFD700
+            : f.clickReplaceActive ? 0xFFFF5555
+            : 0xFF2A4A7A);
+        ctx.drawTextWithShadow(tr, line1, panelX + 5, panelY + 3, 0xFFFFFFFF);
     }
 
     private static String abbrev(String s) {
