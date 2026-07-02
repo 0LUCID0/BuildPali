@@ -4,6 +4,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.BlockEyedropper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorRadialScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.MirrorModeManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.SculptModeHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.SelectionGrabHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ToolPresetManager;
 import net.fabricmc.api.EnvType;
@@ -15,18 +16,29 @@ import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
 import dev.buildpali.gui.GuiManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
+import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * Fabric 이벤트 핸들러 — 키 바인딩 및 틱 이벤트.
  *
- * <h3>추가 키 바인딩</h3>
+ * <h3>키 바인딩 (모든 BuildPali 키의 단일 진입점)</h3>
  * <ul>
+ *   <li>B — 메인 GUI 토글 ({@link GuiManager#toggleGui})</li>
  *   <li>R — 에디터 라디얼 메뉴</li>
  *   <li>X — 미러 X 토글</li>
  *   <li>Y — 미러 Y 토글</li>
  *   <li>Z — 미러 Z 토글</li>
  *   <li>E — 블록 스포이드 (게임 화면에서)</li>
+ *   <li>G — Face Grab 토글 (Selection AXIOM 기능)</li>
+ *   <li>V — Sculpt 모드 토글</li>
+ *   <li>Ctrl+A — 현재 선택을 Multi-Selection에 추가</li>
+ *   <li>Alt+1..5 — 도구 프리셋 실행</li>
  * </ul>
+ *
+ * <p>과거 {@code BuildPaliGuiClientMod} 에서 B/G 키를 서로 다른 액션에 이중
+ * 바인딩하던 문제는 해결됨. 자세한 배경:
+ * {@code docs/guides/gui-development/AXIOM_UNIFICATION_PLAN.md}</p>
  */
 @Environment(EnvType.CLIENT)
 public class GuiEventHandler {
@@ -44,6 +56,8 @@ public class GuiEventHandler {
     private static KeyBinding grabBinding;
     /** Ctrl+A — 현재 선택을 Multi-Selection에 추가 */
     private static KeyBinding addSelectionBinding;
+    /** V — Sculpt 모드 토글 (과거 BuildPaliGuiClientMod 의 B 바인딩을 대체) */
+    private static KeyBinding sculptBinding;
 
     public static void initialize() {
         // 메인 GUI 열기 (B)
@@ -107,6 +121,14 @@ public class GuiEventHandler {
                 "key.buildpali.add_selection",
                 InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_A,
+                "key.categories.misc"
+        ));
+
+        // Sculpt 모드 토글 (V)
+        sculptBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.buildpali.sculpt_mode",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_V,
                 "key.categories.misc"
         ));
 
@@ -191,17 +213,17 @@ public class GuiEventHandler {
             int amount = ctrl ? 1 : -1; // ctrl=확장, shift=축소
             // Numpad 방향키로 선택 영역 조절
             if (InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_KP_4))
-                dev.buildpali.gui.integration.CommandBuilder.sendCommand("sel expand " + amount + " west");
+                CommandBuilder.sendCommand("sel expand " + amount + " west");
             if (InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_KP_6))
-                dev.buildpali.gui.integration.CommandBuilder.sendCommand("sel expand " + amount + " east");
+                CommandBuilder.sendCommand("sel expand " + amount + " east");
             if (InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_KP_8))
-                dev.buildpali.gui.integration.CommandBuilder.sendCommand("sel expand " + amount + " north");
+                CommandBuilder.sendCommand("sel expand " + amount + " north");
             if (InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_KP_2))
-                dev.buildpali.gui.integration.CommandBuilder.sendCommand("sel expand " + amount + " south");
+                CommandBuilder.sendCommand("sel expand " + amount + " south");
             if (InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_KP_ADD))
-                dev.buildpali.gui.integration.CommandBuilder.sendCommand("sel expand " + amount + " up");
+                CommandBuilder.sendCommand("sel expand " + amount + " up");
             if (InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_KP_SUBTRACT))
-                dev.buildpali.gui.integration.CommandBuilder.sendCommand("sel expand " + amount + " down");
+                CommandBuilder.sendCommand("sel expand " + amount + " down");
         }
 
         // 미러 모드 (Alt 누른 상태) — alt already declared above, reuse it
@@ -210,6 +232,13 @@ public class GuiEventHandler {
                 if (mirrorYBinding.wasPressed()) MirrorModeManager.toggleY();
                 if (mirrorZBinding.wasPressed()) MirrorModeManager.toggleZ();
             }
+
+            // V = Sculpt 모드 토글 (과거 BuildPaliGuiClientMod 의 B 바인딩을 대체)
+            if (sculptBinding.wasPressed()) {
+                SculptModeHandler.toggle();
+            }
         }
     }
 }
+
+
