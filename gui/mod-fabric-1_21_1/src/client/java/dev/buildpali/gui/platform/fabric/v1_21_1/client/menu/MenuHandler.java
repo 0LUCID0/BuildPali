@@ -34,7 +34,7 @@ public class MenuHandler {
         // 메뉴바 높이
         int barHeight = 44; // UIThemeManager.Height.MENU_BAR
 
-        // toolbar 배경은 BuildPaliGuiScreen에서 이미 렌더링하므로 여기서는 스킵
+        // toolbar 배경은 BuildPaliOwoMainScreen에서 이미 렌더링하므로 여기서는 스킵
 
         String[] menus = {"도구", "크리에이티브", "창", "설정"};
 

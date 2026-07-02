@@ -51,10 +51,11 @@
  * </ul>
  *
  * <p>See {@code docs/guides/gui-development/AXIOM_UNIFICATION_PLAN.md} for the
- * migration roadmap from the removed {@code MainGuiScreen}/{@code BasePanel}
- * legacy screen and the plan to consolidate the remaining GUI systems
- * ({@code BuildPaliGuiScreen}/{@code DockablePanel}) into
- * {@code BuildPaliOwoMainScreen}.</p>
+ * migration roadmap. The legacy {@code MainGuiScreen}/{@code BasePanel} and
+ * the vanilla {@code BuildPaliGuiScreen} entry screen have been removed;
+ * {@code BuildPaliOwoMainScreen} is now the single top-level screen and
+ * internally reuses the {@code DockablePanel} docking infrastructure for the
+ * remaining hosted panels.</p>
  *
  */
 package dev.buildpali.gui;

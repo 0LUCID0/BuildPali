@@ -8,7 +8,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainS
  * Central manager for BuildPali GUI system.
  *
  * <p>메인 화면을 {@link BuildPaliOwoMainScreen} (BaseOwoScreen 기반)으로 교체.
- * 기존 {@code BuildPaliCommandScreen}과 {@code BuildPaliGuiScreen}은 하위 호환성 유지를 위해 보존.</p>
+ * 기존 {@code BuildPaliCommandScreen} 은 하위 호환성 유지를 위해 보존.
+ * 레거시 {@code BuildPaliGuiScreen} 은 Phase A-3 에서 제거됨
+ * ({@link BuildPaliOwoMainScreen} 이 내부적으로 {@code DockablePanel} 인프라를 그대로 재사용).</p>
  */
 public class GuiManager {
     private static GuiManager instance;
