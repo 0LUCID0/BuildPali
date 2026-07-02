@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.section;
 
 import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.SculptModeHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.WorldEditorSectionRenderer;
@@ -84,8 +85,14 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
             s.meshDeformMaterial, s.meshDeformMatFocused, s.meshDeformMatCursor, -1, -1);
         sy += BTN_H + ROW_GAP;
 
+        // AXIOM 스타일: 도구 활성 시 크로스헤어에 반경 원(BrushCircleRenderer) 이 그려지고
+        // 월드 좌클릭(ClickInteractionHandler) 마다 gen deform 명령이 실행된다. 연속 사용 가능.
+        boolean meshToolActive = EditorState.get().meshDeformToolActive;
         boolean hDeform = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
-        drawButton(ctx, tr, cx, sy, cw, BTN_H, "▶ 메시 변형 실행 (크로스헤어)", false, hDeform, false);
+        String deformLabel = meshToolActive
+            ? "§a● Mesh Deform 도구 ON — 월드 좌클릭 반복 적용 (다시 클릭=OFF)"
+            : "🗿 Mesh Deform 도구 활성화 (크로스헤어 프리뷰)";
+        drawButton(ctx, tr, cx, sy, cw, BTN_H, deformLabel, meshToolActive, hDeform, false);
         sy += BTN_H + ROW_GAP;
 
         boolean meshOn = SculptModeHandler.isUsingMeshDeform();
@@ -181,12 +188,18 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
         sy += BTN_H + ROW_GAP;
 
         if (isOver(mx, my, cx, sy, cw, BTN_H)) {
-            String op      = opIds[s.meshDeformOpIndex];
-            String falloff = falloffIds[s.meshDeformFalloffIndex];
-            int r = (int) s.meshDeformRadius;
-            double str = s.meshDeformStrength;
-            CommandBuilder.sendCommand(String.format(
-                "gen deform %s %d %.1f %s %s", op, r, str, falloff, s.meshDeformMaterial));
+            // AXIOM 스타일 토글: 활성이면 비활성, 비활성이면 현재 파라미터로 도구 활성화.
+            // 실제 명령 실행은 ClickInteractionHandler 가 월드 좌클릭 시 담당한다.
+            EditorState ed = EditorState.get();
+            if (ed.meshDeformToolActive) {
+                ed.deactivateMeshDeformTool();
+            } else {
+                String op      = opIds[s.meshDeformOpIndex];
+                String falloff = falloffIds[s.meshDeformFalloffIndex];
+                int r = (int) s.meshDeformRadius;
+                double str = s.meshDeformStrength;
+                ed.activateMeshDeformTool(op, r, str, falloff, s.meshDeformMaterial);
+            }
             return true;
         }
         sy += BTN_H + ROW_GAP;

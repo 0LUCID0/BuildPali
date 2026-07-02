@@ -157,13 +157,15 @@ public final class EditorHudRenderer {
     /** 활성 도구 표시 문자열 */
     private static String toolLabel(EditorState f) {
         return switch (f.activeTool) {
-            case "wand"     -> "선택 지팡이 활성";
-            case "brush"    -> "브러시 모드"; // 브러시는 아래 별도 표시
-            case "shape"    -> "도형 프리뷰 ON";
-            case "sculpt"   -> "🗿 Sculpt 모드";
-            case "sel_pos1" -> "§c🎯 Pos1 지정 대기 §7(좌클릭 확정)";
-            case "sel_pos2" -> "§9🎯 Pos2 지정 대기 §7(좌클릭 확정)";
-            default         -> f.activeTool;
+            case "wand"        -> "선택 지팡이 활성";
+            case "brush"       -> "브러시 모드"; // 브러시는 아래 별도 표시
+            case "shape"       -> "도형 프리뷰 ON";
+            case "sculpt"      -> "🗿 Sculpt 모드";
+            case "sel_pos1"    -> "§c🎯 Pos1 지정 대기 §7(좌클릭 확정)";
+            case "sel_pos2"    -> "§9🎯 Pos2 지정 대기 §7(좌클릭 확정)";
+            case "mesh_deform" -> "§a🗿 Mesh Deform " + f.meshDeformOp
+                                  + " r=" + f.meshDeformRadius + " §7(좌클릭=적용)";
+            default            -> f.activeTool;
         };
     }
 

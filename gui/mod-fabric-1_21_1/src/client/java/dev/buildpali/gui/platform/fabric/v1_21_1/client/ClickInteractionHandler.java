@@ -45,7 +45,8 @@ public final class ClickInteractionHandler {
         if (useCooldown    > 0) useCooldown--;
 
         EditorState f = EditorState.get();
-        if (!f.eyedropperActive && !f.clickReplaceActive && !f.selectionPosToolActive) {
+        if (!f.eyedropperActive && !f.clickReplaceActive
+                && !f.selectionPosToolActive && !f.meshDeformToolActive) {
             wasAttack = wasUse = false;
             return;
         }
@@ -75,6 +76,18 @@ public final class ClickInteractionHandler {
                 CommandBuilder.sendSelHPos1Command();
             }
             f.deactivateSelectionPosTool();
+            return;
+        }
+
+        // ── Terrain Mesh Deform (AXIOM 스타일) ────────────────────────────────
+        // 좌클릭: gen deform 명령 실행. 도구는 활성 유지 → 연속 사용 가능.
+        // BrushCircleRenderer 가 이미 크로스헤어 원 프리뷰를 담당한다.
+        if (f.meshDeformToolActive && attackJust) {
+            attackCooldown = COOLDOWN;
+            CommandBuilder.sendCommand(String.format(
+                "gen deform %s %d %.1f %s %s",
+                f.meshDeformOp, f.meshDeformRadius, f.meshDeformStrength,
+                f.meshDeformFalloff, f.meshDeformMaterial));
             return;
         }
 

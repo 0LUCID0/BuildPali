@@ -178,6 +178,45 @@ public final class EditorState {
         }
     }
 
+    // ── Terrain Mesh Deform AXIOM 도구 ────────────────────
+    /**
+     * 활성 시 크로스헤어 위치에 반경 원({@link BrushCircleRenderer})이 그려지고
+     * 좌클릭({@link ClickInteractionHandler}) 시 {@code gen deform} 명령이
+     * 실행된다. 명령 실행 후 도구는 활성 유지되어 연속 사용 가능,
+     * ESC 또는 재클릭으로 비활성.
+     */
+    public boolean meshDeformToolActive = false;
+    public String  meshDeformOp        = "raise";     // raise / lower / smooth / spike / flatten
+    public int     meshDeformRadius    = 5;
+    public double  meshDeformStrength  = 3.0;
+    public String  meshDeformFalloff   = "cosine";    // cosine / gaussian / linear / sharp
+    public String  meshDeformMaterial  = "stone";
+
+    /** Mesh deform 도구 활성화 — brush 프리뷰 인프라 재사용 위해 brushActive/Radius/Type 도 세팅. */
+    public void activateMeshDeformTool(String op, int radius, double strength,
+                                       String falloff, String material) {
+        this.meshDeformOp       = op == null ? "raise" : op;
+        this.meshDeformRadius   = Math.max(1, radius);
+        this.meshDeformStrength = strength;
+        this.meshDeformFalloff  = falloff == null ? "cosine" : falloff;
+        this.meshDeformMaterial = material == null ? "stone" : material;
+        this.meshDeformToolActive = true;
+        // Brush 프리뷰 원 재사용 (BrushCircleRenderer 는 brushActive/brushType/brushRadius 기반)
+        this.brushActive = true;
+        this.brushRadius = this.meshDeformRadius;
+        this.brushType   = this.meshDeformOp; // op 이름으로 색상 구분 (BrushCircleRenderer#brushColor)
+        this.activeTool  = "mesh_deform";
+        showToast("§f🗿 Mesh Deform §a" + this.meshDeformOp
+            + " r=" + this.meshDeformRadius + " §7— 월드 좌클릭으로 적용 §8(ESC 취소)", false);
+    }
+
+    /** Mesh deform 도구 비활성화. */
+    public void deactivateMeshDeformTool() {
+        this.meshDeformToolActive = false;
+        if ("mesh_deform".equals(this.activeTool)) this.activeTool = "";
+        this.brushActive = false;
+    }
+
     // ── 브러시 상태 (BrushCircleRenderer 연동) ────────────
     /** 브러시 활성 여부 */
     public boolean brushActive   = false;
