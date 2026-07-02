@@ -144,12 +144,12 @@
 - [x] Phase A-1: 키 바인딩 충돌 해결 (`7691e4f`)
 - [x] Phase A-2: MainGuiScreen + panels/*Panel + BasePanel 삭제 (`cb0f1d9`)
 - [x] Phase A-3: BuildPaliGuiScreen 폐기 (`663396a`) — **주의**: `DockablePanel`은 폐기 대상이 아님. `BuildPaliOwoMainScreen` 이 embedded owo-lib 방식으로 도킹 인프라를 재사용 중이므로 유지.
-- [x] Phase B: 5개 owo 스크린 도킹 통합 (`8b174a1`, `b6e74e3`) — CLIPBOARD 매핑 수정 + OPERATIONS/BRUSH/MASK/PATTERN/REGION_INFO 를 `DockablePanel.PanelType` enum 및 `TabStateManager` 배치에 추가. GENERATE/BIOME 은 대응 `Owo*Screen` 클래스가 없어 폴백.
+- [x] Phase B: **15개 owo 스크린 도킹 통합 완료** (`8b174a1`, `b6e74e3`, `284c45f`) — CLIPBOARD 매핑 수정 + OPERATIONS/BRUSH/GENERATE/MASK/PATTERN/BIOME/REGION_INFO 를 `DockablePanel.PanelType` enum 및 `TabStateManager` 배치에 추가. `OwoGenerateScreen`/`OwoBiomeScreen` 신규 작성.
 - [x] Phase C-1: SelectionSection AXIOM Pos 지정 도구 (`fbe01a5`)
-- [x] Phase C-2 (부분): Terrain Mesh Deform AXIOM 도구화 (`4952f6e`) — `BrushCircleRenderer` 인프라 재사용, 좌클릭 반복 적용.
-- [ ] Phase C-2 (남음): Generate 트리/광석 배치 프리뷰 (신규 렌더러), Biome 페인트 크로스헤어 (BrushCircleRenderer 재사용 가능), Brush 섹션은 이미 SculptModeHandler 로 AXIOM.
-- [x] Phase C-3: EditorHudRenderer 확장 (`7f44002`) — `toolLabel` 에 sculpt/sel_pos1/sel_pos2/mesh_deform 케이스 추가. Phase C-3 의 대부분 (선택 정보/미러/스포이드/브러시/클립보드/작업 큐/토스트/호버 툴팁) 은 EditorHudRenderer 가 이미 구현.
-- [ ] Phase C-3 (남음): 히스토리 타임라인 전용 오버레이 컴포넌트, `OwoGenerateScreen`/`OwoBiomeScreen` 신규 작성.
+- [x] Phase C-2 (부분): Terrain Mesh Deform AXIOM 도구화 (`4952f6e`) — `BrushCircleRenderer` 인프라 재사용, 좌클릭 반복 적용. Generate/Biome/Brush 도구는 owo UI 는 완성됐지만 AXIOM 프리뷰(고스트/원)는 아직 없음.
+- [ ] Phase C-2 (남음): Generate 트리 실루엣 프리뷰 (신규 렌더러), Biome 페인트 크로스헤어 프리뷰 (BrushCircleRenderer 재사용 가능).
+- [x] Phase C-3: EditorHudRenderer 확장 (`7f44002`, `4952f6e`) — `toolLabel` 에 sculpt/sel_pos1/sel_pos2/mesh_deform 케이스 추가. Phase C-3 의 대부분 (선택 정보/미러/스포이드/브러시/클립보드/작업 큐/토스트/호버 툴팁) 은 EditorHudRenderer 가 이미 구현.
+- [ ] Phase C-3 (남음): 히스토리 타임라인 전용 오버레이 컴포넌트.
 
 ---
 
