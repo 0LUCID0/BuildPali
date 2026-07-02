@@ -59,7 +59,7 @@ public class WorldEditCommands {
     private static final Pattern NOISE_PATTERN    = Pattern.compile("^noise\\s+(\\w+)(?:\\s+([0-9.]+))?$");
     private static final Pattern ORE_PATTERN      = Pattern.compile("^ore\\s+(\\S+)\\s+(\\d+)(?:\\s+(\\d+))?$");
     private static final Pattern CAVES_PATTERN    = Pattern.compile("^caves(?:\\s+([0-9.]+))?$");
-    private static final Pattern TREE_PATTERN     = Pattern.compile("^tree\\s+(\\w+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
+    private static final Pattern TREE_PATTERN     = Pattern.compile("^tree\\s+(\\w+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+)(?:\\s+(-?\\d+))?)?$");
 
     private final AsyncEditSession session;
     private final BlockProvider blockProvider;
@@ -396,7 +396,7 @@ public class WorldEditCommands {
                 return executeCaves(density);
             }
 
-            // ── tree <type> [x y z] ──
+            // ── tree <type> [x y z] [salt] ──
             Matcher treeMatcher = TREE_PATTERN.matcher(cmd);
             if (treeMatcher.matches()) {
                 String treeType = treeMatcher.group(1);
@@ -407,7 +407,10 @@ public class WorldEditCommands {
                             Integer.parseInt(treeMatcher.group(3)),
                             Integer.parseInt(treeMatcher.group(4)));
                 }
-                return executeTree(treeType, pos);
+                long salt = treeMatcher.group(5) != null
+                        ? Long.parseLong(treeMatcher.group(5))
+                        : 0L;
+                return executeTree(treeType, pos, salt);
             }
 
             // Try to give helpful error message
@@ -1371,6 +1374,15 @@ public class WorldEditCommands {
      * Types: oak, birch, spruce, jungle, acacia, dark_oak, cherry, bamboo, generic
      */
     private CompletableFuture<CommandResult> executeTree(String type, BlockPos3i base) {
+        return executeTree(type, base, 0L);
+    }
+
+    /**
+     * Tree placement with salt for re-roll variation.
+     * salt=0 → 위치+타입 기반 결정적. salt≠0 → 재추첨된 결과.
+     * 클라이언트 프리뷰가 같은 salt 를 사용하면 실제 결과와 완전 일치.
+     */
+    private CompletableFuture<CommandResult> executeTree(String type, BlockPos3i base, long salt) {
         String logId, leafId;
         int height;
         switch (type.toLowerCase()) {
@@ -1397,7 +1409,7 @@ public class WorldEditCommands {
         if (log == null || leaf == null)
             return CompletableFuture.completedFuture(new CommandResult(false, "Missing blocks for tree type: " + type));
 
-        placeTree(type.toLowerCase(), base, height, log, leaf);
+        placeTree(type.toLowerCase(), base, height, log, leaf, salt);
 
         final String t = type;
         return session.commit().thenApply(r ->
@@ -1405,15 +1417,12 @@ public class WorldEditCommands {
     }
 
     /** Dispatch to shared TreeShapeGenerator (single source of truth with client preview). */
-    private void placeTree(String type, BlockPos3i base, int height, Block log, Block leaf) {
+    private void placeTree(String type, BlockPos3i base, int height, Block log, Block leaf, long salt) {
         int bx = base.getX(), by = base.getY(), bz = base.getZ();
         // 기존 하드코딩 알고리즘 대신 공유 TreeShapeGenerator 사용.
-        // 이를 통해 클라이언트 프리뷰(GhostBlockRenderer.buildTreeSilhouette) 와
-        // 결과가 100% 일치한다 (같은 위치·같은 타입 → 결정적 시드 → 같은 결과).
-        // ⚠ height 파라미터는 하위 호환성 위해 남겨두었으나 실제 높이는 TreeShapeGenerator 가
-        //   위치 기반 시드로 결정한다 (vanilla-like 자연스러운 변동).
+        // salt 는 재추첨 값. 같은 (x,y,z,type,salt) → 같은 결과 (수학적 보장).
         TreeShapeGenerator.Type t = TreeShapeGenerator.Type.from(type);
-        TreeShapeGenerator.Shape shape = TreeShapeGenerator.generate(t, bx, by, bz);
+        TreeShapeGenerator.Shape shape = TreeShapeGenerator.generate(t, bx, by, bz, salt);
         for (int[] p : shape.trunk) {
             setBlockIfWithin(BlockPos3i.of(p[0], p[1], p[2]), log);
         }

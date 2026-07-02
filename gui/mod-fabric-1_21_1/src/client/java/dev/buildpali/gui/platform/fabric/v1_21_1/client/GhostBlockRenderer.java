@@ -447,12 +447,12 @@ public final class GhostBlockRenderer {
 
         // 트리 밑동 = 크로스헤어 블록 바로 위 (서버가 base 로 사용하는 좌표)
         BlockPos base = bhr.getBlockPos().up();
-        // 서버와 동일한 공유 알고리즘 호출 → 결과 100% 일치 보장
+        // 서버와 동일한 공유 알고리즘 호출 → 결과 100% 일치 보장 (salt 포함)
         dev.buildpali.core.logic.generator.tree.TreeShapeGenerator.Type type =
                 dev.buildpali.core.logic.generator.tree.TreeShapeGenerator.Type.from(f.treePlantType);
         dev.buildpali.core.logic.generator.tree.TreeShapeGenerator.Shape shape =
                 dev.buildpali.core.logic.generator.tree.TreeShapeGenerator.generate(
-                        type, base.getX(), base.getY(), base.getZ());
+                        type, base.getX(), base.getY(), base.getZ(), f.treePlantSalt);
 
         MatrixStack matrices = context.matrixStack();
         if (matrices == null) return;

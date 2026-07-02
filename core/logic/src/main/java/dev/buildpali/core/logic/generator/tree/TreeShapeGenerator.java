@@ -90,16 +90,39 @@ public final class TreeShapeGenerator {
     }
 
     public static Shape generate(Type type, int bx, int by, int bz) {
-        return generate(type, bx, by, bz, computeSeed(bx, by, bz, type));
+        return generate(type, bx, by, bz, 0L);
     }
 
-    /** 시드 지정 버전. vanilla {@code TreeFeature.place()} 결정적 대응. */
-    public static Shape generate(Type type, int bx, int by, int bz, long seed) {
-        Random rng = new Random(seed);
+    /**
+     * salt 지정 버전. <b>같은 (x,y,z,type) 라도 salt 가 다르면 다른 나무</b>.
+     * <p>바닐라는 재심을 때마다 다른 나무가 나오지만 우리 시스템은 결정적이므로
+     * (x,y,z,type) 만으로는 재심을 무한 반복해도 같은 나무만 나온다.
+     * salt 를 도입하면:
+     * <ul>
+     *   <li>클라 UI "재추첨" 버튼 → salt 갱신 → 프리뷰가 새 형태로 즉시 갱신</li>
+     *   <li>월드 좌클릭 시 salt 를 명령에 포함 → 서버도 같은 salt 사용 → 실제 결과 일치</li>
+     *   <li>salt=0 (기본) 이면 위치·타입 기반 결정적 → 프리뷰 없이도 예측 가능</li>
+     * </ul>
+     * <p>서버·클라 프리뷰 계약: 같은 (x, y, z, type, salt) → 항상 같은 Shape.
+     */
+    public static Shape generate(Type type, int bx, int by, int bz, long salt) {
+        long baseSeed = computeSeed(bx, by, bz, type);
+        long finalSeed = mixSeedWithSalt(baseSeed, salt);
+        Random rng = new Random(finalSeed);
         List<int[]> trunk = new ArrayList<>();
         List<int[]> leaves = new ArrayList<>();
         int h = dispatch(type, bx, by, bz, trunk, leaves, rng);
         return new Shape(trunk, leaves, h);
+    }
+
+    /** salt 와 base seed 를 avalanche mixing 으로 결합. salt=0 이면 base seed 그대로. */
+    private static long mixSeedWithSalt(long base, long salt) {
+        if (salt == 0L) return base;
+        long h = base ^ (salt * 0x9E3779B97F4A7C15L); // golden ratio prime
+        h ^= h >>> 33; h *= 0xff51afd7ed558ccdL;
+        h ^= h >>> 33; h *= 0xc4ceb9fe1a85ec53L;
+        h ^= h >>> 33;
+        return h;
     }
 
     // ══ 타입별 (TrunkPlacer + FoliagePlacer) 페어링 ══════════════

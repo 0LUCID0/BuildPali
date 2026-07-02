@@ -78,6 +78,23 @@ public class OwoGenerateScreen extends BaseOwoEditorPanel {
             refresh();
         }));
 
+        // 재추첨(salt) 버튼: 도구 활성 상태에서만 노출. 클릭 시 salt 갱신 → 프리뷰 즉시 갱신.
+        // 좌클릭 시 이 salt 가 서버로 전송되어 프리뷰-실제 결과 완전 일치 유지.
+        if (treeToolActive) {
+            long saltNow = EditorState.get().treePlantSalt;
+            String saltLabel = saltNow == 0L
+                    ? "🎲 재추첨 (현재: §7기본 결정적§r)"
+                    : "🎲 재추첨 (현재: §b#" + Long.toHexString(saltNow & 0xFFFFFFL) + "§r)";
+            content.child(fullWidthBtn(saltLabel, b -> {
+                EditorState.get().rerollTreeSalt();
+                refresh();
+            }));
+            content.child(fullWidthBtn("↺ 결정적 모드 (salt=0, 같은 위치→같은 나무)", b -> {
+                EditorState.get().treePlantSalt = 0L;
+                refresh();
+            }));
+        }
+
         // ── 광석 생성 ─────────────────────────────────────
         content.child(sectionHeader("▶ 광석 생성"));
         content.child(labelInputRow("블록:", oreBlock, v -> oreBlock = v));

@@ -105,5 +105,54 @@ class TreeShapeGeneratorTest {
         long d = TreeShapeGenerator.computeSeed(2, 2, 3, TreeShapeGenerator.Type.OAK);
         assertNotEquals(a, d, "다른 x 는 다른 시드");
     }
+
+    @Test
+    void salt_zeroReproducesBaselineShape() {
+        // salt=0 은 salt 인자 없는 버전과 완전 동일해야 한다 (하위 호환성).
+        for (TreeShapeGenerator.Type type : TreeShapeGenerator.Type.values()) {
+            TreeShapeGenerator.Shape base = TreeShapeGenerator.generate(type, 50, 64, 50);
+            TreeShapeGenerator.Shape s0   = TreeShapeGenerator.generate(type, 50, 64, 50, 0L);
+            assertEquals(base.trunk.size(), s0.trunk.size(),   type + " trunk salt=0 hz");
+            assertEquals(base.leaves.size(), s0.leaves.size(), type + " leaves salt=0 hz");
+            assertEquals(base.heightUsed, s0.heightUsed,       type + " height salt=0 hz");
+        }
+    }
+
+    @Test
+    void salt_differentSaltYieldsDifferentShape() {
+        // 사용자 통찰 대응: salt 를 바꾸면 같은 위치라도 다른 나무가 나온다.
+        // (재추첨 기능의 핵심)
+        int diffCount = 0;
+        int total = 0;
+        for (TreeShapeGenerator.Type type : TreeShapeGenerator.Type.values()) {
+            if (type == TreeShapeGenerator.Type.BAMBOO) continue; // bamboo 는 단순 컬럼
+            TreeShapeGenerator.Shape s1 = TreeShapeGenerator.generate(type, 100, 64, 100, 1L);
+            TreeShapeGenerator.Shape s2 = TreeShapeGenerator.generate(type, 100, 64, 100, 2L);
+            TreeShapeGenerator.Shape s3 = TreeShapeGenerator.generate(type, 100, 64, 100, 999999L);
+            total += 3;
+            if (s1.heightUsed != s2.heightUsed || s1.leaves.size() != s2.leaves.size()) diffCount++;
+            if (s1.heightUsed != s3.heightUsed || s1.leaves.size() != s3.leaves.size()) diffCount++;
+            if (s2.heightUsed != s3.heightUsed || s2.leaves.size() != s3.leaves.size()) diffCount++;
+        }
+        // 최소 절반은 달라야 (salt 가 실제로 결과에 영향)
+        assertTrue(diffCount * 2 >= total,
+                "salt 변경이 shape 에 실제로 영향을 미쳐야 함 (diff " + diffCount + "/" + total + ")");
+    }
+
+    @Test
+    void salt_sameSaltIsDeterministic() {
+        // 같은 (x,y,z,type,salt) → 같은 Shape (재추첨 후 좌클릭 시 프리뷰-실제 일치 보장)
+        long salt = 0xDEADBEEFCAFEBABEL;
+        for (TreeShapeGenerator.Type type : TreeShapeGenerator.Type.values()) {
+            TreeShapeGenerator.Shape a = TreeShapeGenerator.generate(type, 10, 20, 30, salt);
+            TreeShapeGenerator.Shape b = TreeShapeGenerator.generate(type, 10, 20, 30, salt);
+            assertEquals(a.trunk.size(),  b.trunk.size(),  type + " trunk 결정성");
+            assertEquals(a.leaves.size(), b.leaves.size(), type + " leaves 결정성");
+            assertEquals(a.heightUsed,    b.heightUsed,    type + " height 결정성");
+            for (int i = 0; i < a.trunk.size(); i++) {
+                assertArrayEquals(a.trunk.get(i), b.trunk.get(i), type + " trunk[" + i + "]");
+            }
+        }
+    }
 }
 

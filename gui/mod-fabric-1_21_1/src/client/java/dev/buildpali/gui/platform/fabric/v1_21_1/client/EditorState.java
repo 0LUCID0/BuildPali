@@ -259,6 +259,13 @@ public final class EditorState {
     public boolean treePlantToolActive = false;
     /** oak / birch / spruce / jungle / acacia / dark_oak / bamboo / mushroom */
     public String  treePlantType       = "oak";
+    /**
+     * 재추첨(salt) 값. 0 = 위치+타입 기반 결정적 (같은 위치 = 같은 나무).
+     * 0 이 아니면 salt 로 mix 하여 같은 위치에서도 다른 나무 생성.
+     * <p>클라 프리뷰와 서버 배치가 <b>이 값을 공유</b>해야 결과가 일치한다.
+     * {@link #rerollTreeSalt()} 로 갱신, 서버로는 {@code gen tree} 명령의 마지막 인자로 전송.
+     */
+    public long    treePlantSalt       = 0L;
 
     public void activateTreePlantTool(String type) {
         this.treePlantType       = type == null ? "oak" : type;
@@ -271,6 +278,17 @@ public final class EditorState {
     public void deactivateTreePlantTool() {
         this.treePlantToolActive = false;
         if ("tree_plant".equals(this.activeTool)) this.activeTool = "";
+    }
+
+    /**
+     * 트리 salt 재추첨. 프리뷰 즉시 갱신 → 사용자가 마음에 드는 모양이 나올 때까지
+     * 반복 가능. 좌클릭 시 이 salt 를 서버로 전송하여 프리뷰-실제 결과 일치 보장.
+     */
+    public void rerollTreeSalt() {
+        // 시간+포지션 기반 랜덤. 정확히 0 이 나오면 (아주 드물지만) 1 로 치환.
+        long s = System.nanoTime() ^ new java.util.Random().nextLong();
+        this.treePlantSalt = (s == 0L) ? 1L : s;
+        showToast("§f🎲 §a트리 재추첨 §7(새 형태로 프리뷰 갱신됨)", false);
     }
 
     // ── 브러시 상태 (BrushCircleRenderer 연동) ────────────

@@ -60,20 +60,51 @@ vanilla `TreeConfiguredFeatures.java` 의 값을 그대로 이식:
 ## 결정적 시드 계산
 
 ```java
-long seed = TreeShapeGenerator.computeSeed(x, y, z, type);
-// LCG mixing + finalizer avalanche (Murmur3 스타일)
-//   h = 1442695040888963407L;
-//   h = h*6364136223846793005L + x*341873128712L;
-//   h = h*6364136223846793005L + y*132897987541L;
-//   h = h*6364136223846793005L + z*15731L;
-//   h = h*6364136223846793005L + type.ordinal()*2654435761L;
-//   h ^= h>>>33; h *= 0xff51afd7ed558ccdL;
-//   h ^= h>>>33; h *= 0xc4ceb9fe1a85ec53L;
-//   h ^= h>>>33;
+long baseSeed = TreeShapeGenerator.computeSeed(x, y, z, type);
+// salt 와 mixing (재추첨 시 salt≠0)
+long finalSeed = mixSeedWithSalt(baseSeed, salt);
+Random rng = new Random(finalSeed);
 ```
 
-인접 좌표간 상관관계가 거의 없어 (avalanche 효과) 인접한 나무들이 완전히 다른
-형태로 나온다.
+LCG mixing + finalizer avalanche (Murmur3 스타일)로 인접 좌표간 상관관계를 최소화.
+
+## Salt (재추첨) 시스템
+
+**문제**: `(x, y, z, type)` 만으로 시드를 결정하면 <b>같은 위치에 다시 심어도 항상 같은 나무</b>
+가 나온다 (바닐라는 매번 다른 나무). 이는 결정성의 대가.
+
+**해결**: `salt` 를 추가 파라미터로 도입.
+
+```java
+TreeShapeGenerator.generate(type, x, y, z, salt);
+// salt=0     → 위치+타입 기반 결정적 (기존 동작)
+// salt≠0     → 같은 위치라도 salt 마다 다른 나무
+// 같은 salt  → 항상 같은 결과 (재현 가능)
+```
+
+**UX 흐름**:
+1. 사용자가 `/gen tree` GUI 에서 트리 심기 도구 활성화 → salt=0 (결정적 프리뷰)
+2. "🎲 재추첨" 버튼 클릭 → `EditorState.rerollTreeSalt()` → salt 갱신 → 프리뷰 즉시 갱신
+3. 마음에 드는 형태가 나오면 월드 좌클릭 → 클라가 `gen tree oak 100 64 200 <salt>` 전송
+4. 서버가 같은 salt 로 `TreeShapeGenerator.generate()` 호출 → **프리뷰와 100% 일치**
+5. "↺ 결정적 모드" 버튼으로 salt=0 복귀 가능
+
+**클라·서버 계약**:
+- 클라: `EditorState.treePlantSalt` (long)
+- 명령: `/bp gen tree <type> <x> <y> <z> [salt]` — salt 는 마지막 선택 인자
+- 서버: `TREE_PATTERN` 정규식에서 salt 파싱 → `TreeShapeGenerator.generate(t, x, y, z, salt)`
+
+**시드 mixing 함수**:
+```java
+private static long mixSeedWithSalt(long base, long salt) {
+    if (salt == 0L) return base;
+    long h = base ^ (salt * 0x9E3779B97F4A7C15L); // golden ratio prime
+    h ^= h >>> 33; h *= 0xff51afd7ed558ccdL;
+    h ^= h >>> 33; h *= 0xc4ceb9fe1a85ec53L;
+    h ^= h >>> 33;
+    return h;
+}
+```
 
 ## 여전히 미지원 (vanilla 전용)
 

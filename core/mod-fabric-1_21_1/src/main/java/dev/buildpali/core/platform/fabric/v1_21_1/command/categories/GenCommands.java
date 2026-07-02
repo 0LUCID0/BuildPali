@@ -132,11 +132,14 @@ public final class GenCommands {
                     }
                     return builder.buildFuture();
                 })
-                .executes(ctx -> executeTree(ctx, null))
+                .executes(ctx -> executeTree(ctx, null, 0L))
                 .then(CommandManager.argument("x", IntegerArgumentType.integer())
                     .then(CommandManager.argument("y", IntegerArgumentType.integer())
                         .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                            .executes(ctx -> executeTree(ctx, getCoords(ctx))))))));
+                            .executes(ctx -> executeTree(ctx, getCoords(ctx), 0L))
+                            .then(CommandManager.argument("salt", com.mojang.brigadier.arguments.LongArgumentType.longArg())
+                                .executes(ctx -> executeTree(ctx, getCoords(ctx),
+                                    com.mojang.brigadier.arguments.LongArgumentType.getLong(ctx, "salt"))))))))));
 
         // /bp gen ore <block> <size> <count> [x y z]
         gen.then(CommandManager.literal("ore")
@@ -452,11 +455,12 @@ public final class GenCommands {
 
     // ========== New Gen Executors ==========
 
-    private static int executeTree(CommandContext<ServerCommandSource> ctx, int[] coords) {
+    private static int executeTree(CommandContext<ServerCommandSource> ctx, int[] coords, long salt) {
         String type = StringArgumentType.getString(ctx, "type");
         String cmd = "tree " + type;
         if (coords != null) {
             cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
+            if (salt != 0L) cmd += " " + salt;
         }
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
     }

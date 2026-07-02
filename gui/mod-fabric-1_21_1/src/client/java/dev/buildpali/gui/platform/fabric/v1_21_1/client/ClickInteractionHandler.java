@@ -106,7 +106,7 @@ public final class ClickInteractionHandler {
         // 도구는 활성 유지 → 연속 심기.
         if (f.treePlantToolActive && attackJust) {
             attackCooldown = COOLDOWN;
-            CommandBuilder.sendGenTreeCommand(f.treePlantType);
+            CommandBuilder.sendGenTreeCommand(f.treePlantType, f.treePlantSalt);
             return;
         }
 

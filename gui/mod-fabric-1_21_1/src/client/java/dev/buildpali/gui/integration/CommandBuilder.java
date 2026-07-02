@@ -506,11 +506,22 @@ public class CommandBuilder {
     /** /bp gen tree <type> [x y z] */
     // ═══════════════ GENERATE 패널 — AXIOM 스타일 (크로스헤어 타겟 기준) ═══════════════
 
-    /** /bp gen tree <type> [x y z] — 바라보는 위치에 나무 생성 */
+    /** /bp gen tree <type> [x y z] — 바라보는 위치에 나무 생성 (salt 없음, 결정적). */
     public static void sendGenTreeCommand(String type) {
+        sendGenTreeCommand(type, 0L);
+    }
+
+    /**
+     * /bp gen tree <type> [x y z] [salt] — 바라보는 위치에 나무 생성.
+     * salt≠0 이면 명령에 포함되어 서버·클라 프리뷰가 동일 salt 로 결과 일치.
+     */
+    public static void sendGenTreeCommand(String type, long salt) {
         String coords = crosshairCoords();
         String cmd = "gen tree " + type;
-        if (!coords.isEmpty()) cmd += " " + coords;
+        if (!coords.isEmpty()) {
+            cmd += " " + coords;
+            if (salt != 0L) cmd += " " + salt;
+        }
         sendCommand(cmd);
     }
 
