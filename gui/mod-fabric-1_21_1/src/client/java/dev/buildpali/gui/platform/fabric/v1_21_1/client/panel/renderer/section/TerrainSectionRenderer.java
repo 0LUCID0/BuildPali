@@ -1,0 +1,201 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.section;
+
+import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.SculptModeHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.WorldEditorSectionRenderer;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.ui.PanelUiToolkit.*;
+
+/** TERRAIN 섹션: 브러시 종류/크기/강도/빠른 실행/메시 변형. */
+public final class TerrainSectionRenderer implements WorldEditorSectionRenderer {
+
+    public static final int CONTENT_H = 300;
+
+    @Override
+    public void render(DrawContext ctx, TextRenderer tr,
+                       int px, int py, int pw, int ph,
+                       int mouseX, int mouseY,
+                       WorldEditorPanelState s) {
+        int cx = px + PAD;
+        int cw = pw - PAD * 2;
+        int sy = py - s.scrollY;
+
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 브러시 종류");
+        String[] brushLabels = WorldEditorPanelState.BRUSH_LABELS;
+        int halfW = (cw - ROW_GAP) / 2;
+        for (int i = 0; i < brushLabels.length; i++) {
+            int col = i % 2, row = i / 2;
+            int bx = cx + col * (halfW + ROW_GAP);
+            int by = sy + row * (BTN_H + ROW_GAP);
+            boolean sel = s.terrainBrushIndex == i;
+            boolean hov = !sel && isOver(mouseX, mouseY, bx, by, halfW, BTN_H);
+            drawButton(ctx, tr, bx, by, halfW, BTN_H, brushLabels[i], sel, hov, false);
+        }
+        sy += 2 * (BTN_H + ROW_GAP) + SEC_PAD;
+
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 브러시 크기 & 강도");
+        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "크기", s.terrainSize, 1, 50, 1);
+        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "강도", s.terrainStrength, 0.1, 5.0, 0.1);
+
+        sy += SEC_PAD;
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 빠른 실행");
+        int w3 = (cw - ROW_GAP * 2) / 3;
+        boolean h0 = isOver(mouseX, mouseY, cx, sy, w3, BTN_H);
+        boolean h1 = isOver(mouseX, mouseY, cx + w3 + ROW_GAP, sy, w3, BTN_H);
+        boolean h2 = isOver(mouseX, mouseY, cx + (w3 + ROW_GAP)*2, sy, w3, BTN_H);
+        drawButton(ctx, tr, cx, sy, w3, BTN_H, "부드럽게", false, h0, false);
+        drawButton(ctx, tr, cx + w3 + ROW_GAP, sy, w3, BTN_H, "평탄화", false, h1, false);
+        drawButton(ctx, tr, cx + (w3 + ROW_GAP)*2, sy, w3, BTN_H, "지형 적용", false, h2, false);
+        sy += BTN_H + ROW_GAP + SEC_PAD;
+
+        // ── 메시 변형 섹션 ──────────────────────────────────────────────────────
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 🗿 메시 변형 (Mesh Deform)");
+        ctx.drawTextWithShadow(tr, "§7부드러운 Falloff로 지형 변형", cx + 4, sy, colMuted());
+        sy += LABEL_H + ROW_GAP;
+
+        String[] opLabels = {"▲ 올리기", "▼ 내리기", "~ 스무스", "▲▲ 스파이크", "⬛ 평탄"};
+        int opW = (cw - ROW_GAP * (opLabels.length - 1)) / opLabels.length;
+        for (int i = 0; i < opLabels.length; i++) {
+            int bx = cx + i * (opW + ROW_GAP);
+            boolean selOp = s.meshDeformOpIndex == i;
+            boolean hovOp = !selOp && isOver(mouseX, mouseY, bx, sy, opW, BTN_H);
+            drawButton(ctx, tr, bx, sy, opW, BTN_H, opLabels[i], selOp, hovOp, false);
+        }
+        sy += BTN_H + ROW_GAP;
+
+        String[] falloffLabels = {"코사인", "가우시안", "선형", "샤프"};
+        int fW = (cw - ROW_GAP * (falloffLabels.length - 1)) / falloffLabels.length;
+        for (int i = 0; i < falloffLabels.length; i++) {
+            int bx = cx + i * (fW + ROW_GAP);
+            boolean selF = s.meshDeformFalloffIndex == i;
+            boolean hovF = !selF && isOver(mouseX, mouseY, bx, sy, fW, BTN_H);
+            drawButton(ctx, tr, bx, sy, fW, BTN_H, falloffLabels[i], selF, hovF, false);
+        }
+        sy += BTN_H + ROW_GAP;
+
+        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "반경", s.meshDeformRadius, 1, 64, 1);
+        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "강도", s.meshDeformStrength, 0.5, 30.0, 0.5);
+
+        ctx.drawTextWithShadow(tr, "재료:", cx, sy + (BTN_H-8)/2, colText());
+        drawInputField(ctx, tr, cx + 36, sy, cw - 36, BTN_H,
+            s.meshDeformMaterial, s.meshDeformMatFocused, s.meshDeformMatCursor, -1, -1);
+        sy += BTN_H + ROW_GAP;
+
+        boolean hDeform = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
+        drawButton(ctx, tr, cx, sy, cw, BTN_H, "▶ 메시 변형 실행 (크로스헤어)", false, hDeform, false);
+        sy += BTN_H + ROW_GAP;
+
+        boolean meshOn = SculptModeHandler.isUsingMeshDeform();
+        boolean hMesh  = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
+        drawButton(ctx, tr, cx, sy, cw, BTN_H,
+            meshOn ? "§bSculpt: 메시 변형 모드" : "§7Sculpt: 하드 구형 모드",
+            meshOn, hMesh, false);
+    }
+
+    @Override
+    public boolean handleClick(double mx, double my,
+                                int px, int py, int pw,
+                                WorldEditorPanelState s) {
+        int cx = px + PAD;
+        int cw = pw - PAD * 2;
+        int sy = py - s.scrollY;
+        int halfW = (cw - ROW_GAP) / 2;
+
+        sy = skipSectionHeader(sy);
+        String[] brushLabels = WorldEditorPanelState.BRUSH_LABELS;
+        for (int i = 0; i < brushLabels.length; i++) {
+            int col = i % 2, row = i / 2;
+            int bx = cx + col * (halfW + ROW_GAP);
+            int by = sy + row * (BTN_H + ROW_GAP);
+            if (isOver(mx, my, bx, by, halfW, BTN_H)) { s.terrainBrushIndex = i; return true; }
+        }
+        sy += 2 * (BTN_H + ROW_GAP) + SEC_PAD;
+
+        sy = skipSectionHeader(sy);
+        boolean[] sizeHit = new boolean[2];
+        sy = handleStepperClick(mx, my, cx, sy, cw, sizeHit);
+        if (sizeHit[0]) { s.terrainSize = Math.max(1, s.terrainSize - 1); return true; }
+        if (sizeHit[1]) { s.terrainSize = Math.min(50, s.terrainSize + 1); return true; }
+
+        boolean[] strHit = new boolean[2];
+        sy = handleStepperClick(mx, my, cx, sy, cw, strHit);
+        if (strHit[0]) { s.terrainStrength = Math.max(0.1, Math.round((s.terrainStrength - 0.1)*10)/10.0); return true; }
+        if (strHit[1]) { s.terrainStrength = Math.min(5.0, Math.round((s.terrainStrength + 0.1)*10)/10.0); return true; }
+
+        sy += SEC_PAD;
+        sy = skipSectionHeader(sy);
+        int w3 = (cw - ROW_GAP * 2) / 3;
+        if (isOver(mx, my, cx, sy, w3, BTN_H)) {
+            CommandBuilder.sendTerrainBrushCommand("smooth", (int)s.terrainSize, s.terrainStrength);
+            CommandBuilder.sendTerrainApplyCommand(); return true;
+        }
+        if (isOver(mx, my, cx + w3 + ROW_GAP, sy, w3, BTN_H)) {
+            CommandBuilder.sendTerrainGenerateCommand("flat", (int)s.terrainSize); return true;
+        }
+        if (isOver(mx, my, cx + (w3+ROW_GAP)*2, sy, w3, BTN_H)) {
+            CommandBuilder.sendTerrainBrushCommand(
+                WorldEditorPanelState.BRUSH_IDS[s.terrainBrushIndex],
+                (int)s.terrainSize, s.terrainStrength);
+            CommandBuilder.sendTerrainApplyCommand(); return true;
+        }
+        sy += BTN_H + ROW_GAP + SEC_PAD;
+
+        // ── 메시 변형 클릭 처리 ──────────────────────────────────────────────
+        sy = skipSectionHeader(sy);
+        sy += LABEL_H + ROW_GAP; // 설명 줄
+
+        String[] opIds = WorldEditorPanelState.MESH_OP_IDS;
+        int opW = (cw - ROW_GAP * (opIds.length - 1)) / opIds.length;
+        for (int i = 0; i < opIds.length; i++) {
+            if (isOver(mx, my, cx + i * (opW + ROW_GAP), sy, opW, BTN_H)) {
+                s.meshDeformOpIndex = i; return true;
+            }
+        }
+        sy += BTN_H + ROW_GAP;
+
+        String[] falloffIds = WorldEditorPanelState.MESH_FALLOFF_IDS;
+        int fW = (cw - ROW_GAP * (falloffIds.length - 1)) / falloffIds.length;
+        for (int i = 0; i < falloffIds.length; i++) {
+            if (isOver(mx, my, cx + i * (fW + ROW_GAP), sy, fW, BTN_H)) {
+                s.meshDeformFalloffIndex = i; return true;
+            }
+        }
+        sy += BTN_H + ROW_GAP;
+
+        boolean[] rh = new boolean[2];
+        sy = handleStepperClick(mx, my, cx, sy, cw, rh);
+        if (rh[0]) { s.meshDeformRadius = Math.max(1, s.meshDeformRadius - 1); return true; }
+        if (rh[1]) { s.meshDeformRadius = Math.min(64, s.meshDeformRadius + 1); return true; }
+        boolean[] sh = new boolean[2];
+        sy = handleStepperClick(mx, my, cx, sy, cw, sh);
+        if (sh[0]) { s.meshDeformStrength = Math.max(0.5, Math.round((s.meshDeformStrength - 0.5)*2)/2.0); return true; }
+        if (sh[1]) { s.meshDeformStrength = Math.min(30.0, Math.round((s.meshDeformStrength + 0.5)*2)/2.0); return true; }
+
+        if (isOver(mx, my, cx + 36, sy, cw - 36, BTN_H)) {
+            s.meshDeformMatFocused = true; return true;
+        }
+        s.meshDeformMatFocused = false;
+        sy += BTN_H + ROW_GAP;
+
+        if (isOver(mx, my, cx, sy, cw, BTN_H)) {
+            String op      = opIds[s.meshDeformOpIndex];
+            String falloff = falloffIds[s.meshDeformFalloffIndex];
+            int r = (int) s.meshDeformRadius;
+            double str = s.meshDeformStrength;
+            CommandBuilder.sendCommand(String.format(
+                "gen deform %s %d %.1f %s %s", op, r, str, falloff, s.meshDeformMaterial));
+            return true;
+        }
+        sy += BTN_H + ROW_GAP;
+
+        if (isOver(mx, my, cx, sy, cw, BTN_H)) {
+            SculptModeHandler.toggleMeshDeform();
+            return true;
+        }
+        return false;
+    }
+}
+
