@@ -53,6 +53,11 @@ public final class EditorHudRenderer {
             renderToast(context, tr, screenW, f);
         }
 
+        // ── 히스토리 타임라인 (화면 좌하단) ──────────────
+        if (f.showHistoryTimeline && f.hasHistory()) {
+            renderHistoryTimeline(context, tr, screenH, f);
+        }
+
         // ── 호버 블록 정보 툴팁 (화면 하단 중앙) ────────
         renderHoverTooltip(context, tr, client, screenW, screenH, f);
 
@@ -251,5 +256,51 @@ public final class EditorHudRenderer {
     private static String abbrev(String s) {
         if (s == null || s.isEmpty()) return "?";
         return s.length() > 20 ? s.substring(0, 18) + "…" : s;
+    }
+
+    // ── 히스토리 타임라인 오버레이 (좌하단) ─────────────────────────────────
+    /**
+     * 최근 실행된 명령 히스토리를 화면 좌하단에 세로 타임라인으로 표시.
+     * {@link EditorState#getHistory()} 를 최신 순으로 최대 {@code HIST_MAX_LINES}
+     * 개만 렌더링. 각 라인: {@code §7[N초 전]§r §f설명 §8(블록수)}.
+     * {@link EditorState#showHistoryTimeline} 이 true 이고 히스토리가 있을 때만 표시.
+     */
+    private static final int HIST_MAX_LINES = 6;
+    private static final int HIST_PANEL_W   = 220;
+
+    private static void renderHistoryTimeline(DrawContext ctx, TextRenderer tr,
+                                              int screenH, EditorState f) {
+        java.util.List<EditorState.HistoryEntry> hist = f.getHistory();
+        if (hist.isEmpty()) return;
+
+        int shown  = Math.min(HIST_MAX_LINES, hist.size());
+        int panelH = PADDING * 2 + LINE_H * (shown + 1); // +1 for header
+        int px = MARGIN;
+        int py = screenH - panelH - MARGIN;
+
+        // 배경 + 좌측 액센트
+        ctx.fill(px - 1, py - 1, px + HIST_PANEL_W + 1, py + panelH + 1, C_BORDER);
+        ctx.fill(px, py, px + HIST_PANEL_W, py + panelH, C_BG);
+        ctx.fill(px, py, px + 2, py + panelH, C_ACCENT);
+
+        int cx = px + PADDING + 2;
+        int cy = py + PADDING;
+
+        // 헤더
+        ctx.drawTextWithShadow(tr, "§b§l⏱ 히스토리", cx, cy, C_ACCENT);
+        cy += LINE_H;
+
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < shown; i++) {
+            EditorState.HistoryEntry e = hist.get(i);
+            long ago = Math.max(0, (now - e.timeMs()) / 1000);
+            String agoStr = ago < 60
+                ? ago + "초"
+                : ago < 3600 ? (ago / 60) + "분" : (ago / 3600) + "시간";
+            String line = String.format("§7[%s 전]§r §f%s §8(%d)",
+                agoStr, abbrev(e.description()), e.blockCount());
+            ctx.drawTextWithShadow(tr, line, cx, cy, C_VALUE);
+            cy += LINE_H;
+        }
     }
 }

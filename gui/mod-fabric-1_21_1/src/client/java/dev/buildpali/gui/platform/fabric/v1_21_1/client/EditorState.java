@@ -17,6 +17,8 @@ public final class EditorState {
     // ── 선택 영역 HUD ───────────────────────────────────
     public boolean showSelectionHud = true;
     public boolean showGizmo = true; // 3D selection gizmo overlay
+    /** 화면 좌하단 히스토리 타임라인 오버레이 표시 여부 (Phase C-3). */
+    public boolean showHistoryTimeline = true;
     public String  selectionSize    = "";
     public String  pos1             = "";
     public String  pos2             = "";
