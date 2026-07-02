@@ -1,8 +1,100 @@
 # Tree Generation — 커스텀 vs 바닐라 알고리즘
 
-`/bp gen tree` 는 현재 **커스텀 결정적 알고리즘**(`WorldEditCommands.placeTree`)을 사용한다.
-Mojang이 2019년부터 공식 매핑(Mojmap)을 공개하면서 vanilla 나무 생성 코드도 완전히 열람 가능하므로,
-두 방식의 실제 차이와 트레이드오프를 아래에 정리한다.
+## 현재 상태 (Phase D2)
+
+`/bp gen tree` 는 이제 **vanilla Minecraft TreeFeature 알고리즘을 결정적 시드로 이식한
+`TreeShapeGenerator`** 를 사용한다. 서버와 클라이언트 프리뷰가 같은 코드를 호출하므로
+결과가 100% 일치한다.
+
+## 핵심 통찰: 결정적 시드 = 자연스러움 + 예측 가능성
+
+바닐라 트리가 예측 불가능한 유일한 이유는 `RandomSource` 를 `world.random` 으로부터
+매번 새로 받기 때문이다. **알고리즘 자체는 결정적**이다.
+그러므로 모든 `random.nextInt()` 호출에 <b>위치+타입 기반 결정적 시드</b>를 주입하면:
+
+- 알고리즘은 바닐라 그대로 → 자연스러운 형태 (gnarly/bent/forked/tall)
+- 시드는 결정적 → 프리뷰가 실제 결과와 수학적으로 일치
+
+## 이식된 vanilla 알고리즘 구조
+
+`TreeShapeGenerator` 는 vanilla 클래스 계층을 그대로 미러링:
+
+| vanilla 클래스 | 이식 |
+|---|---|
+| `TrunkPlacer` (추상) | `TrunkPlacer` |
+| `FoliagePlacer` (추상) | `FoliagePlacer` |
+| `StraightTrunkPlacer` | `StraightTrunk` |
+| `ForkingTrunkPlacer` (acacia) | `ForkingTrunk` |
+| `GiantTrunkPlacer` | `GiantTrunk` |
+| `DarkOakTrunkPlacer` | `DarkOakTrunk` |
+| `CherryTrunkPlacer` | `CherryTrunk` |
+| `BlobFoliagePlacer` (oak/birch) | `BlobFoliage` |
+| `SpruceFoliagePlacer` | `SpruceFoliage` |
+| `AcaciaFoliagePlacer` | `AcaciaFoliage` |
+| `DarkOakFoliagePlacer` | `DarkOakFoliage` |
+| `CherryFoliagePlacer` | `CherryFoliage` |
+| `MegaJungleFoliagePlacer` | `JungleFoliage` |
+
+각 클래스는 vanilla 와 **완전히 같은 알고리즘 구조**를 가진다. 예를 들어:
+- `pickHeight` = `baseHeight + rng.nextInt(r1+1) + rng.nextInt(r2+1)` (vanilla `TrunkPlacer.getHeight`)
+- `generateSquare` + `isPositionInvalid` (코너 50% 컷) — vanilla `FoliagePlacer` 그대로
+- `SpruceFoliage` 의 `currentRadius` 웨이브 패턴 — vanilla `SpruceFoliagePlacer.generate` 그대로
+- `AcaciaFoliage` 의 다이아몬드 아래층 + 사각형 위층 — vanilla 그대로
+- `CherryTrunk` 의 수평→위 굽은 branch — vanilla `CherryTrunkPlacer` 그대로
+
+## vanilla 파라미터 (그대로 사용)
+
+vanilla `TreeConfiguredFeatures.java` 의 값을 그대로 이식:
+
+| 타입 | TrunkPlacer | FoliagePlacer | 높이 범위 |
+|---|---|---|---|
+| OAK | `Straight(4,2,0)` | `Blob(2,0,3)` | 4-6 |
+| BIRCH | `Straight(5,2,0)` | `Blob(2,0,3)` | 5-7 |
+| SPRUCE | `Straight(5,2,1)` | `Spruce(2,1,trunk=1..2)` | 5-8 |
+| JUNGLE (mega) | `Giant(10,2,19)` | `Jungle(2,-1,2, giant)` | 10-31 |
+| ACACIA | `Forking(5,2,2)` | `Acacia(2,0)` × N branches | 5-9 |
+| DARK_OAK | `DarkOak(6,2,1)` | `DarkOak(0,0, giant)` | 6-9 |
+| CHERRY | `Cherry(7,1,0)` | `Cherry(4,-3,5,0.25,0.25)` × N branches | 7-8 |
+| BAMBOO | `Straight(h,0,0)` where h=8+nextInt(7) | — | 8-14 |
+
+## 결정적 시드 계산
+
+```java
+long seed = TreeShapeGenerator.computeSeed(x, y, z, type);
+// LCG mixing + finalizer avalanche (Murmur3 스타일)
+//   h = 1442695040888963407L;
+//   h = h*6364136223846793005L + x*341873128712L;
+//   h = h*6364136223846793005L + y*132897987541L;
+//   h = h*6364136223846793005L + z*15731L;
+//   h = h*6364136223846793005L + type.ordinal()*2654435761L;
+//   h ^= h>>>33; h *= 0xff51afd7ed558ccdL;
+//   h ^= h>>>33; h *= 0xc4ceb9fe1a85ec53L;
+//   h ^= h>>>33;
+```
+
+인접 좌표간 상관관계가 거의 없어 (avalanche 효과) 인접한 나무들이 완전히 다른
+형태로 나온다.
+
+## 여전히 미지원 (vanilla 전용)
+
+이 이식은 **모양(shape)만** 재현한다. vanilla 의 다음 요소는 여전히 없다:
+
+- **Beehive/Vine decorators** — 벌집, 덩굴
+- **AlterGroundDecorator** — spruce 아래 podzol
+- **AttachedToLeavesDecorator** — cherry 꽃(pink flowers)
+- **Root系** — mangrove 뿌리
+- **바이옴 의존적 요소** — 눈, 습지 물웅덩이 등
+
+이것들은 월드 상태에 의존하므로 결정적 이식이 불가능하거나 무의미하다.
+
+## 관련 파일
+
+- 공유 알고리즘: `core/logic/src/main/java/dev/buildpali/core/logic/generator/tree/TreeShapeGenerator.java`
+- 서버 호출: `core/logic/src/main/java/dev/buildpali/core/logic/command/worldedit/WorldEditCommands.java` (`placeTree`)
+- 클라이언트 호출: `gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/GhostBlockRenderer.java` (`renderTreePreview`)
+- 명령 등록: `core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/command/categories/GenCommands.java`
+- 테스트: `core/logic/src/test/java/dev/buildpali/core/logic/generator/tree/TreeShapeGeneratorTest.java`
+
 
 ## 왜 커스텀인가
 

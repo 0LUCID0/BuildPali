@@ -47,17 +47,18 @@ class TreeShapeGeneratorTest {
 
     @Test
     void heightRanges_matchDocumentedBounds() {
-        // 각 타입이 문서화된 높이 범위를 벗어나지 않는지 다양한 위치에서 표본.
+        // 각 타입이 문서화된 높이 범위(vanilla 기준)를 벗어나지 않는지 다양한 위치에서 표본.
+        // 상한은 vanilla TreeConfiguredFeatures 의 (base + r1 + r2) 이론적 최대치.
         int samples = 200;
         int[][] bounds = {
-                {4, 6},   // OAK
-                {5, 7},   // BIRCH
-                {7, 10},  // SPRUCE
-                {10, 14}, // JUNGLE
-                {4, 6},   // ACACIA
-                {6, 8},   // DARK_OAK
-                {6, 8},   // CHERRY
-                {8, 14},  // BAMBOO
+                {4, 6},   // OAK       StraightTrunk(4,2,0) → 4..6
+                {5, 7},   // BIRCH     StraightTrunk(5,2,0) → 5..7
+                {5, 8},   // SPRUCE    StraightTrunk(5,2,1) → 5..8
+                {10, 31}, // JUNGLE    GiantTrunk(10,2,19) → 10..31 (mega)
+                {5, 9},   // ACACIA    ForkingTrunk(5,2,2) → 5..9
+                {6, 9},   // DARK_OAK  DarkOakTrunk(6,2,1) → 6..9
+                {7, 8},   // CHERRY    CherryTrunk(7,1,0) → 7..8
+                {8, 14},  // BAMBOO    직접 8 + rng.nextInt(7) → 8..14
         };
         TreeShapeGenerator.Type[] types = TreeShapeGenerator.Type.values();
         for (int t = 0; t < types.length; t++) {
