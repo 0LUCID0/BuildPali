@@ -173,6 +173,7 @@ public final class EditorHudRenderer {
             case "biome_paint" -> "§e🖌 Biome " + f.biomeToolId.replace("minecraft:", "")
                                   + (f.biomeToolFill ? " §7[Fill]" : " §7[Set]")
                                   + " §7(좌클릭=페인트)";
+            case "tree_plant"  -> "§a🌲 Tree " + f.treePlantType + " §7(좌클릭=심기)";
             default            -> f.activeTool;
         };
     }

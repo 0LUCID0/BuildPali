@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.owo;
 
 import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.DiscreteSliderComponent;
@@ -56,8 +57,26 @@ public class OwoGenerateScreen extends BaseOwoEditorPanel {
             String label = (active ? "§a● " : "§8○ ") + trees[i];
             content.child(fullWidthBtn(label, b -> { treeIdx = idx; refresh(); }));
         }
-        content.child(fullWidthBtn("🌲 선택 영역에 나무 생성",
+        content.child(fullWidthBtn("🌲 선택 영역에 나무 생성 (즉시)",
                 b -> CommandBuilder.sendGenTreeCommand(WorldEditorPanelState.GEN_TREE_IDS[treeIdx])));
+
+        // AXIOM 스타일 나무 심기 도구: 활성 시 크로스헤어에 트리 실루엣 프리뷰
+        // (GhostBlockRenderer#renderTreePreview) 표시, 좌클릭마다 gen tree 실행.
+        boolean treeToolActive = EditorState.get().treePlantToolActive
+                && WorldEditorPanelState.GEN_TREE_IDS[treeIdx].equals(EditorState.get().treePlantType);
+        String treeToolLabel = treeToolActive
+                ? "§a● 트리 심기 도구 ON — 월드 좌클릭으로 반복 심기 (다시 클릭=OFF)"
+                : "🎯 트리 심기 도구 활성화 (AXIOM 프리뷰)";
+        content.child(fullWidthBtn(treeToolLabel, b -> {
+            EditorState ed = EditorState.get();
+            if (ed.treePlantToolActive
+                    && WorldEditorPanelState.GEN_TREE_IDS[treeIdx].equals(ed.treePlantType)) {
+                ed.deactivateTreePlantTool();
+            } else {
+                ed.activateTreePlantTool(WorldEditorPanelState.GEN_TREE_IDS[treeIdx]);
+            }
+            refresh();
+        }));
 
         // ── 광석 생성 ─────────────────────────────────────
         content.child(sectionHeader("▶ 광석 생성"));
@@ -130,7 +149,7 @@ public class OwoGenerateScreen extends BaseOwoEditorPanel {
                 .discreteSlider(Sizing.fill(), min, max)
                 .setFromDiscreteValue(initial)
                 .decimalPlaces(0);
-        slider.message((Double v) -> Text.literal(String.valueOf((int)Math.round(v))));
+        slider.message(v -> Text.literal(String.valueOf((int)Math.round(v))));
         slider.onChanged().subscribe(v -> setter.accept((int)Math.round(v)));
         row.child(w(slider));
         return row;
@@ -146,7 +165,7 @@ public class OwoGenerateScreen extends BaseOwoEditorPanel {
                 .discreteSlider(Sizing.fill(), min, max)
                 .setFromDiscreteValue(initial)
                 .decimalPlaces(2);
-        slider.message((Double v) -> Text.literal(String.format("%.2f", v)));
+        slider.message(v -> Text.literal(String.format("%.2f", v)));
         slider.onChanged().subscribe(setter::accept);
         row.child(w(slider));
         return row;

@@ -64,6 +64,13 @@ public final class GhostBlockRenderer {
         if (f.selectionPosToolActive) {
             renderSelectionPosPreview(context, f);
         }
+
+        // ── Generate 트리 배치 미리보기 (AXIOM 스타일) ──
+        // 크로스헤어 대상 블록 바로 위에 트리 종류별 실루엣 (기둥 갈색 + 캐노피 초록)
+        // 을 반투명 큐브로 렌더한다. 좌클릭 시 gen tree 명령으로 확정.
+        if (f.treePlantToolActive) {
+            renderTreePreview(context, f);
+        }
     }
 
     /** 기존 도형 미리보기 렌더링 (리팩토링). */
@@ -418,6 +425,100 @@ public final class GhostBlockRenderer {
         matrices.pop();
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
+    }
+
+    // ── Generate 트리 배치 미리보기 렌더링 (AXIOM 스타일) ─────────────
+    /**
+     * 트리 종류별 대략적인 실루엣을 크로스헤어 대상 블록 바로 위에 렌더한다.
+     * 각 종류는 {@code (trunkH, canopyR, canopyH)} 로 정의된 기둥+캐노피 형태.
+     * 기둥은 갈색 반투명 큐브, 캐노피는 초록 반투명 구 근사 큐브들.
+     */
+    private static void renderTreePreview(WorldRenderContext context, EditorState f) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null || mc.crosshairTarget == null) return;
+        if (!(mc.crosshairTarget instanceof BlockHitResult bhr)) return;
+        if (bhr.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return;
+
+        // 트리 밑동 = 크로스헤어 블록 바로 위
+        BlockPos base = bhr.getBlockPos().up();
+        int[] shape = treeShape(f.treePlantType); // {trunkH, canopyR, canopyH}
+        int trunkH  = shape[0];
+        int canopyR = shape[1];
+        int canopyH = shape[2];
+
+        MatrixStack matrices = context.matrixStack();
+        if (matrices == null) return;
+        Vec3d camPos = context.camera().getPos();
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.depthMask(false);
+
+        try {
+            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+        } catch (Exception e) {
+            RenderSystem.disableBlend();
+            return;
+        }
+
+        matrices.push();
+        matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+        Matrix4f matrix = matrices.peek().getPositionMatrix();
+
+        try {
+            Tessellator tess = Tessellator.getInstance();
+            BufferBuilder bb = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+
+            // 기둥 (갈색) — trunkH 만큼 세로로
+            float tr = 0.45f, tg = 0.30f, tb = 0.15f, ta = 0.55f;
+            for (int dy = 0; dy < trunkH; dy++) {
+                renderBlock(bb, matrix,
+                    base.getX(), base.getY() + dy, base.getZ(),
+                    tr, tg, tb, ta);
+            }
+
+            // 캐노피 (초록) — canopyR 반경의 대략적인 구 근사, trunkH 상단 근처에 배치
+            if (canopyR > 0 && canopyH > 0) {
+                float lr = 0.20f, lg = 0.70f, lb = 0.20f, la = 0.40f;
+                int centerY = base.getY() + trunkH - 1; // 캐노피 중심 = 기둥 최상단
+                for (int dy = -canopyH / 2; dy <= canopyH; dy++) {
+                    // 아래로 갈수록 살짝 넓어지도록 원뿔 근사도 지원 (spruce 등)
+                    int layerR = (dy < 0) ? Math.max(1, canopyR - 1) : canopyR;
+                    double lr2 = (double) layerR * layerR;
+                    for (int dx = -layerR; dx <= layerR; dx++) {
+                        for (int dz = -layerR; dz <= layerR; dz++) {
+                            if ((double) dx * dx + (double) dz * dz > lr2) continue;
+                            renderBlock(bb, matrix,
+                                base.getX() + dx, centerY + dy, base.getZ() + dz,
+                                lr, lg, lb, la);
+                        }
+                    }
+                }
+            }
+
+            BuiltBuffer built = bb.end();
+            BufferRenderer.drawWithGlobalProgram(built);
+        } catch (Exception ignored) {}
+
+        matrices.pop();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableBlend();
+    }
+
+    /** 트리 종류 → {@code {trunkH, canopyR, canopyH}} 실루엣 상수. */
+    private static int[] treeShape(String type) {
+        if (type == null) type = "oak";
+        return switch (type) {
+            case "oak"      -> new int[]{5, 2, 3};
+            case "birch"    -> new int[]{6, 2, 3};
+            case "spruce"   -> new int[]{7, 2, 5}; // 원뿔형 (canopyH 큼)
+            case "jungle"   -> new int[]{8, 3, 4};
+            case "acacia"   -> new int[]{5, 3, 1}; // 넓적
+            case "dark_oak" -> new int[]{6, 3, 3};
+            case "bamboo"   -> new int[]{7, 0, 0}; // 얇음, 캐노피 없음
+            case "mushroom" -> new int[]{3, 3, 1}; // 갓 형태
+            default         -> new int[]{5, 2, 3};
+        };
     }
 }
 

@@ -249,6 +249,30 @@ public final class EditorState {
         this.brushActive = false;
     }
 
+    // ── Generate 트리 배치 AXIOM 도구 ─────────────────────
+    /**
+     * 활성 시 {@link GhostBlockRenderer} 가 크로스헤어 대상 블록 위에 트리 실루엣을
+     * 반투명 큐브로 렌더하고, 월드 좌클릭({@link ClickInteractionHandler}) 시
+     * {@code gen tree <type>} 명령이 실행된다 (CommandBuilder 가 크로스헤어 좌표 자동 첨부).
+     * 도구는 활성 유지 → 연속 심기.
+     */
+    public boolean treePlantToolActive = false;
+    /** oak / birch / spruce / jungle / acacia / dark_oak / bamboo / mushroom */
+    public String  treePlantType       = "oak";
+
+    public void activateTreePlantTool(String type) {
+        this.treePlantType       = type == null ? "oak" : type;
+        this.treePlantToolActive = true;
+        this.activeTool          = "tree_plant";
+        showToast("§f🌲 Tree §a" + this.treePlantType
+            + " §7— 월드 좌클릭으로 심기 §8(ESC 취소)", false);
+    }
+
+    public void deactivateTreePlantTool() {
+        this.treePlantToolActive = false;
+        if ("tree_plant".equals(this.activeTool)) this.activeTool = "";
+    }
+
     // ── 브러시 상태 (BrushCircleRenderer 연동) ────────────
     /** 브러시 활성 여부 */
     public boolean brushActive   = false;

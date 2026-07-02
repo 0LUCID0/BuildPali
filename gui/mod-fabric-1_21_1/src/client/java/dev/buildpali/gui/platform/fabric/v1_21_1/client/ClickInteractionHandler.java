@@ -47,7 +47,7 @@ public final class ClickInteractionHandler {
         EditorState f = EditorState.get();
         if (!f.eyedropperActive && !f.clickReplaceActive
                 && !f.selectionPosToolActive && !f.meshDeformToolActive
-                && !f.biomeToolActive) {
+                && !f.biomeToolActive && !f.treePlantToolActive) {
             wasAttack = wasUse = false;
             return;
         }
@@ -98,6 +98,15 @@ public final class ClickInteractionHandler {
             attackCooldown = COOLDOWN;
             if (f.biomeToolFill) CommandBuilder.sendBiomeFillCommand(f.biomeToolId);
             else                 CommandBuilder.sendBiomeSetCommand(f.biomeToolId);
+            return;
+        }
+
+        // ── Generate 트리 배치 (AXIOM 스타일) ─────────────────────────────────
+        // 좌클릭: gen tree 명령 실행 (CommandBuilder 가 크로스헤어 좌표 자동 첨부).
+        // 도구는 활성 유지 → 연속 심기.
+        if (f.treePlantToolActive && attackJust) {
+            attackCooldown = COOLDOWN;
+            CommandBuilder.sendGenTreeCommand(f.treePlantType);
             return;
         }
 
