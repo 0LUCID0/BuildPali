@@ -98,13 +98,16 @@ public class TabStateManager {
             GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.AI);
         addTabWithModuleCheck(leftTabManager, "AI 어시스턴트", aiPanel);
 
-        // Phase B 도킹 통합: 편집 / 브러시 → 좌측 (도구)
+        // Phase B 도킹 통합: 편집 / 브러시 / 생성 → 좌측 (도구/생성)
         DockablePanel opsPanel = new DockablePanel(leftW, panelH, 0, panelStartY,
             GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.OPERATIONS);
         leftTabManager.addTab("편집", opsPanel, true);
         DockablePanel brushPanel = new DockablePanel(leftW, panelH, 0, panelStartY,
             GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.BRUSH);
         leftTabManager.addTab("브러시", brushPanel, true);
+        DockablePanel genPanel = new DockablePanel(leftW, panelH, 0, panelStartY,
+            GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.GENERATE);
+        leftTabManager.addTab("생성", genPanel, true);
 
         // ── 우측 상단 탭 (인벤토리 + 편집 도구) ──────────────────
         rightTopTabManager.addTab("인벤토리", inventoryPanel, true);
@@ -149,10 +152,13 @@ public class TabStateManager {
             GuiLayoutConstants.DOCK_RIGHT_BOTTOM, DockablePanel.PanelType.SETTINGS);
         rightBottomTabManager.addTab("설정", settingsPanel, true);
 
-        // Phase B 도킹 통합: 영역 정보 → 우측 하단 (정보 계열)
+        // Phase B 도킹 통합: 영역 정보 / 바이옴 → 우측 하단 (정보/세팅 계열)
         DockablePanel regionInfoPanel = new DockablePanel(rightW, bottomH, rightX, bottomY,
             GuiLayoutConstants.DOCK_RIGHT_BOTTOM, DockablePanel.PanelType.REGION_INFO);
         rightBottomTabManager.addTab("영역 정보", regionInfoPanel, true);
+        DockablePanel biomePanel = new DockablePanel(rightW, bottomH, rightX, bottomY,
+            GuiLayoutConstants.DOCK_RIGHT_BOTTOM, DockablePanel.PanelType.BIOME);
+        rightBottomTabManager.addTab("바이옴", biomePanel, true);
     }
 
     /**
