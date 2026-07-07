@@ -260,7 +260,8 @@ public class GuiInputDispatcher {
 
         if (isInCenterArea(mouseX, mouseY, centerX, centerY, centerWidth, centerHeight)) {
             boolean altDown = net.minecraft.client.gui.screen.Screen.hasAltDown();
-            if (altDown) {
+            boolean isToolActive = EditorState.get().shapePreviewActive && "shape".equals(EditorState.get().activeTool);
+            if (altDown || button == 1 || button == 2 || !isToolActive) {
                 double dx = mouseX - stateManager.lastMouseX;
                 double dy = mouseY - stateManager.lastMouseY;
 

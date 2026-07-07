@@ -100,6 +100,12 @@ public class CameraController {
         client.player.setPosition(newX, newY, newZ);
         client.player.setVelocity(0, 0, 0);
 
+        if (client.player.networkHandler != null) {
+            client.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndOnGround(
+                newX, newY, newZ, client.player.isOnGround()
+            ));
+        }
+
         LOGGER.debug("Player moved to - X: {}, Y: {}, Z: {}", newX, newY, newZ);
     }
 
@@ -182,5 +188,11 @@ public class CameraController {
 
         client.player.setPosition(newX, newY, newZ);
         client.player.setVelocity(0, 0, 0);
+
+        if (client.player.networkHandler != null) {
+            client.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndOnGround(
+                newX, newY, newZ, client.player.isOnGround()
+            ));
+        }
     }
 }
