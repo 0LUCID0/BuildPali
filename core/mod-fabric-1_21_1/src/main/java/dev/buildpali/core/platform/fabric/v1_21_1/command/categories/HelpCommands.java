@@ -68,7 +68,8 @@ public final class HelpCommands {
     /**
      * 클릭 가능한 카테고리 라인 생성
      */
-    private static MutableText createCategoryLine(String category, String description) {
+    private static MutableText createCategoryLine(String category, String descriptionKey) {
+        String description = BuildPaliCoreFabricMod.getLocalizedString(descriptionKey);
         return Text.literal(" §8▸ ")
             .append(Text.literal("§e" + category)
                 .setStyle(Style.EMPTY
@@ -121,13 +122,13 @@ public final class HelpCommands {
 
         // Show category header
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.category.usage", "category", category.toUpperCase()), false);
-        source.sendFeedback(() -> Text.literal("§7" + ch.description()), false);
+        source.sendFeedback(() -> Text.literal("§7" + BuildPaliCoreFabricMod.getLocalizedString(ch.description())), false);
         source.sendFeedback(() -> Text.literal(""), false);
 
         // Show subcategories if any (compact)
         if (ch.subCategories() != null && !ch.subCategories().isEmpty()) {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.subcategories.hint",
-                "category", category, "subs", String.join("|", ch.subCategories().keySet())), false);
+                "category", category, "subs", String.join(" | ", ch.subCategories().keySet())), false);
         }
 
         // Show examples (clickable)
@@ -155,7 +156,7 @@ public final class HelpCommands {
                 }
                 String cmdName = cmd.name().startsWith(category) ? cmd.name() : category + " " + cmd.name();
                 source.sendFeedback(() -> Text.literal(" §8▸ ").append(clickableCommand("/bp " + cmdName, cmd.description()))
-                    .append(Text.literal(" §7— " + cmd.description())), false);
+                    .append(Text.literal(" §7— " + BuildPaliCoreFabricMod.getLocalizedString(cmd.description()))), false);
             }
         }
 
@@ -184,7 +185,7 @@ public final class HelpCommands {
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.incomplete.warning"), false);
         source.sendFeedback(() -> Text.literal(""), false);
         source.sendFeedback(() -> Text.literal("§6§l━━━ " + category.toUpperCase() + " / " + subCategory.toUpperCase() + " ━━━"), false);
-        source.sendFeedback(() -> Text.literal("§7" + sub.description()), false);
+        source.sendFeedback(() -> Text.literal("§7" + BuildPaliCoreFabricMod.getLocalizedString(sub.description())), false);
         source.sendFeedback(() -> Text.literal(""), false);
 
         if (sub.commands() != null && !sub.commands().isEmpty()) {
@@ -192,7 +193,7 @@ public final class HelpCommands {
             for (CommandHelp cmd : sub.commands()) {
                 String fullCmd = "/bp " + category + " " + cmd.name();
                 source.sendFeedback(() -> Text.literal(" §8▸ ").append(clickableCommand(fullCmd, cmd.description()))
-                    .append(Text.literal(" §7— " + cmd.description())), false);
+                    .append(Text.literal(" §7— " + BuildPaliCoreFabricMod.getLocalizedString(cmd.description()))), false);
             }
         }
 
@@ -230,7 +231,7 @@ public final class HelpCommands {
         String cmdDisplayName = cmd.name().split(" ")[0].toUpperCase();
 
         source.sendFeedback(() -> Text.literal("§6§l━━━ " + category.toUpperCase() + " " + cmdDisplayName + " ━━━"), false);
-        source.sendFeedback(() -> Text.literal("§7" + cmd.description()), false);
+        source.sendFeedback(() -> Text.literal("§7" + BuildPaliCoreFabricMod.getLocalizedString(cmd.description())), false);
         source.sendFeedback(() -> Text.literal(""), false);
 
         // 사용법
@@ -295,7 +296,8 @@ public final class HelpCommands {
 
     // ==================== Text Formatting ====================
 
-    private static MutableText clickableCommand(String command, String description) {
+    private static MutableText clickableCommand(String command, String descriptionKey) {
+        String description = BuildPaliCoreFabricMod.getLocalizedString(descriptionKey);
         return Text.literal(command)
             .setStyle(Style.EMPTY
                 .withColor(0x55FFFF)
@@ -304,7 +306,8 @@ public final class HelpCommands {
                     Text.literal(description + "\n").append(BuildPaliCoreFabricMod.msg("help.click.input")))));
     }
 
-    private static MutableText categoryLink(String category, String description) {
+    private static MutableText categoryLink(String category, String descriptionKey) {
+        String description = BuildPaliCoreFabricMod.getLocalizedString(descriptionKey);
         return Text.literal("§e" + category)
             .setStyle(Style.EMPTY
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/bp help " + category))
@@ -328,7 +331,7 @@ public final class HelpCommands {
                 CATEGORY_HELP.forEach((name, ch) -> {
                     MutableText line = Text.literal(" §8▸ ")
                         .append(categoryLink(name, ch.description()))
-                        .append(Text.literal(" §7- " + ch.description()));
+                        .append(Text.literal(" §7- " + BuildPaliCoreFabricMod.getLocalizedString(ch.description())));
 
                     // Show subcategory count if any
                     if (ch.subCategories() != null && !ch.subCategories().isEmpty()) {
@@ -410,20 +413,21 @@ public final class HelpCommands {
 
         // Show main category help
         source.sendFeedback(() -> Text.literal("§6§l━━━ " + topic.toUpperCase() + " ━━━"), false);
-        source.sendFeedback(() -> Text.literal("§7" + ch.description()), false);
+        source.sendFeedback(() -> Text.literal("§7" + BuildPaliCoreFabricMod.getLocalizedString(ch.description())), false);
         source.sendFeedback(() -> Text.literal(""), false);
 
         // Show subcategories if any
         if (ch.subCategories() != null && !ch.subCategories().isEmpty()) {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.subcategories"), false);
             for (Map.Entry<String, CategoryHelp> sub : ch.subCategories().entrySet()) {
+                String subDesc = BuildPaliCoreFabricMod.getLocalizedString(sub.getValue().description());
                 MutableText subLine = Text.literal(" §8▸ ")
                     .append(Text.literal("§b" + sub.getKey())
                         .setStyle(Style.EMPTY
                             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/bp help " + topic + " " + sub.getKey()))
                             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                                Text.literal(sub.getValue().description() + "\n").append(BuildPaliCoreFabricMod.msg("help.click.details"))))))
-                    .append(Text.literal(" §7- " + sub.getValue().description()));
+                                Text.literal(subDesc + "\n").append(BuildPaliCoreFabricMod.msg("help.click.details"))))))
+                    .append(Text.literal(" §7- " + subDesc));
                 source.sendFeedback(() -> subLine, false);
             }
             source.sendFeedback(() -> Text.literal(""), false);
@@ -452,7 +456,7 @@ public final class HelpCommands {
 
     private static int showSubCategoryHelp(ServerCommandSource source, String parent, String subName, CategoryHelp sub) {
         source.sendFeedback(() -> Text.literal("§6§l━━━ " + parent.toUpperCase() + " / " + subName.toUpperCase() + " ━━━"), false);
-        source.sendFeedback(() -> Text.literal("§7" + sub.description()), false);
+        source.sendFeedback(() -> Text.literal("§7" + BuildPaliCoreFabricMod.getLocalizedString(sub.description())), false);
         source.sendFeedback(() -> Text.literal(""), false);
 
         if (sub.commands() != null && !sub.commands().isEmpty()) {
@@ -505,7 +509,7 @@ public final class HelpCommands {
                         BuildPaliCoreFabricMod.msg("help.cmd.details", "cmd", cmdFirstWord)))))
             .append(Text.literal(" §8"))
             .append(clickableCommand(fullCmd, BuildPaliCoreFabricMod.getLocalizedString("help.click.input")))
-            .append(Text.literal(" §7— " + cmd.description()));
+            .append(Text.literal(" §7— " + BuildPaliCoreFabricMod.getLocalizedString(cmd.description())));
         source.sendFeedback(() -> line, false);
 
         // Show workflow hints (클릭 가능)
