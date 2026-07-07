@@ -25,6 +25,14 @@ allprojects {
 }
 
 subprojects {
+    // Exclude mixinextras-fabric from runtimeClasspath to avoid ClassCastException with IMixinConfigPlugin (loaded by two classloaders)
+    configurations.configureEach {
+        if (name == "runtimeClasspath") {
+            exclude(group = "io.github.llamalad7", module = "mixinextras-fabric")
+        }
+    }
+
+
     // Only treat the core logic project as the protected logic module.
     // NOTE: `:api` must not be considered a logic module here to avoid circular dependencies.
     // ALL *:logic modules are protected — they must remain pure Java (no MC/Fabric).
@@ -291,15 +299,13 @@ tasks.register("prepareExternalModsForClient") {
 // 다른 buildpali 모듈은 Loom source set으로 관리 → classloader 충돌 없음.
 // 외부 모드(owo-lib-patched 등)만 mods 폴더에 준비.
 project(":core:mod-fabric-1_21_1").tasks.matching { it.name == "runAllModsClient" }.configureEach {
-    dependsOn("prepareExternalModsForClient")
+    dependsOn(tasks.named("prepareExternalModsForClient"))   // root 태스크 참조
     // 다른 모듈들이 컴파일돼야 Loom source set이 정상 로드됨
     listOf(":3dio", ":ai", ":terrain", ":gui").forEach { mod ->
         dependsOn("$mod:mod-fabric-1_21_1:classes")
-        project("$mod:mod-fabric-1_21_1").tasks.findByName("clientClasses")?.let {
-            dependsOn("$mod:mod-fabric-1_21_1:clientClasses")
-        }
+        dependsOn("$mod:mod-fabric-1_21_1:clientClasses")
     }
-    mustRunAfter("prepareExternalModsForClient")
+    mustRunAfter(tasks.named("prepareExternalModsForClient"))
 }
 
 // ─── runAllModsServer ────────────────────────────────────────────────────────

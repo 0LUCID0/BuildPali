@@ -33,6 +33,7 @@ loom {
         runDir = relativeGameDir
         vmArg("-Dfile.encoding=UTF-8")
         vmArg("-Dstdout.encoding=UTF-8")
+        mainClass.set("dev.buildpali.core.platform.fabric.LauncherWrapper")
     }
 }
 
@@ -153,19 +154,15 @@ tasks.named("generateRemapClasspath") {
         val remapClasspathFile = project.file(".gradle/loom-cache/remapClasspath.txt")
         if (!remapClasspathFile.exists()) return@doLast
 
-        val spongeMixinJar = configurations.findByName("runtimeClasspath")
-            ?.resolvedConfiguration?.resolvedArtifacts
-            ?.firstOrNull { it.moduleVersion.id.module.group == "net.fabricmc" && it.moduleVersion.id.module.name == "sponge-mixin" }
-            ?.file
-
         val content = remapClasspathFile.readText()
         var entries = content.split(";").filter { it.isNotBlank() }
+        val before = entries.size
         entries = entries.filter { !it.contains("fabric-loader") }
-        if (spongeMixinJar != null && entries.none { it.contains("sponge-mixin") }) {
-            entries = entries + spongeMixinJar.absolutePath
-        }
+        entries = entries.filter { !it.contains("sponge-mixin") }
         remapClasspathFile.writeText(entries.joinToString(";"))
-        logger.lifecycle("✅ 3dio: patched remapClasspath.txt")
+        if (entries.size < before) {
+            logger.lifecycle("✅ 3dio: patched remapClasspath.txt (removed fabric-loader/sponge-mixin, ${before - entries.size} entries filtered)")
+        }
     }
 }
 

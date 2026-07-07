@@ -1,0 +1,85 @@
+package dev.buildpali.core.platform.fabric;
+
+import java.io.File;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.jar.Attributes;
+import java.util.jar.JarFile;
+import java.util.jar.Manifest;
+
+public class LauncherWrapper {
+    public static void main(String[] args) throws Throwable {
+        // Diagnose FabricLauncherBase CodeSource
+        try {
+            Class<?> flbClass = Class.forName("net.fabricmc.loader.impl.launch.FabricLauncherBase");
+            java.security.CodeSource cs = flbClass.getProtectionDomain().getCodeSource();
+            System.out.println("[LauncherWrapper] FabricLauncherBase CodeSource: " + (cs != null ? cs.getLocation() : "null"));
+            if (cs != null) {
+                File csFile = new File(cs.getLocation().toURI());
+                System.out.println("[LauncherWrapper] FabricLauncherBase File: " + csFile.getAbsolutePath());
+                System.out.println("[LauncherWrapper] FabricLauncherBase Canonical: " + csFile.getCanonicalPath());
+            }
+        } catch (Exception e) {
+            System.err.println("[LauncherWrapper] Failed to diagnose FabricLauncherBase CodeSource:");
+            e.printStackTrace();
+        }
+
+        String classpath = System.getProperty("java.class.path");
+        System.out.println("[LauncherWrapper] Original java.class.path: " + classpath);
+        if (classpath != null) {
+            String[] entries = classpath.split(File.pathSeparator);
+            List<String> expandedEntries = new ArrayList<>();
+            for (String entry : entries) {
+                File file = new File(entry);
+                if (file.isFile() && file.getName().endsWith(".jar") && file.getName().startsWith("gradle-javaexec-classpath")) {
+                    System.out.println("[LauncherWrapper] Found pathing JAR: " + entry);
+                    try (JarFile jar = new JarFile(file)) {
+                        Manifest manifest = jar.getManifest();
+                        if (manifest != null) {
+                            String classPathAttr = manifest.getMainAttributes().getValue(Attributes.Name.CLASS_PATH);
+                            System.out.println("[LauncherWrapper] Class-Path attribute: " + classPathAttr);
+                            if (classPathAttr != null) {
+                                String[] urlEntries = classPathAttr.split(" ");
+                                for (String urlEntry : urlEntries) {
+                                    if (urlEntry.startsWith("file:/")) {
+                                        URL url = java.net.URI.create(urlEntry).toURL();
+                                        expandedEntries.add(new File(url.toURI()).getAbsolutePath());
+                                    } else {
+                                        File parentDir = file.getParentFile();
+                                        File absoluteFile = new File(parentDir, urlEntry);
+                                        expandedEntries.add(absoluteFile.getAbsolutePath());
+                                    }
+                                }
+                            }
+                        }
+                    } catch (Exception e) {
+                        System.err.println("[LauncherWrapper] Failed to parse pathing JAR manifest Class-Path: " + entry);
+                        e.printStackTrace();
+                    }
+                } else {
+                    expandedEntries.add(entry);
+                }
+            }
+            String newClasspath = String.join(File.pathSeparator, expandedEntries);
+            System.out.println("[LauncherWrapper] New java.class.path: " + newClasspath);
+            System.setProperty("java.class.path", newClasspath);
+        }
+
+        // Delegate directly to KnotClient or KnotServer in the injected environment
+        String env = System.getProperty("fabric.dli.env");
+        String targetClass = "net.fabricmc.loader.impl.launch.knot.KnotClient";
+        if ("server".equals(env)) {
+            targetClass = "net.fabricmc.loader.impl.launch.knot.KnotServer";
+        }
+
+        try {
+            Class<?> mainClass = Class.forName(targetClass);
+            java.lang.reflect.Method mainMethod = mainClass.getMethod("main", String[].class);
+            mainMethod.invoke(null, (Object) args);
+        } catch (Exception e) {
+            System.err.println("[LauncherWrapper] Failed to delegate to target class " + targetClass);
+            throw e;
+        }
+    }
+}

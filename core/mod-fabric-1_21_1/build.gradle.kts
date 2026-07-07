@@ -45,6 +45,7 @@ loom {
         runDir = gameDir
         vmArg("-Dfile.encoding=UTF-8")
         vmArg("-Dstdout.encoding=UTF-8")
+        mainClass.set("dev.buildpali.core.platform.fabric.LauncherWrapper")
     }
 
     // All-mods 전용 run config — Loom이 classpath를 직접 관리하므로 classloader 충돌 없음
@@ -65,6 +66,17 @@ loom {
         }
     }
 }
+
+tasks.named<JavaExec>("runAllModsClient") {
+    listOf(":3dio", ":ai", ":terrain", ":gui").forEach { modName ->
+        val modProject = project("$modName:mod-fabric-1_21_1")
+        classpath(modProject.configurations.named("runtimeClasspath"))
+        val ssc = modProject.extensions.getByType<SourceSetContainer>()
+        classpath(ssc.getByName("main").output)
+        ssc.findByName("client")?.let { classpath(it.output) }
+    }
+}
+
 
 // fabricApi {
 //     configureDataGeneration()  // 진단: FabricLoaderImpl classloader 오류 원인 파악
@@ -145,10 +157,11 @@ java {
     withSourcesJar()
 }
 
-// 모든 런 태스크에 Java toolchain 적용
+// 모든 런 태스크에 Java toolchain 적용 + classloader 충돌 방지
 val mcJavaVersion = javaVersion
 tasks.withType<JavaExec>().configureEach {
     val isRunTask = name == "runClient" || name == "runServer" ||
+        name == "runAllModsClient" ||
         "devlaunchinjector" in name.lowercase()
     if (isRunTask) {
         jvmArgs("-Dfile.encoding=UTF-8")
@@ -163,32 +176,28 @@ tasks.withType<JavaExec>().configureEach {
     }
 }
 
-// remapClasspath.txt 패치: fabric-loader 제거 → FabricLoaderImpl이 'app'에서 로드 → verifyNotInTargetCl 통과
-// + sponge-mixin 명시적 추가 → Knot classpath에 포함 → IMixinConfigPlugin cast 성공
+// remapClasspath.txt 패치: fabric-loader 제거 → FabricLoaderImpl이 'app'에서만 로드 → verifyNotInTargetCl 통과
+// sponge-mixin은 추가하지 않음 — app classpath에만 존재해야 parent delegation으로
+// 모든 classloader가 동일한 IMixinConfigPlugin을 참조함 (ClassCastException 방지)
 tasks.named("generateRemapClasspath") {
     doLast {
         val remapClasspathFile = project.file(".gradle/loom-cache/remapClasspath.txt")
         if (!remapClasspathFile.exists()) return@doLast
 
-        val spongeMixinJar = configurations.findByName("runtimeClasspath")
-            ?.resolvedConfiguration?.resolvedArtifacts
-            ?.firstOrNull { it.moduleVersion.id.module.group == "net.fabricmc" && it.moduleVersion.id.module.name == "sponge-mixin" }
-            ?.file
-
         val content = remapClasspathFile.readText()
         var entries = content.split(";").filter { it.isNotBlank() }
 
-        // 1. fabric-loader 제거 (FabricLoaderImpl이 Knot에 로드되지 않도록)
+        // fabric-loader 제거 (FabricLoaderImpl이 Knot에 로드되지 않도록)
+        val before = entries.size
         entries = entries.filter { !it.contains("fabric-loader") }
 
-        // 2. sponge-mixin 추가 (이미 없는 경우만, IMixinConfigPlugin이 Knot에서 로드되도록)
-        if (spongeMixinJar != null && entries.none { it.contains("sponge-mixin") }) {
-            entries = entries + spongeMixinJar.absolutePath
-            logger.lifecycle("✅ core: added sponge-mixin to remapClasspath.txt")
-        }
+        // sponge-mixin도 제거 (app classpath에만 있어야 parent delegation이 정상 작동)
+        entries = entries.filter { !it.contains("sponge-mixin") }
 
         remapClasspathFile.writeText(entries.joinToString(";"))
-        logger.lifecycle("✅ core: patched remapClasspath.txt (fabric-loader removed, sponge-mixin added)")
+        if (entries.size < before) {
+            logger.lifecycle("✅ core: patched remapClasspath.txt (removed fabric-loader/sponge-mixin, ${before - entries.size} entries filtered)")
+        }
     }
 }
 
@@ -289,3 +298,5 @@ subprojects {
         mavenLocal()
     }
 }
+
+

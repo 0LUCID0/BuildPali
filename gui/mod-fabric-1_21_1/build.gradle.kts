@@ -1,4 +1,4 @@
-﻿import java.util.zip.ZipInputStream
+import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import java.util.zip.ZipEntry
 import java.io.FileInputStream
@@ -39,7 +39,8 @@ loom {
         runDir = relativeGameDir
         vmArg("-Dfile.encoding=UTF-8")
         vmArg("-Dstdout.encoding=UTF-8")
-    }
+        mainClass.set("dev.buildpali.core.platform.fabric.LauncherWrapper")
+     }
 }
 
 

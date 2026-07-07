@@ -181,10 +181,125 @@ tasks.register("runAllModsServer") {
 
 ## 5. 알려진 이슈 및 해결책
 
-### `verifyNotInTargetCl` / `ClassCastException: IMixinConfigPlugin`
+### `verifyNotInTargetCl` / `ClassCastException: IMixinConfigPlugin` (Windows 클래스패스 길이 한계 및 Pathing JAR 이슈)
 
-- **원인**: Gradle `runClient`에서 mods 폴더의 jar를 `RuntimeModRemapper`로 처리 시 sponge-mixin classloader 분리
-- **해결**: Loom `runConfigs.create()` + `mods.create(sourceSet, project)` 사용 (방법 A)
+- **현상**: Windows 환경에서 모드 실행 (`runClient`, `runAllModsClient`) 시 `ClassCastException` 또는 `java.lang.IllegalStateException: trying to load net.fabricmc.loader.impl.FabricLoaderImpl from target class loader` 예외가 발생하며 마인크래프트가 즉시 크래시됨.
+- **원인**:
+  1. Windows의 명령줄 길이 제한(8191자)을 우회하기 위해 Gradle이 클래스패스에 임시 **Pathing JAR**(`gradle-javaexec-classpath*.jar`)을 자동으로 생성합니다.
+  2. 패브릭 로더의 `LibClassifier`는 `java.class.path`의 경로를 검사하여 `fabric-loader` 및 `sponge-mixin`을 시스템 라이브러리로 검색/격리해야 합니다. 하지만 클래스패스에 Pathing JAR 하나만 있으므로 분류기가 작동하지 않아 시스템 라이브러리 격리에 실패합니다.
+  3. 격리에 실패한 Pathing JAR가 `KnotClassLoader`에 통째로 주입되고, Pathing JAR 내부의 `Class-Path` 선언을 통해 패브릭 로더 및 믹스인 구현체들이 `KnotClassLoader` 내부에서 이중 로드되어 형변환 에러가 발생합니다.
+  4. 이를 수정하기 위해 `mainClass`를 커스텀 Wrapper 클래스로 지정하면, 패브릭의 Dev Launch Injector(DLI)가 타겟 클래스로 실행을 위임(delegation)하는 과정에서 `fabric.dli.main` 시스템 프로퍼티를 비워버리므로 `missing fabric.dli.main property` 에러로 다시 실행 실패합니다.
+
+- **해결 및 적용 템플릿**:
+  이 문제를 해결하기 위해 다음 **클래스패스 확장 Wrapper 패턴**과 **Gradle 태스크 클래스패스 주입 설정**을 템플릿으로 적용합니다.
+
+#### 1 단계: 모드 프로젝트에 `LauncherWrapper.java` 생성
+각 실행 프로젝트의 메인 소스 폴더(예: `dev.buildpali.core.platform.fabric.LauncherWrapper`)에 아래의 래퍼 코드를 위치시킵니다:
+
+```java
+package dev.buildpali.core.platform.fabric; // 적절한 패키지로 설정
+
+import java.io.File;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.jar.Attributes;
+import java.util.jar.JarFile;
+import java.util.jar.Manifest;
+
+public class LauncherWrapper {
+    public static void main(String[] args) throws Throwable {
+        String classpath = System.getProperty("java.class.path");
+        if (classpath != null) {
+            String[] entries = classpath.split(File.pathSeparator);
+            List<String> expandedEntries = new ArrayList<>();
+            for (String entry : entries) {
+                File file = new File(entry);
+                // Gradle 임시 Pathing JAR 발견 시 내부 실제 경로 추출
+                if (file.isFile() && file.getName().endsWith(".jar") && file.getName().startsWith("gradle-javaexec-classpath")) {
+                    try (JarFile jar = new JarFile(file)) {
+                        Manifest manifest = jar.getManifest();
+                        if (manifest != null) {
+                            String classPathAttr = manifest.getMainAttributes().getValue(Attributes.Name.CLASS_PATH);
+                            if (classPathAttr != null) {
+                                String[] urlEntries = classPathAttr.split(" ");
+                                for (String urlEntry : urlEntries) {
+                                    if (urlEntry.startsWith("file:/")) {
+                                        URL url = java.net.URI.create(urlEntry).toURL();
+                                        expandedEntries.add(new File(url.toURI()).getAbsolutePath());
+                                    } else {
+                                        File parentDir = file.getParentFile();
+                                        File absoluteFile = new File(parentDir, urlEntry);
+                                        expandedEntries.add(absoluteFile.getAbsolutePath());
+                                    }
+                                }
+                            }
+                        }
+                    } catch (Exception e) {
+                        System.err.println("[LauncherWrapper] Failed to parse pathing JAR manifest Class-Path: " + entry);
+                        e.printStackTrace();
+                    }
+                } else {
+                    expandedEntries.add(entry);
+                }
+            }
+            // Pathing JAR 자체는 완벽하게 제외하고 확장된 클래스패스로 교체
+            String newClasspath = String.join(File.pathSeparator, expandedEntries);
+            System.setProperty("java.class.path", newClasspath);
+        }
+
+        // DLI 프로퍼티 비워짐 및 무한 루프 우회를 위해 KnotClient / KnotServer로 직접 위임
+        String env = System.getProperty("fabric.dli.env");
+        String targetClass = "net.fabricmc.loader.impl.launch.knot.KnotClient";
+        if ("server".equals(env)) {
+            targetClass = "net.fabricmc.loader.impl.launch.knot.KnotServer";
+        }
+
+        try {
+            Class<?> mainClass = Class.forName(targetClass);
+            java.lang.reflect.Method mainMethod = mainClass.getMethod("main", String[].class);
+            mainMethod.invoke(null, (Object) args);
+        } catch (Exception e) {
+            System.err.println("[LauncherWrapper] Failed to delegate to target class " + targetClass);
+            throw e;
+        }
+    }
+}
+```
+
+#### 2 단계: `build.gradle.kts` 설정 적용
+해당 서브모듈의 `build.gradle.kts` 내 `runConfigs` 설정에서 `mainClass`를 `LauncherWrapper`로 변경합니다:
+
+```kotlin
+loom {
+    runConfigs.configureEach {
+        ideConfigGenerated(true)
+        runDir = gameDir
+        vmArg("-Dfile.encoding=UTF-8")
+        vmArg("-Dstdout.encoding=UTF-8")
+        // 커스텀 클래스패스 래퍼 지정
+        mainClass.set("dev.buildpali.core.platform.fabric.LauncherWrapper")
+    }
+}
+```
+
+#### 3 단계: All-Mods 개발 구동 시 추가 서브모듈 클래스패스 명시
+다중 모듈 프로젝트를 하나의 클라이언트로 동시에 실행(예: `runAllModsClient`)하려는 경우, 서브모듈들의 클래스파일 및 리소스와 그 의존성이 정상적으로 런타임 클래스패스에 포함될 수 있도록 Gradle 구동 태스크에 다음과 같이 명시합니다:
+
+```kotlin
+tasks.named<JavaExec>("runAllModsClient") {
+    listOf(":3dio", ":ai", ":terrain", ":gui").forEach { modName ->
+        val modProject = project("$modName:mod-fabric-1_21_1")
+        // 각 모듈의 라이브러리 및 의존성 주입
+        classpath(modProject.configurations.named("runtimeClasspath"))
+        // 각 모듈의 컴파일 출력 및 리소스 주입
+        val ssc = modProject.extensions.getByType<SourceSetContainer>()
+        classpath(ssc.getByName("main").output)
+        ssc.findByName("client")?.let { classpath(it.output) }
+    }
+}
+```
+
 
 ### `Class path entries reference missing files` (한글 경로)
 
