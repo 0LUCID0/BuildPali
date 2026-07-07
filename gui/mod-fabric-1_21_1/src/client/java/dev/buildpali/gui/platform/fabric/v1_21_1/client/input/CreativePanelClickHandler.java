@@ -24,10 +24,22 @@ public class CreativePanelClickHandler {
         // 좌측 크리에이티브 패널
         if (leftTabManager != null) {
             DockablePanel panel = leftTabManager.getActivePanel();
-            if (panel != null && panel.panelType == DockablePanel.PanelType.CREATIVE && panel.isMouseOver(mouseX, mouseY)) {
+            if (panel != null && panel.isCreativeBehavior() && panel.isMouseOver(mouseX, mouseY)) {
                 focusSetter.setAllFocused(false);
                 leftTabManager.setFocused(true);
                 int contentX = panel.x + 5, contentY = panel.y + 5;
+                
+                // 카테고리 클릭 처리
+                if (PanelContentRenderer.handleCreativeCategoryClick(mouseX, mouseY, contentX, contentY, panel.width - 10, textRenderer)) {
+                    return true;
+                }
+
+                // 검색 박스 클릭 처리
+                if (PanelContentRenderer.handleCreativeSearchBoxClick(mouseX, mouseY, contentX, contentY + 15, panel.width - 10)) {
+                    return true;
+                }
+
+                // 아이템 클릭 처리
                 if (PanelContentRenderer.handleCreativeItemClick(mouseX, mouseY, contentX, contentY, button)) {
                     return true;
                 }
@@ -37,7 +49,7 @@ public class CreativePanelClickHandler {
         // 우측 크리에이티브 패널
         if (rightTabManager != null) {
             DockablePanel panel = rightTabManager.getActivePanel();
-            if (panel != null && panel.panelType == DockablePanel.PanelType.CREATIVE && panel.isMouseOver(mouseX, mouseY)) {
+            if (panel != null && panel.isCreativeBehavior() && panel.isMouseOver(mouseX, mouseY)) {
                 focusSetter.setAllFocused(false);
                 rightTabManager.setFocused(true);
                 int contentX = panel.x + 5, contentY = panel.y + 5;

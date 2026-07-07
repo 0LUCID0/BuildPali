@@ -200,4 +200,8 @@ public class PanelContentRenderer {
     public static String getCurrentSearchQuery() {
         return searchManager.getSearchQuery();
     }
+
+    public static boolean isCreativeSearchActive() {
+        return searchManager.isSearching();
+    }
 }

@@ -380,7 +380,7 @@ public class PanelInputHandler {
      * 클릭된 인벤토리 슬롯 인덱스 반환
      */
     public int getClickedSlot(double mouseX, double mouseY) {
-        if (panel.panelType != DockablePanel.PanelType.INVENTORY && panel.panelType != DockablePanel.PanelType.CREATIVE) {
+        if (panel.isCreativeBehavior() || (panel.panelType != DockablePanel.PanelType.INVENTORY && panel.panelType != DockablePanel.PanelType.CREATIVE)) {
             return -1;
         }
 

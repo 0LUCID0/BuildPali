@@ -156,6 +156,13 @@ public class DockablePanel {
         return componentEditor;
     }
 
+    public boolean isCreativeBehavior() {
+        return this.panelType == PanelType.CREATIVE ||
+               (this.panelType == PanelType.INVENTORY &&
+                MinecraftClient.getInstance().player != null &&
+                MinecraftClient.getInstance().player.isCreative());
+    }
+
     /**
      * 속성 패널에 표시할 아이템 설정
      */

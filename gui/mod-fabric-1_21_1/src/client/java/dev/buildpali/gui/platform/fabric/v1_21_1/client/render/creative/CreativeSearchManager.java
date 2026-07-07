@@ -91,6 +91,24 @@ public class CreativeSearchManager {
         return cachedSearchResults;
     }
 
+    private static final char[] CHOSEONG = {
+        'ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'
+    };
+
+    private static String getChoseong(String text) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c >= 0xAC00 && c <= 0xD7A3) {
+                int index = (c - 0xAC00) / 28 / 21;
+                sb.append(CHOSEONG[index]);
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+
     /**
      * 검색 결과 업데이트
      */
@@ -102,11 +120,19 @@ public class CreativeSearchManager {
         }
 
         String lowerQuery = searchQuery.toLowerCase();
+        String queryNoSpace = lowerQuery.replace(" ", "");
         List<ItemStack> sourceItems = categoryManager.getFilteredItems();
 
         for (ItemStack stack : sourceItems) {
             String itemName = stack.getName().getString().toLowerCase();
-            if (itemName.contains(lowerQuery)) {
+            String itemNameNoSpace = itemName.replace(" ", "");
+            String choseongName = getChoseong(itemName);
+            String choseongNoSpace = choseongName.replace(" ", "");
+
+            if (itemName.contains(lowerQuery) || 
+                itemNameNoSpace.contains(queryNoSpace) || 
+                choseongName.contains(lowerQuery) || 
+                choseongNoSpace.contains(queryNoSpace)) {
                 cachedSearchResults.add(stack.copy());
             }
         }

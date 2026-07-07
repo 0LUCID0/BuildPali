@@ -423,6 +423,23 @@ public class GuiInputDispatcher {
      * - 포커싱 없으면: 메인핸드 아이템 버리기
      */
     public boolean handleKeyPress(int keyCode, int scanCode, int modifiers) {
+        // 크리에이티브 검색 키 입력 처리
+        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.render.PanelContentRenderer.isCreativeSearchActive()) {
+            if (keyCode == 259) { // Backspace
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.PanelContentRenderer.handleCreativeSearchInput("\b");
+                return true;
+            } else if (keyCode == 256) { // ESC
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.PanelContentRenderer.clearCreativeSearch();
+                return true;
+            } else if (keyCode == 257 || keyCode == 335) { // Enter / Numpad Enter
+                return true;
+            }
+            // 일반 문자 키 및 숫자 키 등이 게임 핫키를 트리거하지 않도록 소비
+            if (keyCode >= 32 && keyCode <= 255) {
+                return true;
+            }
+        }
+
         // ESC (keyCode 256) — 활성 도구 비활성화
         if (keyCode == 256) {
             EditorState state =
@@ -585,6 +602,12 @@ public class GuiInputDispatcher {
      * 문자 입력 이벤트 라우팅
      */
     public boolean handleCharType(char chr, int modifiers) {
+        // 크리에이티브 검색박스 타이핑 입력
+        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.render.PanelContentRenderer.isCreativeSearchActive()) {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.PanelContentRenderer.handleCreativeSearchInput(String.valueOf(chr));
+            return true;
+        }
+
         // 속성 패널 문자 입력 (현재 포커스된 패널)
         if (ItemPropertiesPanel.handleCharTyped(chr, modifiers)) {
             return true;

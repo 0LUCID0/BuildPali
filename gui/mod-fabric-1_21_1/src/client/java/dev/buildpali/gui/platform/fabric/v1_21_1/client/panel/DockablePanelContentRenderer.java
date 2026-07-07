@@ -101,6 +101,10 @@ public class DockablePanelContentRenderer {
      * 콘텐츠 타입 분기 및 렌더링
      */
     public void renderContent(DrawContext context, int mouseX, int mouseY, TextRenderer textRenderer) {
+        if (panel.isCreativeBehavior()) {
+            renderCreativeContent(context, textRenderer);
+            return;
+        }
         switch (panel.panelType) {
             case INVENTORY:
                 renderInventoryContent(context, textRenderer);

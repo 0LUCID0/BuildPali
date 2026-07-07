@@ -68,7 +68,8 @@ public class PanelScrollManager {
      * 세로 스크롤 처리
      */
     private boolean handleVerticalScroll(int scrollAmount) {
-        switch (panel.panelType) {
+        DockablePanel.PanelType panelType = panel.isCreativeBehavior() ? DockablePanel.PanelType.CREATIVE : panel.panelType;
+        switch (panelType) {
             case INVENTORY:
                 return handleInventoryScroll(scrollAmount);
             case CREATIVE:
@@ -113,7 +114,8 @@ public class PanelScrollManager {
         int viewportWidth = panel.width - ViewportRenderer.SCROLLBAR_WIDTH;
         int maxScrollX = 0;
 
-        switch (panel.panelType) {
+        DockablePanel.PanelType panelType = panel.isCreativeBehavior() ? DockablePanel.PanelType.CREATIVE : panel.panelType;
+        switch (panelType) {
             case INVENTORY:
                 maxScrollX = Math.max(0, DockablePanel.INVENTORY_CONTENT_WIDTH - viewportWidth);
                 if (maxScrollX > 0) {
@@ -268,7 +270,8 @@ public class PanelScrollManager {
         int viewportWidth = panel.width - ViewportRenderer.SCROLLBAR_WIDTH;
         int viewportHeight = panel.height - ViewportRenderer.SCROLLBAR_HEIGHT;
 
-        switch (panel.panelType) {
+        DockablePanel.PanelType panelType = panel.isCreativeBehavior() ? DockablePanel.PanelType.CREATIVE : panel.panelType;
+        switch (panelType) {
             case INVENTORY:
                 maxScrollY = Math.max(0, DockablePanel.INVENTORY_CONTENT_HEIGHT - viewportHeight);
                 maxScrollX = Math.max(0, DockablePanel.INVENTORY_CONTENT_WIDTH - viewportWidth);
@@ -353,7 +356,8 @@ public class PanelScrollManager {
         int viewportWidth = panel.width - ViewportRenderer.SCROLLBAR_WIDTH;
         int viewportHeight = panel.height - ViewportRenderer.SCROLLBAR_HEIGHT;
 
-        switch (panel.panelType) {
+        DockablePanel.PanelType panelType = panel.isCreativeBehavior() ? DockablePanel.PanelType.CREATIVE : panel.panelType;
+        switch (panelType) {
             case INVENTORY:
                 maxScrollY = Math.max(0, DockablePanel.INVENTORY_CONTENT_HEIGHT - viewportHeight);
                 maxScrollX = Math.max(0, DockablePanel.INVENTORY_CONTENT_WIDTH - viewportWidth);
@@ -401,7 +405,8 @@ public class PanelScrollManager {
     }
 
     public int getCurrentScrollY() {
-        switch (panel.panelType) {
+        DockablePanel.PanelType panelType = panel.isCreativeBehavior() ? DockablePanel.PanelType.CREATIVE : panel.panelType;
+        switch (panelType) {
             case INVENTORY: return inventoryScrollY;
             case CREATIVE: return creativeScrollY;
             case NBT_EDITOR: return nbtEditorScrollY;
@@ -413,7 +418,8 @@ public class PanelScrollManager {
     }
 
     public int getCurrentScrollX() {
-        switch (panel.panelType) {
+        DockablePanel.PanelType panelType = panel.isCreativeBehavior() ? DockablePanel.PanelType.CREATIVE : panel.panelType;
+        switch (panelType) {
             case INVENTORY: return inventoryScrollX;
             case CREATIVE: return creativeScrollX;
             case NBT_EDITOR: return nbtEditorScrollX;
@@ -425,7 +431,8 @@ public class PanelScrollManager {
     }
 
     public void applyScrollOffset(int scrollY, int scrollX) {
-        switch (panel.panelType) {
+        DockablePanel.PanelType panelType = panel.isCreativeBehavior() ? DockablePanel.PanelType.CREATIVE : panel.panelType;
+        switch (panelType) {
             case INVENTORY:
                 inventoryScrollY = scrollY;
                 inventoryScrollX = scrollX;
