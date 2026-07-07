@@ -18,6 +18,9 @@ import net.minecraft.text.Text;
 import org.jetbrains.annotations.NotNull;
 import dev.buildpali.gui.integration.CommandBuilder;
 
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.ws;
+
 /**
  * INVENTORY 패널 — owo-lib 하이브리드 마이그레이션.
  *
@@ -57,9 +60,9 @@ public class OwoInventoryScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     protected void build(FlowLayout root) {
-        root.surface(Surface.flat(0xFF1A1A1A))
-            .sizing(Sizing.fixed(PANEL_W), Sizing.fill(100))
-            .padding(Insets.of(0));
+        root.surface(Surface.flat(0xFF1A1A1A));
+        root.sizing(Sizing.fixed(PANEL_W), Sizing.fill(100));
+        root.padding(Insets.of(0));
 
         // ── 헤더 ─────────────────────────────────────────
         FlowLayout header = Containers.horizontalFlow(
@@ -70,10 +73,10 @@ public class OwoInventoryScreen extends BaseOwoScreen<FlowLayout> {
             Components.label(Text.translatable("gui.label.inventory"))
                 .sizing(Sizing.fill(), Sizing.content())
         );
-        header.child(
-            Components.button(Text.translatable("gui.button.close"), b -> close())
-                .sizing(Sizing.fixed(18), Sizing.fixed(16))
-        );
+        header.child(ws(
+            Components.button(Text.translatable("gui.button.close"), b -> close()),
+            Sizing.fixed(18), Sizing.fixed(16)
+        ));
         root.child(header);
 
         // ── 섹션: 인벤토리 슬롯 영역 표시 안내 ──────────
@@ -87,9 +90,9 @@ public class OwoInventoryScreen extends BaseOwoScreen<FlowLayout> {
         // ── 액션 버튼 섹션 ────────────────────────────────
         FlowLayout actions = Containers.verticalFlow(
                 Sizing.fill(100), Sizing.content());
-        actions.surface(Surface.flat(0xFF161616))
-               .padding(Insets.of(6, 8, 6, 8))
-               .gap(4);
+        actions.surface(Surface.flat(0xFF161616));
+        actions.padding(Insets.of(6, 8, 6, 8));
+        actions.gap(4);
 
         actions.child(sectionLabel("── 빠른 액션 ──"));
 
@@ -101,14 +104,14 @@ public class OwoInventoryScreen extends BaseOwoScreen<FlowLayout> {
         FlowLayout hotbarRow = Containers.horizontalFlow(
                 Sizing.fill(100), Sizing.fixed(22));
         hotbarRow.gap(3);
-        hotbarRow.child(
-            Components.button(Text.translatable("gui.button.sort"), b -> sendCmd("inv sort hotbar"))
-                .sizing(Sizing.fill(), Sizing.fixed(20))
-        );
-        hotbarRow.child(
-            Components.button(Text.translatable("gui.button.clear"), b -> sendCmd("inv clear hotbar"))
-                .sizing(Sizing.fill(), Sizing.fixed(20))
-        );
+        hotbarRow.child(ws(
+            Components.button(Text.translatable("gui.button.sort"), b -> sendCmd("inv sort hotbar")),
+            Sizing.fill(), Sizing.fixed(20)
+        ));
+        hotbarRow.child(ws(
+            Components.button(Text.translatable("gui.button.clear"), b -> sendCmd("inv clear hotbar")),
+            Sizing.fill(), Sizing.fixed(20)
+        ));
         actions.child(hotbarRow);
 
         actions.child(fullBtn("📦 인벤토리 정리",   b -> sendCmd("inv sort all")));

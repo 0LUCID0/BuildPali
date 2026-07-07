@@ -1,9 +1,16 @@
 plugins {
-    id("fabric-loom") version "1.13-SNAPSHOT"
+    id("fabric-loom") version "1.8.+"   // Loom 1.8.x 고정
     id("maven-publish")
 }
 
-group = project.group
+// ===== SSOT: Version-specific properties for ${MC_VER_UNDERSCORE} =====
+val mcVersion      = rootProject.property("mc_${MC_VER_UNDERSCORE}_version").toString()
+val yarnMappings   = rootProject.property("mc_${MC_VER_UNDERSCORE}_fabric_yarn").toString()
+val loaderVersion  = rootProject.property("mc_${MC_VER_UNDERSCORE}_fabric_loader").toString()
+val fabricApiVersion = rootProject.property("mc_${MC_VER_UNDERSCORE}_fabric_api").toString()
+val javaVersion    = rootProject.property("mc_${MC_VER_UNDERSCORE}_java").toString().toInt()
+
+group   = project.group
 version = project.version
 
 base {
@@ -14,74 +21,262 @@ loom {
     splitEnvironmentSourceSets()
 
     mods {
-        create("buildpali-core") {
-            sourceSet(sourceSets.main.get())
-            sourceSet(sourceSets.getByName("client"))
-        }
+        val mod = create("buildpali-core")
+        mod.sourceSet(sourceSets.main.get())
+        mod.sourceSet(sourceSets.getByName("client"))
     }
-}
 
-fabricApi {
-    configureDataGeneration {
-        client = true
+    val gameDir = "../../../.gradle/mc-run"
+    runConfigs.configureEach {
+        ideConfigGenerated(true)
+        runDir = gameDir
+        vmArg("-Dfile.encoding=UTF-8")    // 한글 경로 인코딩 필수
+        vmArg("-Dstdout.encoding=UTF-8")
     }
 }
 
 repositories {
     mavenCentral()
+    maven("https://maven.fabricmc.net/")
+    maven("https://maven.terraformersmc.com/releases/")
 }
 
 dependencies {
-    implementation(project(":core:logic"))
+    implementation(project(":core:logic")) {
+        exclude(group = "net.fabricmc")
+        exclude(group = "org.spongepowered")
+    }
+    implementation(project(":api")) {
+        exclude(group = "net.fabricmc")
+        exclude(group = "org.spongepowered")
+    }
 
-    minecraft("com.mojang:minecraft:${'$'}{project.property("minecraft_version")}")
-    mappings("net.fabricmc:yarn:${'$'}{project.property("yarn_mappings")}:v2")
-    modImplementation("net.fabricmc:fabric-loader:${'$'}{project.property("loader_version")}")
-    modImplementation("net.fabricmc.fabric-api:fabric-api:${'$'}{project.property("fabric_version")}")
+    minecraft("com.mojang:minecraft:$mcVersion")
+    mappings("net.fabricmc:yarn:$yarnMappings:v2")
+    modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
+    modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
+
+    testImplementation("org.junit.jupiter:junit-jupiter-api:${rootProject.property("junit_version")}")
+    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${rootProject.property("junit_version")}")
+    testImplementation("com.mojang:brigadier:${rootProject.property("brigadier_version")}")
 }
 
 tasks.processResources {
     val props = mapOf(
-        "version" to project.version,
-        "minecraft_version" to project.property("minecraft_version"),
-        "loader_version" to project.property("loader_version")
+        "version"           to project.version,
+        "minecraft_version" to mcVersion,
+        "loader_version"    to loaderVersion
     )
     inputs.properties(props)
     filteringCharset = "UTF-8"
-
-    filesMatching("fabric.mod.json") {
-        expand(props)
-    }
+    filesMatching("fabric.mod.json") { expand(props) }
 }
-
-val targetJavaVersion = 21
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
-    if (targetJavaVersion >= 10 || JavaVersion.current().isJava10Compatible) {
-        options.release.set(targetJavaVersion)
+    options.compilerArgs.add("-Xlint:-processing")
+    if (javaVersion >= 10 || JavaVersion.current().isJava10Compatible) {
+        options.release.set(javaVersion)
     }
 }
 
 java {
-    val javaVersion = JavaVersion.toVersion(targetJavaVersion)
-    if (JavaVersion.current() < javaVersion) {
-        toolchain.languageVersion.set(JavaLanguageVersion.of(targetJavaVersion))
+    val javaVer = JavaVersion.toVersion(javaVersion)
+    if (JavaVersion.current() < javaVer) {
+        toolchain.languageVersion.set(JavaLanguageVersion.of(javaVersion))
     }
     withSourcesJar()
 }
 
-tasks.jar {
-    from("LICENSE") {
-        rename { "${'$'}{it}_${'$'}{archiveBaseName.get()}" }
+// ===== 런 태스크 공통 설정 =====
+// cleanSharedMods → prepareModsFolder 순서 보장 (solo 실행 시)
+tasks.named("prepareModsFolder") {
+    mustRunAfter(rootProject.tasks.named("cleanSharedMods"))
+}
+
+tasks.withType<JavaExec>().configureEach {
+    val isRunTask = name == "runClient" || name == "runServer" ||
+        "devlaunchinjector" in name.lowercase()
+    if (isRunTask) {
+        jvmArgs("-Dfile.encoding=UTF-8")
+        javaLauncher.set(javaToolchains.launcherFor {
+            languageVersion.set(JavaLanguageVersion.of(javaVersion))
+        })
+        dependsOn(rootProject.tasks.named("cleanSharedMods"))
+        dependsOn("prepareModsFolder")
+        dependsOn("generateDLIConfig")
+        dependsOn("generateRemapClasspath")
     }
+}
+
+// ===== Jar 설정: Fabric/Mixin impl 클래스 번들 방지 =====
+tasks.withType<Jar> { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
+
+tasks.named<Jar>("jar") {
+    exclude(
+        "org/spongepowered/**",
+        "org/spongepowered/asm/**",
+        "net/fabricmc/loader/**",
+        "org/objectweb/asm/**",
+        "com/llamalad7/mixinextras/**"
+    )
+}
+
+// Named-elements + runtimeElements for inter-project dependencies
+val jarTask  = tasks.named<Jar>("jar")
+val remapJar by tasks.existing
+
+configurations.maybeCreate("namedElements").apply {
+    isCanBeConsumed = true; isCanBeResolved = false
+}
+artifacts { add("namedElements", jarTask) }
+
+configurations.named("runtimeElements") {
+    outgoing.artifact(remapJar) { builtBy(remapJar) }
+}
+configurations.named("default") {
+    isCanBeConsumed = true; isCanBeResolved = false
+    extendsFrom(configurations.getByName("namedElements"))
 }
 
 publishing {
     publications {
         register<MavenPublication>("mavenJava") {
             artifactId = base.archivesName.get()
-            from(components["java"])
+            artifact(remapJar) { builtBy(remapJar) }
+            artifact(tasks.named("sourcesJar"))
+        }
+    }
+}
+
+
+// ===== SSOT: Version-specific properties for ${MC_VER_UNDERSCORE} =====
+val mcVersion      = rootProject.property("mc_${MC_VER_UNDERSCORE}_version").toString()
+val yarnMappings   = rootProject.property("mc_${MC_VER_UNDERSCORE}_fabric_yarn").toString()
+val loaderVersion  = rootProject.property("mc_${MC_VER_UNDERSCORE}_fabric_loader").toString()
+val fabricApiVersion = rootProject.property("mc_${MC_VER_UNDERSCORE}_fabric_api").toString()
+val javaVersion    = rootProject.property("mc_${MC_VER_UNDERSCORE}_java").toString().toInt()
+
+group   = project.group
+version = project.version
+
+base {
+    archivesName.set("buildpali-core-fabric-${MC_VER_UNDERSCORE}")
+}
+
+loom {
+    splitEnvironmentSourceSets()
+
+    mods {
+        val mod = create("buildpali-core")
+        mod.sourceSet(sourceSets.main.get())
+        mod.sourceSet(sourceSets.getByName("client"))
+    }
+
+    val relativeGameDir = "../../../.gradle/mc-run"
+    runConfigs.configureEach {
+        ideConfigGenerated(true)
+        runDir = relativeGameDir
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven("https://maven.fabricmc.net/")
+    maven("https://maven.terraformersmc.com/releases/")
+}
+
+dependencies {
+    implementation(project(":core:logic")) {
+        exclude(group = "net.fabricmc")
+        exclude(group = "org.spongepowered")
+    }
+    implementation(project(":api")) {
+        exclude(group = "net.fabricmc")
+        exclude(group = "org.spongepowered")
+    }
+
+    minecraft("com.mojang:minecraft:$mcVersion")
+    mappings("net.fabricmc:yarn:$yarnMappings:v2")
+    modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
+    modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
+
+    testImplementation("org.junit.jupiter:junit-jupiter-api:${rootProject.property("junit_version")}")
+    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${rootProject.property("junit_version")}")
+    testImplementation("com.mojang:brigadier:${rootProject.property("brigadier_version")}")
+}
+
+tasks.processResources {
+    val props = mapOf(
+        "version"           to project.version,
+        "minecraft_version" to mcVersion,
+        "loader_version"    to loaderVersion
+    )
+    inputs.properties(props)
+    filteringCharset = "UTF-8"
+    filesMatching("fabric.mod.json") { expand(props) }
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.encoding = "UTF-8"
+    options.compilerArgs.add("-Xlint:-processing")
+    if (javaVersion >= 10 || JavaVersion.current().isJava10Compatible) {
+        options.release.set(javaVersion)
+    }
+}
+
+java {
+    val javaVer = JavaVersion.toVersion(javaVersion)
+    if (JavaVersion.current() < javaVer) {
+        toolchain.languageVersion.set(JavaLanguageVersion.of(javaVersion))
+    }
+    withSourcesJar()
+}
+
+tasks.withType<JavaExec>().configureEach {
+    if (name.startsWith("run")) {
+        javaLauncher.set(
+            javaToolchains.launcherFor {
+                languageVersion.set(JavaLanguageVersion.of(javaVersion))
+            }
+        )
+    }
+}
+
+tasks.withType<Jar> { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
+
+tasks.named<Jar>("jar") {
+    exclude(
+        "org/spongepowered/**",
+        "net/fabricmc/loader/**",
+        "org/objectweb/asm/**",
+        "com/llamalad7/mixinextras/**"
+    )
+}
+
+// Named-elements + runtimeElements for inter-project dependencies
+val jarTask  = tasks.named<Jar>("jar")
+val remapJar by tasks.existing
+
+configurations.maybeCreate("namedElements").apply {
+    isCanBeConsumed = true; isCanBeResolved = false
+}
+artifacts { add("namedElements", jarTask) }
+
+configurations.named("runtimeElements") {
+    outgoing.artifact(remapJar) { builtBy(remapJar) }
+}
+configurations.named("default") {
+    isCanBeConsumed = true; isCanBeResolved = false
+    extendsFrom(configurations.getByName("namedElements"))
+}
+
+publishing {
+    publications {
+        register<MavenPublication>("mavenJava") {
+            artifactId = base.archivesName.get()
+            artifact(remapJar) { builtBy(remapJar) }
+            artifact(tasks.named("sourcesJar"))
         }
     }
 }

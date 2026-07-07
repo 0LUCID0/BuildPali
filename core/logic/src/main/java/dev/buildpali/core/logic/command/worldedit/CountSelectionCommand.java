@@ -1,0 +1,64 @@
+package dev.buildpali.core.logic.command.worldedit;
+
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.command.worldedit.SelectionCommandContext.SelectionBounds;
+
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * Count selection command.
+ * Usage: count [block]
+ */
+public class CountSelectionCommand implements SelectionCommand {
+
+    @Override
+    public String getId() {
+        return "count";
+    }
+
+    @Override
+    public String getPatternString() {
+        return "^count(?:\\s+([\\w:,%_.-]+))?$";
+    }
+
+    @Override
+    public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
+        if (!context.hasSelection()) {
+            return CompletableFuture.completedFuture(new CommandResult(false, 
+                "No selection! Use /bp pos1 and /bp pos2 to make a selection"));
+        }
+
+        String blockFilter = context.getGroup(1);
+        SelectionBounds bounds = context.getBounds();
+        int total = 0, matched = 0;
+
+        for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
+            for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
+                for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
+                    total++;
+                    Block b = context.getWorldAccess().getBlock(BlockPos3i.of(x, y, z));
+                    if (blockFilter == null) {
+                        if (b != null && !WorldEditCommandsHelper.isAir(b)) matched++;
+                    } else {
+                        if (b != null) {
+                            String id = b.getId();
+                            if (id.equals(blockFilter) || id.endsWith(":" + blockFilter)) matched++;
+                        }
+                    }
+                }
+            }
+        }
+
+        final int finalTotal = total, finalMatched = matched;
+        String msg = blockFilter == null
+                ? String.format("Non-air blocks: %d / %d (%.1f%%)", finalMatched, finalTotal, 100.0*finalMatched/Math.max(1,finalTotal))
+                : String.format("'%s' count: %d / %d (%.1f%%)", blockFilter, finalMatched, finalTotal, 100.0*finalMatched/Math.max(1,finalTotal));
+        return CompletableFuture.completedFuture(new CommandResult(true, msg));
+    }
+
+    @Override
+    public String getUsageMessage() {
+        return "Usage: count [block]\nExample: count stone";
+    }
+}

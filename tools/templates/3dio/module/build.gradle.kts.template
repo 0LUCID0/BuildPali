@@ -1,0 +1,126 @@
+plugins {
+    id("fabric-loom") version "1.7.4"
+    id("maven-publish")
+}
+
+// ===== SSOT: Version-specific properties for ${MC_VER_UNDERSCORE} =====
+val mcVersion      = rootProject.property("mc_${MC_VER_UNDERSCORE}_version").toString()
+val yarnMappings   = rootProject.property("mc_${MC_VER_UNDERSCORE}_fabric_yarn").toString()
+val loaderVersion  = rootProject.property("mc_${MC_VER_UNDERSCORE}_fabric_loader").toString()
+val fabricApiVersion = rootProject.property("mc_${MC_VER_UNDERSCORE}_fabric_api").toString()
+val javaVersion    = rootProject.property("mc_${MC_VER_UNDERSCORE}_java").toString().toInt()
+
+group   = project.group
+version = project.version
+
+base {
+    archivesName.set("buildpali-3dio-fabric-${MC_VER_UNDERSCORE}")
+}
+
+loom {
+    splitEnvironmentSourceSets()
+
+    mods {
+        val mod = create("buildpali-3dio")
+        mod.sourceSet(sourceSets.main.get())
+        mod.sourceSet(sourceSets.getByName("client"))
+    }
+
+    val relativeGameDir = "../../../.gradle/mc-run"
+    runConfigs.configureEach {
+        ideConfigGenerated(true)
+        runDir = relativeGameDir
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation(project(":api")) {
+        exclude(group = "net.fabricmc")
+        exclude(group = "org.spongepowered")
+    }
+    implementation(project(":3dio:logic")) {
+        exclude(group = "net.fabricmc")
+        exclude(group = "org.spongepowered")
+    }
+    implementation(project(":core:logic")) {
+        exclude(group = "net.fabricmc")
+        exclude(group = "org.spongepowered")
+    }
+
+    minecraft("com.mojang:minecraft:$mcVersion")
+    mappings("net.fabricmc:yarn:$yarnMappings:v2")
+    modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
+    modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
+}
+
+tasks.processResources {
+    val props = mapOf(
+        "version"           to project.version,
+        "minecraft_version" to mcVersion,
+        "loader_version"    to loaderVersion
+    )
+    inputs.properties(props)
+    filteringCharset = "UTF-8"
+    filesMatching("fabric.mod.json") { expand(props) }
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.encoding = "UTF-8"
+    options.compilerArgs.add("-Xlint:-processing")
+    if (javaVersion >= 10 || JavaVersion.current().isJava10Compatible) {
+        options.release.set(javaVersion)
+    }
+}
+
+java {
+    val javaVer = JavaVersion.toVersion(javaVersion)
+    if (JavaVersion.current() < javaVer) {
+        toolchain.languageVersion.set(JavaLanguageVersion.of(javaVersion))
+    }
+    withSourcesJar()
+}
+
+tasks.withType<Jar> { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
+
+tasks.named<Jar>("jar") {
+    exclude(
+        "org/spongepowered/**",
+        "net/fabricmc/loader/**",
+        "org/objectweb/asm/**",
+        "com/llamalad7/mixinextras/**"
+    )
+}
+
+tasks.register("prepareModsFolder") {
+    dependsOn(":core:mod-fabric-${MC_VER_UNDERSCORE}:build")
+    doLast {
+        val modsDir = rootProject.file("../.gradle/mc-run/mods").also { it.mkdirs() }
+        modsDir.listFiles()?.filter { it.name.startsWith("buildpali-") }?.forEach { it.delete() }
+
+        fun latestJar(dir: File) = dir.takeIf { it.exists() }
+            ?.listFiles()
+            ?.filter { it.isFile && it.name.endsWith(".jar") && !it.name.endsWith("-sources.jar") }
+            ?.maxByOrNull { it.lastModified() }
+
+        latestJar(rootProject.file("core/mod-fabric-${MC_VER_UNDERSCORE}/build/libs"))
+            ?.copyTo(modsDir.resolve("buildpali-core.jar"), overwrite = true)
+            ?.also { println("✅ Copied buildpali-core.jar") }
+            ?: println("⚠️ buildpali-core.jar not found")
+    }
+}
+
+tasks.withType<JavaExec>().configureEach {
+    if (name == "runClient" || name == "runServer") {
+        javaLauncher.set(
+            javaToolchains.launcherFor {
+                languageVersion.set(JavaLanguageVersion.of(javaVersion))
+            }
+        )
+        dependsOn("prepareModsFolder")
+    }
+}
+

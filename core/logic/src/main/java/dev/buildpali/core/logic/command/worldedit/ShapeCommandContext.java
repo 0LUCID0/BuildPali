@@ -15,18 +15,32 @@ public class ShapeCommandContext {
     private final BlockProvider blockProvider;
     private final dev.buildpali.api.io.WorldAccess worldAccess;
     private final BlockPos3i currentPosition;
+    private final dev.buildpali.core.logic.edit.mask.Mask activeMask;
+    private final dev.buildpali.core.logic.edit.mask.Mask globalMask;
 
     public ShapeCommandContext(
             Matcher matcher,
             AsyncEditSession session,
             BlockProvider blockProvider,
             dev.buildpali.api.io.WorldAccess worldAccess,
-            BlockPos3i currentPosition) {
+            BlockPos3i currentPosition,
+            dev.buildpali.core.logic.edit.mask.Mask activeMask,
+            dev.buildpali.core.logic.edit.mask.Mask globalMask) {
         this.matcher = matcher;
         this.session = session;
         this.blockProvider = blockProvider;
         this.worldAccess = worldAccess;
         this.currentPosition = currentPosition;
+        this.activeMask = activeMask;
+        this.globalMask = globalMask;
+    }
+
+    public dev.buildpali.core.logic.edit.mask.Mask getActiveMask() {
+        return activeMask;
+    }
+
+    public dev.buildpali.core.logic.edit.mask.Mask getGlobalMask() {
+        return globalMask;
     }
 
     public Matcher getMatcher() {

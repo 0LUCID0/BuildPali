@@ -122,6 +122,7 @@ public class BlockPropertyFilter {
     /**
      * 블록이 필터를 통과하는지 확인
      */
+    @SuppressWarnings("deprecation")
     private boolean passesFilter(Block block) {
         String id = Registries.BLOCK.getId(block).getPath();
 

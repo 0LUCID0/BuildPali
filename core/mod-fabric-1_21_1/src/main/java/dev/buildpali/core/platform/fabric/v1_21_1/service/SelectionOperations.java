@@ -1,0 +1,234 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.service;
+
+import dev.buildpali.api.world.BlockPos3i;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+
+/**
+ * SelectionOperations contains the mathematical and algorithmic logic
+ * for selection manipulation (expand, contract, shift, inset, outset, smart face, grow).
+ */
+public final class SelectionOperations {
+
+    private SelectionOperations() {}
+
+    // ========== Direction Helpers ==========
+
+    public static String resolveDirection(String direction, ServerPlayerEntity player) {
+        if (direction == null || "me".equalsIgnoreCase(direction)) {
+            float yaw = player.getYaw();
+            yaw = ((yaw % 360) + 360) % 360;
+
+            if (yaw >= 315 || yaw < 45) return "south";
+            if (yaw >= 45 && yaw < 135) return "west";
+            if (yaw >= 135 && yaw < 225) return "north";
+            return "east";
+        }
+        return direction.toLowerCase();
+    }
+
+    public static int[] getDirectionDelta(String direction, int amount) {
+        return switch (direction.toLowerCase()) {
+            case "up", "u" -> new int[]{0, amount, 0};
+            case "down", "d" -> new int[]{0, -amount, 0};
+            case "north", "n" -> new int[]{0, 0, -amount};
+            case "south", "s" -> new int[]{0, 0, amount};
+            case "east", "e" -> new int[]{amount, 0, 0};
+            case "west", "w" -> new int[]{-amount, 0, 0};
+            default -> null;
+        };
+    }
+
+    // ========== Bounds Modifiers ==========
+
+    public static BlockPos3i[] expand(BlockPos3i p1, BlockPos3i p2, int amount, String direction, ServerPlayerEntity player) {
+        String dir = resolveDirection(direction, player);
+        int[] delta = getDirectionDelta(dir, amount);
+        if (delta == null) return null;
+
+        BlockPos3i newP1 = p1;
+        BlockPos3i newP2 = p2;
+
+        if (delta[0] < 0) newP1 = new BlockPos3i(p1.getX() + delta[0], p1.getY(), p1.getZ());
+        if (delta[0] > 0) newP2 = new BlockPos3i(p2.getX() + delta[0], p2.getY(), p2.getZ());
+        if (delta[1] < 0) newP1 = new BlockPos3i(newP1.getX(), p1.getY() + delta[1], newP1.getZ());
+        if (delta[1] > 0) newP2 = new BlockPos3i(newP2.getX(), p2.getY() + delta[1], newP2.getZ());
+        if (delta[2] < 0) newP1 = new BlockPos3i(newP1.getX(), newP1.getY(), p1.getZ() + delta[2]);
+        if (delta[2] > 0) newP2 = new BlockPos3i(newP2.getX(), newP2.getY(), p2.getZ() + delta[2]);
+
+        return new BlockPos3i[]{newP1, newP2};
+    }
+
+    public static BlockPos3i[] contract(BlockPos3i p1, BlockPos3i p2, int amount, String direction, ServerPlayerEntity player) {
+        String dir = resolveDirection(direction, player);
+        int[] delta = getDirectionDelta(dir, amount);
+        if (delta == null) return null;
+
+        BlockPos3i newP1 = p1;
+        BlockPos3i newP2 = p2;
+
+        if (delta[0] < 0) newP1 = new BlockPos3i(p1.getX() - delta[0], p1.getY(), p1.getZ());
+        if (delta[0] > 0) newP2 = new BlockPos3i(p2.getX() - delta[0], p2.getY(), p2.getZ());
+        if (delta[1] < 0) newP1 = new BlockPos3i(newP1.getX(), p1.getY() - delta[1], newP1.getZ());
+        if (delta[1] > 0) newP2 = new BlockPos3i(newP2.getX(), p2.getY() - delta[1], newP2.getZ());
+        if (delta[2] < 0) newP1 = new BlockPos3i(newP1.getX(), newP1.getY(), p1.getZ() - delta[2]);
+        if (delta[2] > 0) newP2 = new BlockPos3i(newP2.getX(), newP2.getY(), p2.getZ() - delta[2]);
+
+        return new BlockPos3i[]{newP1, newP2};
+    }
+
+    public static BlockPos3i[] shift(BlockPos3i p1, BlockPos3i p2, int amount, String direction, ServerPlayerEntity player) {
+        String dir = resolveDirection(direction, player);
+        int[] delta = getDirectionDelta(dir, amount);
+        if (delta == null) return null;
+
+        BlockPos3i newP1 = new BlockPos3i(p1.getX() + delta[0], p1.getY() + delta[1], p1.getZ() + delta[2]);
+        BlockPos3i newP2 = new BlockPos3i(p2.getX() + delta[0], p2.getY() + delta[1], p2.getZ() + delta[2]);
+
+        return new BlockPos3i[]{newP1, newP2};
+    }
+
+    public static BlockPos3i[] inset(BlockPos3i p1, BlockPos3i p2, int amount) {
+        int minX = Math.min(p1.getX(), p2.getX()) + amount;
+        int minY = Math.min(p1.getY(), p2.getY()) + amount;
+        int minZ = Math.min(p1.getZ(), p2.getZ()) + amount;
+        int maxX = Math.max(p1.getX(), p2.getX()) - amount;
+        int maxY = Math.max(p1.getY(), p2.getY()) - amount;
+        int maxZ = Math.max(p1.getZ(), p2.getZ()) - amount;
+
+        return new BlockPos3i[]{new BlockPos3i(minX, minY, minZ), new BlockPos3i(maxX, maxY, maxZ)};
+    }
+
+    public static BlockPos3i[] outset(BlockPos3i p1, BlockPos3i p2, int amount) {
+        int minX = Math.min(p1.getX(), p2.getX()) - amount;
+        int minY = Math.min(p1.getY(), p2.getY()) - amount;
+        int minZ = Math.min(p1.getZ(), p2.getZ()) - amount;
+        int maxX = Math.max(p1.getX(), p2.getX()) + amount;
+        int maxY = Math.max(p1.getY(), p2.getY()) + amount;
+        int maxZ = Math.max(p1.getZ(), p2.getZ()) + amount;
+
+        return new BlockPos3i[]{new BlockPos3i(minX, minY, minZ), new BlockPos3i(maxX, maxY, maxZ)};
+    }
+
+    // ========== Smart Face ==========
+
+    public static class FaceResult {
+        public final BlockPos3i p1;
+        public final BlockPos3i p2;
+        public final int count;
+        public final String targetBlockId;
+
+        public FaceResult(BlockPos3i p1, BlockPos3i p2, int count, String targetBlockId) {
+            this.p1 = p1;
+            this.p2 = p2;
+            this.count = count;
+            this.targetBlockId = targetBlockId;
+        }
+    }
+
+    public static FaceResult computeSmartFace(ServerWorld world, BlockPos3i target, ServerPlayerEntity player, int maxBlocks) {
+        BlockPos tpos = new BlockPos(target.getX(), target.getY(), target.getZ());
+        net.minecraft.block.BlockState targetState = world.getBlockState(tpos);
+        if (targetState.isAir()) {
+            return null;
+        }
+
+        // Determine face axis from view direction
+        net.minecraft.util.math.Vec3d look = player.getRotationVec(1.0f);
+        double ax = Math.abs(look.x), ay = Math.abs(look.y), az = Math.abs(look.z);
+        int axis = (ax >= ay && ax >= az) ? 0 : (ay >= az) ? 1 : 2;
+
+        int[][] dirs = axis == 1 ? new int[][]{{1,0,0},{-1,0,0},{0,0,1},{0,0,-1}}
+                     : axis == 0 ? new int[][]{{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}}
+                                 : new int[][]{{1,0,0},{-1,0,0},{0,1,0},{0,-1,0}};
+
+        java.util.Set<BlockPos> visited = new java.util.HashSet<>();
+        java.util.Queue<BlockPos> queue = new java.util.LinkedList<>();
+        queue.add(tpos); visited.add(tpos);
+        String targetId = net.minecraft.registry.Registries.BLOCK.getId(targetState.getBlock()).toString();
+        int minX = tpos.getX(), minY = tpos.getY(), minZ = tpos.getZ();
+        int maxX = minX, maxY = minY, maxZ = minZ;
+
+        while (!queue.isEmpty() && visited.size() < maxBlocks) {
+            BlockPos cur = queue.poll();
+            minX = Math.min(minX, cur.getX()); maxX = Math.max(maxX, cur.getX());
+            minY = Math.min(minY, cur.getY()); maxY = Math.max(maxY, cur.getY());
+            minZ = Math.min(minZ, cur.getZ()); maxZ = Math.max(maxZ, cur.getZ());
+            for (int[] d : dirs) {
+                BlockPos next = cur.add(d[0], d[1], d[2]);
+                if (visited.contains(next)) continue;
+                net.minecraft.block.BlockState ns = world.getBlockState(next);
+                if (!targetId.equals(net.minecraft.registry.Registries.BLOCK.getId(ns.getBlock()).toString())) continue;
+                visited.add(next); queue.add(next);
+            }
+        }
+
+        BlockPos3i p1 = new BlockPos3i(minX, minY, minZ);
+        BlockPos3i p2 = new BlockPos3i(maxX, maxY, maxZ);
+        return new FaceResult(p1, p2, visited.size(), targetId);
+    }
+
+    // ========== Grow Selection ==========
+
+    public static BlockPos3i[] growSelection(ServerWorld world, BlockPos3i min, BlockPos3i max, int amount) {
+        int[][] faces = {{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
+        int newMinX = min.getX(), newMinY = min.getY(), newMinZ = min.getZ();
+        int newMaxX = max.getX(), newMaxY = max.getY(), newMaxZ = max.getZ();
+
+        for (int step = 0; step < amount; step++) {
+            for (int x = newMinX; x <= newMaxX; x++) {
+                for (int y = newMinY; y <= newMaxY; y++) {
+                    for (int z = newMinZ; z <= newMaxZ; z++) {
+                        if (x > newMinX && x < newMaxX && y > newMinY && y < newMaxY && z > newMinZ && z < newMaxZ) continue;
+                        BlockPos p = new BlockPos(x, y, z);
+                        if (world.getBlockState(p).isAir()) continue;
+                        for (int[] d : faces) {
+                            int nx = x + d[0], ny = y + d[1], nz = z + d[2];
+                            BlockPos np = new BlockPos(nx, ny, nz);
+                            if (!world.getBlockState(np).isAir()) {
+                                if (nx < newMinX) newMinX = nx;
+                                if (ny < newMinY) newMinY = ny;
+                                if (nz < newMinZ) newMinZ = nz;
+                                if (nx > newMaxX) newMaxX = nx;
+                                if (ny > newMaxY) newMaxY = ny;
+                                if (nz > newMaxZ) newMaxZ = nz;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return new BlockPos3i[]{new BlockPos3i(newMinX, newMinY, newMinZ), new BlockPos3i(newMaxX, newMaxY, newMaxZ)};
+    }
+
+    // ========== Shape Bounds Helpers ==========
+
+    public static BlockPos3i[] getSphereBounds(int cx, int cy, int cz, int radius) {
+        BlockPos3i p1 = new BlockPos3i(cx - radius, cy - radius, cz - radius);
+        BlockPos3i p2 = new BlockPos3i(cx + radius, cy + radius, cz + radius);
+        return new BlockPos3i[]{p1, p2};
+    }
+
+    public static BlockPos3i[] getCylinderBounds(int cx, int cy, int cz, int radius, int height) {
+        BlockPos3i p1 = new BlockPos3i(cx - radius, cy, cz - radius);
+        BlockPos3i p2 = new BlockPos3i(cx + radius, cy + height - 1, cz + radius);
+        return new BlockPos3i[]{p1, p2};
+    }
+
+    public static BlockPos3i[] getEllipsoidBounds(int cx, int cy, int cz, int rx, int ry, int rz) {
+        BlockPos3i p1 = new BlockPos3i(cx - rx, cy - ry, cz - rz);
+        BlockPos3i p2 = new BlockPos3i(cx + rx, cy + ry, cz + rz);
+        return new BlockPos3i[]{p1, p2};
+    }
+
+    public static BlockPos3i[] expandVert(ServerWorld world, BlockPos3i p1, BlockPos3i p2) {
+        int minY = world.getBottomY();
+        int maxY = world.getTopY() - 1;
+        return new BlockPos3i[]{
+            new BlockPos3i(p1.getX(), minY, p1.getZ()),
+            new BlockPos3i(p2.getX(), maxY, p2.getZ())
+        };
+    }
+}

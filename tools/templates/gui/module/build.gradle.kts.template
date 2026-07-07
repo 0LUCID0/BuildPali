@@ -1,18 +1,178 @@
-// gui module template
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
+import java.util.zip.ZipEntry
+import java.io.FileInputStream
+import java.io.FileOutputStream
+
 plugins {
+    id("fabric-loom") version "1.7.4"
     `java-library`
+    id("maven-publish")
 }
 
-apply(from = rootProject.file("gradle/common-fabric.gradle.kts"))
+// ===== SSOT: Version-specific properties for ${MC_VER_UNDERSCORE} =====
+val mcVersion      = rootProject.property("mc_${MC_VER_UNDERSCORE}_version").toString()
+val yarnMappings   = rootProject.property("mc_${MC_VER_UNDERSCORE}_fabric_yarn").toString()
+val loaderVersion  = rootProject.property("mc_${MC_VER_UNDERSCORE}_fabric_loader").toString()
+val fabricApiVersion = rootProject.property("mc_${MC_VER_UNDERSCORE}_fabric_api").toString()
+val javaVersion    = rootProject.property("mc_${MC_VER_UNDERSCORE}_java").toString().toInt()
 
-group = project.group
+group   = project.group
 version = project.version
+
+// ====== owo-lib 패치 (DataResultMixin/NbtCompoundMixin classloader 오류 방지) ======
+val patchedOwoLibOutputFile = File(gradle.gradleUserHomeDir, "caches/buildpali-patched/owo-lib-patched.jar")
+run {
+    if (!patchedOwoLibOutputFile.exists()) {
+        val owoLibJar = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/io.wispforest/owo-lib")
+            .walkTopDown().maxDepth(5)
+            .firstOrNull { it.name.endsWith(".jar") && !it.name.contains("sources") }
+        try {
+            if (owoLibJar != null) {
+                patchedOwoLibOutputFile.parentFile.mkdirs()
+                val zipIn  = ZipInputStream(FileInputStream(owoLibJar))
+                val zipOut = ZipOutputStream(FileOutputStream(patchedOwoLibOutputFile))
+                try {
+                    var entry = zipIn.nextEntry
+                    while (entry != null) {
+                        val bytes = zipIn.readBytes()
+                        zipOut.putNextEntry(ZipEntry(entry.name))
+                        if (entry.name == "owo.mixins.json") {
+                            var patched = String(bytes, Charsets.UTF_8)
+                            for (mixin in listOf("DataResultMixin\$DataResultErrorMixin", "DataResultMixin", "NbtCompoundMixin")) {
+                                patched = patched.replace(",\n    \"$mixin\"", "").replace("\"$mixin\",\n    ", "").replace("\"$mixin\"", "")
+                            }
+                            zipOut.write(patched.toByteArray(Charsets.UTF_8))
+                            logger.lifecycle("✅ gui: owo-lib patched")
+                        } else {
+                            zipOut.write(bytes)
+                        }
+                        zipOut.closeEntry()
+                        entry = zipIn.nextEntry
+                    }
+                } finally { zipIn.close(); zipOut.finish(); zipOut.close() }
+            }
+        } catch (e: Exception) { logger.warn("⚠️ gui: owo-lib patch failed: ${e.message}") }
+    }
+}
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        val mod = create("buildpali-gui")
+        mod.sourceSet(sourceSets.main.get())
+        mod.sourceSet(sourceSets.getByName("client"))
+    }
+    val relativeGameDir = "../../../.gradle/mc-run"
+    runConfigs.configureEach {
+        ideConfigGenerated(true)
+        runDir = relativeGameDir
+    }
+}
 
 repositories {
     mavenCentral()
+    maven("https://maven.fabricmc.net/")
+    maven("https://maven.wispforest.io")
 }
 
 dependencies {
-    implementation(project(":api"))
+    implementation(project(":api")) {
+        exclude(group = "net.fabricmc")
+        exclude(group = "org.spongepowered")
+    }
+    implementation(project(":core:logic")) {
+        exclude(group = "net.fabricmc")
+        exclude(group = "org.spongepowered")
+    }
+
+    // Core mod jar (dev 환경 compileOnly)
+    val coreBuildDir = rootProject.projectDir.resolve("core/mod-fabric-${MC_VER_UNDERSCORE}/build/libs")
+    val coreDevJar   = coreBuildDir.resolve("buildpali-core-fabric-${MC_VER_UNDERSCORE}-${project.version}-dev.jar")
+    if (coreDevJar.exists()) { compileOnly(files(coreDevJar)) }
+
+    minecraft("com.mojang:minecraft:$mcVersion")
+    mappings("net.fabricmc:yarn:$yarnMappings:v2")
+    modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
+    modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
+    // owo-lib: compile only; runtime uses patched jar via prepareModsFolder
+    modCompileOnlyApi("io.wispforest:owo-lib:0.12.15.4+1.21") {
+        exclude(group = "net.fabricmc.fabric-api")
+    }
+
+    implementation("com.google.code.gson:gson:${rootProject.property("gson_version")}")
+    implementation("org.slf4j:slf4j-api:1.7.36")
+    compileOnly("com.mojang:brigadier:${rootProject.property("brigadier_version")}")
 }
 
+tasks.processResources {
+    val props = mapOf(
+        "version"           to project.version,
+        "minecraft_version" to mcVersion,
+        "loader_version"    to loaderVersion
+    )
+    inputs.properties(props)
+    filteringCharset = "UTF-8"
+    filesMatching("fabric.mod.json") { expand(props) }
+}
+
+tasks.withType<JavaCompile>().configureEach {
+    options.encoding = "UTF-8"
+    options.compilerArgs.add("-Xlint:-processing")
+    if (javaVersion >= 10 || JavaVersion.current().isJava10Compatible) {
+        options.release.set(javaVersion)
+    }
+}
+
+java {
+    val javaVer = JavaVersion.toVersion(javaVersion)
+    if (JavaVersion.current() < javaVer) {
+        toolchain.languageVersion.set(JavaLanguageVersion.of(javaVersion))
+    }
+    withSourcesJar()
+}
+
+tasks.withType<Jar> { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
+
+tasks.named<Jar>("jar") {
+    exclude(
+        "org/spongepowered/**",
+        "net/fabricmc/loader/**",
+        "org/objectweb/asm/**",
+        "com/llamalad7/mixinextras/**"
+    )
+}
+
+tasks.register("prepareModsFolder") {
+    dependsOn(":core:mod-fabric-${MC_VER_UNDERSCORE}:build")
+    doLast {
+        val modsDir = rootProject.file("../.gradle/mc-run/mods").also { it.mkdirs() }
+        modsDir.listFiles()?.filter { it.name.startsWith("buildpali-") }?.forEach { it.delete() }
+
+        fun latestJar(dir: File) = dir.takeIf { it.exists() }
+            ?.listFiles()
+            ?.filter { it.isFile && it.name.endsWith(".jar") && !it.name.endsWith("-sources.jar") }
+            ?.maxByOrNull { it.lastModified() }
+
+        latestJar(rootProject.file("core/mod-fabric-${MC_VER_UNDERSCORE}/build/libs"))
+            ?.copyTo(modsDir.resolve("buildpali-core.jar"), overwrite = true)
+            ?.also { println("✅ Copied buildpali-core.jar") }
+            ?: println("⚠️ buildpali-core.jar not found")
+
+        if (patchedOwoLibOutputFile.exists()) {
+            patchedOwoLibOutputFile.copyTo(modsDir.resolve("owo-lib-patched.jar"), overwrite = true)
+            println("✅ Copied patched owo-lib")
+        }
+    }
+}
+
+tasks.withType<JavaExec>().configureEach {
+    if (name == "runClient" || name == "runServer") {
+        javaLauncher.set(
+            javaToolchains.launcherFor {
+                languageVersion.set(JavaLanguageVersion.of(javaVersion))
+            }
+        )
+        dependsOn("prepareModsFolder")
+    }
+}

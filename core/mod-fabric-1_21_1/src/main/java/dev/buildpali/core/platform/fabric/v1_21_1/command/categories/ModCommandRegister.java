@@ -27,20 +27,28 @@ public final class ModCommandRegister {
 
         // Creative
         GenCommands.register(bp, dispatcher);
-        BrushCommands.register(bp, dispatcher);
-        ToolCommands.register(bp, dispatcher);
         SchemCommands.register(bp, dispatcher);
 
-        // System
-        UtilCommands.register(bp, dispatcher);
-        MacroCommands.register(bp, dispatcher);
-        ArgsCommands.register(bp, dispatcher);
-        NavCommands.register(bp, dispatcher);
-        SysCommands.register(bp, dispatcher);
-        JobControlCommands.register(bp, dispatcher);
+        // Unified Tool commands (brush, tool)
+        LiteralArgumentBuilder<ServerCommandSource> tool = CommandManager.literal("tool")
+            .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "tool"));
+        ToolCommands.register(tool, dispatcher);
+        BrushCommands.register(tool, dispatcher);
+        bp.then(tool);
 
-        // Alias commands
-        AliasCommands.register(bp, dispatcher);
+        // Unified System commands (sys, jobs, macro, args, alias)
+        LiteralArgumentBuilder<ServerCommandSource> sys = CommandManager.literal("sys")
+            .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "sys"));
+        SysCommands.register(sys, dispatcher);
+        JobControlCommands.register(sys, dispatcher);
+        MacroCommands.register(sys, dispatcher);
+        ArgsCommands.register(sys, dispatcher);
+        AliasCommands.register(sys, dispatcher);
+        bp.then(sys);
+
+        // Non-selection utilities & Navigation
+        UtilCommands.register(bp, dispatcher);
+        NavCommands.register(bp, dispatcher);
 
         // Finally attach /bp to dispatcher
         dispatcher.register(bp);

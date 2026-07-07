@@ -9,56 +9,56 @@ import java.util.Map;
  * Central registry for help data (categories, commands, examples).
  * Extracted from HelpCommands to keep rendering logic lean.
  */
-final class HelpRegistry {
+public final class HelpRegistry {
     private HelpRegistry() {}
 
 // ==================== Data Models ====================
 
-    record CommandHelp(
+    public record CommandHelp(
         String name,
         String description,
         List<String> workflowPrev,
         List<String> workflowNext
     ) {
-        static Builder builder(String name) { return new Builder(name); }
+        public static Builder builder(String name) { return new Builder(name); }
 
-        static class Builder {
+        public static class Builder {
             private final String name;
             private String description = "";
             private List<String> prev = List.of();
             private List<String> next = List.of();
 
-            Builder(String name) { this.name = name; }
-            Builder desc(String d) { this.description = d; return this; }
-            Builder prev(String... p) { this.prev = List.of(p); return this; }
-            Builder next(String... n) { this.next = List.of(n); return this; }
-            CommandHelp build() { return new CommandHelp(name, description, prev, next); }
+            public Builder(String name) { this.name = name; }
+            public Builder desc(String d) { this.description = d; return this; }
+            public Builder prev(String... p) { this.prev = List.of(p); return this; }
+            public Builder next(String... n) { this.next = List.of(n); return this; }
+            public CommandHelp build() { return new CommandHelp(name, description, prev, next); }
         }
     }
 
-    record CategoryHelp(
+    public record CategoryHelp(
         String description,
         String[] examples,
         List<CommandHelp> commands,
         Map<String, CategoryHelp> subCategories
     ) {
-        static Builder builder() { return new Builder(); }
+        public static Builder builder() { return new Builder(); }
 
-        static class Builder {
+        public static class Builder {
             private String description = "";
             private final List<String> examples = new ArrayList<>();
             private final List<CommandHelp> commands = new ArrayList<>();
             private final Map<String, CategoryHelp> subCategories = new LinkedHashMap<>();
 
-            Builder desc(String d) { this.description = d; return this; }
-            Builder example(String... ex) { this.examples.addAll(List.of(ex)); return this; }
-            Builder cmd(CommandHelp cmd) { this.commands.add(cmd); return this; }
-            Builder cmd(String name, String desc) {
+            public Builder desc(String d) { this.description = d; return this; }
+            public Builder example(String... ex) { this.examples.addAll(List.of(ex)); return this; }
+            public Builder cmd(CommandHelp cmd) { this.commands.add(cmd); return this; }
+            public Builder cmd(String name, String desc) {
                 this.commands.add(new CommandHelp(name, desc, List.of(), List.of()));
                 return this;
             }
-            Builder sub(String name, CategoryHelp sub) { this.subCategories.put(name, sub); return this; }
-            CategoryHelp build() {
+            public Builder sub(String name, CategoryHelp sub) { this.subCategories.put(name, sub); return this; }
+            public CategoryHelp build() {
                 return new CategoryHelp(description, examples.toArray(String[]::new), commands, subCategories);
             }
         }
@@ -66,10 +66,25 @@ final class HelpRegistry {
 
     // ==================== Help Data Registry ====================
 
-    static final Map<String, CategoryHelp> CATEGORY_HELP = buildHelpRegistry();
-    static final List<String> MAIN_CATEGORIES = List.of(
-        "sel", "edit", "clip", "shape", "gen", "brush", "tool", "schem", "util", "nav", "history", "job", "alias", "macro", "args", "sys"
-    );
+    public static final Map<String, CategoryHelp> CATEGORY_HELP = java.util.Collections.synchronizedMap(new LinkedHashMap<>());
+    public static final List<String> MAIN_CATEGORIES = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    static {
+        // Register default main categories (core only)
+        MAIN_CATEGORIES.addAll(List.of(
+            "sel", "edit", "clip", "shape", "gen", "tool", "util", "nav", "history", "sys"
+        ));
+
+        // Populate registry with core categories
+        CATEGORY_HELP.putAll(buildHelpRegistry());
+    }
+
+    public static void registerCategory(String name, CategoryHelp help, boolean isMain) {
+        CATEGORY_HELP.put(name.toLowerCase(), help);
+        if (isMain && !MAIN_CATEGORIES.contains(name.toLowerCase())) {
+            MAIN_CATEGORIES.add(name.toLowerCase());
+        }
+    }
 
     private static Map<String, CategoryHelp> buildHelpRegistry() {
         Map<String, CategoryHelp> registry = new LinkedHashMap<>();
@@ -88,39 +103,28 @@ final class HelpRegistry {
             .sub("basic", CategoryHelp.builder()
                 .desc("help.category.sel.basic.desc")
                 .cmd(CommandHelp.builder("wand").desc("help.cmd.sel.wand").next("pos1", "pos2").build())
-                .cmd(CommandHelp.builder("pos1 [x y z]").desc("help.cmd.sel.pos1").prev("wand").next("pos2").build())
-                .cmd(CommandHelp.builder("pos2 [x y z]").desc("help.cmd.sel.pos2").prev("pos1").next("edit set").build())
-                .cmd(CommandHelp.builder("hpos1").desc("help.cmd.sel.hpos1").next("hpos2").build())
-                .cmd(CommandHelp.builder("hpos2").desc("help.cmd.sel.hpos2").prev("hpos1").next("edit set").build())
-                .cmd(CommandHelp.builder("chunk").desc("help.cmd.sel.chunk").next("edit set").build())
-                .build())
-            .sub("modify", CategoryHelp.builder()
-                .desc("help.category.sel.modify.desc")
-                .cmd(CommandHelp.builder("expand <n> [dir]").desc("help.cmd.sel.expand").prev("pos1", "pos2").next("edit set").build())
-                .cmd(CommandHelp.builder("contract <n> [dir]").desc("help.cmd.sel.contract").prev("expand").next("edit set").build())
-                .cmd(CommandHelp.builder("shift <n> [dir]").desc("help.cmd.sel.shift").prev("pos1", "pos2").build())
-                .cmd(CommandHelp.builder("inset <n>").desc("help.cmd.sel.inset").prev("expand").build())
-                .cmd(CommandHelp.builder("outset <n>").desc("help.cmd.sel.outset").prev("contract").build())
-                .build())
-            .sub("info", CategoryHelp.builder()
-                .desc("help.category.sel.info.desc")
-                .cmd(CommandHelp.builder("info").desc("help.cmd.sel.info").build())
-                .cmd(CommandHelp.builder("size").desc("help.cmd.sel.size").build())
+                .cmd(CommandHelp.builder("pos1").desc("help.cmd.sel.pos1").next("pos2", "expand").build())
+                .cmd(CommandHelp.builder("pos2").desc("help.cmd.sel.pos2").next("pos1", "expand").build())
                 .cmd(CommandHelp.builder("clear").desc("help.cmd.sel.clear").build())
+                .cmd(CommandHelp.builder("info").desc("help.cmd.sel.info").build())
                 .build())
-            .sub("history", CategoryHelp.builder()
-                .desc("help.category.history.sel.desc")
-                .cmd(CommandHelp.builder("undo").desc("help.cmd.history.sel.undo").next("redo").build())
-                .cmd(CommandHelp.builder("redo").desc("help.cmd.history.sel.redo").prev("undo").build())
+            .sub("adjust", CategoryHelp.builder()
+                .desc("help.category.sel.adjust.desc")
+                .cmd(CommandHelp.builder("expand <amount> [direction]").desc("help.cmd.sel.expand").prev("pos1", "pos2").next("contract", "shift").build())
+                .cmd(CommandHelp.builder("contract <amount> [direction]").desc("help.cmd.sel.contract").prev("expand").build())
+                .cmd(CommandHelp.builder("shift <amount> [direction]").desc("help.cmd.sel.shift").prev("expand").build())
+                .cmd(CommandHelp.builder("inset <amount>").desc("help.cmd.sel.inset").build())
+                .cmd(CommandHelp.builder("outset <amount>").desc("help.cmd.sel.outset").build())
+                .cmd(CommandHelp.builder("expandvert").desc("help.cmd.sel.expandvert").build())
                 .build())
             .build());
 
-        // Edit category (selection required)
+        // Edit category
         registry.put("edit", CategoryHelp.builder()
             .desc("help.category.edit.desc")
-            .example("/bp edit set stone", "/bp edit replace dirt grass_block")
-            .sub("fill", CategoryHelp.builder()
-                .desc("help.category.edit.fill.desc")
+            .example("/bp edit set stone", "/bp edit replace dirt grass_block", "/bp edit walls brick")
+            .sub("basic", CategoryHelp.builder()
+                .desc("help.category.edit.basic.desc")
                 .cmd(CommandHelp.builder("set <pattern>").desc("help.cmd.edit.set").prev("sel complete").next("history undo").build())
                 .cmd(CommandHelp.builder("replace [from] <to>").desc("help.cmd.edit.replace").prev("sel complete").next("history undo").build())
                 .build())
@@ -138,75 +142,35 @@ final class HelpRegistry {
                 .cmd(CommandHelp.builder("smooth [iterations]").desc("help.cmd.edit.smooth").prev("sel complete").build())
                 .cmd(CommandHelp.builder("naturalize").desc("help.cmd.edit.naturalize").prev("sel complete").build())
                 .cmd(CommandHelp.builder("overlay <pattern>").desc("help.cmd.edit.overlay").prev("sel complete").build())
+                .build())
+            .sub("nature", CategoryHelp.builder()
+                .desc("help.category.edit.nature.desc")
                 .cmd(CommandHelp.builder("flora [density]").desc("help.cmd.edit.flora").prev("sel complete").build())
                 .cmd(CommandHelp.builder("green").desc("help.cmd.edit.green").prev("sel complete").build())
                 .cmd(CommandHelp.builder("snow").desc("help.cmd.edit.snow").prev("sel complete").build())
                 .cmd(CommandHelp.builder("thaw").desc("help.cmd.edit.thaw").prev("sel complete").build())
                 .build())
-            .sub("transform", CategoryHelp.builder()
-                .desc("help.category.edit.transform.desc")
-                .cmd(CommandHelp.builder("move <n> [dir] [-s]").desc("help.cmd.edit.move").prev("sel complete").next("history undo").build())
-                .cmd(CommandHelp.builder("stack <n> [dir] [-s]").desc("help.cmd.edit.stack").prev("sel complete").next("history undo").build())
-                .cmd(CommandHelp.builder("regen").desc("help.cmd.edit.regen").prev("sel complete").build())
-                .cmd(CommandHelp.builder("swap <block1> <block2>").desc("help.cmd.edit.swap").prev("sel complete").next("history undo").build())
-                .cmd(CommandHelp.builder("remap <from> <to>").desc("help.cmd.edit.remap").prev("sel complete").next("history undo").build())
-                .cmd(CommandHelp.builder("deform <expression>").desc("help.cmd.edit.deform").prev("sel complete").next("history undo").build())
+            .sub("move", CategoryHelp.builder()
+                .desc("help.category.edit.move.desc")
+                .cmd(CommandHelp.builder("move [count] [direction]").desc("help.cmd.edit.move").prev("sel complete").build())
+                .cmd(CommandHelp.builder("stack [count] [direction]").desc("help.cmd.edit.stack").prev("sel complete").build())
                 .build())
             .build());
 
         // Clipboard category
         registry.put("clip", CategoryHelp.builder()
             .desc("help.category.clip.desc")
-            .example("/bp clip copy", "/bp clip paste -a", "/bp clip rotate 90")
-            .sub("transfer", CategoryHelp.builder()
-                .desc("help.category.clip.transfer.desc")
-                .cmd(CommandHelp.builder("copy [-e] [-b]").desc("help.cmd.clip.copy").prev("sel complete").next("paste").build())
-                .cmd(CommandHelp.builder("cut [-e] [-b]").desc("help.cmd.clip.cut").prev("sel complete").next("paste").build())
-                .cmd(CommandHelp.builder("paste [-a] [-o] [-s] [-n]").desc("help.cmd.clip.paste").prev("copy").next("rotate", "flip").build())
+            .example("/bp clip copy", "/bp clip paste", "/bp clip rotate 90")
+            .sub("basic", CategoryHelp.builder()
+                .desc("help.category.clip.basic.desc")
+                .cmd(CommandHelp.builder("copy").desc("help.cmd.clip.copy").prev("sel complete").next("paste", "rotate", "flip").build())
+                .cmd(CommandHelp.builder("cut").desc("help.cmd.clip.cut").prev("sel complete").next("paste").build())
+                .cmd(CommandHelp.builder("paste").desc("help.cmd.clip.paste").prev("copy", "cut").next("history undo").build())
                 .build())
             .sub("transform", CategoryHelp.builder()
                 .desc("help.category.clip.transform.desc")
-                .cmd(CommandHelp.builder("rotate <angle> [axis]").desc("help.cmd.clip.rotate").prev("copy").next("paste").build())
+                .cmd(CommandHelp.builder("rotate <angle>").desc("help.cmd.clip.rotate").prev("copy").next("paste").build())
                 .cmd(CommandHelp.builder("flip [direction]").desc("help.cmd.clip.flip").prev("copy").next("paste").build())
-                .build())
-            .sub("manage", CategoryHelp.builder()
-                .desc("help.category.clip.manage.desc")
-                .cmd(CommandHelp.builder("clear").desc("help.cmd.clip.clear").build())
-                .cmd(CommandHelp.builder("info").desc("help.cmd.clip.info").build())
-                .build())
-            .sub("history", CategoryHelp.builder()
-                .desc("help.category.history.clip.desc")
-                .cmd(CommandHelp.builder("history").desc("help.cmd.clip.history.list").build())
-                .cmd(CommandHelp.builder("history undo").desc("help.cmd.history.clip.undo").next("history redo").build())
-                .cmd(CommandHelp.builder("history redo").desc("help.cmd.history.clip.redo").prev("history undo").build())
-                .cmd(CommandHelp.builder("history slot <n>").desc("help.cmd.clip.history.slot").build())
-                .build())
-            .build());
-
-        // Shape category (player position based)
-        registry.put("shape", CategoryHelp.builder()
-            .desc("help.category.shape.desc")
-            .example("/bp shape sphere stone 10", "/bp shape cyl glass 5 20")
-            .sub("basic", CategoryHelp.builder()
-                .desc("help.category.shape.basic.desc")
-                .cmd(CommandHelp.builder("sphere <block> <r>").desc("help.cmd.shape.sphere").next("history undo").build())
-                .cmd(CommandHelp.builder("hsphere <block> <r>").desc("help.cmd.shape.hsphere").next("history undo").build())
-                .cmd(CommandHelp.builder("cyl <block> <r> <h>").desc("help.cmd.shape.cyl").next("history undo").build())
-                .cmd(CommandHelp.builder("hcyl <block> <r> <h>").desc("help.cmd.shape.hcyl").next("history undo").build())
-                .build())
-            .sub("advanced", CategoryHelp.builder()
-                .desc("help.category.shape.advanced.desc")
-                .cmd(CommandHelp.builder("pyramid <block> <size>").desc("help.cmd.shape.pyramid").next("history undo").build())
-                .cmd(CommandHelp.builder("cone <block> <r> <h>").desc("help.cmd.shape.cone").next("history undo").build())
-                .cmd(CommandHelp.builder("torus <block> <R> <r>").desc("help.cmd.shape.torus").next("history undo").build())
-                .cmd(CommandHelp.builder("dome <block> <r>").desc("help.cmd.shape.dome").next("history undo").build())
-                .cmd(CommandHelp.builder("ellipsoid <block> <rx> <ry> <rz>").desc("help.cmd.shape.ellipsoid").next("history undo").build())
-                .build())
-            .sub("nature", CategoryHelp.builder()
-                .desc("help.category.shape.nature.desc")
-                .cmd(CommandHelp.builder("forest <type> <radius>").desc("help.cmd.shape.forest").next("history undo").build())
-                .cmd(CommandHelp.builder("pumpkins [radius]").desc("help.cmd.shape.pumpkins").next("history undo").build())
-                .cmd(CommandHelp.builder("flora [radius] [density]").desc("help.cmd.edit.flora").next("history undo").build())
                 .build())
             .build());
 
@@ -240,50 +204,10 @@ final class HelpRegistry {
             .cmd(CommandHelp.builder("clearall").desc("help.cmd.history.clearall").build())
             .build());
 
-        // Brush category
-        registry.put("brush", CategoryHelp.builder()
-            .desc("help.category.brush.desc")
-            .example("/bp brush sphere stone 5", "/bp brush smooth 3")
-            .sub("shape", CategoryHelp.builder()
-                .desc("help.category.brush.shape.desc")
-                .cmd(CommandHelp.builder("sphere <block> <r>").desc("help.cmd.brush.sphere").next("use item").build())
-                .cmd(CommandHelp.builder("cyl <block> <r> <h>").desc("help.cmd.brush.cyl").next("use item").build())
-                .cmd(CommandHelp.builder("clipboard").desc("help.cmd.brush.clipboard").prev("clip copy").next("use item").build())
-                .cmd(CommandHelp.builder("set <block> [r]").desc("help.cmd.brush.set").next("use item").build())
-                .build())
-            .sub("terrain", CategoryHelp.builder()
-                .desc("help.category.brush.terrain.desc")
-                .cmd(CommandHelp.builder("smooth [r]").desc("help.cmd.brush.smooth").next("use item").build())
-                .cmd(CommandHelp.builder("raise [r]").desc("help.cmd.brush.raise").next("use item").build())
-                .cmd(CommandHelp.builder("lower [r]").desc("help.cmd.brush.lower").next("use item").build())
-                .cmd(CommandHelp.builder("gravity [r]").desc("help.cmd.brush.gravity").next("use item").build())
-                .cmd(CommandHelp.builder("erosion [r]").desc("help.cmd.brush.erosion").next("use item").build())
-                .build())
-            .sub("utility", CategoryHelp.builder()
-                .desc("help.category.brush.utility.desc")
-                .cmd(CommandHelp.builder("extinguish [r]").desc("help.cmd.brush.extinguish").next("use item").build())
-                .cmd(CommandHelp.builder("snow [r]").desc("help.cmd.brush.snow").next("use item").build())
-                .cmd(CommandHelp.builder("butcher [r]").desc("help.cmd.brush.butcher").next("use item").build())
-                .build())
-            .sub("manage", CategoryHelp.builder()
-                .desc("help.category.brush.manage.desc")
-                .cmd(CommandHelp.builder("none").desc("help.cmd.brush.none").build())
-                .cmd(CommandHelp.builder("info").desc("help.cmd.brush.info").build())
-                .cmd(CommandHelp.builder("list").desc("help.cmd.brush.list").build())
-                .cmd(CommandHelp.builder("mask <mask>").desc("help.cmd.brush.mask").build())
-                .cmd(CommandHelp.builder("size <size>").desc("help.cmd.brush.size").build())
-                .build())
-            .sub("history", CategoryHelp.builder()
-                .desc("help.category.history.brush.desc")
-                .cmd(CommandHelp.builder("history undo").desc("help.cmd.history.brush.undo").next("history redo").build())
-                .cmd(CommandHelp.builder("history redo").desc("help.cmd.history.brush.redo").prev("history undo").build())
-                .build())
-            .build());
-
-        // Tool category
+        // Tool category (unified, contains brush subcategory)
         registry.put("tool", CategoryHelp.builder()
             .desc("help.category.tool.desc")
-            .example("/bp tool tree oak", "/bp tool repl stone")
+            .example("/bp tool tree oak", "/bp tool brush sphere stone 5", "/bp tool repl stone")
             .sub("selection", CategoryHelp.builder()
                 .desc("help.category.tool.selection.desc")
                 .cmd(CommandHelp.builder("selwand").desc("help.cmd.tool.selwand").next("sel pos1").build())
@@ -308,6 +232,44 @@ final class HelpRegistry {
                 .cmd(CommandHelp.builder("info").desc("help.cmd.tool.info").build())
                 .cmd(CommandHelp.builder("list").desc("help.cmd.tool.list").build())
                 .cmd(CommandHelp.builder("bind <command>").desc("help.cmd.tool.bind").build())
+                .build())
+            .sub("brush", CategoryHelp.builder()
+                .desc("help.category.brush.desc")
+                .example("/bp tool brush sphere stone 5", "/bp tool brush smooth 3")
+                .sub("shape", CategoryHelp.builder()
+                    .desc("help.category.brush.shape.desc")
+                    .cmd(CommandHelp.builder("brush sphere <block> <r>").desc("help.cmd.brush.sphere").next("use item").build())
+                    .cmd(CommandHelp.builder("brush cyl <block> <r> <h>").desc("help.cmd.brush.cyl").next("use item").build())
+                    .cmd(CommandHelp.builder("brush clipboard").desc("help.cmd.brush.clipboard").prev("clip copy").next("use item").build())
+                    .cmd(CommandHelp.builder("brush set <block> [r]").desc("help.cmd.brush.set").next("use item").build())
+                    .build())
+                .sub("terrain", CategoryHelp.builder()
+                    .desc("help.category.brush.terrain.desc")
+                    .cmd(CommandHelp.builder("brush smooth [r]").desc("help.cmd.brush.smooth").next("use item").build())
+                    .cmd(CommandHelp.builder("brush raise [r]").desc("help.cmd.brush.raise").next("use item").build())
+                    .cmd(CommandHelp.builder("brush lower [r]").desc("help.cmd.brush.lower").next("use item").build())
+                    .cmd(CommandHelp.builder("brush gravity [r]").desc("help.cmd.brush.gravity").next("use item").build())
+                    .cmd(CommandHelp.builder("brush erosion [r]").desc("help.cmd.brush.erosion").next("use item").build())
+                    .build())
+                .sub("utility", CategoryHelp.builder()
+                    .desc("help.category.brush.utility.desc")
+                    .cmd(CommandHelp.builder("brush extinguish [r]").desc("help.cmd.brush.extinguish").next("use item").build())
+                    .cmd(CommandHelp.builder("brush snow [r]").desc("help.cmd.brush.snow").next("use item").build())
+                    .cmd(CommandHelp.builder("brush butcher [r]").desc("help.cmd.brush.butcher").next("use item").build())
+                    .build())
+                .sub("manage", CategoryHelp.builder()
+                    .desc("help.category.brush.manage.desc")
+                    .cmd(CommandHelp.builder("brush none").desc("help.cmd.brush.none").build())
+                    .cmd(CommandHelp.builder("brush info").desc("help.cmd.brush.info").build())
+                    .cmd(CommandHelp.builder("brush list").desc("help.cmd.brush.list").build())
+                    .cmd(CommandHelp.builder("brush mask <mask>").desc("help.cmd.brush.mask").build())
+                    .cmd(CommandHelp.builder("brush size <size>").desc("help.cmd.brush.size").build())
+                    .build())
+                .sub("history", CategoryHelp.builder()
+                    .desc("help.category.history.brush.desc")
+                    .cmd(CommandHelp.builder("brush history undo").desc("help.cmd.history.brush.undo").next("brush history redo").build())
+                    .cmd(CommandHelp.builder("brush history redo").desc("help.cmd.history.brush.redo").prev("brush history undo").build())
+                    .build())
                 .build())
             .build());
 
@@ -362,6 +324,11 @@ final class HelpRegistry {
                 .cmd(CommandHelp.builder("biomelist [page]").desc("help.cmd.util.biomelist").build())
                 .cmd(CommandHelp.builder("biomeinfo").desc("help.cmd.util.biomeinfo").build())
                 .build())
+            .sub("light", CategoryHelp.builder()
+                .desc("help.category.util.light.desc")
+                .cmd(CommandHelp.builder("fixlighting").desc("help.cmd.util.fixlighting").build())
+                .cmd(CommandHelp.builder("light").desc("help.cmd.util.fixlighting").build())
+                .build())
             .build());
 
         // Navigation category
@@ -377,66 +344,92 @@ final class HelpRegistry {
             .cmd(CommandHelp.builder("unstuck").desc("help.cmd.nav.unstuck").build())
             .build());
 
-        // Job category (async job control)
-        registry.put("job", CategoryHelp.builder()
-            .desc("help.category.job.desc")
-            .example("/bp job status", "/bp job pause", "/bp job cancel all")
-            .cmd(CommandHelp.builder("status").desc("help.cmd.job.status").build())
-            .cmd(CommandHelp.builder("list").desc("help.cmd.job.list").build())
-            .cmd(CommandHelp.builder("pause [id|all]").desc("help.cmd.job.pause").next("resume").build())
-            .cmd(CommandHelp.builder("resume [id|all]").desc("help.cmd.job.resume").prev("pause").build())
-            .cmd(CommandHelp.builder("stop [id|all]").desc("help.cmd.job.stop").build())
-            .cmd(CommandHelp.builder("cancel [id|all]").desc("help.cmd.job.cancel").build())
-            .cmd(CommandHelp.builder("priority <id> <1-10>").desc("help.cmd.job.priority").build())
-            .build());
 
-        // Alias category
-        registry.put("alias", CategoryHelp.builder()
-            .desc("help.category.alias.desc")
-            .example("/bp alias add <name> <cmd>", "/bp alias list", "/bp alias run <name>")
-            .sub("manage", CategoryHelp.builder()
-                .desc("help.category.alias.manage.desc")
-                .cmd(CommandHelp.builder("add <name> <command>").desc("help.cmd.alias.add").next("run", "list").build())
-                .cmd(CommandHelp.builder("remove <name>").desc("help.cmd.alias.remove").prev("list").build())
-                .cmd(CommandHelp.builder("rename <old> <new>").desc("help.cmd.alias.rename").prev("add").build())
-                .cmd(CommandHelp.builder("list").desc("help.cmd.alias.list").prev("add").next("run", "remove").build())
-                .cmd(CommandHelp.builder("info <name>").desc("help.cmd.alias.info").prev("list").build())
-                .cmd(CommandHelp.builder("run <name>").desc("help.cmd.alias.run").prev("add").build())
-                .cmd(CommandHelp.builder("clear confirm").desc("help.cmd.alias.clear").prev("remove").build())
-                .build())
-            .sub("share", CategoryHelp.builder()
-                .desc("help.category.alias.share.desc")
-                .cmd(CommandHelp.builder("share <name> <player>").desc("help.cmd.alias.share").prev("add").next("unshare").build())
-                .cmd(CommandHelp.builder("unshare <name> <player>").desc("help.cmd.alias.unshare").prev("share").build())
-                .cmd(CommandHelp.builder("global <name>").desc("help.cmd.alias.global").prev("add").next("unglobal").build())
-                .cmd(CommandHelp.builder("unglobal <name>").desc("help.cmd.alias.unglobal").prev("global").build())
-                .cmd(CommandHelp.builder("listglobal").desc("help.cmd.alias.listglobal").build())
-                .build())
-            .build());
 
-        // Schematic category (3dio module placeholder)
-        registry.put("schem", CategoryHelp.builder()
-            .desc("help.category.schem.desc")
-            .example("/bp schem load <name>", "/bp schem save <name>")
-            .cmd(CommandHelp.builder("load <name>").desc("help.cmd.schem.load").next("clip paste").build())
-            .cmd(CommandHelp.builder("save <name>").desc("help.cmd.schem.save").prev("sel complete").build())
-            .cmd(CommandHelp.builder("list").desc("help.cmd.schem.list").build())
-            .cmd(CommandHelp.builder("paste").desc("help.cmd.schem.paste").prev("load").build())
-            .cmd(CommandHelp.builder("delete <name>").desc("help.cmd.schem.delete").build())
-            .cmd(CommandHelp.builder("formats").desc("help.cmd.schem.formats").build())
-            .cmd(CommandHelp.builder("snapshot list").desc("help.cmd.schem.snapshot.list").build())
-            .cmd(CommandHelp.builder("snapshot use <name>").desc("help.cmd.schem.snapshot.use").build())
-            .cmd(CommandHelp.builder("restore").desc("help.cmd.schem.restore").prev("snapshot use").build())
-            .build());
-
-        // System category
+        // System category (unified, contains job, alias, args, macro subcategories)
         registry.put("sys", CategoryHelp.builder()
             .desc("help.category.sys.desc")
-            .example("/bp sys limit", "/bp sys config")
+            .example("/bp sys limit", "/bp sys config", "/bp sys job status")
             .cmd("limit", "help.cmd.sys.limit")
-            .cmd("mask", "help.cmd.sys.mask")
             .cmd("config", "help.cmd.sys.config")
             .cmd("info", "help.cmd.sys.info")
+            .sub("job", CategoryHelp.builder()
+                .desc("help.category.job.desc")
+                .example("/bp sys job status", "/bp sys job pause", "/bp sys job cancel all")
+                .cmd(CommandHelp.builder("job status").desc("help.cmd.job.status").build())
+                .cmd(CommandHelp.builder("job list").desc("help.cmd.job.list").build())
+                .cmd(CommandHelp.builder("job pause [id|all]").desc("help.cmd.job.pause").next("sys job resume").build())
+                .cmd(CommandHelp.builder("job resume [id|all]").desc("help.cmd.job.resume").prev("sys job pause").build())
+                .cmd(CommandHelp.builder("job stop [id|all]").desc("help.cmd.job.stop").build())
+                .cmd(CommandHelp.builder("job cancel [id|all]").desc("help.cmd.job.cancel").build())
+                .cmd(CommandHelp.builder("job priority <id> <1-10>").desc("help.cmd.job.priority").build())
+                .build())
+            .sub("alias", CategoryHelp.builder()
+                .desc("help.category.alias.desc")
+                .example("/bp sys alias add <name> <cmd>", "/bp sys alias list")
+                .sub("manage", CategoryHelp.builder()
+                    .desc("help.category.alias.manage.desc")
+                    .cmd(CommandHelp.builder("alias add <name> <command>").desc("help.cmd.alias.add").next("sys alias run", "sys alias list").build())
+                    .cmd(CommandHelp.builder("alias remove <name>").desc("help.cmd.alias.remove").prev("sys alias list").build())
+                    .cmd(CommandHelp.builder("alias rename <old> <new>").desc("help.cmd.alias.rename").prev("sys alias add").build())
+                    .cmd(CommandHelp.builder("alias list").desc("help.cmd.alias.list").prev("sys alias add").next("sys alias run", "sys alias remove").build())
+                    .cmd(CommandHelp.builder("alias info <name>").desc("help.cmd.alias.info").prev("sys alias list").build())
+                    .cmd(CommandHelp.builder("alias run <name>").desc("help.cmd.alias.run").prev("sys alias add").build())
+                    .cmd(CommandHelp.builder("alias clear confirm").desc("help.cmd.alias.clear").prev("sys alias remove").build())
+                    .build())
+                .sub("share", CategoryHelp.builder()
+                    .desc("help.category.alias.share.desc")
+                    .cmd(CommandHelp.builder("alias share <name> <player>").desc("help.cmd.alias.share").prev("sys alias add").next("sys alias unshare").build())
+                    .cmd(CommandHelp.builder("alias unshare <name> <player>").desc("help.cmd.alias.unshare").prev("sys alias share").build())
+                    .cmd(CommandHelp.builder("alias global <name>").desc("help.cmd.alias.global").prev("sys alias add").next("sys alias unglobal").build())
+                    .cmd(CommandHelp.builder("alias unglobal <name>").desc("help.cmd.alias.unglobal").prev("sys alias global").build())
+                    .cmd(CommandHelp.builder("alias listglobal").desc("help.cmd.alias.listglobal").build())
+                    .build())
+                .build())
+            .sub("args", CategoryHelp.builder()
+                .desc("help.category.args.desc")
+                .example("/bp sys args add blocks stone,dirt", "/bp edit set $blocks", "/bp sys args list")
+                .sub("personal", CategoryHelp.builder()
+                    .desc("help.category.args.personal.desc")
+                    .cmd(CommandHelp.builder("args add <name> <value>").desc("help.cmd.args.add").next("sys args list").build())
+                    .cmd(CommandHelp.builder("args remove <name>").desc("help.cmd.args.remove").build())
+                    .cmd(CommandHelp.builder("args list").desc("help.cmd.args.list").build())
+                    .cmd(CommandHelp.builder("args info <name>").desc("help.cmd.args.info").build())
+                    .cmd(CommandHelp.builder("args clear").desc("help.cmd.args.clear").build())
+                    .build())
+                .sub("global", CategoryHelp.builder()
+                    .desc("help.category.args.global.desc")
+                    .cmd(CommandHelp.builder("args global add <name> <value>").desc("help.cmd.args.global.add").build())
+                    .cmd(CommandHelp.builder("args global remove <name>").desc("help.cmd.args.global.remove").build())
+                    .cmd(CommandHelp.builder("args global list").desc("help.cmd.args.global.list").build())
+                    .build())
+                .sub("builtin", CategoryHelp.builder()
+                    .desc("help.category.args.builtin.desc")
+                    .cmd(CommandHelp.builder("$rainbow").desc("help.cmd.args.builtin.rainbow").build())
+                    .cmd(CommandHelp.builder("$ores").desc("help.cmd.args.builtin.ores").build())
+                    .cmd(CommandHelp.builder("$logs, $leaves, $planks").desc("help.cmd.args.builtin.wood").build())
+                    .cmd(CommandHelp.builder("$stones, $sands").desc("help.cmd.args.builtin.natural").build())
+                    .cmd(CommandHelp.builder("$terrain, $cave").desc("help.cmd.args.builtin.patterns").build())
+                    .cmd(CommandHelp.builder("$hollow, $noair, $entities").desc("help.cmd.args.builtin.flags").build())
+                    .build())
+                .build())
+            .sub("macro", CategoryHelp.builder()
+                .desc("help.category.macro.desc")
+                .example("/bp sys macro record build1", "/bp sel pos1 ...", "/bp sys macro stop", "/bp sys macro play build1")
+                .sub("record", CategoryHelp.builder()
+                    .desc("help.category.macro.record.desc")
+                    .cmd(CommandHelp.builder("macro record <name>").desc("help.cmd.macro.record").next("sys macro stop", "sys macro cancel").build())
+                    .cmd(CommandHelp.builder("macro stop").desc("help.cmd.macro.stop").prev("sys macro record").next("sys macro play").build())
+                    .cmd(CommandHelp.builder("macro cancel").desc("help.cmd.macro.cancel").prev("sys macro record").build())
+                    .build())
+                .sub("playback", CategoryHelp.builder()
+                    .desc("help.category.macro.playback.desc")
+                    .cmd(CommandHelp.builder("macro play <name>").desc("help.cmd.macro.play").prev("sys macro record").build())
+                    .cmd(CommandHelp.builder("macro list").desc("help.cmd.macro.list").build())
+                    .cmd(CommandHelp.builder("macro info <name>").desc("help.cmd.macro.info").build())
+                    .cmd(CommandHelp.builder("macro delete <name>").desc("help.cmd.macro.delete").build())
+                    .build())
+                .build())
             .build());
 
         // Generation category
@@ -450,57 +443,8 @@ final class HelpRegistry {
             .cmd(CommandHelp.builder("/bp layers <layers>").desc("help.cmd.gen.layers").prev("sel complete").build())
             .build());
 
-        // Args category (custom patterns/flags like WorldEdit)
-        registry.put("args", CategoryHelp.builder()
-            .desc("help.category.args.desc")
-            .example("/bp args add blocks stone,dirt", "/bp edit set $blocks", "/bp args list")
-            .sub("personal", CategoryHelp.builder()
-                .desc("help.category.args.personal.desc")
-                .cmd(CommandHelp.builder("add <name> <value>").desc("help.cmd.args.add").next("list").build())
-                .cmd(CommandHelp.builder("remove <name>").desc("help.cmd.args.remove").build())
-                .cmd(CommandHelp.builder("list").desc("help.cmd.args.list").build())
-                .cmd(CommandHelp.builder("info <name>").desc("help.cmd.args.info").build())
-                .cmd(CommandHelp.builder("clear").desc("help.cmd.args.clear").build())
-                .build())
-            .sub("global", CategoryHelp.builder()
-                .desc("help.category.args.global.desc")
-                .cmd(CommandHelp.builder("global add <name> <value>").desc("help.cmd.args.global.add").build())
-                .cmd(CommandHelp.builder("global remove <name>").desc("help.cmd.args.global.remove").build())
-                .cmd(CommandHelp.builder("global list").desc("help.cmd.args.global.list").build())
-                .build())
-            .sub("builtin", CategoryHelp.builder()
-                .desc("help.category.args.builtin.desc")
-                .cmd(CommandHelp.builder("$rainbow").desc("help.cmd.args.builtin.rainbow").build())
-                .cmd(CommandHelp.builder("$ores").desc("help.cmd.args.builtin.ores").build())
-                .cmd(CommandHelp.builder("$logs, $leaves, $planks").desc("help.cmd.args.builtin.wood").build())
-                .cmd(CommandHelp.builder("$stones, $sands").desc("help.cmd.args.builtin.natural").build())
-                .cmd(CommandHelp.builder("$terrain, $cave").desc("help.cmd.args.builtin.patterns").build())
-                .cmd(CommandHelp.builder("$hollow, $noair, $entities").desc("help.cmd.args.builtin.flags").build())
-                .build())
-            .build());
-
-        // Macro category (command recording/playback)
-        registry.put("macro", CategoryHelp.builder()
-            .desc("help.category.macro.desc")
-            .example("/bp macro record build1", "/bp sel pos1 ...", "/bp macro stop", "/bp macro play build1")
-            .sub("record", CategoryHelp.builder()
-                .desc("help.category.macro.record.desc")
-                .cmd(CommandHelp.builder("record <name>").desc("help.cmd.macro.record").next("stop", "cancel").build())
-                .cmd(CommandHelp.builder("stop").desc("help.cmd.macro.stop").prev("record").next("play").build())
-                .cmd(CommandHelp.builder("cancel").desc("help.cmd.macro.cancel").prev("record").build())
-                .build())
-            .sub("playback", CategoryHelp.builder()
-                .desc("help.category.macro.playback.desc")
-                .cmd(CommandHelp.builder("play <name>").desc("help.cmd.macro.play").prev("record").build())
-                .cmd(CommandHelp.builder("list").desc("help.cmd.macro.list").build())
-                .cmd(CommandHelp.builder("info <name>").desc("help.cmd.macro.info").build())
-                .cmd(CommandHelp.builder("delete <name>").desc("help.cmd.macro.delete").build())
-                .build())
-            .build());
 
 
         return registry;
     }
-
-    
 }

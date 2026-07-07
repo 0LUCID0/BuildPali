@@ -14,6 +14,9 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 import org.jetbrains.annotations.NotNull;
 
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.ws;
+
 /**
  * CREATIVE 패널 — owo-lib 하이브리드 마이그레이션.
  *
@@ -54,9 +57,9 @@ public class OwoCreativeScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     protected void build(FlowLayout root) {
-        root.surface(Surface.flat(0xFF1A1A1A))
-            .sizing(Sizing.fixed(PANEL_W), Sizing.fill(100))
-            .padding(Insets.of(0));
+        root.surface(Surface.flat(0xFF1A1A1A));
+        root.sizing(Sizing.fixed(PANEL_W), Sizing.fill(100));
+        root.padding(Insets.of(0));
 
         // ── 헤더 ─────────────────────────────────────────
         FlowLayout header = Containers.horizontalFlow(
@@ -71,9 +74,9 @@ public class OwoCreativeScreen extends BaseOwoScreen<FlowLayout> {
         // ── 검색바 (owo-lib TextBox) ──────────────────────
         FlowLayout searchRow = Containers.horizontalFlow(
                 Sizing.fill(100), Sizing.fixed(24));
-        searchRow.surface(Surface.flat(0xFF111111))
-                 .padding(Insets.of(3, 6, 3, 6))
-                 .gap(4);
+        searchRow.surface(Surface.flat(0xFF111111));
+        searchRow.padding(Insets.of(3, 6, 3, 6));
+        searchRow.gap(4);
 
         TextBoxComponent searchBox = Components.textBox(Sizing.fill(), searchQuery);
         searchBox.setPlaceholder(Text.translatable("gui.label.search_placeholder"));
@@ -83,7 +86,7 @@ public class OwoCreativeScreen extends BaseOwoScreen<FlowLayout> {
         });
         searchRow.child(w(searchBox));
 
-        searchRow.child(
+        searchRow.child(ws(
             Components.button(Text.translatable("gui.button.close"), b -> {
                 searchQuery = "";
                 PanelContentRenderer.setSearchQuery("");
@@ -91,15 +94,15 @@ public class OwoCreativeScreen extends BaseOwoScreen<FlowLayout> {
                 if (this.client != null)
                     this.client.setScreen(new OwoCreativeScreen(parentScreen));
             }), Sizing.fixed(18), Sizing.fixed(16)
-        );
+        ));
         root.child(searchRow);
 
         // ── 카테고리 버튼 그리드 ──────────────────────────
         FlowLayout catSection = Containers.verticalFlow(
                 Sizing.fill(100), Sizing.content());
-        catSection.surface(Surface.flat(0xFF161616))
-                  .padding(Insets.of(4, 6, 4, 6))
-                  .gap(3);
+        catSection.surface(Surface.flat(0xFF161616));
+        catSection.padding(Insets.of(4, 6, 4, 6));
+        catSection.gap(3);
 
         catSection.child(Components.label(Text.translatable("gui.label.category")).sizing(Sizing.fill(100), Sizing.content()));
 
@@ -145,9 +148,9 @@ public class OwoCreativeScreen extends BaseOwoScreen<FlowLayout> {
         // ── 하단 빠른 액션 ────────────────────────────────
         FlowLayout footer = Containers.horizontalFlow(
                 Sizing.fill(100), Sizing.fixed(24));
-        footer.surface(Surface.flat(0xFF121212))
-              .padding(Insets.of(3, 6, 3, 6))
-              .gap(4);
+        footer.surface(Surface.flat(0xFF121212));
+        footer.padding(Insets.of(3, 6, 3, 6));
+        footer.gap(4);
         footer.child(Components.label(Text.translatable("gui.label.holding")).sizing(Sizing.fixed(90), Sizing.content()));
         footer.child(ws(Components.button(Text.translatable("gui.button.fill"),
                 b -> sendCmd("edit fill {hand}")),

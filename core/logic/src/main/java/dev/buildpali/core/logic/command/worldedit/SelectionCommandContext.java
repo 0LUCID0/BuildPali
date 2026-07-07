@@ -16,6 +16,8 @@ public class SelectionCommandContext {
     private final dev.buildpali.api.io.WorldAccess worldAccess;
     private final BlockPos3i selectionPos1;
     private final BlockPos3i selectionPos2;
+    private final dev.buildpali.core.logic.edit.mask.Mask activeMask;
+    private final dev.buildpali.core.logic.edit.mask.Mask globalMask;
 
     public SelectionCommandContext(
             Matcher matcher,
@@ -23,13 +25,25 @@ public class SelectionCommandContext {
             BlockProvider blockProvider,
             dev.buildpali.api.io.WorldAccess worldAccess,
             BlockPos3i selectionPos1,
-            BlockPos3i selectionPos2) {
+            BlockPos3i selectionPos2,
+            dev.buildpali.core.logic.edit.mask.Mask activeMask,
+            dev.buildpali.core.logic.edit.mask.Mask globalMask) {
         this.matcher = matcher;
         this.session = session;
         this.blockProvider = blockProvider;
         this.worldAccess = worldAccess;
         this.selectionPos1 = selectionPos1;
         this.selectionPos2 = selectionPos2;
+        this.activeMask = activeMask;
+        this.globalMask = globalMask;
+    }
+
+    public dev.buildpali.core.logic.edit.mask.Mask getActiveMask() {
+        return activeMask;
+    }
+
+    public dev.buildpali.core.logic.edit.mask.Mask getGlobalMask() {
+        return globalMask;
     }
 
     public Matcher getMatcher() {

@@ -133,7 +133,7 @@ public class BlockViewport3D {
      * 줌 인/아웃
      */
     public void zoom(double delta) {
-        zoom += delta * 0.1f;
+        zoom = zoom + (float) (delta * 0.1);
         zoom = Math.max(0.5f, Math.min(2.0f, zoom));
     }
 

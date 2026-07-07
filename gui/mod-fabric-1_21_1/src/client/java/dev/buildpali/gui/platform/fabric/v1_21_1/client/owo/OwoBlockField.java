@@ -11,6 +11,9 @@ import net.minecraft.text.Text;
 
 import java.util.function.Consumer;
 
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.ws;
+
 /**
  * 블록 ID 자동완성 필드.
  *
@@ -73,7 +76,7 @@ public final class OwoBlockField {
         inputRow.child(w(textBox));
 
         // 유효성 검사 아이콘 버튼 (클릭하면 자동완성 첫 번째 선택)
-        inputRow.child(
+        inputRow.child(ws(
             Components.button(Text.translatable("gui.button.confirm"), b -> {
                 String[] sug = BlockAutocomplete.suggest(currentValue[0]);
                 if (sug.length > 0) {
@@ -82,7 +85,7 @@ public final class OwoBlockField {
                     onChange.accept(sug[0]);
                 }
             }), Sizing.fixed(20), Sizing.fixed(18)
-        );
+        ));
 
         container.child(inputRow);
 
@@ -116,13 +119,13 @@ public final class OwoBlockField {
             FlowLayout sugRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
             sugRow.padding(Insets.of(0, 2, 0, 2));
 
-            sugRow.child(
+            sugRow.child(ws(
                 Components.button(Text.literal("§8↳ §7" + shortId), b -> {
                     textBox.setText(sug);
                     currentValue[0] = sug;
                     onChange.accept(sug);
                 }), Sizing.fill(100), Sizing.fixed(14)
-            );
+            ));
             container.child(sugRow);
         }
     }

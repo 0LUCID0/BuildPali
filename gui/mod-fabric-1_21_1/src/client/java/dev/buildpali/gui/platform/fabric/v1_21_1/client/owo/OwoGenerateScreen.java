@@ -166,7 +166,7 @@ public class OwoGenerateScreen extends BaseOwoEditorPanel {
                 .discreteSlider(Sizing.fill(), min, max)
                 .setFromDiscreteValue(initial)
                 .decimalPlaces(0);
-        slider.message(v -> Text.literal(String.valueOf((int)Math.round(v))));
+        slider.message(v -> Text.literal(v));
         slider.onChanged().subscribe(v -> setter.accept((int)Math.round(v)));
         row.child(w(slider));
         return row;

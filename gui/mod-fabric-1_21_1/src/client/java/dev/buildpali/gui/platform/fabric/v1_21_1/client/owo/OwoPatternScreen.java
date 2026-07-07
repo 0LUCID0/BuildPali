@@ -95,16 +95,16 @@ public class OwoPatternScreen extends BaseOwoEditorPanel {
                 // 선택된 슬롯은 §e로 강조
                 String display = (sel ? "§e●§r " : "§8" + (fi+1) + " §r") + shortName + "\n§8" + wStr;
 
-                rowL.child(
+                rowL.child(ws(
                     Components.button(Text.literal(display), b -> {
                             selectedSlot = fi;
                             slotBlockText = slots[fi] != null ? slots[fi] : "";
                             slotWeightInt = (int) weights[fi];
                             if (this.client != null)
                                 this.client.setScreen(new OwoPatternScreen(null));
-                        })
-                        .sizing(Sizing.fixed(slotSize + 4), Sizing.fixed(slotSize - 2))
-                );
+                        }),
+                    Sizing.fixed(slotSize + 4), Sizing.fixed(slotSize - 2)
+                ));
             }
             grid.child(rowL);
         }
@@ -131,7 +131,7 @@ public class OwoPatternScreen extends BaseOwoEditorPanel {
                 .discreteSlider(Sizing.fill(), 0, 100)
                 .setFromDiscreteValue(slotWeightInt)
                 .decimalPlaces(0);
-        slider.message(v -> Text.literal((int) Math.round(v) + "%"));
+        slider.message(v -> Text.literal(v + "%"));
         slider.onChanged().subscribe(v -> slotWeightInt = (int) Math.round(v));
         row.child(w(slider));
         return row;
@@ -153,14 +153,14 @@ public class OwoPatternScreen extends BaseOwoEditorPanel {
                 if (idx >= QUICK_BLOCKS.length) break;
                 final int fi = idx;
                 String short5 = getShort(QUICK_BLOCKS[fi]);
-                rowL.child(
+                rowL.child(ws(
                     Components.button(Text.literal(short5), b -> {
                             slots[selectedSlot] = QUICK_BLOCKS[fi];
                             slotBlockText = QUICK_BLOCKS[fi];
                             if (weights[selectedSlot] == 0) weights[selectedSlot] = 100;
-                        })
-                        .sizing(Sizing.fixed(btnW), Sizing.fixed(16))
-                );
+                        }),
+                    Sizing.fixed(btnW), Sizing.fixed(16)
+                ));
             }
             grid.child(rowL);
         }
@@ -177,7 +177,7 @@ public class OwoPatternScreen extends BaseOwoEditorPanel {
                 .color(Color.ofArgb(COL_MUTED)).sizing(Sizing.fixed(30), Sizing.content()));
         TextBoxComponent tb = Components.textBox(Sizing.fill(), initial);
         tb.onChanged().subscribe(v -> setter.accept(v));
-        row.child(tb);
+        row.child(w(tb));
         return row;
     }
 

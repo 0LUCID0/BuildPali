@@ -119,16 +119,16 @@ public class OwoSelectionScreen extends BaseOwoEditorPanel {
                 if (idx >= SEL_TYPE_LABELS.length) break;
                 final int fi = idx;
                 boolean sel = selTypeIndex == fi;
-                rowLayout.child(
+                rowLayout.child(ws(
                     Components.button(
                             Text.literal(sel ? "§b✔ " + SEL_TYPE_LABELS[fi] : SEL_TYPE_LABELS[fi]),
                             b -> {
                                 selTypeIndex = fi;
                                 if (this.client != null)
                                     this.client.setScreen(new OwoSelectionScreen(null));
-                            })
-                        .sizing(Sizing.fixed(btnW), Sizing.fixed(18))
-                );
+                            }),
+                    Sizing.fixed(btnW), Sizing.fixed(18)
+                ));
             }
             grid.child(rowLayout);
         }
@@ -160,12 +160,12 @@ public class OwoSelectionScreen extends BaseOwoEditorPanel {
                 .decimalPlaces(0);
         slider.message(v -> Text.literal(String.valueOf((int) Double.parseDouble(v))));
         slider.onChanged().subscribe(v -> setter.accept((int) Math.round(v)));
-        ctrlRow.child(slider);
+        ctrlRow.child(w(slider));
 
-        ctrlRow.child(
-            Components.button(Text.literal(btnLabel), onPress::accept)
-                .sizing(Sizing.fixed(60), Sizing.fixed(18))
-        );
+        ctrlRow.child(ws(
+            Components.button(Text.literal(btnLabel), onPress::accept),
+            Sizing.fixed(60), Sizing.fixed(18)
+        ));
 
         col.child(ctrlRow);
         return col;

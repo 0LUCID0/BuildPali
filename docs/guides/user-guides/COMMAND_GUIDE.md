@@ -7,7 +7,7 @@
 
 ## 카테고리 구조
 - 모든 명령은 `/bp <category> <subcommand>` 형식으로 호출됩니다.
-- 주요 카테고리: `sel`, `edit`, `clip`, `shape`, `gen`, `brush`, `tool`, `schem`, `util`, `nav`, `history`, `job`, `alias`, `macro`, `args`, `sys`.
+- 주요 카테고리: `sel`, `edit`, `clip`, `shape`, `gen`, `tool` (브러시 포함), `schem`, `util`, `nav`, `history`, `sys` (작업, 매크로, 별칭 포함).
 - 모든 명령은 `/bp <category> ...` 구조를 따릅니다.
 
 ## 권한
@@ -145,12 +145,12 @@
 /bp edit remap stone deepslate        # stone 계열 → deepslate 계열
 ```
 
-#### 마스크 (Mask) — 편집 필터
+#### 마스크 (Mask) — 편집 필터 (유틸리티)
 ```bash
-/bp edit mask <식>                    # 마스크 설정 (현재 블록이 식에 맞는 위치만 편집)
-/bp edit unmask                       # 마스크 해제
-/bp edit gmask <식>                   # 글로벌 마스크 설정 (모든 작업에 적용)
-/bp edit gmask                        # 글로벌 마스크 해제
+/bp util mask <식>                    # 마스크 설정 (현재 블록이 식에 맞는 위치만 편집)
+/bp util unmask                       # 마스크 해제
+/bp util gmask <식>                   # 글로벌 마스크 설정 (모든 작업에 적용)
+/bp util gmask                        # 글로벌 마스크 해제
 
 # 마스크 식 문법:
 # stone              → stone 블록만
@@ -164,15 +164,15 @@
 # mask1 | mask2      → OR 조합
 ```
 
-#### 통계
+#### 통계 (유틸리티)
 ```bash
-/bp edit count [블록]                 # 선택 영역 블록 수 (전체 또는 특정 블록)
-/bp edit distr                        # 블록 종류별 분포 통계 (상위 10종)
+/bp util count [블록]                 # 선택 영역 블록 수 (전체 또는 특정 블록)
+/bp util distr                        # 블록 종류별 분포 통계 (상위 10종)
 
 # 예시
-/bp edit count                        # 전체 비-공기 블록 수
-/bp edit count stone                  # stone 블록 수
-/bp edit distr                        # 선택 영역 모든 블록 분포
+/bp util count                        # 전체 비-공기 블록 수
+/bp util count stone                  # stone 블록 수
+/bp util distr                        # 선택 영역 모든 블록 분포
 ```
 
 ---
@@ -426,18 +426,18 @@
 자주 쓰는 명령어를 짧은 이름으로 저장
 
 ```bash
-/bp alias add <이름> "<명령어>"
-/bp alias list
-/bp alias remove <이름>
-/bp alias clear
-/bp alias reload
+/bp sys alias add <이름> "<명령어>"
+/bp sys alias list
+/bp sys alias remove <이름>
+/bp sys alias clear
+/bp sys alias reload
 
 # 예시
-/bp alias add stone10 "sphere stone 10"
-/bp alias add wall "set stone_bricks"
+/bp sys alias add stone10 "sphere stone 10"
+/bp sys alias add wall "set stone_bricks"
 
 # 매개변수 별칭
-/bp alias add dome "hsphere glass {radius}"
+/bp sys alias add dome "hsphere glass {radius}"
 /bp shape dome 20           # /bp shape hsphere glass 20 실행
 
 # 다른 플레이어 별칭 사용 (이름이 중복될 때)
@@ -476,13 +476,13 @@
 ### 작업 관리
 
 ```bash
-/bp job status             # 작업 큐 상태
-/bp job list               # 활성 작업 목록
-/bp job pause [id|all]     # 작업 일시정지
-/bp job resume [id|all]    # 작업 재개
-/bp job stop [id|all]      # 작업 중지(변경 유지)
-/bp job cancel [id|all]    # 작업 취소(변경 롤백)
-/bp job priority <id> <1-10> # 우선순위 조정
+/bp sys job status             # 작업 큐 상태
+/bp sys job list               # 활성 작업 목록
+/bp sys job pause [id|all]     # 작업 일시정지
+/bp sys job resume [id|all]    # 작업 재개
+/bp sys job stop [id|all]      # 작업 중지(변경 유지)
+/bp sys job cancel [id|all]    # 작업 취소(변경 롤백)
+/bp sys job priority <id> <1-10> # 우선순위 조정
 ```
 
 ---
@@ -564,16 +564,16 @@
 
 ## 🆕 추가된 기능 (v0.5 ~ v0.7)
 
-### 마스크
+### 마스크 (유틸리티)
 ```bash
-/bp edit mask #existing                    # 공기가 아닌 모든 블록
-/bp edit mask #surface                     # 공기에 노출된 블록
-/bp edit mask #wall                        # 수평 방향만 노출된 블록
-/bp edit mask #underground                 # 전혀 노출되지 않은 블록
-/bp edit mask "#noise[0.1,0.7]"            # Perlin 노이즈 마스크
-/bp edit mask "#offset[0,-1,0]stone"       # 아래 블록이 stone인 위치만
-/bp edit mask "%50"                        # 50% 확률로만 적용 (새)
-/bp edit mask "%25"                        # 25% 확률
+/bp util mask #existing                    # 공기가 아닌 모든 블록
+/bp util mask #surface                     # 공기에 노출된 블록
+/bp util mask #wall                        # 수평 방향만 노출된 블록
+/bp util mask #underground                 # 전혀 노출되지 않은 블록
+/bp util mask "#noise[0.1,0.7]"            # Perlin 노이즈 마스크
+/bp util mask "#offset[0,-1,0]stone"       # 아래 블록이 stone인 위치만
+/bp util mask "%50"                        # 50% 확률로만 적용 (새)
+/bp util mask "%25"                        # 25% 확률
 ```
 
 ### 패턴
@@ -596,20 +596,20 @@
 /bp sel union                             # 현재 + 저장 영역 합집합 (새)
 /bp sel intersect                         # 교집합 (새)
 /bp sel subtract                          # 차집합 (새)
+/bp sel expandvert                        # 전체 높이로 확장
 ```
 
-### 편집
+### 유틸리티 (위치/분석/도구)
 ```bash
-/bp edit drain [radius]                   # 물/용암 제거
-/bp edit fill <pattern> <r> [depth]       # 구멍 채우기
-/bp edit removeabove/removebelow          # 상/하 블록 제거
-/bp edit extinguish [radius]              # 불 끄기
-/bp edit fall [reverse]                   # 중력 시뮬레이션
-/bp edit butcher [radius] [-p/-n/-a]     # 몹 제거
-/bp edit expandvert                       # 전체 높이로 확장
-/bp edit fixlighting                      # 조명 갱신
-/bp edit distr -d                         # 블록 상태까지 세부 분포 (새)
-/bp edit nbt                              # 시선 블록 엔티티 NBT 뷰어 (새)
+/bp util drain [radius]                   # 물/용암 제거
+/bp util fill <pattern> <r> [depth]       # 구멍 채우기
+/bp util removeabove/removebelow          # 상/하 블록 제거
+/bp util extinguish [radius]              # 불 끄기
+/bp util fall [reverse]                   # 중력 시뮬레이션
+/bp util butcher [radius] [-p/-n/-a]     # 몹 제거
+/bp util fixlighting                      # 조명 갱신
+/bp util distr -d                         # 블록 상태까지 세부 분포 (새)
+/bp util nbt                              # 시선 블록 엔티티 NBT 뷰어 (새)
 ```
 
 ### 스냅샷
@@ -643,8 +643,8 @@
 /bp gen maze stone -a prim               # 미로 (7 알고리즘)
 ```
 
-> **스크립팅 대신 매크로**: `/bp macro record <이름>` → 실행 → `/bp macro stop`  
-> 재생: `/bp macro play <이름>` | 목록: `/bp macro list`
+> **스크립팅 대신 매크로**: `/bp sys macro record <이름>` → 실행 → `/bp sys macro stop`  
+> 재생: `/bp sys macro play <이름>` | 목록: `/bp sys macro list`
 
 ---
 
@@ -654,7 +654,7 @@
 |------|------|
 | "No selection" | `/bp sel wand`로 영역 선택 |
 | "Unknown block" | `/bp shape sphere [TAB]`으로 확인 |
-| 별칭 안됨 | `/bp alias list`로 확인 |
+| 별칭 안됨 | `/bp sys alias list`로 확인 |
 | 비행 느림 | `/bp util speed 3` |
 | #surface 작동 안함 | WorldAwareMask — 편집 실행 시 자동 주입됨 |
 

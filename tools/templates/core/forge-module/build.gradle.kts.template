@@ -1,20 +1,81 @@
-// core forge module template
-apply(from = rootProject.file("gradle/common-forge.gradle.kts"))
+plugins {
+    id("net.minecraftforge.gradle") version "6.0.+"
+    id("maven-publish")
+}
 
-group = project.group
+// ===== SSOT: Version-specific properties for ${MC_VER_UNDERSCORE} =====
+val mcVersion   = rootProject.property("mc_${MC_VER_UNDERSCORE}_version").toString()
+val forgeVersion = rootProject.property("mc_${MC_VER_UNDERSCORE}_forge").toString()
+val javaVersion = rootProject.property("mc_${MC_VER_UNDERSCORE}_java").toString().toInt()
+
+group   = project.group
 version = project.version
 
 base {
     archivesName.set("buildpali-core-forge-${MC_VER_UNDERSCORE}")
 }
 
-// module-specific configuration goes here
+val relativeGameDir = "../../../.gradle/mc-run"
+
+minecraft {
+    mappings(channel = "official", version = mcVersion)
+
+    runs {
+        create("client") {
+            workingDirectory(project.file(relativeGameDir))
+            args("--username", "Player")
+            mods {
+                create("buildpali_core") { source(sourceSets["main"]) }
+            }
+        }
+        create("server") {
+            workingDirectory(project.file(relativeGameDir))
+            mods {
+                create("buildpali_core") { source(sourceSets["main"]) }
+            }
+        }
+    }
+}
 
 repositories {
     mavenCentral()
+    maven("https://maven.minecraftforge.net/")
 }
 
 dependencies {
-    implementation(project(":core:logic"))
+    minecraft("net.minecraftforge:forge:$mcVersion-$forgeVersion")
+
+    implementation(project(":core:logic")) {
+        exclude(group = "net.fabricmc")
+        exclude(group = "org.spongepowered")
+    }
+    implementation(project(":api")) {
+        exclude(group = "net.fabricmc")
+        exclude(group = "org.spongepowered")
+    }
+
+    testImplementation("org.junit.jupiter:junit-jupiter-api:${rootProject.property("junit_version")}")
+    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${rootProject.property("junit_version")}")
 }
 
+tasks.withType<JavaCompile>().configureEach {
+    options.encoding = "UTF-8"
+    options.compilerArgs.add("-Xlint:-processing")
+}
+
+java {
+    toolchain.languageVersion.set(JavaLanguageVersion.of(javaVersion))
+    withSourcesJar()
+}
+
+tasks.withType<Jar> { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
+
+publishing {
+    publications {
+        register<MavenPublication>("mavenJava") {
+            artifactId = base.archivesName.get()
+            artifact(tasks.named("jar"))
+            artifact(tasks.named("sourcesJar"))
+        }
+    }
+}

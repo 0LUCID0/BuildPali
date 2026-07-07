@@ -56,6 +56,9 @@ public class BuildPaliAiFabricMod implements ModInitializer {
                 dev.buildpali.ai.platform.fabric.v1_21_1.command.AiCommands.register(dispatcher);
             });
             System.out.println("[BuildPali AI] Commands registered.");
+
+            // 4. Register help dynamically via reflection (no compile-time dependency on core:mod-fabric)
+            registerHelpCategory();
         } else {
             System.err.println("[BuildPali AI] Skipping command registration (runtime unavailable).");
         }
@@ -101,5 +104,70 @@ public class BuildPaliAiFabricMod implements ModInitializer {
         dev.buildpali.ai.logic.analysis.evaluation.AiAuditBridgeHandler.register();
 
         System.out.println("[BuildPali AI] Initialized.");
+    }
+
+    private void registerHelpCategory() {
+        try {
+            Class<?> hrClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry");
+            Class<?> chClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry$CategoryHelp");
+            Class<?> chBuilderClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry$CategoryHelp$Builder");
+
+            // Build main AI category
+            Object catBuilder = chClass.getMethod("builder").invoke(null);
+            chBuilderClass.getMethod("desc", String.class).invoke(catBuilder, "help.category.ai.desc");
+            chBuilderClass.getMethod("example", String[].class).invoke(catBuilder, (Object) new String[]{"/bp ai chat hello", "/bp ai agent build a small house"});
+
+            var cmdMethod = chBuilderClass.getMethod("cmd", String.class, String.class);
+            String[][] cmds = {
+                {"chat <message>", "help.cmd.ai.chat"},
+                {"agent <prompt>", "help.cmd.ai.agent"},
+                {"approve", "help.cmd.ai.approve"},
+                {"reject", "help.cmd.ai.reject"},
+                {"status", "help.cmd.ai.status"},
+                {"reload", "help.cmd.ai.reload"},
+                {"reset", "help.cmd.ai.reset"},
+                {"history <undo|redo|list|clear>", "help.cmd.ai.history"},
+                {"evaluate [scores]", "help.cmd.ai.evaluate"},
+                {"colorvariance", "help.cmd.ai.colorvariance"},
+                {"analyzeTree", "help.cmd.ai.analyzeTree"},
+                {"config [setting] [value]", "help.cmd.ai.config"},
+            };
+            for (String[] cmd : cmds) {
+                cmdMethod.invoke(catBuilder, cmd[0], cmd[1]);
+            }
+
+            // Build plan subcategory
+            Object planBuilder = chClass.getMethod("builder").invoke(null);
+            chBuilderClass.getMethod("desc", String.class).invoke(planBuilder, "help.category.ai.plan.desc");
+            chBuilderClass.getMethod("example", String[].class).invoke(planBuilder, (Object) new String[]{"/bp ai plan start build a wall", "/bp ai plan status"});
+            String[][] planCmds = {
+                {"plan start <goal>", "help.cmd.ai.plan.start"},
+                {"plan large <goal>", "help.cmd.ai.plan.large"},
+                {"plan refine <note>", "help.cmd.ai.plan.refine"},
+                {"plan finalize", "help.cmd.ai.plan.finalize"},
+                {"plan execute", "help.cmd.ai.plan.execute"},
+                {"plan next", "help.cmd.ai.plan.next"},
+                {"plan status", "help.cmd.ai.plan.status"},
+                {"plan feedback <message>", "help.cmd.ai.plan.feedback"},
+                {"plan auto [true|false]", "help.cmd.ai.plan.auto"},
+            };
+            for (String[] cmd : planCmds) {
+                cmdMethod.invoke(planBuilder, cmd[0], cmd[1]);
+            }
+            Object planHelp = chBuilderClass.getMethod("build").invoke(planBuilder);
+
+            // .sub("plan", planHelp)
+            chBuilderClass.getMethod("sub", String.class, chClass).invoke(catBuilder, "plan", planHelp);
+
+            Object categoryHelp = chBuilderClass.getMethod("build").invoke(catBuilder);
+
+            // HelpRegistry.registerCategory("ai", categoryHelp, true)
+            hrClass.getMethod("registerCategory", String.class, chClass, boolean.class)
+                .invoke(null, "ai", categoryHelp, true);
+
+            System.out.println("[BuildPali AI] Help category registered.");
+        } catch (Throwable t) {
+            System.err.println("[BuildPali AI] Help registration skipped (core not available): " + t.getMessage());
+        }
     }
 }

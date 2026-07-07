@@ -1,0 +1,94 @@
+package dev.buildpali.core.logic.command.worldedit;
+
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.command.worldedit.SelectionCommandContext.SelectionBounds;
+
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * Layers selection command.
+ * Usage: layers <spec>
+ */
+public class LayersSelectionCommand implements SelectionCommand {
+
+    @Override
+    public String getId() {
+        return "layers";
+    }
+
+    @Override
+    public String getPatternString() {
+        return "^layers\\s+(.+)$";
+    }
+
+    @Override
+    public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
+        if (!context.hasSelection()) {
+            return CompletableFuture.completedFuture(new CommandResult(false, 
+                "No selection! Use /bp pos1 and /bp pos2 to make a selection"));
+        }
+
+        String spec = context.getGroup(1).trim();
+        java.util.List<int[]> ranges = new java.util.ArrayList<>();
+        java.util.List<dev.buildpali.api.edit.pattern.Pattern> patterns = new java.util.ArrayList<>();
+
+        for (String part : spec.split(",")) {
+            part = part.trim();
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                    "(?:y\\s*=\\s*)?(\\d+)-(\\d+)\\s*:\\s*(.+)").matcher(part);
+            if (!m.matches()) {
+                return CompletableFuture.completedFuture(
+                    new CommandResult(false, "Invalid layer spec: '" + part + "'. Expected y=start-end:block")
+                );
+            }
+            int lo = Integer.parseInt(m.group(1));
+            int hi = Integer.parseInt(m.group(2));
+            String blockStr = m.group(3).trim();
+            try {
+                dev.buildpali.api.edit.pattern.Pattern p =
+                        dev.buildpali.core.logic.edit.pattern.PatternParser.parse(blockStr, context.getBlockProvider()::getBlock);
+                ranges.add(new int[]{lo, hi});
+                patterns.add(p);
+            } catch (Exception e) {
+                return CompletableFuture.completedFuture(
+                    new CommandResult(false, "Invalid block '" + blockStr + "': " + e.getMessage())
+                );
+            }
+        }
+
+        SelectionBounds bounds = context.getBounds();
+        int placed = 0;
+
+        for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
+            for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
+                for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
+                    for (int i = 0; i < ranges.size(); i++) {
+                        int lo = ranges.get(i)[0], hi = ranges.get(i)[1];
+                        if (y >= lo && y <= hi) {
+                            if (context.getActiveMask() != null || context.getGlobalMask() != null) {
+                                BlockPos3i pos = BlockPos3i.of(x, y, z);
+                                dev.buildpali.api.world.Block cur = context.getWorldAccess().getBlock(pos);
+                                String curId = cur != null ? cur.getId() : "minecraft:air";
+                                if (context.getActiveMask() != null && !context.getActiveMask().test(pos, curId)) continue;
+                                if (context.getGlobalMask() != null && !context.getGlobalMask().test(pos, curId)) continue;
+                            }
+                            context.getSession().setBlockWithPattern(BlockPos3i.of(x, y, z), patterns.get(i));
+                            placed++;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        final int count = placed;
+        return context.getSession().commit().thenApply(r ->
+            new CommandResult(true, String.format("Layers applied: %d blocks", count))
+        );
+    }
+
+    @Override
+    public String getUsageMessage() {
+        return "Usage: layers y=start-end:block,y=start-end:block,...\nExample: layers y=0-10:stone,y=11-20:grass_block";
+    }
+}

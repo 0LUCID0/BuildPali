@@ -128,7 +128,7 @@ public class OwoTerrainScreen extends BaseOwoEditorPanel {
                 .setFromDiscreteValue(initial).decimalPlaces(0);
         s.message(v -> Text.literal(String.valueOf((int) Double.parseDouble(v))));
         s.onChanged().subscribe(v -> setter.accept((int) Math.round(v)));
-        row.child(s);
+        row.child(w(s));
         return row;
     }
 
@@ -140,9 +140,9 @@ public class OwoTerrainScreen extends BaseOwoEditorPanel {
                 .color(Color.ofArgb(COL_MUTED)).sizing(Sizing.fixed(32), Sizing.content()));
         DiscreteSliderComponent s = Components.discreteSlider(Sizing.fill(), min, max)
                 .setFromDiscreteValue(initial).decimalPlaces(0);
-        s.message(v -> Text.literal(String.format("%.1f", v / 10.0)));
+        s.message(v -> Text.literal(String.format("%.1f", Double.parseDouble(v) / 10.0)));
         s.onChanged().subscribe(v -> setter.accept(v / 10.0));
-        row.child(s);
+        row.child(w(s));
         return row;
     }
 }

@@ -50,11 +50,11 @@ public class OwoToolPresetScreen extends BaseOwoEditorPanel {
                     .color(Color.ofArgb(COL_TEXT))
                     .sizing(Sizing.fill(), Sizing.content())
             );
-            row.child(
+            row.child(ws(
                 Components.button(Text.translatable("gui.button.play"), b ->
-                        ToolPresetManager.activatePreset(slot))
-                    .sizing(Sizing.fixed(55), Sizing.fixed(18))
-            );
+                        ToolPresetManager.activatePreset(slot)),
+                Sizing.fixed(55), Sizing.fixed(18)
+            ));
             content.child(row);
             content.child(infoLabel("§8" + p.description()));
         }
@@ -78,13 +78,13 @@ public class OwoToolPresetScreen extends BaseOwoEditorPanel {
                 .sizing(Sizing.fixed(36), Sizing.content()));
         TextBoxComponent slotBox = Components.textBox(Sizing.fixed(40), saveSlot);
         slotBox.onChanged().subscribe(v -> saveSlot = v);
-        slotRow.child(slotBox);
-        slotRow.child(
+        slotRow.child(w(slotBox));
+        slotRow.child(ws(
             Components.button(Text.translatable("gui.button.save"), b -> {
                 ToolPresetManager.saveCurrentTool(saveSlot, saveName.isBlank() ? "preset" : saveName);
                 if (this.client != null) this.client.setScreen(new OwoToolPresetScreen(null));
             }), Sizing.fill(), Sizing.fixed(18)
-        );
+        ));
         content.child(slotRow);
     }
 }

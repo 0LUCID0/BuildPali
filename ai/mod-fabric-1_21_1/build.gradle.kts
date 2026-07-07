@@ -1,5 +1,5 @@
 plugins {
-    id("fabric-loom") version "1.7.4"
+    id("fabric-loom") version "1.8.+"
     id("maven-publish")
 }
 
@@ -38,6 +38,8 @@ loom {
     runConfigs.configureEach {
         ideConfigGenerated(true)
         runDir = relativeGameDir
+        vmArg("-Dfile.encoding=UTF-8")
+        vmArg("-Dstdout.encoding=UTF-8")
     }
 }
 
@@ -46,6 +48,7 @@ repositories {
 }
 
 configurations {
+    // mixinextras-fabric만 제외. sponge-mixin은 Fabric Loader 부트스트랩에 필요하므로 유지.
     named("runtimeClasspath") {
         exclude(group = "io.github.llamalad7", module = "mixinextras-fabric")
     }
@@ -70,10 +73,11 @@ dependencies {
     // Fabric + Minecraft
     minecraft("com.mojang:minecraft:$mcVersion")
     mappings("net.fabricmc:yarn:$yarnMappings:v2")
-    compileOnly("net.fabricmc:fabric-loader:$loaderVersion")
-    runtimeOnly("net.fabricmc:fabric-loader:$loaderVersion")
-    compileOnly("net.fabricmc:sponge-mixin:0.15.1+mixin.0.8.7")
-    modRuntimeOnly("net.fabricmc:sponge-mixin:0.15.1+mixin.0.8.7")
+    // modImplementation lets Loom manage fabric-loader's classloader isolation correctly.
+    // Do NOT use runtimeOnly/compileOnly for fabric-loader — that puts it on the app classpath
+    // and causes sponge-mixin ClassCastException (IMixinConfigPlugin loaded from two classloaders).
+    // Do NOT add an explicit sponge-mixin dep — it is transitively provided by fabric-loader.
+    modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
     modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
 
     // Networking + JSON
@@ -143,7 +147,7 @@ tasks.named<Jar>("jar") {
 
 // ?넅 Ensure buildpali-core is copied to mods folder before running game
 tasks.register("prepareModsFolder") {
-    dependsOn(":core:mod-fabric-1_21_1:build", ":core:logic:build")
+    dependsOn(":core:mod-fabric-1_21_1:build", ":core:logic:build", "jar")
 
     doLast {
         val modsDir = rootProject.file("../.gradle/mc-run/mods")
@@ -227,14 +231,25 @@ tasks.register("prepareModsFolder") {
     }
 }
 
+// prepareModsFolder는 cleanSharedMods 이후에 실행되어야 함
+tasks.named("prepareModsFolder") {
+    mustRunAfter(rootProject.tasks.named("cleanSharedMods"))
+}
+
 // Ensure dev launch tasks use the Minecraft-required Java toolchain and pre-copy dependent jars.
 tasks.withType<JavaExec>().configureEach {
-    if (name == "runClient" || name == "runServer") {
+    val isRunTask = name == "runClient" || name == "runServer" ||
+        "devlaunchinjector" in name.lowercase()
+    if (isRunTask) {
+        jvmArgs("-Dfile.encoding=UTF-8")
         javaLauncher.set(
             javaToolchains.launcherFor {
                 languageVersion.set(JavaLanguageVersion.of(rootProject.property("mc_1_21_1_java").toString()))
             }
         )
+        dependsOn(rootProject.tasks.named("cleanSharedMods"))
         dependsOn("prepareModsFolder")
+        dependsOn("generateDLIConfig")
+        dependsOn("generateRemapClasspath")
     }
 }

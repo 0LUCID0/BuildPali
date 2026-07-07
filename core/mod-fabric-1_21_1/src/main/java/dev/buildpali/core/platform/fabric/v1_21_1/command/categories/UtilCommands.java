@@ -12,6 +12,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.EditOperations;
 import dev.buildpali.core.logic.util.ExpressionEvaluator;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
@@ -107,12 +108,7 @@ public final class UtilCommands {
             .then(CommandManager.literal("-c")
                 .executes(ctx -> executeDistr(ctx, true))));
 
-        // /bp util remap <from> <to>
-        util.then(CommandManager.literal("remap")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "remap"))
-            .then(CommandManager.argument("from", PatternArgumentType.pattern())
-                .then(CommandManager.argument("to", PatternArgumentType.pattern())
-                    .executes(UtilCommands::executeRemap))));
+
 
         // ========== WATER/LAVA COMMANDS (player position or specified coords) ==========
 
@@ -344,6 +340,14 @@ public final class UtilCommands {
             .then(CommandManager.literal("off")
                 .executes(ctx -> executeFastSet(ctx, false))));
 
+        // ========== FIX LIGHTING ==========
+        // /bp util fixlighting  — 선택 영역 조명 강제 갱신
+        util.then(CommandManager.literal("fixlighting")
+            .executes(UtilCommands::executeFixLighting));
+        // alias: light
+        util.then(CommandManager.literal("light")
+            .executes(UtilCommands::executeFixLighting));
+
         // Register the util category
         parent.then(util);
     }
@@ -490,29 +494,7 @@ public final class UtilCommands {
         return 1;
     }
 
-    // ========== Remap Command ==========
 
-    private static int executeRemap(CommandContext<ServerCommandSource> ctx) {
-        ServerCommandSource source = ctx.getSource();
-        String playerId = CommandUtils.getPlayerId(source);
-        if (playerId == null) return 0;
-
-        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
-        if (!CommandUtils.requireCompleteSelection(source, sel)) return 0;
-
-        String fromPattern = PatternArgumentType.getPattern(ctx, "from");
-        String toPattern = PatternArgumentType.getPattern(ctx, "to");
-
-        Block fromBlock = CommandUtils.parseBlockPatternOrSendError(source, fromPattern);
-        Block toBlock = CommandUtils.parseBlockPatternOrSendError(source, toPattern);
-        if (fromBlock == null || toBlock == null) return 0;
-
-        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.remap.started",
-            "from", fromPattern, "to", toPattern), false);
-
-        // Execute remap through shape command system
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "replace " + fromPattern + " " + toPattern);
-    }
 
     // ========== Water/Lava Commands (player position) ==========
 
@@ -961,6 +943,28 @@ public final class UtilCommands {
                 "§a[BuildPali] §r블록 제한: §b" + limit + "§r 블록/작업 설정.\n"
                 + "  §7이 이상 편집 시 경고가 표시됩니다."), false);
         }
+        return 1;
+    }
+
+    private static int executeFixLighting(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+        if (sel == null || !sel.isComplete()) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                "§c[BuildPali] §r선택 영역이 필요합니다."), false);
+            return 0;
+        }
+
+        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+        int updated = EditOperations.fixLighting(world, sel.getMin(), sel.getMax());
+
+        player.sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r조명 갱신 완료: §b" + updated + "§r 블록."), false);
         return 1;
     }
 }

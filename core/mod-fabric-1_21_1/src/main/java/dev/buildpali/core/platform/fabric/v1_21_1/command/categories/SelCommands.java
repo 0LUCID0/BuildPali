@@ -20,6 +20,7 @@ import dev.buildpali.api.region.EllipsoidRegion;
 import dev.buildpali.api.region.CylinderRegion;
 import dev.buildpali.api.region.SphereRegion;
 import dev.buildpali.core.logic.edit.FuzzySelector;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionOperations;
 
 /**
  * Selection commands with full argument support.
@@ -114,6 +115,11 @@ public final class SelCommands {
                     .executes(ctx -> executeExpand(ctx,
                         IntegerArgumentType.getInteger(ctx, "amount"),
                         StringArgumentType.getString(ctx, "direction"))))));
+
+        // ========== EXPAND VERT ==========
+        // /bp sel expandvert  — 선택 영역을 월드 높이 전체로 확장
+        sel.then(CommandManager.literal("expandvert")
+            .executes(SelCommands::executeExpandVert));
 
         // ========== CONTRACT ==========
         // /bp sel contract <amount> [direction]
@@ -825,6 +831,23 @@ public final class SelCommands {
         return 1;
     }
 
+    private static int executeExpandVert(CommandContext<ServerCommandSource> ctx) {
+        SelectionContext selection = requireSelection(ctx, true);
+        if (selection == null) return 0;
+
+        BlockPos3i p1 = selection.sel().getPos1();
+        BlockPos3i p2 = selection.sel().getPos2();
+        net.minecraft.server.world.ServerWorld world = selection.player().getServerWorld();
+
+        BlockPos3i[] newBounds = SelectionOperations.expandVert(world, p1, p2);
+        BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newBounds[0]);
+        BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newBounds[1]);
+
+        selection.player().sendMessage(net.minecraft.text.Text.literal(
+            "§a[BuildPali] §r선택 영역 수직 확장: Y=§e" + newBounds[0].getY() + "§r ~ Y=§e" + newBounds[1].getY() + "§r"), false);
+        return 1;
+    }
+
     // ========== Expand/Contract/Shift ==========
 
     private record SelectionContext(String playerId, SelectionService sel, ServerPlayerEntity player) {}
@@ -859,30 +882,19 @@ public final class SelCommands {
 
         BlockPos3i p1 = selection.sel().getPos1();
         BlockPos3i p2 = selection.sel().getPos2();
-        String dir = resolveDirection(direction, selection.player());
 
-        int[] delta = getDirectionDelta(dir, amount);
-        if (delta == null) {
+        BlockPos3i[] newBounds = SelectionOperations.expand(p1, p2, amount, direction, selection.player());
+        if (newBounds == null) {
             selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.invalid.direction", "direction", direction), false);
             return 0;
         }
 
-        // Expand: move the appropriate boundary outward
-        BlockPos3i newP1 = p1;
-        BlockPos3i newP2 = p2;
+        BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newBounds[0]);
+        BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newBounds[1]);
 
-        if (delta[0] < 0) newP1 = new BlockPos3i(p1.getX() + delta[0], p1.getY(), p1.getZ());
-        if (delta[0] > 0) newP2 = new BlockPos3i(p2.getX() + delta[0], p2.getY(), p2.getZ());
-        if (delta[1] < 0) newP1 = new BlockPos3i(newP1.getX(), p1.getY() + delta[1], newP1.getZ());
-        if (delta[1] > 0) newP2 = new BlockPos3i(newP2.getX(), p2.getY() + delta[1], newP2.getZ());
-        if (delta[2] < 0) newP1 = new BlockPos3i(newP1.getX(), newP1.getY(), p1.getZ() + delta[2]);
-        if (delta[2] > 0) newP2 = new BlockPos3i(newP2.getX(), newP2.getY(), p2.getZ() + delta[2]);
-
-        BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newP1);
-        BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newP2);
-
+        String resolvedDir = SelectionOperations.resolveDirection(direction, selection.player());
         selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.selection.expanded",
-            "amount", String.valueOf(amount), "direction", dir), false);
+            "amount", String.valueOf(amount), "direction", resolvedDir), false);
         return 1;
     }
 
@@ -892,30 +904,19 @@ public final class SelCommands {
 
         BlockPos3i p1 = selection.sel().getPos1();
         BlockPos3i p2 = selection.sel().getPos2();
-        String dir = resolveDirection(direction, selection.player());
 
-        int[] delta = getDirectionDelta(dir, amount);
-        if (delta == null) {
+        BlockPos3i[] newBounds = SelectionOperations.contract(p1, p2, amount, direction, selection.player());
+        if (newBounds == null) {
             selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.invalid.direction", "direction", direction), false);
             return 0;
         }
 
-        // Contract: move the appropriate boundary inward (opposite of expand)
-        BlockPos3i newP1 = p1;
-        BlockPos3i newP2 = p2;
+        BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newBounds[0]);
+        BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newBounds[1]);
 
-        if (delta[0] < 0) newP1 = new BlockPos3i(p1.getX() - delta[0], p1.getY(), p1.getZ());
-        if (delta[0] > 0) newP2 = new BlockPos3i(p2.getX() - delta[0], p2.getY(), p2.getZ());
-        if (delta[1] < 0) newP1 = new BlockPos3i(newP1.getX(), p1.getY() - delta[1], newP1.getZ());
-        if (delta[1] > 0) newP2 = new BlockPos3i(newP2.getX(), p2.getY() - delta[1], newP2.getZ());
-        if (delta[2] < 0) newP1 = new BlockPos3i(newP1.getX(), newP1.getY(), p1.getZ() - delta[2]);
-        if (delta[2] > 0) newP2 = new BlockPos3i(newP2.getX(), newP2.getY(), p2.getZ() - delta[2]);
-
-        BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newP1);
-        BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newP2);
-
+        String resolvedDir = SelectionOperations.resolveDirection(direction, selection.player());
         selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.selection.contracted",
-            "amount", String.valueOf(amount), "direction", dir), false);
+            "amount", String.valueOf(amount), "direction", resolvedDir), false);
         return 1;
     }
 
@@ -925,23 +926,19 @@ public final class SelCommands {
 
         BlockPos3i p1 = selection.sel().getPos1();
         BlockPos3i p2 = selection.sel().getPos2();
-        String dir = resolveDirection(direction, selection.player());
 
-        int[] delta = getDirectionDelta(dir, amount);
-        if (delta == null) {
+        BlockPos3i[] newBounds = SelectionOperations.shift(p1, p2, amount, direction, selection.player());
+        if (newBounds == null) {
             selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.invalid.direction", "direction", direction), false);
             return 0;
         }
 
-        // Shift: move both boundaries in the same direction
-        BlockPos3i newP1 = new BlockPos3i(p1.getX() + delta[0], p1.getY() + delta[1], p1.getZ() + delta[2]);
-        BlockPos3i newP2 = new BlockPos3i(p2.getX() + delta[0], p2.getY() + delta[1], p2.getZ() + delta[2]);
+        BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newBounds[0]);
+        BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newBounds[1]);
 
-        BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newP1);
-        BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newP2);
-
+        String resolvedDir = SelectionOperations.resolveDirection(direction, selection.player());
         selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.selection.shifted",
-            "amount", String.valueOf(amount), "direction", dir), false);
+            "amount", String.valueOf(amount), "direction", resolvedDir), false);
         return 1;
     }
 
@@ -952,16 +949,10 @@ public final class SelCommands {
         BlockPos3i p1 = selection.sel().getPos1();
         BlockPos3i p2 = selection.sel().getPos2();
 
-        // Inset: contract all directions (move both boundaries inward)
-        int minX = Math.min(p1.getX(), p2.getX()) + amount;
-        int minY = Math.min(p1.getY(), p2.getY()) + amount;
-        int minZ = Math.min(p1.getZ(), p2.getZ()) + amount;
-        int maxX = Math.max(p1.getX(), p2.getX()) - amount;
-        int maxY = Math.max(p1.getY(), p2.getY()) - amount;
-        int maxZ = Math.max(p1.getZ(), p2.getZ()) - amount;
+        BlockPos3i[] newBounds = SelectionOperations.inset(p1, p2, amount);
 
-        BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), new BlockPos3i(minX, minY, minZ));
-        BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), new BlockPos3i(maxX, maxY, maxZ));
+        BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newBounds[0]);
+        BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newBounds[1]);
 
         selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.selection.inset", "amount", String.valueOf(amount)), false);
         return 1;
@@ -974,55 +965,13 @@ public final class SelCommands {
         BlockPos3i p1 = selection.sel().getPos1();
         BlockPos3i p2 = selection.sel().getPos2();
 
-        // Outset: expand all directions (move both boundaries outward)
-        int minX = Math.min(p1.getX(), p2.getX()) - amount;
-        int minY = Math.min(p1.getY(), p2.getY()) - amount;
-        int minZ = Math.min(p1.getZ(), p2.getZ()) - amount;
-        int maxX = Math.max(p1.getX(), p2.getX()) + amount;
-        int maxY = Math.max(p1.getY(), p2.getY()) + amount;
-        int maxZ = Math.max(p1.getZ(), p2.getZ()) + amount;
+        BlockPos3i[] newBounds = SelectionOperations.outset(p1, p2, amount);
 
-        BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), new BlockPos3i(minX, minY, minZ));
-        BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), new BlockPos3i(maxX, maxY, maxZ));
+        BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newBounds[0]);
+        BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newBounds[1]);
 
         selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.selection.outset", "amount", String.valueOf(amount)), false);
         return 1;
-    }
-
-    // ========== Direction Helpers ==========
-
-    /**
-     * Resolves "me" direction to the player's facing direction.
-     */
-    private static String resolveDirection(String direction, ServerPlayerEntity player) {
-        if (direction == null || "me".equalsIgnoreCase(direction)) {
-            // Get player's facing direction
-            float yaw = player.getYaw();
-            // Normalize yaw to 0-360
-            yaw = ((yaw % 360) + 360) % 360;
-
-            if (yaw >= 315 || yaw < 45) return "south";
-            if (yaw >= 45 && yaw < 135) return "west";
-            if (yaw >= 135 && yaw < 225) return "north";
-            return "east";
-        }
-        return direction.toLowerCase();
-    }
-
-    /**
-     * Gets the delta values (x, y, z) for a direction.
-     * @return int[3] with delta values, or null if invalid direction
-     */
-    private static int[] getDirectionDelta(String direction, int amount) {
-        return switch (direction.toLowerCase()) {
-            case "up", "u" -> new int[]{0, amount, 0};
-            case "down", "d" -> new int[]{0, -amount, 0};
-            case "north", "n" -> new int[]{0, 0, -amount};
-            case "south", "s" -> new int[]{0, 0, amount};
-            case "east", "e" -> new int[]{amount, 0, 0};
-            case "west", "w" -> new int[]{-amount, 0, 0};
-            default -> null;
-        };
     }
 
     // ── Multi-region commands ────────────────────────────────────────────
@@ -1162,55 +1111,19 @@ public final class SelCommands {
         }
 
         net.minecraft.server.world.ServerWorld world = player.getServerWorld();
-        net.minecraft.util.math.BlockPos tpos = new net.minecraft.util.math.BlockPos(
-                target.getX(), target.getY(), target.getZ());
-        net.minecraft.block.BlockState targetState = world.getBlockState(tpos);
-        if (targetState.isAir()) {
+        SelectionOperations.FaceResult res = SelectionOperations.computeSmartFace(world, target, player, maxBlocks);
+        if (res == null) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.lasso.air_target"), false);
             return 0;
         }
 
-        // Determine face axis from view direction
-        net.minecraft.util.math.Vec3d look = player.getRotationVec(1.0f);
-        double ax = Math.abs(look.x), ay = Math.abs(look.y), az = Math.abs(look.z);
-        int axis = (ax >= ay && ax >= az) ? 0 : (ay >= az) ? 1 : 2;
-
-        int[][] dirs = axis == 1 ? new int[][]{{1,0,0},{-1,0,0},{0,0,1},{0,0,-1}}
-                     : axis == 0 ? new int[][]{{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}}
-                                 : new int[][]{{1,0,0},{-1,0,0},{0,1,0},{0,-1,0}};
-
-        java.util.Set<net.minecraft.util.math.BlockPos> visited = new java.util.HashSet<>();
-        java.util.Queue<net.minecraft.util.math.BlockPos> queue = new java.util.LinkedList<>();
-        queue.add(tpos); visited.add(tpos);
-        String targetId = net.minecraft.registry.Registries.BLOCK.getId(targetState.getBlock()).toString();
-        int minX = tpos.getX(), minY = tpos.getY(), minZ = tpos.getZ();
-        int maxX = minX, maxY = minY, maxZ = minZ;
-
-        while (!queue.isEmpty() && visited.size() < maxBlocks) {
-            net.minecraft.util.math.BlockPos cur = queue.poll();
-            minX = Math.min(minX, cur.getX()); maxX = Math.max(maxX, cur.getX());
-            minY = Math.min(minY, cur.getY()); maxY = Math.max(maxY, cur.getY());
-            minZ = Math.min(minZ, cur.getZ()); maxZ = Math.max(maxZ, cur.getZ());
-            for (int[] d : dirs) {
-                net.minecraft.util.math.BlockPos next = cur.add(d[0], d[1], d[2]);
-                if (visited.contains(next)) continue;
-                net.minecraft.block.BlockState ns = world.getBlockState(next);
-                if (!targetId.equals(
-                        net.minecraft.registry.Registries.BLOCK.getId(ns.getBlock()).toString())) continue;
-                visited.add(next); queue.add(next);
-            }
-        }
-
-        BlockPos3i p1 = new BlockPos3i(minX, minY, minZ);
-        BlockPos3i p2 = new BlockPos3i(maxX, maxY, maxZ);
         SelectionService selSvc = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
-        if (selSvc != null) { selSvc.setPos1(p1); selSvc.setPos2(p2); }
-        BuildPaliCoreFabricMod.setPlayerPos1(playerId, p1);
-        BuildPaliCoreFabricMod.setPlayerPos2(playerId, p2);
+        if (selSvc != null) { selSvc.setPos1(res.p1); selSvc.setPos2(res.p2); }
+        BuildPaliCoreFabricMod.setPlayerPos1(playerId, res.p1);
+        BuildPaliCoreFabricMod.setPlayerPos2(playerId, res.p2);
 
-        final int count = visited.size();
         player.sendMessage(net.minecraft.text.Text.literal(
-            "§aSmart face: §b" + count + "§a connected §f" + targetId + " §ablocks → selection"), false);
+            "§aSmart face: §b" + res.count + "§a connected §f" + res.targetBlockId + " §ablocks → selection"), false);
         return 1;
     }
 
@@ -1349,10 +1262,9 @@ public final class SelCommands {
         String playerId = player.getUuidAsString();
         recordSelectionHistory(playerId);
 
-        BlockPos3i p1 = new BlockPos3i(cx - rx, cy - ry, cz - rz);
-        BlockPos3i p2 = new BlockPos3i(cx + rx, cy + ry, cz + rz);
-        BuildPaliCoreFabricMod.setPlayerPos1(playerId, p1);
-        BuildPaliCoreFabricMod.setPlayerPos2(playerId, p2);
+        BlockPos3i[] newBounds = SelectionOperations.getEllipsoidBounds(cx, cy, cz, rx, ry, rz);
+        BuildPaliCoreFabricMod.setPlayerPos1(playerId, newBounds[0]);
+        BuildPaliCoreFabricMod.setPlayerPos2(playerId, newBounds[1]);
 
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel != null) {
@@ -1360,8 +1272,7 @@ public final class SelCommands {
                 new BlockPos3i(cx, cy, cz), rx, ry, rz));
         }
 
-        EllipsoidRegion rgn =
-            new EllipsoidRegion(new BlockPos3i(cx,cy,cz), rx, ry, rz);
+        EllipsoidRegion rgn = new EllipsoidRegion(new BlockPos3i(cx,cy,cz), rx, ry, rz);
         player.sendMessage(net.minecraft.text.Text.literal(
             "§a[BuildPali] §r타원체 선택: 중심 §e(" + cx + "," + cy + "," + cz
             + ")§r 반축 §e(" + rx + "," + ry + "," + rz + ")§r (~§b" + rgn.getVolume() + "§r 블록)"), false);
@@ -1388,41 +1299,11 @@ public final class SelCommands {
         }
 
         net.minecraft.server.world.ServerWorld world = player.getServerWorld();
-        BlockPos3i min = sel.getMin();
-        BlockPos3i max = sel.getMax();
-
-        int[][] faces = {{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
-        int newMinX = min.getX(), newMinY = min.getY(), newMinZ = min.getZ();
-        int newMaxX = max.getX(), newMaxY = max.getY(), newMaxZ = max.getZ();
-
-        for (int step = 0; step < amount; step++) {
-            // Expand by checking boundary blocks
-            for (int x = newMinX; x <= newMaxX; x++)
-            for (int y = newMinY; y <= newMaxY; y++)
-            for (int z = newMinZ; z <= newMaxZ; z++) {
-                // Only process boundary
-                if (x > newMinX && x < newMaxX && y > newMinY && y < newMaxY
-                    && z > newMinZ && z < newMaxZ) continue;
-                net.minecraft.util.math.BlockPos p = new net.minecraft.util.math.BlockPos(x, y, z);
-                if (world.getBlockState(p).isAir()) continue;
-                for (int[] d : faces) {
-                    int nx = x+d[0], ny = y+d[1], nz = z+d[2];
-                    net.minecraft.util.math.BlockPos np = new net.minecraft.util.math.BlockPos(nx,ny,nz);
-                    if (!world.getBlockState(np).isAir()) {
-                        if (nx < newMinX) newMinX = nx;
-                        if (ny < newMinY) newMinY = ny;
-                        if (nz < newMinZ) newMinZ = nz;
-                        if (nx > newMaxX) newMaxX = nx;
-                        if (ny > newMaxY) newMaxY = ny;
-                        if (nz > newMaxZ) newMaxZ = nz;
-                    }
-                }
-            }
-        }
+        BlockPos3i[] newBounds = SelectionOperations.growSelection(world, sel.getMin(), sel.getMax(), amount);
 
         recordSelectionHistory(playerId);
-        BuildPaliCoreFabricMod.setPlayerPos1(playerId, new BlockPos3i(newMinX, newMinY, newMinZ));
-        BuildPaliCoreFabricMod.setPlayerPos2(playerId, new BlockPos3i(newMaxX, newMaxY, newMaxZ));
+        BuildPaliCoreFabricMod.setPlayerPos1(playerId, newBounds[0]);
+        BuildPaliCoreFabricMod.setPlayerPos2(playerId, newBounds[1]);
 
         player.sendMessage(net.minecraft.text.Text.literal(
             "§a[BuildPali] §r선택 영역 §e" + amount + "§r칸 확장 완료."), false);
@@ -1499,14 +1380,10 @@ public final class SelCommands {
         String playerId = player.getUuidAsString();
         recordSelectionHistory(playerId);
 
-        // AABB of sphere: (cx±r, cy±r, cz±r)
-        BlockPos3i p1 = new BlockPos3i(cx - radius, cy - radius, cz - radius);
-        BlockPos3i p2 = new BlockPos3i(cx + radius, cy + radius, cz + radius);
+        BlockPos3i[] newBounds = SelectionOperations.getSphereBounds(cx, cy, cz, radius);
+        BuildPaliCoreFabricMod.setPlayerPos1(playerId, newBounds[0]);
+        BuildPaliCoreFabricMod.setPlayerPos2(playerId, newBounds[1]);
 
-        BuildPaliCoreFabricMod.setPlayerPos1(playerId, p1);
-        BuildPaliCoreFabricMod.setPlayerPos2(playerId, p2);
-
-        // Store the sphere region for mask-aware operations
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel != null) {
             sel.setActiveRegion(new SphereRegion(
@@ -1536,21 +1413,17 @@ public final class SelCommands {
         String playerId = player.getUuidAsString();
         recordSelectionHistory(playerId);
 
-        // AABB of cylinder
-        BlockPos3i p1 = new BlockPos3i(cx - radius, cy, cz - radius);
-        BlockPos3i p2 = new BlockPos3i(cx + radius, cy + height - 1, cz + radius);
+        BlockPos3i[] newBounds = SelectionOperations.getCylinderBounds(cx, cy, cz, radius, height);
+        BuildPaliCoreFabricMod.setPlayerPos1(playerId, newBounds[0]);
+        BuildPaliCoreFabricMod.setPlayerPos2(playerId, newBounds[1]);
 
-        BuildPaliCoreFabricMod.setPlayerPos1(playerId, p1);
-        BuildPaliCoreFabricMod.setPlayerPos2(playerId, p2);
-
-        // Store the cylinder region for mask-aware operations
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel != null) {
             sel.setActiveRegion(new CylinderRegion(
                     new BlockPos3i(cx, cy, cz), radius, height));
         }
 
-        long vol = Math.round(Math.PI * radius * radius * height);
+        long vol = Math.round(net.minecraft.util.math.MathHelper.PI * radius * radius * height);
         player.sendMessage(net.minecraft.text.Text.literal(
             "§a[BuildPali] §r원통 선택 완료: 중심 §e(" + cx + ", " + cy + ", " + cz + ")§r"
             + " 반지름 §e" + radius + "§r 높이 §e" + height + "§r (~§b" + vol + "§r 블록)"), false);

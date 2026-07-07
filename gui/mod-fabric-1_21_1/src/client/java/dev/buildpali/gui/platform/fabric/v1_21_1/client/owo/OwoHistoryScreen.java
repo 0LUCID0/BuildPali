@@ -72,14 +72,14 @@ public class OwoHistoryScreen extends BaseOwoEditorPanel {
         String blocks = entry.blockCount() > 0 ? " §8(" + entry.blockCount() + "블록)" : "";
         String lbl = "§7" + (idx + 1) + ". §f" + entry.description() + blocks + " §8" + age;
 
-        row.child(
+        row.child(ws(
             Components.button(Text.literal(lbl), b -> {
                 // 히스토리 항목 클릭 → 해당 작업 undo (goto 구현)
                 // 현재는 N번 undo 전송
                 for (int i = 0; i <= idx; i++)
                     CommandBuilder.sendUndoCommand();
             }), Sizing.fill(100), Sizing.fixed(20)
-        );
+        ));
         return row;
     }
 }

@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.render.creative;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.EnhancedCreativeTabManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.SlotRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
@@ -17,8 +18,9 @@ import java.util.List;
  * 책임:
  * - 크리에이티브 아이템 그리드 렌더링
  * - 카테고리 체크박스 렌더링
- * - 검색 바 렌더링
- * - 향상된 기능 버튼 렌더링
+ * - 검색 바 및 내장 보조 기능 버튼 렌더링
+ * - 향상된 기능 버튼 및 오버레이 렌더링 위임
+ * - 하단 상태 로그/요약 정보 표시
  */
 @Environment(EnvType.CLIENT)
 public class CreativeInventoryRenderer {
@@ -29,24 +31,29 @@ public class CreativeInventoryRenderer {
 
     private final CreativeCategoryManager categoryManager;
     private final CreativeSearchManager searchManager;
+    private final EnhancedFeaturePanelRenderer featurePanelRenderer;
 
     public CreativeInventoryRenderer(CreativeCategoryManager categoryManager,
-                                    CreativeSearchManager searchManager) {
+                                     CreativeSearchManager searchManager,
+                                     EnhancedFeaturePanelManager panelManager) {
         this.categoryManager = categoryManager;
         this.searchManager = searchManager;
+        this.featurePanelRenderer = new EnhancedFeaturePanelRenderer(panelManager);
     }
 
     /**
      * 크리에이티브 인벤토리 렌더링
      */
     public void render(DrawContext context, int startX, int startY, int panelWidth,
-                      TextRenderer textRenderer, int scrollOffset) {
+                       TextRenderer textRenderer, int scrollOffset) {
 
-        // 향상된 크리에이티브 탭 매니저 초기화
         EnhancedCreativeTabManager enhancedTab = EnhancedCreativeTabManager.getInstance();
         if (!enhancedTab.isInitialized()) {
             enhancedTab.initialize();
         }
+
+        // ========== 향상된 기능 패널 렌더링 (오버레이) ==========
+        featurePanelRenderer.render(context, startX, startY, panelWidth, textRenderer);
 
         // 타이틀 렌더링
         renderTitle(context, startX, startY, textRenderer, enhancedTab);
@@ -64,12 +71,12 @@ public class CreativeInventoryRenderer {
         int searchY = categoryY + 50;
 
         // 검색 바 렌더링
-        renderSearchBox(context, startX, searchY, panelWidth, textRenderer);
+        renderSearchBox(context, startX, searchY, panelWidth, textRenderer, enhancedTab);
 
         int gridY = searchY + 30;
 
         // 아이템 그리드 렌더링
-        renderItemGrid(context, startX, gridY, panelWidth, textRenderer, scrollOffset);
+        renderItemGrid(context, startX, gridY, panelWidth, textRenderer, scrollOffset, enhancedTab);
     }
 
     private void renderTitle(DrawContext context, int startX, int startY,
@@ -129,39 +136,56 @@ public class CreativeInventoryRenderer {
             boolean checked = Boolean.TRUE.equals(enabledMap.get(category));
             renderCheckbox(context, catX, catY, checked);
             context.drawTextWithShadow(textRenderer, category.getLabel(),
-                catX + CHECKBOX_SIZE + 6, catY, checked ? 0xFFFFFF : 0xFF888888);
+                catX + CHECKBOX_SIZE + 6, catY + 1, checked ? 0xFFFFFF : 0xFF888888);
         }
     }
 
     private void renderCheckbox(DrawContext context, int x, int y, boolean checked) {
-        context.fill(x, y, x + CHECKBOX_SIZE, y + CHECKBOX_SIZE, 0xFF3E3E3E);
-        context.fill(x + 1, y + 1, x + CHECKBOX_SIZE - 1, y + CHECKBOX_SIZE - 1, 0xFF1C1C1C);
+        int borderColor = 0xFF000000;
+        int fillColor = checked ? 0xFF2D7D46 : 0xFF3E3E3E;
+        context.fill(x, y, x + CHECKBOX_SIZE, y + CHECKBOX_SIZE, borderColor);
+        context.fill(x + 1, y + 1, x + CHECKBOX_SIZE - 1, y + CHECKBOX_SIZE - 1, fillColor);
 
         if (checked) {
-            context.fill(x + 2, y + 2, x + CHECKBOX_SIZE - 2, y + CHECKBOX_SIZE - 2, 0xFF00FF00);
+            context.fill(x + 3, y + 5, x + 5, y + 7, 0xFFFFFFFF);
+            context.fill(x + 5, y + 7, x + 9, y + 3, 0xFFFFFFFF);
         }
     }
 
     private void renderSearchBox(DrawContext context, int startX, int searchY,
-                                int panelWidth, TextRenderer textRenderer) {
+                                int panelWidth, TextRenderer textRenderer, EnhancedCreativeTabManager enhancedTab) {
         int searchBoxX = startX + 5;
         int searchBoxWidth = panelWidth - 90;
         int searchBoxHeight = 18;
 
-        // 검색 박스 배경
-        context.fill(searchBoxX, searchY, searchBoxX + searchBoxWidth, searchY + searchBoxHeight, 0xFF3E3E3E);
-        context.fill(searchBoxX + 1, searchY + 1, searchBoxX + searchBoxWidth - 1,
-            searchY + searchBoxHeight - 1, 0xFF1C1C1C);
+        int searchBoxBg = UIThemeManager.getColor("surface");
+        int searchBoxBorder = UIThemeManager.getColor("primary");
+        context.fill(searchBoxX, searchY, searchBoxX + searchBoxWidth, searchY + searchBoxHeight, searchBoxBg);
+        context.fill(searchBoxX, searchY, searchBoxX + searchBoxWidth, searchY + 1, searchBoxBorder);
 
-        // 검색 텍스트 또는 플레이스홀더
-        String displayText = searchManager.isSearching() ?
-            searchManager.getSearchQuery() + "_" : "§7검색...";
+        String displayText = searchManager.isSearching() && !searchManager.getSearchQuery().isEmpty() ?
+            searchManager.getSearchQuery() : "검색...";
+        int textColor = searchManager.isSearching() && !searchManager.getSearchQuery().isEmpty() ?
+            UIThemeManager.getColor("text_primary") : UIThemeManager.getColor("text_tertiary");
         context.drawTextWithShadow(textRenderer, displayText,
-            searchBoxX + 5, searchY + 5, 0xFFFFFF);
+            searchBoxX + 5, searchY + 5, textColor);
+
+        var status = enhancedTab.getFeatureStatus();
+
+        // 그라데이션 빌더 단축 버튼
+        int gradientBtnX = searchBoxX + searchBoxWidth + 5;
+        context.drawTextWithShadow(textRenderer, "§e🌈", gradientBtnX, searchY + 5,
+            status.gradientBuilder ? 0xFFFFAA00 : 0xFF888888);
+
+        // 공유 코덱 단축 버튼
+        int shareBtnX = gradientBtnX + 20;
+        context.drawTextWithShadow(textRenderer, "§9📤", shareBtnX, searchY + 5,
+            status.shareCodec ? 0xFF0088FF : 0xFF888888);
     }
 
     private void renderItemGrid(DrawContext context, int startX, int gridY,
-                               int panelWidth, TextRenderer textRenderer, int scrollOffset) {
+                               int panelWidth, TextRenderer textRenderer, int scrollOffset,
+                               EnhancedCreativeTabManager enhancedTab) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null) return;
 
@@ -172,33 +196,97 @@ public class CreativeInventoryRenderer {
         int slotsPerRow = 8;
         int maxRows = 6;
         int gridHeight = maxRows * (SLOT_SIZE + 2);
+        int totalItems = items.size();
+        int maxItems = slotsPerRow * maxRows;
+
+        int maxScroll = Math.max(0, (totalItems - maxItems + slotsPerRow - 1) / slotsPerRow * slotsPerRow);
 
         // 스크롤 적용
         int startIndex = scrollOffset;
-        int endIndex = Math.min(items.size(), startIndex + (slotsPerRow * maxRows));
+        int endIndex = Math.min(items.size(), startIndex + maxItems);
 
-        if (!items.isEmpty()) {
-            for (int idx = startIndex; idx < endIndex; idx++) {
-                int relIdx = idx - startIndex;
-                int row = relIdx / slotsPerRow;
-                int col = relIdx % slotsPerRow;
+        context.drawTextWithShadow(textRenderer, "§l아이템 목록", startX, gridY, 0xFFFFFF);
+        int gridContentY = gridY + 15;
 
-                int itemSlotX = startX + (col * (SLOT_SIZE + 2));
-                int itemSlotY = gridY + (row * (SLOT_SIZE + 2));
+        for (int index = 0; index < maxItems; index++) {
+            int actualIndex = index + startIndex;
+            int itemSlotX = startX + ((index % slotsPerRow) * (SLOT_SIZE + 2));
+            int itemSlotY = gridContentY + ((index / slotsPerRow) * (SLOT_SIZE + 2));
 
-                ItemStack stack = items.get(idx);
-                SlotRenderer.renderItemSlot(context, itemSlotX, itemSlotY, stack, textRenderer);
+            if (actualIndex < items.size()) {
+                SlotRenderer.renderItemSlot(context, itemSlotX, itemSlotY, items.get(actualIndex), textRenderer);
+            } else {
+                SlotRenderer.renderEmptySlot(context, itemSlotX, itemSlotY);
             }
-        } else {
-            // 빈 슬롯 표시
-            for (int row = 0; row < maxRows; row++) {
-                for (int col = 0; col < slotsPerRow; col++) {
-                    int itemSlotX = startX + (col * (SLOT_SIZE + 2));
-                    int itemSlotY = gridY + (row * (SLOT_SIZE + 2));
-                    SlotRenderer.renderEmptySlot(context, itemSlotX, itemSlotY);
-                }
+        }
+
+        // 스크롤 가이드 표시
+        int searchBoxWidth = panelWidth - 90;
+        if (maxScroll > 0) {
+            context.drawTextWithShadow(textRenderer, "▼", startX + searchBoxWidth - 15, gridContentY + gridHeight + 5, 0xFF888888);
+        }
+        if (scrollOffset > 0) {
+            context.drawTextWithShadow(textRenderer, "▲", startX + searchBoxWidth - 15, gridContentY - 15, 0xFF888888);
+        }
+
+        // ========== 향상된 기능 표시 영역 ==========
+        int enhancedY = gridContentY + gridHeight + 20;
+        var status = enhancedTab.getFeatureStatus();
+
+        // 히스토리 정보
+        java.util.List<net.minecraft.block.Block> history = enhancedTab.getHistoryManager().getRecentBlocks(5);
+        if (!history.isEmpty()) {
+            context.drawTextWithShadow(textRenderer, "§e최근 사용:", startX, enhancedY, 0xFFFFFF);
+            int histX = startX + 5;
+            for (int i = 0; i < Math.min(5, history.size()); i++) {
+                ItemStack stack = new ItemStack(history.get(i));
+                int slotX = histX + (i * 20);
+                SlotRenderer.renderItemSlot(context, slotX, enhancedY + 10, stack, textRenderer);
             }
+            enhancedY += 35;
+        }
+
+        // 팔레트 프리셋 정보
+        var presets = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.PalettePresetManager.getAllPresets();
+        if (!presets.isEmpty()) {
+            context.drawTextWithShadow(textRenderer,
+                String.format("§b프리셋: %d개", presets.size()), startX, enhancedY, 0xFFFFFF);
+            enhancedY += 12;
+        }
+
+        // 커스텀 컬렉션 정보
+        var collections = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CustomCollectionManager.getAllCollections();
+        if (!collections.isEmpty()) {
+            context.drawTextWithShadow(textRenderer,
+                String.format("§a컬렉션: %d개", collections.size()), startX, enhancedY, 0xFFFFFF);
+            enhancedY += 12;
+        }
+
+        // 3D 뷰포트 상태
+        if (status.viewport3D) {
+            context.drawTextWithShadow(textRenderer,
+                "§d3D 미리보기: 활성", startX, enhancedY, 0xFFFFFF);
+            enhancedY += 12;
+        }
+
+        // 방사형 메뉴 상태
+        if (status.radialMenu) {
+            context.drawTextWithShadow(textRenderer,
+                "§6방사형 메뉴: 우클릭 홀드", startX, enhancedY, 0xFF888888);
+            enhancedY += 12;
+        }
+
+        // 필터 활성 여부
+        if (enhancedTab.getPropertyFilter().getSettings().hasActiveFilters()) {
+            context.drawTextWithShadow(textRenderer,
+                "§c필터 활성", startX, enhancedY, 0xFFFF0000);
+            enhancedY += 12;
+        }
+
+        // NBT 인스펙터 상태
+        if (status.stateInspector) {
+            context.drawTextWithShadow(textRenderer,
+                "§dNBT 에디터: Ctrl+클릭", startX, enhancedY, 0xFF888888);
         }
     }
 }
-

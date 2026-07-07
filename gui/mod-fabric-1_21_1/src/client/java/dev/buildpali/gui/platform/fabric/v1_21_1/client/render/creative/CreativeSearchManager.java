@@ -18,9 +18,14 @@ import java.util.List;
  */
 public class CreativeSearchManager {
 
+    private final CreativeCategoryManager categoryManager;
     private String searchQuery = "";
     private boolean isSearching = false;
     private List<ItemStack> cachedSearchResults = new ArrayList<>();
+
+    public CreativeSearchManager(CreativeCategoryManager categoryManager) {
+        this.categoryManager = categoryManager;
+    }
 
     /**
      * 검색 모드 활성화
@@ -50,6 +55,15 @@ public class CreativeSearchManager {
      */
     public String getSearchQuery() {
         return searchQuery;
+    }
+
+    /**
+     * 검색 쿼리 설정
+     */
+    public void setSearchQuery(String query) {
+        this.searchQuery = query == null ? "" : query.toLowerCase();
+        this.isSearching = !this.searchQuery.isEmpty();
+        updateSearchResults();
     }
 
     /**
@@ -88,16 +102,12 @@ public class CreativeSearchManager {
         }
 
         String lowerQuery = searchQuery.toLowerCase();
+        List<ItemStack> sourceItems = categoryManager.getFilteredItems();
 
-        for (Item item : Registries.ITEM) {
-            Identifier id = Registries.ITEM.getId(item);
-            String itemName = item.getName().getString().toLowerCase();
-            String itemId = id.toString().toLowerCase();
-
-            if (itemName.contains(lowerQuery) || itemId.contains(lowerQuery)) {
-                ItemStack stack = new ItemStack(item);
-                stack.setCount(64);
-                cachedSearchResults.add(stack);
+        for (ItemStack stack : sourceItems) {
+            String itemName = stack.getName().getString().toLowerCase();
+            if (itemName.contains(lowerQuery)) {
+                cachedSearchResults.add(stack.copy());
             }
         }
     }

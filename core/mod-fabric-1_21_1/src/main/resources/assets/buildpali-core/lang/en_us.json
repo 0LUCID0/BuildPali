@@ -1,4 +1,4 @@
-﻿{
+{
     "_comment":  "BuildPali English Language File",
     "_version":  "2.0.0",
     "alias.clear.done":  "{prefix} §aAll aliases cleared",
@@ -120,6 +120,7 @@
     "help.cmd.schem.list":  "List schematics",
     "help.cmd.schem.load":  "Load schematic",
     "help.cmd.util.drain":  "Drain fluids",
+    "help.cmd.util.fixlighting":  "Force lighting update",
     "help.cmd.schem.delete":  "Delete schematic",
     "help.cmd.brush.smooth":  "Smooth brush",
     "help.cmd.brush.set":  "Set brush",
@@ -442,6 +443,7 @@
     "help.category.sys.desc":  "System admin",
     "help.category.nav.desc":  "Navigation",
     "help.category.util.fluid.desc":  "Fluid commands",
+    "help.category.util.light.desc":  "Lighting commands",
     "help.category.gen.desc":  "Generation commands",
     "help.category.nav.teleport.desc":  "Teleport commands",
     "help.cmd.edit.center":  "Set center block",
@@ -476,6 +478,7 @@
     "help.cmd.sel.size":  "Show selection size",
     "help.cmd.sel.contract":  "Contract selection",
     "help.cmd.sel.expand":  "Expand selection",
+    "help.cmd.sel.expandvert":  "Expand selection vertically (full world height)",
     "help.cmd.sel.inset":  "Inset selection",
     "help.cmd.sel.shift":  "Shift selection",
     "error.no_selection":  "{prefix} §cNo selection! Use /bp pos1 \u0026 pos2",
@@ -595,5 +598,39 @@
     "msg.alias.owner_header":  "§6{owner}:",
     "msg.alias.entry":  "  §f{name}{published} §7→ /bp {command}",
 
-    "msg.shape.eta":  " ETA:{eta}"
+    "msg.shape.eta":  " ETA:{eta}",
+
+    "help.cmd.schem.verify.start": "Start schematic placement verification",
+    "help.cmd.schem.verify.stop": "Stop schematic placement verification",
+    "help.cmd.schem.verify.status": "Show schematic placement verification status",
+
+    "help.category.terrain.desc": "Terrain generation and brushing",
+    "help.cmd.terrain.brush": "Configure terrain brush",
+    "help.cmd.terrain.generate": "Generate terrain",
+    "help.cmd.terrain.apply": "Apply current terrain brush",
+
+    "help.category.ai.desc": "AI co-builder chat and agent control",
+    "help.cmd.ai.chat": "Chat with AI co-builder",
+    "help.cmd.ai.agent": "Ask AI agent to build or modify blocks",
+    "help.cmd.ai.approve": "Approve pending AI suggestions",
+    "help.cmd.ai.reject": "Reject pending AI suggestions",
+    "help.cmd.ai.status": "Show AI system status",
+    "help.cmd.ai.reload": "Reload AI configuration",
+    "help.cmd.ai.reset": "Reset AI session",
+    "help.cmd.ai.history": "Manage AI execution history (undo/redo)",
+    "help.cmd.ai.evaluate": "Audit and evaluate build scores",
+    "help.cmd.ai.colorvariance": "Analyze build color variance",
+    "help.cmd.ai.analyzeTree": "Analyze trees in selection",
+    "help.cmd.ai.config": "Configure AI settings (model, temperature, etc.)",
+
+    "help.category.ai.plan.desc": "AI multi-step planning task control",
+    "help.cmd.ai.plan.start": "Start AI planning",
+    "help.cmd.ai.plan.large": "Start large-scale AI planning",
+    "help.cmd.ai.plan.refine": "Refine AI plan / provide feedback",
+    "help.cmd.ai.plan.finalize": "Finalize AI plan",
+    "help.cmd.ai.plan.execute": "Execute AI plan step",
+    "help.cmd.ai.plan.next": "Proceed to next AI plan step",
+    "help.cmd.ai.plan.status": "Show AI planning status",
+    "help.cmd.ai.plan.feedback": "Submit feedback to AI planning",
+    "help.cmd.ai.plan.auto": "Set AI automatic execution mode"
 }

@@ -49,12 +49,12 @@ public class OwoMacroScreen extends BaseOwoEditorPanel {
             TextBoxComponent nameBox = Components.textBox(Sizing.fill(), newMacroName);
             nameBox.onChanged().subscribe(v -> newMacroName = v);
             nameRow.child(w(nameBox));
-            nameRow.child(
+            nameRow.child(ws(
                 Components.button(Text.translatable("gui.button.record"), b -> {
                     MacroManager.startRecording(newMacroName.isBlank() ? "untitled" : newMacroName);
                     if (this.client != null) this.client.setScreen(new OwoMacroScreen(null));
                 }), Sizing.fixed(52), Sizing.fixed(18)
-            );
+            ));
             content.child(nameRow);
         }
 
@@ -72,9 +72,9 @@ public class OwoMacroScreen extends BaseOwoEditorPanel {
 
     private FlowLayout buildMacroRow(MacroEntry macro) {
         FlowLayout row = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        row.surface(Surface.flat(0xFF1E1E1E))
-           .padding(Insets.of(4, 6, 4, 6))
-           .gap(3);
+        row.surface(Surface.flat(0xFF1E1E1E));
+        row.padding(Insets.of(4, 6, 4, 6));
+        row.gap(3);
 
         // 이름 + 설명
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
@@ -99,18 +99,18 @@ public class OwoMacroScreen extends BaseOwoEditorPanel {
         // 버튼 행
         FlowLayout btns = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         btns.gap(4);
-        btns.child(
+        btns.child(ws(
             Components.button(Text.translatable("gui.button.play"), b -> {
                 MacroManager.playMacro(macro.name());
             }), Sizing.fill(), Sizing.fixed(18)
-        );
+        ));
         // 내장 매크로가 아니면 삭제 버튼
-        btns.child(
+        btns.child(ws(
             Components.button(Text.translatable("gui.button.trash"), b -> {
                 MacroManager.deleteMacro(macro.name());
                 if (this.client != null) this.client.setScreen(new OwoMacroScreen(null));
             }), Sizing.fixed(22), Sizing.fixed(18)
-        );
+        ));
         row.child(btns);
 
         return row;

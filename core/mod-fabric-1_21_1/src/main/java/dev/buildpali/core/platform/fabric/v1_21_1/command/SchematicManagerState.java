@@ -1,10 +1,16 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command;
 
 import dev.buildpali.api.clipboard.Clipboard;
+import dev.buildpali.api.clipboard.ClipboardData;
+import dev.buildpali.api.clipboard.ClipboardIO;
+import dev.buildpali.api.clipboard.ClipboardMetadata;
+import dev.buildpali.core.logic.clipboard.ClipboardIOImpl;
 
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
+import java.io.InputStream;
+import java.io.OutputStream;
 
 /**
  * Manages schematic storage state.
@@ -21,7 +27,8 @@ public final class SchematicManagerState {
     public static void initSchematicManager(Path schematicsDir) {
         try {
             java.nio.file.Files.createDirectories(schematicsDir);
-            schematicManager = new FileSchematicManagerAdapter(schematicsDir);
+            ClipboardIO io = new ClipboardIOImpl("schematic", "Schematic");
+            schematicManager = new FileSchematicManagerAdapter(schematicsDir, io);
         } catch (Exception e) {
             schematicManager = new NoopSchematicManagerAdapter();
         }
@@ -85,9 +92,11 @@ public final class SchematicManagerState {
 
     private static class FileSchematicManagerAdapter implements SchematicManagerAdapter {
         private final Path schematicsDir;
+        private final ClipboardIO clipboardIO;
 
-        FileSchematicManagerAdapter(Path schematicsDir) {
+        FileSchematicManagerAdapter(Path schematicsDir, ClipboardIO clipboardIO) {
             this.schematicsDir = schematicsDir;
+            this.clipboardIO = clipboardIO;
         }
 
         @Override
@@ -120,14 +129,29 @@ public final class SchematicManagerState {
 
         @Override
         public void save(Clipboard clipboard, String name) throws Exception {
-            // TODO: Implement schematic saving
-            throw new UnsupportedOperationException("Schematic saving not yet implemented");
+            java.nio.file.Path file = schematicsDir.resolve(name + "." + clipboardIO.getFileExtension());
+            java.nio.file.Files.createDirectories(file.getParent());
+            ClipboardData data = new SimpleClipboardData(name, clipboard);
+            try (OutputStream out = java.nio.file.Files.newOutputStream(file)) {
+                clipboardIO.write(data, out);
+            }
         }
 
         @Override
         public Clipboard load(String name) throws Exception {
-            // TODO: Implement schematic loading
-            throw new UnsupportedOperationException("Schematic loading not yet implemented");
+            java.nio.file.Path file = schematicsDir.resolve(name + "." + clipboardIO.getFileExtension());
+            if (!java.nio.file.Files.exists(file)) {
+                file = schematicsDir.resolve(name + ".schem");
+            }
+            if (!java.nio.file.Files.exists(file)) {
+                file = schematicsDir.resolve(name + ".schematic");
+            }
+            if (!java.nio.file.Files.exists(file)) {
+                throw new java.io.FileNotFoundException("Schematic not found: " + name);
+            }
+            try (InputStream in = java.nio.file.Files.newInputStream(file)) {
+                return clipboardIO.read(in).getClipboard();
+            }
         }
 
         @Override
@@ -148,6 +172,20 @@ public final class SchematicManagerState {
             if (bytes < 1024 * 1024) return String.format("%.1fKB", bytes / 1024.0);
             return String.format("%.1fMB", bytes / (1024.0 * 1024.0));
         }
+    }
+
+    private static final class SimpleClipboardData implements ClipboardData {
+        private final String id;
+        private final Clipboard clipboard;
+
+        SimpleClipboardData(String id, Clipboard clipboard) {
+            this.id = id;
+            this.clipboard = clipboard;
+        }
+
+        @Override public String getId() { return id; }
+        @Override public Clipboard getClipboard() { return clipboard; }
+        @Override public ClipboardMetadata getMetadata() { return clipboard.getMetadata(); }
     }
 }
 

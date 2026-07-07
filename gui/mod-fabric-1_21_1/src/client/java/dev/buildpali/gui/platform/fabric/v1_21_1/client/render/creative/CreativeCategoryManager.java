@@ -34,11 +34,21 @@ public class CreativeCategoryManager {
                     item == Items.STICKY_PISTON || item == Items.LEVER;
             }
         },
+        TRANSPORTATION("교통") {
+            @Override
+            boolean matches(Item item) {
+                return item == Items.RAIL || item == Items.POWERED_RAIL ||
+                    item == Items.DETECTOR_RAIL || item == Items.ACTIVATOR_RAIL ||
+                    item == Items.MINECART || item == Items.CHEST_MINECART ||
+                    item == Items.FURNACE_MINECART || item == Items.TNT_MINECART ||
+                    item == Items.HOPPER_MINECART;
+            }
+        },
         TOOLS("도구") {
             @Override
             boolean matches(Item item) {
                 return item instanceof ToolItem || item instanceof ShearsItem ||
-                    item instanceof FlintAndSteelItem;
+                    item instanceof FlintAndSteelItem || item == Items.FISHING_ROD;
             }
         },
         COMBAT("전투") {
@@ -54,6 +64,15 @@ public class CreativeCategoryManager {
             boolean matches(Item item) {
                 // Minecraft 1.21.1에서 음식 아이템 확인
                 return item.getComponents().contains(DataComponentTypes.FOOD);
+            }
+        },
+        BREWING("양조") {
+            @Override
+            boolean matches(Item item) {
+                return item == Items.BREWING_STAND || item == Items.CAULDRON ||
+                    item == Items.POTION || item == Items.SPLASH_POTION ||
+                    item == Items.LINGERING_POTION || item == Items.NETHER_WART ||
+                    item == Items.GLOWSTONE_DUST;
             }
         },
         MISC("기타") {

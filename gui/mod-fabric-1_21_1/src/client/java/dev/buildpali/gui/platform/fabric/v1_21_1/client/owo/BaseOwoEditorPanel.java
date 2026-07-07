@@ -46,7 +46,7 @@ public abstract class BaseOwoEditorPanel extends BaseOwoScreen<FlowLayout> {
         titleBar.surface(Surface.flat(COL_SURFACE)).padding(Insets.of(5, 8, 5, 8));
         titleBar.child(Components.label(super.getTitle()).color(Color.ofArgb(COL_ACCENT)));
         // spacer
-        titleBar.child(Components.label(Text.empty()).sizing(Sizing.fill(), Sizing.content()));
+        titleBar.child(Components.label(Text.literal(" ")).sizing(Sizing.fill(), Sizing.content()));
         // close button - use explicit cast since ButtonComponent doesn't compile-time implement Component
         ButtonComponent closeBtn = Components.button(Text.translatable("gui.button.close"), btn -> close());
         ((io.wispforest.owo.ui.core.Component)(Object) closeBtn).sizing(Sizing.fixed(18), Sizing.fixed(16));
@@ -134,8 +134,8 @@ public abstract class BaseOwoEditorPanel extends BaseOwoScreen<FlowLayout> {
      * Use for TextBoxComponent, SliderComponent etc. that don't compile-time extend Component.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    protected static io.wispforest.owo.ui.core.Component w(Object widget) {
-        return (io.wispforest.owo.ui.core.Component)(Object) widget;
+    public static io.wispforest.owo.ui.core.Component w(Object widget) {
+        return OwoCompat.w(widget);
     }
 
     /**
@@ -143,10 +143,8 @@ public abstract class BaseOwoEditorPanel extends BaseOwoScreen<FlowLayout> {
      * Use for ButtonComponent etc. that don't have sizing() at compile time.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    protected static io.wispforest.owo.ui.core.Component ws(Object widget, Sizing h, Sizing v) {
-        io.wispforest.owo.ui.core.Component c = (io.wispforest.owo.ui.core.Component)(Object) widget;
-        c.sizing(h, v);
-        return c;
+    public static io.wispforest.owo.ui.core.Component ws(Object widget, Sizing h, Sizing v) {
+        return OwoCompat.ws(widget, h, v);
     }
 
     /**
@@ -154,8 +152,8 @@ public abstract class BaseOwoEditorPanel extends BaseOwoScreen<FlowLayout> {
      * Different from ws() which returns Component — use when the button type is needed.
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
-    protected static ButtonComponent sizedBtn(ButtonComponent btn, Sizing h, Sizing v) {
-        ((io.wispforest.owo.ui.core.Component)(Object) btn).sizing(h, v);
+    public static ButtonComponent sizedBtn(ButtonComponent btn, Sizing h, Sizing v) {
+        OwoCompat.size(btn, h, v);
         return btn;
     }
 }

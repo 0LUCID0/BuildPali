@@ -6,7 +6,7 @@ import java.io.ByteArrayInputStream
 import java.io.FileOutputStream
 
 plugins {
-    id("fabric-loom") version "1.7.4"
+    id("fabric-loom") version "1.8.+"
     `java-library`
     id("maven-publish")
 }
@@ -17,8 +17,12 @@ val loaderVersion = rootProject.property("mc_1_21_1_fabric_loader").toString()
 val fabricApiVersion = rootProject.property("mc_1_21_1_fabric_api").toString()
 val javaVersion = rootProject.property("mc_1_21_1_java").toString().toInt()
 
-group = project.group
+group   = project.group
 version = project.version
+
+base {
+    archivesName.set("buildpali-gui-fabric-1_21_1")
+}
 
 loom {
     splitEnvironmentSourceSets()
@@ -33,6 +37,8 @@ loom {
     runConfigs.configureEach {
         ideConfigGenerated(true)
         runDir = relativeGameDir
+        vmArg("-Dfile.encoding=UTF-8")
+        vmArg("-Dstdout.encoding=UTF-8")
     }
 }
 
@@ -147,6 +153,7 @@ dependencies {
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
+    options.compilerArgs.add("-Xlint:-processing")
     if (javaVersion >= 10 || JavaVersion.current().isJava10Compatible) {
         options.release.set(javaVersion)
     }
@@ -257,18 +264,27 @@ tasks.register("prepareModsFolder") {
     }
 }
 
+// prepareModsFolder는 cleanSharedMods 이후에 실행되어야 함
+tasks.named("prepareModsFolder") {
+    mustRunAfter(rootProject.tasks.named("cleanSharedMods"))
+}
+
 tasks.withType<JavaExec>().configureEach {
-    if (name == "runClient" || name == "runServer") {
+    val isRunTask = name == "runClient" || name == "runServer" ||
+        "devlaunchinjector" in name.lowercase()
+    if (isRunTask) {
+        jvmArgs("-Dfile.encoding=UTF-8")
         javaLauncher.set(
             javaToolchains.launcherFor {
                 languageVersion.set(JavaLanguageVersion.of(rootProject.property("mc_1_21_1_java").toString()))
             }
         )
+        dependsOn(rootProject.tasks.named("cleanSharedMods"))
         dependsOn("prepareModsFolder")
+        dependsOn("generateDLIConfig")
+        dependsOn("generateRemapClasspath")
     }
 }
-
-// ====== owo-lib 패치 (설정 단계에서 즉시 실행) ======
 // dev 환경에서 DataResultMixin/NbtCompoundMixin이 MixinExtras ClassCastException으로 인해 오류 발생.
 // 해당 mixin들을 owo.mixins.json에서 제거한 패치 jar를 생성하여 적용.
 // Loom의 설정 단계에서 modImplementation이 처리되기 전, 파일을 미리 생성해야 함.

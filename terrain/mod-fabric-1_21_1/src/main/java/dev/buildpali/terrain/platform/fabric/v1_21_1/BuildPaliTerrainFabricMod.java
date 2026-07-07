@@ -21,10 +21,45 @@ public class BuildPaliTerrainFabricMod implements ModInitializer {
     public void onInitialize() {
         LOGGER.info("[BuildPali Terrain] Initializing...");
 
-        // 명령어 등록
+        // Register commands
         TerrainCommands.register();
+
+        // Register help dynamically via reflection (no compile-time dependency on core:mod-fabric)
+        registerHelpCategory();
 
         LOGGER.info("[BuildPali Terrain] Loaded successfully!");
     }
-}
 
+    private void registerHelpCategory() {
+        try {
+            Class<?> hrClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry");
+            Class<?> chClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry$CategoryHelp");
+            Class<?> chBuilderClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry$CategoryHelp$Builder");
+
+            // CategoryHelp.builder()
+            Object catBuilder = chClass.getMethod("builder").invoke(null);
+            chBuilderClass.getMethod("desc", String.class).invoke(catBuilder, "help.category.terrain.desc");
+            chBuilderClass.getMethod("example", String[].class).invoke(catBuilder, (Object) new String[]{"/bp terrain brush smooth 5 0.5", "/bp terrain generate perlin 32"});
+
+            // Add commands via .cmd(String name, String desc)
+            String[][] cmds = {
+                {"brush <type> [radius] [intensity]", "help.cmd.terrain.brush"},
+                {"generate <type> [radius] [seed]", "help.cmd.terrain.generate"},
+                {"apply", "help.cmd.terrain.apply"},
+            };
+            var cmdMethod = chBuilderClass.getMethod("cmd", String.class, String.class);
+            for (String[] cmd : cmds) {
+                cmdMethod.invoke(catBuilder, cmd[0], cmd[1]);
+            }
+
+            Object categoryHelp = chBuilderClass.getMethod("build").invoke(catBuilder);
+
+            hrClass.getMethod("registerCategory", String.class, chClass, boolean.class)
+                .invoke(null, "terrain", categoryHelp, true);
+
+            LOGGER.info("[BuildPali Terrain] Help category registered.");
+        } catch (Throwable t) {
+            LOGGER.warn("[BuildPali Terrain] Help registration skipped (core not available): {}", t.getMessage());
+        }
+    }
+}

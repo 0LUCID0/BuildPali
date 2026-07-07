@@ -30,6 +30,11 @@ import org.slf4j.LoggerFactory;
 import java.util.Arrays;
 import java.util.List;
 
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.ws;
+
 /**
  * BuildPali 메인 화면 — BaseOwoScreen 기반.
  *
@@ -110,16 +115,16 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     protected void build(FlowLayout root) {
-        root.surface(Surface.BLANK)
-            .sizing(Sizing.fill(100), Sizing.fill(100))
-            .padding(Insets.of(0));
+        root.surface(Surface.BLANK);
+        root.sizing(Sizing.fill(100), Sizing.fill(100));
+        root.padding(Insets.of(0));
 
         // ── 1. 툴바 ──────────────────────────────────
         FlowLayout toolbar = Containers.horizontalFlow(
                 Sizing.fill(100), Sizing.fixed(TOOLBAR_H));
-        toolbar.surface(Surface.flat(C_TOOLBAR))
-               .padding(Insets.of(4, 6, 4, 6))
-               .gap(3);
+        toolbar.surface(Surface.flat(C_TOOLBAR));
+        toolbar.padding(Insets.of(4, 6, 4, 6));
+        toolbar.gap(3);
         buildToolbarContent(toolbar);
         root.child(toolbar);
 
@@ -131,7 +136,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         // 좌측 독
         body.child(buildLeftDockContainer());
         // 중앙 (투명 — 게임 세계 / 기존 패널 콘텐츠 보임)
-        body.child(Components.label(Text.empty())
+        body.child(Components.label(Text.literal(" "))
                 .sizing(Sizing.fill(), Sizing.fill()));
         // 우측 독
         body.child(buildRightDockContainer());
@@ -153,7 +158,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
         // 콘텐츠 영역 — 활성 탭에 따라 owo 콘텐츠 또는 투명(바닐라 통과)
         leftContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-        leftContentArea.surface(Surface.BLANK).padding(Insets.of(4)).gap(3);
+        leftContentArea.surface(Surface.BLANK);
+        leftContentArea.padding(Insets.of(4));
+        leftContentArea.gap(3);
         dock.child(leftContentArea);
         return dock;
     }
@@ -176,7 +183,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         topSection.child(rightTopTabBarContainer);
 
         rightTopContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-        rightTopContentArea.surface(Surface.BLANK).padding(Insets.of(4)).gap(3);
+        rightTopContentArea.surface(Surface.BLANK);
+        rightTopContentArea.padding(Insets.of(4));
+        rightTopContentArea.gap(3);
         topSection.child(rightTopContentArea);
         dock.child(topSection);
 
@@ -197,7 +206,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         bottomSection.child(rightBottomTabBarContainer);
 
         rightBottomContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-        rightBottomContentArea.surface(Surface.BLANK).padding(Insets.of(4)).gap(3);
+        rightBottomContentArea.surface(Surface.BLANK);
+        rightBottomContentArea.padding(Insets.of(4));
+        rightBottomContentArea.gap(3);
         bottomSection.child(rightBottomContentArea);
         dock.child(bottomSection);
 
@@ -207,11 +218,11 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     // ── 툴바 내용 ─────────────────────────────────────
 
     private void buildToolbarContent(FlowLayout toolbar) {
-        toolbar.child(iconBtn("↩", "실행 취소", b -> sendCmd("history undo")));
-        toolbar.child(iconBtn("↪", "다시 실행", b -> sendCmd("history redo")));
+        toolbar.child(w(iconBtn("↩", "실행 취소", b -> sendCmd("history undo"))));
+        toolbar.child(w(iconBtn("↪", "다시 실행", b -> sendCmd("history redo"))));
         toolbar.child((Component)(Object) sep());
-        toolbar.child(iconBtn("⎘", "복사",     b -> sendCmd("clip copy")));
-        toolbar.child(iconBtn("⎗", "붙여넣기", b -> sendCmd("clip paste")));
+        toolbar.child(w(iconBtn("⎘", "복사",     b -> sendCmd("clip copy"))));
+        toolbar.child(w(iconBtn("⎗", "붙여넣기", b -> sendCmd("clip paste"))));
         toolbar.child((Component)(Object) sep());
 
         toolbar.child((Component)(Object) owoBtn("선택",  "선택 도구",   "sel"));
@@ -234,16 +245,16 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         toolbar.child((Component)(Object) sep());
 
         // 스페이서
-        toolbar.child(Components.label(Text.empty()).sizing(Sizing.fill(), Sizing.content()));
+        toolbar.child(Components.label(Text.literal(" ")).sizing(Sizing.fill(), Sizing.content()));
 
-        toolbar.child(iconBtn("💾", "빠른 저장", b -> sendCmd("schem save quicksave")));
+        toolbar.child(w(iconBtn("💾", "빠른 저장", b -> sendCmd("schem save quicksave"))));
         toolbar.child((Component)(Object) owoBtn("⚙",  "설정",            "set"));
         toolbar.child((Component)(Object) owoBtn("⚡",  "도구 프리셋",    "preset"));
         toolbar.child((Component)(Object) owoBtn("📋", "클립보드 Gizmo", "clip"));
         toolbar.child((Component)(Object) owoBtn("🔧", "NBT 에디터",     "nbt"));
         toolbar.child((Component)(Object) owoBtn("🎬", "매크로",          "macro"));
-        toolbar.child(Components.button(Text.translatable("gui.button.close"), b -> close())
-                .sizing(Sizing.fixed(22), Sizing.fixed(TOOLBAR_H - 8)));
+        toolbar.child(ws(Components.button(Text.translatable("gui.button.close"), b -> close()),
+                Sizing.fixed(22), Sizing.fixed(TOOLBAR_H - 8)));
     }
 
     // ══════════════════════════════════════════════════
@@ -369,12 +380,12 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
                 }
             });
 
-            btn.sizing(Sizing.fixed(tabW), Sizing.fixed(TAB_H));
-            btn.tooltip(Text.literal(disabled
+            size(btn, Sizing.fixed(tabW), Sizing.fixed(TAB_H));
+            tooltip(btn, Text.literal(disabled
                     ? "🔒 " + tab.name + " — " + tab.requiredModule + " 필요"
                     : tab.name));
 
-            container.child(btn);
+            container.child(w(btn));
         }
     }
 
@@ -605,16 +616,16 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     private ButtonComponent iconBtn(String icon, String tooltip,
             java.util.function.Consumer<ButtonComponent> onPress) {
         var btn = Components.button(Text.literal(icon), onPress::accept);
-        btn.sizing(Sizing.fixed(22), Sizing.fixed(TOOLBAR_H - 8));
-        btn.tooltip(Text.literal(tooltip));
+        size(btn, Sizing.fixed(22), Sizing.fixed(TOOLBAR_H - 8));
+        tooltip(btn, Text.literal(tooltip));
         return (ButtonComponent)(Object) btn;
     }
 
     private ButtonComponent owoBtn(String label, String tooltip, String panelKey) {
         var btn = Components.button(Text.translatable("gui.button.plus", label),
                 b -> openOwoPanelScreen(panelKey));
-        btn.sizing(Sizing.fixed(label.length() * 6 + 18), Sizing.fixed(TOOLBAR_H - 8));
-        btn.tooltip(Text.literal(tooltip + " (owo)"));
+        size(btn, Sizing.fixed(label.length() * 6 + 18), Sizing.fixed(TOOLBAR_H - 8));
+        tooltip(btn, Text.literal(tooltip + " (owo)"));
         return (ButtonComponent)(Object) btn;
     }
 
@@ -628,8 +639,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             if (available) openOwoPanelScreen(panelKey);
             else notifyModuleMissing(panelKey);
         });
-        btn.sizing(Sizing.fixed(label.length() * 6 + 18), Sizing.fixed(TOOLBAR_H - 8));
-        btn.tooltip(Text.literal(tip));
+        size(btn, Sizing.fixed(label.length() * 6 + 18), Sizing.fixed(TOOLBAR_H - 8));
+        tooltip(btn, Text.literal(tip));
         return (ButtonComponent)(Object) btn;
     }
 

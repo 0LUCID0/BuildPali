@@ -662,6 +662,7 @@ public class InventoryClickHandler {
      * 더블클릭 아이템 모으기 (커서 기준)
      * @deprecated 대신 handleCollectItemsFromCursorExcept 사용 권장
      */
+    @Deprecated
     public static void handleCollectItemsFromCursor(PlayerEntity player, ItemStack cursorItem) {
         if (cursorItem.isEmpty()) {
             return; // 커서에 아이템이 없으면 작동 안 함

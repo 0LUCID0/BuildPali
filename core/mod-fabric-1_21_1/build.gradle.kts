@@ -1,8 +1,14 @@
 plugins {
-    // Pin fabric-loom to a specific minor version for reproducible builds
-    id("fabric-loom") version "1.7.4"
+    // Pin fabric-loom to a specific major version for reproducible builds
+    id("fabric-loom") version "1.8.+"
     id("maven-publish")
 }
+
+// allModsClient run config이 다른 모듈의 source set을 참조하므로 먼저 evaluate 필요
+evaluationDependsOn(":3dio:mod-fabric-1_21_1")
+evaluationDependsOn(":ai:mod-fabric-1_21_1")
+evaluationDependsOn(":terrain:mod-fabric-1_21_1")
+evaluationDependsOn(":gui:mod-fabric-1_21_1")
 
 // ===== SSOT: Version-specific properties for 1.21.1 =====
 val mcVersion = rootProject.property("mc_1_21_1_version").toString()
@@ -33,11 +39,30 @@ loom {
         mod.sourceSet(sourceSets.getByName("client"))
     }
 
-    // ?��? Loom ???�정 ??remapClasspathFile ??모든 dev ?�경 ?�정???�바르게 ?�용??
     val gameDir = "../../../.gradle/mc-run"
     runConfigs.configureEach {
         ideConfigGenerated(true)
         runDir = gameDir
+        vmArg("-Dfile.encoding=UTF-8")
+        vmArg("-Dstdout.encoding=UTF-8")
+    }
+
+    // All-mods 전용 run config — Loom이 classpath를 직접 관리하므로 classloader 충돌 없음
+    runConfigs.create("allModsClient") {
+        inherit(runConfigs.getByName("client"))
+        name("All BuildPali Mods Client")
+        ideConfigGenerated(true)
+
+        // 다른 buildpali 모듈의 소스셋을 Loom mod 그룹으로 추가
+        listOf(":3dio", ":ai", ":terrain", ":gui").forEach { modName ->
+            val modProject = project("$modName:mod-fabric-1_21_1")
+            val ssc = modProject.extensions.getByType<SourceSetContainer>()
+            val modId = "buildpali-${modName.removePrefix(":")}"
+            mods.create(modId) {
+                sourceSet(ssc.getByName("main"), modProject)
+                ssc.findByName("client")?.let { sourceSet(it, modProject) }
+            }
+        }
     }
 }
 
@@ -51,12 +76,6 @@ repositories {
     maven("https://maven.wispforest.io")
     // Additional repos can be added here
 }
-// Commented out global excludes that remove Fabric/Mixin artifacts from all configurations
-// (They caused compile-time classes like net.fabricmc.api.* to be missing)
-// configurations.all {
-//     exclude(group = "net.fabricmc", module = "sponge-mixin")
-//     exclude(group = "net.fabricmc", module = "fabric-loader")
-// }
 
 // Keep Loom's default runtime classpath resolution for dev runs.
 
@@ -71,7 +90,6 @@ dependencies {
         exclude(group = "org.spongepowered")
     }
     implementation("org.java-websocket:Java-WebSocket:1.5.4")
-    include("org.java-websocket:Java-WebSocket:1.5.4")
     // NOTE: core must NOT depend on 3dio, ai, terrain, or gui.
     // Those modules depend on core — not the other way around.
 
@@ -127,17 +145,71 @@ java {
     withSourcesJar()
 }
 
-// 모든 ???�스?�에 ?�바�?Java toolchain ?�용
+// 모든 런 태스크에 Java toolchain 적용
 val mcJavaVersion = javaVersion
 tasks.withType<JavaExec>().configureEach {
-    if (name.startsWith("run")) {
+    val isRunTask = name == "runClient" || name == "runServer" ||
+        "devlaunchinjector" in name.lowercase()
+    if (isRunTask) {
+        jvmArgs("-Dfile.encoding=UTF-8")
         javaLauncher.set(
             javaToolchains.launcherFor {
                 languageVersion.set(JavaLanguageVersion.of(mcJavaVersion))
             }
         )
+        dependsOn(rootProject.tasks.named("cleanSharedMods"))
+        dependsOn("generateDLIConfig")
+        dependsOn("generateRemapClasspath")
     }
 }
+
+// remapClasspath.txt 패치: fabric-loader 제거 → FabricLoaderImpl이 'app'에서 로드 → verifyNotInTargetCl 통과
+// + sponge-mixin 명시적 추가 → Knot classpath에 포함 → IMixinConfigPlugin cast 성공
+tasks.named("generateRemapClasspath") {
+    doLast {
+        val remapClasspathFile = project.file(".gradle/loom-cache/remapClasspath.txt")
+        if (!remapClasspathFile.exists()) return@doLast
+
+        val spongeMixinJar = configurations.findByName("runtimeClasspath")
+            ?.resolvedConfiguration?.resolvedArtifacts
+            ?.firstOrNull { it.moduleVersion.id.module.group == "net.fabricmc" && it.moduleVersion.id.module.name == "sponge-mixin" }
+            ?.file
+
+        val content = remapClasspathFile.readText()
+        var entries = content.split(";").filter { it.isNotBlank() }
+
+        // 1. fabric-loader 제거 (FabricLoaderImpl이 Knot에 로드되지 않도록)
+        entries = entries.filter { !it.contains("fabric-loader") }
+
+        // 2. sponge-mixin 추가 (이미 없는 경우만, IMixinConfigPlugin이 Knot에서 로드되도록)
+        if (spongeMixinJar != null && entries.none { it.contains("sponge-mixin") }) {
+            entries = entries + spongeMixinJar.absolutePath
+            logger.lifecycle("✅ core: added sponge-mixin to remapClasspath.txt")
+        }
+
+        remapClasspathFile.writeText(entries.joinToString(";"))
+        logger.lifecycle("✅ core: patched remapClasspath.txt (fabric-loader removed, sponge-mixin added)")
+    }
+}
+
+// 개별 core 실행용 mods 폴더 준비 (modmenu 복사)
+tasks.register("prepareModsFolder") {
+    doLast {
+        val modsDir = rootProject.file("../.gradle/mc-run/mods")
+        modsDir.mkdirs()
+        val modMenuRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
+        val modMenuJar = if (modMenuRepoDir.exists()) {
+            modMenuRepoDir.walkTopDown().maxDepth(5).firstOrNull { f ->
+                f.isFile && f.name.startsWith("modmenu-") && f.name.endsWith(".jar") && !f.name.endsWith("-sources.jar")
+            }
+        } else null
+        if (modMenuJar != null) {
+            modMenuJar.copyTo(modsDir.resolve(modMenuJar.name), overwrite = true)
+            println("✅ Copied modmenu")
+        }
+    }
+}
+
 
 tasks.jar {
     from("LICENSE") {

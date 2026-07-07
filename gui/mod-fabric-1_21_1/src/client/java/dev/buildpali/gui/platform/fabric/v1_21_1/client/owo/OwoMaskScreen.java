@@ -129,7 +129,7 @@ public class OwoMaskScreen extends BaseOwoEditorPanel {
         row.padding(Insets.of(0, 0, 4, 0));
         TextBoxComponent tb = Components.textBox(Sizing.fill(), initial);
         tb.onChanged().subscribe(v -> setter.accept(v));
-        row.child(tb);
+        row.child(w(tb));
         return row;
     }
 }

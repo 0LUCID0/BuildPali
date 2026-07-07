@@ -137,169 +137,179 @@ tasks.register("showToolchains") {
     }
 }
 
-// Aggregate Fabric dev-run: build/copy all Fabric mod jars into a shared run mods folder.
-val prepareAllModsClient = tasks.register("prepareAllModsClient") {
+// ─────────────────────────────────────────────────────────────────────────────
+// Aggregate Fabric dev-run helpers
+// ─────────────────────────────────────────────────────────────────────────────
+
+val allFabricModules: List<String> = rootProject.subprojects
+    .map { it.path }
+    .filter { it.endsWith(":mod-fabric-1_21_1") }
+    .sorted()
+    .also { if (it.isEmpty()) throw GradleException("No Fabric modules found (*:mod-fabric-1_21_1)") }
+
+// ─── 공유 mods 폴더 초기화 (단독 실행/all-mods 실행 공통) ───────────────────
+// Solo run: cleanSharedMods만 실행 → mods 폴더 비어있음
+// All-mods run: cleanSharedMods → prepareAllMods* (jar 복사) → launcher:run
+tasks.register("cleanSharedMods") {
     group = "application"
-    description = "Builds all Fabric modules and copies latest jars to .gradle/mc-run/mods"
-
-    // Discover all Fabric runtime modules from settings/includes to avoid manual drift.
-    val fabricModules = rootProject.subprojects
-        .map { it.path }
-        .filter { it.endsWith(":mod-fabric-1_21_1") }
-        .sorted()
-
-    if (fabricModules.isEmpty()) {
-        throw GradleException("No Fabric modules found (*:mod-fabric-1_21_1)")
+    description = "Clears all BuildPali/owo-lib jars from the shared mods folder"
+    doLast {
+        val modsDir = rootProject.file("../.gradle/mc-run/mods")
+        if (modsDir.exists()) {
+            val deleted = modsDir.listFiles()
+                ?.filter { f -> f.isFile && (f.name.startsWith("buildpali-") || f.name.startsWith("owo-lib-")) }
+                ?.onEach { it.delete() }
+                ?.map { it.name }
+                ?: emptyList()
+            if (deleted.isNotEmpty()) println("  cleanSharedMods: removed $deleted")
+        }
     }
+}
 
-    dependsOn(fabricModules.map { "$it:build" })
+// Shared helper: copies module jars + external mods to the shared mods folder.
+// launcherModule is excluded (it's loaded directly by Loom, not from a jar).
+fun registerPrepareModsTask(
+    taskName: String,
+    taskDesc: String,
+    launcherModule: String
+): TaskProvider<Task> {
+    val modulesToBuild = allFabricModules.filter { it != launcherModule }
+    return tasks.register(taskName) {
+        group = "application"
+        description = taskDesc
+        dependsOn(modulesToBuild.map { "$it:build" })
+        // cleanSharedMods가 먼저 실행되어 mods 폴더를 비운 후 이 태스크가 jar를 배치함
+        dependsOn("cleanSharedMods")
+
+        doLast {
+            val modsDir = rootProject.file("../.gradle/mc-run/mods")
+            modsDir.mkdirs()
+
+            fun latestJarIn(dir: File): File? = dir.listFiles()
+                ?.filter { f ->
+                    f.isFile && f.name.endsWith(".jar") &&
+                        !f.name.endsWith("-sources.jar") && !f.name.endsWith("-javadoc.jar")
+                }
+                ?.maxByOrNull { it.lastModified() }
+
+            fun latestModuleJar(modulePath: String): File? {
+                val moduleDir = project(modulePath).projectDir
+                return latestJarIn(File(moduleDir, "build/libs"))
+                    ?: latestJarIn(File(moduleDir, "build/devlibs"))
+            }
+
+            println("Preparing mods (launcher=$launcherModule excluded):")
+            modulesToBuild.forEach { modulePath ->
+                val segments = modulePath.split(':').filter { it.isNotBlank() }
+                val moduleKey = segments.dropLast(1).joinToString("-").ifBlank { segments.first() }
+                val moduleJar = latestModuleJar(modulePath)
+                if (moduleJar?.exists() == true) {
+                    val target = modsDir.resolve("buildpali-$moduleKey.jar")
+                    moduleJar.copyTo(target, overwrite = true)
+                    println("  Copied ${moduleJar.name} -> ${target.name}")
+                } else {
+                    println("  [WARN] jar not found for $modulePath")
+                }
+            }
+
+            // gui needs patched owo-lib (DataResultMixin/NbtCompoundMixin removed)
+            val patchedOwoLib = File(gradle.gradleUserHomeDir, "caches/buildpali-patched/owo-lib-patched.jar")
+            if (patchedOwoLib.exists()) {
+                patchedOwoLib.copyTo(modsDir.resolve("owo-lib-patched.jar"), overwrite = true)
+                println("  Copied owo-lib-patched.jar")
+            } else {
+                println("  [WARN] Patched owo-lib not found — run gui:runClient once first to generate it.")
+            }
+
+            val endecJar = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/io.wispforest/endec")
+                .takeIf { it.exists() }
+                ?.walkTopDown()?.maxDepth(4)
+                ?.firstOrNull { f -> f.isFile && f.name.startsWith("endec-") && f.name.endsWith(".jar") && !f.name.contains("sources") }
+            endecJar?.copyTo(modsDir.resolve(endecJar.name), overwrite = true)
+                ?.also { println("  Copied ${endecJar.name}") }
+                ?: println("  [WARN] endec jar not found in Gradle cache")
+
+            File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
+                .takeIf { it.exists() }
+                ?.walkTopDown()?.maxDepth(5)
+                ?.firstOrNull { f ->
+                    f.isFile && f.name.startsWith("modmenu-") &&
+                        f.name.endsWith(".jar") && !f.name.endsWith("-sources.jar")
+                }
+                ?.also { it.copyTo(modsDir.resolve(it.name), overwrite = true); println("  Copied ${it.name}") }
+                ?: println("  [WARN] modmenu jar not found in Gradle cache")
+        }
+    }
+}
+
+// client/server 모두 core를 launcher로 사용
+val prepareAllModsForServer = registerPrepareModsTask(
+    "prepareAllModsForServer",
+    "Builds all Fabric modules (except core) and copies jars for allMods server run",
+    ":core:mod-fabric-1_21_1"
+)
+
+// ─── prepareExternalModsForClient ─────────────────────────────────────────────
+// allModsClient (Loom run config)용: Loom이 buildpali 모듈을 직접 관리하므로
+// 외부 모드(owo-lib-patched, modmenu, endec)만 mods 폴더에 준비.
+tasks.register("prepareExternalModsForClient") {
+    group = "application"
+    description = "Copies only external mods (owo-lib, modmenu, endec) to shared mods folder"
+    dependsOn("cleanSharedMods")
 
     doLast {
-        // Loom runDir is configured as "../../../.gradle/mc-run" in subprojects,
-        // which resolves to <workspace>/projects/.gradle/mc-run for this repo layout.
         val modsDir = rootProject.file("../.gradle/mc-run/mods")
         modsDir.mkdirs()
 
-        // Remove stale jars from prior runs (especially manually copied external mods).
-        modsDir.listFiles()
-            ?.filter { it.isFile && (it.name.startsWith("buildpali-") || it.name.startsWith("owo-lib-")) }
-            ?.forEach { it.delete() }
-
-        fun latestJarIn(dir: File): File? {
-            return dir.listFiles()
-                ?.filter { file ->
-                    file.isFile &&
-                        file.name.endsWith(".jar") &&
-                        !file.name.endsWith("-sources.jar") &&
-                        !file.name.endsWith("-javadoc.jar")
-                }
-                ?.maxByOrNull { it.lastModified() }
-        }
-
-        fun latestModuleJar(modulePath: String): File? {
-            val moduleDir = project(modulePath).projectDir
-            // Prefer remapped runtime jars first; dev jars can cause namespace mismatch at runtime.
-            val runtimeJar = latestJarIn(File(moduleDir, "build/libs"))
-            if (runtimeJar != null) return runtimeJar
-            return latestJarIn(File(moduleDir, "build/devlibs"))
-        }
-
-        fun accessWidenerNamespace(jarFile: File): String? {
-            return runCatching {
-                java.util.zip.ZipFile(jarFile).use zipUse@{ zip ->
-                    val awEntry = zip.entries().asSequence().firstOrNull { entry ->
-                        !entry.isDirectory && entry.name.endsWith(".accesswidener")
-                    } ?: return@zipUse null
-                    zip.getInputStream(awEntry).bufferedReader().use readerUse@{ reader ->
-                        val header = reader.readLine() ?: return@readerUse null
-                        when {
-                            header.contains("intermediary") -> "intermediary"
-                            header.contains("named") -> "named"
-                            else -> null
-                        }
-                    }
-                }
-            }.getOrNull()
-        }
-
-        println("Preparing shared Fabric mods from: ${fabricModules.joinToString(", ")}")
-
-        fabricModules.forEach { modulePath ->
-            val segments = modulePath.split(':').filter { it.isNotBlank() }
-            val moduleKey = segments.dropLast(1).joinToString("-").ifBlank { segments.first() }
-            val moduleJar = latestModuleJar(modulePath)
-            if (moduleJar?.exists() == true) {
-                val target = modsDir.resolve("buildpali-$moduleKey.jar")
-                moduleJar.copyTo(target, overwrite = true)
-                println("Copied ${moduleJar.name} -> ${target.name}")
-            } else {
-                println("[WARN] Could not find built jar for $modulePath")
-            }
-        }
-
-        // gui 모듈은 owo-lib가 필요하므로 패치된 버전을 mods 폴더에 복사.
-        // (DataResultMixin/NbtCompoundMixin 제거된 patched jar → Fabric Loader 0.16.x 호환)
         val patchedOwoLib = File(gradle.gradleUserHomeDir, "caches/buildpali-patched/owo-lib-patched.jar")
         if (patchedOwoLib.exists()) {
             patchedOwoLib.copyTo(modsDir.resolve("owo-lib-patched.jar"), overwrite = true)
-            println("Copied owo-lib-patched.jar (for gui)")
+            println("  Copied owo-lib-patched.jar")
         } else {
-            println("[WARN] Patched owo-lib not found at ${patchedOwoLib.absolutePath} — gui 모듈이 제대로 작동하지 않을 수 있습니다. gui:runClient를 먼저 한 번 실행하세요.")
+            println("  [WARN] Patched owo-lib not found — run gui:runClient once first")
         }
 
-        // endec (owo-lib 의존성, MapCarrier 클래스 제공)
-        val endecRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/io.wispforest/endec")
-        val endecJar = if (endecRepoDir.exists()) {
-            endecRepoDir.walkTopDown().maxDepth(4)
-                .firstOrNull { f -> f.isFile && f.name.startsWith("endec-") && f.name.endsWith(".jar") && !f.name.contains("sources") }
-        } else null
-        if (endecJar != null) {
-            endecJar.copyTo(modsDir.resolve(endecJar.name), overwrite = true)
-            println("Copied ${endecJar.name}")
-        } else {
-            println("[WARN] endec jar not found in Gradle cache")
-        }
+        val endecJar = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/io.wispforest/endec")
+            .takeIf { it.exists() }
+            ?.walkTopDown()?.maxDepth(4)
+            ?.firstOrNull { f -> f.isFile && f.name.startsWith("endec-") && f.name.endsWith(".jar") && !f.name.contains("sources") }
+        endecJar?.copyTo(modsDir.resolve(endecJar.name), overwrite = true)
+            ?.also { println("  Copied ${endecJar.name}") }
+            ?: println("  [WARN] endec jar not found in Gradle cache")
 
-        // Optional dev helper mod: Mod Menu
-        val modMenuRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
-        val modMenuJar = if (modMenuRepoDir.exists()) {
-            modMenuRepoDir.walkTopDown()
-                .maxDepth(5)
-                .firstOrNull { candidate ->
-                    candidate.isFile &&
-                            candidate.name.startsWith("modmenu-") &&
-                        candidate.name.endsWith(".jar") &&
-                        !candidate.name.endsWith("-sources.jar") &&
-                        !candidate.name.endsWith("-javadoc.jar")
-                }
-        } else {
-            null
-        }
-
-        if (modMenuJar != null) {
-            val target = modsDir.resolve(modMenuJar.name)
-            modMenuJar.copyTo(target, overwrite = true)
-            println("Copied ${modMenuJar.name} -> ${target.name}")
-        } else {
-            println("[WARN] Could not find modmenu jar in Gradle cache")
-        }
-
+        File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
+            .takeIf { it.exists() }
+            ?.walkTopDown()?.maxDepth(5)
+            ?.firstOrNull { f -> f.isFile && f.name.startsWith("modmenu-") && f.name.endsWith(".jar") && !f.name.endsWith("-sources.jar") }
+            ?.also { it.copyTo(modsDir.resolve(it.name), overwrite = true); println("  Copied ${it.name}") }
+            ?: println("  [WARN] modmenu jar not found in Gradle cache")
     }
 }
 
-// allMods 런: 3dio:runClient를 런처로 사용 (core:runClient는 FabricLoaderImpl classloader 문제)
-// 실행 순서:
-// 1. 3dio:prepareModsFolder → core + modmenu 복사 (buildpali-* 정리 포함)
-// 2. prepareAllModsClient → 모든 모듈 jar 추가 (mustRunAfter로 1 이후 실행 보장)
-// 3. 3dio:runClient → 모든 모듈이 mods 폴더에 있는 상태로 실행
-//
-// ※ 개별 모듈 runClient/runServer 실행 시에는 prepareAllModsClient를 강제하지 않음.
-//   각 모듈의 prepareModsFolder만 실행되므로 해당 모듈만 빠르게 실행 가능.
-prepareAllModsClient.configure {
-    mustRunAfter(":3dio:mod-fabric-1_21_1:prepareModsFolder")
+// ─── runAllModsClient ─────────────────────────────────────────────────────────
+// Loom이 allModsClient run config에서 runAllModsClient 태스크를 자동 생성함.
+// 다른 buildpali 모듈은 Loom source set으로 관리 → classloader 충돌 없음.
+// 외부 모드(owo-lib-patched 등)만 mods 폴더에 준비.
+project(":core:mod-fabric-1_21_1").tasks.matching { it.name == "runAllModsClient" }.configureEach {
+    dependsOn("prepareExternalModsForClient")
+    // 다른 모듈들이 컴파일돼야 Loom source set이 정상 로드됨
+    listOf(":3dio", ":ai", ":terrain", ":gui").forEach { mod ->
+        dependsOn("$mod:mod-fabric-1_21_1:classes")
+        project("$mod:mod-fabric-1_21_1").tasks.findByName("clientClasses")?.let {
+            dependsOn("$mod:mod-fabric-1_21_1:clientClasses")
+        }
+    }
+    mustRunAfter("prepareExternalModsForClient")
 }
 
-// mustRunAfter: runAllModsClient/runAllModsServer 실행 시에는 prepareAllModsClient 이후에 실행.
-// 개별 실행(예: :3dio:mod-fabric-1_21_1:runClient)에서는 prepareAllModsClient가 태스크 그래프에
-// 없으므로 mustRunAfter 효과가 없어 자체 prepareModsFolder만 실행됨.
-project(":3dio:mod-fabric-1_21_1").tasks.matching { it.name == "runClient" }.configureEach {
-    mustRunAfter(prepareAllModsClient)
-}
-
-tasks.register("runAllModsClient") {
-    group = "application"
-    description = "Runs Fabric client with all BuildPali modules (via 3dio:runClient)"
-    dependsOn(prepareAllModsClient)
-    dependsOn(":3dio:mod-fabric-1_21_1:runClient")
-}
-
+// ─── runAllModsServer ────────────────────────────────────────────────────────
 project(":core:mod-fabric-1_21_1").tasks.matching { it.name == "runServer" }.configureEach {
-    mustRunAfter(prepareAllModsClient)
+    mustRunAfter(prepareAllModsForServer)
 }
 
 tasks.register("runAllModsServer") {
     group = "application"
-    description = "Runs Fabric server with all BuildPali modules (via core:runServer)"
-    dependsOn(prepareAllModsClient)
+    description = "Runs Fabric server with all BuildPali modules (launcher: core:runServer)"
+    dependsOn(prepareAllModsForServer)
     dependsOn(":core:mod-fabric-1_21_1:runServer")
 }

@@ -145,12 +145,10 @@ public final class SelectionBoxRenderer {
         // 시작 ~ 끝
         lines.vertex(pos, (float)ox, (float)oy, (float)oz)
              .color(r, g, b, a)
-             .normal(m.peek(), (float)ax, (float)ay, (float)az)
-             .next();
+             .normal(m.peek(), (float)ax, (float)ay, (float)az);
         lines.vertex(pos, (float)tx, (float)ty, (float)tz)
              .color(r, g, b, a)
-             .normal(m.peek(), (float)ax, (float)ay, (float)az)
-             .next();
+             .normal(m.peek(), (float)ax, (float)ay, (float)az);
 
         // 화살촉 분기 (짧게)
         double hw = 0.4;
@@ -160,14 +158,12 @@ public final class SelectionBoxRenderer {
 
         lines.vertex(pos, (float)tx, (float)ty, (float)tz)
              .color(r, g, b, a)
-             .normal(m.peek(), (float)ax, (float)ay, (float)az)
-             .next();
+             .normal(m.peek(), (float)ax, (float)ay, (float)az);
         lines.vertex(pos, (float)(tx - ax * 0.8 + (1-Math.abs(ax)) * hw),
                          (float)(ty - ay * 0.8 + (1-Math.abs(ay)) * hw),
                          (float)(tz - az * 0.8 + (1-Math.abs(az)) * hw))
              .color(r, g, b, a * 0.7f)
-             .normal(m.peek(), (float)ax, (float)ay, (float)az)
-             .next();
+             .normal(m.peek(), (float)ax, (float)ay, (float)az);
     }
 
     private static void renderBox(MatrixStack m, VertexConsumer lines,

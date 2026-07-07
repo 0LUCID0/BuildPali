@@ -1,4 +1,4 @@
-﻿{
+{
     "_comment":  "BuildPali 한국어 언어 파일",
     "_version":  "2.0.0",
     "alias.not_shared_with":  "{prefix} §c이 별칭은 해당 플레이어와 공유되지 않았습니다",
@@ -303,6 +303,7 @@
     "help.category.util.desc":  "유틸리티",
     "help.category.util.biome.desc":  "바이옴 작업",
     "help.category.util.fluid.desc":  "유체",
+    "help.category.util.light.desc":  "조명",
     "help.category.util.entity.desc":  "엔티티 작업",
     "help.category.tool.selection.desc":  "선택 도구",
     "help.category.tool.nature.desc":  "자연 도구",
@@ -441,12 +442,14 @@
     "help.cmd.sel.pos1":  "첫 번째 위치",
     "help.cmd.sel.outset":  "외부 확장",
     "help.cmd.sel.expand":  "확장",
+    "help.cmd.sel.expandvert":  "수직 확장 (Y=min ~ max)",
     "help.cmd.sel.contract":  "축소",
     "help.cmd.sel.hpos2":  "바라보는 블록 pos2",
     "help.cmd.sel.hpos1":  "바라보는 블록 pos1",
     "help.cmd.util.count":  "블록 수",
     "help.cmd.util.calc":  "수식 계산",
     "help.cmd.util.drain":  "유체 제거",
+    "help.cmd.util.fixlighting":  "조명 갱신",
     "help.cmd.util.distr":  "블록 분포",
     "help.cmd.util.biomeinfo":  "현재 바이옴 정보",
     "help.cmd.tool.tree":  "나무 생성",
@@ -595,5 +598,39 @@
     "msg.alias.owner_header":  "§6{owner}:",
     "msg.alias.entry":  "  §f{name}{published} §7→ /bp {command}",
 
-    "msg.shape.eta":  " ETA:{eta}"
+    "msg.shape.eta":  " ETA:{eta}",
+
+    "help.cmd.schem.verify.start": "스키매틱 배치 검증 시작",
+    "help.cmd.schem.verify.stop": "스키매틱 배치 검증 중지",
+    "help.cmd.schem.verify.status": "스키매틱 배치 검증 상태 표시",
+
+    "help.category.terrain.desc": "지형 생성 및 브러시 조작",
+    "help.cmd.terrain.brush": "지형 브러시 설정",
+    "help.cmd.terrain.generate": "지형 생성",
+    "help.cmd.terrain.apply": "현재 지형 브러시 적용",
+
+    "help.category.ai.desc": "AI 공동 빌더 대화 및 에이전트 제어",
+    "help.cmd.ai.chat": "AI 공동 빌더와 대화",
+    "help.cmd.ai.agent": "AI 에이전트에게 블록 건설/수정 요청",
+    "help.cmd.ai.approve": "대기 중인 AI 추천 작업 승인",
+    "help.cmd.ai.reject": "대기 중인 AI 추천 작업 거절",
+    "help.cmd.ai.status": "AI 시스템 상태 표시",
+    "help.cmd.ai.reload": "AI 구성 재로드",
+    "help.cmd.ai.reset": "AI 세션 초기화",
+    "help.cmd.ai.history": "AI 실행 기록 관리 (실행 취소/다시 실행)",
+    "help.cmd.ai.evaluate": "건축 평가 점수 및 오딧",
+    "help.cmd.ai.colorvariance": "건축물 색상 변동성 분석",
+    "help.cmd.ai.analyzeTree": "선택 영역 내 나무 분석",
+    "help.cmd.ai.config": "AI 설정 변경 (모델, 온도 등)",
+
+    "help.category.ai.plan.desc": "AI 멀티스텝 플래닝 작업 제어",
+    "help.cmd.ai.plan.start": "AI 계획 수립 시작",
+    "help.cmd.ai.plan.large": "대규모 AI 계획 수립 시작",
+    "help.cmd.ai.plan.refine": "AI 계획 세분화/피드백",
+    "help.cmd.ai.plan.finalize": "AI 계획 최종 확정",
+    "help.cmd.ai.plan.execute": "AI 계획 단계 실행",
+    "help.cmd.ai.plan.next": "AI 계획 다음 단계 진행",
+    "help.cmd.ai.plan.status": "AI 계획 상태 표시",
+    "help.cmd.ai.plan.feedback": "AI 플래닝 피드백 제출",
+    "help.cmd.ai.plan.auto": "AI 자동 진행 여부 설정"
 }

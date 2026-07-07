@@ -14,12 +14,10 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandCategoryUtils;
 public final class SysCommands {
     private SysCommands() {}
 
-    public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
+    public static void register(LiteralArgumentBuilder<ServerCommandSource> sys, CommandDispatcher<ServerCommandSource> dispatcher) {
         Objects.requireNonNull(dispatcher);
-        LiteralArgumentBuilder<ServerCommandSource> cat = CommandManager.literal("sys")
-            .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "sys"));
 
-        String[] subs = new String[]{"limit", "mask", "config", "alias", "info", "help"};
+        String[] subs = new String[]{"limit", "config", "alias", "info", "help"};
         for (String sub : subs) {
             SuggestionProvider<ServerCommandSource> provider = (ctx, builder) -> {
                 try {
@@ -40,23 +38,21 @@ public final class SysCommands {
                         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "sys " + sub + (args == null || args.isEmpty() ? "" : " " + args));
                     })
                 );
-            cat.then(lit);
+            sys.then(lit);
         }
 
         // /bp sys gui - Open GUI (placeholder)
-        cat.then(CommandManager.literal("gui")
+        sys.then(CommandManager.literal("gui")
             .executes(ctx -> {
                 ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.gui.not_available"), false);
                 return 1;
             }));
 
         // /bp sys menu - alias for gui
-        cat.then(CommandManager.literal("menu")
+        sys.then(CommandManager.literal("menu")
             .executes(ctx -> {
                 ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.gui.not_available"), false);
                 return 1;
             }));
-
-        parent.then(cat);
     }
 }

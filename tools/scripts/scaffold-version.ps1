@@ -65,12 +65,49 @@ foreach ($t in $targets) {
     Write-Host "  Created $propsFile"
   }
 
-  # Apply template for core fabric if exists
+  # Apply template based on module type
   $templateApplied = $false
+
   if ($t -like 'core/mod-fabric*') {
     $template = Join-Path $templatesDir 'core\fabric-module\build.gradle.kts.template'
     if (Test-Path $template) {
       Write-Host "  Applying template for core/fabric"
+      (Get-Content $template -Raw) -replace '\$\{MC_VER_UNDERSCORE\}', $versionUnder | Out-File -FilePath (Join-Path $targetDir 'build.gradle.kts') -Encoding utf8
+      $templateApplied = $true
+    }
+  }
+
+  if ((-not $templateApplied) -and ($t -like 'core/mod-forge*')) {
+    $template = Join-Path $templatesDir 'core\forge-module\build.gradle.kts.template'
+    if (Test-Path $template) {
+      Write-Host "  Applying template for core/forge"
+      (Get-Content $template -Raw) -replace '\$\{MC_VER_UNDERSCORE\}', $versionUnder | Out-File -FilePath (Join-Path $targetDir 'build.gradle.kts') -Encoding utf8
+      $templateApplied = $true
+    }
+  }
+
+  if ((-not $templateApplied) -and ($t -like 'gui/*')) {
+    $template = Join-Path $templatesDir 'gui\module\build.gradle.kts.template'
+    if (Test-Path $template) {
+      Write-Host "  Applying template for gui module"
+      (Get-Content $template -Raw) -replace '\$\{MC_VER_UNDERSCORE\}', $versionUnder | Out-File -FilePath (Join-Path $targetDir 'build.gradle.kts') -Encoding utf8
+      $templateApplied = $true
+    }
+  }
+
+  if ((-not $templateApplied) -and ($t -like 'ai/*')) {
+    $template = Join-Path $templatesDir 'ai\module\build.gradle.kts.template'
+    if (Test-Path $template) {
+      Write-Host "  Applying template for ai module"
+      (Get-Content $template -Raw) -replace '\$\{MC_VER_UNDERSCORE\}', $versionUnder | Out-File -FilePath (Join-Path $targetDir 'build.gradle.kts') -Encoding utf8
+      $templateApplied = $true
+    }
+  }
+
+  if ((-not $templateApplied) -and ($t -like '3dio/*')) {
+    $template = Join-Path $templatesDir '3dio\module\build.gradle.kts.template'
+    if (Test-Path $template) {
+      Write-Host "  Applying template for 3dio module"
       (Get-Content $template -Raw) -replace '\$\{MC_VER_UNDERSCORE\}', $versionUnder | Out-File -FilePath (Join-Path $targetDir 'build.gradle.kts') -Encoding utf8
       $templateApplied = $true
     }

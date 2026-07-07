@@ -129,14 +129,14 @@ public class OwoShapeScreen extends BaseOwoEditorPanel {
                 final int fi = idx;
                 boolean sel  = getter.get() == fi;
                 String lbl   = sel ? "§b✔ " + labels[fi] : labels[fi];
-                rowLayout.child(
+                rowLayout.child(ws(
                     Components.button(Text.literal(lbl), b -> {
                         setter.accept(fi);
                         GhostPreviewRenderer.invalidateCache(); // 도형 타입 변경 시 재계산
                         if (this.client != null)
                             this.client.setScreen(new OwoShapeScreen(null));
                     }), Sizing.fixed(btnW), Sizing.fixed(18)
-                );
+                ));
             }
             grid.child(rowLayout);
         }
@@ -164,7 +164,7 @@ public class OwoShapeScreen extends BaseOwoEditorPanel {
                 .decimalPlaces(0);
         slider.message(v -> Text.literal(String.valueOf((int) Double.parseDouble(v))));
         slider.onChanged().subscribe(v -> setter.accept((int) Math.round(v)));
-        row.child(slider);
+        row.child(w(slider));
 
         return row;
     }

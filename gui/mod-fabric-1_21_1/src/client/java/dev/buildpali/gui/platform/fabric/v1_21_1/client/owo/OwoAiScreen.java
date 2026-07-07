@@ -123,7 +123,7 @@ public class OwoAiScreen extends BaseOwoEditorPanel {
         col.child(infoLabel("§8예: 중세식 성벽을 만들어줘"));
         TextBoxComponent tb = Components.textBox(Sizing.fill(), prompt);
         tb.onChanged().subscribe(v -> prompt = v);
-        col.child(tb);
+        col.child(w(tb));
         return col;
     }
 

@@ -110,16 +110,16 @@ public class OwoOperationsScreen extends BaseOwoEditorPanel {
                 if (idx >= DIR_LABELS.length) break;
                 final int fi = idx;
                 boolean sel = dirIndex == fi;
-                rowL.child(
+                rowL.child(ws(
                     Components.button(
                             Text.literal(sel ? "§b✔" + DIR_LABELS[fi] : DIR_LABELS[fi]),
                             b -> {
                                 dirIndex = fi;
                                 if (this.client != null)
                                     this.client.setScreen(new OwoOperationsScreen(null));
-                            })
-                        .sizing(Sizing.fixed(btnW), Sizing.fixed(18))
-                );
+                            }),
+                    Sizing.fixed(btnW), Sizing.fixed(18)
+                ));
             }
             grid.child(rowL);
         }
@@ -170,10 +170,10 @@ public class OwoOperationsScreen extends BaseOwoEditorPanel {
         ctrlRow.child(w(slider));
 
         if (onPress != null && !btnLabel.isEmpty()) {
-            ctrlRow.child(
-                Components.button(Text.literal(btnLabel), onPress::accept)
-                    .sizing(Sizing.fixed(55), Sizing.fixed(18))
-            );
+            ctrlRow.child(ws(
+                Components.button(Text.literal(btnLabel), onPress::accept),
+                Sizing.fixed(55), Sizing.fixed(18)
+            ));
         }
 
         col.child(ctrlRow);

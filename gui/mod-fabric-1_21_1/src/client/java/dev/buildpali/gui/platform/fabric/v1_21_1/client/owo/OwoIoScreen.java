@@ -106,7 +106,7 @@ public class OwoIoScreen extends BaseOwoEditorPanel {
         row.padding(Insets.of(0, 0, 6, 0));
         TextBoxComponent tb = Components.textBox(Sizing.fill(), fileName);
         tb.onChanged().subscribe(v -> fileName = v);
-        row.child(tb);
+        row.child(w(tb));
         return row;
     }
 

@@ -83,13 +83,13 @@ public class OwoNbtEditorScreen extends BaseOwoEditorPanel {
         TextBoxComponent nameBox = Components.textBox(Sizing.fill(), customName);
         nameBox.onChanged().subscribe(v -> customName = v);
         nameRow.child(w(nameBox));
-        nameRow.child(
+        nameRow.child(ws(
             Components.button(Text.translatable("gui.button.apply"), b -> {
                 if (!customName.isBlank()) {
                     sendRename(customName);
                 }
             }), Sizing.fixed(40), Sizing.fixed(18)
-        );
+        ));
         content.child(nameRow);
         content.child(infoLabel("§8/bp tool rename <이름> 명령을 사용합니다"));
 

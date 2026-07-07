@@ -69,9 +69,9 @@ public final class ServerResponseParser {
             });
         } catch (Exception ignored) {}
 
-        // 시스템 메시지 (ALLOW_GAME_MESSAGE — Fabric API 버전별로 존재 여부 다름)
+        // 시스템 메시지 (ALLOW_GAME — Fabric API 버전별로 존재 여부 다름)
         try {
-            ClientReceiveMessageEvents.ALLOW_GAME_MESSAGE.register((message, overlay) -> {
+            ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
                 parseMessage(message.getString());
                 return true;
             });

@@ -133,7 +133,7 @@ public class OwoSettingsScreen extends BaseOwoEditorPanel {
                 .discreteSlider(Sizing.fill(), 1, 30)
                 .setFromDiscreteValue(speedTenths)
                 .decimalPlaces(0);
-        slider.message(v -> Text.literal(String.format("%.1f×", v / 10.0)));
+        slider.message(v -> Text.literal(String.format("%.1f×", Double.parseDouble(v) / 10.0)));
         slider.onChanged().subscribe(v -> speedTenths = (int) Math.round(v));
         row.child(w(slider));
         col.child(row);

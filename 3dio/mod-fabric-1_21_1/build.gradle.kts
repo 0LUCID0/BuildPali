@@ -1,5 +1,5 @@
 plugins {
-    id("fabric-loom") version "1.7.4"
+    id("fabric-loom") version "1.8.+"
     id("maven-publish")
 }
 
@@ -31,6 +31,8 @@ loom {
     runConfigs.configureEach {
         ideConfigGenerated(true)
         runDir = relativeGameDir
+        vmArg("-Dfile.encoding=UTF-8")
+        vmArg("-Dstdout.encoding=UTF-8")
     }
 }
 
@@ -58,18 +60,8 @@ dependencies {
     // Fabric + Minecraft dependencies (using version-specific SSOT)
     minecraft("com.mojang:minecraft:$mcVersion")
     mappings("net.fabricmc:yarn:$yarnMappings:v2")
-    // Use Loom-standard loader wiring to avoid app classloader conflicts.
     modImplementation("net.fabricmc:fabric-loader:$loaderVersion")
-    // Fabric API should be available in the mod/runtime classpath during dev runs so mapped Minecraft
-    // types and Fabric entry points are present for compilation. Use modImplementation to have Loom
-    // supply the remapped dev-time artifact (it will not bundle Fabric Loader implementation classes).
     modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
-
-    // Dev runtime-only UI helper (not bundled into mod jars)
-    // 진단: modmenu 제거
-    // modLocalRuntime("com.terraformersmc:modmenu:${rootProject.property("modmenu_1_21_1_version")}")
-
-    // Rely on Loom/Fabric Loader for ASM runtime wiring.
 }
 
 tasks.processResources {
@@ -118,8 +110,7 @@ tasks.named<Jar>("jar") {
     )
 }
 
-// 3dio ���� ����: ���� mods ���� ���� �� buildpali-core�� ����
-// (fabric.mod.json���� buildpali-core ���� �����)
+// 3dio dev환경: buildpali-core를 mods 폴더에 로드 (프로젝트 의존성만으로는 부족)
 tasks.register("prepareModsFolder") {
     dependsOn(":core:mod-fabric-1_21_1:build")
 
@@ -127,11 +118,12 @@ tasks.register("prepareModsFolder") {
         val modsDir = rootProject.file("../.gradle/mc-run/mods")
         modsDir.mkdirs()
 
-        // ���� mods ������ buildpali-* jar ���� (�ٸ� ��� �ܿ� jar �浹 ����)
+        // 기존 mods 폴더의 buildpali-* jar 제거 (다른 모듈의 jar 충돌 방지)
         modsDir.listFiles()
             ?.filter { it.isFile && it.name.startsWith("buildpali-") }
             ?.forEach { it.delete() }
 
+        // buildpali-core JAR 찾기 및 복사
         fun latestJarIn(dir: File): File? {
             if (!dir.exists()) return null
             return dir.listFiles()
@@ -148,35 +140,55 @@ tasks.register("prepareModsFolder") {
 
         if (coreJar?.exists() == true) {
             coreJar.copyTo(modsDir.resolve("buildpali-core.jar"), overwrite = true)
-            println("✅ Copied ${coreJar.name} -> buildpali-core.jar (3dio individual run)")
+            println("✅ Copied buildpali-core JAR to mods folder")
         } else {
-            println("⚠️ buildpali-core.jar not found for 3dio individual run")
-        }
-
-        // modmenu: modLocalRuntime이 FabricLoaderImpl classloader 오류를 유발하므로
-        // mods 폴더에서 로드 (prepareAllModsClient와 동일한 방식)
-        val modMenuRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
-        val modMenuJar = if (modMenuRepoDir.exists()) {
-            modMenuRepoDir.walkTopDown().maxDepth(5).firstOrNull { f ->
-                f.isFile && f.name.startsWith("modmenu-") && f.name.endsWith(".jar") &&
-                    !f.name.endsWith("-sources.jar")
-            }
-        } else null
-        if (modMenuJar != null) {
-            modMenuJar.copyTo(modsDir.resolve(modMenuJar.name), overwrite = true)
-            println("✅ Copied modmenu")
+            println("⚠️ buildpali-core JAR not found - build may fail")
         }
     }
 }
 
+// remapClasspath.txt 패치 (3dio solo 실행용)
+tasks.named("generateRemapClasspath") {
+    doLast {
+        val remapClasspathFile = project.file(".gradle/loom-cache/remapClasspath.txt")
+        if (!remapClasspathFile.exists()) return@doLast
+
+        val spongeMixinJar = configurations.findByName("runtimeClasspath")
+            ?.resolvedConfiguration?.resolvedArtifacts
+            ?.firstOrNull { it.moduleVersion.id.module.group == "net.fabricmc" && it.moduleVersion.id.module.name == "sponge-mixin" }
+            ?.file
+
+        val content = remapClasspathFile.readText()
+        var entries = content.split(";").filter { it.isNotBlank() }
+        entries = entries.filter { !it.contains("fabric-loader") }
+        if (spongeMixinJar != null && entries.none { it.contains("sponge-mixin") }) {
+            entries = entries + spongeMixinJar.absolutePath
+        }
+        remapClasspathFile.writeText(entries.joinToString(";"))
+        logger.lifecycle("✅ 3dio: patched remapClasspath.txt")
+    }
+}
+
+// prepareModsFolder는 cleanSharedMods 이후에 실행되어야 함
+tasks.named("prepareModsFolder") {
+    mustRunAfter(rootProject.tasks.named("cleanSharedMods"))
+}
+
 // 개별 runClient / runServer: Java 21 toolchain + mods 폴더 준비
 tasks.withType<JavaExec>().configureEach {
-    if (name == "runClient" || name == "runServer") {
+    val isRunTask = name == "runClient" || name == "runServer" ||
+        "devlaunchinjector" in name.lowercase()
+    if (isRunTask) {
+        jvmArgs("-Dfile.encoding=UTF-8")
         javaLauncher.set(
             javaToolchains.launcherFor {
                 languageVersion.set(JavaLanguageVersion.of(rootProject.property("mc_1_21_1_java").toString()))
             }
         )
+        dependsOn(rootProject.tasks.named("cleanSharedMods"))
         dependsOn("prepareModsFolder")
+        dependsOn("generateDLIConfig")
+        dependsOn("generateRemapClasspath")
     }
 }
+
