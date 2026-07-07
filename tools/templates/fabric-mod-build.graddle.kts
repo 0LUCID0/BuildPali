@@ -37,6 +37,7 @@ loom {
         runDir = gameDir
         vmArg("-Dfile.encoding=UTF-8")    // 한글 경로 인코딩 필수
         vmArg("-Dstdout.encoding=UTF-8")
+        mainClass.set("dev.buildpali.core.platform.fabric.LauncherWrapper")
     }
 }
 
