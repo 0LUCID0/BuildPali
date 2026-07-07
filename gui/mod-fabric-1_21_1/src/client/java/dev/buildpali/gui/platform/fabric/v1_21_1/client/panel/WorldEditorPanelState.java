@@ -65,6 +65,24 @@ public class WorldEditorPanelState {
     public int    aiSelectionStart = -1;
     public int    aiSelectionEnd = -1;
 
+    // AI 채팅 히스토리
+    public List<AiChatMessage> aiChatHistory = new ArrayList<>(List.of(
+        new AiChatMessage("ai", "안녕하세요! BuildPali AI 어시스턴트입니다. 무엇을 도와드릴까요?")
+    ));
+    public int aiChatScrollOffset = 0;
+
+    public static class AiChatMessage {
+        public String role; // "user" or "ai"
+        public String text;
+        public long timestamp;
+        
+        public AiChatMessage(String role, String text) {
+            this.role = role;
+            this.text = text;
+            this.timestamp = System.currentTimeMillis();
+        }
+    }
+
     // ═══════════════════════════════════════════════════
     //  HISTORY 패널 상태
     // ═══════════════════════════════════════════════════

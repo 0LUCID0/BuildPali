@@ -89,14 +89,10 @@ public class TabStateManager {
             GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.SHAPE);
         leftTabManager.addTab("도형 생성", shapePanel, true);
 
-        // 선택적 모듈 → 모듈 없으면 disabled 탭
+        // 지형 편집
         DockablePanel terrainPanel = new DockablePanel(leftW, panelH, 0, panelStartY,
             GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.TERRAIN);
         addTabWithModuleCheck(leftTabManager, "지형 편집", terrainPanel);
-
-        DockablePanel aiPanel = new DockablePanel(leftW, panelH, 0, panelStartY,
-            GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.AI);
-        addTabWithModuleCheck(leftTabManager, "AI 어시스턴트", aiPanel);
 
         // Phase B 도킹 통합: 편집 / 브러시 / 생성 → 좌측 (도구/생성)
         DockablePanel opsPanel = new DockablePanel(leftW, panelH, 0, panelStartY,
@@ -133,6 +129,11 @@ public class TabStateManager {
         DockablePanel patPanel = new DockablePanel(rightW, topH, rightX, panelStartY,
             GuiLayoutConstants.DOCK_RIGHT_TOP, DockablePanel.PanelType.PATTERN);
         rightTopTabManager.addTab("패턴", patPanel, true);
+
+        // AI 어시스턴트
+        DockablePanel aiPanel = new DockablePanel(rightW, topH, rightX, panelStartY,
+            GuiLayoutConstants.DOCK_RIGHT_TOP, DockablePanel.PanelType.AI);
+        addTabWithModuleCheck(rightTopTabManager, "AI 어시스턴트", aiPanel);
 
         // ── 우측 하단 탭 (속성 + 히스토리 + 모니터링 + 설정) ─────
         DockablePanel propertiesPanel = new DockablePanel(rightW, bottomH, rightX, bottomY,
@@ -183,14 +184,10 @@ public class TabStateManager {
             leftTabManager.addTab("도형 생성", new DockablePanel(leftW, panelH, 0, panelStartY,
                 GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.SHAPE), true);
         }
-        // 선택적 모듈
+        // 지형 편집
         if (!hasPanelType(leftTabManager, DockablePanel.PanelType.TERRAIN)) {
             addTabWithModuleCheck(leftTabManager, "지형 편집", new DockablePanel(leftW, panelH, 0, panelStartY,
                 GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.TERRAIN));
-        }
-        if (!hasPanelType(leftTabManager, DockablePanel.PanelType.AI)) {
-            addTabWithModuleCheck(leftTabManager, "AI 어시스턴트", new DockablePanel(leftW, panelH, 0, panelStartY,
-                GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.AI));
         }
 
         if (inventoryPanel != null && !hasPanelType(rightTopTabManager, DockablePanel.PanelType.INVENTORY)) {
@@ -209,6 +206,10 @@ public class TabStateManager {
         if (!hasPanelType(rightTopTabManager, DockablePanel.PanelType.IO)) {
             addTabWithModuleCheck(rightTopTabManager, "3D I/O", new DockablePanel(rightW, topH, rightX, panelStartY,
                 GuiLayoutConstants.DOCK_RIGHT_TOP, DockablePanel.PanelType.IO));
+        }
+        if (!hasPanelType(rightTopTabManager, DockablePanel.PanelType.AI)) {
+            addTabWithModuleCheck(rightTopTabManager, "AI 어시스턴트", new DockablePanel(rightW, topH, rightX, panelStartY,
+                GuiLayoutConstants.DOCK_RIGHT_TOP, DockablePanel.PanelType.AI));
         }
 
         if (!hasPanelType(rightBottomTabManager, DockablePanel.PanelType.PROPERTIES)) {

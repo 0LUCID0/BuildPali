@@ -86,13 +86,23 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     private DockablePanel       inventoryPanel;
     private boolean             cleanedUp = false;
 
+    // ── 독 컨테이너 참조 ──────────────────
+    private FlowLayout leftDockContainer;
+    private FlowLayout rightDockContainer;
+
     // ── 탭바 컨테이너 참조 ──────────────────
     private FlowLayout leftTabBarContainer;
+    private FlowLayout leftTopTabBarContainer;
+    private FlowLayout leftBottomTabBarContainer;
+    private FlowLayout rightTabBarContainer;
     private FlowLayout rightTopTabBarContainer;
     private FlowLayout rightBottomTabBarContainer;
 
     // ── 독 콘텐츠 영역 참조 ─────────────
     private FlowLayout leftContentArea;
+    private FlowLayout leftTopContentArea;
+    private FlowLayout leftBottomContentArea;
+    private FlowLayout rightContentArea;
     private FlowLayout rightTopContentArea;
     private FlowLayout rightBottomContentArea;
 
@@ -134,85 +144,22 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         body.surface(Surface.BLANK).padding(Insets.of(0));
 
         // 좌측 독
-        body.child(buildLeftDockContainer());
+        leftDockContainer = Containers.verticalFlow(
+                Sizing.fixed(LEFT_W), Sizing.fill(100));
+        leftDockContainer.surface(Surface.flat(C_BG_DARK)).padding(Insets.of(0));
+        body.child(leftDockContainer);
+
         // 중앙 (투명 — 게임 세계 / 기존 패널 콘텐츠 보임)
         body.child(Components.label(Text.literal(" "))
                 .sizing(Sizing.fill(), Sizing.fill()));
+
         // 우측 독
-        body.child(buildRightDockContainer());
+        rightDockContainer = Containers.verticalFlow(
+                Sizing.fixed(RIGHT_W), Sizing.fill(100));
+        rightDockContainer.surface(Surface.flat(C_BG_DARK)).padding(Insets.of(0));
+        body.child(rightDockContainer);
 
         root.child(body);
-    }
-
-    // ── 좌측 독 컨테이너 ─────────────────────────────
-
-    private FlowLayout buildLeftDockContainer() {
-        FlowLayout dock = Containers.verticalFlow(
-                Sizing.fixed(LEFT_W), Sizing.fill(100));
-        dock.surface(Surface.flat(C_BG_DARK)).padding(Insets.of(0));
-
-        leftTabBarContainer = Containers.horizontalFlow(
-                Sizing.fill(100), Sizing.fixed(TAB_H));
-        leftTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
-        dock.child(leftTabBarContainer);
-
-        // 콘텐츠 영역 — 활성 탭에 따라 owo 콘텐츠 또는 투명(바닐라 통과)
-        leftContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-        leftContentArea.surface(Surface.BLANK);
-        leftContentArea.padding(Insets.of(4));
-        leftContentArea.gap(3);
-        dock.child(leftContentArea);
-        return dock;
-    }
-
-    // ── 우측 독 컨테이너 (상단 + 하단 분할) ──────────
-
-    private FlowLayout buildRightDockContainer() {
-        FlowLayout dock = Containers.verticalFlow(
-                Sizing.fixed(RIGHT_W), Sizing.fill(100));
-        dock.surface(Surface.flat(C_BG_DARK)).padding(Insets.of(0));
-
-        // 우측 상단 섹션
-        FlowLayout topSection = Containers.verticalFlow(
-                Sizing.fill(100), Sizing.fill(55)); // 55% 비율
-        topSection.surface(Surface.BLANK);
-
-        rightTopTabBarContainer = Containers.horizontalFlow(
-                Sizing.fill(100), Sizing.fixed(TAB_H));
-        rightTopTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
-        topSection.child(rightTopTabBarContainer);
-
-        rightTopContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-        rightTopContentArea.surface(Surface.BLANK);
-        rightTopContentArea.padding(Insets.of(4));
-        rightTopContentArea.gap(3);
-        topSection.child(rightTopContentArea);
-        dock.child(topSection);
-
-        // 분할선
-        FlowLayout splitLine = Containers.horizontalFlow(
-                Sizing.fill(100), Sizing.fixed(2));
-        splitLine.surface(Surface.flat(C_SPLIT));
-        dock.child(splitLine);
-
-        // 우측 하단 섹션
-        FlowLayout bottomSection = Containers.verticalFlow(
-                Sizing.fill(100), Sizing.fill(45)); // 45% 비율
-        bottomSection.surface(Surface.BLANK);
-
-        rightBottomTabBarContainer = Containers.horizontalFlow(
-                Sizing.fill(100), Sizing.fixed(TAB_H));
-        rightBottomTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
-        bottomSection.child(rightBottomTabBarContainer);
-
-        rightBottomContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-        rightBottomContentArea.surface(Surface.BLANK);
-        rightBottomContentArea.padding(Insets.of(4));
-        rightBottomContentArea.gap(3);
-        bottomSection.child(rightBottomContentArea);
-        dock.child(bottomSection);
-
-        return dock;
     }
 
     // ── 툴바 내용 ─────────────────────────────────────
@@ -270,19 +217,110 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     private void rebuildAllDockTabs() {
         if (tabStateManager == null) return;
 
-        TabManager left      = tabStateManager.getTabManager("left");
-        TabManager rightTop  = tabStateManager.getTabManager("rightTop");
-        TabManager rightBot  = tabStateManager.getTabManager("rightBottom");
+        TabManager left        = tabStateManager.getTabManager("left");
+        TabManager leftTop     = tabStateManager.getTabManager("leftTop");
+        TabManager leftBottom  = tabStateManager.getTabManager("leftBottom");
+        TabManager right       = tabStateManager.getTabManager("right");
+        TabManager rightTop    = tabStateManager.getTabManager("rightTop");
+        TabManager rightBottom = tabStateManager.getTabManager("rightBottom");
 
-        // 탭바
-        populateTabBar(leftTabBarContainer,        left,     LEFT_W);
-        populateTabBar(rightTopTabBarContainer,    rightTop, RIGHT_W);
-        populateTabBar(rightBottomTabBarContainer, rightBot, RIGHT_W);
+        // ── 좌측 독 내용 재구성 ──────────────────
+        leftDockContainer.clearChildren();
+        boolean isLeftSplit = !leftTop.getTabs().isEmpty() || !leftBottom.getTabs().isEmpty();
+        if (!isLeftSplit) {
+            leftTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
+            leftTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
+            leftDockContainer.child(leftTabBarContainer);
 
-        // owo 콘텐츠 임베딩 (또는 투명 통과)
-        embedPanelContent(leftContentArea,        left);
-        embedPanelContent(rightTopContentArea,    rightTop);
-        embedPanelContent(rightBottomContentArea, rightBot);
+            leftContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
+            leftContentArea.surface(Surface.BLANK).padding(Insets.of(4)).gap(3);
+            leftDockContainer.child(leftContentArea);
+
+            populateTabBar(leftTabBarContainer, left, LEFT_W);
+            embedPanelContent(leftContentArea, left);
+        } else {
+            FlowLayout topSection = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(55));
+            topSection.surface(Surface.BLANK);
+
+            leftTopTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
+            leftTopTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
+            topSection.child(leftTopTabBarContainer);
+
+            leftTopContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
+            leftTopContentArea.surface(Surface.BLANK).padding(Insets.of(4)).gap(3);
+            topSection.child(leftTopContentArea);
+            leftDockContainer.child(topSection);
+
+            FlowLayout splitLine = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(2));
+            splitLine.surface(Surface.flat(C_SPLIT));
+            leftDockContainer.child(splitLine);
+
+            FlowLayout bottomSection = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(45));
+            bottomSection.surface(Surface.BLANK);
+
+            leftBottomTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
+            leftBottomTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
+            bottomSection.child(leftBottomTabBarContainer);
+
+            leftBottomContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
+            leftBottomContentArea.surface(Surface.BLANK).padding(Insets.of(4)).gap(3);
+            bottomSection.child(leftBottomContentArea);
+            leftDockContainer.child(bottomSection);
+
+            populateTabBar(leftTopTabBarContainer, leftTop, LEFT_W);
+            populateTabBar(leftBottomTabBarContainer, leftBottom, LEFT_W);
+            embedPanelContent(leftTopContentArea, leftTop);
+            embedPanelContent(leftBottomContentArea, leftBottom);
+        }
+
+        // ── 우측 독 내용 재구성 ──────────────────
+        rightDockContainer.clearChildren();
+        boolean isRightSplit = !rightTop.getTabs().isEmpty() || !rightBottom.getTabs().isEmpty();
+        if (!isRightSplit) {
+            rightTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
+            rightTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
+            rightDockContainer.child(rightTabBarContainer);
+
+            rightContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
+            rightContentArea.surface(Surface.BLANK).padding(Insets.of(4)).gap(3);
+            rightDockContainer.child(rightContentArea);
+
+            populateTabBar(rightTabBarContainer, right, RIGHT_W);
+            embedPanelContent(rightContentArea, right);
+        } else {
+            FlowLayout topSection = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(55));
+            topSection.surface(Surface.BLANK);
+
+            rightTopTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
+            rightTopTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
+            topSection.child(rightTopTabBarContainer);
+
+            rightTopContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
+            rightTopContentArea.surface(Surface.BLANK).padding(Insets.of(4)).gap(3);
+            topSection.child(rightTopContentArea);
+            rightDockContainer.child(topSection);
+
+            FlowLayout splitLine = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(2));
+            splitLine.surface(Surface.flat(C_SPLIT));
+            rightDockContainer.child(splitLine);
+
+            FlowLayout bottomSection = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(45));
+            bottomSection.surface(Surface.BLANK);
+
+            rightBottomTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
+            rightBottomTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
+            bottomSection.child(rightBottomTabBarContainer);
+
+            rightBottomContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
+            rightBottomContentArea.surface(Surface.BLANK).padding(Insets.of(4)).gap(3);
+            bottomSection.child(rightBottomContentArea);
+            rightDockContainer.child(bottomSection);
+
+            populateTabBar(rightTopTabBarContainer, rightTop, RIGHT_W);
+            populateTabBar(rightBottomTabBarContainer, rightBottom, RIGHT_W);
+            embedPanelContent(rightTopContentArea, rightTop);
+            embedPanelContent(rightBottomContentArea, rightBottom);
+        }
     }
 
     /**

@@ -13,6 +13,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.contextmenu.ContextMenuRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.TabDragHandler;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.font.TextRenderer;
@@ -266,6 +267,58 @@ public class GuiRenderDispatcher {
                     rightBottom, 1, GuiLayoutConstants.RIGHT_PANEL_WIDTH, availableHeight,
                     screenWidth - GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelStartY,
                     GuiLayoutConstants.RIGHT_PANEL_WIDTH, availableHeight);
+            }
+        }
+
+        // 탭 드래그 중인 경우 도킹 가능한 영역(Drop Target Zone) 하이라이트 표시
+        if (stateManager.isDraggingTab && stateManager.draggedTabManager != null) {
+            int sw = screenWidth;
+            int sh = screenHeight;
+            TabDragHandler dragHandler = new TabDragHandler(stateManager, sw, sh,
+                GuiLayoutConstants.TOOLBAR_HEIGHT, GuiLayoutConstants.TAB_BAR_HEIGHT,
+                GuiLayoutConstants.LEFT_PANEL_WIDTH, GuiLayoutConstants.RIGHT_PANEL_WIDTH);
+            
+            int targetZone = dragHandler.getDragTargetZone(mouseX, mouseY, leftTop, leftBottom, rightTop, rightBottom);
+            if (targetZone != -1) {
+                int hx = 0, hy = 0, hw = 0, hh = 0;
+                int topH = (int)(availableHeight * 0.5f);
+                DockablePanel topLPanel = leftTop != null ? leftTop.getActivePanel() : null;
+                if (topLPanel != null) topH = (int)(availableHeight * topLPanel.splitRatio);
+                
+                int topRH = (int)(availableHeight * 0.5f);
+                DockablePanel topRPanel = rightTop != null ? rightTop.getActivePanel() : null;
+                if (topRPanel != null) topRH = (int)(availableHeight * topRPanel.splitRatio);
+
+                switch (targetZone) {
+                    case 0: // LEFT_TOP
+                        hx = 0; hy = panelStartY; hw = GuiLayoutConstants.LEFT_PANEL_WIDTH; hh = topH;
+                        break;
+                    case 1: // LEFT_BOTTOM
+                        hx = 0; hy = panelStartY + topH; hw = GuiLayoutConstants.LEFT_PANEL_WIDTH; hh = availableHeight - topH;
+                        break;
+                    case 2: // LEFT_SINGLE
+                        hx = 0; hy = panelStartY; hw = GuiLayoutConstants.LEFT_PANEL_WIDTH; hh = availableHeight;
+                        break;
+                    case 3: // RIGHT_TOP
+                        hx = sw - GuiLayoutConstants.RIGHT_PANEL_WIDTH; hy = panelStartY; hw = GuiLayoutConstants.RIGHT_PANEL_WIDTH; hh = topRH;
+                        break;
+                    case 4: // RIGHT_BOTTOM
+                        hx = sw - GuiLayoutConstants.RIGHT_PANEL_WIDTH; hy = panelStartY + topRH; hw = GuiLayoutConstants.RIGHT_PANEL_WIDTH; hh = availableHeight - topRH;
+                        break;
+                    case 5: // RIGHT_SINGLE
+                        hx = sw - GuiLayoutConstants.RIGHT_PANEL_WIDTH; hy = panelStartY; hw = GuiLayoutConstants.RIGHT_PANEL_WIDTH; hh = availableHeight;
+                        break;
+                }
+
+                if (hw > 0 && hh > 0) {
+                    // 반투명 파란색 하이라이트 (0x5533B5E5)
+                    context.fill(hx, hy, hx + hw, hy + hh, 0x5533B5E5);
+                    // 테두리선 그리기
+                    context.fill(hx, hy, hx + hw, hy + 1, 0xFF33B5E5);
+                    context.fill(hx, hy + hh - 1, hx + hw, hy + hh, 0xFF33B5E5);
+                    context.fill(hx, hy, hx + 1, hy + hh, 0xFF33B5E5);
+                    context.fill(hx + hw - 1, hy, hx + hw, hy + hh, 0xFF33B5E5);
+                }
             }
         }
     }

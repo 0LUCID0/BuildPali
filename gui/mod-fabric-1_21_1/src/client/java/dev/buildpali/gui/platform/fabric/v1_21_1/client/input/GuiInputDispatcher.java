@@ -214,6 +214,17 @@ public class GuiInputDispatcher {
      */
     public boolean handleMouseDrag(double mouseX, double mouseY, int button,
                                    java.util.List<TabManager> tabManagers) {
+        // 탭 드래그 처리
+        if (stateManager.isDraggingTab && stateManager.draggedTabManager != null) {
+            int sw = client.getWindow().getScaledWidth();
+            int sh = client.getWindow().getScaledHeight();
+            TabDragHandler dragHandler = new TabDragHandler(stateManager, sw, sh,
+                GuiLayoutConstants.TOOLBAR_HEIGHT, GuiLayoutConstants.TAB_BAR_HEIGHT,
+                GuiLayoutConstants.LEFT_PANEL_WIDTH, GuiLayoutConstants.RIGHT_PANEL_WIDTH);
+            dragHandler.updateDraggedTabPosition(mouseX, mouseY);
+            return true;
+        }
+
         // 월드에디터 텍스트 필드 드래그 선택(IO 파일명)
         if (tabManagers != null) {
             for (TabManager manager : tabManagers) {
@@ -366,6 +377,25 @@ public class GuiInputDispatcher {
      */
     public boolean handleMouseRelease(double mouseX, double mouseY, int button,
                                       java.util.List<TabManager> tabManagers) {
+        // 탭 드래그 해제 처리
+        if (stateManager.isDraggingTab && button == 0) {
+            int sw = client.getWindow().getScaledWidth();
+            int sh = client.getWindow().getScaledHeight();
+            TabDragHandler dragHandler = new TabDragHandler(stateManager, sw, sh,
+                GuiLayoutConstants.TOOLBAR_HEIGHT, GuiLayoutConstants.TAB_BAR_HEIGHT,
+                GuiLayoutConstants.LEFT_PANEL_WIDTH, GuiLayoutConstants.RIGHT_PANEL_WIDTH);
+            dragHandler.endTabDrag(
+                tabStateManager.getTabManager("left"),
+                tabStateManager.getTabManager("leftTop"),
+                tabStateManager.getTabManager("leftBottom"),
+                tabStateManager.getTabManager("right"),
+                tabStateManager.getTabManager("rightTop"),
+                tabStateManager.getTabManager("rightBottom"),
+                mouseX, mouseY
+            );
+            return true;
+        }
+
         // 월드에디터 텍스트 드래그 선택 종료
         if (tabManagers != null) {
             for (TabManager manager : tabManagers) {

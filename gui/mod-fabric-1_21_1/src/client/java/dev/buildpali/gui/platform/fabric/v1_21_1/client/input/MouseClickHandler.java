@@ -93,6 +93,12 @@ public class MouseClickHandler {
                     if (leftTopTabManager.handleTabClick(mouseX, mouseY, 0, leftTopTabY, LEFT_PANEL_WIDTH)) {
                         return true;
                     }
+                    if (leftTopTabManager.startTabDrag(mouseX, mouseY, 0, leftTopTabY, LEFT_PANEL_WIDTH)) {
+                        stateManager.isDraggingTab = true;
+                        stateManager.draggedTabManager = leftTopTabManager;
+                        stateManager.draggedTabIndex = leftTopTabManager.getDraggedTabIndex();
+                        return true;
+                    }
                 }
             }
 
@@ -107,6 +113,12 @@ public class MouseClickHandler {
                 if (mouseY >= bottomTabY && mouseY < bottomTabY + TAB_BAR_HEIGHT &&
                     mouseX >= 0 && mouseX < LEFT_PANEL_WIDTH) {
                     if (leftBottomTabManager.handleTabClick(mouseX, mouseY, 0, bottomTabY, LEFT_PANEL_WIDTH)) {
+                        return true;
+                    }
+                    if (leftBottomTabManager.startTabDrag(mouseX, mouseY, 0, bottomTabY, LEFT_PANEL_WIDTH)) {
+                        stateManager.isDraggingTab = true;
+                        stateManager.draggedTabManager = leftBottomTabManager;
+                        stateManager.draggedTabIndex = leftBottomTabManager.getDraggedTabIndex();
                         return true;
                     }
                 }
@@ -176,6 +188,12 @@ public class MouseClickHandler {
             if (mouseY >= bottomTabY && mouseY < bottomTabY + TAB_BAR_HEIGHT &&
                 mouseX >= rightTabX && mouseX < width) {
                 if (rightBottomTabManager.handleTabClick(mouseX, mouseY, rightTabX, bottomTabY, RIGHT_PANEL_WIDTH)) {
+                    return true;
+                }
+                if (rightBottomTabManager.startTabDrag(mouseX, mouseY, rightTabX, bottomTabY, RIGHT_PANEL_WIDTH)) {
+                    stateManager.isDraggingTab = true;
+                    stateManager.draggedTabManager = rightBottomTabManager;
+                    stateManager.draggedTabIndex = rightBottomTabManager.getDraggedTabIndex();
                     return true;
                 }
             }
