@@ -233,7 +233,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             leftDockContainer.child(leftTabBarContainer);
 
             leftContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-            leftContentArea.surface(Surface.BLANK).padding(Insets.of(4)).gap(3);
+            leftContentArea.surface(Surface.BLANK);
+            leftContentArea.padding(Insets.of(4));
+            leftContentArea.gap(3);
             leftDockContainer.child(leftContentArea);
 
             populateTabBar(leftTabBarContainer, left, LEFT_W);
@@ -247,7 +249,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             topSection.child(leftTopTabBarContainer);
 
             leftTopContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-            leftTopContentArea.surface(Surface.BLANK).padding(Insets.of(4)).gap(3);
+            leftTopContentArea.surface(Surface.BLANK);
+            leftTopContentArea.padding(Insets.of(4));
+            leftTopContentArea.gap(3);
             topSection.child(leftTopContentArea);
             leftDockContainer.child(topSection);
 
@@ -263,7 +267,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             bottomSection.child(leftBottomTabBarContainer);
 
             leftBottomContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-            leftBottomContentArea.surface(Surface.BLANK).padding(Insets.of(4)).gap(3);
+            leftBottomContentArea.surface(Surface.BLANK);
+            leftBottomContentArea.padding(Insets.of(4));
+            leftBottomContentArea.gap(3);
             bottomSection.child(leftBottomContentArea);
             leftDockContainer.child(bottomSection);
 
@@ -282,7 +288,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             rightDockContainer.child(rightTabBarContainer);
 
             rightContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-            rightContentArea.surface(Surface.BLANK).padding(Insets.of(4)).gap(3);
+            rightContentArea.surface(Surface.BLANK);
+            rightContentArea.padding(Insets.of(4));
+            rightContentArea.gap(3);
             rightDockContainer.child(rightContentArea);
 
             populateTabBar(rightTabBarContainer, right, RIGHT_W);
@@ -296,7 +304,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             topSection.child(rightTopTabBarContainer);
 
             rightTopContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-            rightTopContentArea.surface(Surface.BLANK).padding(Insets.of(4)).gap(3);
+            rightTopContentArea.surface(Surface.BLANK);
+            rightTopContentArea.padding(Insets.of(4));
+            rightTopContentArea.gap(3);
             topSection.child(rightTopContentArea);
             rightDockContainer.child(topSection);
 
@@ -312,7 +322,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             bottomSection.child(rightBottomTabBarContainer);
 
             rightBottomContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-            rightBottomContentArea.surface(Surface.BLANK).padding(Insets.of(4)).gap(3);
+            rightBottomContentArea.surface(Surface.BLANK);
+            rightBottomContentArea.padding(Insets.of(4));
+            rightBottomContentArea.gap(3);
             bottomSection.child(rightBottomContentArea);
             rightDockContainer.child(bottomSection);
 

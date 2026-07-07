@@ -50,10 +50,10 @@ public class OwoAiScreen extends BaseOwoEditorPanel {
         FlowLayout chatList = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         chatList.gap(4).padding(Insets.of(2));
 
-        for (Message msg : chatHistory) {
+         for (Message msg : chatHistory) {
             boolean isUser = "user".equals(msg.role);
             FlowLayout msgRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-            msgRow.alignment(isUser ? HorizontalAlignment.RIGHT : HorizontalAlignment.LEFT);
+            msgRow.alignment(isUser ? HorizontalAlignment.RIGHT : HorizontalAlignment.LEFT, VerticalAlignment.CENTER);
 
             FlowLayout bubble = Containers.verticalFlow(Sizing.fixed((int) (PANEL_WIDTH * 0.7f)), Sizing.content());
             bubble.padding(Insets.of(4, 6, 4, 6));
@@ -63,8 +63,8 @@ public class OwoAiScreen extends BaseOwoEditorPanel {
             bubble.surface(Surface.flat(bgCol));
 
             bubble.child(Components.label(Text.literal(msg.text))
-                    .sizing(Sizing.fill(100), Sizing.content())
-                    .color(Color.ofArgb(0xFFFFFFFF)));
+                    .color(Color.ofArgb(0xFFFFFFFF))
+                    .sizing(Sizing.fill(100), Sizing.content()));
 
             msgRow.child(bubble);
             chatList.child(msgRow);

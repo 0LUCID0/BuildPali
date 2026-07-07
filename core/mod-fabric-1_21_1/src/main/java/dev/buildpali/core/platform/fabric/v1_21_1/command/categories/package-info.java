@@ -5,5 +5,4 @@
  * <p><strong>20 files</strong>
  *
  */
-package unknown;
-
+package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;

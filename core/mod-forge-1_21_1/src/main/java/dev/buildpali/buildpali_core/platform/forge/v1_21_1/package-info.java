@@ -10,5 +10,5 @@
  * </ul>
  *
  */
-package unknown;
+package dev.buildpali.buildpali_core.platform.forge.v1_21_1;
 
