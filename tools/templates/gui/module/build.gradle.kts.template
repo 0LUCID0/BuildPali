@@ -5,7 +5,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 
 plugins {
-    id("fabric-loom") version "1.7.4"
+    id("fabric-loom") version "1.8.+"
     `java-library`
     id("maven-publish")
 }
