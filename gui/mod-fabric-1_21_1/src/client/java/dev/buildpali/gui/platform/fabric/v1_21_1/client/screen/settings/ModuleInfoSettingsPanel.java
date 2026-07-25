@@ -34,11 +34,11 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         AccordionSection accModules = new AccordionSection("BuildPali 서브모듈 동적 버전 매트릭스", true);
         FlowLayout bodyModules = accModules.getBody();
 
-        String realGuiVer = getModVersion("buildpali-gui", "0.2.0-SNAPSHOT");
-        String realCoreVer = getModVersion("buildpali-core", "0.2.0-SNAPSHOT");
-        String realTerrainVer = getModVersion("buildpali-terrain", "0.2.0-SNAPSHOT");
-        String real3dioVer = getModVersion("buildpali-3dio", "0.2.0-SNAPSHOT");
-        String realAiVer = getModVersion("buildpali-ai", "0.2.0-SNAPSHOT");
+        String realGuiVer = getModVersion("buildpali-gui");
+        String realCoreVer = getModVersion("buildpali-core");
+        String realTerrainVer = getModVersion("buildpali-terrain");
+        String real3dioVer = getModVersion("buildpali-3dio");
+        String realAiVer = getModVersion("buildpali-ai");
 
         String statusLabel = isUpdateChecked ? " [최신 버전 사용 중 ✅]" : " [미확인 ❓]";
 
@@ -83,9 +83,9 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         return panel;
     }
 
-    private String getModVersion(String modId, String fallback) {
+    private String getModVersion(String modId) {
         return FabricLoader.getInstance().getModContainer(modId)
                 .map(c -> c.getMetadata().getVersion().getFriendlyString())
-                .orElse(fallback);
+                .orElse("[ 미확인 ❓ ]");
     }
 }
