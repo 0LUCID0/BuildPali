@@ -213,16 +213,31 @@ public final class BuildPaliSettingsModal {
             detailPanel.child(Components.label(Text.literal("• AI 히스토리 백업: 50단계 자동 보존")).color(Color.ofArgb(0xFFAAAAAA)));
 
         } else {
-            // ── 6. ℹ️ 모듈 정보 & 시스템 버전 (Submodule Version Matrix) ──
-            detailPanel.child(Components.label(Text.literal("ℹ️ BuildPali 멀티모듈 엔진 시스템 정보")).color(Color.ofArgb(0xFF4A9EFF)));
+            // ── 6. ℹ️ 모듈 정보 & 시스템 버전 (Dynamic Submodule Version Matrix) ──
+            detailPanel.child(Components.label(Text.literal("ℹ️ BuildPali 동적 시스템 & 모듈 상태")).color(Color.ofArgb(0xFF4A9EFF)));
 
-            detailPanel.child(Components.label(Text.literal("🚀 BuildPali Engine Overall: v0.1.0-SNAPSHOT")).color(Color.ofArgb(0xFF55FF55)));
-            detailPanel.child(Components.label(Text.literal("• :api Module (BuildPali Core SPI): v0.1.0 (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
-            detailPanel.child(Components.label(Text.literal("• :core Module (Core Engine): v0.1.0 (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
-            detailPanel.child(Components.label(Text.literal("• :3dio Module (3D Models & Mesh): v0.1.0 (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
-            detailPanel.child(Components.label(Text.literal("• :terrain Module (Noise & Erosion): v0.1.0 (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
-            detailPanel.child(Components.label(Text.literal("• :ai Module (LLM Planner Engine): v0.1.0 (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
-            detailPanel.child(Components.label(Text.literal("• :gui Module (Fabric Client owo): v0.1.0 (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
+            net.fabricmc.loader.api.FabricLoader loader = net.fabricmc.loader.api.FabricLoader.getInstance();
+
+            String mcVer = net.minecraft.SharedConstants.getGameVersion().getName();
+            String javaVer = System.getProperty("java.version");
+            String loaderVer = loader.getModContainer("fabricloader")
+                    .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("0.16.x");
+
+            String guiVer = loader.getModContainer("buildpali")
+                    .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("0.1.0-SNAPSHOT");
+            String terrainVer = loader.getModContainer("buildpali-terrain")
+                    .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("0.1.0-SNAPSHOT");
+            String aiVer = loader.getModContainer("buildpali-ai")
+                    .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("0.1.0-SNAPSHOT");
+            String io3dVer = loader.getModContainer("buildpali-3dio")
+                    .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("0.1.0-SNAPSHOT");
+
+            detailPanel.child(Components.label(Text.literal("🚀 BuildPali Overall Version: " + guiVer)).color(Color.ofArgb(0xFF55FF55)));
+            detailPanel.child(Components.label(Text.literal("• :gui (Fabric Client): v" + guiVer + " (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
+            detailPanel.child(Components.label(Text.literal("• :terrain (Noise & Erosion): v" + terrainVer + " (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
+            detailPanel.child(Components.label(Text.literal("• :ai (LLM Planner): v" + aiVer + " (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
+            detailPanel.child(Components.label(Text.literal("• :3dio (3D Mesh & Schem): v" + io3dVer + " (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
+            detailPanel.child(Components.label(Text.literal("• Runtime: MC " + mcVer + " | Fabric " + loaderVer + " | Java " + javaVer)).color(Color.ofArgb(0xFFAAAAAA)));
 
             FlowLayout updateRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
             updateRow.verticalAlignment(VerticalAlignment.CENTER);
@@ -233,7 +248,7 @@ public final class BuildPaliSettingsModal {
             });
             size(updateBtn, Sizing.fixed(160), Sizing.fixed(20));
             updateBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
-            tooltip(updateBtn, Text.literal("BuildPali 최신 모듈 빌드 버전 확인 및 동기화"));
+            tooltip(updateBtn, Text.literal("BuildPali 최신 릴리스 및 모듈 버전 확인"));
             updateRow.child(w(updateBtn));
 
             detailPanel.child(updateRow);
