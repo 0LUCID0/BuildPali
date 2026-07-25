@@ -124,6 +124,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     // ══════════════════════════════════════════════════
 
     private final BuildPaliHeaderBar headerBarManager = new BuildPaliHeaderBar(this);
+    private final BuildPaliStatusBar statusBarManager = new BuildPaliStatusBar();
     private final BuildPaliActivitySidebar activitySidebarManager = new BuildPaliActivitySidebar();
 
     @Override
@@ -132,11 +133,11 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         root.sizing(Sizing.fill(100), Sizing.fill(100));
         root.padding(Insets.of(0));
 
-        // ── 1. 상단바 (BuildPaliHeaderBar 독립 관리) ──
+        // ── 1. 상단바 (BuildPaliHeaderBar 독립 관리: Undo, Redo, Search, ⚙️ Settings, ❌ Close) ──
         root.child(headerBarManager.createHeaderBar());
 
-        // ── 2. 바디 (BuildPaliActivitySidebar 독립 관리: 좌측 액티비티바 + 좌독 + 센터 뷰포트 + 우독 + 우측 액티비티바) ──
-        FlowLayout body = Containers.horizontalFlow(Sizing.fill(100), Sizing.fill(100));
+        // ── 2. 바디 (좌측 액티비티바 + 좌독 + 센터 뷰포트 + 우독 + 우측 액티비티바) ──
+        FlowLayout body = Containers.horizontalFlow(Sizing.fill(100), Sizing.fill());
         body.surface(Surface.BLANK).padding(Insets.of(0));
 
         body.child(activitySidebarManager.createLeftActivityBar());
@@ -152,6 +153,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         body.child(activitySidebarManager.createRightActivityBar());
 
         root.child(body);
+
+        // ── 3. 하단 상태 표시줄 (BuildPaliStatusBar 독립 관리: 선택 영역, 좌표, FPS) ──
+        root.child(statusBarManager.createStatusBar());
     }
 
     // ══════════════════════════════════════════════════
