@@ -28,15 +28,21 @@ public final class SelectionPersistenceService {
     // In-memory persisted selection cache (playerId -> PersistedSelection)
     private static final Map<String, SelectionStorage.PersistedSelection> persistedSelectionsCache = new ConcurrentHashMap<>();
 
-    // Autosave scheduler
-    private static final ScheduledExecutorService persistenceScheduler = Executors.newSingleThreadScheduledExecutor(r -> {
-        Thread t = new Thread(r, "bp-selection-save");
-        t.setDaemon(true);
-        return t;
-    });
+    private static ScheduledExecutorService persistenceScheduler = null;
     private static ScheduledFuture<?> persistenceFuture = null;
 
     private SelectionPersistenceService() {}
+
+    private static synchronized ScheduledExecutorService getScheduler() {
+        if (persistenceScheduler == null || persistenceScheduler.isShutdown() || persistenceScheduler.isTerminated()) {
+            persistenceScheduler = Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "bp-selection-save");
+                t.setDaemon(true);
+                return t;
+            });
+        }
+        return persistenceScheduler;
+    }
 
     public static Map<String, SelectionStorage.PersistedSelection> getPersistedSelectionsCache() {
         return persistedSelectionsCache;
@@ -133,7 +139,7 @@ public final class SelectionPersistenceService {
                 return;
             }
             if (persistenceFuture != null && !persistenceFuture.isCancelled()) persistenceFuture.cancel(false);
-            persistenceFuture = persistenceScheduler.scheduleAtFixedRate(() -> {
+            persistenceFuture = getScheduler().scheduleAtFixedRate(() -> {
                 try {
                     Path cfgp = FabricLoader.getInstance().getConfigDir();
                     Path file = cfgp.resolve("buildpali").resolve("selections.json");
@@ -209,7 +215,10 @@ public final class SelectionPersistenceService {
                 persistenceFuture.cancel(false);
             }
             try {
-                persistenceScheduler.shutdownNow();
+                if (persistenceScheduler != null) {
+                    persistenceScheduler.shutdownNow();
+                    persistenceScheduler = null;
+                }
             } catch (Throwable ignored) {}
         } catch (Throwable t) {
             LOGGER.warn("Failed to persist selections: {}", t.getMessage());
@@ -233,7 +242,7 @@ public final class SelectionPersistenceService {
                         if (a < maxRetries) {
                             long delay = initialDelayMs * (1L << a);
                             LOGGER.warn("Selection save failed, scheduling retry #{} in {}ms", a + 1, delay);
-                            persistenceScheduler.schedule(this, delay, TimeUnit.MILLISECONDS);
+                            getScheduler().schedule(this, delay, TimeUnit.MILLISECONDS);
                         } else {
                             LOGGER.error("Selection save failed after {} attempts, giving up", maxRetries + 1);
                         }
@@ -243,13 +252,17 @@ public final class SelectionPersistenceService {
                     if (a < maxRetries) {
                         long delay = initialDelayMs * (1L << a);
                         LOGGER.warn("Selection save threw exception, scheduling retry #{} in {}ms: {}", a + 1, delay, t.getMessage());
-                        persistenceScheduler.schedule(this, delay, TimeUnit.MILLISECONDS);
+                        getScheduler().schedule(this, delay, TimeUnit.MILLISECONDS);
                     } else {
                         LOGGER.error("Selection save threw exception after {} attempts: {}", maxRetries + 1, t.getMessage());
                     }
                 }
             }
         };
-        persistenceScheduler.execute(trySave);
+        try {
+            getScheduler().execute(trySave);
+        } catch (Throwable t) {
+            LOGGER.warn("Failed to execute saveWithRetry task: {}", t.getMessage());
+        }
     }
 }
