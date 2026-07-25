@@ -1,0 +1,86 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
+
+import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.Components;
+import io.wispforest.owo.ui.container.Containers;
+import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.core.Color;
+import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.Sizing;
+import io.wispforest.owo.ui.core.Surface;
+import io.wispforest.owo.ui.core.VerticalAlignment;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+
+/**
+ * 🪗 IDE/Blender 스타일 아코디언 접이식 접힘/펼침 섹션 컴포넌트
+ */
+public final class AccordionSection {
+
+    private boolean expanded;
+    private final String title;
+    private final FlowLayout container;
+    private final FlowLayout body;
+    private ButtonComponent headerBtn;
+
+    public AccordionSection(String title, boolean initialExpanded) {
+        this.title = title;
+        this.expanded = initialExpanded;
+
+        container = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        container.surface(Surface.flat(0xFF19191C));
+        container.padding(Insets.of(4));
+        container.gap(4);
+
+        // 1. 헤더 (아코디언 토글 버튼)
+        FlowLayout headerRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        headerRow.verticalAlignment(VerticalAlignment.CENTER);
+
+        headerBtn = Components.button(Text.literal(getHeaderText()), b -> toggle());
+        size(headerBtn, Sizing.fill(100), Sizing.fixed(20));
+        headerBtn.renderer(ButtonComponent.Renderer.flat(0xFF25252A, 0xFF35353C, 0xFF1C1C20));
+        headerRow.child(w(headerBtn));
+
+        container.child(headerRow);
+
+        // 2. 바디
+        body = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        body.padding(Insets.of(4, 2, 4, 2));
+        body.gap(6);
+
+        if (!expanded) {
+            body.sizing(Sizing.fill(100), Sizing.fixed(0));
+        }
+
+        container.child(body);
+    }
+
+    private String getHeaderText() {
+        return (expanded ? "▼ " : "► ") + title;
+    }
+
+    public void toggle() {
+        expanded = !expanded;
+        net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
+                PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+        headerBtn.setMessage(Text.literal(getHeaderText()));
+
+        if (expanded) {
+            body.sizing(Sizing.fill(100), Sizing.content());
+        } else {
+            body.sizing(Sizing.fill(100), Sizing.fixed(0));
+        }
+    }
+
+    public FlowLayout getBody() {
+        return body;
+    }
+
+    public FlowLayout getContainer() {
+        return container;
+    }
+}

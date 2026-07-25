@@ -12,32 +12,39 @@ import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.text.Text;
 
 /**
- * 🎥 3D 뷰포트 시점 & 카메라 감도 전담 패널
+ * 🎥 Category 2: 3D 뷰포트 시점 & 카메라 감도 전담 패널 (아코디언 구조)
  */
 public final class CameraSettingsPanel implements SettingsCategoryPanel {
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
         FlowLayout panel = Containers.verticalFlow(Sizing.fill(), Sizing.fill(100));
-        panel.padding(Insets.of(4));
-        panel.gap(8);
+        panel.padding(Insets.of(2));
+        panel.gap(6);
 
         EditorState state = EditorState.get();
 
-        panel.child(Components.label(Text.literal("🎥 3D 뷰포트 카메라 & 감도 설정")).color(Color.ofArgb(0xFF55FF55)));
+        AccordionSection accCam = new AccordionSection("비행 & 카메라 속도 설정", true);
+        FlowLayout bodyCam = accCam.getBody();
 
         FlowLayout row1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row1.verticalAlignment(VerticalAlignment.CENTER);
-        row1.child(Components.label(Text.literal("• 비행 기본 속도: ")).color(Color.ofArgb(0xFFCCCCCC)));
+        row1.child(Components.label(Text.literal("• 비행 기본 이동 속도: ")).color(Color.ofArgb(0xFFCCCCCC)));
 
-        var speedSlider = Components.discreteSlider(Sizing.fixed(140), 1, 160);
+        var speedSlider = Components.discreteSlider(Sizing.fixed(130), 1, 160);
         speedSlider.setFromDiscreteValue((int) Math.round(state.flightSpeed * 10.0));
         speedSlider.onChanged().subscribe(v -> state.flightSpeed = v / 10.0);
         row1.child((io.wispforest.owo.ui.core.Component) speedSlider);
-        panel.child(row1);
+        bodyCam.child(row1);
 
-        panel.child(Components.label(Text.literal("• 3D 피봇 정밀 계산: AABB Selection Center")).color(Color.ofArgb(0xFFAAAAAA)));
-        panel.child(Components.label(Text.literal("• Noclip 벽통과 비행: 활성화 (ON)")).color(Color.ofArgb(0xFFAAAAAA)));
+        bodyCam.child(Components.label(Text.literal("• Noclip 벽통과 자유 비행: 활성화 (ON)")).color(Color.ofArgb(0xFFAAAAAA)));
+        panel.child(accCam.getContainer());
+
+        AccordionSection accPivot = new AccordionSection("3D 피봇 & 카메라 시점", true);
+        FlowLayout bodyPivot = accPivot.getBody();
+        bodyPivot.child(Components.label(Text.literal("• 3D 피봇 정밀 계산: Selection AABB Centroid")).color(Color.ofArgb(0xFFCCCCCC)));
+        bodyPivot.child(Components.label(Text.literal("• 시점 모드: FREE_CAM / ORBIT / ISOMETRIC / FOCUS")).color(Color.ofArgb(0xFFAAAAAA)));
+        panel.child(accPivot.getContainer());
 
         return panel;
     }
