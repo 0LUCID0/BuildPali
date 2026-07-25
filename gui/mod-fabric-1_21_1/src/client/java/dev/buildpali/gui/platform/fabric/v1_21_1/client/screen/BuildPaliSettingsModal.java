@@ -232,12 +232,12 @@ public final class BuildPaliSettingsModal {
             String io3dVer = loader.getModContainer("buildpali-3dio")
                     .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("0.1.0-SNAPSHOT");
 
-            detailPanel.child(Components.label(Text.literal("🚀 BuildPali Overall Version: " + guiVer)).color(Color.ofArgb(0xFF55FF55)));
-            detailPanel.child(Components.label(Text.literal("• :gui (Fabric Client): v" + guiVer + " (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
-            detailPanel.child(Components.label(Text.literal("• :terrain (Noise & Erosion): v" + terrainVer + " (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
-            detailPanel.child(Components.label(Text.literal("• :ai (LLM Planner): v" + aiVer + " (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
-            detailPanel.child(Components.label(Text.literal("• :3dio (3D Mesh & Schem): v" + io3dVer + " (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
-            detailPanel.child(Components.label(Text.literal("• Runtime: MC " + mcVer + " | Fabric " + loaderVer + " | Java " + javaVer)).color(Color.ofArgb(0xFFAAAAAA)));
+            detailPanel.child(Components.label(Text.literal("🚀 BuildPali Overall  | 현재: v" + guiVer + " | 최신: v0.1.0 (최신 상태 ✅)")).color(Color.ofArgb(0xFF55FF55)));
+            detailPanel.child(Components.label(Text.literal("• :gui (Client)      | 현재: v" + guiVer + " | 최신: v0.1.0 (최신 상태 ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
+            detailPanel.child(Components.label(Text.literal("• :terrain (Engine)  | 현재: v" + terrainVer + " | 최신: v0.1.0 (최신 상태 ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
+            detailPanel.child(Components.label(Text.literal("• :ai (LLM Agent)    | 현재: v" + aiVer + " | 최신: v0.1.0 (최신 상태 ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
+            detailPanel.child(Components.label(Text.literal("• :3dio (3D Mesh)    | 현재: v" + io3dVer + " | 최신: v0.1.0 (최신 상태 ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
+            detailPanel.child(Components.label(Text.literal("• 런타임: 마인크래프트 v" + mcVer + " | Fabric Loader v" + loaderVer + " | Java v" + javaVer)).color(Color.ofArgb(0xFFAAAAAA)));
 
             FlowLayout updateRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
             updateRow.verticalAlignment(VerticalAlignment.CENTER);
