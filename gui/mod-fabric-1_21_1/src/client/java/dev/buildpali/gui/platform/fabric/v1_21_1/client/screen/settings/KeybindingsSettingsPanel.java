@@ -55,15 +55,15 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         row.child(Components.label(Text.literal(" ")).sizing(Sizing.fill(), Sizing.content()));
 
         boolean isListening = entry.id.equals(listeningKeyId);
-        String displayStr = isListening ? "> 키 누름 <" : "[" + entry.getKeyDisplay() + "]";
+        String displayStr = isListening ? "> 키 입력 대기 <" : "[" + entry.getKeyDisplay() + "]";
 
         var keyBtn = Components.button(Text.literal(displayStr), b -> {
             net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
             listeningKeyId = isListening ? null : entry.id;
-            b.setMessage(Text.literal(entry.id.equals(listeningKeyId) ? "> 키 누름 <" : "[" + entry.getKeyDisplay() + "]"));
+            b.setMessage(Text.literal(entry.id.equals(listeningKeyId) ? "> 키 입력 대기 <" : "[" + entry.getKeyDisplay() + "]"));
         });
-        size(keyBtn, Sizing.fixed(95), Sizing.fixed(18));
+        size(keyBtn, Sizing.fixed(115), Sizing.fixed(18));
 
         keyBtn.renderer(ButtonComponent.Renderer.flat(
                 isListening ? 0xFFFFAA00 : 0xFF222224,
@@ -71,7 +71,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
                 0xFF141416
         ));
 
-        tooltip(keyBtn, Text.literal("클릭 후 아무 키나 눌러 단축키 재설정"));
+        tooltip(keyBtn, Text.literal("클릭 후 Ctrl/Shift/Alt + 키 조합으로 재설정"));
         row.child(w(keyBtn));
 
         return row;
