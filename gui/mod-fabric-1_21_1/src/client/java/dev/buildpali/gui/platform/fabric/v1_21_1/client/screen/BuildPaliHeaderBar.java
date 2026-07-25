@@ -15,13 +15,12 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
  * 상단바 UI 관리자 (Header Bar Manager)
- * SRP 원칙에 따라 상단 모드 스위처, 커맨드 팔레트, AI 프롬프트바, 유틸리티 버튼을 독립 관리한다.
+ * SRP 원칙에 따라 상단 퀵액션, 플로팅 검색바, 설정/닫기 버튼을 안전하게 렌더링한다.
  */
 public class BuildPaliHeaderBar {
 
     private static final int TOOLBAR_H = 28;
     private static final int C_TOOLBAR  = 0xFF1A1A1A;
-    private static final int C_SPLIT    = 0xFF2A2A2A;
 
     private final BuildPaliOwoMainScreen mainScreen;
     private FlowLayout container;
@@ -33,8 +32,8 @@ public class BuildPaliHeaderBar {
     public FlowLayout createHeaderBar() {
         container = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TOOLBAR_H));
         container.surface(Surface.flat(C_TOOLBAR));
-        container.padding(Insets.of(4, 6, 4, 6));
-        container.gap(6);
+        container.padding(Insets.of(4, 8, 4, 8));
+        container.verticalAlignment(VerticalAlignment.CENTER);
 
         buildContent();
         return container;
@@ -48,39 +47,32 @@ public class BuildPaliHeaderBar {
     }
 
     private void buildContent() {
-        container.verticalAlignment(VerticalAlignment.CENTER);
-
-        // ── 1. [좌측 그룹] 전역 퀵 액션 (Undo, Redo) ──
+        // ── 1. [좌측 그룹] 퀵 액션 (Undo, Redo) ──
         FlowLayout leftGroup = Containers.horizontalFlow(Sizing.content(), Sizing.fill(100));
         leftGroup.verticalAlignment(VerticalAlignment.CENTER);
         leftGroup.gap(4);
 
         leftGroup.child(w(iconBtn("↩", "실행 취소 (Ctrl+Z)", b -> sendCmd("history undo"))));
         leftGroup.child(w(iconBtn("↪", "다시 실행 (Ctrl+Y)", b -> sendCmd("history redo"))));
-
         container.child(leftGroup);
 
-        // ── 2. [중앙 스페이서 1] ──
-        FlowLayout spacer1 = Containers.horizontalFlow(Sizing.fill(), Sizing.fill(100));
-        container.child(spacer1);
+        // ── 2. [좌측 스페이서] ──
+        FlowLayout spacerLeft = Containers.horizontalFlow(Sizing.fill(), Sizing.fill(100));
+        container.child(spacerLeft);
 
-        // ── 3. [중앙 그룹] 플로팅 드롭다운 통합 검색바 (Fixed Centered Width) ──
-        FlowLayout centerGroup = Containers.horizontalFlow(Sizing.fixed(320), Sizing.fill(100));
+        // ── 3. [중앙 그룹] 검색바 (Search Palette Box) ──
+        FlowLayout centerGroup = Containers.verticalFlow(Sizing.fixed(280), Sizing.content());
         centerGroup.horizontalAlignment(HorizontalAlignment.CENTER);
-        centerGroup.verticalAlignment(VerticalAlignment.TOP);
 
-        FlowLayout searchWrapper = Containers.verticalFlow(Sizing.fixed(320), Sizing.content());
-        searchWrapper.horizontalAlignment(HorizontalAlignment.CENTER);
-
-        var searchBox = Components.textBox(Sizing.fixed(320), "🔍 명령어(>), 블록(@), AI(#) 검색... (Ctrl+P)");
+        var searchBox = Components.textBox(Sizing.fixed(280), "🔍 명령어(>), 블록(@), AI(#) 검색... (Ctrl+P)");
         searchBox.setMaxLength(150);
-        size((Component) searchBox, Sizing.fixed(320), Sizing.fixed(TOOLBAR_H - 8));
+        size((Component) searchBox, Sizing.fixed(280), Sizing.fixed(TOOLBAR_H - 8));
         tooltip((Component) searchBox, Text.literal("VS Code 스타일 플로팅 커맨드 팔레트 검색 (Ctrl+P)"));
 
-        FlowLayout dropdownCard = Containers.verticalFlow(Sizing.fixed(320), Sizing.content());
+        FlowLayout dropdownCard = Containers.verticalFlow(Sizing.fixed(280), Sizing.content());
         dropdownCard.surface(Surface.flat(0xF1141416));
-        dropdownCard.padding(Insets.of(6));
-        dropdownCard.gap(4);
+        dropdownCard.padding(Insets.of(4));
+        dropdownCard.gap(2);
 
         searchBox.onChanged().subscribe(query -> {
             dropdownCard.clearChildren();
@@ -99,17 +91,15 @@ public class BuildPaliHeaderBar {
             dropdownCard.child(item3);
         });
 
-        searchWrapper.child(w((Component) searchBox));
-        searchWrapper.child(dropdownCard);
-        centerGroup.child(searchWrapper);
-
+        centerGroup.child(w((Component) searchBox));
+        centerGroup.child(dropdownCard);
         container.child(centerGroup);
 
-        // ── 4. [중앙 스페이서 2] ──
-        FlowLayout spacer2 = Containers.horizontalFlow(Sizing.fill(), Sizing.fill(100));
-        container.child(spacer2);
+        // ── 4. [우측 스페이서] ──
+        FlowLayout spacerRight = Containers.horizontalFlow(Sizing.fill(), Sizing.fill(100));
+        container.child(spacerRight);
 
-        // ── 5. [우측 그룹] 설정 ⚙️ & 닫기 ❌ (Right Aligned Header Controls) ──
+        // ── 5. [우측 그룹] 설정 ⚙️ & 닫기 ❌ ──
         FlowLayout rightGroup = Containers.horizontalFlow(Sizing.content(), Sizing.fill(100));
         rightGroup.horizontalAlignment(HorizontalAlignment.RIGHT);
         rightGroup.verticalAlignment(VerticalAlignment.CENTER);
@@ -127,7 +117,7 @@ public class BuildPaliHeaderBar {
 
     private Component iconBtn(String icon, String tipText, java.util.function.Consumer<io.wispforest.owo.ui.component.ButtonComponent> onPress) {
         var btn = Components.button(Text.literal(icon), onPress::accept);
-        int dim = TOOLBAR_H - 8; // 20px x 20px 완벽한 플랫 다크 정사각형 아이콘 버튼!
+        int dim = TOOLBAR_H - 8; // 20px x 20px
         size(btn, Sizing.fixed(dim), Sizing.fixed(dim));
         btn.renderer(io.wispforest.owo.ui.component.ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
         tooltip(btn, Text.literal(tipText));
