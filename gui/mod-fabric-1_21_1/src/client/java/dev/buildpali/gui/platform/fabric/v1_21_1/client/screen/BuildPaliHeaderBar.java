@@ -62,25 +62,44 @@ public class BuildPaliHeaderBar {
 
         container.child(leftGroup);
 
-        // ── 2. [중앙 그룹] 스마트 검색바 (Center Aligned) ──
+        // ── 2. [중앙 그룹] 플로팅 드롭다운 통합 검색바 (Center Aligned Floating Dropdown) ──
         FlowLayout centerGroup = Containers.horizontalFlow(Sizing.fill(), Sizing.fill(100));
         centerGroup.horizontalAlignment(HorizontalAlignment.CENTER);
-        centerGroup.verticalAlignment(VerticalAlignment.CENTER);
+        centerGroup.verticalAlignment(VerticalAlignment.TOP);
+
+        FlowLayout searchWrapper = Containers.verticalFlow(Sizing.fixed(360), Sizing.content());
+        searchWrapper.horizontalAlignment(HorizontalAlignment.CENTER);
 
         var searchBox = Components.textBox(Sizing.fixed(360), "🔍 명령어(>), 블록(@), AI(#) 검색... (Ctrl+P)");
         searchBox.setMaxLength(150);
         size((Component) searchBox, Sizing.fixed(360), Sizing.fixed(TOOLBAR_H - 8));
-        tooltip((Component) searchBox, Text.literal("VS Code 스타일 통합 검색 (Ctrl+P)"));
+        tooltip((Component) searchBox, Text.literal("VS Code 스타일 플로팅 커맨드 팔레트 검색 (Ctrl+P)"));
+
+        FlowLayout dropdownCard = Containers.verticalFlow(Sizing.fixed(360), Sizing.content());
+        dropdownCard.surface(Surface.flat(0xF1141416));
+        dropdownCard.padding(Insets.of(6));
+        dropdownCard.gap(4);
 
         searchBox.onChanged().subscribe(query -> {
-            if (!query.isEmpty() && this.mainScreen != null) {
-                MinecraftClient client = MinecraftClient.getInstance();
-                if (client != null && !(client.currentScreen instanceof BuildPaliCommandScreen)) {
-                    client.setScreen(new BuildPaliCommandScreen("all", query, "stone", 5, "minecraft:plains"));
-                }
-            }
+            dropdownCard.clearChildren();
+            if (query == null || query.isBlank()) return;
+
+            var item1 = Components.label(Text.literal("> /bp setblock " + query));
+            item1.color(Color.ofArgb(0xFF4A9EFF));
+            dropdownCard.child(item1);
+
+            var item2 = Components.label(Text.literal("@ minecraft:" + query.toLowerCase()));
+            item2.color(Color.ofArgb(0xFF55FF55));
+            dropdownCard.child(item2);
+
+            var item3 = Components.label(Text.literal("# ✨ AI 자동 빌드: " + query));
+            item3.color(Color.ofArgb(0xFFFF55FF));
+            dropdownCard.child(item3);
         });
-        centerGroup.child(w((Component) searchBox));
+
+        searchWrapper.child(w((Component) searchBox));
+        searchWrapper.child(dropdownCard);
+        centerGroup.child(searchWrapper);
 
         container.child(centerGroup);
 
@@ -90,7 +109,9 @@ public class BuildPaliHeaderBar {
         rightGroup.verticalAlignment(VerticalAlignment.CENTER);
         rightGroup.gap(3);
 
-        rightGroup.child(w(iconBtn("⚙", "설정 (Settings)", b -> sendCmd("set"))));
+        rightGroup.child(w(iconBtn("⚙", "설정 (Settings)", b -> {
+            if (mainScreen != null) mainScreen.openSettingsModal();
+        })));
         rightGroup.child(w(iconBtn("✖", "에디터 닫기 (Esc)", b -> mainScreen.close())));
 
         container.child(rightGroup);

@@ -164,6 +164,13 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
      * <p>탭바: owo-lib 버튼</p>
      * <p>콘텐츠: owo 패널 임베딩 또는 투명(바닐라 통과)</p>
      */
+    public void openSettingsModal() {
+        if (uiAdapter != null && uiAdapter.rootComponent != null) {
+            BuildPaliSettingsModal modal = new BuildPaliSettingsModal(this);
+            uiAdapter.rootComponent.child(modal.buildModal());
+        }
+    }
+
     private final BuildPaliDockManager dockManager = new BuildPaliDockManager(this);
 
     private void rebuildAllDockTabs() {
