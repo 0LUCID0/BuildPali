@@ -101,12 +101,20 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         threadRow.child(w(createCombobox(THREAD_OPTIONS, selectedThreads, idx -> selectedThreads = idx)));
         bodyThreads.child(threadRow);
 
-        // 2-2. 1회 최대 메모리 락 용량 슬라이더
+        // 2-2. 1회 최대 메모리 락 용량 스텝 슬라이더 (512MB ~ 4096MB)
         FlowLayout memRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         memRow.verticalAlignment(VerticalAlignment.CENTER);
-        memRow.child(Components.label(Text.literal("• 1회 최대 작업 메모리 락: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        var memSlider = Components.discreteSlider(Sizing.fixed(130), 256, 4096);
+        memRow.gap(6);
+        
+        var memLabel = Components.label(Text.literal("• 메모리 락 한도: 1024 MB")).color(Color.ofArgb(0xFFCCCCCC));
+        memRow.child(memLabel);
+
+        var memSlider = Components.discreteSlider(Sizing.fixed(120), 256, 4096);
         memSlider.setFromDiscreteValue(1024);
+        memSlider.onChanged().subscribe(v -> {
+            int stepMb = (int) (Math.round(v / 256.0) * 256);
+            memLabel.text(Text.literal("• 메모리 락 한도: " + stepMb + " MB"));
+        });
         memRow.child((io.wispforest.owo.ui.core.Component) memSlider);
         bodyThreads.child(memRow);
 
