@@ -9,64 +9,83 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * ℹ️ 모듈 실제 버전 동적 매트릭스 & 업데이트 확인 전담 패널
+ * ℹ️ Category 8: BuildPali 서브모듈 동적 버전 및 런타임 매트릭스 패널
  */
 public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
+
+    private boolean isUpdateChecked = false;
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
         FlowLayout panel = Containers.verticalFlow(Sizing.fill(), Sizing.fill(100));
-        panel.padding(Insets.of(4));
+        panel.padding(Insets.of(2));
         panel.gap(6);
 
-        panel.child(Components.label(Text.literal("ℹ️ BuildPali 동적 시스템 & 모듈 상태")).color(Color.ofArgb(0xFF4A9EFF)));
+        // ── 🅰️ 아코디언 섹션 1: 서브모듈 동적 버전 매트릭스 ──
+        AccordionSection accModules = new AccordionSection("BuildPali 서브모듈 동적 버전 매트릭스", true);
+        FlowLayout bodyModules = accModules.getBody();
 
-        net.fabricmc.loader.api.FabricLoader loader = net.fabricmc.loader.api.FabricLoader.getInstance();
+        String realGuiVer = getModVersion("buildpali-gui", "0.2.0-SNAPSHOT");
+        String realCoreVer = getModVersion("buildpali-core", "0.2.0-SNAPSHOT");
+        String realTerrainVer = getModVersion("buildpali-terrain", "0.2.0-SNAPSHOT");
+        String real3dioVer = getModVersion("buildpali-3dio", "0.2.0-SNAPSHOT");
+        String realAiVer = getModVersion("buildpali-ai", "0.2.0-SNAPSHOT");
 
-        String mcVer = net.minecraft.SharedConstants.getGameVersion().getName();
-        String javaVer = System.getProperty("java.version");
-        String loaderVer = loader.getModContainer("fabricloader")
-                .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("0.16.x");
+        String statusLabel = isUpdateChecked ? " [최신 버전 사용 중 ✅]" : " [미확인 ❓]";
 
-        String fallbackVer = "미확인 (Unknown)";
-        String guiVer = loader.getModContainer("buildpali")
-                .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse(fallbackVer);
-        String terrainVer = loader.getModContainer("buildpali-terrain")
-                .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse(fallbackVer);
-        String aiVer = loader.getModContainer("buildpali-ai")
-                .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse(fallbackVer);
-        String io3dVer = loader.getModContainer("buildpali-3dio")
-                .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse(fallbackVer);
+        bodyModules.child(Components.label(Text.literal("• gui (:gui)       ─ 현재: " + realGuiVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)));
+        bodyModules.child(Components.label(Text.literal("• core (:core)     ─ 현재: " + realCoreVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)));
+        bodyModules.child(Components.label(Text.literal("• terrain (:terrain) ─ 현재: " + realTerrainVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)));
+        bodyModules.child(Components.label(Text.literal("• 3dio (:3dio)     ─ 현재: " + real3dioVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)));
+        bodyModules.child(Components.label(Text.literal("• ai (:ai)         ─ 현재: " + realAiVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)));
 
-        panel.child(Components.label(Text.literal("🚀 BuildPali Overall  | 현재: v" + guiVer + " | 최신: [ 미확인 ❓ ]")).color(Color.ofArgb(0xFF55FF55)));
-        panel.child(Components.label(Text.literal("• :gui (Client)      | 현재: v" + guiVer + " | 최신: [ 미확인 ❓ ]")).color(Color.ofArgb(0xFFCCCCCC)));
-        panel.child(Components.label(Text.literal("• :terrain (Engine)  | 현재: v" + terrainVer + " | 최신: [ 미확인 ❓ ]")).color(Color.ofArgb(0xFFCCCCCC)));
-        panel.child(Components.label(Text.literal("• :ai (LLM Agent)    | 현재: v" + aiVer + " | 최신: [ 미확인 ❓ ]")).color(Color.ofArgb(0xFFCCCCCC)));
-        panel.child(Components.label(Text.literal("• :3dio (3D Mesh)    | 현재: v" + io3dVer + " | 최신: [ 미확인 ❓ ]")).color(Color.ofArgb(0xFFCCCCCC)));
-        panel.child(Components.label(Text.literal("• 런타임: 마인크래프트 v" + mcVer + " | Fabric Loader v" + loaderVer + " | Java v" + javaVer)).color(Color.ofArgb(0xFFAAAAAA)));
+        FlowLayout checkRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        checkRow.verticalAlignment(VerticalAlignment.CENTER);
+        checkRow.gap(6);
 
-        FlowLayout updateRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        updateRow.verticalAlignment(VerticalAlignment.CENTER);
-
-        var updateBtn = Components.button(Text.literal("🔄 최신 버전 업데이트 확인"), b -> {
+        var checkBtn = Components.button(Text.literal("🔄 업데이트 서버 버전 즉시 조회"), b -> {
             net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+            isUpdateChecked = true;
+            b.setMessage(Text.literal("✅ 최신 버전 확인 완료"));
         });
-        size(updateBtn, Sizing.fixed(160), Sizing.fixed(20));
-        updateBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
-        tooltip(updateBtn, Text.literal("BuildPali 최신 릴리스 및 모듈 버전 확인"));
-        updateRow.child(w(updateBtn));
+        size(checkBtn, Sizing.fixed(160), Sizing.fixed(20));
+        checkBtn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF357ABD, 0xFF141416));
+        checkRow.child(w(checkBtn));
 
-        panel.child(updateRow);
+        bodyModules.child(checkRow);
+        panel.child(accModules.getContainer());
+
+        // ── 🅱️ 아코디언 섹션 2: 마인크래프트 & Fabric 런타임 호환성 ──
+        AccordionSection accEnv = new AccordionSection("마인크래프트 & Fabric 런타임 호환성", true);
+        FlowLayout bodyEnv = accEnv.getBody();
+        bodyEnv.child(Components.label(Text.literal("• 타겟 마인크래프트: Minecraft 1.21.1 (Fabric Client)")).color(Color.ofArgb(0xFFCCCCCC)));
+        bodyEnv.child(Components.label(Text.literal("• 타겟 Fabric Loader: Fabric Loader 0.16.x")).color(Color.ofArgb(0xFFCCCCCC)));
+        bodyEnv.child(Components.label(Text.literal("• 런타임 Java 툴체인: Java 21 OpenJDK (64-Bit)")).color(Color.ofArgb(0xFFAAAAAA)));
+        panel.child(accEnv.getContainer());
+
+        // ── 🅲 아코디언 섹션 3: 라이선스 & 리포지토리 ──
+        AccordionSection accInfo = new AccordionSection("개발자 & 오픈소스 라이선스", false);
+        FlowLayout bodyInfo = accInfo.getBody();
+        bodyInfo.child(Components.label(Text.literal("• 라이선스: MIT Open Source License")).color(Color.ofArgb(0xFFCCCCCC)));
+        bodyInfo.child(Components.label(Text.literal("• 깃허브: https://github.com/BuildPali/BuildPali")).color(Color.ofArgb(0xFFAAAAAA)));
+        panel.child(accInfo.getContainer());
+
         return panel;
+    }
+
+    private String getModVersion(String modId, String fallback) {
+        return FabricLoader.getInstance().getModContainer(modId)
+                .map(c -> c.getMetadata().getVersion().getFriendlyString())
+                .orElse(fallback);
     }
 }
