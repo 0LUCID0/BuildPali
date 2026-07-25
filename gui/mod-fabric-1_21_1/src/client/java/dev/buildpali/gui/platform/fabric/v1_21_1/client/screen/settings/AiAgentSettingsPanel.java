@@ -1,31 +1,150 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.CheckboxComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
+import io.wispforest.owo.ui.core.VerticalAlignment;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
+import java.util.function.Consumer;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+
 /**
- * 🤖 AI 자연어 멀티스텝 청사진 파라미터 전담 패널 (:ai 모듈)
+ * 🤖 Category 6: AI 에이전트 모델 프로바이더 & 안전 제약 설정 패널 (:ai 모듈전용)
  */
 public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
+
+    private int selectedModel = 0; // 0: Gemini 1.5 Pro, 1: Claude 3.5 Sonnet, 2: GPT-4o, 3: Ollama Local
+    private int selectedAgentMode = 0; // 0: 3D Builder, 1: Terrain Sculptor, 2: Script Automator
+    private boolean requirePreviewApproval = true;
+    private boolean autoSnapshotUndo = true;
+    private boolean autoScanBiome = true;
+
+    private final String[] MODEL_OPTIONS = {
+            "✨ Gemini 1.5 Pro / Flash (Google DeepMind)",
+            "🤖 Claude 3.5 Sonnet (Anthropic)",
+            "🧠 GPT-4o / GPT-4o-mini (OpenAI)",
+            "💻 Ollama Local LLM (로컬 호스트)"
+    };
+
+    private final String[] AGENT_MODE_OPTIONS = {
+            "🏰 3D Structure Builder (자연어 3D 건축 에이전트)",
+            "🎨 Terrain & Landscape (자연어 지형 조각 에이전트)",
+            "🛠️ Script & Macro Automator (매크로 자율 에이전트)"
+    };
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
         FlowLayout panel = Containers.verticalFlow(Sizing.fill(), Sizing.fill(100));
-        panel.padding(Insets.of(4));
-        panel.gap(8);
+        panel.padding(Insets.of(2));
+        panel.gap(6);
 
-        panel.child(Components.label(Text.literal("🤖 AI 모델 & LLM 에이전트 파라미터 (:ai)")).color(Color.ofArgb(0xFFFF55FF)));
-        panel.child(Components.label(Text.literal("• AI 엔진 공급자: Local LLM / Cloud Endpoint")).color(Color.ofArgb(0xFFCCCCCC)));
-        panel.child(Components.label(Text.literal("• 청사진 다단계 수립 신중도: 높음 (High Precision)")).color(Color.ofArgb(0xFFCCCCCC)));
-        panel.child(Components.label(Text.literal("• AI 건축 히스토리 백업: 50단계 자동 보존")).color(Color.ofArgb(0xFFAAAAAA)));
-        panel.child(Components.label(Text.literal("• 3D 가상 청사진 미리보기: 활성화 (ON)")).color(Color.ofArgb(0xFFAAAAAA)));
+        // ── 🅰️ 아코디언 섹션 1: LLM 프로바이더 & API 키 ──
+        AccordionSection accModel = new AccordionSection("LLM AI 모델 프로바이더 & API 키", true);
+        FlowLayout bodyModel = accModel.getBody();
+
+        // 1-1. LLM 모델 선택 (콤보박스)
+        FlowLayout modelRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        modelRow.verticalAlignment(VerticalAlignment.CENTER);
+        modelRow.gap(6);
+        modelRow.child(Components.label(Text.literal("• LLM AI 엔진 모델: ")).color(Color.ofArgb(0xFFCCCCCC)));
+        modelRow.child(w(createCombobox(MODEL_OPTIONS, selectedModel, idx -> selectedModel = idx)));
+        bodyModel.child(modelRow);
+
+        // 1-2. 자연어 에이전트 모드 (콤보박스)
+        FlowLayout modeRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        modeRow.verticalAlignment(VerticalAlignment.CENTER);
+        modeRow.gap(6);
+        modeRow.child(Components.label(Text.literal("• 자연어 에이전트 역할: ")).color(Color.ofArgb(0xFFCCCCCC)));
+        modeRow.child(w(createCombobox(AGENT_MODE_OPTIONS, selectedAgentMode, idx -> selectedAgentMode = idx)));
+        bodyModel.child(modeRow);
+
+        // 1-3. API Key 입력창
+        FlowLayout keyRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        keyRow.verticalAlignment(VerticalAlignment.CENTER);
+        keyRow.gap(6);
+        keyRow.child(Components.label(Text.literal("• AI Provider API Key: ")).color(Color.ofArgb(0xFFCCCCCC)));
+        var keyInput = Components.textBox(Sizing.fixed(150), "sk-..." );
+        keyInput.setMaxLength(64);
+        keyRow.child((io.wispforest.owo.ui.core.Component) keyInput);
+        bodyModel.child(keyRow);
+
+        panel.child(accModel.getContainer());
+
+        // ── 🅱️ 아코디언 섹션 2: 자동 조형 안전 제약 & 한도 ──
+        AccordionSection accSafety = new AccordionSection("자동 조형 안전 제약 & 속도 한도", true);
+        FlowLayout bodySafety = accSafety.getBody();
+
+        // 2-1. 1회 최대 생성 블록 한도 슬라이더
+        FlowLayout limitRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        limitRow.verticalAlignment(VerticalAlignment.CENTER);
+        limitRow.child(Components.label(Text.literal("• 1회 최대 생성 블록 한도: ")).color(Color.ofArgb(0xFFCCCCCC)));
+        var limitSlider = Components.discreteSlider(Sizing.fixed(130), 10, 1000);
+        limitSlider.setFromDiscreteValue(250);
+        limitRow.child((io.wispforest.owo.ui.core.Component) limitSlider);
+        bodySafety.child(limitRow);
+
+        // 2-2. 안전 승인 단계 체크박스
+        FlowLayout approveRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        approveRow.verticalAlignment(VerticalAlignment.CENTER);
+        approveRow.gap(6);
+        var approveCheck = Components.checkbox(Text.literal("건설 전 3D 고스트 청사진 사용자 승인 단계 거치기"));
+        approveCheck.checked(requirePreviewApproval);
+        approveCheck.onChanged(val -> requirePreviewApproval = val);
+        approveRow.child((io.wispforest.owo.ui.core.Component) approveCheck);
+        bodySafety.child(approveRow);
+
+        // 2-3. 자동 스냅샷 Undo 체크박스
+        FlowLayout snapRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        snapRow.verticalAlignment(VerticalAlignment.CENTER);
+        snapRow.gap(6);
+        var snapCheck = Components.checkbox(Text.literal("AI 건설 직전 자동 Undo 백업 스냅샷 저장"));
+        snapCheck.checked(autoSnapshotUndo);
+        snapCheck.onChanged(val -> autoSnapshotUndo = val);
+        snapRow.child((io.wispforest.owo.ui.core.Component) snapCheck);
+        bodySafety.child(snapRow);
+
+        panel.child(accSafety.getContainer());
+
+        // ── 🅲 아코디언 섹션 3: 컨텍스트 윈도우 & 월드 분석 ──
+        AccordionSection accScan = new AccordionSection("컨텍스트 윈도우 & 주변 월드 분석", false);
+        FlowLayout bodyScan = accScan.getBody();
+        
+        FlowLayout biomeRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        biomeRow.verticalAlignment(VerticalAlignment.CENTER);
+        biomeRow.gap(6);
+        var biomeCheck = Components.checkbox(Text.literal("주변 바이옴 및 고도 분석 컨텍스트 주입"));
+        biomeCheck.checked(autoScanBiome);
+        biomeCheck.onChanged(val -> autoScanBiome = val);
+        biomeRow.child((io.wispforest.owo.ui.core.Component) biomeCheck);
+        bodyScan.child(biomeRow);
+
+        panel.child(accScan.getContainer());
 
         return panel;
+    }
+
+    private ButtonComponent createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
+        String currentLabel = options[currentIndex] + "  ▼";
+        var btn = Components.button(Text.literal(currentLabel), b -> {
+            net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
+                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+            int nextIdx = (currentIndex + 1) % options.length;
+            onSelect.accept(nextIdx);
+            b.setMessage(Text.literal(options[nextIdx] + "  ▼"));
+        });
+        size(btn, Sizing.fixed(200), Sizing.fixed(20));
+        btn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
+        return btn;
     }
 }
