@@ -24,6 +24,7 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
 
     private int selectedCamMode = 0; // 0: FREE_CAM, 1: ORBIT, 2: ISOMETRIC, 3: FOCUS
     private int selectedPivotAlgo = 0; // 0: Centroid, 1: Raycast Target, 2: Connected Cluster
+    private int selectedLens = 1; // 0: 35mm, 1: 50mm, 2: 85mm, 3: Orthographic
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
@@ -85,14 +86,15 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
         pivotRow.child(w(pivotBtn("연결 클러스터", 2)));
         bodyPivot.child(pivotRow);
 
-        // 2-3. 시야각 (FOV) 슬라이더
-        FlowLayout fovRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        fovRow.verticalAlignment(VerticalAlignment.CENTER);
-        fovRow.child(Components.label(Text.literal("• 뷰포트 시야각 (FOV): ")).color(Color.ofArgb(0xFFCCCCCC)));
-        var fovSlider = Components.discreteSlider(Sizing.fixed(130), 30, 110);
-        fovSlider.setFromDiscreteValue(70);
-        fovRow.child((io.wispforest.owo.ui.core.Component) fovSlider);
-        bodyPivot.child(fovRow);
+        // 2-3. 3D 카메라 렌즈 초점 거리 & 원근 조절 (Focal Length / Perspective)
+        bodyPivot.child(Components.label(Text.literal("• 3D 뷰포트 렌즈 초점 거리 (Lens Focal Length)")).color(Color.ofArgb(0xFFCCCCCC)));
+        FlowLayout lensRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        lensRow.gap(4);
+        lensRow.child(w(lensBtn("📷 35mm 광각", 0)));
+        lensRow.child(w(lensBtn("📷 50mm 표준 (권장)", 1)));
+        lensRow.child(w(lensBtn("📷 85mm 망원", 2)));
+        lensRow.child(w(lensBtn("📐 직교 (Ortho)", 3)));
+        bodyPivot.child(lensRow);
 
         panel.child(accPivot.getContainer());
 
@@ -125,8 +127,18 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
             selectedPivotAlgo = index;
         });
-        size(btn, Sizing.fixed(95), Sizing.fixed(18));
-        btn.renderer(ButtonComponent.Renderer.flat(active ? 0xFF55FF55 : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));
+        return btn;
+    }
+
+    private ButtonComponent lensBtn(String title, int index) {
+        boolean active = selectedLens == index;
+        var btn = Components.button(Text.literal(title), b -> {
+            net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
+                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+            selectedLens = index;
+        });
+        size(btn, Sizing.fixed(80), Sizing.fixed(18));
+        btn.renderer(ButtonComponent.Renderer.flat(active ? 0xFFFFAA00 : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));
         return btn;
     }
 }
