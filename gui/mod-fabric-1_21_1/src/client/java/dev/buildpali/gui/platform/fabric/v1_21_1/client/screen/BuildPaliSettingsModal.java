@@ -30,6 +30,13 @@ public final class BuildPaliSettingsModal {
     private int selectedCategory = 0; // 0: 단축키, 1: UI테마, 2: 카메라, 3: 건축, 4: AI, 5: 모듈정보
 
     private final SettingsCategoryPanel keybindingsPanel = new KeybindingsSettingsPanel();
+    private final SettingsCategoryPanel uiThemePanel = new UiThemeSettingsPanel();
+    private final SettingsCategoryPanel cameraPanel = new CameraSettingsPanel();
+    private final SettingsCategoryPanel buildingPanel = new BuildingSettingsPanel();
+    private final SettingsCategoryPanel terrainPanel = new TerrainSettingsPanel();
+    private final SettingsCategoryPanel models3DioPanel = new Models3DioSettingsPanel();
+    private final SettingsCategoryPanel aiAgentPanel = new AiAgentSettingsPanel();
+    private final SettingsCategoryPanel performancePanel = new PerformanceSettingsPanel();
     private final SettingsCategoryPanel moduleInfoPanel = new ModuleInfoSettingsPanel();
 
     public BuildPaliSettingsModal(BuildPaliOwoMainScreen mainScreen) {
@@ -79,14 +86,17 @@ public final class BuildPaliSettingsModal {
         bodySplit.gap(8);
 
         FlowLayout catPanel = Containers.verticalFlow(Sizing.fixed(130), Sizing.fill(100));
-        catPanel.gap(4);
+        catPanel.gap(2);
 
         catPanel.child(w(catBtn("⌨️ 단축키 설정", 0)));
         catPanel.child(w(catBtn("🎨 UI & 테마", 1)));
         catPanel.child(w(catBtn("🎥 카메라 & 뷰포트", 2)));
         catPanel.child(w(catBtn("🛠️ 건축 & 브러시", 3)));
-        catPanel.child(w(catBtn("🤖 AI 에이전트", 4)));
-        catPanel.child(w(catBtn("ℹ️ 모듈 정보 & 버전", 5)));
+        catPanel.child(w(catBtn("⛰️ 지형 & 노이즈", 4)));
+        catPanel.child(w(catBtn("📦 3D 모델 & 스키매틱", 5)));
+        catPanel.child(w(catBtn("🤖 AI 에이전트", 6)));
+        catPanel.child(w(catBtn("⚡ 시스템 & 성능", 7)));
+        catPanel.child(w(catBtn("ℹ️ 모듈 정보 & 버전", 8)));
 
         bodySplit.child(catPanel);
 
@@ -132,7 +142,7 @@ public final class BuildPaliSettingsModal {
             selectedCategory = catIndex;
             rebuildDetailPanel();
         });
-        size(btn, Sizing.fixed(125), Sizing.fixed(24));
+        size(btn, Sizing.fixed(125), Sizing.fixed(20));
         btn.renderer(ButtonComponent.Renderer.flat(
                 active ? 0xFF3A3A3C : 0xFF1E1E20,
                 0xFF2A2A2D,
@@ -145,14 +155,16 @@ public final class BuildPaliSettingsModal {
         if (detailPanel == null) return;
         detailPanel.clearChildren();
 
-        if (selectedCategory == 0) {
-            detailPanel.child(keybindingsPanel.buildPanel(mainScreen));
-        } else if (selectedCategory == 5) {
-            detailPanel.child(moduleInfoPanel.buildPanel(mainScreen));
-        } else {
-            var tempLbl = Components.label(Text.literal("카테고리 패널 모듈화 완료 (SRP)"));
-            tempLbl.color(Color.ofArgb(0xFF888888));
-            detailPanel.child(tempLbl);
+        switch (selectedCategory) {
+            case 0 -> detailPanel.child(keybindingsPanel.buildPanel(mainScreen));
+            case 1 -> detailPanel.child(uiThemePanel.buildPanel(mainScreen));
+            case 2 -> detailPanel.child(cameraPanel.buildPanel(mainScreen));
+            case 3 -> detailPanel.child(buildingPanel.buildPanel(mainScreen));
+            case 4 -> detailPanel.child(terrainPanel.buildPanel(mainScreen));
+            case 5 -> detailPanel.child(models3DioPanel.buildPanel(mainScreen));
+            case 6 -> detailPanel.child(aiAgentPanel.buildPanel(mainScreen));
+            case 7 -> detailPanel.child(performancePanel.buildPanel(mainScreen));
+            case 8 -> detailPanel.child(moduleInfoPanel.buildPanel(mainScreen));
         }
     }
 
