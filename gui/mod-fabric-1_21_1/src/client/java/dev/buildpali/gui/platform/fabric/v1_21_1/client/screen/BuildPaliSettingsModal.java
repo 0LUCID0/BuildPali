@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
@@ -115,9 +116,33 @@ public final class BuildPaliSettingsModal {
         footer.horizontalAlignment(HorizontalAlignment.RIGHT);
 
         var resetBtn = Components.button(Text.literal("기본값 복원"), b -> {
-            EditorState.get().flightSpeed = 1.0;
-            EditorState.get().fixedPlaceDistance = 5.0;
-            rebuildDetailPanel();
+            FlowLayout confirmContent = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+            confirmContent.gap(8);
+            confirmContent.child(Components.label(Text.literal("⚠️ 정말로 모든 단축키 및 테마 설정을 기본값으로 복원하시겠습니까?")).color(Color.ofArgb(0xFFCCCCCC)));
+
+            FlowLayout btnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+            btnRow.horizontalAlignment(HorizontalAlignment.RIGHT);
+            btnRow.gap(6);
+
+            var cancelBtn = Components.button(Text.literal("취소"), subB -> subModalHelper.closeSubModal());
+            size(cancelBtn, Sizing.fixed(60), Sizing.fixed(18));
+            cancelBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
+            btnRow.child(w(cancelBtn));
+
+            var doResetBtn = Components.button(Text.literal("복원 실행"), subB -> {
+                EditorState.get().flightSpeed = 1.0;
+                EditorState.get().fixedPlaceDistance = 5.0;
+                BuildPaliKeybindingManager.get().resetAllDefaults();
+                rebuildDetailPanel();
+                subModalHelper.closeSubModal();
+            });
+            size(doResetBtn, Sizing.fixed(70), Sizing.fixed(18));
+            doResetBtn.renderer(ButtonComponent.Renderer.flat(0xFFFF5555, 0xFFCC3333, 0xFF141416));
+            btnRow.child(w(doResetBtn));
+
+            confirmContent.child(btnRow);
+
+            openSubModal("기본값 복원 확인", confirmContent);
         });
         size(resetBtn, Sizing.fixed(90), Sizing.fixed(20));
         resetBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
@@ -134,6 +159,14 @@ public final class BuildPaliSettingsModal {
         modalOverlay.child(card);
 
         return modalOverlay;
+    }
+
+    private final BuildPaliSubModal subModalHelper = new BuildPaliSubModal();
+
+    public void openSubModal(String titleText, FlowLayout content) {
+        if (modalOverlay != null) {
+            modalOverlay.child(subModalHelper.createSubModal(titleText, content, null));
+        }
     }
 
     private ButtonComponent catBtn(String title, int catIndex) {

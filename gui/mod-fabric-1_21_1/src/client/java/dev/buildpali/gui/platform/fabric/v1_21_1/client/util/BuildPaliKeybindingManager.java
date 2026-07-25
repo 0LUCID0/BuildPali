@@ -88,4 +88,8 @@ public final class BuildPaliKeybindingManager {
             entry.keyCode = newKeyCode;
         }
     }
+
+    public void resetAllDefaults() {
+        KeymapPresetManager.applyPreset(KeymapPresetManager.Preset.BUILDPALI);
+    }
 }

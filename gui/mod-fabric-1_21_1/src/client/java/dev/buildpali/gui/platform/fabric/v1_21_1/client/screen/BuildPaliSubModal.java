@@ -1,0 +1,82 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
+
+import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.Components;
+import io.wispforest.owo.ui.container.Containers;
+import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.core.Color;
+import io.wispforest.owo.ui.core.HorizontalAlignment;
+import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.ParentComponent;
+import io.wispforest.owo.ui.core.Sizing;
+import io.wispforest.owo.ui.core.Surface;
+import io.wispforest.owo.ui.core.VerticalAlignment;
+import net.minecraft.text.Text;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+
+/**
+ * 🪟 Layer 2: 설정 모달 상단에 뜨는 서브 모달 팝업 레이어 (Nested Sub-Modal Overlay)
+ * (컬러 스펙트럼 피커, 단축키 입력 리스너, 기본값 리셋 확인창 전담)
+ */
+public final class BuildPaliSubModal {
+
+    private FlowLayout subModalOverlay;
+
+    public FlowLayout createSubModal(String titleText, FlowLayout content, Runnable onClose) {
+        subModalOverlay = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
+        subModalOverlay.surface(Surface.flat(0x99000000)); // 2차 서브 모달 75% 어두운 백드롭
+        subModalOverlay.horizontalAlignment(HorizontalAlignment.CENTER);
+        subModalOverlay.verticalAlignment(VerticalAlignment.CENTER);
+
+        subModalOverlay.mouseDown().subscribe((x, y, btn) -> {
+            closeSubModal();
+            if (onClose != null) onClose.run();
+            return true;
+        });
+
+        // 팝업 카체 (340px x 200px)
+        FlowLayout card = Containers.verticalFlow(Sizing.fixed(340), Sizing.content());
+        card.surface(Surface.flat(0xFF1E1E22));
+        card.padding(Insets.of(10));
+        card.gap(8);
+        card.mouseDown().subscribe((x, y, btn) -> true);
+
+        // 1. 헤더 (타이틀 + ✖)
+        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        header.verticalAlignment(VerticalAlignment.CENTER);
+
+        var titleLabel = Components.label(Text.literal("✨ " + titleText));
+        titleLabel.color(Color.ofArgb(0xFFFFAA00));
+        header.child(titleLabel);
+
+        header.child(Components.label(Text.literal(" ")).sizing(Sizing.fill(), Sizing.content()));
+
+        var closeBtn = Components.button(Text.literal("✖"), b -> {
+            closeSubModal();
+            if (onClose != null) onClose.run();
+        });
+        size(closeBtn, Sizing.fixed(16), Sizing.fixed(16));
+        closeBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
+        header.child(w(closeBtn));
+
+        card.child(header);
+
+        FlowLayout sep = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+        sep.surface(Surface.flat(0xFF333338));
+        card.child(sep);
+
+        // 2. 콘텐츠
+        card.child(content);
+
+        subModalOverlay.child(card);
+        return subModalOverlay;
+    }
+
+    public void closeSubModal() {
+        if (subModalOverlay != null && subModalOverlay.parent() != null) {
+            ((ParentComponent) subModalOverlay.parent()).removeChild(subModalOverlay);
+        }
+    }
+}
