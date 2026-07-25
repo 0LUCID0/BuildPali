@@ -14,17 +14,39 @@ import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
+import java.util.function.Consumer;
+
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🎥 Category 2: 3D 뷰포트 시점 & 카메라 제어 정밀 설정 패널 (아코디언 구조)
+ * 🎥 Category 2: 3D 뷰포트 시점 & 카메라 제어 정밀 설정 패널 (드롭다운 콤보박스 적용)
  */
 public final class CameraSettingsPanel implements SettingsCategoryPanel {
 
     private int selectedCamMode = 0; // 0: FREE_CAM, 1: ORBIT, 2: ISOMETRIC, 3: FOCUS
     private int selectedPivotAlgo = 0; // 0: Centroid, 1: Raycast Target, 2: Connected Cluster
-    private int selectedLens = 1; // 0: 35mm, 1: 50mm, 2: 85mm, 3: Orthographic
+    private int selectedLens = 1; // 0: 35mm 광각, 1: 50mm 표준(권장), 2: 85mm 망원, 3: Orthographic 직교
+
+    private final String[] CAM_MODE_OPTIONS = {
+            "🛸 FREE_CAM (6-DOF 자유 비행 시점)",
+            "🔄 ORBIT (3D 피봇 회전 시점)",
+            "📐 ISOMETRIC (45도 무한 사시도 시점)",
+            "🎯 FOCUS (조준 블록 타겟 주행 시점)"
+    };
+
+    private final String[] PIVOT_OPTIONS = {
+            "🎯 선택 영역 중심 (Selection Box Centroid)",
+            "🧱 조준 블록 타겟 (Target Block Raycast)",
+            "🔮 연결 클러스터 (Connected Cluster AABB)"
+    };
+
+    private final String[] LENS_OPTIONS = {
+            "📷 35mm 광각 (Wide Lens 63.4°)",
+            "📷 50mm 표준 (Standard Lens 46.8° 권장)",
+            "📷 85mm 망원 (Telephoto Lens 28.6°)",
+            "📐 직교 투영 (Orthographic CAD Plane)"
+    };
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
@@ -67,33 +89,28 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
         AccordionSection accPivot = new AccordionSection("3D 카메라 시점 & 피봇 정밀 계산", true);
         FlowLayout bodyPivot = accPivot.getBody();
 
-        // 2-1. 카메라 시점 모드 버튼
-        bodyPivot.child(Components.label(Text.literal("• 기본 카메라 시점 모드 (Camera Mode)")).color(Color.ofArgb(0xFFCCCCCC)));
-        FlowLayout camModeRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        camModeRow.gap(4);
-        camModeRow.child(w(camBtn("🛸 FREE_CAM", 0)));
-        camModeRow.child(w(camBtn("🔄 ORBIT", 1)));
-        camModeRow.child(w(camBtn("📐 ISOMETRIC", 2)));
-        camModeRow.child(w(camBtn("🎯 FOCUS", 3)));
-        bodyPivot.child(camModeRow);
+        // 2-1. 카메라 시점 모드 (콤보박스)
+        FlowLayout camRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        camRow.verticalAlignment(VerticalAlignment.CENTER);
+        camRow.gap(6);
+        camRow.child(Components.label(Text.literal("• 기본 카메라 시점: ")).color(Color.ofArgb(0xFFCCCCCC)));
+        camRow.child(w(createCombobox(CAM_MODE_OPTIONS, selectedCamMode, idx -> selectedCamMode = idx)));
+        bodyPivot.child(camRow);
 
-        // 2-2. 3D 피봇 계산 알고리즘
-        bodyPivot.child(Components.label(Text.literal("• 3D 피봇 정밀 계산 알고리즘 (Pivot Calculation)")).color(Color.ofArgb(0xFFCCCCCC)));
+        // 2-2. 3D 피봇 계산 알고리즘 (콤보박스)
         FlowLayout pivotRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        pivotRow.gap(4);
-        pivotRow.child(w(pivotBtn("선택 영역 중심", 0)));
-        pivotRow.child(w(pivotBtn("조준 블록 타겟", 1)));
-        pivotRow.child(w(pivotBtn("연결 클러스터", 2)));
+        pivotRow.verticalAlignment(VerticalAlignment.CENTER);
+        pivotRow.gap(6);
+        pivotRow.child(Components.label(Text.literal("• 3D 피봇 정밀 계산: ")).color(Color.ofArgb(0xFFCCCCCC)));
+        pivotRow.child(w(createCombobox(PIVOT_OPTIONS, selectedPivotAlgo, idx -> selectedPivotAlgo = idx)));
         bodyPivot.child(pivotRow);
 
-        // 2-3. 3D 카메라 렌즈 초점 거리 & 원근 조절 (Focal Length / Perspective)
-        bodyPivot.child(Components.label(Text.literal("• 3D 뷰포트 렌즈 초점 거리 (Lens Focal Length)")).color(Color.ofArgb(0xFFCCCCCC)));
+        // 2-3. 3D 카메라 렌즈 초점 거리 & 원근 조절 (콤보박스)
         FlowLayout lensRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        lensRow.gap(4);
-        lensRow.child(w(lensBtn("📷 35mm 광각", 0)));
-        lensRow.child(w(lensBtn("📷 50mm 표준 (권장)", 1)));
-        lensRow.child(w(lensBtn("📷 85mm 망원", 2)));
-        lensRow.child(w(lensBtn("📐 직교 (Ortho)", 3)));
+        lensRow.verticalAlignment(VerticalAlignment.CENTER);
+        lensRow.gap(6);
+        lensRow.child(Components.label(Text.literal("• 3D 렌즈 초점 거리: ")).color(Color.ofArgb(0xFFCCCCCC)));
+        lensRow.child(w(createCombobox(LENS_OPTIONS, selectedLens, idx -> selectedLens = idx)));
         bodyPivot.child(lensRow);
 
         panel.child(accPivot.getContainer());
@@ -108,37 +125,17 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
         return panel;
     }
 
-    private ButtonComponent camBtn(String title, int index) {
-        boolean active = selectedCamMode == index;
-        var btn = Components.button(Text.literal(title), b -> {
+    private ButtonComponent createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
+        String currentLabel = options[currentIndex] + "  ▼";
+        var btn = Components.button(Text.literal(currentLabel), b -> {
             net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            selectedCamMode = index;
+            int nextIdx = (currentIndex + 1) % options.length;
+            onSelect.accept(nextIdx);
+            b.setMessage(Text.literal(options[nextIdx] + "  ▼"));
         });
-        size(btn, Sizing.fixed(75), Sizing.fixed(18));
-        btn.renderer(ButtonComponent.Renderer.flat(active ? 0xFF4A9EFF : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));
-        return btn;
-    }
-
-    private ButtonComponent pivotBtn(String title, int index) {
-        boolean active = selectedPivotAlgo == index;
-        var btn = Components.button(Text.literal(title), b -> {
-            net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
-                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            selectedPivotAlgo = index;
-        });
-        return btn;
-    }
-
-    private ButtonComponent lensBtn(String title, int index) {
-        boolean active = selectedLens == index;
-        var btn = Components.button(Text.literal(title), b -> {
-            net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
-                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            selectedLens = index;
-        });
-        size(btn, Sizing.fixed(80), Sizing.fixed(18));
-        btn.renderer(ButtonComponent.Renderer.flat(active ? 0xFFFFAA00 : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));
+        size(btn, Sizing.fixed(200), Sizing.fixed(20));
+        btn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
         return btn;
     }
 }

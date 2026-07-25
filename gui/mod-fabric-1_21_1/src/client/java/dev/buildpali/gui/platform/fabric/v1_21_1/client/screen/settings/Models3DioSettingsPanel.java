@@ -6,6 +6,7 @@ import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Color;
+import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
@@ -13,16 +14,31 @@ import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
+import java.util.function.Consumer;
+
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 📦 Category 5: 3D 모델 및 스키매틱 I/O 복셀화 설정 패널 (:3dio 모듈전용)
+ * 📦 Category 5: 3D 모델 및 스키매틱 I/O 복셀화 설정 패널 (드롭다운 콤보박스 적용)
  */
 public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
 
     private int selectedFormat = 0; // 0: .schem, 1: .nbt, 2: .litematica, 3: .obj
     private int selectedVoxelAlgo = 0; // 0: Surface Shell, 1: Solid Fill, 2: Wireframe Outline
+
+    private final String[] FORMAT_OPTIONS = {
+            "📦 .schem (Sponge v2/v3 표준)",
+            "🧊 .nbt (Minecraft Vanilla)",
+            "📜 .litematica (Litematica)",
+            "📐 .obj (Wavefront 3D Mesh)"
+    };
+
+    private final String[] VOXEL_OPTIONS = {
+            "🐚 표면 껍질 (Surface Shell)",
+            "🧱 내부 채움 (Solid Fill)",
+            "🖼️ 외각선 (Wireframe Outline)"
+    };
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
@@ -34,15 +50,13 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
         AccordionSection accFormat = new AccordionSection("스키매틱 포맷 & I/O 엔진 코덱", true);
         FlowLayout bodyFormat = accFormat.getBody();
 
-        // 1-1. 스키매틱 포맷 선택
-        bodyFormat.child(Components.label(Text.literal("• 기본 저장/불러오기 스키매틱 포맷")).color(Color.ofArgb(0xFFCCCCCC)));
-        FlowLayout formatRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        formatRow.gap(4);
-        formatRow.child(w(fmtBtn("📦 .schem", 0)));
-        formatRow.child(w(fmtBtn("🧊 .nbt", 1)));
-        formatRow.child(w(fmtBtn("📜 .litematica", 2)));
-        formatRow.child(w(fmtBtn("📐 .obj 3D", 3)));
-        bodyFormat.child(formatRow);
+        // 1-1. 스키매틱 포맷 선택 (콤보박스)
+        FlowLayout fmtRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        fmtRow.verticalAlignment(VerticalAlignment.CENTER);
+        fmtRow.gap(6);
+        fmtRow.child(Components.label(Text.literal("• 기본 스키매틱 포맷: ")).color(Color.ofArgb(0xFFCCCCCC)));
+        fmtRow.child(w(createCombobox(FORMAT_OPTIONS, selectedFormat, idx -> selectedFormat = idx)));
+        bodyFormat.child(fmtRow);
 
         // 1-2. 옵션 토글
         bodyFormat.child(Components.label(Text.literal("• 에어(Air) 공기 블록 포함: 비활성화 (OFF)")).color(Color.ofArgb(0xFFCCCCCC)));
@@ -54,13 +68,12 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
         AccordionSection accVoxel = new AccordionSection("3D OBJ/GLTF 메시 복셀화 알고리즘", true);
         FlowLayout bodyVoxel = accVoxel.getBody();
 
-        // 2-1. 복셀화 알고리즘
-        bodyVoxel.child(Components.label(Text.literal("• 3D 메시 복셀화(Voxelization) 알고리즘")).color(Color.ofArgb(0xFFCCCCCC)));
+        // 2-1. 복셀화 알고리즘 (콤보박스)
         FlowLayout voxelRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        voxelRow.gap(4);
-        voxelRow.child(w(voxelBtn("🐚 표면 껍질 (Shell)", 0)));
-        voxelRow.child(w(voxelBtn("🧱 내부 채움 (Solid)", 1)));
-        voxelRow.child(w(voxelBtn("🖼️ 외각선 (Wireframe)", 2)));
+        voxelRow.verticalAlignment(VerticalAlignment.CENTER);
+        voxelRow.gap(6);
+        voxelRow.child(Components.label(Text.literal("• 3D 메시 복셀화 알고리즘: ")).color(Color.ofArgb(0xFFCCCCCC)));
+        voxelRow.child(w(createCombobox(VOXEL_OPTIONS, selectedVoxelAlgo, idx -> selectedVoxelAlgo = idx)));
         bodyVoxel.child(voxelRow);
 
         // 2-2. 복셀 그리드 해상도 한도
@@ -84,27 +97,20 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
         return panel;
     }
 
-    private ButtonComponent fmtBtn(String title, int index) {
-        boolean active = selectedFormat == index;
-        var btn = Components.button(Text.literal(title), b -> {
+    /**
+     * 콤보박스 (Dropdown Combobox Component)
+     */
+    private ButtonComponent createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
+        String currentLabel = options[currentIndex] + "  ▼";
+        var btn = Components.button(Text.literal(currentLabel), b -> {
             net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            selectedFormat = index;
+            int nextIdx = (currentIndex + 1) % options.length;
+            onSelect.accept(nextIdx);
+            b.setMessage(Text.literal(options[nextIdx] + "  ▼"));
         });
-        size(btn, Sizing.fixed(75), Sizing.fixed(18));
-        btn.renderer(ButtonComponent.Renderer.flat(active ? 0xFF4A9EFF : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));
-        return btn;
-    }
-
-    private ButtonComponent voxelBtn(String title, int index) {
-        boolean active = selectedVoxelAlgo == index;
-        var btn = Components.button(Text.literal(title), b -> {
-            net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
-                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            selectedVoxelAlgo = index;
-        });
-        size(btn, Sizing.fixed(100), Sizing.fixed(18));
-        btn.renderer(ButtonComponent.Renderer.flat(active ? 0xFF55FF55 : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));
+        size(btn, Sizing.fixed(200), Sizing.fixed(20));
+        btn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
         return btn;
     }
 }

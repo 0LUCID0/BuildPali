@@ -14,16 +14,37 @@ import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
+import java.util.function.Consumer;
+
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🛠️ Category 3: 블록 배치, 3D 그리드 스냅 & 브러시 스컬프팅 정밀 패널 (아코디언 구조)
+ * 🛠️ Category 3: 블록 배치, 3D 그리드 스냅 & 브러시 스컬프팅 정밀 패널 (드롭다운 콤보박스 적용)
  */
 public final class BuildingSettingsPanel implements SettingsCategoryPanel {
 
+    private int selectedMode = 0; // 0: Surface Raycast, 1: Fixed Depth Reach
     private int selectedSnap = 0; // 0: 1 Block, 1: 0.5 Block, 2: 2 Blocks, 3: 4 Blocks
     private int selectedPattern = 0; // 0: Single, 1: Mixed %, 2: Noise Mix
+
+    private final String[] MODE_OPTIONS = {
+            "🎯 표면 조준 (Surface Raycast - 기본)",
+            "📌 허공 고정 거리 (Fixed Depth Reach)"
+    };
+
+    private final String[] SNAP_OPTIONS = {
+            "1 Block (표준 그리드 스냅)",
+            "0.5 Block (서브 복셀 하프 그리드)",
+            "2 Blocks (더블 그리드 스냅)",
+            "4 Blocks (청크 서브 그리드 스냅)"
+    };
+
+    private final String[] PATTERN_OPTIONS = {
+            "🧱 단일 블록 (Single Material)",
+            "🎲 비율 혼합 (Percentage Random Mix)",
+            "🌊 노이즈 확산 (Perlin Noise Distribution)"
+    };
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
@@ -37,12 +58,12 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         AccordionSection accSnap = new AccordionSection("블록 설치 & 3D 그리드 스냅 규격", true);
         FlowLayout bodySnap = accSnap.getBody();
 
-        // 1-1. 기본 배치 방식 토글 (표면 조준 vs 허공 고정 거리)
-        bodySnap.child(Components.label(Text.literal("• 기본 블록 배치 모드 (Placement Raycast Mode)")).color(Color.ofArgb(0xFFCCCCCC)));
+        // 1-1. 기본 배치 방식 토글 (콤보박스)
         FlowLayout modeRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        modeRow.gap(4);
-        modeRow.child(w(snapBtn("🎯 표면 조준 (기본)", 0)));
-        modeRow.child(w(snapBtn("📌 허공 고정 거리", 1)));
+        modeRow.verticalAlignment(VerticalAlignment.CENTER);
+        modeRow.gap(6);
+        modeRow.child(Components.label(Text.literal("• 기본 블록 배치 모드: ")).color(Color.ofArgb(0xFFCCCCCC)));
+        modeRow.child(w(createCombobox(MODE_OPTIONS, selectedMode, idx -> selectedMode = idx)));
         bodySnap.child(modeRow);
 
         // 1-2. 고정 설치 거리 슬라이더
@@ -56,14 +77,12 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         distRow.child((io.wispforest.owo.ui.core.Component) distSlider);
         bodySnap.child(distRow);
 
-        // 1-2. 3D 그리드 스냅 단위
-        bodySnap.child(Components.label(Text.literal("• 3D 그리드 스냅 단위 (Grid Snap Step)")).color(Color.ofArgb(0xFFCCCCCC)));
+        // 1-3. 3D 그리드 스냅 단위 (콤보박스)
         FlowLayout snapRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        snapRow.gap(4);
-        snapRow.child(w(snapBtn("1 Block (표준)", 0)));
-        snapRow.child(w(snapBtn("0.5 Block (서브)", 1)));
-        snapRow.child(w(snapBtn("2 Blocks", 2)));
-        snapRow.child(w(snapBtn("4 Blocks", 3)));
+        snapRow.verticalAlignment(VerticalAlignment.CENTER);
+        snapRow.gap(6);
+        snapRow.child(Components.label(Text.literal("• 3D 그리드 스냅 단위: ")).color(Color.ofArgb(0xFFCCCCCC)));
+        snapRow.child(w(createCombobox(SNAP_OPTIONS, selectedSnap, idx -> selectedSnap = idx)));
         bodySnap.child(snapRow);
 
         panel.child(accSnap.getContainer());
@@ -81,13 +100,12 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         radiusRow.child((io.wispforest.owo.ui.core.Component) radiusSlider);
         bodyBrush.child(radiusRow);
 
-        // 2-2. 패턴 채우기 모드
-        bodyBrush.child(Components.label(Text.literal("• 블록 패턴 혼합 모드 (Pattern Mix)")).color(Color.ofArgb(0xFFCCCCCC)));
+        // 2-2. 패턴 채우기 모드 (콤보박스)
         FlowLayout patternRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        patternRow.gap(4);
-        patternRow.child(w(patternBtn("단일 블록", 0)));
-        patternRow.child(w(patternBtn("비율 혼합 (%)", 1)));
-        patternRow.child(w(patternBtn("노이즈 확산", 2)));
+        patternRow.verticalAlignment(VerticalAlignment.CENTER);
+        patternRow.gap(6);
+        patternRow.child(Components.label(Text.literal("• 블록 패턴 혼합 모드: ")).color(Color.ofArgb(0xFFCCCCCC)));
+        patternRow.child(w(createCombobox(PATTERN_OPTIONS, selectedPattern, idx -> selectedPattern = idx)));
         bodyBrush.child(patternRow);
 
         panel.child(accBrush.getContainer());
@@ -102,27 +120,17 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         return panel;
     }
 
-    private ButtonComponent snapBtn(String title, int index) {
-        boolean active = selectedSnap == index;
-        var btn = Components.button(Text.literal(title), b -> {
+    private ButtonComponent createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
+        String currentLabel = options[currentIndex] + "  ▼";
+        var btn = Components.button(Text.literal(currentLabel), b -> {
             net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            selectedSnap = index;
+            int nextIdx = (currentIndex + 1) % options.length;
+            onSelect.accept(nextIdx);
+            b.setMessage(Text.literal(options[nextIdx] + "  ▼"));
         });
-        size(btn, Sizing.fixed(80), Sizing.fixed(18));
-        btn.renderer(ButtonComponent.Renderer.flat(active ? 0xFF4A9EFF : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));
-        return btn;
-    }
-
-    private ButtonComponent patternBtn(String title, int index) {
-        boolean active = selectedPattern == index;
-        var btn = Components.button(Text.literal(title), b -> {
-            net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
-                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            selectedPattern = index;
-        });
-        size(btn, Sizing.fixed(95), Sizing.fixed(18));
-        btn.renderer(ButtonComponent.Renderer.flat(active ? 0xFF55FF55 : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));
+        size(btn, Sizing.fixed(200), Sizing.fixed(20));
+        btn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
         return btn;
     }
 }

@@ -14,17 +14,31 @@ import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
+import java.util.function.Consumer;
+
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * ⛰️ Category 4: 지형 노이즈 생성기 & 침식 알고리즘 정밀 패널 (:terrain 모듈전용)
+ * ⛰️ Category 4: 지형 노이즈 생성기 & 침식 알고리즘 정밀 패널 (드롭다운 콤보박스 적용)
  */
 public final class TerrainSettingsPanel implements SettingsCategoryPanel {
 
     private int selectedAlgo = 0; // 0: Perlin, 1: Simplex, 2: Voronoi, 3: Ridged
     private int selectedSeedMode = 0; // 0: Random, 1: Fixed
     private FlowLayout seedInputRow;
+
+    private final String[] ALGO_OPTIONS = {
+            "⛰️ Perlin Noise (정통 스무스 지형)",
+            "🏔️ Simplex Noise (날카로운 산맥 지형)",
+            "💎 Voronoi Noise (동굴 셀룰러 형성)",
+            "🏜️ Ridged Multifractal (협곡 산맥)"
+    };
+
+    private final String[] SEED_OPTIONS = {
+            "🎲 랜덤 (Random Seed Engine)",
+            "📌 시드 고정 (Fixed Custom Seed)"
+    };
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
@@ -36,22 +50,23 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
         AccordionSection accNoise = new AccordionSection("노이즈 알고리즘 & 수식 파라미터", true);
         FlowLayout bodyNoise = accNoise.getBody();
 
-        // 1-1. 노이즈 알고리즘
-        bodyNoise.child(Components.label(Text.literal("• 절차적 노이즈 알고리즘 (Procedural Noise)")).color(Color.ofArgb(0xFFCCCCCC)));
+        // 1-1. 노이즈 알고리즘 (콤보박스)
         FlowLayout algoRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        algoRow.gap(4);
-        algoRow.child(w(algoBtn("⛰️ Perlin", 0)));
-        algoRow.child(w(algoBtn("🏔️ Simplex", 1)));
-        algoRow.child(w(algoBtn("💎 Voronoi", 2)));
-        algoRow.child(w(algoBtn("🏜️ Ridged", 3)));
+        algoRow.verticalAlignment(VerticalAlignment.CENTER);
+        algoRow.gap(6);
+        algoRow.child(Components.label(Text.literal("• 절차적 노이즈 알고리즘: ")).color(Color.ofArgb(0xFFCCCCCC)));
+        algoRow.child(w(createCombobox(ALGO_OPTIONS, selectedAlgo, idx -> selectedAlgo = idx)));
         bodyNoise.child(algoRow);
 
-        // 1-2. 시드 방식
-        bodyNoise.child(Components.label(Text.literal("• 노이즈 시드(Seed) 생성 방식")).color(Color.ofArgb(0xFFCCCCCC)));
+        // 1-2. 시드 방식 (콤보박스)
         FlowLayout seedRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        seedRow.gap(4);
-        seedRow.child(w(seedBtn("🎲 랜덤 (Random)", 0)));
-        seedRow.child(w(seedBtn("📌 시드 고정 (Fixed)", 1)));
+        seedRow.verticalAlignment(VerticalAlignment.CENTER);
+        seedRow.gap(6);
+        seedRow.child(Components.label(Text.literal("• 노이즈 시드 생성 방식: ")).color(Color.ofArgb(0xFFCCCCCC)));
+        seedRow.child(w(createCombobox(SEED_OPTIONS, selectedSeedMode, idx -> {
+            selectedSeedMode = idx;
+            updateSeedInputVisibility();
+        })));
         bodyNoise.child(seedRow);
 
         // 시드 고정용 커스텀 입력창 (Fixed 모드일 때만 표시)
@@ -116,28 +131,17 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
         }
     }
 
-    private ButtonComponent algoBtn(String title, int index) {
-        boolean active = selectedAlgo == index;
-        var btn = Components.button(Text.literal(title), b -> {
+    private ButtonComponent createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
+        String currentLabel = options[currentIndex] + "  ▼";
+        var btn = Components.button(Text.literal(currentLabel), b -> {
             net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            selectedAlgo = index;
+            int nextIdx = (currentIndex + 1) % options.length;
+            onSelect.accept(nextIdx);
+            b.setMessage(Text.literal(options[nextIdx] + "  ▼"));
         });
-        size(btn, Sizing.fixed(75), Sizing.fixed(18));
-        btn.renderer(ButtonComponent.Renderer.flat(active ? 0xFFFFAA00 : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));
-        return btn;
-    }
-
-    private ButtonComponent seedBtn(String title, int index) {
-        boolean active = selectedSeedMode == index;
-        var btn = Components.button(Text.literal(title), b -> {
-            net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
-                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            selectedSeedMode = index;
-            updateSeedInputVisibility();
-        });
-        size(btn, Sizing.fixed(110), Sizing.fixed(18));
-        btn.renderer(ButtonComponent.Renderer.flat(active ? 0xFF55FF55 : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));
+        size(btn, Sizing.fixed(200), Sizing.fixed(20));
+        btn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
         return btn;
     }
 }
