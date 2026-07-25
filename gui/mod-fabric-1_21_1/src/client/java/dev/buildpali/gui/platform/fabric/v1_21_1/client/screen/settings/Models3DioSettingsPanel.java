@@ -2,11 +2,11 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.CheckboxComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Color;
-import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
@@ -20,12 +20,15 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 📦 Category 5: 3D 모델 및 스키매틱 I/O 복셀화 설정 패널 (드롭다운 콤보박스 적용)
+ * 📦 Category 5: 3D 모델 및 스키매틱 I/O 복셀화 설정 패널 (체크박스 UI 적용)
  */
 public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
 
     private int selectedFormat = 0; // 0: .schem, 1: .nbt, 2: .litematica, 3: .obj
     private int selectedVoxelAlgo = 0; // 0: Surface Shell, 1: Solid Fill, 2: Wireframe Outline
+    private boolean includeAir = false;
+    private boolean includeEntities = true;
+    private boolean asyncIo = true;
 
     private final String[] FORMAT_OPTIONS = {
             "📦 .schem (Sponge v2/v3 표준)",
@@ -58,9 +61,24 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
         fmtRow.child(w(createCombobox(FORMAT_OPTIONS, selectedFormat, idx -> selectedFormat = idx)));
         bodyFormat.child(fmtRow);
 
-        // 1-2. 옵션 토글
-        bodyFormat.child(Components.label(Text.literal("• 에어(Air) 공기 블록 포함: 비활성화 (OFF)")).color(Color.ofArgb(0xFFCCCCCC)));
-        bodyFormat.child(Components.label(Text.literal("• 엔티티(Entities NBT) 포함: 활성화 (ON)")).color(Color.ofArgb(0xFFAAAAAA)));
+        // 1-2. 옵션 체크박스
+        FlowLayout airRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        airRow.verticalAlignment(VerticalAlignment.CENTER);
+        airRow.gap(6);
+        var airCheck = Components.checkbox(Text.literal("에어(Air) 공기 블록 포함 저장"));
+        airCheck.checked(includeAir);
+        airCheck.onChanged(val -> includeAir = val);
+        airRow.child((io.wispforest.owo.ui.core.Component) airCheck);
+        bodyFormat.child(airRow);
+
+        FlowLayout entityRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        entityRow.verticalAlignment(VerticalAlignment.CENTER);
+        entityRow.gap(6);
+        var entityCheck = Components.checkbox(Text.literal("엔티티(Entities NBT) 데이터 포함"));
+        entityCheck.checked(includeEntities);
+        entityCheck.onChanged(val -> includeEntities = val);
+        entityRow.child((io.wispforest.owo.ui.core.Component) entityCheck);
+        bodyFormat.child(entityRow);
 
         panel.child(accFormat.getContainer());
 
@@ -91,15 +109,22 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
         AccordionSection accDir = new AccordionSection("스키매틱 라이브러리 저장 경로", false);
         FlowLayout bodyDir = accDir.getBody();
         bodyDir.child(Components.label(Text.literal("• 저장 디렉토리: .minecraft/buildpali/schematics/")).color(Color.ofArgb(0xFFCCCCCC)));
-        bodyDir.child(Components.label(Text.literal("• 비동기 백그라운드 I/O 쓰레드: 활성화 (ON)")).color(Color.ofArgb(0xFFAAAAAA)));
+        
+        FlowLayout ioRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        ioRow.verticalAlignment(VerticalAlignment.CENTER);
+        ioRow.gap(6);
+        var ioCheck = Components.checkbox(Text.literal("비동기 백그라운드 I/O 쓰레드 처리"));
+        ioCheck.checked(asyncIo);
+        ioCheck.onChanged(val -> asyncIo = val);
+        ioRow.child((io.wispforest.owo.ui.core.Component) ioCheck);
+        bodyDir.child(ioRow);
+        bodyDir.child(ioRow);
+
         panel.child(accDir.getContainer());
 
         return panel;
     }
 
-    /**
-     * 콤보박스 (Dropdown Combobox Component)
-     */
     private ButtonComponent createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
         String currentLabel = options[currentIndex] + "  ▼";
         var btn = Components.button(Text.literal(currentLabel), b -> {

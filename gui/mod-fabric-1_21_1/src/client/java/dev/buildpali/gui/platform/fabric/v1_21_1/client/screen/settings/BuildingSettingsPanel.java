@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.CheckboxComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -20,13 +21,14 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🛠️ Category 3: 블록 배치, 3D 그리드 스냅 & 브러시 스컬프팅 정밀 패널 (드롭다운 콤보박스 적용)
+ * 🛠️ Category 3: 블록 배치, 3D 그리드 스냅 & 브러시 스컬프팅 정밀 패널 (체크박스 UI 적용)
  */
 public final class BuildingSettingsPanel implements SettingsCategoryPanel {
 
     private int selectedMode = 0; // 0: Surface Raycast, 1: Fixed Depth Reach
     private int selectedSnap = 0; // 0: 1 Block, 1: 0.5 Block, 2: 2 Blocks, 3: 4 Blocks
     private int selectedPattern = 0; // 0: Single, 1: Mixed %, 2: Noise Mix
+    private boolean ghostPreview = true;
 
     private final String[] MODE_OPTIONS = {
             "🎯 표면 조준 (Surface Raycast - 기본)",
@@ -114,7 +116,16 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         AccordionSection accHistory = new AccordionSection("히스토리 & Undo 실행 취소 한도", false);
         FlowLayout bodyHistory = accHistory.getBody();
         bodyHistory.child(Components.label(Text.literal("• 최대 Undo 실행 취소 단계: 50 단계 (Auto-Backup)")).color(Color.ofArgb(0xFFCCCCCC)));
-        bodyHistory.child(Components.label(Text.literal("• 실시간 3D 가상 청사진 미리보기: 활성화 (ON)")).color(Color.ofArgb(0xFFAAAAAA)));
+        
+        FlowLayout ghostRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        ghostRow.verticalAlignment(VerticalAlignment.CENTER);
+        ghostRow.gap(6);
+        var ghostCheck = Components.checkbox(Text.literal("실시간 3D 가상 청사진 고스트 미리보기"));
+        ghostCheck.checked(ghostPreview);
+        ghostCheck.onChanged(val -> ghostPreview = val);
+        ghostRow.child((io.wispforest.owo.ui.core.Component) ghostCheck);
+        bodyHistory.child(ghostRow);
+
         panel.child(accHistory.getContainer());
 
         return panel;

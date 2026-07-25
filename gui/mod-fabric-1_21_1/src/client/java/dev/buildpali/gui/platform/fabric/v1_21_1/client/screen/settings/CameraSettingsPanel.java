@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.CheckboxComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -20,13 +21,14 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🎥 Category 2: 3D 뷰포트 시점 & 카메라 제어 정밀 설정 패널 (드롭다운 콤보박스 적용)
+ * 🎥 Category 2: 3D 뷰포트 시점 & 카메라 제어 정밀 설정 패널 (체크박스 UI 적용)
  */
 public final class CameraSettingsPanel implements SettingsCategoryPanel {
 
     private int selectedCamMode = 0; // 0: FREE_CAM, 1: ORBIT, 2: ISOMETRIC, 3: FOCUS
     private int selectedPivotAlgo = 0; // 0: Centroid, 1: Raycast Target, 2: Connected Cluster
     private int selectedLens = 1; // 0: 35mm 광각, 1: 50mm 표준(권장), 2: 85mm 망원, 3: Orthographic 직교
+    private boolean noclipActive = true;
 
     private final String[] CAM_MODE_OPTIONS = {
             "🛸 FREE_CAM (6-DOF 자유 비행 시점)",
@@ -80,8 +82,15 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
         boostRow.child((io.wispforest.owo.ui.core.Component) boostSlider);
         bodyFlight.child(boostRow);
 
-        // 1-3. Noclip 토글
-        bodyFlight.child(Components.label(Text.literal("• Noclip 벽통과 자유 비행: 활성화 (ON)")).color(Color.ofArgb(0xFFAAAAAA)));
+        // 1-3. Noclip 체크박스
+        FlowLayout noclipRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        noclipRow.verticalAlignment(VerticalAlignment.CENTER);
+        noclipRow.gap(6);
+        var noclipCheck = Components.checkbox(Text.literal("Noclip 벽통과 자유 비행 활성화"));
+        noclipCheck.checked(noclipActive);
+        noclipCheck.onChanged(val -> noclipActive = val);
+        noclipRow.child((io.wispforest.owo.ui.core.Component) noclipCheck);
+        bodyFlight.child(noclipRow);
 
         panel.child(accFlight.getContainer());
 
