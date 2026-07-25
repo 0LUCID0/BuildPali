@@ -23,6 +23,7 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
 
     private int selectedAlgo = 0; // 0: Perlin, 1: Simplex, 2: Voronoi, 3: Ridged
     private int selectedSeedMode = 0; // 0: Random, 1: Fixed
+    private FlowLayout seedInputRow;
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
@@ -52,8 +53,8 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
         seedRow.child(w(seedBtn("📌 시드 고정 (Fixed)", 1)));
         bodyNoise.child(seedRow);
 
-        // 시드 고정용 커스텀 입력창
-        FlowLayout seedInputRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        // 시드 고정용 커스텀 입력창 (Fixed 모드일 때만 표시)
+        seedInputRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         seedInputRow.verticalAlignment(VerticalAlignment.CENTER);
         seedInputRow.gap(6);
         seedInputRow.child(Components.label(Text.literal("  └ 📌 고정 시드 값: ")).color(Color.ofArgb(0xFFFFAA00)));
@@ -61,6 +62,8 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
         var seedInput = Components.textBox(Sizing.fixed(120), "123456789");
         seedInput.setMaxLength(16);
         seedInputRow.child((io.wispforest.owo.ui.core.Component) seedInput);
+        
+        updateSeedInputVisibility();
         bodyNoise.child(seedInputRow);
 
         // 1-3. 옥타브 세부 조절
@@ -74,7 +77,7 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
 
         panel.child(accNoise.getContainer());
 
-        // ── 🅱️ 아코디언 섹션 2: 지형 침식 & 스무딩 ──
+        // ── 🅱️ 아코디언 섹션 2: 지형 침식 & 수면 높이 ──
         AccordionSection accErosion = new AccordionSection("지형 유수 침식 & 수면 높이", true);
         FlowLayout bodyErosion = accErosion.getBody();
 
@@ -87,10 +90,10 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
         erosionRow.child((io.wispforest.owo.ui.core.Component) erosionSlider);
         bodyErosion.child(erosionRow);
 
-        // 2-2. 해수면 높이 슬라이더
+        // 2-2. 해수면 높이 슬라이더 (월드 전역 상태)
         FlowLayout seaRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         seaRow.verticalAlignment(VerticalAlignment.CENTER);
-        seaRow.child(Components.label(Text.literal("• 해수면 기준 높이 (Sea Level): ")).color(Color.ofArgb(0xFFCCCCCC)));
+        seaRow.child(Components.label(Text.literal("• 뷰포트 월드 해수면 기준 (Sea Level): ")).color(Color.ofArgb(0xFFCCCCCC)));
         var seaSlider = Components.discreteSlider(Sizing.fixed(130), 30, 128);
         seaSlider.setFromDiscreteValue(63);
         seaRow.child((io.wispforest.owo.ui.core.Component) seaSlider);
@@ -106,6 +109,16 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
         panel.child(accSoil.getContainer());
 
         return panel;
+    }
+
+    private void updateSeedInputVisibility() {
+        if (seedInputRow != null) {
+            if (selectedSeedMode == 1) { // Fixed mode
+                seedInputRow.sizing(Sizing.fill(100), Sizing.fixed(20));
+            } else { // Random mode
+                seedInputRow.sizing(Sizing.fill(100), Sizing.fixed(0));
+            }
+        }
     }
 
     private ButtonComponent algoBtn(String title, int index) {
@@ -126,6 +139,7 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
             net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
             selectedSeedMode = index;
+            updateSeedInputVisibility();
         });
         size(btn, Sizing.fixed(110), Sizing.fixed(18));
         btn.renderer(ButtonComponent.Renderer.flat(active ? 0xFF55FF55 : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));
