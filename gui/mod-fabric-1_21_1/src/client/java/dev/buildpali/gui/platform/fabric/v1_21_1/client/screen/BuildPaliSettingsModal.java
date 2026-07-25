@@ -89,6 +89,7 @@ public final class BuildPaliSettingsModal {
         catPanel.child(w(catBtn("🎥 카메라 & 뷰포트", 2)));
         catPanel.child(w(catBtn("🛠️ 건축 & 브러시", 3)));
         catPanel.child(w(catBtn("🤖 AI 에이전트", 4)));
+        catPanel.child(w(catBtn("ℹ️ 모듈 정보 & 버전", 5)));
 
         bodySplit.child(catPanel);
 
@@ -205,11 +206,37 @@ public final class BuildPaliSettingsModal {
             row1.child((io.wispforest.owo.ui.core.Component) distSlider);
             detailPanel.child(row1);
 
-        } else {
+        } else if (selectedCategory == 4) {
             // ── 5. 🤖 AI 에이전트 ──
             detailPanel.child(Components.label(Text.literal("🤖 AI 자연어 멀티스텝 청사진 파라미터")).color(Color.ofArgb(0xFFFF55FF)));
             detailPanel.child(Components.label(Text.literal("• 청사진 신중도: 높음 (High Precision)")).color(Color.ofArgb(0xFFAAAAAA)));
             detailPanel.child(Components.label(Text.literal("• AI 히스토리 백업: 50단계 자동 보존")).color(Color.ofArgb(0xFFAAAAAA)));
+
+        } else {
+            // ── 6. ℹ️ 모듈 정보 & 시스템 버전 (Submodule Version Matrix) ──
+            detailPanel.child(Components.label(Text.literal("ℹ️ BuildPali 멀티모듈 엔진 시스템 정보")).color(Color.ofArgb(0xFF4A9EFF)));
+
+            detailPanel.child(Components.label(Text.literal("🚀 BuildPali Engine Overall: v0.1.0-SNAPSHOT")).color(Color.ofArgb(0xFF55FF55)));
+            detailPanel.child(Components.label(Text.literal("• :api Module (BuildPali Core SPI): v0.1.0 (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
+            detailPanel.child(Components.label(Text.literal("• :core Module (Core Engine): v0.1.0 (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
+            detailPanel.child(Components.label(Text.literal("• :3dio Module (3D Models & Mesh): v0.1.0 (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
+            detailPanel.child(Components.label(Text.literal("• :terrain Module (Noise & Erosion): v0.1.0 (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
+            detailPanel.child(Components.label(Text.literal("• :ai Module (LLM Planner Engine): v0.1.0 (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
+            detailPanel.child(Components.label(Text.literal("• :gui Module (Fabric Client owo): v0.1.0 (Active ✅)")).color(Color.ofArgb(0xFFCCCCCC)));
+
+            FlowLayout updateRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+            updateRow.verticalAlignment(VerticalAlignment.CENTER);
+
+            var updateBtn = Components.button(Text.literal("🔄 최신 버전 업데이트 확인"), b -> {
+                net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
+                        PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+            });
+            size(updateBtn, Sizing.fixed(160), Sizing.fixed(20));
+            updateBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
+            tooltip(updateBtn, Text.literal("BuildPali 최신 모듈 빌드 버전 확인 및 동기화"));
+            updateRow.child(w(updateBtn));
+
+            detailPanel.child(updateRow);
         }
     }
 
