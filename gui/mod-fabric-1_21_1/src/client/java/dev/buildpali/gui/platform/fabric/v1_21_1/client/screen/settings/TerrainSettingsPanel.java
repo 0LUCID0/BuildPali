@@ -52,6 +52,17 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
         seedRow.child(w(seedBtn("📌 시드 고정 (Fixed)", 1)));
         bodyNoise.child(seedRow);
 
+        // 시드 고정용 커스텀 입력창
+        FlowLayout seedInputRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        seedInputRow.verticalAlignment(VerticalAlignment.CENTER);
+        seedInputRow.gap(6);
+        seedInputRow.child(Components.label(Text.literal("  └ 📌 고정 시드 값: ")).color(Color.ofArgb(0xFFFFAA00)));
+
+        var seedInput = Components.textBox(Sizing.fixed(120), "123456789");
+        seedInput.setMaxLength(16);
+        seedInputRow.child((io.wispforest.owo.ui.core.Component) seedInput);
+        bodyNoise.child(seedInputRow);
+
         // 1-3. 옥타브 세부 조절
         FlowLayout octaveRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         octaveRow.verticalAlignment(VerticalAlignment.CENTER);
