@@ -1,8 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.CheckboxComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -20,15 +20,9 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🤖 Category 6: AI 에이전트 모델 프로바이더 & 안전 제약 설정 패널 (로컬 LLM 엔드포인트 동적 UI 적용)
+ * 🤖 Category 6: AI 에이전트 모델 프로바이더 & 안전 제약 설정 패널 (EditorState 영구 바인딩)
  */
 public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
-
-    private int selectedModel = 0; // 0: Gemini, 1: Claude, 2: GPT-4o, 3: Ollama Local
-    private int selectedAgentMode = 0; // 0: 3D Builder, 1: Terrain Sculptor, 2: Script Automator
-    private boolean requirePreviewApproval = true;
-    private boolean autoSnapshotUndo = true;
-    private boolean autoScanBiome = true;
 
     private FlowLayout dynamicConfigContainer;
 
@@ -51,6 +45,8 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         panel.padding(Insets.of(2));
         panel.gap(6);
 
+        EditorState state = EditorState.get();
+
         // ── 🅰️ 아코디언 섹션 1: LLM 프로바이더 & API 키 / 로컬 엔드포인트 ──
         AccordionSection accModel = new AccordionSection("LLM AI 모델 프로바이더 & 엔드포인트", true);
         FlowLayout bodyModel = accModel.getBody();
@@ -60,8 +56,8 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         modelRow.verticalAlignment(VerticalAlignment.CENTER);
         modelRow.gap(6);
         modelRow.child(Components.label(Text.literal("• LLM AI 엔진 모델: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        modelRow.child(w(createCombobox(MODEL_OPTIONS, selectedModel, idx -> {
-            selectedModel = idx;
+        modelRow.child(w(createCombobox(MODEL_OPTIONS, state.selectedAiModel, idx -> {
+            state.selectedAiModel = idx;
             rebuildDynamicConfig();
         })));
         bodyModel.child(modelRow);
@@ -71,7 +67,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         modeRow.verticalAlignment(VerticalAlignment.CENTER);
         modeRow.gap(6);
         modeRow.child(Components.label(Text.literal("• 자연어 에이전트 역할: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        modeRow.child(w(createCombobox(AGENT_MODE_OPTIONS, selectedAgentMode, idx -> selectedAgentMode = idx)));
+        modeRow.child(w(createCombobox(AGENT_MODE_OPTIONS, state.selectedAgentRole, idx -> state.selectedAgentRole = idx)));
         bodyModel.child(modeRow);
 
         // 1-3. 클라우드 API Key vs 로컬 호스트 엔드포인트 동적 용기
@@ -100,8 +96,8 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         approveRow.verticalAlignment(VerticalAlignment.CENTER);
         approveRow.gap(6);
         var approveCheck = Components.checkbox(Text.literal("건설 전 3D 고스트 청사진 사용자 승인 단계 거치기"));
-        approveCheck.checked(requirePreviewApproval);
-        approveCheck.onChanged(val -> requirePreviewApproval = val);
+        approveCheck.checked(state.requirePreviewApproval);
+        approveCheck.onChanged(val -> state.requirePreviewApproval = val);
         approveRow.child((io.wispforest.owo.ui.core.Component) approveCheck);
         bodySafety.child(approveRow);
 
@@ -110,8 +106,8 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         snapRow.verticalAlignment(VerticalAlignment.CENTER);
         snapRow.gap(6);
         var snapCheck = Components.checkbox(Text.literal("AI 건설 직전 자동 Undo 백업 스냅샷 저장"));
-        snapCheck.checked(autoSnapshotUndo);
-        snapCheck.onChanged(val -> autoSnapshotUndo = val);
+        snapCheck.checked(state.autoSnapshotUndo);
+        snapCheck.onChanged(val -> state.autoSnapshotUndo = val);
         snapRow.child((io.wispforest.owo.ui.core.Component) snapCheck);
         bodySafety.child(snapRow);
 
@@ -125,8 +121,8 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         biomeRow.verticalAlignment(VerticalAlignment.CENTER);
         biomeRow.gap(6);
         var biomeCheck = Components.checkbox(Text.literal("주변 바이옴 및 고도 분석 컨텍스트 주입"));
-        biomeCheck.checked(autoScanBiome);
-        biomeCheck.onChanged(val -> autoScanBiome = val);
+        biomeCheck.checked(state.autoScanBiome);
+        biomeCheck.onChanged(val -> state.autoScanBiome = val);
         biomeRow.child((io.wispforest.owo.ui.core.Component) biomeCheck);
         bodyScan.child(biomeRow);
 
@@ -138,15 +134,17 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
     private void rebuildDynamicConfig() {
         if (dynamicConfigContainer == null) return;
         dynamicConfigContainer.clearChildren();
+        EditorState state = EditorState.get();
 
-        if (selectedModel == 3) { // 💻 Ollama / LM Studio (Local LLM)
+        if (state.selectedAiModel == 3) { // 💻 Ollama / LM Studio (Local LLM)
             // 로컬 URL
             FlowLayout urlRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
             urlRow.verticalAlignment(VerticalAlignment.CENTER);
             urlRow.gap(6);
             urlRow.child(Components.label(Text.literal("• 🌐 로컬 호스트 Base URL: ")).color(Color.ofArgb(0xFFFFAA00)));
-            var urlInput = Components.textBox(Sizing.fixed(140), "http://localhost:11434");
+            var urlInput = Components.textBox(Sizing.fixed(140), state.localLlmUrl);
             urlInput.setMaxLength(64);
+            urlInput.onChanged().subscribe(val -> state.localLlmUrl = val);
             urlRow.child((io.wispforest.owo.ui.core.Component) urlInput);
             dynamicConfigContainer.child(urlRow);
 
@@ -155,8 +153,9 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
             modelNameRow.verticalAlignment(VerticalAlignment.CENTER);
             modelNameRow.gap(6);
             modelNameRow.child(Components.label(Text.literal("• 🏷️ 로컬 LLM 모델 이름: ")).color(Color.ofArgb(0xFFFFAA00)));
-            var nameInput = Components.textBox(Sizing.fixed(140), "qwen2.5-coder:7b");
+            var nameInput = Components.textBox(Sizing.fixed(140), state.localLlmModel);
             nameInput.setMaxLength(32);
+            nameInput.onChanged().subscribe(val -> state.localLlmModel = val);
             modelNameRow.child((io.wispforest.owo.ui.core.Component) nameInput);
             dynamicConfigContainer.child(modelNameRow);
         } else { // ☁️ Cloud LLM (Gemini, Claude, OpenAI)
@@ -164,8 +163,9 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
             keyRow.verticalAlignment(VerticalAlignment.CENTER);
             keyRow.gap(6);
             keyRow.child(Components.label(Text.literal("• 🔑 AI Cloud Provider API Key: ")).color(Color.ofArgb(0xFFCCCCCC)));
-            var keyInput = Components.textBox(Sizing.fixed(140), "sk-...");
+            var keyInput = Components.textBox(Sizing.fixed(140), state.aiApiKey);
             keyInput.setMaxLength(64);
+            keyInput.onChanged().subscribe(val -> state.aiApiKey = val);
             keyRow.child((io.wispforest.owo.ui.core.Component) keyInput);
             dynamicConfigContainer.child(keyRow);
         }

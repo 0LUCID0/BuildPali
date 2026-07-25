@@ -3,7 +3,6 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.CheckboxComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -21,14 +20,9 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🎥 Category 2: 3D 뷰포트 시점 & 카메라 제어 정밀 설정 패널 (체크박스 UI 적용)
+ * 🎥 Category 2: 3D 뷰포트 시점 & 카메라 제어 정밀 설정 패널 (EditorState 영구 바인딩)
  */
 public final class CameraSettingsPanel implements SettingsCategoryPanel {
-
-    private int selectedCamMode = 0; // 0: FREE_CAM, 1: ORBIT, 2: ISOMETRIC, 3: FOCUS
-    private int selectedPivotAlgo = 0; // 0: Centroid, 1: Raycast Target, 2: Connected Cluster
-    private int selectedLens = 1; // 0: 35mm 광각, 1: 50mm 표준(권장), 2: 85mm 망원, 3: Orthographic 직교
-    private boolean noclipActive = true;
 
     private final String[] CAM_MODE_OPTIONS = {
             "🛸 FREE_CAM (6-DOF 자유 비행 시점)",
@@ -87,8 +81,8 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
         noclipRow.verticalAlignment(VerticalAlignment.CENTER);
         noclipRow.gap(6);
         var noclipCheck = Components.checkbox(Text.literal("Noclip 벽통과 자유 비행 활성화"));
-        noclipCheck.checked(noclipActive);
-        noclipCheck.onChanged(val -> noclipActive = val);
+        noclipCheck.checked(state.noclipActive);
+        noclipCheck.onChanged(val -> state.noclipActive = val);
         noclipRow.child((io.wispforest.owo.ui.core.Component) noclipCheck);
         bodyFlight.child(noclipRow);
 
@@ -103,7 +97,7 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
         camRow.verticalAlignment(VerticalAlignment.CENTER);
         camRow.gap(6);
         camRow.child(Components.label(Text.literal("• 기본 카메라 시점: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        camRow.child(w(createCombobox(CAM_MODE_OPTIONS, selectedCamMode, idx -> selectedCamMode = idx)));
+        camRow.child(w(createCombobox(CAM_MODE_OPTIONS, state.selectedCamMode, idx -> state.selectedCamMode = idx)));
         bodyPivot.child(camRow);
 
         // 2-2. 3D 피봇 계산 알고리즘 (콤보박스)
@@ -111,7 +105,7 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
         pivotRow.verticalAlignment(VerticalAlignment.CENTER);
         pivotRow.gap(6);
         pivotRow.child(Components.label(Text.literal("• 3D 피봇 정밀 계산: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        pivotRow.child(w(createCombobox(PIVOT_OPTIONS, selectedPivotAlgo, idx -> selectedPivotAlgo = idx)));
+        pivotRow.child(w(createCombobox(PIVOT_OPTIONS, state.selectedPivotAlgo, idx -> state.selectedPivotAlgo = idx)));
         bodyPivot.child(pivotRow);
 
         // 2-3. 3D 카메라 렌즈 초점 거리 & 원근 조절 (콤보박스)
@@ -119,7 +113,7 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
         lensRow.verticalAlignment(VerticalAlignment.CENTER);
         lensRow.gap(6);
         lensRow.child(Components.label(Text.literal("• 3D 렌즈 초점 거리: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        lensRow.child(w(createCombobox(LENS_OPTIONS, selectedLens, idx -> selectedLens = idx)));
+        lensRow.child(w(createCombobox(LENS_OPTIONS, state.selectedLens, idx -> state.selectedLens = idx)));
         bodyPivot.child(lensRow);
 
         panel.child(accPivot.getContainer());

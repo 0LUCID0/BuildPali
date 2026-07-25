@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.CheckboxComponent;
@@ -20,27 +21,21 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 📦 Category 5: 3D 모델 및 스키매틱 I/O 복셀화 설정 패널 (체크박스 UI 적용)
+ * 📦 Category 5: 3D 모델, 스키매틱 변환 & I/O 입출력 설정 패널 (EditorState 영구 바인딩)
  */
 public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
 
-    private int selectedFormat = 0; // 0: .schem, 1: .nbt, 2: .litematica, 3: .obj
-    private int selectedVoxelAlgo = 0; // 0: Surface Shell, 1: Solid Fill, 2: Wireframe Outline
-    private boolean includeAir = false;
-    private boolean includeEntities = true;
-    private boolean asyncIo = true;
-
-    private final String[] FORMAT_OPTIONS = {
-            "📦 .schem (Sponge v2/v3 표준)",
-            "🧊 .nbt (Minecraft Vanilla)",
-            "📜 .litematica (Litematica)",
-            "📐 .obj (Wavefront 3D Mesh)"
+    private final String[] SCHEM_FORMAT_OPTIONS = {
+            "📦 .schem (Sponge Schematic - 1.13+ 표준)",
+            "🧱 .nbt (Minecraft Structure Block)",
+            "📐 .litematica (Litematica Blueprint)",
+            "🗿 .obj 3D (Wavefront 3D Mesh Voxelizer)"
     };
 
     private final String[] VOXEL_OPTIONS = {
-            "🐚 표면 껍질 (Surface Shell)",
-            "🧱 내부 채움 (Solid Fill)",
-            "🖼️ 외각선 (Wireframe Outline)"
+            "🐚 Shell (표면 껍질 복셀화 - Thin Wall Filter)",
+            "🧱 Solid (내부 밀폐 솔리드 채움)",
+            "📐 Wireframe Outline (3D 외각선 복셀화)"
     };
 
     @Override
@@ -49,16 +44,18 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
         panel.padding(Insets.of(2));
         panel.gap(6);
 
+        EditorState state = EditorState.get();
+
         // ── 🅰️ 아코디언 섹션 1: 스키매틱 포맷 & I/O ──
-        AccordionSection accFormat = new AccordionSection("스키매틱 포맷 & I/O 엔진 코덱", true);
+        AccordionSection accFormat = new AccordionSection("3D 스키매틱 내보내기/불러오기 포맷", true);
         FlowLayout bodyFormat = accFormat.getBody();
 
-        // 1-1. 스키매틱 포맷 선택 (콤보박스)
+        // 1-1. 스키매틱 포맷 (콤보박스)
         FlowLayout fmtRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         fmtRow.verticalAlignment(VerticalAlignment.CENTER);
         fmtRow.gap(6);
-        fmtRow.child(Components.label(Text.literal("• 기본 스키매틱 포맷: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        fmtRow.child(w(createCombobox(FORMAT_OPTIONS, selectedFormat, idx -> selectedFormat = idx)));
+        fmtRow.child(Components.label(Text.literal("• 스키매틱 포맷 규격: ")).color(Color.ofArgb(0xFFCCCCCC)));
+        fmtRow.child(w(createCombobox(SCHEM_FORMAT_OPTIONS, state.selectedSchemFormat, idx -> state.selectedSchemFormat = idx)));
         bodyFormat.child(fmtRow);
 
         // 1-2. 옵션 체크박스
@@ -66,8 +63,8 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
         airRow.verticalAlignment(VerticalAlignment.CENTER);
         airRow.gap(6);
         var airCheck = Components.checkbox(Text.literal("에어(Air) 공기 블록 포함 저장"));
-        airCheck.checked(includeAir);
-        airCheck.onChanged(val -> includeAir = val);
+        airCheck.checked(state.includeAir);
+        airCheck.onChanged(val -> state.includeAir = val);
         airRow.child((io.wispforest.owo.ui.core.Component) airCheck);
         bodyFormat.child(airRow);
 
@@ -75,8 +72,8 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
         entityRow.verticalAlignment(VerticalAlignment.CENTER);
         entityRow.gap(6);
         var entityCheck = Components.checkbox(Text.literal("엔티티(Entities NBT) 데이터 포함"));
-        entityCheck.checked(includeEntities);
-        entityCheck.onChanged(val -> includeEntities = val);
+        entityCheck.checked(state.includeEntities);
+        entityCheck.onChanged(val -> state.includeEntities = val);
         entityRow.child((io.wispforest.owo.ui.core.Component) entityCheck);
         bodyFormat.child(entityRow);
 
@@ -91,7 +88,7 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
         voxelRow.verticalAlignment(VerticalAlignment.CENTER);
         voxelRow.gap(6);
         voxelRow.child(Components.label(Text.literal("• 3D 메시 복셀화 알고리즘: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        voxelRow.child(w(createCombobox(VOXEL_OPTIONS, selectedVoxelAlgo, idx -> selectedVoxelAlgo = idx)));
+        voxelRow.child(w(createCombobox(VOXEL_OPTIONS, state.selectedVoxelAlgo, idx -> state.selectedVoxelAlgo = idx)));
         bodyVoxel.child(voxelRow);
 
         // 2-2. 복셀 그리드 해상도 한도
@@ -114,10 +111,9 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
         ioRow.verticalAlignment(VerticalAlignment.CENTER);
         ioRow.gap(6);
         var ioCheck = Components.checkbox(Text.literal("비동기 백그라운드 I/O 쓰레드 처리"));
-        ioCheck.checked(asyncIo);
-        ioCheck.onChanged(val -> asyncIo = val);
+        ioCheck.checked(state.asyncIo);
+        ioCheck.onChanged(val -> state.asyncIo = val);
         ioRow.child((io.wispforest.owo.ui.core.Component) ioCheck);
-        bodyDir.child(ioRow);
         bodyDir.child(ioRow);
 
         panel.child(accDir.getContainer());

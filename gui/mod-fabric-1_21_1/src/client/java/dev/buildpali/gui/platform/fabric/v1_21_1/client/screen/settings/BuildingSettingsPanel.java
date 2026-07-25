@@ -3,7 +3,6 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.CheckboxComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -21,14 +20,9 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🛠️ Category 3: 블록 배치, 3D 그리드 스냅 & 브러시 스컬프팅 정밀 패널 (체크박스 UI 적용)
+ * 🛠️ Category 3: 블록 배치, 3D 그리드 스냅 & 브러시 스컬프팅 정밀 패널 (EditorState 영구 바인딩)
  */
 public final class BuildingSettingsPanel implements SettingsCategoryPanel {
-
-    private int selectedMode = 0; // 0: Surface Raycast, 1: Fixed Depth Reach
-    private int selectedSnap = 0; // 0: 1 Block, 1: 0.5 Block, 2: 2 Blocks, 3: 4 Blocks
-    private int selectedPattern = 0; // 0: Single, 1: Mixed %, 2: Noise Mix
-    private boolean ghostPreview = true;
 
     private final String[] MODE_OPTIONS = {
             "🎯 표면 조준 (Surface Raycast - 기본)",
@@ -65,7 +59,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         modeRow.verticalAlignment(VerticalAlignment.CENTER);
         modeRow.gap(6);
         modeRow.child(Components.label(Text.literal("• 기본 블록 배치 모드: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        modeRow.child(w(createCombobox(MODE_OPTIONS, selectedMode, idx -> selectedMode = idx)));
+        modeRow.child(w(createCombobox(MODE_OPTIONS, state.selectedBuildMode, idx -> state.selectedBuildMode = idx)));
         bodySnap.child(modeRow);
 
         // 1-2. 고정 설치 거리 슬라이더
@@ -84,7 +78,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         snapRow.verticalAlignment(VerticalAlignment.CENTER);
         snapRow.gap(6);
         snapRow.child(Components.label(Text.literal("• 3D 그리드 스냅 단위: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        snapRow.child(w(createCombobox(SNAP_OPTIONS, selectedSnap, idx -> selectedSnap = idx)));
+        snapRow.child(w(createCombobox(SNAP_OPTIONS, state.selectedGridSnap, idx -> state.selectedGridSnap = idx)));
         bodySnap.child(snapRow);
 
         panel.child(accSnap.getContainer());
@@ -107,7 +101,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         patternRow.verticalAlignment(VerticalAlignment.CENTER);
         patternRow.gap(6);
         patternRow.child(Components.label(Text.literal("• 블록 패턴 혼합 모드: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        patternRow.child(w(createCombobox(PATTERN_OPTIONS, selectedPattern, idx -> selectedPattern = idx)));
+        patternRow.child(w(createCombobox(PATTERN_OPTIONS, state.selectedPattern, idx -> state.selectedPattern = idx)));
         bodyBrush.child(patternRow);
 
         panel.child(accBrush.getContainer());
@@ -121,8 +115,8 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         ghostRow.verticalAlignment(VerticalAlignment.CENTER);
         ghostRow.gap(6);
         var ghostCheck = Components.checkbox(Text.literal("실시간 3D 가상 청사진 고스트 미리보기"));
-        ghostCheck.checked(ghostPreview);
-        ghostCheck.onChanged(val -> ghostPreview = val);
+        ghostCheck.checked(state.ghostPreview);
+        ghostCheck.onChanged(val -> state.ghostPreview = val);
         ghostRow.child((io.wispforest.owo.ui.core.Component) ghostCheck);
         bodyHistory.child(ghostRow);
 

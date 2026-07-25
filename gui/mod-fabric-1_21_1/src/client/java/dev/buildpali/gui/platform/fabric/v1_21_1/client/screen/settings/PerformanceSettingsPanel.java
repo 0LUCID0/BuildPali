@@ -1,8 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.CheckboxComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -20,17 +20,9 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * ⚡ Category 7: GPU 가속, 멀티스레드 큐 & 성능 시스템 정밀 패널 (Combobox & Checkbox)
+ * ⚡ Category 7: GPU 가속, 멀티스레드 큐 & 성능 시스템 정밀 패널 (EditorState 영구 바인딩)
  */
 public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
-
-    private int selectedGpuAccel = 0; // 0: Instanced Arrays, 1: VBO Direct, 2: Compatibility
-    private int selectedFpsLimit = 0; // 0: Unlimited, 1: 144 FPS, 2: 60 FPS
-    private int selectedThreads = 0; // 0: Auto (CPU Cores), 1: 8 Threads, 2: 4 Threads
-
-    private boolean occlusionCulling = true;
-    private boolean autoGcCleanup = true;
-    private boolean verboseLogging = false;
 
     private final String[] GPU_ACCEL_OPTIONS = {
             "🚀 OpenGL Instanced Arrays (최고 성능 GPU 가속)",
@@ -57,6 +49,8 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         panel.padding(Insets.of(2));
         panel.gap(6);
 
+        EditorState state = EditorState.get();
+
         // ── 🅰️ 아코디언 섹션 1: GPU 3D 렌더링 가속 ──
         AccordionSection accGpu = new AccordionSection("GPU 3D 인스턴싱 가속 & 렌더 프레임", true);
         FlowLayout bodyGpu = accGpu.getBody();
@@ -66,7 +60,7 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         gpuRow.verticalAlignment(VerticalAlignment.CENTER);
         gpuRow.gap(6);
         gpuRow.child(Components.label(Text.literal("• GPU 3D 인스턴싱 가속: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        gpuRow.child(w(createCombobox(GPU_ACCEL_OPTIONS, selectedGpuAccel, idx -> selectedGpuAccel = idx)));
+        gpuRow.child(w(createCombobox(GPU_ACCEL_OPTIONS, state.selectedGpuAccel, idx -> state.selectedGpuAccel = idx)));
         bodyGpu.child(gpuRow);
 
         // 1-2. 3D 기즈모 FPS 한도 (콤보박스)
@@ -74,7 +68,7 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         fpsRow.verticalAlignment(VerticalAlignment.CENTER);
         fpsRow.gap(6);
         fpsRow.child(Components.label(Text.literal("• 3D 기즈모 렌더 FPS 한도: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        fpsRow.child(w(createCombobox(FPS_LIMIT_OPTIONS, selectedFpsLimit, idx -> selectedFpsLimit = idx)));
+        fpsRow.child(w(createCombobox(FPS_LIMIT_OPTIONS, state.selectedFpsLimit, idx -> state.selectedFpsLimit = idx)));
         bodyGpu.child(fpsRow);
 
         // 1-3. 시야 가림 숨김 렌더링 체크박스
@@ -82,8 +76,8 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         cullRow.verticalAlignment(VerticalAlignment.CENTER);
         cullRow.gap(6);
         var cullCheck = Components.checkbox(Text.literal("3D 가상 청사진 Occlusion Culling (시야 가림 숨김)"));
-        cullCheck.checked(occlusionCulling);
-        cullCheck.onChanged(val -> occlusionCulling = val);
+        cullCheck.checked(state.occlusionCulling);
+        cullCheck.onChanged(val -> state.occlusionCulling = val);
         cullRow.child((io.wispforest.owo.ui.core.Component) cullCheck);
         bodyGpu.child(cullRow);
 
@@ -98,7 +92,7 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         threadRow.verticalAlignment(VerticalAlignment.CENTER);
         threadRow.gap(6);
         threadRow.child(Components.label(Text.literal("• 백그라운드 Worker 쓰레드: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        threadRow.child(w(createCombobox(THREAD_OPTIONS, selectedThreads, idx -> selectedThreads = idx)));
+        threadRow.child(w(createCombobox(THREAD_OPTIONS, state.selectedThreads, idx -> state.selectedThreads = idx)));
         bodyThreads.child(threadRow);
 
         // 2-2. 1회 최대 메모리 락 용량 스텝 슬라이더 (512MB ~ 4096MB)
@@ -106,13 +100,14 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         memRow.verticalAlignment(VerticalAlignment.CENTER);
         memRow.gap(6);
         
-        var memLabel = Components.label(Text.literal("• 메모리 락 한도: 1024 MB")).color(Color.ofArgb(0xFFCCCCCC));
+        var memLabel = Components.label(Text.literal("• 메모리 락 한도: " + state.memoryLockMb + " MB")).color(Color.ofArgb(0xFFCCCCCC));
         memRow.child(memLabel);
 
         var memSlider = Components.discreteSlider(Sizing.fixed(120), 256, 4096);
-        memSlider.setFromDiscreteValue(1024);
+        memSlider.setFromDiscreteValue(state.memoryLockMb);
         memSlider.onChanged().subscribe(v -> {
             int stepMb = (int) (Math.round(v / 256.0) * 256);
+            state.memoryLockMb = stepMb;
             memLabel.text(Text.literal("• 메모리 락 한도: " + stepMb + " MB"));
         });
         memRow.child((io.wispforest.owo.ui.core.Component) memSlider);
@@ -123,8 +118,8 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         gcRow.verticalAlignment(VerticalAlignment.CENTER);
         gcRow.gap(6);
         var gcCheck = Components.checkbox(Text.literal("대형 3D 작업 완료 후 자동 JVM GC 메모리 정돈"));
-        gcCheck.checked(autoGcCleanup);
-        gcCheck.onChanged(val -> autoGcCleanup = val);
+        gcCheck.checked(state.autoGcCleanup);
+        gcCheck.onChanged(val -> state.autoGcCleanup = val);
         gcRow.child((io.wispforest.owo.ui.core.Component) gcCheck);
         bodyThreads.child(gcRow);
 
@@ -138,8 +133,8 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         logRow.verticalAlignment(VerticalAlignment.CENTER);
         logRow.gap(6);
         var logCheck = Components.checkbox(Text.literal("상세 백엔드 I/O 렌더링 디버그 로그 출력 (Verbose)"));
-        logCheck.checked(verboseLogging);
-        logCheck.onChanged(val -> verboseLogging = val);
+        logCheck.checked(state.verboseLogging);
+        logCheck.onChanged(val -> state.verboseLogging = val);
         logRow.child((io.wispforest.owo.ui.core.Component) logCheck);
         bodyLog.child(logRow);
 
