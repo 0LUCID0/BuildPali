@@ -99,6 +99,10 @@ public final class EditorState {
     // ── 기즈모 ──────────────────────────────────────────
     // showGizmo declared at top of class
 
+    // ── 지형 & 노이즈 (Terrain & Noise) ───────────────────
+    public double hydraulicErosionIntensity = 0.65; // 0.0 ~ 1.0 (65%)
+    public int    seaLevelY                 = 63;   // Y=63 (Minecraft Datum Sea Level)
+
     // ── 라디얼 메뉴 ─────────────────────────────────────
     public boolean radialOpen = false;
 

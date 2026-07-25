@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -77,25 +78,29 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
 
         panel.child(accNoise.getContainer());
 
+        EditorState state = EditorState.get();
+
         // ── 🅱️ 아코디언 섹션 2: 지형 침식 & 수면 높이 ──
         AccordionSection accErosion = new AccordionSection("지형 유수 침식 & 수면 높이", true);
         FlowLayout bodyErosion = accErosion.getBody();
 
-        // 2-1. 수력 침식 강도 슬라이더
+        // 2-1. 수력 침식 강도 슬라이더 (EditorState 동적 반영)
         FlowLayout erosionRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         erosionRow.verticalAlignment(VerticalAlignment.CENTER);
         erosionRow.child(Components.label(Text.literal("• 유수 침식(Hydraulic) 강도: ")).color(Color.ofArgb(0xFFCCCCCC)));
         var erosionSlider = Components.discreteSlider(Sizing.fixed(130), 0, 100);
-        erosionSlider.setFromDiscreteValue(65);
+        erosionSlider.setFromDiscreteValue((int) Math.round(state.hydraulicErosionIntensity * 100.0));
+        erosionSlider.onChanged().subscribe(v -> state.hydraulicErosionIntensity = v / 100.0);
         erosionRow.child((io.wispforest.owo.ui.core.Component) erosionSlider);
         bodyErosion.child(erosionRow);
 
-        // 2-2. 해수면 높이 슬라이더 (월드 전역 상태)
+        // 2-2. 해수면 높이 슬라이더 (월드 전역 상태 / EditorState 동적 반영)
         FlowLayout seaRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         seaRow.verticalAlignment(VerticalAlignment.CENTER);
         seaRow.child(Components.label(Text.literal("• 뷰포트 월드 해수면 기준 (Sea Level): ")).color(Color.ofArgb(0xFFCCCCCC)));
         var seaSlider = Components.discreteSlider(Sizing.fixed(130), 30, 128);
-        seaSlider.setFromDiscreteValue(63);
+        seaSlider.setFromDiscreteValue(state.seaLevelY);
+        seaSlider.onChanged().subscribe(v -> state.seaLevelY = (int) Math.round(v));
         seaRow.child((io.wispforest.owo.ui.core.Component) seaSlider);
         bodyErosion.child(seaRow);
 
