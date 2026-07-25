@@ -5,39 +5,13 @@ import net.minecraft.network.codec.PacketCodec;
 import net.minecraft.network.packet.CustomPayload;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
-import dev.buildpali.core.logic.shape.MeshDeformEngine;
 
-/**
- * Client → Server packet for sculpt / mesh-deform operations.
- *
- * <p>Instead of sending a full command string through the chat channel,
- * the client sends a compact structured payload.  The server applies
- * the deformation directly via {@link MeshDeformEngine}
- * without involving the command parser.</p>
- *
- * <h3>Responsibility boundaries</h3>
- * <ul>
- *   <li><strong>Client</strong>: mouse input, rate-limiting, raytracing,
- *       visualisation (circle, ghost blocks) — sends this packet.</li>
- *   <li><strong>Server</strong>: validates, executes deformation,
- *       modifies world blocks — receives this packet.</li>
- * </ul>
- *
- * @author BuildPali
- * @since 0.8.0
- */
 public record SculptActionPayload(
-    /** Operation type: "raise", "lower", "smooth", "spike", "flatten". */
     String op,
-    /** Falloff type: "cosine", "gaussian", "linear", "sharp". */
     String falloff,
-    /** Centre block position in world space. */
     BlockPos center,
-    /** Brush radius in blocks. */
     int radius,
-    /** Deformation strength (max displacement). */
     float strength,
-    /** Block ID to place (e.g. "minecraft:grass_block"). Ignored for remove ops. */
     String material
 ) implements CustomPayload {
 
@@ -47,26 +21,41 @@ public record SculptActionPayload(
     public static final PacketCodec<PacketByteBuf, SculptActionPayload> CODEC =
         PacketCodec.of(
             (payload, buf) -> {
-                buf.writeString(payload.op());
-                buf.writeString(payload.falloff());
-                buf.writeBlockPos(payload.center());
-                buf.writeInt(payload.radius());
-                buf.writeFloat(payload.strength());
-                buf.writeString(payload.material());
+                try {
+                    buf.writeString(payload != null && payload.op() != null ? payload.op() : "", 32);
+                    buf.writeString(payload != null && payload.falloff() != null ? payload.falloff() : "", 32);
+                    buf.writeBlockPos(payload != null && payload.center() != null ? payload.center() : BlockPos.ORIGIN);
+                    buf.writeInt(payload != null ? payload.radius() : 0);
+                    buf.writeFloat(payload != null ? payload.strength() : 0f);
+                    buf.writeString(payload != null && payload.material() != null ? payload.material() : "", 256);
+                } catch (Throwable t) {
+                    buf.writeString("", 32);
+                    buf.writeString("", 32);
+                    buf.writeBlockPos(BlockPos.ORIGIN);
+                    buf.writeInt(0);
+                    buf.writeFloat(0f);
+                    buf.writeString("", 256);
+                }
             },
-            buf -> new SculptActionPayload(
-                buf.readString(32),
-                buf.readString(32),
-                buf.readBlockPos(),
-                buf.readInt(),
-                buf.readFloat(),
-                buf.readString(256)
-            )
+            buf -> {
+                try {
+                    String op = buf.readString(32);
+                    String falloff = buf.readString(32);
+                    BlockPos center = buf.readBlockPos();
+                    int radius = buf.readInt();
+                    float strength = buf.readFloat();
+                    String material = buf.readString(256);
+                    int remaining = buf.readableBytes();
+                    if (remaining > 0) {
+                        buf.skipBytes(remaining);
+                    }
+                    return new SculptActionPayload(op, falloff, center, radius, strength, material);
+                } catch (Throwable t) {
+                    return new SculptActionPayload("", "", BlockPos.ORIGIN, 0, 0f, "");
+                }
+            }
         );
 
     @Override
     public Id<? extends CustomPayload> getId() { return ID; }
 }
-
-
-
