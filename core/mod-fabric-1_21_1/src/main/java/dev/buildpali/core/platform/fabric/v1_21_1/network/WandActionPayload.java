@@ -16,8 +16,20 @@ public record WandActionPayload(String action) implements CustomPayload {
     
     public static final PacketCodec<PacketByteBuf, WandActionPayload> CODEC = 
         PacketCodec.of(
-            (payload, buf) -> buf.writeString(payload.action),
-            buf -> new WandActionPayload(buf.readString())
+            (payload, buf) -> {
+                try {
+                    buf.writeString(payload != null && payload.action != null ? payload.action : "", 32767);
+                } catch (Throwable t) {
+                    buf.writeString("", 32767);
+                }
+            },
+            buf -> {
+                try {
+                    return new WandActionPayload(buf.readString(32767));
+                } catch (Throwable t) {
+                    return new WandActionPayload("");
+                }
+            }
         );
     
     @Override
@@ -25,4 +37,3 @@ public record WandActionPayload(String action) implements CustomPayload {
         return ID;
     }
 }
-
