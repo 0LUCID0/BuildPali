@@ -132,10 +132,25 @@ public final class BuildPaliStatusBar {
         sep2.margins(Insets.horizontal(4));
         statusBar.child(sep2);
 
-        // 4. 속도 라벨
+        // 4. 속도 라벨 (클릭 시 속도 프리셋 순환)
         statusSpeedLabel = Components.label(Text.literal(""));
         statusSpeedLabel.color(Color.ofArgb(0xFF4A9EFF));
         statusSpeedLabel.sizing(Sizing.content(), Sizing.content());
+        tooltip(statusSpeedLabel, Text.literal("클릭: 비행 속도 프리셋 순환 (0.5x ➔ 1.0x ➔ 2.0x ➔ 5.0x ➔ 10.0x)"));
+        statusSpeedLabel.mouseDown().subscribe((mouseX, mouseY, button) -> {
+            if (button == 0) {
+                if (state.flightSpeed < 0.9) state.flightSpeed = 1.0;
+                else if (state.flightSpeed < 1.9) state.flightSpeed = 2.0;
+                else if (state.flightSpeed < 4.9) state.flightSpeed = 5.0;
+                else if (state.flightSpeed < 9.9) state.flightSpeed = 10.0;
+                else state.flightSpeed = 0.5;
+                update();
+                MinecraftClient.getInstance().getSoundManager().play(
+                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                return true;
+            }
+            return false;
+        });
         statusBar.child(statusSpeedLabel);
 
         // 5. 속도 슬라이더 및 입력 인터랙션
@@ -200,10 +215,25 @@ public final class BuildPaliStatusBar {
         sep3.margins(Insets.horizontal(4));
         statusBar.child(sep3);
 
-        // 6. 거리 라벨
+        // 6. 거리 라벨 (클릭 시 고정 거리 프리셋 순환)
         statusDistanceLabel = Components.label(Text.literal(""));
         statusDistanceLabel.color(Color.ofArgb(0xFF4A9EFF));
         statusDistanceLabel.sizing(Sizing.content(), Sizing.content());
+        tooltip(statusDistanceLabel, Text.literal("클릭: 고정 설치 거리 프리셋 순환 (3m ➔ 5m ➔ 10m ➔ 15m ➔ 20m)"));
+        statusDistanceLabel.mouseDown().subscribe((mouseX, mouseY, button) -> {
+            if (button == 0) {
+                if (state.fixedPlaceDistance < 4.0) state.fixedPlaceDistance = 5.0;
+                else if (state.fixedPlaceDistance < 9.0) state.fixedPlaceDistance = 10.0;
+                else if (state.fixedPlaceDistance < 14.0) state.fixedPlaceDistance = 15.0;
+                else if (state.fixedPlaceDistance < 19.0) state.fixedPlaceDistance = 20.0;
+                else state.fixedPlaceDistance = 3.0;
+                update();
+                MinecraftClient.getInstance().getSoundManager().play(
+                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                return true;
+            }
+            return false;
+        });
         statusBar.child(statusDistanceLabel);
 
         // 7. 거리 슬라이더 및 입력 인터랙션 (1 ~ 50)
