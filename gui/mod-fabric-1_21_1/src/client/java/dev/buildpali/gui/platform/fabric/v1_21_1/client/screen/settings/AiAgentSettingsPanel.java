@@ -20,21 +20,23 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🤖 Category 6: AI 에이전트 모델 프로바이더 & 안전 제약 설정 패널 (:ai 모듈전용)
+ * 🤖 Category 6: AI 에이전트 모델 프로바이더 & 안전 제약 설정 패널 (로컬 LLM 엔드포인트 동적 UI 적용)
  */
 public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
 
-    private int selectedModel = 0; // 0: Gemini 1.5 Pro, 1: Claude 3.5 Sonnet, 2: GPT-4o, 3: Ollama Local
+    private int selectedModel = 0; // 0: Gemini, 1: Claude, 2: GPT-4o, 3: Ollama Local
     private int selectedAgentMode = 0; // 0: 3D Builder, 1: Terrain Sculptor, 2: Script Automator
     private boolean requirePreviewApproval = true;
     private boolean autoSnapshotUndo = true;
     private boolean autoScanBiome = true;
 
+    private FlowLayout dynamicConfigContainer;
+
     private final String[] MODEL_OPTIONS = {
-            "✨ Gemini 1.5 Pro / Flash (Google DeepMind)",
-            "🤖 Claude 3.5 Sonnet (Anthropic)",
-            "🧠 GPT-4o / GPT-4o-mini (OpenAI)",
-            "💻 Ollama Local LLM (로컬 호스트)"
+            "✨ Gemini 1.5 Pro / Flash (Google Cloud)",
+            "🤖 Claude 3.5 Sonnet (Anthropic Cloud)",
+            "🧠 GPT-4o / GPT-4o-mini (OpenAI Cloud)",
+            "💻 Ollama / LM Studio (로컬 호스트 LLM)"
     };
 
     private final String[] AGENT_MODE_OPTIONS = {
@@ -49,8 +51,8 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         panel.padding(Insets.of(2));
         panel.gap(6);
 
-        // ── 🅰️ 아코디언 섹션 1: LLM 프로바이더 & API 키 ──
-        AccordionSection accModel = new AccordionSection("LLM AI 모델 프로바이더 & API 키", true);
+        // ── 🅰️ 아코디언 섹션 1: LLM 프로바이더 & API 키 / 로컬 엔드포인트 ──
+        AccordionSection accModel = new AccordionSection("LLM AI 모델 프로바이더 & 엔드포인트", true);
         FlowLayout bodyModel = accModel.getBody();
 
         // 1-1. LLM 모델 선택 (콤보박스)
@@ -58,7 +60,10 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         modelRow.verticalAlignment(VerticalAlignment.CENTER);
         modelRow.gap(6);
         modelRow.child(Components.label(Text.literal("• LLM AI 엔진 모델: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        modelRow.child(w(createCombobox(MODEL_OPTIONS, selectedModel, idx -> selectedModel = idx)));
+        modelRow.child(w(createCombobox(MODEL_OPTIONS, selectedModel, idx -> {
+            selectedModel = idx;
+            rebuildDynamicConfig();
+        })));
         bodyModel.child(modelRow);
 
         // 1-2. 자연어 에이전트 모드 (콤보박스)
@@ -69,15 +74,11 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         modeRow.child(w(createCombobox(AGENT_MODE_OPTIONS, selectedAgentMode, idx -> selectedAgentMode = idx)));
         bodyModel.child(modeRow);
 
-        // 1-3. API Key 입력창
-        FlowLayout keyRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
-        keyRow.verticalAlignment(VerticalAlignment.CENTER);
-        keyRow.gap(6);
-        keyRow.child(Components.label(Text.literal("• AI Provider API Key: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        var keyInput = Components.textBox(Sizing.fixed(150), "sk-..." );
-        keyInput.setMaxLength(64);
-        keyRow.child((io.wispforest.owo.ui.core.Component) keyInput);
-        bodyModel.child(keyRow);
+        // 1-3. 클라우드 API Key vs 로컬 호스트 엔드포인트 동적 용기
+        dynamicConfigContainer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        dynamicConfigContainer.gap(4);
+        rebuildDynamicConfig();
+        bodyModel.child(dynamicConfigContainer);
 
         panel.child(accModel.getContainer());
 
@@ -132,6 +133,42 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         panel.child(accScan.getContainer());
 
         return panel;
+    }
+
+    private void rebuildDynamicConfig() {
+        if (dynamicConfigContainer == null) return;
+        dynamicConfigContainer.clearChildren();
+
+        if (selectedModel == 3) { // 💻 Ollama / LM Studio (Local LLM)
+            // 로컬 URL
+            FlowLayout urlRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+            urlRow.verticalAlignment(VerticalAlignment.CENTER);
+            urlRow.gap(6);
+            urlRow.child(Components.label(Text.literal("• 🌐 로컬 호스트 Base URL: ")).color(Color.ofArgb(0xFFFFAA00)));
+            var urlInput = Components.textBox(Sizing.fixed(140), "http://localhost:11434");
+            urlInput.setMaxLength(64);
+            urlRow.child((io.wispforest.owo.ui.core.Component) urlInput);
+            dynamicConfigContainer.child(urlRow);
+
+            // 로컬 모델명
+            FlowLayout modelNameRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+            modelNameRow.verticalAlignment(VerticalAlignment.CENTER);
+            modelNameRow.gap(6);
+            modelNameRow.child(Components.label(Text.literal("• 🏷️ 로컬 LLM 모델 이름: ")).color(Color.ofArgb(0xFFFFAA00)));
+            var nameInput = Components.textBox(Sizing.fixed(140), "qwen2.5-coder:7b");
+            nameInput.setMaxLength(32);
+            modelNameRow.child((io.wispforest.owo.ui.core.Component) nameInput);
+            dynamicConfigContainer.child(modelNameRow);
+        } else { // ☁️ Cloud LLM (Gemini, Claude, OpenAI)
+            FlowLayout keyRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+            keyRow.verticalAlignment(VerticalAlignment.CENTER);
+            keyRow.gap(6);
+            keyRow.child(Components.label(Text.literal("• 🔑 AI Cloud Provider API Key: ")).color(Color.ofArgb(0xFFCCCCCC)));
+            var keyInput = Components.textBox(Sizing.fixed(140), "sk-...");
+            keyInput.setMaxLength(64);
+            keyRow.child((io.wispforest.owo.ui.core.Component) keyInput);
+            dynamicConfigContainer.child(keyRow);
+        }
     }
 
     private ButtonComponent createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
