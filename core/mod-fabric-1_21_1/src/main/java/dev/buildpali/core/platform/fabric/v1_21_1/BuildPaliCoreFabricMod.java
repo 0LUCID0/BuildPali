@@ -628,10 +628,14 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
                     if (player == null) return;
                     var srv = player.getServer();
                     if (srv == null) return;
+                    int ver = payload.version();
+                    long ts = payload.timestamp();
+                    short flags = payload.flags();
                     srv.execute(() -> {
                         try {
                             VisualizerNetworkHandler.markPlayerAsMod(player.getUuid());
-                            LOGGER.info("Visualizer handshake from " + player.getName().getString());
+                            LOGGER.info("Visualizer handshake from {} (v{}, ts={}, flags={})",
+                                player.getName().getString(), ver, ts, flags);
                         } catch (Exception e) {
                             LOGGER.warn("Error handling visualizer handshake: " + e.getMessage());
                         }
