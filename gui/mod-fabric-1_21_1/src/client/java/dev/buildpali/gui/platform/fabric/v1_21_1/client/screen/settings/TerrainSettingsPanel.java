@@ -80,21 +80,11 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
 
         EditorState state = EditorState.get();
 
-        // ── 🅱️ 아코디언 섹션 2: 지형 침식 & 수면 높이 ──
-        AccordionSection accErosion = new AccordionSection("지형 유수 침식 & 수면 높이", true);
+        // ── 🅱️ 아코디언 섹션 2: 뷰포트 월드 해수면 & 지형 환경 ──
+        AccordionSection accErosion = new AccordionSection("뷰포트 월드 해수면 & 지형 환경", true);
         FlowLayout bodyErosion = accErosion.getBody();
 
-        // 2-1. 수력 침식 강도 슬라이더 (EditorState 동적 반영)
-        FlowLayout erosionRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        erosionRow.verticalAlignment(VerticalAlignment.CENTER);
-        erosionRow.child(Components.label(Text.literal("• 유수 침식(Hydraulic) 강도: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        var erosionSlider = Components.discreteSlider(Sizing.fixed(130), 0, 100);
-        erosionSlider.setFromDiscreteValue((int) Math.round(state.hydraulicErosionIntensity * 100.0));
-        erosionSlider.onChanged().subscribe(v -> state.hydraulicErosionIntensity = v / 100.0);
-        erosionRow.child((io.wispforest.owo.ui.core.Component) erosionSlider);
-        bodyErosion.child(erosionRow);
-
-        // 2-2. 해수면 높이 슬라이더 (월드 전역 상태 / EditorState 동적 반영)
+        // 2-1. 해수면 높이 슬라이더 (월드 전역 수평선 기준 - EditorState 동적 반영)
         FlowLayout seaRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         seaRow.verticalAlignment(VerticalAlignment.CENTER);
         seaRow.child(Components.label(Text.literal("• 뷰포트 월드 해수면 기준 (Sea Level): ")).color(Color.ofArgb(0xFFCCCCCC)));
