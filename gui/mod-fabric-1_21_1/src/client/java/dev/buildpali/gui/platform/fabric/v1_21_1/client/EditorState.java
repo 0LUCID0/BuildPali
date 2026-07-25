@@ -496,5 +496,50 @@ public final class EditorState {
     public int memoryLockMb = 1024;
     public boolean autoGcCleanup = true;
     public boolean verboseLogging = false;
+
+    /** 모든 모달 설정 카테고리 상태를 표준 디폴트로 초기화 */
+    public void resetDefaults() {
+        flightSpeed = 1.0;
+        fixedPlaceDistance = 10.0;
+        hydraulicErosionIntensity = 0.65;
+        seaLevelY = 63;
+
+        noclipActive = true;
+        selectedCamMode = 0;
+        selectedPivotAlgo = 0;
+        selectedLens = 1;
+
+        selectedBuildMode = 0;
+        selectedGridSnap = 0;
+        selectedPattern = 0;
+        ghostPreview = true;
+
+        selectedNoiseAlgo = 0;
+        isFixedSeed = false;
+        fixedSeedValue = "12345";
+
+        selectedSchemFormat = 0;
+        includeAir = true;
+        includeEntities = true;
+        selectedVoxelAlgo = 0;
+        asyncIo = true;
+
+        selectedAiModel = 0;
+        selectedAgentRole = 0;
+        aiApiKey = "sk-...";
+        localLlmUrl = "http://localhost:11434";
+        localLlmModel = "qwen2.5-coder:7b";
+        requirePreviewApproval = true;
+        autoSnapshotUndo = true;
+        autoScanBiome = true;
+
+        selectedGpuAccel = 0;
+        selectedFpsLimit = 0;
+        selectedThreads = 0;
+        occlusionCulling = true;
+        memoryLockMb = 1024;
+        autoGcCleanup = true;
+        verboseLogging = false;
+    }
 }
 

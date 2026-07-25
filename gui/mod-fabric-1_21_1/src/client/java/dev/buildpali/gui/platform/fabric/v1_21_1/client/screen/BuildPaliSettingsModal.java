@@ -130,8 +130,7 @@ public final class BuildPaliSettingsModal {
             btnRow.child(w(cancelBtn));
 
             var doResetBtn = Components.button(Text.literal("복원 실행"), subB -> {
-                EditorState.get().flightSpeed = 1.0;
-                EditorState.get().fixedPlaceDistance = 5.0;
+                EditorState.get().resetDefaults();
                 BuildPaliKeybindingManager.get().resetAllDefaults();
                 rebuildDetailPanel();
                 subModalHelper.closeSubModal();
