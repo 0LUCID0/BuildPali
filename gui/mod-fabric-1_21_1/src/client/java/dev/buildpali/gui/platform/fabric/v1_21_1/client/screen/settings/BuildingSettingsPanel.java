@@ -37,10 +37,18 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         AccordionSection accSnap = new AccordionSection("블록 설치 & 3D 그리드 스냅 규격", true);
         FlowLayout bodySnap = accSnap.getBody();
 
-        // 1-1. 고정 설치 거리 슬라이더
+        // 1-1. 기본 배치 방식 토글 (표면 조준 vs 허공 고정 거리)
+        bodySnap.child(Components.label(Text.literal("• 기본 블록 배치 모드 (Placement Raycast Mode)")).color(Color.ofArgb(0xFFCCCCCC)));
+        FlowLayout modeRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        modeRow.gap(4);
+        modeRow.child(w(snapBtn("🎯 표면 조준 (기본)", 0)));
+        modeRow.child(w(snapBtn("📌 허공 고정 거리", 1)));
+        bodySnap.child(modeRow);
+
+        // 1-2. 고정 설치 거리 슬라이더
         FlowLayout distRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         distRow.verticalAlignment(VerticalAlignment.CENTER);
-        distRow.child(Components.label(Text.literal("• 고정 설치 Reach 거리: ")).color(Color.ofArgb(0xFFCCCCCC)));
+        distRow.child(Components.label(Text.literal("• 허공 고정 설치 Reach 깊이: ")).color(Color.ofArgb(0xFFCCCCCC)));
 
         var distSlider = Components.discreteSlider(Sizing.fixed(130), 1, 50);
         distSlider.setFromDiscreteValue((int) Math.round(state.fixedPlaceDistance));
