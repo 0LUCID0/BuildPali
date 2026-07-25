@@ -1,4 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor;
+
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
@@ -310,7 +312,7 @@ public final class ShapeCommands {
         if (hollow) cmd += " h";
 
         // ✅ 직접 ShapeCommandExecutor 호출 (BuildPaliCoreFabricMod 레이어 제거)
-        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor.execute(ctx, cmd, coords);
+        return ShapeCommandExecutor.execute(ctx, cmd, coords);
     }
 
     // ========== Helper Methods ==========
@@ -348,7 +350,7 @@ public final class ShapeCommands {
         String cmd = "cuboid " + block + " " + width + " " + height + " " + depth;
         if (hollow) cmd += " h";
         // ✅ 직접 ShapeCommandExecutor 호출
-        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor.execute(ctx, cmd, coords);
+        return ShapeCommandExecutor.execute(ctx, cmd, coords);
     }
 
     private static int executeCylinder(CommandContext<ServerCommandSource> ctx, boolean hollow, int[] coords) {
@@ -404,16 +406,16 @@ public final class ShapeCommands {
         String type = StringArgumentType.getString(ctx, "type");
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
         // ✅ 직접 ShapeCommandExecutor 호출
-        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor.execute(ctx, "forest " + type + " " + radius);
+        return ShapeCommandExecutor.execute(ctx, "forest " + type + " " + radius);
     }
 
     private static int executePumpkins(CommandContext<ServerCommandSource> ctx, int radius) {
         // ✅ 직접 ShapeCommandExecutor 호출
-        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor.execute(ctx, "pumpkins " + radius);
+        return ShapeCommandExecutor.execute(ctx, "pumpkins " + radius);
     }
 
     private static int executeShapeFlora(CommandContext<ServerCommandSource> ctx, int radius, int density) {
         // ✅ 직접 ShapeCommandExecutor 호출
-        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor.execute(ctx, "flora " + radius + " " + density);
+        return ShapeCommandExecutor.execute(ctx, "flora " + radius + " " + density);
     }
 }

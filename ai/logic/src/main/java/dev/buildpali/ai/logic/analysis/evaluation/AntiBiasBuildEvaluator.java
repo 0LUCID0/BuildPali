@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import dev.buildpali.api.math.MathUtil;
+
 
 /**
  * 점수 편향(Goodhart's Law) 완화를 위한 건축 평가기.
@@ -111,7 +113,7 @@ public final class AntiBiasBuildEvaluator {
     }
 
     private static int clampScore(int value) {
-        return Math.max(0, Math.min(100, value));
+        return MathUtil.clamp(value, 0, 100);
     }
 }
 

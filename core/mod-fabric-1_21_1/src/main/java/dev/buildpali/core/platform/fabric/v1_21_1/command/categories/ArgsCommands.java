@@ -1,4 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
+import com.mojang.brigadier.Command;
+
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -81,7 +83,7 @@ public final class ArgsCommands {
 
         // /bp args global ...
         LiteralArgumentBuilder<ServerCommandSource> global = CommandManager.literal("global")
-            .requires(source -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.hasPermission(source, "buildpali.args.global", 2)); // permission-node or OP fallback
+            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.args.global", 2)); // permission-node or OP fallback
 
         // /bp args global add <name> <value>
         global.then(CommandManager.literal("add")
@@ -271,7 +273,7 @@ public final class ArgsCommands {
                 "name", k, "value", truncate(v)), false);
         }
 
-        return com.mojang.brigadier.Command.SINGLE_SUCCESS;
+        return Command.SINGLE_SUCCESS;
     }
 
     private static String truncate(String s) {

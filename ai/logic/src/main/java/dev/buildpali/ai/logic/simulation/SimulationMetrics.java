@@ -3,6 +3,8 @@ package dev.buildpali.ai.logic.simulation;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
+import dev.buildpali.api.math.MathUtil;
+
 
 /**
  * 오프라인 시뮬레이션 성능 지표 수집
@@ -120,21 +122,21 @@ public class SimulationMetrics {
      * 대칭성 점수 설정 (0-100)
      */
     public void setSymmetryScore(double score) {
-        this.symmetryScore = Math.max(0, Math.min(100, score));
+        this.symmetryScore = MathUtil.clamp(score, 0.0, 100.0);
     }
 
     /**
      * 스타일 일치도 설정 (0-100)
      */
     public void setStyleConsistency(double consistency) {
-        this.styleConsistency = Math.max(0, Math.min(100, consistency));
+        this.styleConsistency = MathUtil.clamp(consistency, 0.0, 100.0);
     }
 
     /**
      * 패턴 인식 점수 설정 (0-100)
      */
     public void setPatternRecognition(double score) {
-        this.patternRecognition = Math.max(0, Math.min(100, score));
+        this.patternRecognition = MathUtil.clamp(score, 0.0, 100.0);
     }
 
     public double getSymmetryScore() {

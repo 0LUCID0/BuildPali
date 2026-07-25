@@ -2,6 +2,8 @@ package dev.buildpali.core.logic.brush;
 
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.math.MathUtil;
+
 
 /**
  * Texture brush — places different blocks based on the surface slope angle.
@@ -24,7 +26,7 @@ public class TextureBrush extends AbstractBrush implements BrushTool {
         this.size        = Math.max(1, radius);
         this.flatBlock   = flatBlock;
         this.steepBlock  = steepBlock != null ? steepBlock : flatBlock;
-        this.slopeCutoff = Math.max(0, Math.min(1, slopeCutoff));
+        this.slopeCutoff = MathUtil.clamp(slopeCutoff, 0.0, 1.0);
     }
 
     public TextureBrush(int radius, Block flat, Block steep) { this(radius, flat, steep, 0.5); }

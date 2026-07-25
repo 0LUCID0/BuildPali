@@ -1,4 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.mixin;
+import net.minecraft.block.Block;
+
 
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
@@ -22,7 +24,7 @@ public abstract class BlockUpdateSuppressionMixin {
     @Inject(method = "updateNeighbor(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;Lnet/minecraft/util/math/BlockPos;)V",
             at = @At("HEAD"),
             cancellable = true)
-    private void buildpali$onUpdateNeighbor(BlockPos pos, net.minecraft.block.Block sourceBlock, BlockPos sourcePos, CallbackInfo ci) {
+    private void buildpali$onUpdateNeighbor(BlockPos pos, Block sourceBlock, BlockPos sourcePos, CallbackInfo ci) {
         if (BlockUpdateSuppressor.isSuppressionActive()) {
             ci.cancel();
         }
@@ -32,7 +34,7 @@ public abstract class BlockUpdateSuppressionMixin {
      * Intercepts block state neighbor updates and cancels them if suppression is active.
      */
     @Inject(method = "updateNeighborsAlways", at = @At("HEAD"), cancellable = true)
-    private void buildpali$onUpdateNeighborsAlways(BlockPos pos, net.minecraft.block.Block block, CallbackInfo ci) {
+    private void buildpali$onUpdateNeighborsAlways(BlockPos pos, Block block, CallbackInfo ci) {
         if (BlockUpdateSuppressor.isSuppressionActive()) {
             ci.cancel();
         }

@@ -1,4 +1,12 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
+import java.util.HashSet;
+import java.util.LinkedList;
+import java.util.Queue;
+import java.util.Set;
+import net.minecraft.block.BlockState;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.math.Vec3d;
+
 
 import dev.buildpali.api.world.BlockPos3i;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -129,13 +137,13 @@ public final class SelectionOperations {
 
     public static FaceResult computeSmartFace(ServerWorld world, BlockPos3i target, ServerPlayerEntity player, int maxBlocks) {
         BlockPos tpos = new BlockPos(target.getX(), target.getY(), target.getZ());
-        net.minecraft.block.BlockState targetState = world.getBlockState(tpos);
+        BlockState targetState = world.getBlockState(tpos);
         if (targetState.isAir()) {
             return null;
         }
 
         // Determine face axis from view direction
-        net.minecraft.util.math.Vec3d look = player.getRotationVec(1.0f);
+        Vec3d look = player.getRotationVec(1.0f);
         double ax = Math.abs(look.x), ay = Math.abs(look.y), az = Math.abs(look.z);
         int axis = (ax >= ay && ax >= az) ? 0 : (ay >= az) ? 1 : 2;
 
@@ -143,10 +151,10 @@ public final class SelectionOperations {
                      : axis == 0 ? new int[][]{{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}}
                                  : new int[][]{{1,0,0},{-1,0,0},{0,1,0},{0,-1,0}};
 
-        java.util.Set<BlockPos> visited = new java.util.HashSet<>();
-        java.util.Queue<BlockPos> queue = new java.util.LinkedList<>();
+        Set<BlockPos> visited = new HashSet<>();
+        Queue<BlockPos> queue = new LinkedList<>();
         queue.add(tpos); visited.add(tpos);
-        String targetId = net.minecraft.registry.Registries.BLOCK.getId(targetState.getBlock()).toString();
+        String targetId = Registries.BLOCK.getId(targetState.getBlock()).toString();
         int minX = tpos.getX(), minY = tpos.getY(), minZ = tpos.getZ();
         int maxX = minX, maxY = minY, maxZ = minZ;
 
@@ -158,8 +166,8 @@ public final class SelectionOperations {
             for (int[] d : dirs) {
                 BlockPos next = cur.add(d[0], d[1], d[2]);
                 if (visited.contains(next)) continue;
-                net.minecraft.block.BlockState ns = world.getBlockState(next);
-                if (!targetId.equals(net.minecraft.registry.Registries.BLOCK.getId(ns.getBlock()).toString())) continue;
+                BlockState ns = world.getBlockState(next);
+                if (!targetId.equals(Registries.BLOCK.getId(ns.getBlock()).toString())) continue;
                 visited.add(next); queue.add(next);
             }
         }

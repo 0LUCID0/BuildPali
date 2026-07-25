@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.edit.operation;
+import dev.buildpali.api.edit.operation.BatchOperation;
+
 
 import dev.buildpali.api.concurrency.Scheduler;
 import dev.buildpali.api.edit.operation.BatchQueue;
@@ -210,7 +212,7 @@ public class AdvancedAsyncEditExample {
          * Submits a batch with all features enabled.
          */
         public CompletableFuture<BatchQueue.BatchResult> submitBatch(
-                dev.buildpali.api.edit.operation.BatchOperation batch) {
+                BatchOperation batch) {
 
             // Record metrics
             metrics.recordBatchSubmitted(batch);

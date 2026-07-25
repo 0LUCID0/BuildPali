@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.command.alias;
+import java.util.function.Function;
+
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -852,7 +854,7 @@ public class CommandAliasRegistry {
      * @param playerNameResolver function to resolve player name to UUID
      * @return resolved command, or null if not found
      */
-    public String resolveAliasWithOwnerName(String aliasSpec, java.util.function.Function<String, String> playerNameResolver, String... args) {
+    public String resolveAliasWithOwnerName(String aliasSpec, Function<String, String> playerNameResolver, String... args) {
         if (aliasSpec == null) return null;
         
         // Check if format is "alias:playername"
@@ -875,7 +877,7 @@ public class CommandAliasRegistry {
     /**
      * Gets aliases for a specific owner by their name.
      */
-    public Map<String, String> getAliasesForOwnerName(String playerName, java.util.function.Function<String, String> playerNameResolver) {
+    public Map<String, String> getAliasesForOwnerName(String playerName, Function<String, String> playerNameResolver) {
         String ownerId = playerNameResolver.apply(playerName);
         if (ownerId == null) return Collections.emptyMap();
         return getAliasesForOwner(ownerId);

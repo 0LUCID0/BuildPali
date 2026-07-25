@@ -1,4 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
+import java.nio.file.Files;
+
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -46,7 +48,7 @@ public class SelectionStorageTest {
         boolean ok = SelectionStorage.saveAtomicWithResult(file, newer);
         assertTrue(ok);
         // Ensure backup exists
-        assertTrue(java.nio.file.Files.exists(backup));
+        assertTrue(Files.exists(backup));
     }
 }
 

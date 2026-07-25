@@ -1,4 +1,6 @@
 package dev.buildpali.ai.logic.analysis;
+import java.util.function.Predicate;
+
 
 import dev.buildpali.ai.logic.analysis.TreeAnalyzer.BlockInfo;
 import dev.buildpali.ai.logic.analysis.TreeAnalyzer.BlockAccessor;
@@ -140,7 +142,7 @@ public class TreeNaturalnessScorer {
     // ==================== Helper Methods ====================
 
     public static int countNearbyBlocks(BlockAccessor accessor, TreeAnalyzer.Position center, int radius,
-                                        java.util.function.Predicate<BlockInfo> predicate) {
+                                        Predicate<BlockInfo> predicate) {
         int count = 0;
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dy = -radius; dy <= radius; dy++) {

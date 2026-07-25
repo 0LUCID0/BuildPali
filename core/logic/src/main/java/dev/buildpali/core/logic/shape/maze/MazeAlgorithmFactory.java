@@ -1,4 +1,7 @@
 package dev.buildpali.core.logic.shape.maze;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
 
 /**
  * Factory for selecting maze generation algorithms based on RoomSizeSpec.
@@ -139,11 +142,11 @@ public class MazeAlgorithmFactory {
         }
     }
 
-    private static final java.util.logging.Logger LOGGER =
-        java.util.logging.Logger.getLogger(MazeAlgorithmFactory.class.getSimpleName());
+    private static final Logger LOGGER =
+        Logger.getLogger(MazeAlgorithmFactory.class.getSimpleName());
 
     private static void logInfo(String message) {
-        LOGGER.log(java.util.logging.Level.FINE, message);
+        LOGGER.log(Level.FINE, message);
     }
 }
 

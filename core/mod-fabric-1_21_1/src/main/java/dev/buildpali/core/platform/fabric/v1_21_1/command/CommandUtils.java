@@ -1,4 +1,10 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
+
 
 import dev.buildpali.api.world.Block;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
@@ -71,14 +77,14 @@ public final class CommandUtils {
      */
     public static BlockParseResult parseBlockPattern(String pattern) {
         try {
-            net.minecraft.util.Identifier id = BlockArgumentParser.parse(pattern);
+            Identifier id = BlockArgumentParser.parse(pattern);
             return new BlockParseResult(true, new FabricBlockWrapper(id.toString()), null);
         } catch (IllegalArgumentException e) {
             // Try with minecraft namespace
             if (!pattern.contains(":")) {
                 try {
-                    net.minecraft.util.Identifier fallbackId = net.minecraft.util.Identifier.of("minecraft", pattern);
-                    if (net.minecraft.registry.Registries.BLOCK.containsId(fallbackId)) {
+                    Identifier fallbackId = Identifier.of("minecraft", pattern);
+                    if (Registries.BLOCK.containsId(fallbackId)) {
                         return new BlockParseResult(true, new FabricBlockWrapper(fallbackId.toString()), null);
                     }
                 } catch (Exception ignored) {}
@@ -110,16 +116,16 @@ public final class CommandUtils {
      */
     public static class FabricBlockWrapper implements Block {
         private final String id;
-        private final java.util.Map<String, String> properties;
+        private final Map<String, String> properties;
 
         public FabricBlockWrapper(String id) {
             this.id = id;
-            this.properties = new java.util.HashMap<>();
+            this.properties = new HashMap<>();
         }
 
-        public FabricBlockWrapper(String id, java.util.Map<String, String> properties) {
+        public FabricBlockWrapper(String id, Map<String, String> properties) {
             this.id = id;
-            this.properties = new java.util.HashMap<>(properties);
+            this.properties = new HashMap<>(properties);
         }
 
         @Override
@@ -128,13 +134,13 @@ public final class CommandUtils {
         }
 
         @Override
-        public java.util.Map<String, String> getProperties() {
-            return java.util.Collections.unmodifiableMap(properties);
+        public Map<String, String> getProperties() {
+            return Collections.unmodifiableMap(properties);
         }
 
         @Override
         public Block withProperty(String key, String value) {
-            java.util.Map<String, String> newProps = new java.util.HashMap<>(properties);
+            Map<String, String> newProps = new HashMap<>(properties);
             newProps.put(key, value);
             return new FabricBlockWrapper(id, newProps);
         }

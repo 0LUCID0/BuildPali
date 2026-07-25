@@ -1,4 +1,7 @@
 package dev.buildpali.core.logic.command.worldedit;
+import dev.buildpali.api.edit.pattern.Pattern;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
+
 
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.SelectionCommandContext.SelectionBounds;
@@ -30,9 +33,9 @@ public class OverlaySelectionCommand implements SelectionCommand {
         }
 
         String blockPattern = context.getGroup(1);
-        dev.buildpali.api.edit.pattern.Pattern pattern;
+        Pattern pattern;
         try {
-            pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(
+            pattern = PatternParser.parse(
                 blockPattern,
                 context.getBlockProvider()::getBlock
             );

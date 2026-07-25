@@ -1,4 +1,6 @@
 package dev.buildpali.terrain.logic.noise;
+import java.util.Random;
+
 
 /**
  * Simplex 노이즈 생성기.
@@ -54,7 +56,7 @@ public class SimplexNoise implements NoiseGenerator {
     }
 
     private void initPermutation(long seed) {
-        java.util.Random random = new java.util.Random(seed);
+        Random random = new Random(seed);
         short[] p = new short[256];
 
         for (short i = 0; i < 256; i++) {

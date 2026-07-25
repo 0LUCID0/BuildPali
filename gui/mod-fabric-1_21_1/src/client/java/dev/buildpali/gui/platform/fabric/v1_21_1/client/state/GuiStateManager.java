@@ -19,6 +19,10 @@ public class GuiStateManager {
     public double lastMouseX = 0;
     public double lastMouseY = 0;
     public boolean isNoClip = false;
+    public boolean isViewportFocused = false;
+    public boolean wasFlyingBeforeNoClip = false;
+    public double lastRawMouseX = 0;
+    public double lastRawMouseY = 0;
 
     // 카메라 상태 저장 (GUI 닫을 때 복원용)
     public int savedCameraPerspective = 0; // 0=1인칭, 1=3인칭 뒤, 2=3인칭 앞

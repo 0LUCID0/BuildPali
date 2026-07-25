@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.clipboard.transform;
+import dev.buildpali.api.clipboard.Clipboard;
+
 
 import dev.buildpali.api.clipboard.impl.SimpleClipboard;
 import dev.buildpali.api.world.BlockPos3i;
@@ -14,7 +16,7 @@ public final class ScaleTransform implements ITransform {
     @Override public String toString() { return "#scale[" + factor + "]"; }
 
     @Override
-    public dev.buildpali.api.clipboard.Clipboard apply(dev.buildpali.api.clipboard.Clipboard clipboard) {
+    public Clipboard apply(Clipboard clipboard) {
         if (clipboard == null) return null;
         // Read all blocks
         Map<BlockPos3i, String> map = new HashMap<>();

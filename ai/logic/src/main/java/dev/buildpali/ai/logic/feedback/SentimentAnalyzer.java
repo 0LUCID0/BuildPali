@@ -4,6 +4,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import dev.buildpali.api.math.MathUtil;
+
 public class SentimentAnalyzer {
     public enum SentimentType {
         VERY_POSITIVE(1.0, "Very Positive"),
@@ -66,7 +68,7 @@ public class SentimentAnalyzer {
             if (text.contains(entry.getKey())) { score += entry.getValue(); wordCount++; }
         }
         if (wordCount > 0) score = score / wordCount;
-        return Math.max(-1.0, Math.min(1.0, score));
+        return MathUtil.clamp(score, -1.0, 1.0);
     }
     public SentimentType getSentimentType(String text) {
         double score = analyzeSentiment(text);

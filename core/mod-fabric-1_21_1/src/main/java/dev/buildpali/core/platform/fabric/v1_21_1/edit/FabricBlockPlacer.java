@@ -1,4 +1,9 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.edit;
+import java.util.ArrayList;
+import java.util.Comparator;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+
 
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -48,7 +53,7 @@ public class FabricBlockPlacer {
       * @param ms time budget (5-45ms recommended)
       */
      public void setTickBudgetMs(int ms) {
-         this.tickBudgetMs = Math.max(5, Math.min(45, ms));
+         this.tickBudgetMs = Math.clamp(ms, 5, 45);
      }
 
      /**
@@ -127,10 +132,10 @@ public class FabricBlockPlacer {
       * 4. Dependent blocks (torches, signs, buttons, etc.) last
       */
      private List<AsyncEditSession.BlockChange> sortBlocksForPlacement(List<AsyncEditSession.BlockChange> changes) {
-         List<AsyncEditSession.BlockChange> airBlocks = new java.util.ArrayList<>();
-         List<AsyncEditSession.BlockChange> solidBlocks = new java.util.ArrayList<>();
-         List<AsyncEditSession.BlockChange> gravityBlocks = new java.util.ArrayList<>();
-         List<AsyncEditSession.BlockChange> dependentBlocks = new java.util.ArrayList<>();
+         List<AsyncEditSession.BlockChange> airBlocks = new ArrayList<>();
+         List<AsyncEditSession.BlockChange> solidBlocks = new ArrayList<>();
+         List<AsyncEditSession.BlockChange> gravityBlocks = new ArrayList<>();
+         List<AsyncEditSession.BlockChange> dependentBlocks = new ArrayList<>();
 
          for (AsyncEditSession.BlockChange change : changes) {
              String blockId = "";
@@ -154,13 +159,13 @@ public class FabricBlockPlacer {
          }
 
          // Sort solid/gravity/dependent blocks by Y coordinate (bottom to top) using comparingInt
-         java.util.Comparator<AsyncEditSession.BlockChange> byY = java.util.Comparator.comparingInt(c -> c.getPosition().getY());
+         Comparator<AsyncEditSession.BlockChange> byY = Comparator.comparingInt(c -> c.getPosition().getY());
          solidBlocks.sort(byY);
          gravityBlocks.sort(byY);
          dependentBlocks.sort(byY);
 
          // Combine: air first, then solid, then gravity (bottom-up), then dependent
-         List<AsyncEditSession.BlockChange> result = new java.util.ArrayList<>(changes.size());
+         List<AsyncEditSession.BlockChange> result = new ArrayList<>(changes.size());
          result.addAll(airBlocks);
          result.addAll(solidBlocks);
          result.addAll(gravityBlocks);
@@ -262,7 +267,7 @@ public class FabricBlockPlacer {
 
                  // Convert and place block
                  BlockPos mcPos = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
-                 net.minecraft.block.BlockState mcState = resolveBlockState(block);
+                 BlockState mcState = resolveBlockState(block);
 
                  if (mcState != null) {
                      // Flags: 2 = NOTIFY_LISTENERS, 16 = UPDATE_NEIGHBORS skip, 64 = MOVED, 128 = SKIP_LIGHTING
@@ -318,7 +323,7 @@ public class FabricBlockPlacer {
          world.getServer().execute(new ProcessChunkTask(this, changes, endIndex, completedCount, failureCount, startTime, onProgress, future, totalBlocks));
      }
 
-     private net.minecraft.block.BlockState resolveBlockState(Block block) {
+     private BlockState resolveBlockState(Block block) {
          if (block == null) return null;
 
          String blockId = block.getId();
@@ -335,7 +340,7 @@ public class FabricBlockPlacer {
 
              net.minecraft.block.Block mcBlock = Registries.BLOCK.get(id);
              // If the registry returns the AIR sentinel, treat it as unresolved
-             if (mcBlock == net.minecraft.block.Blocks.AIR) return null;
+             if (mcBlock == Blocks.AIR) return null;
              return mcBlock.getDefaultState();
          } catch (Exception e) {
             return null;

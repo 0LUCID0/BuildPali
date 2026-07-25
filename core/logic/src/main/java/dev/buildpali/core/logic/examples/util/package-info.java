@@ -5,5 +5,5 @@
  * <p><strong>1 files</strong>
  *
  */
-package dev.buildpali.core.logic.util;
+package dev.buildpali.core.logic.examples.util;
 

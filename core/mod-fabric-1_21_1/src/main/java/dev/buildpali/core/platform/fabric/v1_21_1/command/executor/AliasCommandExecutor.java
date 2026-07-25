@@ -1,4 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
+import java.util.Locale;
+
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -162,7 +164,7 @@ public final class AliasCommandExecutor {
 
             var registry = getRegistry();
             Map<String, String> ownAliases = registry.getAliasesForOwner(playerId);
-            String nameLower = name != null ? name.toLowerCase(java.util.Locale.ROOT) : "";
+            String nameLower = name != null ? name.toLowerCase(Locale.ROOT) : "";
 
             if (!ownAliases.containsKey(nameLower)) {
                 source.sendError(BuildPaliCoreFabricMod.msg("alias.not_yours", "name", name));
@@ -432,7 +434,7 @@ public final class AliasCommandExecutor {
      * Execute an alias via /run command
      */
     @SuppressWarnings("unused") // kept for possible reflective/registered use outside static analysis
-    public static int executeRunAlias(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, String argsString) {
+    public static int executeRunAlias(CommandContext<ServerCommandSource> ctx, String argsString) {
         String aliasName = StringArgumentType.getString(ctx, "alias");
         String[] args = argsString != null ? argsString.split("\\s+") : new String[0];
         ServerCommandSource source = ctx.getSource();
@@ -446,7 +448,7 @@ public final class AliasCommandExecutor {
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
             String playerId = player.getUuidAsString();
-            boolean isAdmin = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.hasPermission(source, "buildpali.alias.admin", 2);
+            boolean isAdmin = BuildPaliCoreFabricMod.hasPermission(source, "buildpali.alias.admin", 2);
 
             // Resolve the alias with arguments
             String resolvedCommand = registry.resolveAliasForAdmin(aliasName, isAdmin, playerId, args);
@@ -476,7 +478,7 @@ public final class AliasCommandExecutor {
                 return 0;
             }
 
-            return com.mojang.brigadier.Command.SINGLE_SUCCESS;
+            return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Error in executeRunAlias", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));

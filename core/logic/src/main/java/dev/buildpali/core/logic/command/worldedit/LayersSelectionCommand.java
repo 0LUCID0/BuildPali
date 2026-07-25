@@ -1,4 +1,10 @@
 package dev.buildpali.core.logic.command.worldedit;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+
 
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.SelectionCommandContext.SelectionBounds;
@@ -29,12 +35,12 @@ public class LayersSelectionCommand implements SelectionCommand {
         }
 
         String spec = context.getGroup(1).trim();
-        java.util.List<int[]> ranges = new java.util.ArrayList<>();
-        java.util.List<dev.buildpali.api.edit.pattern.Pattern> patterns = new java.util.ArrayList<>();
+        List<int[]> ranges = new ArrayList<>();
+        List<dev.buildpali.api.edit.pattern.Pattern> patterns = new ArrayList<>();
 
         for (String part : spec.split(",")) {
             part = part.trim();
-            java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+            Matcher m = java.util.regex.Pattern.compile(
                     "(?:y\\s*=\\s*)?(\\d+)-(\\d+)\\s*:\\s*(.+)").matcher(part);
             if (!m.matches()) {
                 return CompletableFuture.completedFuture(
@@ -46,7 +52,7 @@ public class LayersSelectionCommand implements SelectionCommand {
             String blockStr = m.group(3).trim();
             try {
                 dev.buildpali.api.edit.pattern.Pattern p =
-                        dev.buildpali.core.logic.edit.pattern.PatternParser.parse(blockStr, context.getBlockProvider()::getBlock);
+                        PatternParser.parse(blockStr, context.getBlockProvider()::getBlock);
                 ranges.add(new int[]{lo, hi});
                 patterns.add(p);
             } catch (Exception e) {
@@ -67,7 +73,7 @@ public class LayersSelectionCommand implements SelectionCommand {
                         if (y >= lo && y <= hi) {
                             if (context.getActiveMask() != null || context.getGlobalMask() != null) {
                                 BlockPos3i pos = BlockPos3i.of(x, y, z);
-                                dev.buildpali.api.world.Block cur = context.getWorldAccess().getBlock(pos);
+                                Block cur = context.getWorldAccess().getBlock(pos);
                                 String curId = cur != null ? cur.getId() : "minecraft:air";
                                 if (context.getActiveMask() != null && !context.getActiveMask().test(pos, curId)) continue;
                                 if (context.getGlobalMask() != null && !context.getGlobalMask().test(pos, curId)) continue;

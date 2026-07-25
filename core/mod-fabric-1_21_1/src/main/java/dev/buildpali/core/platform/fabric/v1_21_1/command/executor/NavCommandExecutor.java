@@ -1,4 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
+import java.util.Arrays;
+import net.minecraft.util.hit.HitResult.Type;
+
 
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandConstants;
@@ -55,7 +58,7 @@ public final class NavCommandExecutor {
                 Vec3d look = player.getRotationVec(1.0F);
                 Vec3d end = eye.add(look.multiply(NavConfig.getRaycastMax()));
                 BlockHitResult hit = world.raycast(new RaycastContext(eye, end, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, player));
-                if (hit == null || hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS) {
+                if (hit == null || hit.getType() == Type.MISS) {
                     src.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.no.block"), false);
                     return 0;
                 }
@@ -118,7 +121,7 @@ public final class NavCommandExecutor {
             } else {
                 Vec3d end = eye.add(look.multiply(NavConfig.getRaycastMax()));
                 BlockHitResult hit = world.raycast(new RaycastContext(eye, end, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, player));
-                if (hit == null || hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS) {
+                if (hit == null || hit.getType() == Type.MISS) {
                     src.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.no.block"), false);
                     return 0;
                 }
@@ -727,7 +730,7 @@ public final class NavCommandExecutor {
          double lx = lookVec.x; double lz = lookVec.z;
          int n = ox.length;
          Integer[] order = new Integer[n]; for (int i = 0; i < n; i++) order[i] = i;
-         java.util.Arrays.sort(order, (a,b) -> {
+         Arrays.sort(order, (a,b) -> {
              double da = ox[a]*lx + oz[a]*lz; double db = ox[b]*lx + oz[b]*lz;
              return Double.compare(db, da); // descending
          });

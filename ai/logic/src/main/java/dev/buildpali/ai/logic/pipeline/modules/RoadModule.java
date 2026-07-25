@@ -19,10 +19,9 @@ public final class RoadModule extends AbstractBuildModule {
     @Override
     public ModuleResult parseResponse(String rawResponse, List<String> extractedCommands, BuildContext ctx) {
         ModuleResult base = super.parseResponse(rawResponse, extractedCommands, ctx);
-        // 기본: 앵커를 노드로 갖는 빈 그래프. (LLM 응답에서 노드/세그먼트 추출은 향후 작업)
-        List<RoadNetwork.Node> nodes = new ArrayList<>();
-        nodes.add(new RoadNetwork.Node(ctx.anchorX(), ctx.groundLevel(), ctx.anchorZ(), "anchor"));
-        RoadNetwork rn = new RoadNetwork(nodes, Collections.<RoadNetwork.Segment>emptyList());
+        // Voronoi를 적용한 도로망 자동 생성
+        RoadNetwork rn = dev.buildpali.ai.logic.pipeline.layout.VoronoiLayoutGenerator.generateRoadNetwork(
+                ctx.anchorX(), ctx.groundLevel(), ctx.anchorZ(), 30, 42L);
         return ModuleResult.builder(id())
                 .commands(new ArrayList<>(base.commands()))
                 .rawResponse(rawResponse)

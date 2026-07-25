@@ -20,9 +20,9 @@ public final class PlotLayoutModule extends AbstractBuildModule {
     @Override
     public ModuleResult parseResponse(String rawResponse, List<String> extractedCommands, BuildContext ctx) {
         ModuleResult base = super.parseResponse(rawResponse, extractedCommands, ctx);
-        List<PlotLayout.Plot> plots = new ArrayList<>();
-        plots.add(new PlotLayout.Plot(ctx.anchorX(), ctx.groundLevel(), ctx.anchorZ(), 8, 8, "house"));
-        PlotLayout layout = new PlotLayout(plots);
+        // Voronoi를 적용한 건물 부지 구획 자동 생성
+        PlotLayout layout = dev.buildpali.ai.logic.pipeline.layout.VoronoiLayoutGenerator.generatePlotLayout(
+                ctx.anchorX(), ctx.groundLevel(), ctx.anchorZ(), 30, 42L);
         return ModuleResult.builder(id())
                 .commands(new ArrayList<>(base.commands()))
                 .rawResponse(rawResponse)

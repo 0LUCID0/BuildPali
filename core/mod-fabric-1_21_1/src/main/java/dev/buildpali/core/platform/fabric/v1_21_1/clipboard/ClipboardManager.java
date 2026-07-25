@@ -1,4 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.clipboard;
+import java.util.Locale;
+
 
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -270,7 +272,7 @@ public class ClipboardManager {
         if (src.swappedToDisk) loadFromDisk(playerId, src);
         if (src.positions == null) return 0;
 
-        String key = slotName.toLowerCase(java.util.Locale.ROOT);
+        String key = slotName.toLowerCase(Locale.ROOT);
         Map<String, ClipboardData> playerSlots =
                 namedClipboards.computeIfAbsent(playerId, k -> new ConcurrentHashMap<>());
 
@@ -296,7 +298,7 @@ public class ClipboardManager {
      * @return number of blocks loaded, or -1 if the slot does not exist
      */
     public int loadNamedClipboard(String playerId, String slotName) {
-        String key = slotName.toLowerCase(java.util.Locale.ROOT);
+        String key = slotName.toLowerCase(Locale.ROOT);
         Map<String, ClipboardData> playerSlots = namedClipboards.get(playerId);
         if (playerSlots == null) return -1;
 
@@ -343,7 +345,7 @@ public class ClipboardManager {
      * @return {@code true} if a slot was removed, {@code false} if not found
      */
     public boolean deleteNamedClipboard(String playerId, String slotName) {
-        String key = slotName.toLowerCase(java.util.Locale.ROOT);
+        String key = slotName.toLowerCase(Locale.ROOT);
         Map<String, ClipboardData> playerSlots = namedClipboards.get(playerId);
         if (playerSlots == null) return false;
         ClipboardData removed = playerSlots.remove(key);
@@ -358,7 +360,7 @@ public class ClipboardManager {
      * Returns the block count for a named slot without loading it, or -1 if absent.
      */
     public int getNamedClipboardSize(String playerId, String slotName) {
-        String key = slotName.toLowerCase(java.util.Locale.ROOT);
+        String key = slotName.toLowerCase(Locale.ROOT);
         Map<String, ClipboardData> playerSlots = namedClipboards.get(playerId);
         if (playerSlots == null) return -1;
         ClipboardData data = playerSlots.get(key);

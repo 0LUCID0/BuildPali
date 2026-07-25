@@ -6,6 +6,8 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import dev.buildpali.api.math.MathUtil;
+
 
 public final class RedstoneCircuitProfile {
 
@@ -79,13 +81,7 @@ public final class RedstoneCircuitProfile {
     }
 
     private static int clampScore(int value) {
-        if (value < 0) {
-            return 0;
-        }
-        if (value > 100) {
-            return 100;
-        }
-        return value;
+        return MathUtil.clamp(value, 0, 100);
     }
 
     public int totalBlocks() {

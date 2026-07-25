@@ -1,4 +1,9 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
+import java.util.Optional;
+import net.minecraft.block.BlockState;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
+
 
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
@@ -44,8 +49,8 @@ public class FabricWorldService implements WorldAccess {
     public Block getBlock(BlockPos3i pos) {
         try {
             BlockPos mcPos = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
-            net.minecraft.block.BlockState state = world.getBlockState(mcPos);
-            String blockId = net.minecraft.registry.Registries.BLOCK
+            BlockState state = world.getBlockState(mcPos);
+            String blockId = Registries.BLOCK
                 .getId(state.getBlock()).toString();
 
             // 모든 블록 속성 캡처 (facing, axis, half, open 등)
@@ -63,7 +68,7 @@ public class FabricWorldService implements WorldAccess {
 
     @SuppressWarnings("unchecked")
     private static <T extends Comparable<T>> String getPropertyValueString(
-            net.minecraft.block.BlockState state, Property<T> property) {
+            BlockState state, Property<T> property) {
         return property.name(state.get(property));
     }
 
@@ -76,13 +81,13 @@ public class FabricWorldService implements WorldAccess {
             BlockPos mcPos = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
 
             String blockId = block.getId();
-            net.minecraft.util.Identifier identifier = net.minecraft.util.Identifier.tryParse(blockId);
+            Identifier identifier = Identifier.tryParse(blockId);
             if (identifier == null) {
                 LOGGER.warn("Invalid block ID: {}", blockId);
                 return;
             }
 
-            net.minecraft.block.Block mcBlock = net.minecraft.registry.Registries.BLOCK.get(identifier);
+            net.minecraft.block.Block mcBlock = Registries.BLOCK.get(identifier);
 
             if (mcBlock == null) {
                 LOGGER.warn("Block not found in registry: {}", blockId);
@@ -90,7 +95,7 @@ public class FabricWorldService implements WorldAccess {
             }
 
             // 기본 상태로 시작
-            net.minecraft.block.BlockState state = mcBlock.getDefaultState();
+            BlockState state = mcBlock.getDefaultState();
 
             // 블록 속성 적용 (facing, axis, half, open 등)
             Map<String, String> properties = block.getProperties();
@@ -125,11 +130,11 @@ public class FabricWorldService implements WorldAccess {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static net.minecraft.block.BlockState applyProperty(
-            net.minecraft.block.BlockState state, String propertyName, String value) {
+    private static BlockState applyProperty(
+            BlockState state, String propertyName, String value) {
         for (Property<?> property : state.getProperties()) {
             if (property.getName().equals(propertyName)) {
-                java.util.Optional<?> optional = property.parse(value);
+                Optional<?> optional = property.parse(value);
                 if (optional.isPresent()) {
                     return state.with((Property) property, (Comparable) optional.get());
                 }

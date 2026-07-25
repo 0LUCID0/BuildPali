@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.clipboard;
+import dev.buildpali.api.clipboard.ClipboardMetadata;
+
 
 /**
  * Main facade for the clipboard system in core:logic.
@@ -19,7 +21,7 @@ public final class CoreClipboardModule {
     /**
      * Creates a new Clipboard with given metadata.
      */
-    public ClipboardImpl createClipboard(dev.buildpali.api.clipboard.ClipboardMetadata metadata) {
+    public ClipboardImpl createClipboard(ClipboardMetadata metadata) {
         return new ClipboardImpl(metadata);
     }
 

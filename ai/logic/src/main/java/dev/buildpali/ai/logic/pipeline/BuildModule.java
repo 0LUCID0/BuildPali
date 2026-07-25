@@ -1,4 +1,6 @@
 package dev.buildpali.ai.logic.pipeline;
+import java.util.List;
+
 
 import java.util.Collections;
 import java.util.Set;
@@ -35,6 +37,6 @@ public interface BuildModule {
      * @param extractedCommands  플랫폼 어댑터가 사전 추출한 /bp 명령(없으면 빈 리스트)
      * @param ctx                실행 컨텍스트
      */
-    ModuleResult parseResponse(String rawResponse, java.util.List<String> extractedCommands, BuildContext ctx);
+    ModuleResult parseResponse(String rawResponse, List<String> extractedCommands, BuildContext ctx);
 }
 

@@ -1,4 +1,7 @@
 package dev.buildpali.core.logic.clipboard;
+import java.util.Collections;
+import java.util.Map;
+
 
 import dev.buildpali.api.clipboard.ClipboardBounds;
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
@@ -30,7 +33,7 @@ class ClipboardImplTest {
 
         testBlock = new Block() {
             @Override public String getId() { return "test:block"; }
-            @Override public java.util.Map<String, String> getProperties() { return java.util.Collections.emptyMap(); }
+            @Override public Map<String, String> getProperties() { return Collections.emptyMap(); }
             @Override public Block withProperty(String name, String value) { return this; }
             @Override public String toString() { return "TestBlock"; }
         };

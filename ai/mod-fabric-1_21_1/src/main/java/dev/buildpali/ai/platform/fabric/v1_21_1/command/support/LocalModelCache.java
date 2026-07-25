@@ -1,4 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.support;
+import java.util.concurrent.TimeUnit;
+
 
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
@@ -21,6 +23,8 @@ public final class LocalModelCache {
 
     private static volatile List<String> cachedLocalModels = List.of();
     private static volatile long cachedLocalModelsAtMs = 0L;
+    private static final Object lock = new Object();
+    private static volatile CompletableFuture<List<String>> ongoingRefresh = null;
 
     /** 호출자가 주입한 TTL 초 공급기 (음수면 0으로 취급). */
     public static volatile LongSupplier ttlSecondsSupplier = () -> 0L;
@@ -89,14 +93,36 @@ public final class LocalModelCache {
         return names;
     }
 
+    public static CompletableFuture<List<String>> getOrTriggerRefreshAsync() {
+        if (ongoingRefresh != null) {
+            return ongoingRefresh;
+        }
+        synchronized (lock) {
+            if (ongoingRefresh == null) {
+                ongoingRefresh = CompletableFuture.supplyAsync(() -> {
+                    try {
+                        return refreshLocalModelCache();
+                    } finally {
+                        ongoingRefresh = null;
+                    }
+                });
+            }
+            return ongoingRefresh;
+        }
+    }
+
     public static CompletableFuture<Suggestions> suggestLocalModels(SuggestionsBuilder builder) {
         String remaining = builder.getRemaining().trim();
         List<String> cached = cachedLocalModels;
         if (isLocalModelCacheStale()) {
             if (cached.isEmpty()) {
-                cached = refreshLocalModelCache();
+                try {
+                    cached = getOrTriggerRefreshAsync().get(5, TimeUnit.SECONDS);
+                } catch (Exception e) {
+                    cached = List.of();
+                }
             } else {
-                CompletableFuture.runAsync(LocalModelCache::refreshLocalModelCache);
+                getOrTriggerRefreshAsync();
             }
         }
         for (String m : cached) {

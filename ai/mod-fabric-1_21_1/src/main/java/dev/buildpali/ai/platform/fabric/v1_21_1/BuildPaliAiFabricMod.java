@@ -1,4 +1,18 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1;
+import dev.buildpali.ai.logic.analysis.evaluation.AiAuditBridgeHandler;
+import dev.buildpali.ai.logic.analysis.evaluation.PlatformScorerRegistry;
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.AiCommands;
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.LocalModelCache;
+import dev.buildpali.ai.platform.fabric.v1_21_1.network.FabricBuildScorer;
+import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
+
 
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
 import net.fabricmc.api.ModInitializer;
@@ -24,15 +38,15 @@ public class BuildPaliAiFabricMod implements ModInitializer {
     public void onInitialize() {
         // 1. 사용자 프롬프트 오버라이드 디렉토리: <gameDir>/buildpali/ai/prompts/
         try {
-            java.nio.file.Path promptsDir = net.fabricmc.loader.api.FabricLoader.getInstance()
+            Path promptsDir = FabricLoader.getInstance()
                     .getGameDir().resolve(DIR_BUILDPALI).resolve(DIR_AI).resolve(DIR_PROMPTS);
-            java.nio.file.Files.createDirectories(promptsDir);
+            Files.createDirectories(promptsDir);
 
             // PromptLoader는 선택적으로 연결한다. 클래스가 빠져도 모드 초기화는 계속 진행한다.
             try {
                 Class<?> promptLoaderClass = Class.forName("dev.buildpali.ai.logic.pipeline.PromptLoader");
-                java.lang.reflect.Method setOverrideDir = promptLoaderClass.getMethod(
-                        "setOverrideDir", java.nio.file.Path.class);
+                Method setOverrideDir = promptLoaderClass.getMethod(
+                        "setOverrideDir", Path.class);
                 setOverrideDir.invoke(null, promptsDir);
             } catch (ClassNotFoundException | NoClassDefFoundError e) {
                 System.err.println("[BuildPali AI] PromptLoader not found. Prompt override disabled.");
@@ -42,7 +56,7 @@ public class BuildPaliAiFabricMod implements ModInitializer {
 
         // 2. AiRuntime 초기화 (config 디렉토리 기반)
         try {
-            java.nio.file.Path configDir = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir();
+            Path configDir = FabricLoader.getInstance().getConfigDir();
             aiRuntime = new AiRuntime(configDir);
             System.out.println("[BuildPali AI] AiRuntime initialized.");
         } catch (Throwable e) {
@@ -53,7 +67,7 @@ public class BuildPaliAiFabricMod implements ModInitializer {
         // 3. 커맨드 등록 (/bp ai ...)
         if (aiRuntime != null) {
             CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
-                dev.buildpali.ai.platform.fabric.v1_21_1.command.AiCommands.register(dispatcher);
+                AiCommands.register(dispatcher);
             });
             System.out.println("[BuildPali AI] Commands registered.");
 
@@ -67,25 +81,25 @@ public class BuildPaliAiFabricMod implements ModInitializer {
         if (aiRuntime != null) {
             ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
                 try {
-                    net.minecraft.server.network.ServerPlayerEntity player = handler.getPlayer();
+                    ServerPlayerEntity player = handler.getPlayer();
                     if (player == null) return;
                     if (!aiRuntime.markJoinGuideShown(player.getUuidAsString())) return;
                     // 비동기로 로컬 LLM 목록을 가져와서 접속 안내 표시
                     server.execute(() -> {
                         player.sendMessage(
-                            net.minecraft.text.Text.translatable("ai.join.guide"),
+                            Text.translatable("ai.join.guide"),
                             false
                         );
                         // 로컬 모델 목록 초기 로드 (Ollama)
-                        java.util.concurrent.CompletableFuture.runAsync(() -> {
+                        CompletableFuture.runAsync(() -> {
                             try {
-                                java.util.List<String> models =
-                                    dev.buildpali.ai.platform.fabric.v1_21_1.command.support.LocalModelCache.refreshLocalModelCache();
+                                List<String> models =
+                                    LocalModelCache.refreshLocalModelCache();
                                 if (!models.isEmpty()) {
                                     String summary = String.join(", ", models.subList(0, Math.min(3, models.size())))
                                         + (models.size() > 3 ? " +" + (models.size() - 3) : "");
                                     server.execute(() -> player.sendMessage(
-                                        net.minecraft.text.Text.translatable("ai.join.local_models",
+                                        Text.translatable("ai.join.local_models",
                                             models.size(), summary),
                                         false
                                     ));
@@ -98,10 +112,10 @@ public class BuildPaliAiFabricMod implements ModInitializer {
         }
 
         // 5. Register Platform Scorer and register AI WebSocket packet handler using BridgeClientRegistry
-        dev.buildpali.ai.logic.analysis.evaluation.PlatformScorerRegistry.setScorer(
-            new dev.buildpali.ai.platform.fabric.v1_21_1.network.FabricBuildScorer()
+        PlatformScorerRegistry.setScorer(
+            new FabricBuildScorer()
         );
-        dev.buildpali.ai.logic.analysis.evaluation.AiAuditBridgeHandler.register();
+        AiAuditBridgeHandler.register();
 
         System.out.println("[BuildPali AI] Initialized.");
     }

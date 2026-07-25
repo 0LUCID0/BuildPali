@@ -50,7 +50,7 @@ public class CylinderShapeCommand implements ShapeCommand {
             boolean hollow,
             BlockPos3i position) {
 
-        WorldEditCommandsHelper.ParseResult parse = WorldEditCommandsHelper.parsePatternSafe(blockPattern);
+        WorldEditCommandsHelper.SelectionParseResult parse = WorldEditCommandsHelper.parseSelectionPattern(blockPattern, context.getBlockProvider());
         if (!parse.ok()) return parse.error();
 
         Shape cylinder = new CylinderShape(radius, height, hollow, position);

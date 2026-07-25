@@ -1,4 +1,9 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+
 
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
@@ -28,7 +33,7 @@ public class PatternSuggestionProvider {
     private static final Logger LOGGER = Logger.getLogger(PatternSuggestionProvider.class.getName());
 
     // Cached list of block ids (string form). Populated once when registry is available.
-    private static final List<String> CACHED_BLOCK_IDS = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static final List<String> CACHED_BLOCK_IDS = new CopyOnWriteArrayList<>();
 
     private static synchronized void ensureCachePopulated() {
         if (!CACHED_BLOCK_IDS.isEmpty()) return;
@@ -44,8 +49,8 @@ public class PatternSuggestionProvider {
         try {
             Identifier id = Identifier.tryParse("minecraft:stone");
             if (id == null) return false;
-            net.minecraft.block.Block b = Registries.BLOCK.get(id);
-            return b != null && b != net.minecraft.block.Blocks.AIR;
+            Block b = Registries.BLOCK.get(id);
+            return b != null && b != Blocks.AIR;
         } catch (Throwable t) {
             return false;
         }
@@ -129,7 +134,7 @@ public class PatternSuggestionProvider {
 
             // Also suggest other namespaces (distinct) - limit to avoid flooding
             final Set<String> seenNamespaces = new HashSet<>();
-            final java.util.concurrent.atomic.AtomicInteger regCount = new java.util.concurrent.atomic.AtomicInteger(0);
+            final AtomicInteger regCount = new AtomicInteger(0);
             try {
                 Registries.BLOCK.forEach(block -> {
                     regCount.incrementAndGet();

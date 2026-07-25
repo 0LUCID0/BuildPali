@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.command.worldedit;
+import dev.buildpali.api.world.BlockPos3i;
+
 
 import java.util.concurrent.CompletableFuture;
 
@@ -55,7 +57,7 @@ public class HollowSelectionCommand implements SelectionCommand {
             for (int y = bounds.minY() + thickness; y < bounds.maxY() - thickness + 1; y++) {
                 for (int z = bounds.minZ() + thickness; z < bounds.maxZ() - thickness + 1; z++) {
                     context.getSession().setBlock(
-                        dev.buildpali.api.world.BlockPos3i.of(x, y, z),
+                        BlockPos3i.of(x, y, z),
                         null  // null = air
                     );
                     removedCount++;

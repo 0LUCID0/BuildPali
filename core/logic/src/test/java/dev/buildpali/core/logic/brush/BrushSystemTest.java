@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.brush;
+import java.util.function.Predicate;
+
 
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -383,10 +385,10 @@ class BrushSystemTest {
     private static class TestBrushContext implements BrushTool.BrushContext {
         private final BlockPos3i targetPos;
         private final List<BlockPos3i> placedBlocks;
-        private final java.util.function.Predicate<BlockPos3i> boundsChecker;
+        private final Predicate<BlockPos3i> boundsChecker;
 
         TestBrushContext(BlockPos3i targetPos, List<BlockPos3i> placedBlocks,
-                        java.util.function.Predicate<BlockPos3i> boundsChecker) {
+                        Predicate<BlockPos3i> boundsChecker) {
             this.targetPos = targetPos;
             this.placedBlocks = placedBlocks;
             this.boundsChecker = boundsChecker;

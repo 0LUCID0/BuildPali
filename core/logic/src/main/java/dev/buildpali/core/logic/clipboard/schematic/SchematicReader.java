@@ -6,7 +6,6 @@ import dev.buildpali.api.world.impl.SimpleBlock;
 
 import java.io.File;
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -126,21 +125,105 @@ public class SchematicReader {
     // Reading Methods
     // ========================================================================
 
-    /**
-     * Loads a schematic from a file.
-     *
-     * Note: actual I/O implementation has moved to an optional external module. This shim
-     * intentionally throws to avoid creating a compile-time dependency on that module.
-     */
     public SchematicData load(File file) throws IOException {
-        throw new UnsupportedOperationException("Schematic loading is provided by an optional I/O module and is not available in core");
-    }
+        java.util.ServiceLoader<dev.buildpali.api.schematic.SchematicIO> loader =
+                java.util.ServiceLoader.load(dev.buildpali.api.schematic.SchematicIO.class);
 
-    // Convert adapter contents into legacy SchematicData structure
-    @SuppressWarnings("unused")
-    private SchematicData buildSchematicDataFromAdapter(Object adapterPlaceholder) {
-        // kept for reference in the future; actual adapter-based build will be implemented in the io module
-        throw new UnsupportedOperationException("Not implemented in core shim");
+        dev.buildpali.api.schematic.SchematicIO impl = null;
+        for (dev.buildpali.api.schematic.SchematicIO spi : loader) {
+            impl = spi;
+            break;
+        }
+
+        if (impl == null) {
+            throw new IOException("No SchematicIO service provider found in classpath");
+        }
+
+        final Map<Integer, String> palette = new HashMap<>();
+        final Map<String, Integer> reversePalette = new HashMap<>();
+        palette.put(0, "minecraft:air");
+        reversePalette.put("minecraft:air", 0);
+
+        final int[] paletteCounter = new int[]{1};
+
+        dev.buildpali.api.clipboard.Clipboard apiClipboard = impl.load(
+                file.toPath(),
+                id -> new SimpleBlock(id),
+                metadata -> new dev.buildpali.api.clipboard.MutableClipboard() {
+                    private final java.util.Map<BlockPos3i, dev.buildpali.api.world.Block> blocks = new java.util.LinkedHashMap<>();
+                    private BlockPos3i origin = BlockPos3i.ZERO;
+                    private final dev.buildpali.api.clipboard.ClipboardMetadata md = metadata;
+
+                    @Override public void setOrigin(BlockPos3i o) { this.origin = o; }
+                    @Override public void set(BlockPos3i pos, dev.buildpali.api.world.Block block) { this.blocks.put(pos, block); }
+
+                    @Override public BlockPos3i getOrigin() { return origin; }
+                    @Override public dev.buildpali.api.clipboard.ClipboardBounds getBounds() { return dev.buildpali.api.clipboard.impl.SimpleClipboardBounds.fromPositions(blocks.keySet()); }
+                    @Override public dev.buildpali.api.clipboard.Clipboard withOrigin(BlockPos3i newOrigin) {
+                        java.util.Map<BlockPos3i, String> idMap = new java.util.LinkedHashMap<>();
+                        for (java.util.Map.Entry<BlockPos3i, dev.buildpali.api.world.Block> e : blocks.entrySet()) {
+                            idMap.put(e.getKey(), e.getValue() == null ? "minecraft:air" : e.getValue().getId());
+                        }
+                        return dev.buildpali.api.clipboard.impl.SimpleClipboard.fromBlockIds(idMap, newOrigin);
+                    }
+
+                    @Override public int getBlockCount() { return blocks.size(); }
+                    @Override public java.util.stream.Stream<dev.buildpali.api.clipboard.ClipboardBlockEntry> streamBlocks() {
+                        return blocks.entrySet().stream().map(e -> new dev.buildpali.api.clipboard.ClipboardBlockEntry(e.getKey(), e.getValue()));
+                    }
+                    @Override public dev.buildpali.api.clipboard.ClipboardMetadata getMetadata() { return md; }
+                }
+        );
+
+        dev.buildpali.api.clipboard.ClipboardBounds bounds = apiClipboard.getBounds();
+        BlockPos3i min = bounds.getMin();
+        BlockPos3i max = bounds.getMax();
+
+        int width = max.getX() - min.getX() + 1;
+        int height = max.getY() - min.getY() + 1;
+        int length = max.getZ() - min.getZ() + 1;
+
+        int[] offset = new int[] {
+            min.getX() - apiClipboard.getOrigin().getX(),
+            min.getY() - apiClipboard.getOrigin().getY(),
+            min.getZ() - apiClipboard.getOrigin().getZ()
+        };
+
+        int[] blockDataArray = new int[width * height * length];
+
+        apiClipboard.streamBlocks().forEach(entry -> {
+            int rx = entry.position().getX() - min.getX();
+            int ry = entry.position().getY() - min.getY();
+            int rz = entry.position().getZ() - min.getZ();
+            if (rx >= 0 && rx < width && ry >= 0 && ry < height && rz >= 0 && rz < length) {
+                String blockId = entry.block().getId();
+                int paletteId;
+                synchronized (paletteCounter) {
+                    if (reversePalette.containsKey(blockId)) {
+                        paletteId = reversePalette.get(blockId);
+                    } else {
+                        paletteId = paletteCounter[0]++;
+                        palette.put(paletteId, blockId);
+                        reversePalette.put(blockId, paletteId);
+                    }
+                }
+                int idx = (ry * length + rz) * width + rx;
+                blockDataArray[idx] = paletteId;
+            }
+        });
+
+        return new SchematicData(
+                3,
+                3465,
+                width,
+                height,
+                length,
+                offset,
+                palette,
+                blockDataArray,
+                new HashMap<>(),
+                null
+        );
     }
 
 }

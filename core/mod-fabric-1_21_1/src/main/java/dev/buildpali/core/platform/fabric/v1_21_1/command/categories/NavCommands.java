@@ -1,4 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.NavCommandExecutor;
+
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -86,44 +88,44 @@ public final class NavCommands {
     // ========== Execute Methods ==========
 
     private static int executeJumpto(CommandContext<ServerCommandSource> ctx) {
-        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.NavCommandExecutor.executeJumpto(ctx, null);
+        return NavCommandExecutor.executeJumpto(ctx, null);
     }
 
     private static int executeJumptoWithCoords(CommandContext<ServerCommandSource> ctx) {
         int x = IntegerArgumentType.getInteger(ctx, "x");
         int y = IntegerArgumentType.getInteger(ctx, "y");
         int z = IntegerArgumentType.getInteger(ctx, "z");
-        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.NavCommandExecutor.executeJumpto(ctx, new int[]{x,y,z});
+        return NavCommandExecutor.executeJumpto(ctx, new int[]{x,y,z});
     }
 
     private static int executeThru(CommandContext<ServerCommandSource> ctx) {
-        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.NavCommandExecutor.executeThru(ctx, null);
+        return NavCommandExecutor.executeThru(ctx, null);
     }
 
     private static int executeThruWithCoords(CommandContext<ServerCommandSource> ctx) {
         int x = IntegerArgumentType.getInteger(ctx, "x");
         int y = IntegerArgumentType.getInteger(ctx, "y");
         int z = IntegerArgumentType.getInteger(ctx, "z");
-        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.NavCommandExecutor.executeThru(ctx, new int[]{x,y,z});
+        return NavCommandExecutor.executeThru(ctx, new int[]{x,y,z});
     }
 
     private static int executeAscend(CommandContext<ServerCommandSource> ctx, int levels) {
-        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.NavCommandExecutor.executeAscend(ctx, levels);
+        return NavCommandExecutor.executeAscend(ctx, levels);
     }
 
     private static int executeDescend(CommandContext<ServerCommandSource> ctx, int levels) {
-        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.NavCommandExecutor.executeDescend(ctx, levels);
+        return NavCommandExecutor.executeDescend(ctx, levels);
     }
 
     private static int executeUp(CommandContext<ServerCommandSource> ctx, int distance) {
-        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.NavCommandExecutor.executeUp(ctx, distance);
+        return NavCommandExecutor.executeUp(ctx, distance);
     }
 
     private static int executeCeil(CommandContext<ServerCommandSource> ctx, int clearance) {
-        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.NavCommandExecutor.executeCeil(ctx, clearance);
+        return NavCommandExecutor.executeCeil(ctx, clearance);
     }
 
     private static int executeUnstuck(CommandContext<ServerCommandSource> ctx) {
-        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.NavCommandExecutor.executeUnstuck(ctx);
+        return NavCommandExecutor.executeUnstuck(ctx);
     }
 }

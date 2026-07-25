@@ -1,4 +1,6 @@
 package dev.buildpali.terrain.logic.noise;
+import java.util.Random;
+
 
 /**
  * Voronoi (Worley) 노이즈 생성기.
@@ -52,7 +54,7 @@ public class VoronoiNoise implements NoiseGenerator {
     @Override
     public void setSeed(long seed) {
         this.seed = seed;
-        new java.util.Random(seed);
+        new Random(seed);
     }
 
     @Override
@@ -93,7 +95,7 @@ public class VoronoiNoise implements NoiseGenerator {
 
                 // Generate point in cell using cell coordinates as seed
                 long cellSeed = hash2D(cx, cy, seed);
-                java.util.Random cellRandom = new java.util.Random(cellSeed);
+                Random cellRandom = new Random(cellSeed);
 
                 double px = cx + cellRandom.nextDouble();
                 double py = cy + cellRandom.nextDouble();
@@ -143,7 +145,7 @@ public class VoronoiNoise implements NoiseGenerator {
                     int cz = zi + dz;
 
                     long cellSeed = hash3D(cx, cy, cz, seed);
-                    java.util.Random cellRandom = new java.util.Random(cellSeed);
+                    Random cellRandom = new Random(cellSeed);
 
                     double px = cx + cellRandom.nextDouble();
                     double py = cy + cellRandom.nextDouble();
@@ -163,14 +165,13 @@ public class VoronoiNoise implements NoiseGenerator {
         }
 
         switch (returnType) {
-            case DISTANCE:
-                return dist1 * 2.0 - 1.0;
             case DISTANCE2:
                 return dist2 * 2.0 - 1.0;
             case DISTANCE_DIFF:
                 return (dist2 - dist1) * 2.0 - 1.0;
             case CELL_VALUE:
                 return (cellValue & 0xFFFFFFFFL) / (double) 0xFFFFFFFFL * 2.0 - 1.0;
+            case DISTANCE:
             default:
                 return dist1 * 2.0 - 1.0;
         }

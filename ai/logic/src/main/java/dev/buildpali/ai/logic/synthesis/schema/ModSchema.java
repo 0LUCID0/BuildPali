@@ -1,0 +1,19 @@
+package dev.buildpali.ai.logic.synthesis.schema;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public final class ModSchema {
+    private final List<String> requiredMods;
+    private final Map<String, String> isolationFallbacks;
+
+    public ModSchema(List<String> requiredMods, Map<String, String> isolationFallbacks) {
+        this.requiredMods = requiredMods != null ? requiredMods : new ArrayList<String>();
+        this.isolationFallbacks = isolationFallbacks != null ? isolationFallbacks : new HashMap<String, String>();
+    }
+
+    public List<String> getRequiredMods() { return requiredMods; }
+    public Map<String, String> getIsolationFallbacks() { return isolationFallbacks; }
+}

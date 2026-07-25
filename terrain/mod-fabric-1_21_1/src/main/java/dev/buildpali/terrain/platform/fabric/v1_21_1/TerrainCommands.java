@@ -1,4 +1,6 @@
 package dev.buildpali.terrain.platform.fabric.v1_21_1;
+import net.minecraft.block.BlockState;
+
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.DoubleArgumentType;
@@ -189,7 +191,7 @@ public class TerrainCommands {
                 switch (change.getType()) {
                     case PLACE:
                     case REPLACE:
-                        net.minecraft.block.BlockState state = parseBlockState(change.getBlockId());
+                        BlockState state = parseBlockState(change.getBlockId());
                         world.setBlockState(pos, state);
                         break;
                     case REMOVE:
@@ -277,10 +279,9 @@ public class TerrainCommands {
         }
     }
 
-    private static net.minecraft.block.BlockState parseBlockState(String blockId) {
+    private static BlockState parseBlockState(String blockId) {
         return switch (blockId) {
             case "minecraft:grass_block" -> Blocks.GRASS_BLOCK.getDefaultState();
-            case "minecraft:dirt" -> Blocks.DIRT.getDefaultState();
             case "minecraft:stone" -> Blocks.STONE.getDefaultState();
             case "minecraft:air" -> Blocks.AIR.getDefaultState();
             default -> Blocks.DIRT.getDefaultState();
@@ -288,18 +289,9 @@ public class TerrainCommands {
     }
 
     /**
-     * 플레이어별 브러시 설정
-     */
-    private static class BrushSettings {
-        final String type;
-        final int radius;
-        final double intensity;
-
-        BrushSettings(String type, int radius, double intensity) {
-            this.type = type;
-            this.radius = radius;
-            this.intensity = intensity;
-        }
+         * 플레이어별 브러시 설정
+         */
+        private record BrushSettings(String type, int radius, double intensity) {
     }
 
     // permission check delegated to shared PermissionUtil

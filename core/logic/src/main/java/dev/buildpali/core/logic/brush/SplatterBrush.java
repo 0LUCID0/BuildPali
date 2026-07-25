@@ -4,6 +4,8 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.Random;
+import dev.buildpali.api.math.MathUtil;
+
 
 /**
  * Splatter brush - randomly places blocks with decreasing probability from center.
@@ -23,7 +25,7 @@ public class SplatterBrush extends AbstractBrush implements BrushTool {
     public SplatterBrush(int radius, Block material, double intensity) {
         this.size = Math.max(1, radius);
         this.material = material;
-        this.intensity = Math.max(0.1, Math.min(1.0, intensity));
+        this.intensity = MathUtil.clamp(intensity, 0.1, 1.0);
     }
 
     @Override
@@ -94,7 +96,7 @@ public class SplatterBrush extends AbstractBrush implements BrushTool {
     }
 
     public void setIntensity(double intensity) {
-        this.intensity = Math.max(0.1, Math.min(1.0, intensity));
+        this.intensity = MathUtil.clamp(intensity, 0.1, 1.0);
     }
 
     @Override

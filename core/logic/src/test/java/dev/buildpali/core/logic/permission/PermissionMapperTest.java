@@ -1,4 +1,8 @@
 package dev.buildpali.core.logic.permission;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.world.Vector3f;
+import java.util.UUID;
+
 
 import dev.buildpali.api.identity.Player;
 import org.junit.jupiter.api.AfterEach;
@@ -54,13 +58,13 @@ public class PermissionMapperTest {
 
             Player allowed = new Player() {
                 @Override
-                public java.util.UUID getUniqueId() { return java.util.UUID.randomUUID(); }
+                public UUID getUniqueId() { return UUID.randomUUID(); }
                 @Override
                 public String getName() { return "test"; }
                 @Override
-                public dev.buildpali.api.world.Vector3f getPosition() { return null; }
+                public Vector3f getPosition() { return null; }
                 @Override
-                public dev.buildpali.api.world.BlockPos3i getBlockPosition() { return null; }
+                public BlockPos3i getBlockPosition() { return null; }
                 @Override
                 public void sendMessage(String message) { }
                 @Override
@@ -70,13 +74,13 @@ public class PermissionMapperTest {
             assertTrue(pm.requires("my.command.start", 0).test(allowed));
             Player denied = new Player() {
                 @Override
-                public java.util.UUID getUniqueId() { return java.util.UUID.randomUUID(); }
+                public UUID getUniqueId() { return UUID.randomUUID(); }
                 @Override
                 public String getName() { return "test2"; }
                 @Override
-                public dev.buildpali.api.world.Vector3f getPosition() { return null; }
+                public Vector3f getPosition() { return null; }
                 @Override
-                public dev.buildpali.api.world.BlockPos3i getBlockPosition() { return null; }
+                public BlockPos3i getBlockPosition() { return null; }
                 @Override
                 public void sendMessage(String message) { }
                 @Override

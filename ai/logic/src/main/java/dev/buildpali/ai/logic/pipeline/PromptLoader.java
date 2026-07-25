@@ -1,4 +1,9 @@
 package dev.buildpali.ai.logic.pipeline;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Stream;
+
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -108,11 +113,11 @@ public final class PromptLoader {
     }
 
     /** 외부 오버라이드 파일이 존재하는 모듈 ID 집합 반환(있는 것만). */
-    public static java.util.List<String> listOverrides() {
-        java.util.List<String> ids = new java.util.ArrayList<>();
+    public static List<String> listOverrides() {
+        List<String> ids = new ArrayList<>();
         Path dir = overrideDir;
         if (dir == null || !Files.isDirectory(dir)) return ids;
-        try (java.util.stream.Stream<Path> stream = Files.list(dir)) {
+        try (Stream<Path> stream = Files.list(dir)) {
             stream.forEach(p -> {
                 String name = p.getFileName().toString();
                 if (name.endsWith(".md")) {
@@ -121,7 +126,7 @@ public final class PromptLoader {
             });
         } catch (Exception ignored) {
         }
-        java.util.Collections.sort(ids);
+        Collections.sort(ids);
         return ids;
     }
 }

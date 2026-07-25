@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.command.worldedit.handler;
+import dev.buildpali.api.history.HistoryService;
+
 
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.CommandResult;
@@ -22,11 +24,11 @@ public class HistoryCommandHandler extends BaseCommandHandler {
     private static final Pattern REDO_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?redo(?:\\s+(\\d+))?$");
     private static final Pattern CLEARHISTORY_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?clearhistory$");
 
-    private final dev.buildpali.api.history.HistoryService historyService;
+    private final HistoryService historyService;
 
     public HistoryCommandHandler(AsyncEditSession session, BlockProvider blockProvider,
                                WorldAccess worldAccess, String sourceId, BlockPos3i currentPosition,
-                               dev.buildpali.api.history.HistoryService historyService) {
+                               HistoryService historyService) {
         super(session, blockProvider, worldAccess, sourceId, currentPosition);
         this.historyService = historyService;
     }

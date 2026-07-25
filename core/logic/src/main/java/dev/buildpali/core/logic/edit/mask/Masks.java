@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.edit.mask;
+import java.util.function.BiFunction;
+
 
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -170,7 +172,7 @@ public final class Masks {
         /**
          * Sets the block checker for neighbor checks.
          */
-        void setBlockChecker(java.util.function.BiFunction<BlockPos3i, String, Boolean> checker);
+        void setBlockChecker(BiFunction<BlockPos3i, String, Boolean> checker);
     }
 
     /**

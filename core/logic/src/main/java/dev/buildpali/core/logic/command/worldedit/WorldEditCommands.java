@@ -1,4 +1,10 @@
 package dev.buildpali.core.logic.command.worldedit;
+import dev.buildpali.api.history.HistoryService;
+import dev.buildpali.core.logic.edit.mask.Mask;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
 
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
@@ -28,15 +34,15 @@ public class WorldEditCommands {
     private final AsyncEditSession session;
     private final BlockProvider blockProvider;
     private final WorldAccess worldAccess;
-    private dev.buildpali.api.history.HistoryService historyService;
+    private HistoryService historyService;
     private final String sourceId;
     private BlockPos3i currentPosition;
     private BlockPos3i selectionPos1;
     private BlockPos3i selectionPos2;
     
     // Per-command mask state (set by platform layer before execute())
-    private dev.buildpali.core.logic.edit.mask.Mask activeMask = null;
-    private dev.buildpali.core.logic.edit.mask.Mask globalMask = null;
+    private Mask activeMask = null;
+    private Mask globalMask = null;
 
     // Command pattern: registries for shape and selection commands
     private final ShapeCommandRegistry shapeCommandRegistry;
@@ -46,7 +52,7 @@ public class WorldEditCommands {
         this(session, blockProvider, worldAccess, null, null);
     }
 
-    public WorldEditCommands(AsyncEditSession session, BlockProvider blockProvider, WorldAccess worldAccess, String sourceId, dev.buildpali.api.history.HistoryService historyService) {
+    public WorldEditCommands(AsyncEditSession session, BlockProvider blockProvider, WorldAccess worldAccess, String sourceId, HistoryService historyService) {
         this.session = session;
         this.blockProvider = blockProvider;
         this.worldAccess = worldAccess;
@@ -62,11 +68,11 @@ public class WorldEditCommands {
     }
 
     /** Set per-operation mask (applied after each setBlockIfWithin call). */
-    public void setActiveMask(dev.buildpali.core.logic.edit.mask.Mask mask) {
+    public void setActiveMask(Mask mask) {
         this.activeMask = mask;
     }
     /** Set global mask (stacked on top of activeMask). */
-    public void setGlobalMask(dev.buildpali.core.logic.edit.mask.Mask mask) {
+    public void setGlobalMask(Mask mask) {
         this.globalMask = mask;
     }
 
@@ -203,7 +209,7 @@ public class WorldEditCommands {
             Matcher undoMatcher = UNDO_PATTERN.matcher(cmd);
             if (undoMatcher.matches()) {
                 int times = undoMatcher.group(1) != null ? Integer.parseInt(undoMatcher.group(1)) : 1;
-                java.util.logging.Logger.getLogger(this.getClass().getSimpleName()).log(java.util.logging.Level.FINE, "Executing undo command with times=" + times);
+                Logger.getLogger(this.getClass().getSimpleName()).log(Level.FINE, "Executing undo command with times=" + times);
                 return executeUndo(times);
             }
 
@@ -211,14 +217,14 @@ public class WorldEditCommands {
             Matcher redoMatcher = REDO_PATTERN.matcher(cmd);
             if (redoMatcher.matches()) {
                 int times = redoMatcher.group(1) != null ? Integer.parseInt(redoMatcher.group(1)) : 1;
-                java.util.logging.Logger.getLogger(this.getClass().getSimpleName()).log(java.util.logging.Level.FINE, "Executing redo command with times=" + times);
+                Logger.getLogger(this.getClass().getSimpleName()).log(Level.FINE, "Executing redo command with times=" + times);
                 return executeRedo(times);
             }
 
             // Clear history command
             Matcher clearMatcher = CLEARHISTORY_PATTERN.matcher(cmd);
             if (clearMatcher.matches()) {
-                java.util.logging.Logger.getLogger(this.getClass().getSimpleName()).log(java.util.logging.Level.FINE, "Executing clearhistory command");
+                Logger.getLogger(this.getClass().getSimpleName()).log(Level.FINE, "Executing clearhistory command");
                 return executeClearHistory();
             }
 
@@ -335,24 +341,24 @@ public class WorldEditCommands {
      * Undo: revert the last N changes.
      */
     private CompletableFuture<CommandResult> executeUndo(int times) {
-        java.util.logging.Logger logger = java.util.logging.Logger.getLogger(this.getClass().getSimpleName());
-        logger.log(java.util.logging.Level.FINE, "Undo requested: times=" + times + ", sourceId=" + sourceId);
+        Logger logger = Logger.getLogger(this.getClass().getSimpleName());
+        logger.log(Level.FINE, "Undo requested: times=" + times + ", sourceId=" + sourceId);
 
         if (historyService == null) {
             String msg = "History service not available";
-            logger.log(java.util.logging.Level.WARNING, msg);
+            logger.log(Level.WARNING, msg);
             return CompletableFuture.completedFuture(new CommandResult(false, msg));
         }
 
         if (sourceId == null) {
             String msg = "Source ID not available";
-            logger.log(java.util.logging.Level.WARNING, msg);
+            logger.log(Level.WARNING, msg);
             return CompletableFuture.completedFuture(new CommandResult(false, msg));
         }
 
         try {
             int undone = historyService.undo(sourceId, times, worldAccess);
-            logger.log(java.util.logging.Level.INFO, "Undo completed: " + undone + " operation(s)");
+            logger.log(Level.INFO, "Undo completed: " + undone + " operation(s)");
 
             if (undone == 0) {
                 return CompletableFuture.completedFuture(new CommandResult(false, "No history to undo"));
@@ -360,7 +366,7 @@ public class WorldEditCommands {
 
             return CompletableFuture.completedFuture(new CommandResult(true, "Undone " + undone + " operation(s)"));
         } catch (Exception e) {
-            logger.log(java.util.logging.Level.SEVERE, "Error in undo: " + e.getMessage(), e);
+            logger.log(Level.SEVERE, "Error in undo: " + e.getMessage(), e);
             return CompletableFuture.completedFuture(new CommandResult(false, "Undo failed: " + e.getMessage()));
         }
     }
@@ -379,8 +385,8 @@ public class WorldEditCommands {
 
         try {
             int redone = historyService.redo(sourceId, times, worldAccess);
-            java.util.logging.Logger logger = java.util.logging.Logger.getLogger(this.getClass().getSimpleName());
-            logger.log(java.util.logging.Level.INFO, "Redo completed: " + redone + " operation(s)");
+            Logger logger = Logger.getLogger(this.getClass().getSimpleName());
+            logger.log(Level.INFO, "Redo completed: " + redone + " operation(s)");
 
             if (redone == 0) {
                 return CompletableFuture.completedFuture(new CommandResult(false, "No history to redo"));
@@ -388,8 +394,8 @@ public class WorldEditCommands {
 
             return CompletableFuture.completedFuture(new CommandResult(true, "Redone " + redone + " operation(s)"));
         } catch (Exception e) {
-            java.util.logging.Logger logger = java.util.logging.Logger.getLogger(this.getClass().getSimpleName());
-            logger.log(java.util.logging.Level.SEVERE, "Error in redo: " + e.getMessage(), e);
+            Logger logger = Logger.getLogger(this.getClass().getSimpleName());
+            logger.log(Level.SEVERE, "Error in redo: " + e.getMessage(), e);
             return CompletableFuture.completedFuture(new CommandResult(false, "Redo failed: " + e.getMessage()));
         }
     }
@@ -410,7 +416,7 @@ public class WorldEditCommands {
             return CompletableFuture.completedFuture(new CommandResult(true, "History cleared"));
         } catch (Exception e) {
             System.out.println("[CLEARHISTORY ERROR] Exception: " + e.getMessage());
-            java.util.logging.Logger.getLogger(this.getClass().getSimpleName()).log(java.util.logging.Level.SEVERE, "Clear history failed", e);
+            Logger.getLogger(this.getClass().getSimpleName()).log(Level.SEVERE, "Clear history failed", e);
             return CompletableFuture.completedFuture(new CommandResult(false, "Clear history failed: " + e.getMessage()));
         }
     }
@@ -425,7 +431,7 @@ public class WorldEditCommands {
             return CompletableFuture.completedFuture(new CommandResult(true, "Mask cleared"));
         }
         try {
-            this.activeMask = dev.buildpali.core.logic.edit.mask.MaskParser.parse(expression);
+            this.activeMask = MaskParser.parse(expression);
             return CompletableFuture.completedFuture(new CommandResult(true, "Mask set: " + expression));
         } catch (Exception e) {
             return CompletableFuture.completedFuture(new CommandResult(false, "Invalid mask expression: " + e.getMessage()));
@@ -442,7 +448,7 @@ public class WorldEditCommands {
             return CompletableFuture.completedFuture(new CommandResult(true, "Global mask cleared"));
         }
         try {
-            this.globalMask = dev.buildpali.core.logic.edit.mask.MaskParser.parse(expression);
+            this.globalMask = MaskParser.parse(expression);
             return CompletableFuture.completedFuture(new CommandResult(true, "Global mask set: " + expression));
         } catch (Exception e) {
             return CompletableFuture.completedFuture(new CommandResult(false, "Invalid global mask expression: " + e.getMessage()));

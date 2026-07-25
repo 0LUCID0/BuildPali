@@ -1,4 +1,7 @@
 package dev.buildpali.core.logic.edit.operation;
+import dev.buildpali.api.edit.operation.BatchQueue.BatchResult;
+import java.util.Map;
+
 
 import dev.buildpali.api.concurrency.Scheduler;
 import dev.buildpali.api.edit.operation.BatchOperation;
@@ -59,7 +62,7 @@ class BatchQueuePackedTest {
         @Override
         public Block getBlock(BlockPos3i pos) { return new Block() {
             @Override public String getId() { return "minecraft:air"; }
-            @Override public java.util.Map<String, String> getProperties() { return Collections.<String, String>emptyMap(); }
+            @Override public Map<String, String> getProperties() { return Collections.<String, String>emptyMap(); }
             @Override public Block withProperty(String name, String value) { return this; }
         }; }
 
@@ -119,14 +122,14 @@ class BatchQueuePackedTest {
             BlockPos3i pos = new BlockPos3i(x, 64, 0);
             Block b = new Block() {
                 @Override public String getId() { return "minecraft:stone"; }
-                @Override public java.util.Map<String, String> getProperties() { return Collections.<String, String>emptyMap(); }
+                @Override public Map<String, String> getProperties() { return Collections.<String, String>emptyMap(); }
                 @Override public Block withProperty(String name, String value) { return this; }
             };
             batch.add(pos, b);
         }
 
-        CompletableFuture<dev.buildpali.api.edit.operation.BatchQueue.BatchResult> fut = queue.submit(batch);
-        dev.buildpali.api.edit.operation.BatchQueue.BatchResult res = fut.get(5, TimeUnit.SECONDS);
+        CompletableFuture<BatchResult> fut = queue.submit(batch);
+        BatchResult res = fut.get(5, TimeUnit.SECONDS);
 
         assertEquals(total, res.getSuccessCount());
         assertEquals(0, res.getFailureCount());

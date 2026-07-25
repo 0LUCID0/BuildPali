@@ -1,4 +1,7 @@
 package dev.buildpali.core.logic.command.worldedit.handler;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
+
 
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.CommandResult;
@@ -150,15 +153,15 @@ public class EnvironmentCommandHandler extends BaseCommandHandler {
             return CompletableFuture.completedFuture(new CommandResult(false, "No selection made"));
         }
 
-        dev.buildpali.api.world.Block grass = blockProvider.getBlock("minecraft:grass_block");
+        Block grass = blockProvider.getBlock("minecraft:grass_block");
         if (grass == null) grass = blockProvider.getBlock("grass_block");
-        dev.buildpali.api.world.Block dirt = blockProvider.getBlock("minecraft:dirt");
+        Block dirt = blockProvider.getBlock("minecraft:dirt");
         if (grass == null || dirt == null) {
             return CompletableFuture.completedFuture(new CommandResult(false, "Missing grass/dirt block definitions"));
         }
 
-        final dev.buildpali.api.world.Block grassBlock = grass;
-        final dev.buildpali.api.world.Block dirtBlock = dirt;
+        final Block grassBlock = grass;
+        final Block dirtBlock = dirt;
 
         int minX = Math.min(selectionPos1.getX(), selectionPos2.getX());
         int maxX = Math.max(selectionPos1.getX(), selectionPos2.getX());
@@ -193,7 +196,7 @@ public class EnvironmentCommandHandler extends BaseCommandHandler {
 
         dev.buildpali.api.edit.pattern.Pattern pattern;
         try {
-            pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(
+            pattern = PatternParser.parse(
                 blockPattern,
                 blockProvider::getBlock
             );
@@ -233,13 +236,13 @@ public class EnvironmentCommandHandler extends BaseCommandHandler {
             return CompletableFuture.completedFuture(new CommandResult(false, "No selection made"));
         }
 
-        dev.buildpali.api.world.Block grass = blockProvider.getBlock("minecraft:grass_block");
+        Block grass = blockProvider.getBlock("minecraft:grass_block");
         if (grass == null) grass = blockProvider.getBlock("grass_block");
         if (grass == null) {
             return CompletableFuture.completedFuture(new CommandResult(false, "Missing grass block definition"));
         }
 
-        final dev.buildpali.api.world.Block grassBlock = grass;
+        final Block grassBlock = grass;
 
         int minX = Math.min(selectionPos1.getX(), selectionPos2.getX());
         int maxX = Math.max(selectionPos1.getX(), selectionPos2.getX());
@@ -273,13 +276,13 @@ public class EnvironmentCommandHandler extends BaseCommandHandler {
             return CompletableFuture.completedFuture(new CommandResult(false, "No selection made"));
         }
 
-        dev.buildpali.api.world.Block snowLayer = blockProvider.getBlock("minecraft:snow");
+        Block snowLayer = blockProvider.getBlock("minecraft:snow");
         if (snowLayer == null) snowLayer = blockProvider.getBlock("snow");
         if (snowLayer == null) {
             return CompletableFuture.completedFuture(new CommandResult(false, "Missing snow block definition"));
         }
 
-        final dev.buildpali.api.world.Block snowLayerBlock = snowLayer;
+        final Block snowLayerBlock = snowLayer;
 
         int minX = Math.min(selectionPos1.getX(), selectionPos2.getX());
         int maxX = Math.max(selectionPos1.getX(), selectionPos2.getX());

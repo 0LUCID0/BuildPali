@@ -1,6 +1,8 @@
 package dev.buildpali.ai.logic.advanced;
 
 import java.util.*;
+import dev.buildpali.api.math.MathUtil;
+
 
 /**
  * 사용자 프로필
@@ -31,7 +33,7 @@ public class UserProfile {
                 (this.satisfactionAverage * (interactionCount - 1) + satisfaction) / interactionCount;
             // 점수 업데이트 (만족도 기반)
             this.score = 50 + (this.satisfactionAverage - 3) * 10;
-            this.score = Math.max(10, Math.min(90, score));
+            this.score = MathUtil.clamp(score, 10, 90);
         }
     }
 

@@ -1,4 +1,11 @@
 package dev.buildpali.core.logic.edit.operation;
+import dev.buildpali.api.concurrency.Scheduler;
+import dev.buildpali.api.edit.operation.BatchOperation;
+import dev.buildpali.api.io.WorldAccess;
+import java.util.concurrent.CompletableFuture;
+import dev.buildpali.api.math.MathUtil;
+
+
 
 import dev.buildpali.api.edit.operation.BatchQueue;
 
@@ -185,8 +192,11 @@ public class NetworkProgressTracker {
                 remainingBlocks -= currentBatchCompleted;
             }
 
-            return Math.max(0, Math.min(100,
-                ((totalBlocksQueued - remainingBlocks) * 100.0) / totalBlocksQueued));
+            return MathUtil.clamp(
+                ((totalBlocksQueued - remainingBlocks) * 100.0) / totalBlocksQueued,
+                0.0,
+                100.0
+            );
         }
 
         /**
@@ -250,16 +260,16 @@ public class NetworkProgressTracker {
         private final NetworkProgressTracker progressTracker;
 
         public ProgressAwareBatchQueue(
-                dev.buildpali.api.concurrency.Scheduler scheduler,
-                dev.buildpali.api.io.WorldAccess worldAccess,
+                Scheduler scheduler,
+                WorldAccess worldAccess,
                 NetworkProgressTracker progressTracker) {
             super(scheduler, worldAccess);
             this.progressTracker = progressTracker;
         }
 
         @Override
-        public java.util.concurrent.CompletableFuture<BatchResult> submit(
-                dev.buildpali.api.edit.operation.BatchOperation batch) {
+        public CompletableFuture<BatchResult> submit(
+                BatchOperation batch) {
 
             // Notify progress tracker of new batch
             progressTracker.updateProgress(

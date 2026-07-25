@@ -1,4 +1,6 @@
 package dev.buildpali.ai.logic.pipeline.schema;
+import java.util.Set;
+
 
 import org.junit.jupiter.api.Test;
 
@@ -131,17 +133,17 @@ class BuildingGenerationSchemaTest {
             }
 
             @Override
-            public java.util.Set<String> supportedRoles() {
+            public Set<String> supportedRoles() {
                 return Collections.singleton("structural");
             }
 
             @Override
-            public java.util.Set<String> supportedFamilies() {
+            public Set<String> supportedFamilies() {
                 return Collections.singleton("stone");
             }
 
             @Override
-            public java.util.Set<String> supportedSubtypes() {
+            public Set<String> supportedSubtypes() {
                 return Collections.singleton("wall");
             }
 

@@ -1,6 +1,8 @@
 package dev.buildpali.ai.logic.advanced;
 
 import java.util.*;
+import dev.buildpali.api.math.MathUtil;
+
 
 /**
  * Epsilon-greedy bandit optimizer used to choose a prompt/model strategy.
@@ -162,7 +164,7 @@ public final class PolicyBanditOptimizer {
     }
 
     private static double clamp(double value, double min, double max) {
-        return Math.max(min, Math.min(max, value));
+        return MathUtil.clamp(value, min, max);
     }
 
     private static final class StrategyStats {

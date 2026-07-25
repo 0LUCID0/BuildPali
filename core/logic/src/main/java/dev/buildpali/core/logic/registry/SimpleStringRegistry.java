@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.registry;
+import java.util.Collections;
+
 
 import java.util.Collection;
 import java.util.Map;
@@ -44,10 +46,10 @@ public class SimpleStringRegistry<V> extends AbstractStringRegistry<V> {
     }
 
     public synchronized Collection<V> values() {
-        return java.util.Collections.unmodifiableCollection(valuesSnapshot());
+        return Collections.unmodifiableCollection(valuesSnapshot());
     }
 
     public synchronized Set<String> keys() {
-        return java.util.Collections.unmodifiableSet(keysSnapshot());
+        return Collections.unmodifiableSet(keysSnapshot());
     }
 }

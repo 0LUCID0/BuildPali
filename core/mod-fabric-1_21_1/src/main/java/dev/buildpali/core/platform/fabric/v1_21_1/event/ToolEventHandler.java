@@ -1,4 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.event;
+import net.minecraft.block.Block;
+import net.minecraft.world.LightType;
+
 
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
@@ -381,8 +384,8 @@ public class ToolEventHandler {
         }
 
         // Light level
-        int blockLight = world.getLightLevel(net.minecraft.world.LightType.BLOCK, pos);
-        int skyLight = world.getLightLevel(net.minecraft.world.LightType.SKY, pos);
+        int blockLight = world.getLightLevel(LightType.BLOCK, pos);
+        int skyLight = world.getLightLevel(LightType.SKY, pos);
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.info.light",
             "block", String.valueOf(blockLight), "sky", String.valueOf(skyLight)), false);
 
@@ -431,7 +434,7 @@ public class ToolEventHandler {
         BlockState startState = world.getBlockState(startPos);
         if (startState.isAir()) return ActionResult.PASS;
 
-        net.minecraft.block.Block targetBlock = startState.getBlock();
+        Block targetBlock = startState.getBlock();
 
         // BFS flood-fill
         Queue<BlockPos> queue = new ArrayDeque<>();

@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.command.impl;
+import java.util.Collection;
+
 
 import dev.buildpali.api.command.alias.CommandAliasService;
 import dev.buildpali.api.command.model.CommandRegistry;
@@ -57,7 +59,7 @@ public class CommandRegistryImpl implements CommandRegistry {
         return specsByName.contains(requireName(name));
     }
 
-    public synchronized java.util.Collection<CommandSpec> getAllSpecs() {
+    public synchronized Collection<CommandSpec> getAllSpecs() {
         return specsByName.values();
     }
 

@@ -1,6 +1,8 @@
 package dev.buildpali.core.logic.edit.mask;
 
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.math.MathUtil;
+
 
 /**
  * A mask that passes blocks based on a Perlin-noise value at their position.
@@ -56,7 +58,7 @@ public class NoiseMask implements Mask {
      */
     public NoiseMask(double scale, double threshold, long seed) {
         this.scale     = scale;
-        this.threshold = Math.max(0.0, Math.min(1.0, threshold));
+        this.threshold = MathUtil.clamp(threshold, 0.0, 1.0);
         this.seed      = seed;
     }
 

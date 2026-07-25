@@ -1,4 +1,8 @@
 package dev.buildpali.core.logic.command.worldedit.handler;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import java.util.List;
+import java.util.stream.Collectors;
+
 
 import dev.buildpali.api.shape.Shape;
 import dev.buildpali.api.world.BlockPos3i;
@@ -287,15 +291,15 @@ public class ShapeCommandHandler extends BaseCommandHandler {
         try {
             LOGGER.log(Level.FINE, "Parsing pattern: " + blockPattern);
 
-            dev.buildpali.api.edit.pattern.Pattern pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(
+            dev.buildpali.api.edit.pattern.Pattern pattern = PatternParser.parse(
                 blockPattern,
                 blockProvider::getBlock
             );
 
             LOGGER.log(Level.FINE, "Applying shape: " + shape.getShapeType());
 
-            java.util.List<BlockPos3i> positions = shape.generatePositions()
-                .collect(java.util.stream.Collectors.toList());
+            List<BlockPos3i> positions = shape.generatePositions()
+                .collect(Collectors.toList());
 
             LOGGER.log(Level.INFO, "Generated " + positions.size() + " positions for " + shape.getShapeType());
 

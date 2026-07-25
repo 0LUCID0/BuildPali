@@ -1,4 +1,8 @@
 package dev.buildpali.ai.logic.analysis.evaluation;
+import dev.buildpali.api.network.BridgeConnection;
+import java.util.EnumMap;
+import java.util.function.Consumer;
+
 
 import dev.buildpali.api.network.BridgeClientRegistry;
 import com.google.gson.Gson;
@@ -18,7 +22,7 @@ public final class AiAuditBridgeHandler {
     private static final Gson gson = new Gson();
 
     public static void register() {
-        BridgeClientRegistry.registerGlobalMessageHandler(new java.util.function.Consumer<String>() {
+        BridgeClientRegistry.registerGlobalMessageHandler(new Consumer<String>() {
             @Override
             public void accept(String text) {
                 try {
@@ -41,7 +45,7 @@ public final class AiAuditBridgeHandler {
             }
 
             if (scores == null) {
-                scores = new java.util.EnumMap<>(EvaluationDimension.class);
+                scores = new EnumMap<>(EvaluationDimension.class);
                 scores.put(EvaluationDimension.AESTHETICS, 75);
                 scores.put(EvaluationDimension.FUNCTIONALITY, 70);
                 scores.put(EvaluationDimension.STRUCTURAL_QUALITY, 75);
@@ -113,7 +117,7 @@ public final class AiAuditBridgeHandler {
             }
             response.add("highVarianceBlocks", blocksArray);
 
-            dev.buildpali.api.network.BridgeConnection conn = BridgeClientRegistry.getConnection();
+            BridgeConnection conn = BridgeClientRegistry.getConnection();
             if (conn != null && conn.isConnected()) {
                 conn.sendMessage(gson.toJson(response));
             }

@@ -114,6 +114,10 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
         this("all", "", "stone", 5, "minecraft:plains");
     }
 
+    public BuildPaliCommandScreen(net.minecraft.client.gui.screen.Screen parentScreen) {
+        this("all", "", "stone", 5, "minecraft:plains");
+    }
+
     public BuildPaliCommandScreen(String activeFilter) {
         this(activeFilter, "", "stone", 5, "minecraft:plains");
     }

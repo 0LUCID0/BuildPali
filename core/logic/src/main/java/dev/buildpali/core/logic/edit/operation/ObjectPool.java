@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.edit.operation;
+import java.util.Arrays;
+
 
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -52,7 +54,7 @@ public class ObjectPool {
         synchronized (positionArrayPool) {
             if (positionArrayPoolSize.get() < MAX_POOL_SIZE) {
                 // Clear the array before returning
-                java.util.Arrays.fill(array, 0);
+                Arrays.fill(array, 0);
                 positionArrayPool.push(array);
                 positionArrayPoolSize.incrementAndGet();
             }
@@ -82,7 +84,7 @@ public class ObjectPool {
 
         synchronized (intArrayPool) {
             if (intArrayPoolSize.get() < MAX_POOL_SIZE) {
-                java.util.Arrays.fill(array, 0);
+                Arrays.fill(array, 0);
                 intArrayPool.push(array);
                 intArrayPoolSize.incrementAndGet();
             }

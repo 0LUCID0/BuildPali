@@ -1,4 +1,22 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.entity.mob.HostileEntity;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.passive.PassiveEntity;
+import net.minecraft.entity.passive.VillagerEntity;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
+
 
 import dev.buildpali.api.world.BlockPos3i;
 import net.minecraft.server.world.ServerWorld;
@@ -15,23 +33,23 @@ public final class EditOperations {
     // ========== Helpers ==========
 
     public static boolean isFluid(ServerWorld world, BlockPos p) {
-        net.minecraft.block.BlockState s = world.getBlockState(p);
-        return s.getBlock() == net.minecraft.block.Blocks.WATER
-            || s.getBlock() == net.minecraft.block.Blocks.LAVA
+        BlockState s = world.getBlockState(p);
+        return s.getBlock() == Blocks.WATER
+            || s.getBlock() == Blocks.LAVA
             || !s.getFluidState().isEmpty();
     }
 
     public static boolean isFire(ServerWorld world, BlockPos p) {
-        net.minecraft.block.Block b = world.getBlockState(p).getBlock();
-        return b == net.minecraft.block.Blocks.FIRE
-            || b == net.minecraft.block.Blocks.SOUL_FIRE;
+        Block b = world.getBlockState(p).getBlock();
+        return b == Blocks.FIRE
+            || b == Blocks.SOUL_FIRE;
     }
 
-    public static net.minecraft.block.Block resolveBlock(String pattern) {
+    public static Block resolveBlock(String pattern) {
         try {
             String id = pattern.contains(":") ? pattern : "minecraft:" + pattern;
-            net.minecraft.util.Identifier identifier = net.minecraft.util.Identifier.of(id);
-            return net.minecraft.registry.Registries.BLOCK.getOrEmpty(identifier).orElse(null);
+            Identifier identifier = Identifier.of(id);
+            return Registries.BLOCK.getOrEmpty(identifier).orElse(null);
         } catch (Exception e) {
             return null;
         }
@@ -48,7 +66,7 @@ public final class EditOperations {
                         if ((long)dx*dx + (long)dy*dy + (long)dz*dz > (long)radius*radius) continue;
                         BlockPos p = center.add(dx, dy, dz);
                         if (isFluid(world, p)) {
-                            world.setBlockState(p, net.minecraft.block.Blocks.AIR.getDefaultState());
+                            world.setBlockState(p, Blocks.AIR.getDefaultState());
                             removed++;
                         }
                     }
@@ -62,7 +80,7 @@ public final class EditOperations {
                     for (int z = min.getZ(); z <= max.getZ(); z++) {
                         BlockPos p = new BlockPos(x, y, z);
                         if (isFluid(world, p)) {
-                            world.setBlockState(p, net.minecraft.block.Blocks.AIR.getDefaultState());
+                            world.setBlockState(p, Blocks.AIR.getDefaultState());
                             removed++;
                         }
                     }
@@ -73,7 +91,7 @@ public final class EditOperations {
     }
 
     public static int fill(ServerWorld world, BlockPos origin, String pattern, int radius, int depth) {
-        net.minecraft.block.Block block = resolveBlock(pattern);
+        Block block = resolveBlock(pattern);
         if (block == null) {
             return -1; // Unknown block sentinel
         }
@@ -81,8 +99,8 @@ public final class EditOperations {
         int effectiveDepth = depth <= 0 ? 256 : depth;
         int filled = 0;
 
-        java.util.Deque<BlockPos> queue = new java.util.ArrayDeque<>();
-        java.util.Set<BlockPos> visited = new java.util.HashSet<>();
+        Deque<BlockPos> queue = new ArrayDeque<>();
+        Set<BlockPos> visited = new HashSet<>();
         queue.add(origin);
         visited.add(origin);
 
@@ -96,7 +114,7 @@ public final class EditOperations {
             world.setBlockState(cur, block.getDefaultState());
             filled++;
 
-            for (net.minecraft.util.math.Direction dir : net.minecraft.util.math.Direction.values()) {
+            for (Direction dir : Direction.values()) {
                 BlockPos nb = cur.offset(dir);
                 if (!visited.contains(nb)) {
                     visited.add(nb);
@@ -115,7 +133,7 @@ public final class EditOperations {
                     BlockPos p = origin.add(dx, dy, dz);
                     if (!world.isInBuildLimit(p)) continue;
                     if (!world.getBlockState(p).isAir()) {
-                        world.setBlockState(p, net.minecraft.block.Blocks.AIR.getDefaultState());
+                        world.setBlockState(p, Blocks.AIR.getDefaultState());
                         removed++;
                     }
                 }
@@ -132,7 +150,7 @@ public final class EditOperations {
                     BlockPos p = origin.add(dx, -dy, dz);
                     if (!world.isInBuildLimit(p)) continue;
                     if (!world.getBlockState(p).isAir()) {
-                        world.setBlockState(p, net.minecraft.block.Blocks.AIR.getDefaultState());
+                        world.setBlockState(p, Blocks.AIR.getDefaultState());
                         removed++;
                     }
                 }
@@ -150,7 +168,7 @@ public final class EditOperations {
                         if ((long)dx*dx + (long)dy*dy + (long)dz*dz > (long)radius*radius) continue;
                         BlockPos p = center.add(dx, dy, dz);
                         if (isFire(world, p)) {
-                            world.setBlockState(p, net.minecraft.block.Blocks.AIR.getDefaultState());
+                            world.setBlockState(p, Blocks.AIR.getDefaultState());
                             removed++;
                         }
                     }
@@ -164,7 +182,7 @@ public final class EditOperations {
                     for (int z = min.getZ(); z <= max.getZ(); z++) {
                         BlockPos p = new BlockPos(x, y, z);
                         if (isFire(world, p)) {
-                            world.setBlockState(p, net.minecraft.block.Blocks.AIR.getDefaultState());
+                            world.setBlockState(p, Blocks.AIR.getDefaultState());
                             removed++;
                         }
                     }
@@ -182,11 +200,11 @@ public final class EditOperations {
                     int emptyY = min.getY();
                     for (int y = min.getY(); y <= max.getY(); y++) {
                         BlockPos p = new BlockPos(x, y, z);
-                        net.minecraft.block.BlockState state = world.getBlockState(p);
+                        BlockState state = world.getBlockState(p);
                         if (!state.isAir()) {
                             if (y > emptyY) {
                                 world.setBlockState(new BlockPos(x, emptyY, z), state);
-                                world.setBlockState(p, net.minecraft.block.Blocks.AIR.getDefaultState());
+                                world.setBlockState(p, Blocks.AIR.getDefaultState());
                                 moved++;
                             }
                             emptyY++;
@@ -196,11 +214,11 @@ public final class EditOperations {
                     int emptyY = max.getY();
                     for (int y = max.getY(); y >= min.getY(); y--) {
                         BlockPos p = new BlockPos(x, y, z);
-                        net.minecraft.block.BlockState state = world.getBlockState(p);
+                        BlockState state = world.getBlockState(p);
                         if (!state.isAir()) {
                             if (y < emptyY) {
                                 world.setBlockState(new BlockPos(x, emptyY, z), state);
-                                world.setBlockState(p, net.minecraft.block.Blocks.AIR.getDefaultState());
+                                world.setBlockState(p, Blocks.AIR.getDefaultState());
                                 moved++;
                             }
                             emptyY--;
@@ -212,23 +230,23 @@ public final class EditOperations {
         return moved;
     }
 
-    public static int butcher(ServerWorld world, net.minecraft.util.math.Vec3d centerPos, int radius,
+    public static int butcher(ServerWorld world, Vec3d centerPos, int radius,
                                boolean killPeaceful, boolean killNpcs, boolean killAll) {
-        net.minecraft.util.math.Box box = net.minecraft.util.math.Box.of(centerPos, radius * 2.0, radius * 2.0, radius * 2.0);
-        java.util.List<net.minecraft.entity.mob.MobEntity> mobs = world.getEntitiesByClass(
-            net.minecraft.entity.mob.MobEntity.class, box,
+        Box box = Box.of(centerPos, radius * 2.0, radius * 2.0, radius * 2.0);
+        List<MobEntity> mobs = world.getEntitiesByClass(
+            MobEntity.class, box,
             e -> {
                 double d = e.squaredDistanceTo(centerPos.x, centerPos.y, centerPos.z);
                 if (d > (double)radius*radius) return false;
                 if (killAll) return true;
-                if (e instanceof net.minecraft.entity.mob.HostileEntity) return true;
-                if (killPeaceful && e instanceof net.minecraft.entity.passive.PassiveEntity) return true;
-                if (killNpcs && e instanceof net.minecraft.entity.passive.VillagerEntity) return true;
+                if (e instanceof HostileEntity) return true;
+                if (killPeaceful && e instanceof PassiveEntity) return true;
+                if (killNpcs && e instanceof VillagerEntity) return true;
                 return false;
             });
 
         int killed = mobs.size();
-        for (net.minecraft.entity.mob.MobEntity mob : mobs) {
+        for (MobEntity mob : mobs) {
             mob.discard();
         }
         return killed;
@@ -241,9 +259,9 @@ public final class EditOperations {
             for (int y = min.getY(); y <= max.getY(); y++) {
                 for (int z = min.getZ(); z <= max.getZ(); z++) {
                     BlockPos p = new BlockPos(x, y, z);
-                    net.minecraft.block.BlockState state = world.getBlockState(p);
+                    BlockState state = world.getBlockState(p);
                     world.setBlockState(p, state,
-                        net.minecraft.block.Block.NOTIFY_LISTENERS | net.minecraft.block.Block.FORCE_STATE);
+                        Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
                     updated++;
                 }
             }

@@ -1,4 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command;
+import java.util.ArrayList;
+import java.util.List;
+
 
 public final class NavConfig {
     private NavConfig() {}
@@ -25,7 +28,7 @@ public final class NavConfig {
     // Returns a small ordered horizontal offset array preferring 0, ±1, ±2 ... up to configured radius
     public static int[] getNearbyHorizontalOffsets() {
         int r = getNearbyHorizontalRadius();
-        java.util.List<Integer> list = new java.util.ArrayList<>();
+        List<Integer> list = new ArrayList<>();
         list.add(0);
         for (int i = 1; i <= r; i++) {
             list.add(i);
@@ -38,7 +41,7 @@ public final class NavConfig {
     public static int[] getNearbyVerticalOffsets() {
         int up = getNearbyVerticalRadiusUp();
         int down = getNearbyVerticalRadiusDown();
-        java.util.List<Integer> list = new java.util.ArrayList<>();
+        List<Integer> list = new ArrayList<>();
         list.add(0);
         for (int i = 1; i <= down; i++) list.add(-i);
         for (int i = 1; i <= up; i++) list.add(i);

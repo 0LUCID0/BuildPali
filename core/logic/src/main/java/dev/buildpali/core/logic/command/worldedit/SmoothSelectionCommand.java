@@ -3,6 +3,8 @@ package dev.buildpali.core.logic.command.worldedit;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.SelectionCommandContext.SelectionBounds;
+import dev.buildpali.api.math.MathUtil;
+
 
 import java.util.concurrent.CompletableFuture;
 
@@ -32,7 +34,7 @@ public class SmoothSelectionCommand implements SelectionCommand {
 
         String iterStr = context.getGroup(1);
         int iterations = iterStr != null ? Integer.parseInt(iterStr) : 1;
-        iterations = Math.max(1, Math.min(iterations, 5));
+        iterations = MathUtil.clamp(iterations, 1, 5);
 
         SelectionBounds bounds = context.getBounds();
         int widthX = bounds.maxX() - bounds.minX() + 1;

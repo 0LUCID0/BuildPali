@@ -1,4 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.support;
+import net.minecraft.server.MinecraftServer;
+
 
 import dev.buildpali.ai.platform.fabric.v1_21_1.BuildPaliAiFabricMod;
 import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
@@ -347,7 +349,7 @@ public final class AiCommandRunner {
         }
     }
 
-    public static void recordToHistoryService(net.minecraft.server.MinecraftServer server, String playerId, String cmd) {
+    public static void recordToHistoryService(MinecraftServer server, String playerId, String cmd) {
         try {
             AiRuntime rt = BuildPaliAiFabricMod.getRuntime();
             if (rt != null) {

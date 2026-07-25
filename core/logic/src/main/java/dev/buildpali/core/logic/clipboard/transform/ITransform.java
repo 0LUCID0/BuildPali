@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.clipboard.transform;
+import dev.buildpali.api.clipboard.Clipboard;
+
 
 /**
  * Marker interface for block/transforms that can be applied to clipboard data.
@@ -12,5 +14,5 @@ public interface ITransform {
     /**
      * Apply this transform to an API Clipboard and return a new transformed Clipboard.
      */
-    dev.buildpali.api.clipboard.Clipboard apply(dev.buildpali.api.clipboard.Clipboard clipboard);
+    Clipboard apply(Clipboard clipboard);
 }

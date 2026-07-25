@@ -1,4 +1,7 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.ai;
+import dev.buildpali.ai.logic.pipeline.ModuleInvocation;
+import net.minecraft.registry.RegistryWrapper.WrapperLookup;
+
 
 import net.minecraft.datafixer.DataFixTypes;
 import net.minecraft.nbt.NbtCompound;
@@ -36,20 +39,20 @@ public final class PlanState extends PersistentState {
     private boolean stepAutoExecute = false;  // 단계별 자동 실행 여부
 
     // 신규: 모듈 기반 계획. 기존 steps와 병행 저장(dual-read/write).
-    private final List<dev.buildpali.ai.logic.pipeline.ModuleInvocation> invocations = new ArrayList<>();
+    private final List<ModuleInvocation> invocations = new ArrayList<>();
 
     public static PlanState get(ServerWorld world) {
         return world.getPersistentStateManager().getOrCreate(TYPE, STATE_ID);
     }
 
-    public static PlanState fromNbt(NbtCompound nbt, net.minecraft.registry.RegistryWrapper.WrapperLookup registryLookup) {
+    public static PlanState fromNbt(NbtCompound nbt, WrapperLookup registryLookup) {
         PlanState state = new PlanState();
         state.readNbt(nbt);
         return state;
     }
 
     @Override
-    public NbtCompound writeNbt(NbtCompound nbt, net.minecraft.registry.RegistryWrapper.WrapperLookup registryLookup) {
+    public NbtCompound writeNbt(NbtCompound nbt, WrapperLookup registryLookup) {
         nbt.putString("goal", goal);
         nbt.putString("planText", planText);
         nbt.putString("status", status);
@@ -216,17 +219,17 @@ public final class PlanState extends PersistentState {
     }
 
     /** 신규: 모듈 기반 호출 시퀀스. */
-    public List<dev.buildpali.ai.logic.pipeline.ModuleInvocation> getInvocations() {
+    public List<ModuleInvocation> getInvocations() {
         return new ArrayList<>(invocations);
     }
 
     /** 신규: 모듈 기반 멀티스텝 초기화. legacy steps도 동시에 채워 dual-write 한다. */
-    public void initializeModuleInvocations(List<dev.buildpali.ai.logic.pipeline.ModuleInvocation> invs,
+    public void initializeModuleInvocations(List<ModuleInvocation> invs,
                                             ServerPlayerEntity player) {
         invocations.clear();
         steps.clear();
         if (invs != null) {
-            for (dev.buildpali.ai.logic.pipeline.ModuleInvocation inv : invs) {
+            for (ModuleInvocation inv : invs) {
                 if (inv == null) continue;
                 invocations.add(inv);
                 steps.add(inv.toString());
@@ -298,7 +301,7 @@ public final class PlanState extends PersistentState {
         if (invList != null && !invList.isEmpty()) {
             for (int i = 0; i < invList.size(); i++) {
                 NbtCompound t = invList.getCompound(i);
-                invocations.add(new dev.buildpali.ai.logic.pipeline.ModuleInvocation(
+                invocations.add(new ModuleInvocation(
                         t.getString("moduleId"),
                         t.getString("subGoal")));
             }
@@ -306,7 +309,7 @@ public final class PlanState extends PersistentState {
             // 구버전 호환: 기존 steps 텍스트를 building 모듈 호출로 변환
             for (String s : steps) {
                 if (s != null && !s.isEmpty()) {
-                    invocations.add(new dev.buildpali.ai.logic.pipeline.ModuleInvocation("building", s));
+                    invocations.add(new ModuleInvocation("building", s));
                 }
             }
         }

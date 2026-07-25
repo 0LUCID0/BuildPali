@@ -1,4 +1,9 @@
 package dev.buildpali.core.logic.command.worldedit;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+import java.util.ArrayList;
+import java.util.List;
+
 
 import java.util.concurrent.CompletableFuture;
 
@@ -50,15 +55,15 @@ public class SwapSelectionCommand implements SelectionCommand {
         int swappedCount = 0;
 
         // Store blocks to swap in temporary list to avoid double-swapping
-        java.util.List<dev.buildpali.api.world.BlockPos3i> block1Positions = new java.util.ArrayList<>();
-        java.util.List<dev.buildpali.api.world.BlockPos3i> block2Positions = new java.util.ArrayList<>();
+        List<BlockPos3i> block1Positions = new ArrayList<>();
+        List<BlockPos3i> block2Positions = new ArrayList<>();
 
         // First pass: identify blocks to swap
         for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
             for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
                 for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
-                    dev.buildpali.api.world.BlockPos3i pos = dev.buildpali.api.world.BlockPos3i.of(x, y, z);
-                    dev.buildpali.api.world.Block currentBlock = context.getWorldAccess().getBlock(pos);
+                    BlockPos3i pos = BlockPos3i.of(x, y, z);
+                    Block currentBlock = context.getWorldAccess().getBlock(pos);
 
                     if (currentBlock != null) {
                         String blockId = currentBlock.getId().toLowerCase();
@@ -73,8 +78,8 @@ public class SwapSelectionCommand implements SelectionCommand {
         }
 
         // Get actual blocks
-        dev.buildpali.api.world.Block block1 = context.getBlockProvider().getBlock(block1Pattern);
-        dev.buildpali.api.world.Block block2 = context.getBlockProvider().getBlock(block2Pattern);
+        Block block1 = context.getBlockProvider().getBlock(block1Pattern);
+        Block block2 = context.getBlockProvider().getBlock(block2Pattern);
 
         if (block1 == null || block2 == null) {
             return CompletableFuture.completedFuture(
@@ -83,11 +88,11 @@ public class SwapSelectionCommand implements SelectionCommand {
         }
 
         // Second pass: perform swap
-        for (dev.buildpali.api.world.BlockPos3i pos : block1Positions) {
+        for (BlockPos3i pos : block1Positions) {
             context.getSession().setBlock(pos, block2);
             swappedCount++;
         }
-        for (dev.buildpali.api.world.BlockPos3i pos : block2Positions) {
+        for (BlockPos3i pos : block2Positions) {
             context.getSession().setBlock(pos, block1);
             swappedCount++;
         }

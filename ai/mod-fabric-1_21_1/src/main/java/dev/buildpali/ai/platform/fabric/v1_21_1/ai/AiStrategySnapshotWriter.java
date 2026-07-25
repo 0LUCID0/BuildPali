@@ -1,4 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.ai;
+import java.util.Locale;
+
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -87,7 +89,7 @@ public final class AiStrategySnapshotWriter {
     }
 
     private static String formatDouble(double value) {
-        return String.format(java.util.Locale.ROOT, "%.6f", value);
+        return String.format(Locale.ROOT, "%.6f", value);
     }
 
     private static String escape(String value) {

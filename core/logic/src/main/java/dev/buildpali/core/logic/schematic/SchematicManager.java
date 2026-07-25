@@ -1,4 +1,16 @@
 package dev.buildpali.core.logic.schematic;
+import dev.buildpali.api.clipboard.ClipboardBlockEntry;
+import dev.buildpali.api.clipboard.ClipboardBounds;
+import dev.buildpali.api.clipboard.ClipboardMetadata;
+import dev.buildpali.api.clipboard.MutableClipboard;
+import dev.buildpali.api.clipboard.impl.SimpleClipboard;
+import dev.buildpali.api.clipboard.impl.SimpleClipboardBounds;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Map.Entry;
+
 
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.schematic.SchematicIO;
@@ -23,7 +35,7 @@ public class SchematicManager {
     /** Simple factory interface to avoid direct dependency on external modules */
     @FunctionalInterface
     public interface BlockFactory {
-        dev.buildpali.api.world.Block createBlock(String blockId);
+        Block createBlock(String blockId);
     }
 
     public SchematicManager(Path schematicsDir, BlockFactory blockFactory) {
@@ -73,27 +85,27 @@ public class SchematicManager {
         SchematicIO.BlockFactory bf = toApiBlockFactory(this.blockFactory);
         SchematicIO.ClipboardFactory cf = metadata -> {
             // Provide a minimal mutable clipboard implementation backed by a linked map
-            return new dev.buildpali.api.clipboard.MutableClipboard() {
-                private final java.util.Map<dev.buildpali.api.world.BlockPos3i, dev.buildpali.api.world.Block> blocks = new java.util.LinkedHashMap<>();
-                private dev.buildpali.api.world.BlockPos3i origin = dev.buildpali.api.world.BlockPos3i.ZERO;
-                private final dev.buildpali.api.clipboard.ClipboardMetadata md = metadata;
+            return new MutableClipboard() {
+                private final Map<BlockPos3i, Block> blocks = new LinkedHashMap<>();
+                private BlockPos3i origin = BlockPos3i.ZERO;
+                private final ClipboardMetadata md = metadata;
 
-                @Override public void setOrigin(dev.buildpali.api.world.BlockPos3i o) { this.origin = o; }
-                @Override public void set(dev.buildpali.api.world.BlockPos3i pos, dev.buildpali.api.world.Block block) { this.blocks.put(pos, block); }
+                @Override public void setOrigin(BlockPos3i o) { this.origin = o; }
+                @Override public void set(BlockPos3i pos, Block block) { this.blocks.put(pos, block); }
 
-                @Override public dev.buildpali.api.world.BlockPos3i getOrigin() { return origin; }
-                @Override public dev.buildpali.api.clipboard.ClipboardBounds getBounds() { return dev.buildpali.api.clipboard.impl.SimpleClipboardBounds.fromPositions(blocks.keySet()); }
-                @Override public dev.buildpali.api.clipboard.Clipboard withOrigin(dev.buildpali.api.world.BlockPos3i newOrigin) {
-                    java.util.Map<dev.buildpali.api.world.BlockPos3i, String> idMap = new java.util.LinkedHashMap<>();
-                    for (java.util.Map.Entry<dev.buildpali.api.world.BlockPos3i, dev.buildpali.api.world.Block> e : blocks.entrySet()) {
+                @Override public BlockPos3i getOrigin() { return origin; }
+                @Override public ClipboardBounds getBounds() { return SimpleClipboardBounds.fromPositions(blocks.keySet()); }
+                @Override public Clipboard withOrigin(BlockPos3i newOrigin) {
+                    Map<BlockPos3i, String> idMap = new LinkedHashMap<>();
+                    for (Entry<BlockPos3i, Block> e : blocks.entrySet()) {
                         idMap.put(e.getKey(), e.getValue() == null ? "minecraft:air" : e.getValue().getId());
                     }
-                    return dev.buildpali.api.clipboard.impl.SimpleClipboard.fromBlockIds(idMap, newOrigin);
+                    return SimpleClipboard.fromBlockIds(idMap, newOrigin);
                 }
 
                 @Override public int getBlockCount() { return blocks.size(); }
-                @Override public java.util.stream.Stream<dev.buildpali.api.clipboard.ClipboardBlockEntry> streamBlocks() { return blocks.entrySet().stream().map(e -> new dev.buildpali.api.clipboard.ClipboardBlockEntry(e.getKey(), e.getValue())); }
-                @Override public dev.buildpali.api.clipboard.ClipboardMetadata getMetadata() { return md; }
+                @Override public Stream<ClipboardBlockEntry> streamBlocks() { return blocks.entrySet().stream().map(e -> new ClipboardBlockEntry(e.getKey(), e.getValue())); }
+                @Override public ClipboardMetadata getMetadata() { return md; }
             };
         };
         return io.load(file, bf, cf);

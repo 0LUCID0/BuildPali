@@ -1,4 +1,10 @@
 package dev.buildpali.core.logic.command.impl;
+import dev.buildpali.core.logic.command.parser.CommandArgumentParsers;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+
 
 import dev.buildpali.api.command.model.CommandContext;
 import dev.buildpali.api.command.model.CommandSpec;
@@ -16,7 +22,7 @@ public class CommandContextImpl implements CommandContext {
     private final CommandSpec spec;
     private final String commandName;
     private final List<String> rawArgs;
-    private final java.util.Map<String, Object> arguments;
+    private final Map<String, Object> arguments;
     private final Player sender;
     private final WorldView world;
     private final Scheduler scheduler;
@@ -34,16 +40,16 @@ public class CommandContextImpl implements CommandContext {
                               Player sender,
                               WorldView world,
                               Scheduler scheduler,
-                              java.util.Map<String, Object> arguments) {
+                              Map<String, Object> arguments) {
         this.spec = Objects.requireNonNull(spec, "spec");
         this.commandName = spec.getMeta().getName();
-        this.rawArgs = java.util.Collections.unmodifiableList(
-            new java.util.ArrayList<>(Objects.requireNonNull(rawArgs, "rawArgs"))
+        this.rawArgs = Collections.unmodifiableList(
+            new ArrayList<>(Objects.requireNonNull(rawArgs, "rawArgs"))
         );
         if (arguments == null) {
-            this.arguments = new java.util.HashMap<>();
+            this.arguments = new HashMap<>();
         } else {
-            this.arguments = new java.util.HashMap<>(arguments);
+            this.arguments = new HashMap<>(arguments);
         }
         this.sender = Objects.requireNonNull(sender, "sender");
         this.world = Objects.requireNonNull(world, "world");
@@ -65,8 +71,8 @@ public class CommandContextImpl implements CommandContext {
     }
 
     @Override
-    public java.util.Map<String, Object> getArguments() {
-        return java.util.Collections.unmodifiableMap(arguments);
+    public Map<String, Object> getArguments() {
+        return Collections.unmodifiableMap(arguments);
     }
 
     @Override
@@ -97,7 +103,7 @@ public class CommandContextImpl implements CommandContext {
     }
 
     public boolean getBoolean(int index) {
-        return dev.buildpali.core.logic.command.parser.CommandArgumentParsers.parseBoolean(getRawArg(index));
+        return CommandArgumentParsers.parseBoolean(getRawArg(index));
     }
 
     public int getArgCount() {

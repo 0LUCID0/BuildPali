@@ -1,4 +1,16 @@
 package dev.buildpali.io.platform.fabric.v1_21_1;
+import dev.buildpali.api.clipboard.ClipboardBlockEntry;
+import dev.buildpali.api.clipboard.ClipboardBounds;
+import dev.buildpali.api.clipboard.ClipboardMetadata;
+import java.nio.file.Files;
+import java.util.Map.Entry;
+import java.util.UUID;
+import java.util.stream.Stream;
+import net.minecraft.registry.Registries;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -79,7 +91,7 @@ public class SchematicCommands {
 
     // Clipboard factory for loading schematics
     private static SchematicFormat.MutableClipboard createClipboard(
-            dev.buildpali.api.clipboard.ClipboardMetadata metadata) {
+            ClipboardMetadata metadata) {
         return new SimpleMutableClipboard(metadata);
     }
 
@@ -124,7 +136,7 @@ public class SchematicCommands {
                                         .then(CommandManager.argument("z", IntegerArgumentType.integer())
                                             .executes(ctx -> executeVerifyStart(ctx,
                                                 StringArgumentType.getString(ctx, "file"),
-                                                new net.minecraft.util.math.BlockPos(
+                                                new BlockPos(
                                                     IntegerArgumentType.getInteger(ctx, "x"),
                                                     IntegerArgumentType.getInteger(ctx, "y"),
                                                     IntegerArgumentType.getInteger(ctx, "z")))))))))
@@ -197,7 +209,7 @@ public class SchematicCommands {
             }
 
             // Convert to Core clipboard format and set
-            Map<BlockPos3i, String> blockData = new java.util.LinkedHashMap<>();
+            Map<BlockPos3i, String> blockData = new LinkedHashMap<>();
             clipboard.streamBlocks().forEach(entry -> blockData.put(entry.position(), entry.block().getId()));
 
             setClipboardToCore(playerId, blockData, clipboard.getOrigin());
@@ -333,9 +345,9 @@ public class SchematicCommands {
     private static class SimpleMutableClipboard implements SchematicFormat.MutableClipboard {
         private final Map<BlockPos3i, Block> blocks = new LinkedHashMap<>();
         private BlockPos3i origin = BlockPos3i.ZERO;
-        private final dev.buildpali.api.clipboard.ClipboardMetadata metadata;
+        private final ClipboardMetadata metadata;
 
-        SimpleMutableClipboard(dev.buildpali.api.clipboard.ClipboardMetadata metadata) {
+        SimpleMutableClipboard(ClipboardMetadata metadata) {
             this.metadata = metadata;
         }
 
@@ -355,7 +367,7 @@ public class SchematicCommands {
         }
 
         @Override
-        public dev.buildpali.api.clipboard.ClipboardBounds getBounds() {
+        public ClipboardBounds getBounds() {
             return SimpleClipboardBounds.fromPositions(blocks.keySet());
         }
 
@@ -373,14 +385,14 @@ public class SchematicCommands {
         }
 
         @Override
-        public java.util.stream.Stream<dev.buildpali.api.clipboard.ClipboardBlockEntry> streamBlocks() {
+        public Stream<ClipboardBlockEntry> streamBlocks() {
             return blocks.entrySet().stream().map(e ->
-                new dev.buildpali.api.clipboard.ClipboardBlockEntry(e.getKey(), e.getValue())
+                new ClipboardBlockEntry(e.getKey(), e.getValue())
             );
         }
 
         @Override
-        public dev.buildpali.api.clipboard.ClipboardMetadata getMetadata() {
+        public ClipboardMetadata getMetadata() {
             return metadata;
         }
     }
@@ -394,7 +406,7 @@ public class SchematicCommands {
 
     private static int executeVerifyStart(CommandContext<ServerCommandSource> ctx,
                                           String fileName,
-                                          net.minecraft.util.math.BlockPos anchorOverride) {
+                                          BlockPos anchorOverride) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) {
             ctx.getSource().sendFeedback(() ->
@@ -403,7 +415,7 @@ public class SchematicCommands {
         }
 
         // Resolve anchor
-        net.minecraft.util.math.BlockPos anchor = anchorOverride;
+        BlockPos anchor = anchorOverride;
         if (anchor == null) {
             try {
                 // Try to get pos1 from core via reflection
@@ -418,7 +430,7 @@ public class SchematicCommands {
                         int x = (int) p1.getClass().getMethod("getX").invoke(p1);
                         int y = (int) p1.getClass().getMethod("getY").invoke(p1);
                         int z = (int) p1.getClass().getMethod("getZ").invoke(p1);
-                        anchor = new net.minecraft.util.math.BlockPos(x, y, z);
+                        anchor = new BlockPos(x, y, z);
                     }
                 }
             } catch (Exception ignored) {}
@@ -426,16 +438,16 @@ public class SchematicCommands {
         }
 
         // Load schematic
-        java.nio.file.Path dir = FabricLoader.getInstance().getConfigDir()
+        Path dir = FabricLoader.getInstance().getConfigDir()
             .resolve("buildpali").resolve("schematics");
 
-        java.nio.file.Path file = tryFind(dir, fileName);
+        Path file = tryFind(dir, fileName);
         if (file == null) {
             player.sendMessage(Text.translatable("schem.verify.file_not_found", fileName), false);
             return 0;
         }
 
-        java.util.Map<BlockPos3i, String> blocks = null;
+        Map<BlockPos3i, String> blocks = null;
         try {
             String name = file.getFileName().toString().toLowerCase();
             if (name.endsWith(".nbt")) {
@@ -456,18 +468,18 @@ public class SchematicCommands {
         }
 
         // Convert to MC BlockPos + raw state ID map
-        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
-        java.util.Map<net.minecraft.util.math.BlockPos, Integer> rawMap = new java.util.LinkedHashMap<>();
-        for (java.util.Map.Entry<BlockPos3i, String> e : blocks.entrySet()) {
+        ServerWorld world = player.getServerWorld();
+        Map<BlockPos, Integer> rawMap = new LinkedHashMap<>();
+        for (Entry<BlockPos3i, String> e : blocks.entrySet()) {
             if (rawMap.size() >= MAX_VERIFY_BLOCKS) break;
             BlockPos3i rel = e.getKey();
             try {
                 String id = e.getValue().contains(":") ? e.getValue() : "minecraft:" + e.getValue();
-                net.minecraft.block.Block block = net.minecraft.registry.Registries.BLOCK
-                    .getOrEmpty(net.minecraft.util.Identifier.of(id)).orElse(null);
+                net.minecraft.block.Block block = Registries.BLOCK
+                    .getOrEmpty(Identifier.of(id)).orElse(null);
                 if (block == null) continue;
                 int rawId = net.minecraft.block.Block.STATE_IDS.getRawId(block.getDefaultState());
-                rawMap.put(new net.minecraft.util.math.BlockPos(rel.getX(), rel.getY(), rel.getZ()), rawId);
+                rawMap.put(new BlockPos(rel.getX(), rel.getY(), rel.getZ()), rawId);
             } catch (Exception ex) { /* skip */ }
         }
 
@@ -475,12 +487,12 @@ public class SchematicCommands {
         try {
             Class<?> netClass = Class.forName(
                 "dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler");
-            netClass.getMethod("markPlayerAsMod", java.util.UUID.class)
+            netClass.getMethod("markPlayerAsMod", UUID.class)
                 .invoke(null, player.getUuid());
             netClass.getMethod("sendVerificationMap",
-                net.minecraft.server.network.ServerPlayerEntity.class,
-                net.minecraft.util.math.BlockPos.class,
-                java.util.Map.class)
+                ServerPlayerEntity.class,
+                BlockPos.class,
+                Map.class)
                 .invoke(null, player, anchor, rawMap);
         } catch (Exception e) {
             player.sendMessage(Text.translatable("schem.verify.packet_failed"), false);
@@ -488,7 +500,7 @@ public class SchematicCommands {
         }
 
         final int total = rawMap.size();
-        final net.minecraft.util.math.BlockPos finalAnchor = anchor;
+        final BlockPos finalAnchor = anchor;
         player.sendMessage(Text.translatable("schem.verify.started",
             file.getFileName().toString(),
             total,
@@ -503,7 +515,7 @@ public class SchematicCommands {
             Class<?> netClass = Class.forName(
                 "dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler");
             netClass.getMethod("clearVerification",
-                net.minecraft.server.network.ServerPlayerEntity.class)
+                ServerPlayerEntity.class)
                 .invoke(null, player);
         } catch (Exception ignored) {}
         player.sendMessage(Text.translatable("schem.verify.stopped"), false);
@@ -517,16 +529,16 @@ public class SchematicCommands {
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
-    private static java.nio.file.Path tryFind(java.nio.file.Path dir, String name) {
+    private static Path tryFind(Path dir, String name) {
         for (String ext : new String[]{"", ".schem", ".nbt", ".litematic", ".schematic"}) {
-            java.nio.file.Path p = dir.resolve(name + ext);
-            if (java.nio.file.Files.exists(p)) return p;
+            Path p = dir.resolve(name + ext);
+            if (Files.exists(p)) return p;
         }
         return null;
     }
 
-    private static java.util.Map<BlockPos3i, String> toStringMap(
-            java.util.Map<BlockPos3i, String> input) {
+    private static Map<BlockPos3i, String> toStringMap(
+            Map<BlockPos3i, String> input) {
         return input;
     }
 }

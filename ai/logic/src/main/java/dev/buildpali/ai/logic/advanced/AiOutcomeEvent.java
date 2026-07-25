@@ -1,6 +1,8 @@
 package dev.buildpali.ai.logic.advanced;
 
 import java.util.Objects;
+import dev.buildpali.api.math.MathUtil;
+
 
 /**
  * Immutable event describing one AI generation outcome.
@@ -61,7 +63,7 @@ public final class AiOutcomeEvent {
     }
 
     private static int clamp(int value, int min, int max) {
-        return Math.max(min, Math.min(max, value));
+        return MathUtil.clamp(value, min, max);
     }
 }
 

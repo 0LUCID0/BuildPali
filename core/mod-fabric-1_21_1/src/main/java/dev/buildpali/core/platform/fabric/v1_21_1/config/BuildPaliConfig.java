@@ -1,4 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.config;
+import dev.buildpali.api.materials.UnknownMappingPolicy;
+
 
 /**
  * Configuration class for BuildPali.
@@ -41,7 +43,7 @@ public class BuildPaliConfig {
     private int maxSelectionVolume = 10_000_000;  // 1000만 블록
 
     // Legacy mapping failure policy (controls how platform handles unknown legacy id:meta mappings)
-    private dev.buildpali.api.materials.UnknownMappingPolicy unknownMappingPolicy = dev.buildpali.api.materials.UnknownMappingPolicy.WARN_AND_FALLBACK;
+    private UnknownMappingPolicy unknownMappingPolicy = UnknownMappingPolicy.WARN_AND_FALLBACK;
     // Fallback canonical id to use when policy instructs fallback (default: air)
     private String unknownMappingFallback = "minecraft:air";
 
@@ -80,7 +82,7 @@ public class BuildPaliConfig {
      * @param distance distance in blocks (16-1024)
      */
     public void setRayTraceDistance(double distance) {
-        this.rayTraceDistance = Math.max(16, Math.min(1024, distance));
+        this.rayTraceDistance = Math.clamp(distance, 16.0, 1024.0);
     }
 
     public boolean isEnableLocalization() {
@@ -164,7 +166,7 @@ public class BuildPaliConfig {
      * @param ms value between 5 and 45 (clamped)
      */
     public void setTickTimeBudgetMs(int ms) {
-        this.tickTimeBudgetMs = Math.max(5, Math.min(45, ms));  // max 45ms (한 틱의 90%)
+        this.tickTimeBudgetMs = Math.clamp(ms, 5, 45);  // max 45ms (한 틱의 90%)
     }
 
     public int getClipboardMaxBlocks() {
@@ -190,11 +192,11 @@ public class BuildPaliConfig {
         this.maxSelectionVolume = Math.max(1000, maxVolume);
     }
 
-    public dev.buildpali.api.materials.UnknownMappingPolicy getUnknownMappingPolicy() {
-        return unknownMappingPolicy != null ? unknownMappingPolicy : dev.buildpali.api.materials.UnknownMappingPolicy.WARN_AND_FALLBACK;
+    public UnknownMappingPolicy getUnknownMappingPolicy() {
+        return unknownMappingPolicy != null ? unknownMappingPolicy : UnknownMappingPolicy.WARN_AND_FALLBACK;
     }
 
-    public void setUnknownMappingPolicy(dev.buildpali.api.materials.UnknownMappingPolicy policy) {
+    public void setUnknownMappingPolicy(UnknownMappingPolicy policy) {
         if (policy != null) this.unknownMappingPolicy = policy;
     }
 

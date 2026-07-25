@@ -4,6 +4,8 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.Random;
+import dev.buildpali.api.math.MathUtil;
+
 
 /**
  * Gradient brush - creates smooth transitions between blocks based on distance.
@@ -55,7 +57,7 @@ public class GradientBrush extends AbstractBrush implements BrushTool {
 
                     // Add some noise for natural look
                     factor += (random.nextDouble() - 0.5) * 0.2;
-                    factor = Math.max(0, Math.min(1, factor));
+                    factor = MathUtil.clamp(factor, 0.0, 1.0);
 
                     // Choose block based on factor
                     Block chosenBlock = factor < 0.5 ? innerBlock : outerBlock;

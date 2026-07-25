@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.edit.brush;
+import dev.buildpali.api.identity.Player;
+
 
 import dev.buildpali.api.edit.brush.Brush;
 import dev.buildpali.api.edit.brush.BrushContext;
@@ -56,7 +58,7 @@ public class SphereBrush implements Brush {
             }
 
             @Override
-            public dev.buildpali.api.identity.Player getPlayer() {
+            public Player getPlayer() {
                 return context.getPlayer();
             }
 

@@ -1,4 +1,7 @@
 package dev.buildpali.api.history;
+import java.util.Collections;
+import java.util.List;
+
 
 import dev.buildpali.api.io.WorldAccess;
 
@@ -62,8 +65,8 @@ public interface HistoryService {
      * @param times number of steps to pop (1 = most recent)
      * @return list of ChangeSets popped (may be empty)
      */
-    default java.util.List<ChangeSet> popForUndo(String sourceId, int times) {
-        return java.util.Collections.emptyList();
+    default List<ChangeSet> popForUndo(String sourceId, int times) {
+        return Collections.emptyList();
     }
 
     /**
@@ -74,8 +77,8 @@ public interface HistoryService {
      * @param times number of steps to pop
      * @return list of ChangeSets popped (may be empty)
      */
-    default java.util.List<ChangeSet> popForRedo(String sourceId, int times) {
-        return java.util.Collections.emptyList();
+    default List<ChangeSet> popForRedo(String sourceId, int times) {
+        return Collections.emptyList();
     }
 
     /**

@@ -4,6 +4,7 @@
   "package": "dev.buildpali.core.platform.fabric.v1_21_1.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "DecoderHandlerMixin"
   ],
   "server": [
     "BlockUpdateSuppressionMixin"

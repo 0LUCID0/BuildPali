@@ -3,6 +3,8 @@ package dev.buildpali.core.logic.shape.maze;
 import dev.buildpali.api.maze.MazeConfig;
 import dev.buildpali.api.maze.MazeGenerator;
 import dev.buildpali.api.maze.MazeLayout;
+import dev.buildpali.api.math.MathUtil;
+
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -112,8 +114,8 @@ public class RecursiveBacktrackerMazeGenerator implements MazeGenerator {
         int gridStartZ = startZ * 2 + 1;
 
         // Clamp to valid range
-        gridStartX = Math.max(1, Math.min(gridW - 2, gridStartX));
-        gridStartZ = Math.max(1, Math.min(gridH - 2, gridStartZ));
+        gridStartX = MathUtil.clamp(gridStartX, 1, gridW - 2);
+        gridStartZ = MathUtil.clamp(gridStartZ, 1, gridH - 2);
 
         // Ensure odd coordinates (passage cells)
         if (gridStartX % 2 == 0) gridStartX++;

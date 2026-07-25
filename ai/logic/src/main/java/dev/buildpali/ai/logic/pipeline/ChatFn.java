@@ -1,4 +1,6 @@
 package dev.buildpali.ai.logic.pipeline;
+import java.util.Collections;
+
 
 import java.util.List;
 
@@ -15,7 +17,7 @@ public interface ChatFn {
 
         public ChatResult(String rawResponse, List<String> extractedCommands) {
             this.rawResponse = rawResponse == null ? "" : rawResponse;
-            this.extractedCommands = extractedCommands == null ? java.util.Collections.<String>emptyList() : extractedCommands;
+            this.extractedCommands = extractedCommands == null ? Collections.<String>emptyList() : extractedCommands;
         }
     }
 

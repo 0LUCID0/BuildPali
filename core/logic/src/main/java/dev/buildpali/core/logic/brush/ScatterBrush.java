@@ -4,6 +4,8 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.Random;
+import dev.buildpali.api.math.MathUtil;
+
 
 /**
  * Scatter brush — randomly places a block on exposed surfaces within the radius.
@@ -20,7 +22,7 @@ public class ScatterBrush extends AbstractBrush implements BrushTool {
     public ScatterBrush(int radius, Block material, double density) {
         this.size     = Math.max(1, radius);
         this.material = material;
-        this.density  = Math.max(0.01, Math.min(1.0, density));
+        this.density  = MathUtil.clamp(density, 0.01, 1.0);
     }
 
     public ScatterBrush(int radius, Block material) { this(radius, material, 0.3); }

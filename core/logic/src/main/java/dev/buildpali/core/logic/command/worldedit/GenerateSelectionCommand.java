@@ -1,4 +1,9 @@
 package dev.buildpali.core.logic.command.worldedit;
+import dev.buildpali.api.edit.pattern.Pattern;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.logic.expression.ExpressionParser;
+
 
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.SelectionCommandContext.SelectionBounds;
@@ -31,16 +36,16 @@ public class GenerateSelectionCommand implements SelectionCommand {
         String patternStr = context.getGroup(1);
         String expression = context.getGroup(2).trim();
 
-        dev.buildpali.api.edit.pattern.Pattern pattern;
+        Pattern pattern;
         try {
-            pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(patternStr, context.getBlockProvider()::getBlock);
+            pattern = PatternParser.parse(patternStr, context.getBlockProvider()::getBlock);
         } catch (Exception e) {
             return CompletableFuture.completedFuture(new CommandResult(false, "Invalid pattern: " + e.getMessage()));
         }
 
-        dev.buildpali.core.logic.expression.ExpressionParser parser;
+        ExpressionParser parser;
         try {
-            parser = new dev.buildpali.core.logic.expression.ExpressionParser(expression);
+            parser = new ExpressionParser(expression);
         } catch (Exception e) {
             return CompletableFuture.completedFuture(new CommandResult(false, "Invalid expression: " + e.getMessage()));
         }
@@ -61,7 +66,7 @@ public class GenerateSelectionCommand implements SelectionCommand {
                             // To be safe, we can test custom mask manually if the session doesn't filter pattern block pos:
                             if (context.getActiveMask() != null || context.getGlobalMask() != null) {
                                 BlockPos3i pos = BlockPos3i.of(x, y, z);
-                                dev.buildpali.api.world.Block cur = context.getWorldAccess().getBlock(pos);
+                                Block cur = context.getWorldAccess().getBlock(pos);
                                 String curId = cur != null ? cur.getId() : "minecraft:air";
                                 if (context.getActiveMask() != null && !context.getActiveMask().test(pos, curId)) continue;
                                 if (context.getGlobalMask() != null && !context.getGlobalMask().test(pos, curId)) continue;

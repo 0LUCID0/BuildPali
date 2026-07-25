@@ -1,4 +1,7 @@
 package dev.buildpali.core.logic.command.worldedit;
+import dev.buildpali.core.logic.shape.maze.MazeAlgorithm.MazeResult;
+import dev.buildpali.core.logic.shape.maze.UltimateMazeGenerator;
+
 
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -56,9 +59,9 @@ public class MazeSelectionCommand implements SelectionCommand {
         }
 
         // 2. Generate maze
-        dev.buildpali.core.logic.shape.maze.UltimateMazeGenerator gen =
-                new dev.buildpali.core.logic.shape.maze.UltimateMazeGenerator();
-        dev.buildpali.core.logic.shape.maze.MazeAlgorithm.MazeResult result =
+        UltimateMazeGenerator gen =
+                new UltimateMazeGenerator();
+        MazeResult result =
                 gen.generate(bounds.minX(), bounds.minY(), bounds.minZ(),
                         bounds.maxX(), bounds.maxY(), bounds.maxZ(),
                         String.valueOf(roomSize), wallThick, algo, 0L);

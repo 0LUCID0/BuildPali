@@ -4,6 +4,8 @@ import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.math.MathUtil;
+
 
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -39,7 +41,7 @@ public class ScatterPattern implements Pattern {
      * @param inner   pattern applied when the roll succeeds
      */
     public ScatterPattern(double density, Pattern inner) {
-        this.density = Math.max(0.0, Math.min(1.0, density));
+        this.density = MathUtil.clamp(density, 0.0, 1.0);
         this.inner   = inner;
     }
 

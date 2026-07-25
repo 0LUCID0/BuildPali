@@ -15,6 +15,9 @@
   "entrypoints": {
     "main": [
       "dev.buildpali.terrain.platform.fabric.v1_21_1.BuildPaliTerrainFabricMod"
+    ],
+    "client": [
+      "dev.buildpali.terrain.platform.fabric.v1_21_1.client.BuildPaliTerrainModClient"
     ]
   },
   "depends": {

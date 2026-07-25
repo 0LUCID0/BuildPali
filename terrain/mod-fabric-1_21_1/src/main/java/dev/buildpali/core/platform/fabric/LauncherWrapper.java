@@ -1,84 +1,91 @@
 package dev.buildpali.core.platform.fabric;
 
 import java.io.File;
+import java.lang.reflect.Method;
+import java.net.URI;
 import java.net.URL;
+import java.security.CodeSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.jar.Attributes;
 import java.util.jar.JarFile;
 import java.util.jar.Manifest;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class LauncherWrapper {
+
+    // 자바 내장 로깅 프레임워크 사용 (추가 의존성 불필요)
+    private static final Logger LOGGER = Logger.getLogger(LauncherWrapper.class.getName());
+
     public static void main(String[] args) throws Throwable {
-        // Diagnose FabricLauncherBase CodeSource
+        // 1. FabricLauncherBase 진단
         try {
             Class<?> flbClass = Class.forName("net.fabricmc.loader.impl.launch.FabricLauncherBase");
-            java.security.CodeSource cs = flbClass.getProtectionDomain().getCodeSource();
-            System.out.println("[LauncherWrapper] FabricLauncherBase CodeSource: " + (cs != null ? cs.getLocation() : "null"));
+            CodeSource cs = flbClass.getProtectionDomain().getCodeSource();
+
             if (cs != null) {
                 File csFile = new File(cs.getLocation().toURI());
-                System.out.println("[LauncherWrapper] FabricLauncherBase File: " + csFile.getAbsolutePath());
-                System.out.println("[LauncherWrapper] FabricLauncherBase Canonical: " + csFile.getCanonicalPath());
+                LOGGER.info("FabricLauncherBase Location: " + csFile.getAbsolutePath());
+            } else {
+                LOGGER.warning("FabricLauncherBase CodeSource is null.");
             }
+        } catch (ClassNotFoundException e) {
+            LOGGER.log(Level.SEVERE, "FabricLauncherBase 클래스를 찾을 수 없습니다. Classpath를 확인하세요.", e);
+            throw e;
         } catch (Exception e) {
-            System.err.println("[LauncherWrapper] Failed to diagnose FabricLauncherBase CodeSource:");
-            e.printStackTrace();
+            LOGGER.log(Level.SEVERE, "FabricLauncherBase 진단 중 오류 발생", e);
         }
 
+        // 2. Classpath 확장 로직
         String classpath = System.getProperty("java.class.path");
-        System.out.println("[LauncherWrapper] Original java.class.path: " + classpath);
         if (classpath != null) {
             String[] entries = classpath.split(File.pathSeparator);
             List<String> expandedEntries = new ArrayList<>();
+
             for (String entry : entries) {
                 File file = new File(entry);
                 if (file.isFile() && file.getName().endsWith(".jar") && file.getName().startsWith("gradle-javaexec-classpath")) {
-                    System.out.println("[LauncherWrapper] Found pathing JAR: " + entry);
+                    LOGGER.info("Pathing JAR 발견: " + entry);
                     try (JarFile jar = new JarFile(file)) {
                         Manifest manifest = jar.getManifest();
                         if (manifest != null) {
                             String classPathAttr = manifest.getMainAttributes().getValue(Attributes.Name.CLASS_PATH);
-                            System.out.println("[LauncherWrapper] Class-Path attribute: " + classPathAttr);
                             if (classPathAttr != null) {
                                 String[] urlEntries = classPathAttr.split(" ");
                                 for (String urlEntry : urlEntries) {
                                     if (urlEntry.startsWith("file:/")) {
-                                        URL url = java.net.URI.create(urlEntry).toURL();
+                                        URL url = URI.create(urlEntry).toURL();
                                         expandedEntries.add(new File(url.toURI()).getAbsolutePath());
                                     } else {
-                                        File parentDir = file.getParentFile();
-                                        File absoluteFile = new File(parentDir, urlEntry);
-                                        expandedEntries.add(absoluteFile.getAbsolutePath());
+                                        expandedEntries.add(new File(file.getParentFile(), urlEntry).getAbsolutePath());
                                     }
                                 }
                             }
                         }
                     } catch (Exception e) {
-                        System.err.println("[LauncherWrapper] Failed to parse pathing JAR manifest Class-Path: " + entry);
-                        e.printStackTrace();
+                        LOGGER.log(Level.WARNING, "Pathing JAR 매니페스트 해석 실패: " + entry, e);
                     }
                 } else {
                     expandedEntries.add(entry);
                 }
             }
-            String newClasspath = String.join(File.pathSeparator, expandedEntries);
-            System.out.println("[LauncherWrapper] New java.class.path: " + newClasspath);
-            System.setProperty("java.class.path", newClasspath);
+            System.setProperty("java.class.path", String.join(File.pathSeparator, expandedEntries));
         }
 
-        // Delegate directly to KnotClient or KnotServer in the injected environment
-        String env = System.getProperty("fabric.dli.env");
-        String targetClass = "net.fabricmc.loader.impl.launch.knot.KnotClient";
-        if ("server".equals(env)) {
-            targetClass = "net.fabricmc.loader.impl.launch.knot.KnotServer";
-        }
+        // 3. KnotClient/KnotServer 위임
+        String env = System.getProperty("fabric.dli.env", "client");
+        String targetClass = "server".equals(env)
+                ? "net.fabricmc.loader.impl.launch.knot.KnotServer"
+                : "net.fabricmc.loader.impl.launch.knot.KnotClient";
 
         try {
             Class<?> mainClass = Class.forName(targetClass);
-            java.lang.reflect.Method mainMethod = mainClass.getMethod("main", String[].class);
+            Method mainMethod = mainClass.getMethod("main", String[].class);
+            LOGGER.info("대상 클래스로 위임 중: " + targetClass);
             mainMethod.invoke(null, (Object) args);
         } catch (Exception e) {
-            System.err.println("[LauncherWrapper] Failed to delegate to target class " + targetClass);
+            LOGGER.log(Level.SEVERE, "대상 클래스(" + targetClass + ")로 위임 실패", e);
             throw e;
         }
     }

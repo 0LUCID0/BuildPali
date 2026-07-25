@@ -6,7 +6,6 @@
  *
  * <h3>📋 Core Types</h3>
  * <ul>
- * <li><strong>Contracts:</strong> <code>BlockFactory</code>
  * <li><strong>Implementations:</strong> <code>SchematicManager</code>
  * </ul>
  *

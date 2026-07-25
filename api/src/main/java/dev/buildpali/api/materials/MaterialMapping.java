@@ -1,5 +1,8 @@
 // dev/buildpali/api/materials/MaterialMapping.java
 package dev.buildpali.api.materials;
+import java.util.ArrayList;
+import java.util.Collections;
+
 
 import java.util.List;
 import java.util.Objects;
@@ -27,7 +30,7 @@ public final class MaterialMapping {
     public MaterialMapping(MaterialCategory category, List<String> blockIds) {
         this.category = Objects.requireNonNull(category, "category");
         Objects.requireNonNull(blockIds, "blockIds");
-        this.blockIds = java.util.Collections.unmodifiableList(new java.util.ArrayList<>(blockIds));
+        this.blockIds = Collections.unmodifiableList(new ArrayList<>(blockIds));
     }
 
     /** @return logical category (e.g., WOOL.RED) */

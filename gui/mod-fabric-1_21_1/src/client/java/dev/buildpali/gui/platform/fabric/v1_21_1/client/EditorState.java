@@ -438,5 +438,15 @@ public final class EditorState {
     public boolean hasHistory() { return !executedHistory.isEmpty(); }
 
     public void clearHistory() { executedHistory.clear(); }
+
+    // ── 카메라 & 블록 배치 모드 ─────────────────────────────
+    public enum CameraControlMode { SCROLL_SPEED, ORBIT, STANDARD }
+    public enum BlockPlaceMode { STANDARD, DISTANCE_LOCKED, DRAG_LINE }
+
+    public CameraControlMode activeCameraMode = CameraControlMode.STANDARD;
+    public BlockPlaceMode activePlaceMode = BlockPlaceMode.STANDARD;
+    public boolean isControlConfigured = false;
+    public double flightSpeed = 1.0;
+    public double fixedPlaceDistance = 5.0;
 }
 

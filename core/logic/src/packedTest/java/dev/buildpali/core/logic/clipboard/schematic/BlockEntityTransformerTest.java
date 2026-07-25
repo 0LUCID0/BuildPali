@@ -1,4 +1,10 @@
 package dev.buildpali.core.logic.clipboard.schematic;
+import java.lang.reflect.Type;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -14,11 +20,11 @@ public class BlockEntityTransformerTest {
 
     @Test
     public void testChestSlotMapping180() {
-        java.util.List<java.util.Map<String,Object>> list = new java.util.ArrayList<>();
-        java.util.Map<String,Object> chest = new java.util.HashMap<>();
+        List<Map<String,Object>> list = new ArrayList<>();
+        Map<String,Object> chest = new HashMap<>();
         chest.put("id","minecraft:chest");
-        java.util.List<Object> items = new java.util.ArrayList<>();
-        java.util.Map<String,Object> item = new java.util.HashMap<>();
+        List<Object> items = new ArrayList<>();
+        Map<String,Object> item = new HashMap<>();
         item.put("Slot", 0);
         item.put("id","minecraft:stone");
         item.put("Count", 1);
@@ -28,13 +34,13 @@ public class BlockEntityTransformerTest {
 
         Object out = BlockEntityTransformer.rotateBlockEntitiesRaw(list, 180, 0, 0, 0);
         assertNotNull(out);
-        assertTrue(out instanceof java.util.List);
+        assertTrue(out instanceof List);
         @SuppressWarnings("unchecked")
-        java.util.Map<String,Object> outChest = (java.util.Map<String,Object>)((java.util.List)out).get(0);
+        Map<String,Object> outChest = (Map<String,Object>)((List)out).get(0);
         @SuppressWarnings("unchecked")
-        java.util.List<java.util.Map<String,Object>> outItems = (java.util.List) outChest.get("Items");
+        List<Map<String,Object>> outItems = (List) outChest.get("Items");
         assertNotNull(outItems);
-        java.util.Map<String,Object> outItem = outItems.get(0);
+        Map<String,Object> outItem = outItems.get(0);
         Object slotObj = outItem.get("Slot");
         assertTrue(slotObj instanceof Number);
         int slot = ((Number)slotObj).intValue();
@@ -45,8 +51,8 @@ public class BlockEntityTransformerTest {
     @Test
     public void testSignRotationAndTextComponent() {
         Gson gson = new Gson();
-        java.util.List<java.util.Map<String,Object>> list = new java.util.ArrayList<>();
-        java.util.Map<String,Object> sign = new java.util.HashMap<>();
+        List<Map<String,Object>> list = new ArrayList<>();
+        Map<String,Object> sign = new HashMap<>();
         sign.put("id","minecraft:sign");
         sign.put("x", 1);
         sign.put("y", 64);
@@ -59,7 +65,7 @@ public class BlockEntityTransformerTest {
         Object outRaw = BlockEntityTransformer.rotateBlockEntitiesRaw(list, 90, 0, 0, 0);
         assertNotNull(outRaw);
         @SuppressWarnings("unchecked")
-        java.util.Map<String,Object> outSign = (java.util.Map<String,Object>)((java.util.List)outRaw).get(0);
+        Map<String,Object> outSign = (Map<String,Object>)((List)outRaw).get(0);
         // Rotation numeric should be increased by 4 units (90deg)
         Object rotObj = outSign.get("Rotation");
         assertTrue(rotObj instanceof Number);
@@ -75,10 +81,10 @@ public class BlockEntityTransformerTest {
         // Now test JSON path: serialize original list and call rotateBlockEntitiesJson
         String json = gson.toJson(list);
         String outJson = BlockEntityTransformer.rotateBlockEntitiesJson(json, 90, 0, 0, 0);
-        java.lang.reflect.Type listType = new TypeToken<java.util.List<java.util.Map<String,Object>>>(){}.getType();
-        java.util.List<java.util.Map<String,Object>> parsed = gson.fromJson(outJson, listType);
+        Type listType = new TypeToken<List<Map<String,Object>>>(){}.getType();
+        List<Map<String,Object>> parsed = gson.fromJson(outJson, listType);
         assertNotNull(parsed);
-        java.util.Map<String,Object> parsedSign = parsed.get(0);
+        Map<String,Object> parsedSign = parsed.get(0);
         // rotation should match
         Object jrot = parsedSign.get("Rotation");
         assertTrue(jrot instanceof Number);
@@ -89,7 +95,7 @@ public class BlockEntityTransformerTest {
         String txt = (String)text1;
         // Parse embedded JSON and assert x/y changed
         try {
-            java.util.Map parsedComp = gson.fromJson(txt, java.util.Map.class);
+            Map parsedComp = gson.fromJson(txt, Map.class);
             assertNotNull(parsedComp);
             Object compX = parsedComp.get("x");
             Object compY = parsedComp.get("y");

@@ -1,4 +1,9 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command;
+import dev.buildpali.ai.logic.pipeline.BuildContext;
+import dev.buildpali.ai.logic.pipeline.PromptLoader;
+import dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiContextSupport;
+import java.nio.file.Path;
+
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -132,7 +137,7 @@ public final class ModuleCommands {
         src.sendFeedback(() -> Text.literal("  reload         - 프롬프트 캐시 비우기 (핫리로드)"), false);
         src.sendFeedback(() -> Text.literal("  show <id>      - 모듈에 적용 중인 프롬프트 출력"), false);
         src.sendFeedback(() -> Text.literal("  reset <id>     - 인메모리 오버라이드 제거"), false);
-        java.nio.file.Path dir = dev.buildpali.ai.logic.pipeline.PromptLoader.getOverrideDir();
+        Path dir = PromptLoader.getOverrideDir();
         src.sendFeedback(() -> Text.literal("  §7오버라이드 폴더: " + (dir == null ? "(미설정)" : dir.toString())), false);
     }
 
@@ -141,8 +146,8 @@ public final class ModuleCommands {
 
     private static int executePromptsList(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource src = ctx.getSource();
-        java.util.List<String> ids = dev.buildpali.ai.logic.pipeline.PromptLoader.listOverrides();
-        java.nio.file.Path dir = dev.buildpali.ai.logic.pipeline.PromptLoader.getOverrideDir();
+        List<String> ids = PromptLoader.listOverrides();
+        Path dir = PromptLoader.getOverrideDir();
         src.sendFeedback(() -> Text.literal("§6[AI] 오버라이드 폴더: §f" + (dir == null ? "(미설정)" : dir.toString())), false);
         if (ids.isEmpty()) {
             src.sendFeedback(() -> Text.literal("§7  (오버라이드 .md 파일 없음)"), false);
@@ -155,7 +160,7 @@ public final class ModuleCommands {
     }
 
     private static int executePromptsReload(CommandContext<ServerCommandSource> ctx) {
-        dev.buildpali.ai.logic.pipeline.PromptLoader.reload();
+        PromptLoader.reload();
         ctx.getSource().sendFeedback(() -> Text.literal("§a[AI] 프롬프트 캐시를 비웠습니다. (다음 호출부터 재로드됨)"), false);
         return Command.SINGLE_SUCCESS;
     }
@@ -168,7 +173,7 @@ public final class ModuleCommands {
             return 0;
         }
         // 빈 컨텍스트로 시스템 프롬프트만 조회
-        String text = m.buildSystemPrompt(dev.buildpali.ai.logic.pipeline.BuildContext.builder().build());
+        String text = m.buildSystemPrompt(BuildContext.builder().build());
         src.sendFeedback(() -> Text.literal("§6[AI] 모듈 " + id + " 프롬프트 (" + text.length() + "자)"), false);
         for (String line : text.split("\\r?\\n")) {
             src.sendFeedback(() -> Text.literal("  §7" + line), false);
@@ -177,7 +182,7 @@ public final class ModuleCommands {
     }
 
     private static int executePromptsReset(CommandContext<ServerCommandSource> ctx, String id) {
-        dev.buildpali.ai.logic.pipeline.PromptLoader.overridePrompt(id, null);
+        PromptLoader.overridePrompt(id, null);
         ctx.getSource().sendFeedback(() -> Text.literal("§a[AI] 인메모리 오버라이드 제거됨: " + id), false);
         return Command.SINGLE_SUCCESS;
     }
@@ -303,14 +308,14 @@ public final class ModuleCommands {
         final AiRuntime runtime = BuildPaliAiFabricMod.getRuntime();
 
         // 환경 요약 + 앵커 좌표 수집
-        final String envSummary = dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiContextSupport.buildContext(src);
+        final String envSummary = AiContextSupport.buildContext(src);
         final int ax = player.getBlockPos().getX();
         final int ay = player.getBlockPos().getY();
         final int az = player.getBlockPos().getZ();
 
-        var generationRequest = dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiContextSupport
+        var generationRequest = AiContextSupport
                 .buildGenerationRequest(src, goal, ax, ay, az);
-        var requestArtifactData = dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiContextSupport
+        var requestArtifactData = AiContextSupport
                 .toRequestArtifact(generationRequest);
 
         BuildContext initial = BuildContext.builder()
@@ -319,7 +324,7 @@ public final class ModuleCommands {
                 .worldId(player.getServerWorld().getRegistryKey().getValue().toString())
                 .anchor(ax, ay, az)
                 .biome(safeBiome(player))
-                .environmentSummary(dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiContextSupport
+                .environmentSummary(AiContextSupport
                         .appendRequestSummary(envSummary, generationRequest))
                 .addArtifact("building.generation.request", new ModuleArtifact("building.generation.request", requestArtifactData))
                 .build();
@@ -361,7 +366,7 @@ public final class ModuleCommands {
                 if (!run.commands.isEmpty()) {
                     src.getServer().execute(() -> {
                         runtime.setPending(playerId, run.commands);
-                        dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiContextSupport.runCommands(src, run.commands, playerId);
+                        AiContextSupport.runCommands(src, run.commands, playerId);
                     });
                 }
                 return;
@@ -377,7 +382,7 @@ public final class ModuleCommands {
             if (!recursive.commands.isEmpty()) {
                 src.getServer().execute(() -> {
                     runtime.setPending(playerId, recursive.commands);
-                    dev.buildpali.ai.platform.fabric.v1_21_1.command.support.AiContextSupport.runCommands(src, recursive.commands, playerId);
+                    AiContextSupport.runCommands(src, recursive.commands, playerId);
                 });
             }
         });

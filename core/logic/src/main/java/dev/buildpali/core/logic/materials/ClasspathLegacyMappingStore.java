@@ -1,4 +1,9 @@
 package dev.buildpali.core.logic.materials;
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import java.io.BufferedReader;
+import java.lang.reflect.Type;
+
 
 import dev.buildpali.api.materials.LegacyMappingStore;
 import java.io.IOException;
@@ -18,22 +23,22 @@ public class ClasspathLegacyMappingStore implements LegacyMappingStore {
         InputStream indexStream = ClasspathLegacyMappingStore.class.getClassLoader().getResourceAsStream("legacy-mappings/index.txt");
 
         if (indexStream != null) {
-            try (java.io.BufferedReader reader = new java.io.BufferedReader(new InputStreamReader(indexStream))) {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(indexStream))) {
                 String line;
                 while ((line = reader.readLine()) != null) {
                     String name = line.trim();
                     if (name.isEmpty() || name.startsWith("#")) continue;
                     String resourcePath = "legacy-mappings/" + name;
 
-                    java.io.InputStream is = ClasspathLegacyMappingStore.class.getClassLoader().getResourceAsStream(resourcePath);
+                    InputStream is = ClasspathLegacyMappingStore.class.getClassLoader().getResourceAsStream(resourcePath);
                     if (is == null) {
                         System.err.println("Resource not found: " + resourcePath);
                         continue;
                     }
 
                     try (InputStreamReader r = new InputStreamReader(is)) {
-                        com.google.gson.Gson g = new com.google.gson.Gson();
-                        java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<java.util.Map<String, String>>() {}.getType();
+                        Gson g = new Gson();
+                        Type type = new TypeToken<Map<String, String>>() {}.getType();
                         Map<String, String> loaded = g.fromJson(r, type);
                         if (loaded != null) out.putAll(loaded);
                     } catch (Exception e) {
@@ -44,11 +49,11 @@ public class ClasspathLegacyMappingStore implements LegacyMappingStore {
             }
         } else {
             // Fallback: try single legacy_1_7.json
-            java.io.InputStream is = ClasspathLegacyMappingStore.class.getClassLoader().getResourceAsStream("legacy-mappings/legacy_1_7.json");
+            InputStream is = ClasspathLegacyMappingStore.class.getClassLoader().getResourceAsStream("legacy-mappings/legacy_1_7.json");
             if (is != null) {
                 try (InputStreamReader r = new InputStreamReader(is)) {
-                    com.google.gson.Gson g = new com.google.gson.Gson();
-                    java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<java.util.Map<String, String>>() {}.getType();
+                    Gson g = new Gson();
+                    Type type = new TypeToken<Map<String, String>>() {}.getType();
                     Map<String, String> loaded = g.fromJson(r, type);
                     if (loaded != null) out.putAll(loaded);
                 } catch (Exception e) {
@@ -61,6 +66,6 @@ public class ClasspathLegacyMappingStore implements LegacyMappingStore {
         }
 
         if (out.isEmpty()) return Collections.emptyMap();
-        return java.util.Collections.unmodifiableMap(out);
+        return Collections.unmodifiableMap(out);
     }
 }

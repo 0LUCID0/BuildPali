@@ -3,6 +3,8 @@ package dev.buildpali.core.logic.shape.maze;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import dev.buildpali.api.math.MathUtil;
+
 
 /**
  * Detects and manages multiple entry/exit points for maze generation.
@@ -244,8 +246,8 @@ public class SmartEntryDetector {
 
             // Clamp to valid grid bounds
             startNode = new GridPoint(
-                Math.max(0, Math.min(gridWidth - 1, startNode.getX())),
-                Math.max(0, Math.min(gridHeight - 1, startNode.getZ())),
+                MathUtil.clamp(startNode.getX(), 0, gridWidth - 1),
+                MathUtil.clamp(startNode.getZ(), 0, gridHeight - 1),
                 firstConnection.getPerimeterSide()
             );
         } else {

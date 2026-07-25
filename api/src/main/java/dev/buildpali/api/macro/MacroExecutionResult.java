@@ -1,5 +1,8 @@
 // dev/buildpali/api/macro/MacroExecutionResult.java
 package dev.buildpali.api.macro;
+import java.util.ArrayList;
+import java.util.Collections;
+
 
 import java.util.List;
 import java.util.Objects;
@@ -30,8 +33,8 @@ public final class MacroExecutionResult {
         this.errorMessage = errorMessage;
         this.durationMillis = durationMillis;
         this.producedMessages = producedMessages == null
-                ? java.util.Collections.emptyList()
-                : java.util.Collections.unmodifiableList(new java.util.ArrayList<>(producedMessages));
+                ? Collections.emptyList()
+                : Collections.unmodifiableList(new ArrayList<>(producedMessages));
     }
 
     /** Returns true if macro succeeded. */

@@ -1,4 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.event;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.SelCommands;
+
 
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
@@ -55,7 +57,7 @@ public class WandEventHandler {
         String playerId = serverPlayer.getUuidAsString();
 
         // ── Interactive selection mode (sphere/cylinder/ellipsoid) ──
-        if (dev.buildpali.core.platform.fabric.v1_21_1.command.categories.SelCommands
+        if (SelCommands
                 .handleInteractiveClick(playerId, newPos, true, serverPlayer)) {
             return ActionResult.SUCCESS;
         }
@@ -99,7 +101,7 @@ public class WandEventHandler {
         String playerId = serverPlayer.getUuidAsString();
 
         // ── Interactive selection mode (sphere/cylinder/ellipsoid) ──
-        if (dev.buildpali.core.platform.fabric.v1_21_1.command.categories.SelCommands
+        if (SelCommands
                 .handleInteractiveClick(playerId, newPos, false, serverPlayer)) {
             return ActionResult.SUCCESS;
         }

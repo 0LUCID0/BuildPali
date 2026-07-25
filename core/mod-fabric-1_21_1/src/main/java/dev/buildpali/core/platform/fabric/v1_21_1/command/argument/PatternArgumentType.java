@@ -1,4 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.argument;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider;
+import net.minecraft.server.command.ServerCommandSource;
+
 
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
@@ -58,7 +61,7 @@ public class PatternArgumentType implements ArgumentType<String> {
         try {
             // Always delegate to PatternSuggestionProvider. The provider implementation is safe to run
             // without a ServerCommandSource (its 'source' parameter is not required for suggestions).
-            return dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider.suggestPattern((net.minecraft.server.command.ServerCommandSource) null, builder);
+            return PatternSuggestionProvider.suggestPattern((ServerCommandSource) null, builder);
         } catch (Throwable t) {
             // If anything goes wrong, log minimally and return empty suggestions so tab doesn't hang.
             try {

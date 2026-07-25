@@ -142,9 +142,9 @@ public final class AiAgentHandler {
         String refinedPrompt = suggestion.getRefinedPrompt();
         if (refinedPrompt.startsWith("[대규모 계획]")) {
             String cleanPrompt = refinedPrompt.substring("[대규모 계획]".length()).trim();
-            String goal = dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiPlanHandler.extractGoalFromPrompt(cleanPrompt);
+            String goal = AiPlanHandler.extractGoalFromPrompt(cleanPrompt);
             player.sendMessage(Text.translatable("ai.select.large_plan"), false);
-            return dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.AiPlanHandler.executeLargeDirectly(ctx, goal);
+            return AiPlanHandler.executeLargeDirectly(ctx, goal);
         }
 
         return agentWithPrompt(ctx, refinedPrompt);

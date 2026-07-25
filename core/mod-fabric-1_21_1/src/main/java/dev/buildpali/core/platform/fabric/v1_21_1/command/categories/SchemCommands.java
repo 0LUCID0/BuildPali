@@ -1,4 +1,11 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.TreeMap;
+import net.minecraft.text.Text;
+
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -125,49 +132,49 @@ public final class SchemCommands {
         ClipboardManager cm =
             BuildPaliCoreFabricMod.getClipboardManager();
         if (cm == null || cm.isEmpty(player.getUuidAsString())) {
-            player.sendMessage(net.minecraft.text.Text.literal(
+            player.sendMessage(Text.literal(
                 "§c[BuildPali] §r클립보드가 비어있습니다."), false);
             return 0;
         }
 
-        java.util.Map<BlockPos3i, String> data =
+        Map<BlockPos3i, String> data =
             cm.getClipboard(player.getUuidAsString());
         if (data == null || data.isEmpty()) {
-            player.sendMessage(net.minecraft.text.Text.literal(
+            player.sendMessage(Text.literal(
                 "§c[BuildPali] §r클립보드 데이터 없음."), false);
             return 0;
         }
 
         // Count blocks
-        java.util.Map<String, Integer> counts = new java.util.TreeMap<>();
+        Map<String, Integer> counts = new TreeMap<>();
         for (String id : data.values()) {
             String normalized = id.contains(":") ? id : "minecraft:" + id;
             counts.merge(normalized, 1, Integer::sum);
         }
 
         // Sort by count descending
-        java.util.List<java.util.Map.Entry<String, Integer>> sorted =
-            new java.util.ArrayList<>(counts.entrySet());
+        List<Entry<String, Integer>> sorted =
+            new ArrayList<>(counts.entrySet());
         sorted.sort((a, b) -> b.getValue() - a.getValue());
 
         int total = data.size();
-        player.sendMessage(net.minecraft.text.Text.literal(
+        player.sendMessage(Text.literal(
             "§a[BuildPali] §r재료 목록 (§b" + total + "§r 블록 총계):"), false);
 
         int shown = 0;
-        for (java.util.Map.Entry<String, Integer> e : sorted) {
+        for (Entry<String, Integer> e : sorted) {
             if (shown++ >= 30) break; // show top 30
             double pct = e.getValue() * 100.0 / total;
             // Strip namespace for readability
             String shortName = e.getKey().contains(":")
                 ? e.getKey().substring(e.getKey().indexOf(':') + 1)
                 : e.getKey();
-            player.sendMessage(net.minecraft.text.Text.literal(
+            player.sendMessage(Text.literal(
                 "  §e" + shortName + " §7×§b " + e.getValue()
                 + " §7(" + String.format("%.1f", pct) + "%)"), false);
         }
         if (sorted.size() > 30) {
-            player.sendMessage(net.minecraft.text.Text.literal(
+            player.sendMessage(Text.literal(
                 "  §7... 외 §e" + (sorted.size()-30) + "§7 종 더"), false);
         }
         return 1;

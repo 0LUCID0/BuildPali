@@ -41,7 +41,7 @@ public class ServerConfig {
     }
 
     public void setTickTimeBudgetMs(int tickTimeBudgetMs) {
-        this.tickTimeBudgetMs = Math.max(5, Math.min(45, tickTimeBudgetMs));
+        this.tickTimeBudgetMs = Math.clamp(tickTimeBudgetMs, 5, 45);
     }
 
     public int getMaxConcurrentJobs() {
@@ -49,7 +49,7 @@ public class ServerConfig {
     }
 
     public void setMaxConcurrentJobs(int maxConcurrentJobs) {
-        this.maxConcurrentJobs = Math.max(1, Math.min(10, maxConcurrentJobs));
+        this.maxConcurrentJobs = Math.clamp(maxConcurrentJobs, 1, 10);
     }
 
     public HistoryPersistenceMode getHistoryPersistenceMode() {
@@ -139,7 +139,7 @@ public class ServerConfig {
     }
 
     public void setTargetTps(double targetTps) {
-        this.targetTps = Math.max(10.0, Math.min(20.0, targetTps));
+        this.targetTps = Math.clamp(targetTps, 10.0, 20.0);
     }
 }
 

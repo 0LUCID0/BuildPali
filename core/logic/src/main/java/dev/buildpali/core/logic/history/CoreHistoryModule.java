@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.history;
+import dev.buildpali.api.io.WorldAccess;
+
 
 /**
  * Main facade for the history system in core:logic.
@@ -21,7 +23,7 @@ public final class CoreHistoryModule {
      */
     public EditSessionImpl createEditSession(
             String description,
-            dev.buildpali.api.io.WorldAccess world) {
+            WorldAccess world) {
         return new EditSessionImpl(description, world, "default");
     }
 

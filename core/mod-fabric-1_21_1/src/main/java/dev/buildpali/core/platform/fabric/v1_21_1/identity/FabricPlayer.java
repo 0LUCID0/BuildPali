@@ -1,4 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.identity;
+import net.minecraft.util.math.BlockPos;
+
 
 import dev.buildpali.api.identity.Player;
 import dev.buildpali.api.world.BlockPos3i;
@@ -46,7 +48,7 @@ public class FabricPlayer implements Player {
 
     @Override
     public BlockPos3i getBlockPosition() {
-        net.minecraft.util.math.BlockPos pos = minecraftPlayer.getBlockPos();
+        BlockPos pos = minecraftPlayer.getBlockPos();
         return new BlockPos3i(pos.getX(), pos.getY(), pos.getZ());
     }
 

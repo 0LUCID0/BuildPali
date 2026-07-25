@@ -88,13 +88,11 @@ public class LowerBrush implements TerrainBrush {
                 }
 
                 // 새 최상단에 잔디 배치
-                if (targetHeight >= 0) {
-                    changes.add(new TerrainChange(
-                        BlockPos3i.of(x, targetHeight, z),
-                        topBlock,
-                        TerrainChange.ChangeType.REPLACE
-                    ));
-                }
+                changes.add(new TerrainChange(
+                    BlockPos3i.of(x, targetHeight, z),
+                    topBlock,
+                    TerrainChange.ChangeType.REPLACE
+                ));
             }
         }
 

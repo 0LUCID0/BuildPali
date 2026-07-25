@@ -89,7 +89,7 @@ public final class PerformanceMonitor {
     public void startGradualAdjustment(int initialTickBudgetMs) {
         if (initialTickBudgetMs <= 0) return;
         // Immediately apply the provided tick budget
-        int clamped = Math.max(MIN_SPEED_MS, Math.min(MAX_SPEED_MS, initialTickBudgetMs));
+        int clamped = Math.clamp(initialTickBudgetMs, MIN_SPEED_MS, MAX_SPEED_MS);
         try {
             config.setTickTimeBudgetMs(clamped);
         } catch (Exception ignored) {}

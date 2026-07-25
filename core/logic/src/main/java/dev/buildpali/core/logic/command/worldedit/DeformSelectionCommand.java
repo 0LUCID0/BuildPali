@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.command.worldedit;
+import dev.buildpali.core.logic.expression.ExpressionParser;
+
 
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -35,9 +37,9 @@ public class DeformSelectionCommand implements SelectionCommand {
         double cy = (bounds.minY() + bounds.maxY()) / 2.0;
         double cz = (bounds.minZ() + bounds.maxZ()) / 2.0;
 
-        dev.buildpali.core.logic.expression.ExpressionParser parser;
+        ExpressionParser parser;
         try {
-            parser = new dev.buildpali.core.logic.expression.ExpressionParser(expression);
+            parser = new ExpressionParser(expression);
         } catch (Exception e) {
             return CompletableFuture.completedFuture(new CommandResult(false, "Invalid expression: " + e.getMessage()));
         }

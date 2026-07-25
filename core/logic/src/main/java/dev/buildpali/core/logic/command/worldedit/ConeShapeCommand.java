@@ -49,7 +49,7 @@ public class ConeShapeCommand implements ShapeCommand {
             boolean hollow,
             BlockPos3i position) {
 
-        WorldEditCommandsHelper.ParseResult parse = WorldEditCommandsHelper.parsePatternSafe(blockPattern);
+        WorldEditCommandsHelper.SelectionParseResult parse = WorldEditCommandsHelper.parseSelectionPattern(blockPattern, context.getBlockProvider());
         if (!parse.ok()) return parse.error();
 
         Shape cone = new ConeShape(radius, height, hollow, position);

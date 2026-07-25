@@ -4,6 +4,8 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import dev.buildpali.api.math.MathUtil;
+
 
 /**
  * 사용자 프로필 학습기
@@ -48,10 +50,12 @@ public class UserProfileLearner {
         recommendation.setStyle(preferredStyle);
 
         // 2. 복잡도 적응
-        int complexityLevel = Math.max(1, Math.min(5,
+        int complexityLevel = MathUtil.clamp(
             profile.getPreferredComplexity().level +
-            (profile.getTotalInteractions() > 50 ? 1 : 0)
-        ));
+            (profile.getTotalInteractions() > 50 ? 1 : 0),
+            1,
+            5
+        );
         recommendation.setComplexityLevel(complexityLevel);
 
         // 3. 세부 가중치 계산

@@ -1,4 +1,8 @@
 package dev.buildpali.core.logic.edit.operation;
+import dev.buildpali.api.concurrency.Scheduler;
+import dev.buildpali.api.io.WorldAccess;
+import java.util.concurrent.CompletableFuture;
+
 
 import dev.buildpali.api.edit.operation.BatchOperation;
 import dev.buildpali.api.world.Block;
@@ -26,8 +30,8 @@ public class PersistentBatchQueue extends BatchQueueImpl {
     private final Map<String, PersistedBatch> pendingBatches = new ConcurrentHashMap<>();
 
     public PersistentBatchQueue(
-            dev.buildpali.api.concurrency.Scheduler scheduler,
-            dev.buildpali.api.io.WorldAccess worldAccess,
+            Scheduler scheduler,
+            WorldAccess worldAccess,
             Path persistencePath,
             boolean persistenceEnabled) {
         super(scheduler, worldAccess);
@@ -40,7 +44,7 @@ public class PersistentBatchQueue extends BatchQueueImpl {
     }
 
     @Override
-    public java.util.concurrent.CompletableFuture<BatchResult> submit(BatchOperation batch) {
+    public CompletableFuture<BatchResult> submit(BatchOperation batch) {
         if (persistenceEnabled) {
             // Persist batch before submission
             try {

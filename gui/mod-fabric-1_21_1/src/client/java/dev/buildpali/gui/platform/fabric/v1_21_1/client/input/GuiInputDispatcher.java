@@ -1356,6 +1356,10 @@ public class GuiInputDispatcher {
             }
         }
     }
+
+    public CameraController getCameraController() {
+        return this.cameraController;
+    }
 }
 
 

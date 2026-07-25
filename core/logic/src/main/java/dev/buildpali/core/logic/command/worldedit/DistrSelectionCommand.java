@@ -1,4 +1,10 @@
 package dev.buildpali.core.logic.command.worldedit;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.TreeMap;
+
 
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -30,7 +36,7 @@ public class DistrSelectionCommand implements SelectionCommand {
         }
 
         SelectionBounds bounds = context.getBounds();
-        java.util.Map<String, Integer> counts = new java.util.TreeMap<>();
+        Map<String, Integer> counts = new TreeMap<>();
         int total = 0;
 
         for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
@@ -44,14 +50,14 @@ public class DistrSelectionCommand implements SelectionCommand {
             }
         }
 
-        java.util.List<java.util.Map.Entry<String, Integer>> sorted = new java.util.ArrayList<>(counts.entrySet());
+        List<Entry<String, Integer>> sorted = new ArrayList<>(counts.entrySet());
         sorted.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
 
         StringBuilder sb = new StringBuilder();
         sb.append(String.format("Distribution (%d total):\n", total));
         int shown = Math.min(10, sorted.size());
         for (int i = 0; i < shown; i++) {
-            java.util.Map.Entry<String, Integer> e = sorted.get(i);
+            Entry<String, Integer> e = sorted.get(i);
             sb.append(String.format("  %s: %d (%.1f%%)\n", e.getKey(), e.getValue(), 100.0*e.getValue()/total));
         }
         if (sorted.size() > 10) sb.append("  ... (showing top 10)");

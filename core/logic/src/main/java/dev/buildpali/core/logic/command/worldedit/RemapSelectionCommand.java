@@ -1,4 +1,9 @@
 package dev.buildpali.core.logic.command.worldedit;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+import java.util.HashMap;
+import java.util.Map;
+
 
 import java.util.concurrent.CompletableFuture;
 
@@ -61,15 +66,15 @@ public class RemapSelectionCommand implements SelectionCommand {
         };
 
         // Build remap table
-        java.util.Map<String, dev.buildpali.api.world.Block> remapTable = new java.util.HashMap<>();
+        Map<String, Block> remapTable = new HashMap<>();
         int mappingCount = 0;
 
         for (String suffix : suffixes) {
             String fromBlock = fromMaterial + suffix;
             String toBlock = toMaterial + suffix;
 
-            dev.buildpali.api.world.Block fromBlockObj = context.getBlockProvider().getBlock(fromBlock);
-            dev.buildpali.api.world.Block toBlockObj = context.getBlockProvider().getBlock(toBlock);
+            Block fromBlockObj = context.getBlockProvider().getBlock(fromBlock);
+            Block toBlockObj = context.getBlockProvider().getBlock(toBlock);
 
             if (fromBlockObj != null && toBlockObj != null) {
                 remapTable.put(fromBlock.toLowerCase(), toBlockObj);
@@ -88,8 +93,8 @@ public class RemapSelectionCommand implements SelectionCommand {
         for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
             for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
                 for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
-                    dev.buildpali.api.world.BlockPos3i pos = dev.buildpali.api.world.BlockPos3i.of(x, y, z);
-                    dev.buildpali.api.world.Block currentBlock = context.getWorldAccess().getBlock(pos);
+                    BlockPos3i pos = BlockPos3i.of(x, y, z);
+                    Block currentBlock = context.getWorldAccess().getBlock(pos);
 
                     if (currentBlock != null) {
                         String blockId = currentBlock.getId().toLowerCase();

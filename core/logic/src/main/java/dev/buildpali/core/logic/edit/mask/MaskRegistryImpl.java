@@ -1,4 +1,7 @@
 package dev.buildpali.core.logic.edit.mask;
+import java.util.Collections;
+import java.util.List;
+
 
 import dev.buildpali.api.edit.mask.Mask;
 import dev.buildpali.api.edit.mask.MaskRegistry;
@@ -41,6 +44,6 @@ public class MaskRegistryImpl extends AbstractStringRegistry<Mask> implements Ma
 
     @Override
     public synchronized Collection<Mask> getAll() {
-        return java.util.Collections.unmodifiableList((java.util.List<? extends Mask>) valuesSnapshot());
+        return Collections.unmodifiableList((List<? extends Mask>) valuesSnapshot());
     }
 }

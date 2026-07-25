@@ -1,4 +1,7 @@
 package dev.buildpali.core.logic.edit.operation;
+import dev.buildpali.api.edit.pattern.Pattern;
+import java.util.Map;
+
 
 import dev.buildpali.api.edit.operation.BatchOperation;
 import dev.buildpali.api.edit.operation.BatchQueue;
@@ -102,11 +105,11 @@ public class AsyncEditSession {
             buffer.add(new PendingChange(pos, block));
 
             if (buffer.size() % 100 == 0) {
-                LOGGER.log(java.util.logging.Level.FINE, "Buffer size: " + buffer.size());
+                LOGGER.log(Level.FINE, "Buffer size: " + buffer.size());
             }
 
             if (buffer.size() >= bufferSize) {
-                LOGGER.log(java.util.logging.Level.INFO, "Auto-flushing buffer: " + buffer.size() + " blocks");
+                LOGGER.log(Level.INFO, "Auto-flushing buffer: " + buffer.size() + " blocks");
                 flushInternal();
             }
         }
@@ -138,7 +141,7 @@ public class AsyncEditSession {
      * @param pos block position
      * @param pattern pattern to apply
      */
-    public void setBlockWithPattern(BlockPos3i pos, dev.buildpali.api.edit.pattern.Pattern pattern) {
+    public void setBlockWithPattern(BlockPos3i pos, Pattern pattern) {
         Objects.requireNonNull(pos, "pos");
         Objects.requireNonNull(pattern, "pattern");
 
@@ -158,7 +161,7 @@ public class AsyncEditSession {
      */
     public CompletableFuture<Void> flush() {
         synchronized (buffer) {
-            LOGGER.log(java.util.logging.Level.INFO, "AsyncEditSession.flush() - buffer size: " + buffer.size());
+            LOGGER.log(Level.INFO, "AsyncEditSession.flush() - buffer size: " + buffer.size());
             return flushInternal();
         }
     }
@@ -169,11 +172,11 @@ public class AsyncEditSession {
      * @return future that completes when all batches finish
      */
     public CompletableFuture<EditResult> commit() {
-        LOGGER.log(java.util.logging.Level.INFO, "AsyncEditSession.commit() called - pending batches: " + pendingBatches.size());
+        LOGGER.log(Level.INFO, "AsyncEditSession.commit() called - pending batches: " + pendingBatches.size());
         // Don't clear pendingBatches - they may already contain batches from auto-flush
 
         return flush().thenCompose(v -> {
-            LOGGER.log(java.util.logging.Level.INFO, "AsyncEditSession flush complete, waiting for " + pendingBatches.size() + " batches");
+            LOGGER.log(Level.INFO, "AsyncEditSession flush complete, waiting for " + pendingBatches.size() + " batches");
             // Mark registration complete now that all batches are submitted
             // This prevents race condition in HistoryAwareBatchQueue
             if (batchQueue instanceof HistoryAwareBatchQueue) {
@@ -331,7 +334,7 @@ public class AsyncEditSession {
      * @param pos1 선택 영역 시작
      * @param pos2 선택 영역 끝
      */
-    public void remapBlocks(java.util.Map<String, String> remapTable, BlockPos3i pos1, BlockPos3i pos2) {
+    public void remapBlocks(Map<String, String> remapTable, BlockPos3i pos1, BlockPos3i pos2) {
         Objects.requireNonNull(remapTable, "remapTable");
         Objects.requireNonNull(pos1, "pos1");
         Objects.requireNonNull(pos2, "pos2");
@@ -430,7 +433,7 @@ public class AsyncEditSession {
      * 재질 매핑 테이블을 기반으로 블록 교체.
      */
     private static class RemapPendingChange extends PendingChange {
-        RemapPendingChange(BlockPos3i position, java.util.Map<String, String> remapTable) {
+        RemapPendingChange(BlockPos3i position, Map<String, String> remapTable) {
             super(position, null); // 블록은 나중에 결정
         }
     }

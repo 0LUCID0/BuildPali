@@ -1,4 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.analysis;
+import net.minecraft.registry.Registries;
+
 
 import dev.buildpali.ai.logic.analysis.TreeAnalyzer;
 import net.minecraft.block.Block;
@@ -29,7 +31,7 @@ public class FabricTreeAnalyzer {
 
         @Override
         public String getBlockType() {
-            return net.minecraft.registry.Registries.BLOCK.getId(state.getBlock()).toString();
+            return Registries.BLOCK.getId(state.getBlock()).toString();
         }
 
 

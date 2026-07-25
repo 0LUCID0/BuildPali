@@ -42,7 +42,7 @@ public class PlayerConfig {
     }
 
     public void setWandRayDistance(double wandRayDistance) {
-        this.wandRayDistance = Math.max(1.0, Math.min(512.0, wandRayDistance));
+        this.wandRayDistance = Math.clamp(wandRayDistance, 1.0, 512.0);
     }
 
     public double getHposRayDistance() {
@@ -50,7 +50,7 @@ public class PlayerConfig {
     }
 
     public void setHposRayDistance(double hposRayDistance) {
-        this.hposRayDistance = Math.max(1.0, Math.min(1024.0, hposRayDistance));
+        this.hposRayDistance = Math.clamp(hposRayDistance, 1.0, 1024.0);
     }
 
     public boolean isEnableLocalization() {

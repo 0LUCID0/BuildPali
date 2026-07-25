@@ -1,4 +1,6 @@
 package dev.buildpali.api.region;
+import java.util.function.Predicate;
+
 
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -177,11 +179,11 @@ public final class CompositeRegions {
 
     private static class FilteringIterator implements Iterator<BlockPos3i> {
         private final Iterator<BlockPos3i> source;
-        private final java.util.function.Predicate<BlockPos3i> test;
+        private final Predicate<BlockPos3i> test;
         private BlockPos3i next;
 
         FilteringIterator(Iterator<BlockPos3i> source,
-                          java.util.function.Predicate<BlockPos3i> test) {
+                          Predicate<BlockPos3i> test) {
             this.source = source;
             this.test   = test;
             advance();

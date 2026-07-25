@@ -10,8 +10,8 @@ import java.util.stream.Collectors;
  */
 public final class ParallelExecutor {
 
-    private final ExecutorService executor;
-    private final int maxConcurrent;
+    private volatile ExecutorService executor;
+    private volatile int maxConcurrent;
     private final AtomicInteger activeRequests = new AtomicInteger(0);
     private final BlockingQueue<AiTask> taskQueue;
     private final List<ExecutionResult> completedTasks = Collections.synchronizedList(new ArrayList<>());
@@ -73,12 +73,31 @@ public final class ParallelExecutor {
     }
 
     /**
+     * 동적으로 워커 풀 크기를 변경합니다.
+     */
+    public synchronized void resizePool(int newSize) {
+        if (newSize <= 0) throw new IllegalArgumentException("newSize must be >= 1");
+        if (newSize == this.maxConcurrent) return;
+
+        ExecutorService old = this.executor;
+        this.maxConcurrent = newSize;
+        this.executor = Executors.newFixedThreadPool(newSize);
+
+        if (old != null) {
+            old.shutdown();
+        }
+    }
+
+    /**
      * 작업 제출
      */
     public Future<ExecutionResult> submitTask(AiTask task) throws InterruptedException {
         taskQueue.put(task);
 
-        return executor.submit(() -> {
+        // 로컬 복사본 사용 (resize 발생 대비)
+        ExecutorService currentExecutor = this.executor;
+        return currentExecutor.submit(() -> {
+            taskQueue.remove(task); // 실행이 시작되면 대기 큐에서 제거하여 큐 사이즈를 정확하게 정규화
             activeRequests.incrementAndGet();
             task.state = AiTask.ExecutionState.RUNNING;
 

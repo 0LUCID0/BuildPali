@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.clipboard.schematic.test;
+import com.google.gson.Gson;
+
 
 import dev.buildpali.api.clipboard.schematic.BlockEntityTransformer;
 import dev.buildpali.api.clipboard.impl.SimpleClipboard;
@@ -40,7 +42,7 @@ public class SchematicTransformTest {
 
         // Rotate raw by 90
         Object rotatedRaw90 = BlockEntityTransformer.rotateBlockEntitiesRaw(list, 90, offset[0], offset[1], offset[2], width, length);
-        com.google.gson.Gson gson = new com.google.gson.Gson();
+        Gson gson = new Gson();
         String meta = gson.toJson(list);
         String metaRot90 = BlockEntityTransformer.rotateBlockEntitiesJson(meta, 90, offset[0], offset[1], offset[2], width, length);
 

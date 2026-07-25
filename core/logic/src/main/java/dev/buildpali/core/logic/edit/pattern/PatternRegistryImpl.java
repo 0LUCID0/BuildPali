@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.edit.pattern;
+import java.util.Collections;
+
 
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
@@ -51,8 +53,8 @@ public class PatternRegistryImpl extends AbstractStringRegistry<Pattern> impleme
     }
 
     @Override
-    public synchronized java.util.Collection<Pattern> getAll() {
-        return java.util.Collections.unmodifiableCollection(valuesSnapshot());
+    public synchronized Collection<Pattern> getAll() {
+        return Collections.unmodifiableCollection(valuesSnapshot());
     }
 
     public List<String> suggestPattern(String input) {

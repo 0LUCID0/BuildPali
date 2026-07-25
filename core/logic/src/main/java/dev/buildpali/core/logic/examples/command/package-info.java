@@ -10,5 +10,5 @@
  * </ul>
  *
  */
-package dev.buildpali.core.logic.command.worldedit;
+package dev.buildpali.core.logic.examples.command;
 

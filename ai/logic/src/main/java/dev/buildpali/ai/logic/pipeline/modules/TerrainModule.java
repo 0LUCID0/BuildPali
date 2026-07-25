@@ -1,4 +1,6 @@
 package dev.buildpali.ai.logic.pipeline.modules;
+import java.util.Arrays;
+
 
 import dev.buildpali.ai.logic.pipeline.AbstractBuildModule;
 import dev.buildpali.ai.logic.pipeline.BuildContext;
@@ -14,7 +16,7 @@ public final class TerrainModule extends AbstractBuildModule {
     public TerrainModule() {
         super("terrain", "지형 정지", "건축 부지 평탄화/기초 정지",
               Collections.<String>emptySet(),
-              new LinkedHashSet<>(java.util.Arrays.asList(TerrainProfile.KEY)),
+              new LinkedHashSet<>(Arrays.asList(TerrainProfile.KEY)),
               DEFAULT);
     }
 

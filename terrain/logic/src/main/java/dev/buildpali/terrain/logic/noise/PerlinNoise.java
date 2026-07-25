@@ -1,4 +1,6 @@
 package dev.buildpali.terrain.logic.noise;
+import java.util.Random;
+
 
 /**
  * Perlin 노이즈 생성기.
@@ -43,7 +45,7 @@ public class PerlinNoise implements NoiseGenerator {
 
     private void initPermutation(long seed) {
         // Fisher-Yates shuffle with seed
-        java.util.Random random = new java.util.Random(seed);
+        Random random = new Random(seed);
 
         for (int i = 0; i < PERMUTATION_SIZE; i++) {
             perm[i] = i;
@@ -83,12 +85,11 @@ public class PerlinNoise implements NoiseGenerator {
         int bb = perm[perm[X + 1] + Y + 1];
 
         // Blend results from 4 corners
-        double res = lerp(v,
+
+        return lerp(v,
             lerp(u, grad2D(aa, x, y), grad2D(ba, x - 1, y)),
             lerp(u, grad2D(ab, x, y - 1), grad2D(bb, x - 1, y - 1))
         );
-
-        return res;
     }
 
     @Override

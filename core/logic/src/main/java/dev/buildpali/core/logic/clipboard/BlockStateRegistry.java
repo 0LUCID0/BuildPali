@@ -1,4 +1,7 @@
 package dev.buildpali.core.logic.clipboard;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+
 
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -149,7 +152,7 @@ public final class BlockStateRegistry {
         registerState(BlockState.AIR);
 
         // Group states by block type for optimal ID assignment
-        java.util.Map<String, List<BlockState>> grouped = new java.util.LinkedHashMap<>();
+        Map<String, List<BlockState>> grouped = new LinkedHashMap<>();
 
         for (BlockState state : states) {
             if (state.isAir()) continue;
@@ -317,7 +320,7 @@ public final class BlockStateRegistry {
         public BlockState(String blockType, Map<String, String> properties) {
             this.blockType = blockType;
             this.properties = properties == null ? Collections.emptyMap() :
-                              Collections.unmodifiableMap(new java.util.HashMap<>(properties));
+                              Collections.unmodifiableMap(new HashMap<>(properties));
 
             // Pre-compute hash for performance
             int hash = blockType.hashCode();
@@ -396,7 +399,7 @@ public final class BlockStateRegistry {
          * @return a new BlockState with the modified property
          */
         public BlockState withProperty(String key, String value) {
-            Map<String, String> newProps = new java.util.HashMap<>(properties);
+            Map<String, String> newProps = new HashMap<>(properties);
             newProps.put(key, value);
             return new BlockState(blockType, newProps);
         }
@@ -447,7 +450,7 @@ public final class BlockStateRegistry {
             if (bracketEnd < 0) bracketEnd = canonical.length();
 
             String propsStr = canonical.substring(bracketStart + 1, bracketEnd);
-            Map<String, String> props = new java.util.HashMap<>();
+            Map<String, String> props = new HashMap<>();
 
             if (!propsStr.isEmpty()) {
                 for (String prop : propsStr.split(",")) {

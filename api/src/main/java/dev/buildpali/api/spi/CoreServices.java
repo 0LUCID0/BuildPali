@@ -1,4 +1,6 @@
 package dev.buildpali.api.spi;
+import dev.buildpali.api.shape.ShapeRegistry;
+
 
 import dev.buildpali.api.command.model.CommandRegistry;
 import dev.buildpali.api.concurrency.Scheduler;
@@ -80,6 +82,6 @@ public interface CoreServices {
      *
      * @return ShapeRegistry 인스턴스
      */
-    dev.buildpali.api.shape.ShapeRegistry getShapeRegistry();
+    ShapeRegistry getShapeRegistry();
 }
 

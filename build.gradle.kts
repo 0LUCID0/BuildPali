@@ -30,6 +30,24 @@ subprojects {
         if (name == "runtimeClasspath") {
             exclude(group = "io.github.llamalad7", module = "mixinextras-fabric")
         }
+        // CVE-2025-12183 + CVE-2025-66566: lz4-java <= 1.8.1 OOB memory + info leak → patched fork
+        resolutionStrategy.dependencySubstitution {
+            substitute(module("org.lz4:lz4-java"))
+                .using(module("at.yawk.lz4:lz4-java:1.11.1"))
+                .because("CVE-2025-12183 + CVE-2025-66566: security fixes in at.yawk.lz4 >= 1.10.1")
+        }
+        // CVE-2025-67030: plexus-utils Directory Traversal vulnerability in extractFile method → force patched version >= 3.6.1
+        // CVE-2026-42583 + CVE-2026-44249: Netty resource exhaustion + IPv6 bypass → force latest secure release 4.1.136.Final
+        resolutionStrategy.eachDependency {
+            if (requested.group == "org.codehaus.plexus" && requested.name == "plexus-utils") {
+                useVersion("3.6.1")
+                because("CVE-2025-67030: Directory Traversal vulnerability in extractFile method patched in 3.6.1")
+            }
+            if (requested.group == "io.netty" && requested.version?.startsWith("4.1.") == true) {
+                useVersion("4.1.136.Final")
+                because("CVE-2026-42583 + CVE-2026-44249: Netty security fixes in 4.1.136.Final")
+            }
+        }
     }
 
 
@@ -219,33 +237,21 @@ fun registerPrepareModsTask(
                     println("  [WARN] jar not found for $modulePath")
                 }
             }
-
-            // gui needs patched owo-lib (DataResultMixin/NbtCompoundMixin removed)
             val patchedOwoLib = File(gradle.gradleUserHomeDir, "caches/buildpali-patched/owo-lib-patched.jar")
             if (patchedOwoLib.exists()) {
                 patchedOwoLib.copyTo(modsDir.resolve("owo-lib-patched.jar"), overwrite = true)
                 println("  Copied owo-lib-patched.jar")
-            } else {
-                println("  [WARN] Patched owo-lib not found — run gui:runClient once first to generate it.")
             }
-
-            val endecJar = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/io.wispforest/endec")
-                .takeIf { it.exists() }
-                ?.walkTopDown()?.maxDepth(4)
-                ?.firstOrNull { f -> f.isFile && f.name.startsWith("endec-") && f.name.endsWith(".jar") && !f.name.contains("sources") }
-            endecJar?.copyTo(modsDir.resolve(endecJar.name), overwrite = true)
-                ?.also { println("  Copied ${endecJar.name}") }
-                ?: println("  [WARN] endec jar not found in Gradle cache")
-
             File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
                 .takeIf { it.exists() }
                 ?.walkTopDown()?.maxDepth(5)
-                ?.firstOrNull { f ->
-                    f.isFile && f.name.startsWith("modmenu-") &&
-                        f.name.endsWith(".jar") && !f.name.endsWith("-sources.jar")
-                }
+                ?.firstOrNull { f -> f.isFile && f.name.startsWith("modmenu-") && f.name.endsWith(".jar") && !f.name.endsWith("-sources.jar") }
                 ?.also { it.copyTo(modsDir.resolve(it.name), overwrite = true); println("  Copied ${it.name}") }
-                ?: println("  [WARN] modmenu jar not found in Gradle cache")
+            val axiomLib = project(":gui:mod-fabric-1_21_1").projectDir.resolve("libs/axiom-fabric-1.21.1.jar")
+            if (axiomLib.exists()) {
+                axiomLib.copyTo(modsDir.resolve("axiom-fabric-1.21.1.jar"), overwrite = true)
+                println("  Copied axiom-fabric-1.21.1.jar")
+            }
         }
     }
 }
@@ -258,11 +264,9 @@ val prepareAllModsForServer = registerPrepareModsTask(
 )
 
 // ─── prepareExternalModsForClient ─────────────────────────────────────────────
-// allModsClient (Loom run config)용: Loom이 buildpali 모듈을 직접 관리하므로
-// 외부 모드(owo-lib-patched, modmenu, endec)만 mods 폴더에 준비.
 tasks.register("prepareExternalModsForClient") {
     group = "application"
-    description = "Copies only external mods (owo-lib, modmenu, endec) to shared mods folder"
+    description = "Copies only external mods (owo-lib, modmenu, axiom) to shared mods folder"
     dependsOn("cleanSharedMods")
 
     doLast {
@@ -273,24 +277,19 @@ tasks.register("prepareExternalModsForClient") {
         if (patchedOwoLib.exists()) {
             patchedOwoLib.copyTo(modsDir.resolve("owo-lib-patched.jar"), overwrite = true)
             println("  Copied owo-lib-patched.jar")
-        } else {
-            println("  [WARN] Patched owo-lib not found — run gui:runClient once first")
         }
-
-        val endecJar = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/io.wispforest/endec")
-            .takeIf { it.exists() }
-            ?.walkTopDown()?.maxDepth(4)
-            ?.firstOrNull { f -> f.isFile && f.name.startsWith("endec-") && f.name.endsWith(".jar") && !f.name.contains("sources") }
-        endecJar?.copyTo(modsDir.resolve(endecJar.name), overwrite = true)
-            ?.also { println("  Copied ${endecJar.name}") }
-            ?: println("  [WARN] endec jar not found in Gradle cache")
 
         File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
             .takeIf { it.exists() }
             ?.walkTopDown()?.maxDepth(5)
             ?.firstOrNull { f -> f.isFile && f.name.startsWith("modmenu-") && f.name.endsWith(".jar") && !f.name.endsWith("-sources.jar") }
             ?.also { it.copyTo(modsDir.resolve(it.name), overwrite = true); println("  Copied ${it.name}") }
-            ?: println("  [WARN] modmenu jar not found in Gradle cache")
+
+        val axiomLib = project(":gui:mod-fabric-1_21_1").projectDir.resolve("libs/axiom-fabric-1.21.1.jar")
+        if (axiomLib.exists()) {
+            axiomLib.copyTo(modsDir.resolve("axiom-fabric-1.21.1.jar"), overwrite = true)
+            println("  Copied axiom-fabric-1.21.1.jar")
+        }
     }
 }
 
@@ -318,4 +317,11 @@ tasks.register("runAllModsServer") {
     description = "Runs Fabric server with all BuildPali modules (launcher: core:runServer)"
     dependsOn(prepareAllModsForServer)
     dependsOn(":core:mod-fabric-1_21_1:runServer")
+}
+
+// Disable ideaSyncTask to prevent Groovy 2 vs Groovy 3/4 class mismatch in IntelliJ Minecraft Development plugin
+subprojects {
+    tasks.matching { it.name == "ideaSyncTask" }.configureEach {
+        enabled = false
+    }
 }

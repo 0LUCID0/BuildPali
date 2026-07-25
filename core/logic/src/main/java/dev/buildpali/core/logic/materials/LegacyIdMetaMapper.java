@@ -1,4 +1,17 @@
 package dev.buildpali.core.logic.materials;
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import dev.buildpali.api.materials.LegacyMappingStore;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.lang.reflect.Type;
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ServiceLoader;
+
 
 import dev.buildpali.api.materials.MaterialMapper;
 import dev.buildpali.api.materials.MappingException;
@@ -32,14 +45,14 @@ public class LegacyIdMetaMapper implements MaterialMapper {
         try { dirPath = System.getProperty("bp.legacy.mappings.dir"); } catch (Throwable ignored) {}
         if (dirPath != null && !dirPath.trim().isEmpty()) {
             try {
-                java.nio.file.Path dir = java.nio.file.Paths.get(dirPath);
-                if (java.nio.file.Files.isDirectory(dir)) {
-                    try (java.nio.file.DirectoryStream<java.nio.file.Path> ds = java.nio.file.Files.newDirectoryStream(dir, "*.json")) {
-                        for (java.nio.file.Path p : ds) {
-                            try (java.io.Reader r = java.nio.file.Files.newBufferedReader(p)) {
-                                com.google.gson.Gson g = new com.google.gson.Gson();
-                                java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<java.util.Map<String,String>>(){}.getType();
-                                java.util.Map<String,String> loaded = g.fromJson(r, type);
+                Path dir = Paths.get(dirPath);
+                if (Files.isDirectory(dir)) {
+                    try (DirectoryStream<Path> ds = Files.newDirectoryStream(dir, "*.json")) {
+                        for (Path p : ds) {
+                            try (Reader r = Files.newBufferedReader(p)) {
+                                Gson g = new Gson();
+                                Type type = new TypeToken<Map<String,String>>(){}.getType();
+                                Map<String,String> loaded = g.fromJson(r, type);
                                 if (loaded != null) table.putAll(loaded);
                             } catch (Throwable ignored) {}
                         }
@@ -50,10 +63,10 @@ public class LegacyIdMetaMapper implements MaterialMapper {
         // If no external directory population, proceed to ServiceLoader and classpath as before
         // First, try service providers (LegacyMappingStore implementations)
         try {
-            java.util.ServiceLoader<dev.buildpali.api.materials.LegacyMappingStore> loaders = java.util.ServiceLoader.load(dev.buildpali.api.materials.LegacyMappingStore.class);
-            for (dev.buildpali.api.materials.LegacyMappingStore s : loaders) {
+            ServiceLoader<LegacyMappingStore> loaders = ServiceLoader.load(LegacyMappingStore.class);
+            for (LegacyMappingStore s : loaders) {
                 try {
-                    java.util.Map<String,String> m = s.loadLegacyMappings();
+                    Map<String,String> m = s.loadLegacyMappings();
                     if (m != null && !m.isEmpty()) { table.putAll(m); break; }
                 } catch (Throwable ignored) {}
             }
@@ -61,12 +74,12 @@ public class LegacyIdMetaMapper implements MaterialMapper {
         // If still empty, fallback to classpath resource
         if (table.isEmpty()) {
             try {
-                java.io.InputStream is = LegacyIdMetaMapper.class.getClassLoader().getResourceAsStream("legacy-mappings/legacy_1_7.json");
+                InputStream is = LegacyIdMetaMapper.class.getClassLoader().getResourceAsStream("legacy-mappings/legacy_1_7.json");
                 if (is != null) {
-                    try (java.io.Reader r = new java.io.InputStreamReader(is)) {
-                        com.google.gson.Gson g = new com.google.gson.Gson();
-                        java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<java.util.Map<String, String>>(){}.getType();
-                        java.util.Map<String, String> loaded = g.fromJson(r, type);
+                    try (Reader r = new InputStreamReader(is)) {
+                        Gson g = new Gson();
+                        Type type = new TypeToken<Map<String, String>>(){}.getType();
+                        Map<String, String> loaded = g.fromJson(r, type);
                         if (loaded != null) table.putAll(loaded);
                     }
                 }

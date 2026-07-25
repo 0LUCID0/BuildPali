@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.clipboard;
+import java.util.Arrays;
+
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -302,7 +304,7 @@ public class PalettedBlockStorage {
 
         if (localId == 0) {
             // Optimization: filling with 0 means all zeros
-            java.util.Arrays.fill(data, 0L);
+            Arrays.fill(data, 0L);
         } else {
             // Fill each block position
             for (int i = 0; i < size; i++) {

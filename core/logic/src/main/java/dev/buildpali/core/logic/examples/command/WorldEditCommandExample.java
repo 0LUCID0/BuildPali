@@ -23,7 +23,7 @@ public class WorldEditCommandExample {
     public static void exampleSphere() {
         // Setup
         AsyncEditSession session = createSession();
-        dev.buildpali.core.logic.command.worldedit.BlockProvider blockProvider = createBlockProvider();
+        BlockProvider blockProvider = createBlockProvider();
         WorldEditCommands commands = new WorldEditCommands(session, blockProvider, createWorldAccess());
 
         // Set player position
@@ -44,7 +44,7 @@ public class WorldEditCommandExample {
     @SuppressWarnings("deprecation")
     public static void exampleCylinder() {
         AsyncEditSession session = createSession();
-        dev.buildpali.core.logic.command.worldedit.BlockProvider blockProvider = createBlockProvider();
+        BlockProvider blockProvider = createBlockProvider();
         WorldEditCommands commands = new WorldEditCommands(session, blockProvider, createWorldAccess());
 
         commands.setPosition(BlockPos3i.of(100, 64, 0));
@@ -68,7 +68,7 @@ public class WorldEditCommandExample {
     @SuppressWarnings("deprecation")
     public static void examplePyramid() {
         AsyncEditSession session = createSession();
-        dev.buildpali.core.logic.command.worldedit.BlockProvider blockProvider = createBlockProvider();
+        BlockProvider blockProvider = createBlockProvider();
         WorldEditCommands commands = new WorldEditCommands(session, blockProvider, createWorldAccess());
 
         commands.setPosition(BlockPos3i.of(200, 64, 0));
@@ -88,7 +88,7 @@ public class WorldEditCommandExample {
     @SuppressWarnings("deprecation")
     public static void exampleCone() {
         AsyncEditSession session = createSession();
-        dev.buildpali.core.logic.command.worldedit.BlockProvider blockProvider = createBlockProvider();
+        BlockProvider blockProvider = createBlockProvider();
         WorldEditCommands commands = new WorldEditCommands(session, blockProvider, createWorldAccess());
 
         commands.setPosition(BlockPos3i.of(300, 64, 0));
@@ -108,7 +108,7 @@ public class WorldEditCommandExample {
     @SuppressWarnings("deprecation")
     public static void exampleTorus() {
         AsyncEditSession session = createSession();
-        dev.buildpali.core.logic.command.worldedit.BlockProvider blockProvider = createBlockProvider();
+        BlockProvider blockProvider = createBlockProvider();
         WorldEditCommands commands = new WorldEditCommands(session, blockProvider, createWorldAccess());
 
         commands.setPosition(BlockPos3i.of(400, 64, 0));
@@ -128,7 +128,7 @@ public class WorldEditCommandExample {
     @SuppressWarnings("deprecation")
     public static void exampleChaining() {
         AsyncEditSession session = createSession();
-        dev.buildpali.core.logic.command.worldedit.BlockProvider blockProvider = createBlockProvider();
+        BlockProvider blockProvider = createBlockProvider();
         WorldEditCommands commands = new WorldEditCommands(session, blockProvider, createWorldAccess());
 
         BlockPos3i basePos = BlockPos3i.of(0, 64, 0);
@@ -158,7 +158,7 @@ public class WorldEditCommandExample {
     @SuppressWarnings("deprecation")
     public static void exampleBatchExecution() {
         AsyncEditSession session = createSession();
-        dev.buildpali.core.logic.command.worldedit.BlockProvider blockProvider = createBlockProvider();
+        BlockProvider blockProvider = createBlockProvider();
         WorldEditCommands commands = new WorldEditCommands(session, blockProvider, createWorldAccess());
 
         String[] commandList = {
@@ -199,7 +199,7 @@ public class WorldEditCommandExample {
     @SuppressWarnings("deprecation")
     public static void exampleErrorHandling() {
         AsyncEditSession session = createSession();
-        dev.buildpali.core.logic.command.worldedit.BlockProvider blockProvider = createBlockProvider();
+        BlockProvider blockProvider = createBlockProvider();
         WorldEditCommands commands = new WorldEditCommands(session, blockProvider, createWorldAccess());
 
         commands.setPosition(BlockPos3i.of(0, 64, 0));
@@ -238,14 +238,14 @@ public class WorldEditCommandExample {
         return new SimpleWorldAccess();
     }
 
-    private static dev.buildpali.core.logic.command.worldedit.BlockProvider createBlockProvider() {
+    private static BlockProvider createBlockProvider() {
         return new SimpleBlockProvider();
     }
 
     /**
      * Simple block provider implementation.
      */
-    private static class SimpleBlockProvider implements dev.buildpali.core.logic.command.worldedit.BlockProvider {
+    private static class SimpleBlockProvider implements BlockProvider {
         private final Map<String, Block> blocks = new HashMap<>();
 
         SimpleBlockProvider() {

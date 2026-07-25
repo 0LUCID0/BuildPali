@@ -1,4 +1,8 @@
 package dev.buildpali.core.platform.fabric;
+import java.lang.reflect.Method;
+import java.net.URI;
+import java.security.CodeSource;
+
 
 import java.io.File;
 import java.net.URL;
@@ -13,7 +17,7 @@ public class LauncherWrapper {
         // Diagnose FabricLauncherBase CodeSource
         try {
             Class<?> flbClass = Class.forName("net.fabricmc.loader.impl.launch.FabricLauncherBase");
-            java.security.CodeSource cs = flbClass.getProtectionDomain().getCodeSource();
+            CodeSource cs = flbClass.getProtectionDomain().getCodeSource();
             System.out.println("[LauncherWrapper] FabricLauncherBase CodeSource: " + (cs != null ? cs.getLocation() : "null"));
             if (cs != null) {
                 File csFile = new File(cs.getLocation().toURI());
@@ -43,7 +47,7 @@ public class LauncherWrapper {
                                 String[] urlEntries = classPathAttr.split(" ");
                                 for (String urlEntry : urlEntries) {
                                     if (urlEntry.startsWith("file:/")) {
-                                        URL url = java.net.URI.create(urlEntry).toURL();
+                                        URL url = URI.create(urlEntry).toURL();
                                         expandedEntries.add(new File(url.toURI()).getAbsolutePath());
                                     } else {
                                         File parentDir = file.getParentFile();
@@ -75,7 +79,7 @@ public class LauncherWrapper {
 
         try {
             Class<?> mainClass = Class.forName(targetClass);
-            java.lang.reflect.Method mainMethod = mainClass.getMethod("main", String[].class);
+            Method mainMethod = mainClass.getMethod("main", String[].class);
             mainMethod.invoke(null, (Object) args);
         } catch (Exception e) {
             System.err.println("[LauncherWrapper] Failed to delegate to target class " + targetClass);

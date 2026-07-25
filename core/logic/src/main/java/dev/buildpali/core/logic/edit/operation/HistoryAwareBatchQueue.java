@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.edit.operation;
+import dev.buildpali.api.concurrency.Scheduler;
+
 
 import dev.buildpali.api.edit.operation.BatchOperation;
 import dev.buildpali.api.history.ChangeSet;
@@ -28,7 +30,7 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
     private final boolean historyEnabled;
 
     public HistoryAwareBatchQueue(
-            dev.buildpali.api.concurrency.Scheduler scheduler,
+            Scheduler scheduler,
             WorldAccess worldAccess,
             HistoryService historyService,
             boolean historyEnabled) {

@@ -3,6 +3,8 @@ package dev.buildpali.core.logic.command.worldedit;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.SelectionCommandContext.SelectionBounds;
+import dev.buildpali.api.math.MathUtil;
+
 
 import java.util.concurrent.CompletableFuture;
 
@@ -50,7 +52,7 @@ public class NoiseSelectionCommand implements SelectionCommand {
                 Block topBlock = context.getWorldAccess().getBlock(BlockPos3i.of(x, currentTop, z));
                 if (topBlock == null) continue;
 
-                int newTop = Math.min(bounds.maxY(), Math.max(bounds.minY(), currentTop + delta));
+                int newTop = MathUtil.clamp(currentTop + delta, bounds.minY(), bounds.maxY());
                 if (newTop == currentTop) continue;
 
                 Block air = context.getBlockProvider().getBlock("minecraft:air");

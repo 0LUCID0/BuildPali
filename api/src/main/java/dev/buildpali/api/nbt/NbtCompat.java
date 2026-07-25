@@ -1,4 +1,7 @@
 package dev.buildpali.api.nbt;
+import java.io.ByteArrayOutputStream;
+import java.util.List;
+
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -133,7 +136,7 @@ public final class NbtCompat {
     }
 
     // Write a list tag for a list of simple values or compound maps
-    public static void writeList(DataOutputStream dos, String name, java.util.List<?> list) throws IOException {
+    public static void writeList(DataOutputStream dos, String name, List<?> list) throws IOException {
         dos.writeByte(9);
         dos.writeUTF(name);
         if (list == null || list.isEmpty()) {
@@ -165,7 +168,7 @@ public final class NbtCompat {
         if (o instanceof byte[]) return 7;
         if (o instanceof int[]) return 11;
         if (o instanceof long[]) return 12;
-        if (o instanceof java.util.List) return 9;
+        if (o instanceof List) return 9;
         if (o instanceof Map) return 10;
         return 8;
     }
@@ -183,7 +186,7 @@ public final class NbtCompat {
             case 11: { int[] a=(int[])obj; dos.writeInt(a.length); for (int v: a) dos.writeInt(v); break; }
             case 12: { long[] a=(long[])obj; dos.writeInt(a.length); for (long v: a) dos.writeLong(v); break; }
             case 9: { // nested list
-                @SuppressWarnings("unchecked") java.util.List<Object> list = (java.util.List<Object>)obj;
+                @SuppressWarnings("unchecked") List<Object> list = (List<Object>)obj;
                 if (list.isEmpty()) { dos.writeByte(0); dos.writeInt(0); break; }
                 byte elemType = tagForObject(list.get(0));
                 dos.writeByte(elemType); dos.writeInt(list.size());
@@ -208,7 +211,7 @@ public final class NbtCompat {
 
     // Varint encode/decode helpers used by schematic block data encoding
     public static byte[] encodeVarint(byte[] data) {
-        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
         for (byte b : data) {
             int value = b & 0xFF;
             while ((value & ~0x7F) != 0) {

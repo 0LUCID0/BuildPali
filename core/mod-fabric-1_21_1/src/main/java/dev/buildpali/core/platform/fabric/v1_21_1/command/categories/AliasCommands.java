@@ -45,7 +45,7 @@ public final class AliasCommands {
 
         // /bp alias listall (admin only -> permission-node)
         alias.then(CommandManager.literal("listall")
-            .requires(source -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.hasPermission(source, "buildpali.alias.listall", 2))
+            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.alias.listall", 2))
             .executes(AliasCommandExecutor::executeAliasListAll)
         );
 
@@ -74,14 +74,14 @@ public final class AliasCommands {
 
         // /bp alias global <name> (permission-node: buildpali.alias.global)
         alias.then(literalWithUsage("global", "usage.alias.global")
-            .requires(source -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.hasPermission(source, "buildpali.alias.global", 2))
+            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.alias.global", 2))
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(suggestOwned(aliasRegistry))
                 .executes(AliasCommandExecutor::executeAliasGlobal)));
 
         // /bp alias unglobal <name> (permission-node: buildpali.alias.unglobal)
         alias.then(literalWithUsage("unglobal", "usage.alias.unglobal")
-            .requires(source -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.hasPermission(source, "buildpali.alias.unglobal", 2))
+            .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.alias.unglobal", 2))
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(suggestGlobal(aliasRegistry))
                 .executes(AliasCommandExecutor::executeAliasUnglobal)));

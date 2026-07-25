@@ -385,6 +385,6 @@ public final class AiRuntime {
         int commandCount = response.commands() == null ? 0 : response.commands().size();
         int textLen = response.rawMessage() == null ? 0 : response.rawMessage().length();
         int score = 45 + Math.min(35, commandCount * 7) + Math.min(20, textLen / 80);
-        return Math.max(0, Math.min(100, score));
+        return Math.clamp(score, 0, 100);
     }
 }

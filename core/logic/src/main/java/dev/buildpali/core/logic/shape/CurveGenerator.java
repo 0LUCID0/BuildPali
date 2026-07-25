@@ -1,6 +1,13 @@
 package dev.buildpali.core.logic.shape;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
 
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.math.MathUtil;
+
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -52,7 +59,7 @@ public final class CurveGenerator {
             throw new IllegalArgumentException("At least 2 waypoints are required");
         }
 
-        tension = Math.max(0.0, Math.min(1.0, tension));
+        tension = MathUtil.clamp(tension, 0.0, 1.0);
 
         // Pad endpoints: duplicate first and last point so the spline reaches them
         List<BlockPos3i> pts = new ArrayList<>();
@@ -60,7 +67,7 @@ public final class CurveGenerator {
         pts.addAll(waypoints);
         pts.add(waypoints.get(waypoints.size() - 1));       // phantom end
 
-        java.util.Set<BlockPos3i> visited = new java.util.LinkedHashSet<>();
+        Set<BlockPos3i> visited = new LinkedHashSet<>();
 
         // For each segment between consecutive real waypoints
         for (int i = 1; i < pts.size() - 2; i++) {
@@ -127,7 +134,7 @@ public final class CurveGenerator {
 
     /** Adds the center block plus a disc cross-section of radius {@code r}. */
     private static void addWithThickness(
-            java.util.Set<BlockPos3i> out, BlockPos3i center, int r) {
+            Set<BlockPos3i> out, BlockPos3i center, int r) {
 
         if (r <= 0) {
             out.add(center);
@@ -158,8 +165,8 @@ public final class CurveGenerator {
     // Waypoint management (per-player, thread-local style)
     // -------------------------------------------------------------------------
 
-    private static final java.util.Map<String, List<BlockPos3i>> PLAYER_WAYPOINTS =
-        new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<String, List<BlockPos3i>> PLAYER_WAYPOINTS =
+        new ConcurrentHashMap<>();
 
     /** Adds a waypoint for a player. Returns the new count. */
     public static int addWaypoint(String playerId, BlockPos3i pos) {

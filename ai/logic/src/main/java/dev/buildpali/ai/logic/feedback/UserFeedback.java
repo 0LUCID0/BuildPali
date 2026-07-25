@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import dev.buildpali.api.math.MathUtil;
+
 
 /**
  * 사용자 피드백 데이터 모델
@@ -108,7 +110,7 @@ public class UserFeedback {
      * 신뢰도 평가 (0-1)
      */
     public void setConfidenceRating(double rating) {
-        this.confidenceRating = Math.max(0, Math.min(1, rating));
+        this.confidenceRating = MathUtil.clamp(rating, 0.0, 1.0);
     }
 
     /**

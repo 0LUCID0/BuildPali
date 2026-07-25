@@ -1,4 +1,7 @@
 package dev.buildpali.core.logic.edit.operation;
+import dev.buildpali.api.edit.operation.BatchOperation;
+import java.util.List;
+
 
 import dev.buildpali.api.concurrency.Scheduler;
 import dev.buildpali.api.edit.operation.BatchQueue;
@@ -99,14 +102,14 @@ public class AsyncEditExample {
         }
 
         // Split into chunk-optimized batches
-        java.util.List<dev.buildpali.api.edit.operation.BatchOperation> optimizedBatches = ChunkBatcher.batchByChunk(
+        List<BatchOperation> optimizedBatches = ChunkBatcher.batchByChunk(
             batch.getBlockChanges(),
             "system",
             0
         );
 
         // Submit each batch
-        for (dev.buildpali.api.edit.operation.BatchOperation optimizedBatch : optimizedBatches) {
+        for (BatchOperation optimizedBatch : optimizedBatches) {
             batchQueue.submit(optimizedBatch)
                 .thenAccept(result -> {
                     ExampleLogger.info("Batch " + result.getBatchId() + " completed: " +

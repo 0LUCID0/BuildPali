@@ -1,4 +1,8 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.support;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.registry.Registries;
+
 
 import dev.buildpali.ai.logic.analysis.MaterialClassifier;
 import dev.buildpali.ai.logic.analysis.PatternRecognition;
@@ -99,7 +103,7 @@ public final class AiStructureSupport {
         StructureInfo info = new StructureInfo();
         try {
             Map<String, Integer> blockCounts = new HashMap<>();
-            java.util.List<BlockPos> solidBlocks = new java.util.ArrayList<>();
+            List<BlockPos> solidBlocks = new ArrayList<>();
 
             Map<String, Integer> roofBlocks = new HashMap<>();
             Map<String, Integer> wallBlocks = new HashMap<>();
@@ -429,7 +433,7 @@ public final class AiStructureSupport {
             var blockState = world.getBlockState(new BlockPos(x, y, z));
             return new SymmetryAnalysis.BlockInfo() {
                 @Override public String getBlockType() {
-                    return net.minecraft.registry.Registries.BLOCK.getId(blockState.getBlock()).toString();
+                    return Registries.BLOCK.getId(blockState.getBlock()).toString();
                 }
                 @Override public boolean isAir() {
                     return blockState.isAir();
@@ -446,7 +450,7 @@ public final class AiStructureSupport {
             var blockState = world.getBlockState(new BlockPos(x, y, z));
             return new PatternRecognition.BlockInfo() {
                 @Override public String getBlockType() {
-                    return net.minecraft.registry.Registries.BLOCK.getId(blockState.getBlock()).toString();
+                    return Registries.BLOCK.getId(blockState.getBlock()).toString();
                 }
                 @Override public boolean isAir() {
                     return blockState.isAir();
@@ -454,6 +458,60 @@ public final class AiStructureSupport {
             };
         };
         return PatternRecognition.analyzePattern(accessor, minX, minY, minZ, maxX, maxY, maxZ);
+    }
+
+    public static String getRedstoneAnalysis(ServerPlayerEntity player) {
+        try {
+            Class<?> coreModClass = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
+            Object selService = coreModClass.getMethod("getPlayerSelection", String.class)
+                    .invoke(null, player.getUuidAsString());
+
+            if (selService != null) {
+                boolean isComplete = (boolean) selService.getClass().getMethod("isComplete").invoke(selService);
+                if (isComplete) {
+                    Object min = selService.getClass().getMethod("getMin").invoke(selService);
+                    Object max = selService.getClass().getMethod("getMax").invoke(selService);
+
+                    if (min != null && max != null) {
+                        int minX = (int) min.getClass().getMethod("getX").invoke(min);
+                        int minY = (int) min.getClass().getMethod("getY").invoke(min);
+                        int minZ = (int) min.getClass().getMethod("getZ").invoke(min);
+                        int maxX = (int) max.getClass().getMethod("getX").invoke(max);
+                        int maxY = (int) max.getClass().getMethod("getY").invoke(max);
+                        int maxZ = (int) max.getClass().getMethod("getZ").invoke(max);
+
+                        int width = maxX - minX + 1;
+                        int height = maxY - minY + 1;
+                        int length = maxZ - minZ + 1;
+
+                        List<String> blockIds = new ArrayList<>();
+                        ServerWorld world = player.getServerWorld();
+
+                        for (int x = minX; x <= maxX; x++) {
+                            for (int y = minY; y <= maxY; y++) {
+                                for (int z = minZ; z <= maxZ; z++) {
+                                    BlockPos blockPos = new BlockPos(x, y, z);
+                                    var state = world.getBlockState(blockPos);
+                                    if (!state.isAir()) {
+                                        String blockId = Registries.BLOCK.getId(state.getBlock()).toString();
+                                        blockIds.add(blockId);
+                                    }
+                                }
+                            }
+                        }
+
+                        dev.buildpali.ai.logic.analysis.redstone.RedstoneCircuitProfile profile =
+                                dev.buildpali.ai.logic.analysis.redstone.RedstoneCircuitAnalyzer.analyze(blockIds, width, height, length);
+
+                        if (profile.redstoneRelatedBlocks() > 0) {
+                            return profile.summary();
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 }
 

@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.clipboard.transform;
+import dev.buildpali.api.clipboard.Clipboard;
+
 
 import dev.buildpali.api.clipboard.impl.SimpleClipboard;
 import dev.buildpali.api.world.BlockPos3i;
@@ -14,7 +16,7 @@ public final class OffsetTransform implements ITransform {
     @Override public String toString() { return "#offset[" + dx + "," + dy + "," + dz + "]"; }
 
     @Override
-    public dev.buildpali.api.clipboard.Clipboard apply(dev.buildpali.api.clipboard.Clipboard clipboard) {
+    public Clipboard apply(Clipboard clipboard) {
         if (clipboard == null) return null;
         Map<BlockPos3i, String> map = new HashMap<>();
         clipboard.streamBlocks().forEach(e -> map.put(e.position(), e.block().toString()));

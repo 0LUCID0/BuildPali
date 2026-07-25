@@ -1,6 +1,8 @@
 package dev.buildpali.core.logic.edit.mask;
 
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.math.MathUtil;
+
 
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -31,7 +33,7 @@ public class PercentMask implements Mask {
      * @param percent probability (0–100) that a block passes the mask
      */
     public PercentMask(double percent) {
-        this.percent = Math.max(0.0, Math.min(100.0, percent));
+        this.percent = MathUtil.clamp(percent, 0.0, 100.0);
     }
 
     @Override

@@ -1,4 +1,7 @@
 package dev.buildpali.core.logic.command.worldedit.handler;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
+
 
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.CommandResult;
@@ -135,7 +138,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
 
         dev.buildpali.api.edit.pattern.Pattern pattern;
         try {
-            pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(
+            pattern = PatternParser.parse(
                 blockPattern,
                 blockProvider::getBlock
             );
@@ -185,7 +188,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
 
         dev.buildpali.api.edit.pattern.Pattern pattern;
         try {
-            pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(
+            pattern = PatternParser.parse(
                 toBlock,
                 blockProvider::getBlock
             );
@@ -258,8 +261,8 @@ public class SelectionCommandHandler extends BaseCommandHandler {
             return CompletableFuture.completedFuture(new CommandResult(false, "No selection made"));
         }
 
-        dev.buildpali.api.world.Block block1Obj = blockProvider.getBlock(block1);
-        dev.buildpali.api.world.Block block2Obj = blockProvider.getBlock(block2);
+        Block block1Obj = blockProvider.getBlock(block1);
+        Block block2Obj = blockProvider.getBlock(block2);
 
         if (block1Obj == null || block2Obj == null) {
             return CompletableFuture.completedFuture(
@@ -301,7 +304,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
 
         dev.buildpali.api.edit.pattern.Pattern pattern;
         try {
-            pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(
+            pattern = PatternParser.parse(
                 blockPattern,
                 blockProvider::getBlock
             );
@@ -346,7 +349,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
 
         dev.buildpali.api.edit.pattern.Pattern pattern;
         try {
-            pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(
+            pattern = PatternParser.parse(
                 blockPattern,
                 blockProvider::getBlock
             );

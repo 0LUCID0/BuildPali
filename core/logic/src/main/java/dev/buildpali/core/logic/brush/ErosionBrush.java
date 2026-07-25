@@ -4,6 +4,8 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.Random;
+import dev.buildpali.api.math.MathUtil;
+
 
 /**
  * Erosion brush - simulates terrain erosion by lowering terrain and removing loose blocks.
@@ -22,7 +24,7 @@ public class ErosionBrush extends AbstractBrush implements BrushTool {
 
     public ErosionBrush(int radius, int iterations) {
         this.size = Math.max(1, radius);
-        this.iterations = Math.max(1, Math.min(5, iterations));
+        this.iterations = MathUtil.clamp(iterations, 1, 5);
     }
 
     @Override
@@ -119,7 +121,7 @@ public class ErosionBrush extends AbstractBrush implements BrushTool {
     }
 
     public void setIterations(int iterations) {
-        this.iterations = Math.max(1, Math.min(5, iterations));
+        this.iterations = MathUtil.clamp(iterations, 1, 5);
     }
 
     @Override

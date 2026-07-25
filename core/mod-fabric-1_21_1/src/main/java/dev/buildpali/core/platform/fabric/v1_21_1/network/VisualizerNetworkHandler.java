@@ -1,4 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.network;
+import java.util.UUID;
+
 
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -17,11 +19,11 @@ public final class VisualizerNetworkHandler {
     private static final Logger LOGGER = Logger.getLogger(VisualizerNetworkHandler.class.getName());
 
     // Track which players completed handshake (handshake must be registered elsewhere by platform receiver)
-    private static final Set<java.util.UUID> modUsers = ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> modUsers = ConcurrentHashMap.newKeySet();
 
     private VisualizerNetworkHandler() {}
 
-    public static void markPlayerAsMod(java.util.UUID playerUuid) {
+    public static void markPlayerAsMod(UUID playerUuid) {
         modUsers.add(playerUuid);
     }
 
@@ -29,7 +31,7 @@ public final class VisualizerNetworkHandler {
         try {
             var server = BuildPaliCoreFabricMod.getServer();
             if (server == null) return;
-            java.util.UUID uuid = java.util.UUID.fromString(playerUuidStr);
+            UUID uuid = UUID.fromString(playerUuidStr);
             ServerPlayerEntity player = server.getPlayerManager().getPlayer(uuid);
             if (player == null) return;
 

@@ -1,4 +1,6 @@
 package dev.buildpali.ai.logic.pipeline;
+import java.util.List;
+
 
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +38,7 @@ class BuildPipelineRecursiveTest {
             }
 
             @Override
-            public ModuleResult parseResponse(String rawResponse, java.util.List<String> extractedCommands, BuildContext ctx) {
+            public ModuleResult parseResponse(String rawResponse, List<String> extractedCommands, BuildContext ctx) {
                 int progress = 0;
                 ModuleArtifact prev = ctx.artifacts().get("progress.value");
                 if (prev != null && prev.data().get("value") instanceof Integer) {
@@ -105,7 +107,7 @@ class BuildPipelineRecursiveTest {
             }
 
             @Override
-            public ModuleResult parseResponse(String rawResponse, java.util.List<String> extractedCommands, BuildContext ctx) {
+            public ModuleResult parseResponse(String rawResponse, List<String> extractedCommands, BuildContext ctx) {
                 return ModuleResult.builder(id())
                         .addCommand("@offset 0 0 0 /bp noop")
                         .note("keep-going")

@@ -170,7 +170,7 @@ public class ConfigManager {
 
         int serverDefaultMs = server.getTickTimeBudgetMs();
         // Convert server autoSpeedMax (BPT) to ms for limit if consumers use BPT; assume 2000 BPT per ms inverse.
-        int serverMaxMs = Math.max(5, Math.min(45, server.getAutoSpeedMax() / 2000));
+        int serverMaxMs = Math.clamp(server.getAutoSpeedMax() / 2000, 5, 45);
 
         return player.getEffectiveTickBudgetMs(serverDefaultMs, serverMaxMs);
     }

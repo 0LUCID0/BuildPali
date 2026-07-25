@@ -1,4 +1,6 @@
 package dev.buildpali.io.logic.schematic;
+import java.time.Instant;
+
 
 import com.google.gson.Gson;
 import dev.buildpali.api.clipboard.Clipboard;
@@ -406,7 +408,7 @@ public class SchematicFormat {
 
         @Override public String getName() { return "Schematic"; }
         @Override public String getCreator() { return author; }
-        @Override public java.time.Instant getCreatedAt() { return java.time.Instant.now(); }
+        @Override public Instant getCreatedAt() { return Instant.now(); }
         @Override public int getBlockCount() { return 0; }
         @Override public Map<String, String> getProperties() { return properties; }
     }

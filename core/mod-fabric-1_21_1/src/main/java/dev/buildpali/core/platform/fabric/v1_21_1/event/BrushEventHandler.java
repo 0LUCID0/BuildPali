@@ -1,4 +1,14 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.event;
+import dev.buildpali.core.logic.brush.RayTraceResult.Direction;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.Items;
+import net.minecraft.registry.Registries;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+
 
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.brush.BrushManager;
@@ -25,7 +35,7 @@ public class BrushEventHandler {
         UseBlockCallback.EVENT.register(BrushEventHandler::onUseBlock);
     }
 
-    private static ActionResult onUseBlock(net.minecraft.entity.player.PlayerEntity player, World world, Hand hand, BlockHitResult hitResult) {
+    private static ActionResult onUseBlock(PlayerEntity player, World world, Hand hand, BlockHitResult hitResult) {
         if (world.isClient() || !(player instanceof ServerPlayerEntity serverPlayer)) {
             return ActionResult.PASS;
         }
@@ -40,7 +50,7 @@ public class BrushEventHandler {
         }
 
         // Skip wand (wooden axe) - handled by WandEventHandler
-        if (heldItem.isOf(net.minecraft.item.Items.WOODEN_AXE)) {
+        if (heldItem.isOf(Items.WOODEN_AXE)) {
             return ActionResult.PASS;
         }
 
@@ -50,7 +60,7 @@ public class BrushEventHandler {
         }
 
         String playerId = serverPlayer.getUuidAsString();
-        String itemId = net.minecraft.registry.Registries.ITEM.getId(heldItem.getItem()).toString();
+        String itemId = Registries.ITEM.getId(heldItem.getItem()).toString();
 
         BrushTool brush = brushManager.getPlayerBrush(playerId, itemId);
         if (brush == null) {
@@ -115,8 +125,8 @@ public class BrushEventHandler {
         }
 
         @Override
-        public dev.buildpali.core.logic.brush.RayTraceResult.Direction getHitFace() {
-            return dev.buildpali.core.logic.brush.RayTraceResult.Direction.UP;
+        public Direction getHitFace() {
+            return Direction.UP;
         }
 
         @Override
@@ -129,11 +139,11 @@ public class BrushEventHandler {
             if (block == null) return;
 
             String blockId = block.getId();
-            net.minecraft.util.Identifier id = net.minecraft.util.Identifier.tryParse(blockId);
+            Identifier id = Identifier.tryParse(blockId);
             if (id == null) return;
 
-            net.minecraft.block.Block mcBlock = net.minecraft.registry.Registries.BLOCK.get(id);
-            if (mcBlock == net.minecraft.block.Blocks.AIR) return;
+            net.minecraft.block.Block mcBlock = Registries.BLOCK.get(id);
+            if (mcBlock == Blocks.AIR) return;
 
             BlockPos mcPos = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
             world.setBlockState(mcPos, mcBlock.getDefaultState(), 3);
@@ -148,9 +158,9 @@ public class BrushEventHandler {
         @Override
         public dev.buildpali.api.world.Block getBlock(BlockPos3i pos) {
             BlockPos mcPos = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
-            net.minecraft.block.BlockState state = world.getBlockState(mcPos);
-            String blockId = net.minecraft.registry.Registries.BLOCK.getId(state.getBlock()).toString();
-            return new dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl(blockId);
+            BlockState state = world.getBlockState(mcPos);
+            String blockId = Registries.BLOCK.getId(state.getBlock()).toString();
+            return new FabricBlockImpl(blockId);
         }
 
         @Override
@@ -161,7 +171,7 @@ public class BrushEventHandler {
         @Override
         public void sendMessage(String message) {
             if (player != null) {
-                player.sendMessage(net.minecraft.text.Text.literal(message), false);
+                player.sendMessage(Text.literal(message), false);
             }
         }
 

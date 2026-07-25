@@ -1,4 +1,26 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import dev.buildpali.core.logic.clipboard.EntityClipboard;
+import dev.buildpali.core.logic.clipboard.EntityClipboard.EntityEntry;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
+import net.minecraft.registry.Registries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.Box;
+
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -186,9 +208,9 @@ public final class ClipCommands {
             .then(CommandManager.argument("target", StringArgumentType.word())
                 .suggests((ctx, builder) -> {
                     // Suggest online player names
-                    net.minecraft.server.MinecraftServer server = ctx.getSource().getServer();
+                    MinecraftServer server = ctx.getSource().getServer();
                     if (server != null) {
-                        for (net.minecraft.server.network.ServerPlayerEntity p :
+                        for (ServerPlayerEntity p :
                                 server.getPlayerManager().getPlayerList()) {
                             builder.suggest(p.getName().getString());
                         }
@@ -230,8 +252,8 @@ public final class ClipCommands {
     }
 
     /** Captures entities from the current selection into EntityClipboard. */
-    private static void captureEntities(CommandContext<net.minecraft.server.command.ServerCommandSource> ctx) {
-        net.minecraft.server.network.ServerPlayerEntity player = ctx.getSource().getPlayer();
+    private static void captureEntities(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) return;
         String playerId = player.getUuidAsString();
 
@@ -242,23 +264,23 @@ public final class ClipCommands {
         BlockPos3i min = sel.getMin();
         BlockPos3i max = sel.getMax();
 
-        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
-        net.minecraft.util.math.Box box = new net.minecraft.util.math.Box(
+        ServerWorld world = player.getServerWorld();
+        Box box = new Box(
             min.getX(), min.getY(), min.getZ(),
             max.getX() + 1, max.getY() + 1, max.getZ() + 1);
 
-        java.util.List<net.minecraft.entity.Entity> entities =
-            world.getEntitiesByClass(net.minecraft.entity.Entity.class, box,
-                e -> !(e instanceof net.minecraft.entity.player.PlayerEntity));
+        List<Entity> entities =
+            world.getEntitiesByClass(Entity.class, box,
+                e -> !(e instanceof PlayerEntity));
 
-        java.util.List<dev.buildpali.core.logic.clipboard.EntityClipboard.EntityEntry> entries =
-            new java.util.ArrayList<>();
+        List<EntityEntry> entries =
+            new ArrayList<>();
 
         BlockPos3i origin = new BlockPos3i(
             player.getBlockX(), player.getBlockY(), player.getBlockZ());
 
-        for (net.minecraft.entity.Entity e : entities) {
-            String typeId = net.minecraft.registry.Registries.ENTITY_TYPE
+        for (Entity e : entities) {
+            String typeId = Registries.ENTITY_TYPE
                 .getId(e.getType()).toString();
             double wx = e.getX(), wy = e.getY(), wz = e.getZ();
             int bx = (int)Math.floor(wx), by = (int)Math.floor(wy), bz = (int)Math.floor(wz);
@@ -266,22 +288,22 @@ public final class ClipCommands {
                 bx - origin.getX(), by - origin.getY(), bz - origin.getZ());
 
             // Capture NBT
-            net.minecraft.nbt.NbtCompound nbt = new net.minecraft.nbt.NbtCompound();
+            NbtCompound nbt = new NbtCompound();
             e.writeNbt(nbt);
-            java.util.Map<String, Object> nbtMap = nbtToMap(nbt);
+            Map<String, Object> nbtMap = nbtToMap(nbt);
 
-            entries.add(new dev.buildpali.core.logic.clipboard.EntityClipboard.EntityEntry(
+            entries.add(new EntityEntry(
                 typeId, rel, wx - bx, wy - by, wz - bz, nbtMap));
         }
 
-        dev.buildpali.core.logic.clipboard.EntityClipboard.set(playerId, entries);
+        EntityClipboard.set(playerId, entries);
     }
 
     /** Converts a Minecraft NbtCompound to a plain Map (shallow). */
-    private static java.util.Map<String, Object> nbtToMap(net.minecraft.nbt.NbtCompound nbt) {
-        java.util.Map<String, Object> map = new java.util.LinkedHashMap<>();
+    private static Map<String, Object> nbtToMap(NbtCompound nbt) {
+        Map<String, Object> map = new LinkedHashMap<>();
         for (String key : nbt.getKeys()) {
-            net.minecraft.nbt.NbtElement el = nbt.get(key);
+            NbtElement el = nbt.get(key);
             if (el != null) map.put(key, el.asString());
         }
         return map;
@@ -311,32 +333,32 @@ public final class ClipCommands {
     }
 
     /** Spawns entities stored in EntityClipboard at the current paste position. */
-    private static void pasteEntities(CommandContext<net.minecraft.server.command.ServerCommandSource> ctx) {
-        net.minecraft.server.network.ServerPlayerEntity player = ctx.getSource().getPlayer();
+    private static void pasteEntities(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) return;
         String playerId = player.getUuidAsString();
 
-        java.util.List<dev.buildpali.core.logic.clipboard.EntityClipboard.EntityEntry> entries =
-            dev.buildpali.core.logic.clipboard.EntityClipboard.get(playerId);
+        List<EntityEntry> entries =
+            EntityClipboard.get(playerId);
         if (entries.isEmpty()) return;
 
-        net.minecraft.server.world.ServerWorld world = player.getServerWorld();
+        ServerWorld world = player.getServerWorld();
         BlockPos3i pasteOrigin =
             new BlockPos3i(
                 player.getBlockX(), player.getBlockY(), player.getBlockZ());
 
-        for (dev.buildpali.core.logic.clipboard.EntityClipboard.EntityEntry e : entries) {
+        for (EntityEntry e : entries) {
             try {
-                net.minecraft.util.Identifier typeId = net.minecraft.util.Identifier.of(e.typeId);
-                net.minecraft.entity.EntityType<?> type =
-                    net.minecraft.registry.Registries.ENTITY_TYPE.get(typeId);
+                Identifier typeId = Identifier.of(e.typeId);
+                EntityType<?> type =
+                    Registries.ENTITY_TYPE.get(typeId);
                 if (type == null) continue;
 
                 double wx = pasteOrigin.getX() + e.relativePos.getX() + e.offsetX;
                 double wy = pasteOrigin.getY() + e.relativePos.getY() + e.offsetY;
                 double wz = pasteOrigin.getZ() + e.relativePos.getZ() + e.offsetZ;
 
-                net.minecraft.entity.Entity entity = type.create(world);
+                Entity entity = type.create(world);
                 if (entity == null) continue;
                 entity.setPosition(wx, wy, wz);
                 world.spawnEntity(entity);
@@ -405,10 +427,10 @@ public final class ClipCommands {
 
     // ========== Named Clipboard Slots ==========
 
-    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestSlotNames(
+    private static CompletableFuture<Suggestions> suggestSlotNames(
             CommandContext<ServerCommandSource> ctx,
-            com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
-        net.minecraft.server.network.ServerPlayerEntity player = ctx.getSource().getPlayer();
+            SuggestionsBuilder builder) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player != null) {
             ClipboardManager cm =
                     BuildPaliCoreFabricMod.getClipboardManager();
@@ -425,7 +447,7 @@ public final class ClipCommands {
      * /bp clip save <name>  — copies the active clipboard into a named slot.
      */
     private static int executeSaveSlot(CommandContext<ServerCommandSource> ctx, String name) {
-        net.minecraft.server.network.ServerPlayerEntity player = ctx.getSource().getPlayer();
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) {
             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
             return 0;
@@ -445,7 +467,7 @@ public final class ClipCommands {
             player.sendMessage(BuildPaliCoreFabricMod.msg("error.clipboard_empty"), false);
             return 0;
         }
-        player.sendMessage(net.minecraft.text.Text.literal(
+        player.sendMessage(Text.literal(
             "§a[BuildPali] §r클립보드 슬롯 §e'" + name + "'§r에 §b" + count + "§r개 블록 저장 완료."), false);
         return 1;
     }
@@ -454,7 +476,7 @@ public final class ClipCommands {
      * /bp clip load <name>  — loads a named slot into the active clipboard.
      */
     private static int executeLoadSlot(CommandContext<ServerCommandSource> ctx, String name) {
-        net.minecraft.server.network.ServerPlayerEntity player = ctx.getSource().getPlayer();
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) {
             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
             return 0;
@@ -467,11 +489,11 @@ public final class ClipCommands {
         }
         int count = cm.loadNamedClipboard(player.getUuidAsString(), name);
         if (count < 0) {
-            player.sendMessage(net.minecraft.text.Text.literal(
+            player.sendMessage(Text.literal(
                 "§c[BuildPali] §r슬롯 §e'" + name + "'§r이 존재하지 않습니다. §7/bp clip slots§r 으로 목록을 확인하세요."), false);
             return 0;
         }
-        player.sendMessage(net.minecraft.text.Text.literal(
+        player.sendMessage(Text.literal(
             "§a[BuildPali] §r슬롯 §e'" + name + "'§r에서 §b" + count + "§r개 블록 로드 완료."), false);
         return 1;
     }
@@ -480,7 +502,7 @@ public final class ClipCommands {
      * /bp clip slots  — lists all named slots for the player.
      */
     private static int executeListSlots(CommandContext<ServerCommandSource> ctx) {
-        net.minecraft.server.network.ServerPlayerEntity player = ctx.getSource().getPlayer();
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) {
             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
             return 0;
@@ -491,17 +513,17 @@ public final class ClipCommands {
             player.sendMessage(BuildPaliCoreFabricMod.msg("error.internal"), false);
             return 0;
         }
-        java.util.List<String> slots = cm.listNamedClipboards(player.getUuidAsString());
+        List<String> slots = cm.listNamedClipboards(player.getUuidAsString());
         if (slots.isEmpty()) {
-            player.sendMessage(net.minecraft.text.Text.literal(
+            player.sendMessage(Text.literal(
                 "§e[BuildPali] §r저장된 클립보드 슬롯이 없습니다. §7/bp clip save <이름>§r 으로 저장하세요."), false);
             return 1;
         }
-        player.sendMessage(net.minecraft.text.Text.literal(
+        player.sendMessage(Text.literal(
             "§a[BuildPali] §r클립보드 슬롯 목록 (" + slots.size() + "개):"), false);
         for (String slot : slots) {
             int size = cm.getNamedClipboardSize(player.getUuidAsString(), slot);
-            player.sendMessage(net.minecraft.text.Text.literal(
+            player.sendMessage(Text.literal(
                 "  §e" + slot + " §7— §b" + size + "§7 블록"), false);
         }
         return 1;
@@ -511,7 +533,7 @@ public final class ClipCommands {
      * /bp clip delete <name>  — removes a named slot.
      */
     private static int executeDeleteSlot(CommandContext<ServerCommandSource> ctx, String name) {
-        net.minecraft.server.network.ServerPlayerEntity player = ctx.getSource().getPlayer();
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) {
             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
             return 0;
@@ -524,11 +546,11 @@ public final class ClipCommands {
         }
         boolean removed = cm.deleteNamedClipboard(player.getUuidAsString(), name);
         if (!removed) {
-            player.sendMessage(net.minecraft.text.Text.literal(
+            player.sendMessage(Text.literal(
                 "§c[BuildPali] §r슬롯 §e'" + name + "'§r이 존재하지 않습니다."), false);
             return 0;
         }
-        player.sendMessage(net.minecraft.text.Text.literal(
+        player.sendMessage(Text.literal(
             "§a[BuildPali] §r슬롯 §e'" + name + "'§r 삭제 완료."), false);
         return 1;
     }
@@ -540,7 +562,7 @@ public final class ClipCommands {
      * Copies the sender's active clipboard into the target player's clipboard.
      */
     private static int executeShare(CommandContext<ServerCommandSource> ctx, String targetName) {
-        net.minecraft.server.network.ServerPlayerEntity sender = ctx.getSource().getPlayer();
+        ServerPlayerEntity sender = ctx.getSource().getPlayer();
         if (sender == null) {
             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
             return 0;
@@ -548,42 +570,42 @@ public final class ClipCommands {
         ClipboardManager cm =
             BuildPaliCoreFabricMod.getClipboardManager();
         if (cm == null || cm.isEmpty(sender.getUuidAsString())) {
-            sender.sendMessage(net.minecraft.text.Text.literal(
+            sender.sendMessage(Text.literal(
                 "§c[BuildPali] §r공유할 클립보드가 비어있습니다."), false);
             return 0;
         }
-        net.minecraft.server.MinecraftServer server = ctx.getSource().getServer();
+        MinecraftServer server = ctx.getSource().getServer();
         if (server == null) return 0;
-        net.minecraft.server.network.ServerPlayerEntity target =
+        ServerPlayerEntity target =
             server.getPlayerManager().getPlayer(targetName);
         if (target == null) {
-            sender.sendMessage(net.minecraft.text.Text.literal(
+            sender.sendMessage(Text.literal(
                 "§c[BuildPali] §r플레이어 §e'" + targetName + "'§r 를 찾을 수 없습니다."), false);
             return 0;
         }
         if (target.getUuidAsString().equals(sender.getUuidAsString())) {
-            sender.sendMessage(net.minecraft.text.Text.literal(
+            sender.sendMessage(Text.literal(
                 "§e[BuildPali] §r자기 자신에게는 공유할 수 없습니다."), false);
             return 0;
         }
-        java.util.Map<BlockPos3i, String> data =
+        Map<BlockPos3i, String> data =
             cm.getClipboard(sender.getUuidAsString());
         BlockPos3i origin = cm.getOrigin(sender.getUuidAsString());
         if (data == null || origin == null) {
-            sender.sendMessage(net.minecraft.text.Text.literal(
+            sender.sendMessage(Text.literal(
                 "§c[BuildPali] §r클립보드 읽기 실패."), false);
             return 0;
         }
         int count = cm.setClipboard(target.getUuidAsString(), data, origin);
         if (count < 0) {
-            sender.sendMessage(net.minecraft.text.Text.literal(
+            sender.sendMessage(Text.literal(
                 "§c[BuildPali] §r클립보드 크기가 대상 플레이어 한도를 초과합니다."), false);
             return 0;
         }
         String senderName = sender.getName().getString();
-        sender.sendMessage(net.minecraft.text.Text.literal(
+        sender.sendMessage(Text.literal(
             "§a[BuildPali] §r§e" + targetName + "§r 에게 클립보드 공유 완료 (§b" + count + "§r 블록)."), false);
-        target.sendMessage(net.minecraft.text.Text.literal(
+        target.sendMessage(Text.literal(
             "§a[BuildPali] §r§e" + senderName + "§r 이(가) 클립보드를 공유했습니다 (§b"
             + count + "§r 블록). §7/bp clip paste§r 로 붙여넣기."), false);
         return 1;

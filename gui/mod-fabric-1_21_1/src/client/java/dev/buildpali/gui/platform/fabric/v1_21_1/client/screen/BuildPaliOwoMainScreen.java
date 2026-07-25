@@ -123,85 +123,35 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     //  전체 레이아웃 빌드
     // ══════════════════════════════════════════════════
 
+    private final BuildPaliHeaderBar headerBarManager = new BuildPaliHeaderBar(this);
+    private final BuildPaliActivitySidebar activitySidebarManager = new BuildPaliActivitySidebar();
+
     @Override
     protected void build(FlowLayout root) {
         root.surface(Surface.BLANK);
         root.sizing(Sizing.fill(100), Sizing.fill(100));
         root.padding(Insets.of(0));
 
-        // ── 1. 툴바 ──────────────────────────────────
-        FlowLayout toolbar = Containers.horizontalFlow(
-                Sizing.fill(100), Sizing.fixed(TOOLBAR_H));
-        toolbar.surface(Surface.flat(C_TOOLBAR));
-        toolbar.padding(Insets.of(4, 6, 4, 6));
-        toolbar.gap(3);
-        buildToolbarContent(toolbar);
-        root.child(toolbar);
+        // ── 1. 상단바 (BuildPaliHeaderBar 독립 관리) ──
+        root.child(headerBarManager.createHeaderBar());
 
-        // ── 2. 바디 (좌독 + 센터 + 우독) ──────────────
-        FlowLayout body = Containers.horizontalFlow(
-                Sizing.fill(100), Sizing.fill(100));
+        // ── 2. 바디 (BuildPaliActivitySidebar 독립 관리: 좌측 액티비티바 + 좌독 + 센터 뷰포트 + 우독 + 우측 액티비티바) ──
+        FlowLayout body = Containers.horizontalFlow(Sizing.fill(100), Sizing.fill(100));
         body.surface(Surface.BLANK).padding(Insets.of(0));
 
-        // 좌측 독
-        leftDockContainer = Containers.verticalFlow(
-                Sizing.fixed(LEFT_W), Sizing.fill(100));
-        leftDockContainer.surface(Surface.flat(C_BG_DARK)).padding(Insets.of(0));
+        body.child(activitySidebarManager.createLeftActivityBar());
+        leftDockContainer = activitySidebarManager.createLeftDockContainer();
         body.child(leftDockContainer);
 
         // 중앙 (투명 — 게임 세계 / 기존 패널 콘텐츠 보임)
         body.child(Components.label(Text.literal(" "))
                 .sizing(Sizing.fill(), Sizing.fill()));
 
-        // 우측 독
-        rightDockContainer = Containers.verticalFlow(
-                Sizing.fixed(RIGHT_W), Sizing.fill(100));
-        rightDockContainer.surface(Surface.flat(C_BG_DARK)).padding(Insets.of(0));
+        rightDockContainer = activitySidebarManager.createRightDockContainer();
         body.child(rightDockContainer);
+        body.child(activitySidebarManager.createRightActivityBar());
 
         root.child(body);
-    }
-
-    // ── 툴바 내용 ─────────────────────────────────────
-
-    private void buildToolbarContent(FlowLayout toolbar) {
-        toolbar.child(w(iconBtn("↩", "실행 취소", b -> sendCmd("history undo"))));
-        toolbar.child(w(iconBtn("↪", "다시 실행", b -> sendCmd("history redo"))));
-        toolbar.child((Component)(Object) sep());
-        toolbar.child(w(iconBtn("⎘", "복사",     b -> sendCmd("clip copy"))));
-        toolbar.child(w(iconBtn("⎗", "붙여넣기", b -> sendCmd("clip paste"))));
-        toolbar.child((Component)(Object) sep());
-
-        toolbar.child((Component)(Object) owoBtn("선택",  "선택 도구",   "sel"));
-        toolbar.child((Component)(Object) owoBtn("도형",  "도형 생성",   "shape"));
-        toolbar.child((Component)(Object) owoBtn("편집",  "오퍼레이션",  "ops"));
-        toolbar.child((Component)(Object) owoBtn("브러시","브러시",     "brush"));
-        toolbar.child((Component)(Object) owoBtn("패턴",  "패턴 팔레트", "pat"));
-        toolbar.child((Component)(Object) owoBtn("마스크","마스크",     "mask"));
-        toolbar.child((Component)(Object) owoBtn("히스트","히스토리",   "hist"));
-        toolbar.child((Component)(Object) owoBtn("📐",   "영역 정보",   "region"));
-        toolbar.child((Component)(Object) owoBtn("⊕",    "복수 선택",   "multisel"));
-        toolbar.child((Component)(Object) sep());
-
-        toolbar.child((Component)(Object) moduleBtn("지형","지형 편집","trn",
-                ModuleAvailabilityRegistry.isTerrainLoaded()));
-        toolbar.child((Component)(Object) moduleBtn("AI","AI","ai",
-                ModuleAvailabilityRegistry.isAiLoaded()));
-        toolbar.child((Component)(Object) moduleBtn("I/O","3D I/O","io",
-                ModuleAvailabilityRegistry.is3dioLoaded()));
-        toolbar.child((Component)(Object) sep());
-
-        // 스페이서
-        toolbar.child(Components.label(Text.literal(" ")).sizing(Sizing.fill(), Sizing.content()));
-
-        toolbar.child(w(iconBtn("💾", "빠른 저장", b -> sendCmd("schem save quicksave"))));
-        toolbar.child((Component)(Object) owoBtn("⚙",  "설정",            "set"));
-        toolbar.child((Component)(Object) owoBtn("⚡",  "도구 프리셋",    "preset"));
-        toolbar.child((Component)(Object) owoBtn("📋", "클립보드 Gizmo", "clip"));
-        toolbar.child((Component)(Object) owoBtn("🔧", "NBT 에디터",     "nbt"));
-        toolbar.child((Component)(Object) owoBtn("🎬", "매크로",          "macro"));
-        toolbar.child(ws(Components.button(Text.translatable("gui.button.close"), b -> close()),
-                Sizing.fixed(22), Sizing.fixed(TOOLBAR_H - 8)));
     }
 
     // ══════════════════════════════════════════════════
@@ -214,235 +164,10 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
      * <p>탭바: owo-lib 버튼</p>
      * <p>콘텐츠: owo 패널 임베딩 또는 투명(바닐라 통과)</p>
      */
+    private final BuildPaliDockManager dockManager = new BuildPaliDockManager(this);
+
     private void rebuildAllDockTabs() {
-        if (tabStateManager == null) return;
-
-        TabManager left        = tabStateManager.getTabManager("left");
-        TabManager leftTop     = tabStateManager.getTabManager("leftTop");
-        TabManager leftBottom  = tabStateManager.getTabManager("leftBottom");
-        TabManager right       = tabStateManager.getTabManager("right");
-        TabManager rightTop    = tabStateManager.getTabManager("rightTop");
-        TabManager rightBottom = tabStateManager.getTabManager("rightBottom");
-
-        // ── 좌측 독 내용 재구성 ──────────────────
-        leftDockContainer.clearChildren();
-        boolean isLeftSplit = !leftTop.getTabs().isEmpty() || !leftBottom.getTabs().isEmpty();
-        if (!isLeftSplit) {
-            leftTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
-            leftTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
-            leftDockContainer.child(leftTabBarContainer);
-
-            leftContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-            leftContentArea.surface(Surface.BLANK);
-            leftContentArea.padding(Insets.of(4));
-            leftContentArea.gap(3);
-            leftDockContainer.child(leftContentArea);
-
-            populateTabBar(leftTabBarContainer, left, LEFT_W);
-            embedPanelContent(leftContentArea, left);
-        } else {
-            FlowLayout topSection = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(55));
-            topSection.surface(Surface.BLANK);
-
-            leftTopTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
-            leftTopTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
-            topSection.child(leftTopTabBarContainer);
-
-            leftTopContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-            leftTopContentArea.surface(Surface.BLANK);
-            leftTopContentArea.padding(Insets.of(4));
-            leftTopContentArea.gap(3);
-            topSection.child(leftTopContentArea);
-            leftDockContainer.child(topSection);
-
-            FlowLayout splitLine = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(2));
-            splitLine.surface(Surface.flat(C_SPLIT));
-            leftDockContainer.child(splitLine);
-
-            FlowLayout bottomSection = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(45));
-            bottomSection.surface(Surface.BLANK);
-
-            leftBottomTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
-            leftBottomTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
-            bottomSection.child(leftBottomTabBarContainer);
-
-            leftBottomContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-            leftBottomContentArea.surface(Surface.BLANK);
-            leftBottomContentArea.padding(Insets.of(4));
-            leftBottomContentArea.gap(3);
-            bottomSection.child(leftBottomContentArea);
-            leftDockContainer.child(bottomSection);
-
-            populateTabBar(leftTopTabBarContainer, leftTop, LEFT_W);
-            populateTabBar(leftBottomTabBarContainer, leftBottom, LEFT_W);
-            embedPanelContent(leftTopContentArea, leftTop);
-            embedPanelContent(leftBottomContentArea, leftBottom);
-        }
-
-        // ── 우측 독 내용 재구성 ──────────────────
-        rightDockContainer.clearChildren();
-        boolean isRightSplit = !rightTop.getTabs().isEmpty() || !rightBottom.getTabs().isEmpty();
-        if (!isRightSplit) {
-            rightTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
-            rightTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
-            rightDockContainer.child(rightTabBarContainer);
-
-            rightContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-            rightContentArea.surface(Surface.BLANK);
-            rightContentArea.padding(Insets.of(4));
-            rightContentArea.gap(3);
-            rightDockContainer.child(rightContentArea);
-
-            populateTabBar(rightTabBarContainer, right, RIGHT_W);
-            embedPanelContent(rightContentArea, right);
-        } else {
-            FlowLayout topSection = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(55));
-            topSection.surface(Surface.BLANK);
-
-            rightTopTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
-            rightTopTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
-            topSection.child(rightTopTabBarContainer);
-
-            rightTopContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-            rightTopContentArea.surface(Surface.BLANK);
-            rightTopContentArea.padding(Insets.of(4));
-            rightTopContentArea.gap(3);
-            topSection.child(rightTopContentArea);
-            rightDockContainer.child(topSection);
-
-            FlowLayout splitLine = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(2));
-            splitLine.surface(Surface.flat(C_SPLIT));
-            rightDockContainer.child(splitLine);
-
-            FlowLayout bottomSection = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(45));
-            bottomSection.surface(Surface.BLANK);
-
-            rightBottomTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
-            rightBottomTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
-            bottomSection.child(rightBottomTabBarContainer);
-
-            rightBottomContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-            rightBottomContentArea.surface(Surface.BLANK);
-            rightBottomContentArea.padding(Insets.of(4));
-            rightBottomContentArea.gap(3);
-            bottomSection.child(rightBottomContentArea);
-            rightDockContainer.child(bottomSection);
-
-            populateTabBar(rightTopTabBarContainer, rightTop, RIGHT_W);
-            populateTabBar(rightBottomTabBarContainer, rightBottom, RIGHT_W);
-            embedPanelContent(rightTopContentArea, rightTop);
-            embedPanelContent(rightBottomContentArea, rightBottom);
-        }
-    }
-
-    /**
-     * 활성 탭에 owo 패널 콘텐츠를 임베딩한다.
-     * owo 동등 패널이 없으면 투명(바닐라 통과)으로 유지한다.
-     */
-    private void embedPanelContent(FlowLayout contentArea, TabManager manager) {
-        if (contentArea == null || manager == null) return;
-        contentArea.clearChildren();
-
-        int idx = manager.getActiveTabIndex();
-        if (idx < 0 || idx >= manager.getTabs().size()) return;
-        TabManager.Tab tab = manager.getTabs().get(idx);
-        if (tab == null || tab.disabled || tab.panel == null) return;
-
-        BaseOwoEditorPanel owoPanel = createOwoPanelFor(tab.panel.panelType);
-        if (owoPanel != null) {
-            // owo 패널 임베딩 — vanilla WorldEditorPanelRenderer 스킵
-            tab.panel.skipWorldEditorContent = true;
-            owoPanel.buildContentEmbedded(contentArea, this::rebuildAllDockTabs);
-        } else {
-            // owo 동등 없음 (INVENTORY, CREATIVE 등) — 바닐라 렌더링 통과
-            tab.panel.skipWorldEditorContent = false;
-        }
-    }
-
-    /**
-     * DockablePanel.PanelType → 해당하는 owo 패널 인스턴스.
-     * null이면 owo 동등 없음 (바닐라 그대로 사용).
-     */
-    private BaseOwoEditorPanel createOwoPanelFor(DockablePanel.PanelType type) {
-        if (type == null) return null;
-        return switch (type) {
-            case SHAPE     -> new OwoShapeScreen(this);
-            case SELECTION -> new OwoSelectionScreen(this);
-            case CLIPBOARD -> new OwoClipboardScreen(this);
-            case HISTORY   -> new OwoHistoryScreen(this);
-            case TERRAIN   -> new OwoTerrainScreen(this);
-            case AI        -> new OwoAiScreen(this);
-            case IO        -> new OwoIoScreen(this);
-            case SETTINGS  -> new OwoSettingsScreen(this);
-            // Phase B 도킹 통합 — 이전에는 BuildPaliCommandScreen 툴바 오버레이로만 접근 가능
-            case OPERATIONS  -> new OwoOperationsScreen(this);
-            case BRUSH       -> new OwoBrushScreen(this);
-            case MASK        -> new OwoMaskScreen(this);
-            case PATTERN     -> new OwoPatternScreen(this);
-            case REGION_INFO -> new OwoRegionInfoScreen(this);
-            case GENERATE    -> new OwoGenerateScreen(this);
-            case BIOME       -> new OwoBiomeScreen(this);
-            // INVENTORY, CREATIVE, PROPERTIES, MONITORING, NBT_EDITOR 등 → 바닐라 유지
-            default        -> null;
-        };
-    }
-
-    /**
-     * 하나의 탭바 컨테이너를 채운다.
-     * @param container 탭바 FlowLayout
-     * @param manager   대상 TabManager (null이면 no-op)
-     * @param dockWidth 독 너비 (탭 너비 계산용)
-     */
-    private void populateTabBar(FlowLayout container, TabManager manager, int dockWidth) {
-        if (container == null || manager == null) return;
-        container.clearChildren();
-
-        List<TabManager.Tab> tabs = manager.getTabs();
-        if (tabs.isEmpty()) return;
-
-        // 탭 너비: 독 너비 / 탭 수, 최소 30px
-        int numTabs = tabs.size();
-        int tabW    = Math.max(30, (dockWidth - 2) / numTabs);
-
-        for (int i = 0; i < numTabs; i++) {
-            final int idx      = i;
-            final TabManager manager_ = manager; // effectively final
-            TabManager.Tab tab = tabs.get(i);
-
-            boolean active   = manager.getActiveTabIndex() == i;
-            boolean disabled = tab.disabled;
-
-            // 라벨: 활성 강조, 비활성 잠금 아이콘
-            String lbl = disabled ? "🔒" + shorten(tab.name, 5)
-                        : (active ? "●" + shorten(tab.name, 6)
-                                  : shorten(tab.name, 7));
-
-            var btn = Components.button(Text.literal(lbl), b -> {
-                if (disabled) {
-                    String mod = tab.requiredModule != null
-                            ? tab.requiredModule : "알 수 없음";
-                    if (this.client != null && this.client.player != null)
-                        this.client.player.sendMessage(
-                            Text.translatable("gui.module.required", mod), true);
-                } else {
-                    manager_.setActiveTab(idx);
-                    rebuildAllDockTabs(); // 활성 표시 갱신
-                }
-            });
-
-            size(btn, Sizing.fixed(tabW), Sizing.fixed(TAB_H));
-            tooltip(btn, Text.literal(disabled
-                    ? "🔒 " + tab.name + " — " + tab.requiredModule + " 필요"
-                    : tab.name));
-
-            container.child(w(btn));
-        }
-    }
-
-    /** 탭 이름 길이 제한 */
-    private String shorten(String s, int maxLen) {
-        if (s == null) return "";
-        return s.length() <= maxLen ? s : s.substring(0, maxLen - 1) + "…";
+        dockManager.rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer);
     }
 
     // ══════════════════════════════════════════════════
@@ -460,6 +185,10 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         }
         // 2. owo-lib: 툴바 + 독 탭바 + 독 배경 크롬 렌더링
         super.render(context, mouseX, mouseY, delta);
+
+        // 3. 플로팅 툴팁 레이어 렌더링
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.FloatingTooltipManager.render(
+                context, this.textRenderer, this.width, this.height);
     }
 
     @Override
@@ -699,5 +428,13 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         s.surface(Surface.flat(0xFF3A3A3A));
         s.margins(Insets.horizontal(2));
         return s;
+    }
+
+    public dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager getGuiStateManager() {
+        return this.guiStateManager;
+    }
+
+    public dev.buildpali.gui.platform.fabric.v1_21_1.client.input.GuiInputDispatcher getInputDispatcher() {
+        return this.inputDispatcher;
     }
 }

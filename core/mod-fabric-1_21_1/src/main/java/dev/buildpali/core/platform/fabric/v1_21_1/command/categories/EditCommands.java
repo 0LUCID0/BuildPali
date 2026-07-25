@@ -1,4 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -83,7 +85,7 @@ public final class EditCommands {
         "mud_brick"
     };
 
-    private static final com.mojang.brigadier.suggestion.SuggestionProvider<ServerCommandSource> MATERIAL_SUGGESTIONS =
+    private static final SuggestionProvider<ServerCommandSource> MATERIAL_SUGGESTIONS =
         (ctx, builder) -> {
             for (String mat : MATERIALS) builder.suggest(mat);
             return builder.buildFuture();

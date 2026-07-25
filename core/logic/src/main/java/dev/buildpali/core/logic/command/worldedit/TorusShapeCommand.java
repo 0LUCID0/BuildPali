@@ -49,7 +49,7 @@ public class TorusShapeCommand implements ShapeCommand {
             boolean hollow,
             BlockPos3i position) {
 
-        WorldEditCommandsHelper.ParseResult parse = WorldEditCommandsHelper.parsePatternSafe(blockPattern);
+        WorldEditCommandsHelper.SelectionParseResult parse = WorldEditCommandsHelper.parseSelectionPattern(blockPattern, context.getBlockProvider());
         if (!parse.ok()) return parse.error();
 
         Shape torus = new TorusShape(major, minor, hollow, position);

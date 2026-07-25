@@ -1,4 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 
 import java.util.*;
 
@@ -45,8 +48,8 @@ public final class SmartCompletionService {
         if (patternFragment == null) patternFragment = "";
         int sum = 0;
         // Accept both '70%' and '%70' token styles. Capture digits regardless of leading/trailing '%'.
-        java.util.regex.Pattern token = java.util.regex.Pattern.compile("(?:%\\s*)?(\\d+)\\s*%?");
-        java.util.regex.Matcher m = token.matcher(patternFragment);
+        Pattern token = Pattern.compile("(?:%\\s*)?(\\d+)\\s*%?");
+        Matcher m = token.matcher(patternFragment);
         while (m.find()) {
             try {
                 sum += Integer.parseInt(m.group(1));

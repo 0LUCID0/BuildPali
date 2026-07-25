@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.clipboard.transform;
+import dev.buildpali.api.clipboard.Clipboard;
+
 
 import dev.buildpali.api.clipboard.impl.SimpleClipboard;
 import dev.buildpali.api.world.BlockPos3i;
@@ -21,7 +23,7 @@ public final class MirrorTransform implements ITransform {
     @Override public String toString() { return "#mirror[" + axis + "]"; }
 
     @Override
-    public dev.buildpali.api.clipboard.Clipboard apply(dev.buildpali.api.clipboard.Clipboard clipboard) {
+    public Clipboard apply(Clipboard clipboard) {
         if (clipboard == null) return null;
         ClipboardTransformAdapters.ApiClipboardData source = new ClipboardTransformAdapters.ApiClipboardData(clipboard);
         ClipboardTransform.FlipAxis fa;

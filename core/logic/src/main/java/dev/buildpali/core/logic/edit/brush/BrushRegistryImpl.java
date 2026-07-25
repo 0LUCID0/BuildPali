@@ -1,4 +1,7 @@
 package dev.buildpali.core.logic.edit.brush;
+import java.util.Collections;
+import java.util.List;
+
 
 import dev.buildpali.api.edit.brush.Brush;
 import dev.buildpali.api.edit.brush.BrushRegistry;
@@ -41,6 +44,6 @@ public class BrushRegistryImpl extends AbstractStringRegistry<Brush> implements 
 
     @Override
     public synchronized Collection<Brush> getAll() {
-        return java.util.Collections.unmodifiableList((java.util.List<? extends Brush>) valuesSnapshot());
+        return Collections.unmodifiableList((List<? extends Brush>) valuesSnapshot());
     }
 }

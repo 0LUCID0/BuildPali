@@ -1,4 +1,7 @@
 package dev.buildpali.ai.logic.pipeline;
+import java.util.Locale;
+import java.util.Set;
+
 
 import java.util.*;
 
@@ -24,16 +27,16 @@ public final class PipelinePresets {
 
     public static synchronized void define(String name, List<String> moduleIds) {
         if (name == null || moduleIds == null) return;
-        PRESETS.put(name.toLowerCase(java.util.Locale.ROOT), new ArrayList<>(moduleIds));
+        PRESETS.put(name.toLowerCase(Locale.ROOT), new ArrayList<>(moduleIds));
     }
 
     public static List<String> get(String name) {
         if (name == null) return Collections.emptyList();
-        List<String> v = PRESETS.get(name.toLowerCase(java.util.Locale.ROOT));
+        List<String> v = PRESETS.get(name.toLowerCase(Locale.ROOT));
         return v == null ? Collections.<String>emptyList() : Collections.unmodifiableList(v);
     }
 
-    public static java.util.Set<String> names() {
+    public static Set<String> names() {
         return Collections.unmodifiableSet(PRESETS.keySet());
     }
 

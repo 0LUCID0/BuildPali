@@ -1,4 +1,7 @@
 package dev.buildpali.core.logic.clipboard.schematic;
+import dev.buildpali.api.clipboard.schematic.BlockEntityTransformer;
+import java.util.List;
+
 
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -96,10 +99,10 @@ public class SchematicWriter {
 
         // Write block entities list if provided as raw object (List of compound maps)
         Object beRaw = clipboard.getBlockEntitiesRaw();
-        if (beRaw instanceof java.util.List) {
+        if (beRaw instanceof List) {
             try {
-                @SuppressWarnings("unchecked") java.util.List<?> list = (java.util.List<?>) beRaw;
-                dev.buildpali.api.clipboard.schematic.BlockEntityTransformer.writeBlockEntitiesListToNbtStream(dos, list, "BlockEntities");
+                @SuppressWarnings("unchecked") List<?> list = (List<?>) beRaw;
+                BlockEntityTransformer.writeBlockEntitiesListToNbtStream(dos, list, "BlockEntities");
             } catch (Exception ex) { }
         }
 

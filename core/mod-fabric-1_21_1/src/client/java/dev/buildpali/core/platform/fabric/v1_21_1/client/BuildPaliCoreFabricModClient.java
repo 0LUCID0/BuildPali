@@ -1,4 +1,9 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.client;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.SculptActionPayload;
+import java.util.Map;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.minecraft.util.hit.BlockHitResult;
+
 
 import dev.buildpali.core.platform.fabric.v1_21_1.network.WandActionPayload;
 import net.fabricmc.api.ClientModInitializer;
@@ -23,6 +28,7 @@ import net.minecraft.world.World;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerHandshakePayload;
 
 /**
  * BuildPali Core Fabric Client Mod Initializer
@@ -44,28 +50,21 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         LOGGER.info("BuildPali Core Client Initializing");
         LOGGER.info("================================");
 
-        // Note: PayloadTypeRegistry.playC2S() is registered on the server side (main entrypoint)
-        // ── Register C2S payload type for sculpt (client must also register for send) ──
-        try {
-            net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.playC2S().register(
-                dev.buildpali.core.platform.fabric.v1_21_1.network.SculptActionPayload.ID,
-                dev.buildpali.core.platform.fabric.v1_21_1.network.SculptActionPayload.CODEC
-            );
-        } catch (Exception e) {
-            LOGGER.warn("SculptActionPayload C2S already registered or failed: {}", e.getMessage());
-        }
+        // Note: All custom payload types (C2S, S2C, play, configuration) are already registered
+        // in BuildPaliCoreFabricMod's common initializer which runs on both client and server.
+        // Doing it again here would result in duplicate registration warnings.
 
         // ── Register ghost-block (clipboard preview) S2C receiver ──
         try {
-            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
+            ClientPlayNetworking.registerGlobalReceiver(
                 SelectionCustomPayloads.GHOST_ID,
                 (payload, context) -> {
-                    java.util.Map<net.minecraft.util.math.BlockPos, Integer> blocks = payload.blocks();
+                    Map<BlockPos, Integer> blocks = payload.blocks();
                     // Forward to GUI module's ClipboardGhostStore via reflection
                     try {
                         Class<?> storeClass = Class.forName(
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.ClipboardGhostStore");
-                        storeClass.getMethod("setBlocks", java.util.Map.class).invoke(null, blocks);
+                        storeClass.getMethod("setBlocks", Map.class).invoke(null, blocks);
                     } catch (Exception ignored) {}
                 }
             );
@@ -76,11 +75,11 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         // ── Register selection S2C receiver ──
         // Updates both the core VisualizerClientInit.STATE and the GUI EditorState (via reflection)
         try {
-            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
+            ClientPlayNetworking.registerGlobalReceiver(
                 SelectionCustomPayloads.SELECTION_ID,
                 (payload, context) -> {
-                    net.minecraft.util.math.BlockPos p1 = payload.pos1();
-                    net.minecraft.util.math.BlockPos p2 = payload.pos2();
+                    BlockPos p1 = payload.pos1();
+                    BlockPos p2 = payload.pos2();
 
                     // Update core renderer state
                     VisualizerClientInit.STATE.updateSelection(p1, p2);
@@ -90,9 +89,9 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                         Class<?> stateClass = Class.forName(
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState");
                         Object instance = stateClass.getMethod("get").invoke(null);
-                        stateClass.getMethod("updatePos1", net.minecraft.util.math.BlockPos.class)
+                        stateClass.getMethod("updatePos1", BlockPos.class)
                             .invoke(instance, p1);
-                        stateClass.getMethod("updatePos2", net.minecraft.util.math.BlockPos.class)
+                        stateClass.getMethod("updatePos2", BlockPos.class)
                             .invoke(instance, p2);
                     } catch (Exception ignored) {}
                 }
@@ -103,7 +102,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
 
         // ── Register schematic verification S2C receiver ──
         try {
-            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
+            ClientPlayNetworking.registerGlobalReceiver(
                 SelectionCustomPayloads.VERIFY_ID,
                 (payload, context) -> {
                     if (payload.clear()) {
@@ -119,7 +118,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                             Class<?> storeClass = Class.forName(
                                 "dev.buildpali.gui.platform.fabric.v1_21_1.client.VerificationStore");
                             storeClass.getMethod("setVerification",
-                                net.minecraft.util.math.BlockPos.class, java.util.Map.class)
+                                BlockPos.class, Map.class)
                                 .invoke(null, payload.anchor(), payload.blocks());
                         } catch (Exception ignored) {}
                     }
@@ -181,7 +180,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         if (stack.isOf(Items.COMPASS) && !player.isSneaking()) {
             // perform client-side raycast to detect target block
             var hit = player.raycast(256, 0, false);
-            if (hit instanceof net.minecraft.util.hit.BlockHitResult blockHit) {
+            if (hit instanceof BlockHitResult blockHit) {
                 BlockPos pos = blockHit.getBlockPos();
                 sendWandPacket("thru:" + pos.getX() + "," + pos.getY() + "," + pos.getZ());
             } else {
@@ -241,7 +240,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
             if (leftJustPressed && leftClickCooldown == 0) {
                 leftClickCooldown = COOLDOWN_TICKS;
                 var hit = player.raycast(256, 0, false);
-                if (hit instanceof net.minecraft.util.hit.BlockHitResult) {
+                if (hit instanceof BlockHitResult) {
                     // do nothing here - server will handle jumpto for block clicks
                     return;
                 } else {

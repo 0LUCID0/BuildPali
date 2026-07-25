@@ -1,4 +1,21 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
+import dev.buildpali.api.materials.MappingException;
+import dev.buildpali.api.materials.UnknownMappingPolicy;
+import dev.buildpali.core.logic.command.worldedit.CommandResult;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.core.logic.materials.LegacyIdMetaMapper;
+import java.lang.reflect.Method;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import net.minecraft.block.BlockState;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.world.chunk.WorldChunk;
+
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
@@ -88,7 +105,7 @@ public final class ShapeCommandExecutor {
                         int y = Integer.parseInt(parts[parts.length - 2]);
                         int z = Integer.parseInt(parts[parts.length - 1]);
                         // 명령어에서 좌표 제거
-                        cmd = String.join(" ", java.util.Arrays.copyOfRange(parts, 0, parts.length - 3));
+                        cmd = String.join(" ", Arrays.copyOfRange(parts, 0, parts.length - 3));
                         extractedCoords = new int[]{x, y, z};  // ✅ 추출한 좌표 저장
                     } catch (NumberFormatException e) {
                         // 좌표가 아니면 무시
@@ -210,13 +227,13 @@ public final class ShapeCommandExecutor {
                     String maskExpr = sel.getMaskExpression();
                     if (maskExpr != null && !maskExpr.isEmpty()) {
                         try {
-                            commands.setActiveMask(dev.buildpali.core.logic.edit.mask.MaskParser.parse(maskExpr));
+                            commands.setActiveMask(MaskParser.parse(maskExpr));
                         } catch (Exception ignored) {}
                     }
                     String gmaskExpr = sel.getGlobalMaskExpression();
                     if (gmaskExpr != null && !gmaskExpr.isEmpty()) {
                         try {
-                            commands.setGlobalMask(dev.buildpali.core.logic.edit.mask.MaskParser.parse(gmaskExpr));
+                            commands.setGlobalMask(MaskParser.parse(gmaskExpr));
                         } catch (Exception ignored) {}
                     }
                 }
@@ -225,7 +242,7 @@ public final class ShapeCommandExecutor {
                 String resolvedCommand = command;
                 if ((resolvedCommand.startsWith("move ") || resolvedCommand.startsWith("stack "))
                         && resolvedCommand.contains("me")) {
-                    net.minecraft.util.math.Direction facing = player.getHorizontalFacing();
+                    Direction facing = player.getHorizontalFacing();
                     String dirName;
                     switch (facing) {
                         case NORTH: dirName = "north"; break;
@@ -258,7 +275,7 @@ public final class ShapeCommandExecutor {
                 // Take a final snapshot of resolvedCommand for use in the thenAccept lambda
                 final String resolvedCmdSnapshot = resolvedCommand;
                 @SuppressWarnings("deprecation")
-                CompletableFuture<dev.buildpali.core.logic.command.worldedit.CommandResult> executionFuture = commands.execute("/bp " + cmdWithCoords);
+                CompletableFuture<CommandResult> executionFuture = commands.execute("/bp " + cmdWithCoords);
                 executionFuture
                     .thenAccept(result -> {
                         LOGGER.log(Level.INFO, "Command execution result: success=" + result.isSuccess() + ", message=" + result.getMessage());
@@ -334,7 +351,7 @@ public final class ShapeCommandExecutor {
     }
 
     // Helper: block provider lookup helpers
-    private static net.minecraft.util.Identifier tryParseIdentifier(String blockName) {
+    private static Identifier tryParseIdentifier(String blockName) {
         try { return BlockArgumentParser.parse(blockName); } catch (IllegalArgumentException e) { return null; }
     }
 
@@ -344,9 +361,9 @@ public final class ShapeCommandExecutor {
         }
 
         // 첫 번째 시도: 정확한 이름으로 찾기 (네임스페이스 포함)
-        net.minecraft.util.Identifier id = tryParseIdentifier(blockName);
+        Identifier id = tryParseIdentifier(blockName);
         if (id != null) {
-            if (net.minecraft.registry.Registries.BLOCK.containsId(id)) {
+            if (Registries.BLOCK.containsId(id)) {
                 return new FabricBlockImpl(id.toString());
             } else {
                 throw new IllegalArgumentException("Block not found in registry: " + id);
@@ -356,9 +373,9 @@ public final class ShapeCommandExecutor {
         // 두 번째 시도: 기본 네임스페이스(minecraft:) 추가
         if (!blockName.contains(":")) {
             try {
-                net.minecraft.util.Identifier minecraftId = net.minecraft.util.Identifier.of("minecraft", blockName);
-                if (net.minecraft.registry.Registries.BLOCK.containsId(minecraftId)) {
-                    LOGGER.log(java.util.logging.Level.FINE, "Resolved block: " + blockName + " -> " + minecraftId);
+                Identifier minecraftId = Identifier.of("minecraft", blockName);
+                if (Registries.BLOCK.containsId(minecraftId)) {
+                    LOGGER.log(Level.FINE, "Resolved block: " + blockName + " -> " + minecraftId);
                     return new FabricBlockImpl(minecraftId.toString());
                 } else {
                     throw new IllegalArgumentException("Block not found: minecraft:" + blockName);
@@ -373,7 +390,7 @@ public final class ShapeCommandExecutor {
         // 세 번째 시도: 레거시 id:meta 매핑 (e.g., "5:2")
         try {
             if (blockName.matches("\\d+:\\d+")) {
-                dev.buildpali.api.materials.UnknownMappingPolicy policy = dev.buildpali.api.materials.UnknownMappingPolicy.WARN_AND_FALLBACK;
+                UnknownMappingPolicy policy = UnknownMappingPolicy.WARN_AND_FALLBACK;
                 String fallback = "minecraft:air";
                 try {
                     Supplier<BuildPaliConfig> cfgSup = CommandServices.getConfigSupplier();
@@ -386,16 +403,16 @@ public final class ShapeCommandExecutor {
                     }
                 } catch (Throwable ignored) {}
 
-                var mapper = dev.buildpali.core.logic.materials.LegacyIdMetaMapper.createFromConfig(policy, fallback);
+                var mapper = LegacyIdMetaMapper.createFromConfig(policy, fallback);
                 try {
                     String mapped = mapper.mapLegacyToCanonical(blockName);
                     if (mapped != null) {
-                        LOGGER.log(java.util.logging.Level.FINE, "Resolved legacy ID: " + blockName + " -> " + mapped);
+                        LOGGER.log(Level.FINE, "Resolved legacy ID: " + blockName + " -> " + mapped);
                         return new FabricBlockImpl(mapped);
                     } else {
                         throw new IllegalArgumentException("Cannot map legacy block ID: " + blockName);
                     }
-                } catch (dev.buildpali.api.materials.MappingException me) {
+                } catch (MappingException me) {
                     throw new IllegalArgumentException("Failed to map legacy block ID: " + blockName + " (" + me.getMessage() + ")");
                 }
             }
@@ -618,25 +635,25 @@ public final class ShapeCommandExecutor {
     private static final int MAX_GHOST_BLOCKS = 5000;
 
     private static void sendClipboardGhostMap(
-            net.minecraft.server.network.ServerPlayerEntity player,
-            net.minecraft.server.world.ServerWorld world,
+            ServerPlayerEntity player,
+            ServerWorld world,
             SelectionService sel) {
         try {
             BlockPos3i min = sel.getMin();
             BlockPos3i max = sel.getMax();
             if (min == null || max == null) return;
 
-            java.util.Map<net.minecraft.util.math.BlockPos, Integer> ghostMap = new java.util.LinkedHashMap<>();
+            Map<BlockPos, Integer> ghostMap = new LinkedHashMap<>();
             int originX = min.getX(), originY = min.getY(), originZ = min.getZ();
             outer:
             for (int x = min.getX(); x <= max.getX(); x++) {
                 for (int y = min.getY(); y <= max.getY(); y++) {
                     for (int z = min.getZ(); z <= max.getZ(); z++) {
-                        net.minecraft.util.math.BlockPos wp = new net.minecraft.util.math.BlockPos(x, y, z);
-                        net.minecraft.block.BlockState state = world.getBlockState(wp);
+                        BlockPos wp = new BlockPos(x, y, z);
+                        BlockState state = world.getBlockState(wp);
                         if (state.isAir()) continue;
                         // Store as relative offset from selection origin
-                        net.minecraft.util.math.BlockPos rel = new net.minecraft.util.math.BlockPos(
+                        BlockPos rel = new BlockPos(
                             x - originX, y - originY, z - originZ);
                         int rawId = net.minecraft.block.Block.STATE_IDS.getRawId(state);
                         ghostMap.put(rel, rawId);
@@ -651,7 +668,7 @@ public final class ShapeCommandExecutor {
     }
 
     /** Find a 4-arg set(int,int,int,T) method on a class or its supertypes. */
-    private static java.lang.reflect.Method findSetMethod(Class<?> cls) {        for (java.lang.reflect.Method m : cls.getMethods()) {
+    private static Method findSetMethod(Class<?> cls) {        for (Method m : cls.getMethods()) {
             if ("set".equals(m.getName()) && m.getParameterCount() == 4) {
                 m.setAccessible(true);
                 return m;
@@ -677,11 +694,11 @@ public final class ShapeCommandExecutor {
      */
     private static void handleGenerateBiome(
             ServerCommandSource source,
-            net.minecraft.server.network.ServerPlayerEntity player,
-            net.minecraft.server.world.ServerWorld world,
+            ServerPlayerEntity player,
+            ServerWorld world,
             String biomeName,
             SelectionService sel,
-            dev.buildpali.api.concurrency.Scheduler scheduler,
+            Scheduler scheduler,
             PlayerWorkQueue workQueue,
             String sessionId,
             AtomicBoolean isRunning,
@@ -700,10 +717,10 @@ public final class ShapeCommandExecutor {
                 }
 
                 // Resolve biome registry entry
-                var biomeReg = world.getRegistryManager().get(net.minecraft.registry.RegistryKeys.BIOME);
-                net.minecraft.util.Identifier biomeId;
+                var biomeReg = world.getRegistryManager().get(RegistryKeys.BIOME);
+                Identifier biomeId;
                 try {
-                    biomeId = net.minecraft.util.Identifier.of(biomeName.contains(":") ? biomeName : "minecraft:" + biomeName);
+                    biomeId = Identifier.of(biomeName.contains(":") ? biomeName : "minecraft:" + biomeName);
                 } catch (Exception e) {
                     scheduler.runSync(() -> source.sendError(
                             BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid biome: " + biomeName)));
@@ -726,8 +743,8 @@ public final class ShapeCommandExecutor {
                 for (int x = min.getX(); x <= max.getX(); x++) {
                         for (int z = min.getZ(); z <= max.getZ(); z++) {
                             for (int y = min.getY(); y <= max.getY(); y++) {
-                                net.minecraft.util.math.BlockPos bp = new net.minecraft.util.math.BlockPos(x, y, z);
-                                net.minecraft.world.chunk.WorldChunk chunk = world.getWorldChunk(bp);
+                                BlockPos bp = new BlockPos(x, y, z);
+                                WorldChunk chunk = world.getWorldChunk(bp);
                                 int sectionIdx = chunk.getSectionIndex(y);
                                 if (sectionIdx < 0 || sectionIdx >= chunk.countVerticalSections()) continue;
                                 var section = chunk.getSection(sectionIdx);
@@ -735,7 +752,7 @@ public final class ShapeCommandExecutor {
                                 try {
                                     // ReadableContainer actual runtime type is PalettedContainer — use reflection
                                     var container = section.getBiomeContainer();
-                                    java.lang.reflect.Method setMethod = findSetMethod(container.getClass());
+                                    Method setMethod = findSetMethod(container.getClass());
                                     if (setMethod != null) {
                                         setMethod.invoke(container, bx, by2, bz, biome);
                                         modified++;

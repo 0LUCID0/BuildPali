@@ -1,4 +1,10 @@
 package dev.buildpali.core.logic.command.impl;
+import dev.buildpali.api.command.alias.CommandAliasDefinition;
+import dev.buildpali.api.command.alias.CommandAliasStore;
+import dev.buildpali.api.command.model.CommandContext;
+import java.util.Collection;
+import java.util.Map;
+
 
 import dev.buildpali.api.command.model.CommandSpec;
 import dev.buildpali.api.command.model.CommandMeta;
@@ -25,14 +31,14 @@ class CommandRegistryImplTest {
     @BeforeEach
     void setUp() {
         // Create a mock CommandAliasStore (in-memory for testing)
-        dev.buildpali.api.command.alias.CommandAliasStore mockStore = new dev.buildpali.api.command.alias.CommandAliasStore() {
+        CommandAliasStore mockStore = new CommandAliasStore() {
             @Override
-            public java.util.Map<String, dev.buildpali.api.command.alias.CommandAliasDefinition> loadAliases(String profileId) {
+            public Map<String, CommandAliasDefinition> loadAliases(String profileId) {
                 return Collections.emptyMap();
             }
 
             @Override
-            public void saveAliases(String profileId, java.util.Map<String, dev.buildpali.api.command.alias.CommandAliasDefinition> aliases) {
+            public void saveAliases(String profileId, Map<String, CommandAliasDefinition> aliases) {
                 // no-op
             }
         };
@@ -48,13 +54,13 @@ class CommandRegistryImplTest {
         // Create test handler matching CommandHandler API
         testHandler = new CommandHandler() {
             @Override
-            public int execute(dev.buildpali.api.command.model.CommandContext context) {
+            public int execute(CommandContext context) {
                 // Mock implementation: success
                 return 1;
             }
 
             @Override
-            public CompletableFuture<Integer> executeAsync(dev.buildpali.api.command.model.CommandContext context) {
+            public CompletableFuture<Integer> executeAsync(CommandContext context) {
                 return CompletableFuture.completedFuture(1);
             }
 
@@ -95,7 +101,7 @@ class CommandRegistryImplTest {
     void testGetAllSpecs() {
         registry.register(testSpec, testHandler);
 
-        java.util.Collection<CommandSpec> allSpecs = registry.getAllSpecs();
+        Collection<CommandSpec> allSpecs = registry.getAllSpecs();
         assertTrue(allSpecs.size() >= 1, "Should have at least one spec");
     }
 }

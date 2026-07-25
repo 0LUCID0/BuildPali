@@ -4,6 +4,8 @@ import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.math.MathUtil;
+
 
 import java.util.Collections;
 import java.util.List;
@@ -76,7 +78,7 @@ public class NoisePattern implements Pattern {
         double n = perlin(pos.getX() * scale, pos.getY() * scale, pos.getZ() * scale);
         double normalized = (n + 1.0) * 0.5;                       // [-1,1] → [0,1]
         int idx = (int)(normalized * patterns.size());
-        idx = Math.max(0, Math.min(patterns.size() - 1, idx));
+        idx = MathUtil.clamp(idx, 0, patterns.size() - 1);
         return patterns.get(idx).apply(ctx, pos, currentBlock);
     }
 

@@ -1,4 +1,7 @@
 package dev.buildpali.core.logic.history;
+import dev.buildpali.api.region.Region;
+import dev.buildpali.api.world.Vector3f;
+
 
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -44,7 +47,7 @@ class ChangeSetImplTest {
         BlockPos3i pos2 = new BlockPos3i(4, 10, 8);
         changeSet.recordBlockChange(pos1, blockBefore, blockAfter);
         changeSet.recordBlockChange(pos2, blockBefore, blockAfter);
-        final dev.buildpali.api.region.Region region = changeSet.getAffectedRegion();
+        final Region region = changeSet.getAffectedRegion();
         assertEquals(pos1, region.getMinimumPoint());
         assertEquals(pos2, region.getMaximumPoint());
     }
@@ -89,9 +92,9 @@ class ChangeSetImplTest {
     private static EntityData entity(String id) {
         return new EntityData() {
             @Override public String getEntityType() { return id; }
-            @Override public dev.buildpali.api.world.Vector3f getPosition() { return new dev.buildpali.api.world.Vector3f(0,0,0); }
-            @Override public dev.buildpali.api.world.Vector3f getVelocity() { return new dev.buildpali.api.world.Vector3f(0,0,0); }
-            @Override public java.util.Map<String, Object> getNbtData() { return Collections.<String, Object>emptyMap(); }
+            @Override public Vector3f getPosition() { return new Vector3f(0,0,0); }
+            @Override public Vector3f getVelocity() { return new Vector3f(0,0,0); }
+            @Override public Map<String, Object> getNbtData() { return Collections.<String, Object>emptyMap(); }
             @Override public EntityData withNbt(Object nbtData) { return this; }
         };
     }

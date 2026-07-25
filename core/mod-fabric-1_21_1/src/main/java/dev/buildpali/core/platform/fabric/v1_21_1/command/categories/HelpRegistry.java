@@ -1,4 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
+import java.util.Collections;
+import java.util.concurrent.CopyOnWriteArrayList;
+
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -66,8 +69,8 @@ public final class HelpRegistry {
 
     // ==================== Help Data Registry ====================
 
-    public static final Map<String, CategoryHelp> CATEGORY_HELP = java.util.Collections.synchronizedMap(new LinkedHashMap<>());
-    public static final List<String> MAIN_CATEGORIES = new java.util.concurrent.CopyOnWriteArrayList<>();
+    public static final Map<String, CategoryHelp> CATEGORY_HELP = Collections.synchronizedMap(new LinkedHashMap<>());
+    public static final List<String> MAIN_CATEGORIES = new CopyOnWriteArrayList<>();
 
     static {
         // Register default main categories (core only)

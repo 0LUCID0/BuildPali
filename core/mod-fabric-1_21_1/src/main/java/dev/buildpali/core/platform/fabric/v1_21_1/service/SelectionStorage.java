@@ -1,4 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
@@ -114,8 +116,8 @@ public final class SelectionStorage {
     }
 
     public static void applyToService(PersistedSelection persisted, SelectionService service) {
-        if (persisted.pos1 != null) dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.setPlayerPos1("__storage__", persisted.pos1);
-        if (persisted.pos2 != null) dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.setPlayerPos2("__storage__", persisted.pos2);
+        if (persisted.pos1 != null) BuildPaliCoreFabricMod.setPlayerPos1("__storage__", persisted.pos1);
+        if (persisted.pos2 != null) BuildPaliCoreFabricMod.setPlayerPos2("__storage__", persisted.pos2);
         if (persisted.hPos1 != null) service.setHPos1(persisted.hPos1);
         if (persisted.hPos2 != null) service.setHPos2(persisted.hPos2);
     }

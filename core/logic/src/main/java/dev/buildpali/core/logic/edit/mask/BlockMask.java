@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.edit.mask;
+import java.util.Collections;
+
 
 import dev.buildpali.api.world.BlockPos3i;
 
@@ -93,7 +95,7 @@ public class BlockMask implements Mask {
      * @return unmodifiable set of block IDs
      */
     public Set<String> getAllowedBlocks() {
-        return java.util.Collections.unmodifiableSet(allowedBlocks);
+        return Collections.unmodifiableSet(allowedBlocks);
     }
 
     /**

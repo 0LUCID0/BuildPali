@@ -3,6 +3,8 @@ package dev.buildpali.ai.logic.analysis.evaluation;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
+import dev.buildpali.api.math.MathUtil;
+
 
 /**
  * 편향 방지형 건축 평가 입력 모델.
@@ -74,11 +76,11 @@ public final class BuildEvaluationRequest {
         }
 
         private static int clampScore(int value) {
-            return Math.max(0, Math.min(100, value));
+            return MathUtil.clamp(value, 0, 100);
         }
 
         private static double clampUnit(double value) {
-            return Math.max(0.0, Math.min(1.0, value));
+            return MathUtil.clamp(value, 0.0, 1.0);
         }
     }
 }

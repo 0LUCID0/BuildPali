@@ -1,4 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.client;
+import net.minecraft.util.math.BlockPos;
+
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -27,10 +29,10 @@ public class VisualizerClientInit implements ClientModInitializer {
     }
 
     public static final class SelectionRendererState {
-        public volatile net.minecraft.util.math.BlockPos pos1 = null;
-        public volatile net.minecraft.util.math.BlockPos pos2 = null;
+        public volatile BlockPos pos1 = null;
+        public volatile BlockPos pos2 = null;
 
-        public void updateSelection(net.minecraft.util.math.BlockPos p1, net.minecraft.util.math.BlockPos p2) {
+        public void updateSelection(BlockPos p1, BlockPos p2) {
             this.pos1 = p1; this.pos2 = p2;
         }
     }

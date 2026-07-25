@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.brush;
+import java.util.Set;
+
 
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -303,7 +305,7 @@ public class BrushManager {
     /**
      * Gets all registered brush type IDs.
      */
-    public java.util.Set<String> getRegisteredBrushTypes() {
+    public Set<String> getRegisteredBrushTypes() {
         return Collections.unmodifiableSet(brushFactories.keySet());
     }
 

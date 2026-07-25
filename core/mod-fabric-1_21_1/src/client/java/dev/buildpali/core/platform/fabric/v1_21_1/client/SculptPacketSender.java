@@ -1,4 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.client;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.SculptActionPayload;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+
 
 import net.minecraft.util.math.BlockPos;
 
@@ -48,8 +51,8 @@ public final class SculptPacketSender {
     public static void send(String op, String falloff, BlockPos center,
                             int radius, float strength, String material) {
         try {
-            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
-                new dev.buildpali.core.platform.fabric.v1_21_1.network.SculptActionPayload(
+            ClientPlayNetworking.send(
+                new SculptActionPayload(
                     op, falloff, center, radius, strength, material));
         } catch (Exception e) {
             // Packet not yet registered or connection not active — silently ignore

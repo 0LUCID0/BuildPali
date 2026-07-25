@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.edit.operation;
+import dev.buildpali.api.edit.operation.BatchQueue.BatchResult;
+
 
 import dev.buildpali.api.concurrency.Scheduler;
 import dev.buildpali.api.edit.operation.BatchOperation;
@@ -127,8 +129,8 @@ class BatchQueuePackedTest {
             batch.add(pos, b);
         }
 
-        CompletableFuture<dev.buildpali.api.edit.operation.BatchQueue.BatchResult> fut = queue.submit(batch);
-        dev.buildpali.api.edit.operation.BatchQueue.BatchResult res = fut.get(5, TimeUnit.SECONDS);
+        CompletableFuture<BatchResult> fut = queue.submit(batch);
+        BatchResult res = fut.get(5, TimeUnit.SECONDS);
 
         assertEquals(total, res.getSuccessCount());
         assertEquals(0, res.getFailureCount());

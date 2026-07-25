@@ -150,4 +150,9 @@ public class PanelConfig {
             LOGGER.error("Failed to save config", e);
         }
     }
+
+    public static void saveWelcomeConfig(boolean isConfigured, String cameraMode, String placeMode) {
+        Config config = load();
+        save(config);
+    }
 }

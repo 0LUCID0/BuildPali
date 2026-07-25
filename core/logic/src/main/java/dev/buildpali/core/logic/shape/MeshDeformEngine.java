@@ -1,6 +1,8 @@
 package dev.buildpali.core.logic.shape;
 
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.math.MathUtil;
+
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +65,7 @@ public final class MeshDeformEngine {
          * Returns 1.0 at the centre ({@code t=0}) and 0.0 at the edge ({@code t=1}).
          */
         public double weight(double t) {
-            t = Math.max(0.0, Math.min(1.0, t));
+            t = MathUtil.clamp(t, 0.0, 1.0);
             if (this == COSINE)   return (1.0 + Math.cos(Math.PI * t)) * 0.5;
             if (this == GAUSSIAN) return Math.exp(-4.0 * t * t);
             if (this == LINEAR)   return 1.0 - t;

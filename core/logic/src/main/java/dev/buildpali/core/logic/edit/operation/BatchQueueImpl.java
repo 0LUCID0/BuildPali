@@ -1,4 +1,8 @@
 package dev.buildpali.core.logic.edit.operation;
+import dev.buildpali.core.logic.palette.GlobalBlockPalette;
+import dev.buildpali.core.logic.pos.PackedPos;
+import java.lang.reflect.Method;
+
 
 import dev.buildpali.api.concurrency.Scheduler;
 import dev.buildpali.api.edit.operation.BatchOperation;
@@ -184,8 +188,8 @@ public class BatchQueueImpl implements BatchQueue {
         for (int i = 0; i < total; i++) {
             BatchOperation.BlockChange ch = changes.get(i);
             BlockPos3i pos = ch.getPosition();
-            packedPositions[i] = dev.buildpali.core.logic.pos.PackedPos.pack(pos.getX(), pos.getY(), pos.getZ());
-            blockIds[i] = dev.buildpali.core.logic.palette.GlobalBlockPalette.getOrCreateId(ch.getBlock());
+            packedPositions[i] = PackedPos.pack(pos.getX(), pos.getY(), pos.getZ());
+            blockIds[i] = GlobalBlockPalette.getOrCreateId(ch.getBlock());
 
             LOG.debug("Packed block at position: " + pos + ", Block ID: " + blockIds[i]);
         }
@@ -434,22 +438,22 @@ public class BatchQueueImpl implements BatchQueue {
 
             try {
                 // 좌표 언패킹은 한 번만 수행
-                int x = dev.buildpali.core.logic.pos.PackedPos.unpackX(packedPos);
-                int y = dev.buildpali.core.logic.pos.PackedPos.unpackY(packedPos);
-                int z = dev.buildpali.core.logic.pos.PackedPos.unpackZ(packedPos);
+                int x = PackedPos.unpackX(packedPos);
+                int y = PackedPos.unpackY(packedPos);
+                int z = PackedPos.unpackZ(packedPos);
                 BlockPos3i pos = new BlockPos3i(x, y, z);
 
                 // before 블록 캡처 (히스토리용)
                 Block before = worldAccess.getBlock(pos);
 
-                Block blockToPlace = dev.buildpali.core.logic.palette.GlobalBlockPalette.getBlock(blockId);
+                Block blockToPlace = GlobalBlockPalette.getBlock(blockId);
                 if (blockToPlace != null) {
                     worldAccess.setBlock(pos, blockToPlace);
                 } else {
                     worldAccess.setBlockPacked(packedPos, blockId);
                 }
 
-                Block after = dev.buildpali.core.logic.palette.GlobalBlockPalette.getBlock(blockId);
+                Block after = GlobalBlockPalette.getBlock(blockId);
 
                 // Verify placement in world (best-effort)
                 try {
@@ -549,7 +553,7 @@ public class BatchQueueImpl implements BatchQueue {
     private void sendActionBar(String msg) {
         if (msg == null) return;
         try {
-            java.lang.reflect.Method m = worldAccess.getClass().getMethod("sendActionBar", String.class);
+            Method m = worldAccess.getClass().getMethod("sendActionBar", String.class);
             m.invoke(worldAccess, msg);
         } catch (Throwable ignored) {
             // Platform에서 지원하지 않으면 무시
@@ -636,7 +640,7 @@ public class BatchQueueImpl implements BatchQueue {
     private void invokeProgressUpdate(Object display, String playerId, String jobId,
                                        double progress, int completed, int total, double eta) {
         try {
-            java.lang.reflect.Method m = display.getClass().getMethod(
+            Method m = display.getClass().getMethod(
                     "updateJob", String.class, String.class, double.class, int.class, int.class, int.class);
             m.invoke(display, playerId, jobId, progress, completed, total, 0);
         } catch (Exception ignored) {}
@@ -650,7 +654,7 @@ public class BatchQueueImpl implements BatchQueue {
         String msg = formatProgressMessage((int) Math.round(progress), eta);
 
         try {
-            java.lang.reflect.Method m = display.getClass().getMethod(
+            Method m = display.getClass().getMethod(
                     "updateJobMessage", String.class, String.class, String.class);
             m.invoke(display, playerId, jobId, msg);
         } catch (Exception ignored) {}
@@ -661,7 +665,7 @@ public class BatchQueueImpl implements BatchQueue {
         try {
             Object display = getProgressDisplay();
             if (display == null) return;
-            java.lang.reflect.Method m = display.getClass().getMethod("removeJob", String.class, String.class);
+            Method m = display.getClass().getMethod("removeJob", String.class, String.class);
             m.invoke(display, playerId, jobId);
         } catch (Exception ignored) {}
     }

@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.history;
+import java.util.Map;
+
 
 import dev.buildpali.api.history.ChangeSet;
 import dev.buildpali.api.io.WorldAccess;
@@ -53,7 +55,7 @@ class HistoryServiceImplTest {
     private static Block block(String id) {
         return new Block() {
             @Override public String getId() { return id; }
-            @Override public java.util.Map<String, String> getProperties() { return Collections.<String, String>emptyMap(); }
+            @Override public Map<String, String> getProperties() { return Collections.<String, String>emptyMap(); }
             @Override public Block withProperty(String name, String value) { return this; }
         };
     }

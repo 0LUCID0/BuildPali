@@ -1,4 +1,12 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.io;
+import dev.buildpali.api.world.EntityData;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.logging.Logger;
+import net.minecraft.block.Blocks;
+
 
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
@@ -28,7 +36,7 @@ import dev.buildpali.api.world.BlockPos3i;
  */
 public class FabricWorldAccess implements WorldAccess {
     private final ServerWorld world;
-    private static final java.util.logging.Logger LOGGER = java.util.logging.Logger.getLogger(FabricWorldAccess.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(FabricWorldAccess.class.getName());
 
     public FabricWorldAccess(ServerWorld world) {
         this.world = world;
@@ -40,7 +48,7 @@ public class FabricWorldAccess implements WorldAccess {
             BlockPos bp = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
             BlockState st = world.getBlockState(bp);
             Identifier id = Registries.BLOCK.getId(st.getBlock());
-            String sid = java.util.Objects.toString(id, "minecraft:air");
+            String sid = Objects.toString(id, "minecraft:air");
 
             // Extract state properties into a simple map (name -> stringValue)
             Map<String, String> props = new HashMap<>();
@@ -63,9 +71,9 @@ public class FabricWorldAccess implements WorldAccess {
                 }
             } catch (Throwable ignored) {}
 
-            return new dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock(sid, Collections.unmodifiableMap(props), beNbt);
+            return new PlatformBlock(sid, Collections.unmodifiableMap(props), beNbt);
         } catch (Throwable t) {
-            return new dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock("minecraft:air", Collections.emptyMap());
+            return new PlatformBlock("minecraft:air", Collections.emptyMap());
         }
     }
 
@@ -90,7 +98,7 @@ public class FabricWorldAccess implements WorldAccess {
             }
             if (mcBlock == null) {
                 LOGGER.warning("Block not found in registry: " + idStr + " at " + pos + " (placing air)");
-                mcBlock = net.minecraft.block.Blocks.AIR;
+                mcBlock = Blocks.AIR;
             }
             BlockState state = mcBlock.getDefaultState();
 
@@ -108,11 +116,11 @@ public class FabricWorldAccess implements WorldAccess {
                             // Keep generics and avoid raw cast - parse() returns Optional<?> on Property<?>
                             Property<?> raw = prop;
                             try {
-                                java.util.Optional<?> parsed = raw.parse(sval);
+                                Optional<?> parsed = raw.parse(sval);
                                 if (parsed.isPresent()) {
                                     Object parsedVal = parsed.get();
                                     try {
-                                        java.lang.reflect.Method withMethod = BlockState.class.getMethod("with", Property.class, Object.class);
+                                        Method withMethod = BlockState.class.getMethod("with", Property.class, Object.class);
                                         Object newState = withMethod.invoke(state, raw, parsedVal);
                                         if (newState instanceof BlockState) state = (BlockState) newState;
                                     } catch (NoSuchMethodException nsme) {
@@ -145,7 +153,7 @@ public class FabricWorldAccess implements WorldAccess {
                         }
                         // After placing, apply block entity NBT if provided
                         try {
-                            if (block instanceof dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock pb) {
+                            if (block instanceof PlatformBlock pb) {
                                 Map<String, Object> nbtMap = pb.getNbt();
                                 if (nbtMap != null && !nbtMap.isEmpty()) {
                                     BlockEntity beNew = world.getBlockEntity(bpFinal);
@@ -245,13 +253,13 @@ public class FabricWorldAccess implements WorldAccess {
     public void flush() { /* no-op */ }
 
     @Override
-    public void spawnEntity(dev.buildpali.api.world.EntityData entity) { /* no-op */ }
+    public void spawnEntity(EntityData entity) { /* no-op */ }
 
     @Override
-    public void removeEntity(dev.buildpali.api.world.EntityData entity) { /* no-op */ }
+    public void removeEntity(EntityData entity) { /* no-op */ }
 
     @Override
-    public void modifyEntity(dev.buildpali.api.world.EntityData before, dev.buildpali.api.world.EntityData after) { /* no-op */ }
+    public void modifyEntity(EntityData before, EntityData after) { /* no-op */ }
 
     // Helper: convert NbtCompound to Map<String,Object> (recursive conversion for compounds and lists)
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -278,7 +286,7 @@ public class FabricWorldAccess implements WorldAccess {
                         {
                             try {
                                 NbtList list = (NbtList) v;
-                                java.util.List<Object> arr = new java.util.ArrayList<>();
+                                List<Object> arr = new ArrayList<>();
                                 for (NbtElement elem : list) {
                                     try {
                                         if (elem == null) { arr.add(null); continue; }
@@ -286,7 +294,7 @@ public class FabricWorldAccess implements WorldAccess {
                                             arr.add(nbtToMap((NbtCompound) elem));
                                         } else if (elem.getType() == NbtElement.LIST_TYPE) {
                                             // nested lists: convert recursively
-                                            java.util.List<Object> nested = new java.util.ArrayList<>();
+                                            List<Object> nested = new ArrayList<>();
                                             NbtList nl = (NbtList) elem;
                                             for (NbtElement ne : nl) nested.add(nbtElementToObject(ne));
                                             arr.add(nested);
@@ -321,7 +329,7 @@ public class FabricWorldAccess implements WorldAccess {
                  case 10: return nbtToMap((NbtCompound) elem);
                  case 9: {
                      NbtList list = (NbtList) elem;
-                     java.util.List<Object> arr = new java.util.ArrayList<>();
+                     List<Object> arr = new ArrayList<>();
                      for (NbtElement ne : list) arr.add(nbtElementToObject(ne));
                      return arr;
                  }
@@ -343,17 +351,17 @@ public class FabricWorldAccess implements WorldAccess {
                      if (v instanceof Map) {
                         NbtCompound c = mapToNbt((Map<String, Object>) v);
                          tag.put(k, c);
-                     } else if (v instanceof java.util.List) {
+                     } else if (v instanceof List) {
                          NbtList list = new NbtList();
-                         for (Object it : (java.util.List<?>) v) {
+                         for (Object it : (List<?>) v) {
                              try {
                                  if (it instanceof Map) {
                                      list.add(mapToNbt((Map<String, Object>) it));
-                                 } else if (it instanceof java.util.List) {
+                                 } else if (it instanceof List) {
                                      // nested list: serialize elements as strings or nested lists recursively
                                      // flatten nested list into NbtList of strings/compounds
                                      NbtList nl = new NbtList();
-                                     for (Object ni : (java.util.List<?>) it) nl.add(NbtString.of(String.valueOf(ni)));
+                                     for (Object ni : (List<?>) it) nl.add(NbtString.of(String.valueOf(ni)));
                                      list.add(nl);
                                  } else {
                                      list.add(NbtString.of(String.valueOf(it)));
@@ -382,13 +390,13 @@ public class FabricWorldAccess implements WorldAccess {
         try {
             // try zero-arg createNbt()
             try {
-                java.lang.reflect.Method m = be.getClass().getMethod("createNbt");
+                Method m = be.getClass().getMethod("createNbt");
                 Object res = m.invoke(be);
                 if (res instanceof NbtCompound) return (NbtCompound) res;
             } catch (NoSuchMethodException ignored) {}
             // try createNbt(NbtCompound)
             try {
-                java.lang.reflect.Method m2 = be.getClass().getMethod("createNbt", NbtCompound.class);
+                Method m2 = be.getClass().getMethod("createNbt", NbtCompound.class);
                 NbtCompound tmp = new NbtCompound();
                 Object res = m2.invoke(be, tmp);
                 if (res instanceof NbtCompound) return (NbtCompound) res;
@@ -396,7 +404,7 @@ public class FabricWorldAccess implements WorldAccess {
             } catch (NoSuchMethodException ignored) {}
             // try writeNbt / toNbt style
             try {
-                java.lang.reflect.Method write = be.getClass().getMethod("writeNbt", NbtCompound.class);
+                Method write = be.getClass().getMethod("writeNbt", NbtCompound.class);
                 NbtCompound tmp = new NbtCompound();
                 write.invoke(be, tmp);
                 return tmp;
@@ -409,27 +417,27 @@ public class FabricWorldAccess implements WorldAccess {
         try {
             // try readNbt(NbtCompound) public
             try {
-                java.lang.reflect.Method m = be.getClass().getMethod("readNbt", NbtCompound.class);
+                Method m = be.getClass().getMethod("readNbt", NbtCompound.class);
                 m.invoke(be, tag);
                 return true;
             } catch (NoSuchMethodException ignored) {}
             // try protected readNbt(NbtCompound, RegistryWrapper) via declared method and setAccessible
             try {
-                java.lang.reflect.Method dm = be.getClass().getDeclaredMethod("readNbt", NbtCompound.class, Class.forName("net.minecraft.registry.RegistryWrapper$WrapperLookup"));
+                Method dm = be.getClass().getDeclaredMethod("readNbt", NbtCompound.class, Class.forName("net.minecraft.registry.RegistryWrapper$WrapperLookup"));
                 dm.setAccessible(true);
                 dm.invoke(be, tag, (Object) null);
                 return true;
             } catch (Throwable ignored) {}
             // try writeNbt equivalent (some mappings use fromTag) - try declared method names
             try {
-                java.lang.reflect.Method fromTag = be.getClass().getDeclaredMethod("fromTag", NbtCompound.class);
+                Method fromTag = be.getClass().getDeclaredMethod("fromTag", NbtCompound.class);
                 fromTag.setAccessible(true);
                 fromTag.invoke(be, tag);
                 return true;
             } catch (Throwable ignored) {}
             // fallback: try a public method named readNbt with two params and pass null for second
             try {
-                for (java.lang.reflect.Method m : be.getClass().getMethods()) {
+                for (Method m : be.getClass().getMethods()) {
                     if (m.getName().equals("readNbt") && m.getParameterCount() == 2) {
                         m.invoke(be, tag, (Object) null);
                         return true;

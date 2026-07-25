@@ -4,6 +4,8 @@ import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import dev.buildpali.api.math.MathUtil;
+
 
 /**
  * Smart ThreadPool manager used by logic tasks.
@@ -57,7 +59,7 @@ public final class ThreadManager {
     public synchronized void resizePool(int newSize) {
         if (newSize <= 0) throw new IllegalArgumentException("newSize must be >= 1");
         int hardware = Runtime.getRuntime().availableProcessors();
-        int clamped = Math.max(1, Math.min(newSize, hardware));
+        int clamped = MathUtil.clamp(newSize, 1, hardware);
         if (clamped == this.currentThreads) {
             LOGGER.log(Level.INFO, "Requested thread count {0} equals current threads; no-op", clamped);
             return;

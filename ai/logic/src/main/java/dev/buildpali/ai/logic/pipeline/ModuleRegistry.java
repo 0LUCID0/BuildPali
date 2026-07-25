@@ -1,4 +1,9 @@
 package dev.buildpali.ai.logic.pipeline;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.Locale;
+import java.util.Set;
+
 
 import dev.buildpali.ai.logic.pipeline.modules.*;
 
@@ -35,20 +40,20 @@ public final class ModuleRegistry {
 
     public static synchronized void register(BuildModule module) {
         if (module == null || module.id() == null) return;
-        MODULES.put(module.id().toLowerCase(java.util.Locale.ROOT), module);
+        MODULES.put(module.id().toLowerCase(Locale.ROOT), module);
     }
 
     public static synchronized BuildModule get(String id) {
         if (id == null) return null;
-        return MODULES.get(id.toLowerCase(java.util.Locale.ROOT));
+        return MODULES.get(id.toLowerCase(Locale.ROOT));
     }
 
     public static synchronized Collection<BuildModule> all() {
-        return Collections.unmodifiableCollection(new java.util.ArrayList<>(MODULES.values()));
+        return Collections.unmodifiableCollection(new ArrayList<>(MODULES.values()));
     }
 
-    public static synchronized java.util.Set<String> ids() {
-        return Collections.unmodifiableSet(new java.util.LinkedHashSet<>(MODULES.keySet()));
+    public static synchronized Set<String> ids() {
+        return Collections.unmodifiableSet(new LinkedHashSet<>(MODULES.keySet()));
     }
 }
 

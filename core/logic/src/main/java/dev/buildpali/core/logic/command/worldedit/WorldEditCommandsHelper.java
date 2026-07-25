@@ -1,4 +1,8 @@
 package dev.buildpali.core.logic.command.worldedit;
+import dev.buildpali.api.edit.pattern.Pattern;
+import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
+
 
 import dev.buildpali.api.shape.Shape;
 import dev.buildpali.api.world.Block;
@@ -15,71 +19,50 @@ import java.util.function.IntFunction;
  */
 public class WorldEditCommandsHelper {
 
-    // ========== Old/Deprecated API kept for Shape commands compatibility ==========
-
-    @Deprecated
-    public static class ParseResult {
-        private final boolean ok;
-        private final Block pattern;
-        private final String error;
-
-        public ParseResult(Block pattern) {
-            this.ok = true;
-            this.pattern = pattern;
-            this.error = null;
-        }
-
-        public ParseResult(String error) {
-            this.ok = false;
-            this.pattern = null;
-            this.error = error;
-        }
-
-        public boolean ok() {
-            return ok;
-        }
-
-        public Block pattern() {
-            return pattern;
-        }
-
-        public CompletableFuture<CommandResult> error() {
-            return CompletableFuture.completedFuture(new CommandResult(false, error));
-        }
-    }
-
-    @Deprecated
-    public static ParseResult parsePatternSafe(String blockPatternStr) {
-        try {
-            return new ParseResult((Block) null);
-        } catch (Exception e) {
-            return new ParseResult("Invalid block pattern: " + blockPatternStr);
-        }
-    }
-
-    @Deprecated
     public static CompletableFuture<CommandResult> applyShape(
             ShapeCommandContext context,
             Shape shape,
-            Block pattern,
+            Pattern pattern,
             IntFunction<String> successMessageFn) {
-        return CompletableFuture.completedFuture(
-            new CommandResult(true, "Shape applied")
-        );
+        try {
+            java.util.List<BlockPos3i> positions = shape.generatePositions()
+                    .collect(java.util.stream.Collectors.toList());
+
+            Mask activeMask = context.getActiveMask();
+            Mask globalMask = context.getGlobalMask();
+
+            for (BlockPos3i pos : positions) {
+                if (activeMask != null || globalMask != null) {
+                    Block cur = context.getWorldAccess().getBlock(pos);
+                    String curId = cur != null ? cur.getId() : "minecraft:air";
+                    if (activeMask != null && !activeMask.test(pos, curId)) continue;
+                    if (globalMask != null && !globalMask.test(pos, curId)) continue;
+                }
+                context.getSession().setBlockWithPattern(pos, pattern);
+            }
+
+            return context.getSession().commit().thenApply(result ->
+                    new CommandResult(true, successMessageFn.apply(result.getSuccessCount()))
+            );
+        } catch (Exception e) {
+            CompletableFuture<CommandResult> failed = new CompletableFuture<>();
+            failed.completeExceptionally(e);
+            return failed;
+        }
     }
 
     // ========== New Selection Command API ==========
 
     public static class SelectionParseResult {
-        private final dev.buildpali.api.edit.pattern.Pattern pattern;
+        private final Pattern pattern;
         private final CompletableFuture<CommandResult> error;
 
-        private SelectionParseResult(dev.buildpali.api.edit.pattern.Pattern pattern, CompletableFuture<CommandResult> error) {
+        private SelectionParseResult(Pattern pattern, CompletableFuture<CommandResult> error) {
             this.pattern = pattern;
             this.error = error;
         }
 
-        public static SelectionParseResult ok(dev.buildpali.api.edit.pattern.Pattern pattern) {
+        public static SelectionParseResult ok(Pattern pattern) {
             return new SelectionParseResult(pattern, null);
         }
 
@@ -88,7 +71,7 @@ public class WorldEditCommandsHelper {
         }
 
         public boolean ok() { return pattern != null; }
-        public dev.buildpali.api.edit.pattern.Pattern pattern() { return pattern; }
+        public Pattern pattern() { return pattern; }
         public CompletableFuture<CommandResult> error() { return error; }
     }
 
@@ -97,7 +80,7 @@ public class WorldEditCommandsHelper {
      */
     public static SelectionParseResult parseSelectionPattern(String raw, BlockProvider blockProvider) {
         try {
-            dev.buildpali.api.edit.pattern.Pattern pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(
+            Pattern pattern = PatternParser.parse(
                 raw,
                 blockProvider::getBlock
             );
@@ -138,7 +121,7 @@ public class WorldEditCommandsHelper {
 
     // ========== Block Placing Helpers ==========
 
-    public static int findTopSolidY(dev.buildpali.api.io.WorldAccess worldAccess, int x, int z, int minY, int maxY) {
+    public static int findTopSolidY(WorldAccess worldAccess, int x, int z, int minY, int maxY) {
         for (int y = maxY; y >= minY; y--) {
             Block b = worldAccess.getBlock(BlockPos3i.of(x, y, z));
             if (!isAir(b)) {
@@ -148,7 +131,7 @@ public class WorldEditCommandsHelper {
         return minY - 1;
     }
 
-    public static void setBlockIfWithin(AsyncEditSession session, dev.buildpali.api.io.WorldAccess worldAccess,
+    public static void setBlockIfWithin(AsyncEditSession session, WorldAccess worldAccess,
                                         Mask activeMask, Mask globalMask, BlockPos3i pos, Block block) {
         if (activeMask != null || globalMask != null) {
             Block cur = worldAccess.getBlock(pos);

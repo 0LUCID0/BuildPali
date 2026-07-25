@@ -70,7 +70,16 @@ run {
                         if (entry.name == "owo.mixins.json") {
                             val original = String(bytes, Charsets.UTF_8)
                             var patched = original
-                            for (mixin in listOf("DataResultMixin\$DataResultErrorMixin", "DataResultMixin", "NbtCompoundMixin")) {
+                            for (mixin in listOf(
+                                "DataResultMixin\$DataResultErrorMixin",
+                                "DataResultMixin",
+                                "NbtCompoundMixin",
+                                "ClientConfigurationNetworkHandlerMixin",
+                                "ClientConnectionMixin",
+                                "ServerCommonNetworkHandlerAccessor",
+                                "recipe_remainders.CraftingResultSlotMixin",
+                                "recipe_remainders.RecipeManagerMixin"
+                            )) {
                                 patched = patched.replace(",\n    \"$mixin\"", "").replace("\"$mixin\",\n    ", "").replace("\"$mixin\"", "")
                             }
                             zipOut.write(patched.toByteArray(Charsets.UTF_8))
@@ -256,11 +265,20 @@ tasks.register("prepareModsFolder") {
             endecRepoDir.walkTopDown().maxDepth(4)
                 .firstOrNull { f -> f.isFile && f.name.startsWith("endec-") && f.name.endsWith(".jar") && !f.name.contains("sources") }
         } else null
+        /*
         if (endecJar != null) {
             endecJar.copyTo(modsDir.resolve(endecJar.name), overwrite = true)
             println("✅ Copied ${endecJar.name}")
         } else {
             println("⚠️ endec jar not found in Gradle cache")
+        }
+        */
+
+        // AXIOM 모드 복사
+        val axiomLib = projectDir.resolve("libs/axiom-fabric-1.21.1.jar")
+        if (axiomLib.exists()) {
+            axiomLib.copyTo(modsDir.resolve("axiom-fabric-1.21.1.jar"), overwrite = true)
+            println("✅ Copied axiom-fabric-1.21.1.jar -> mods folder")
         }
     }
 }

@@ -1,4 +1,8 @@
 package dev.buildpali.core.logic.edit.pattern;
+import dev.buildpali.api.edit.pattern.Pattern;
+import dev.buildpali.api.edit.pattern.PatternContext;
+import dev.buildpali.api.world.BlockPos3i;
+
 
 import dev.buildpali.api.world.Block;
 
@@ -24,7 +28,7 @@ public class PatternParser {
      * @return the parsed Pattern
      * @throws IllegalArgumentException if the pattern string is invalid
      */
-    public static dev.buildpali.api.edit.pattern.Pattern parse(
+    public static Pattern parse(
             String patternString,
             BlockResolver blockResolver) {
 
@@ -39,12 +43,12 @@ public class PatternParser {
         // ## / #existing — keep the current block unchanged (identity pattern)
         if (trimmed.equals("##") || trimmed.equalsIgnoreCase("#existing")
                 || trimmed.equalsIgnoreCase("#keep")) {
-            return new dev.buildpali.api.edit.pattern.Pattern() {
+            return new Pattern() {
                 @Override public String getId() { return "existing"; }
-                @Override public dev.buildpali.api.world.Block apply(
-                        dev.buildpali.api.edit.pattern.PatternContext ctx,
-                        dev.buildpali.api.world.BlockPos3i pos,
-                        dev.buildpali.api.world.Block currentBlock) {
+                @Override public Block apply(
+                        PatternContext ctx,
+                        BlockPos3i pos,
+                        Block currentBlock) {
                     return currentBlock; // no-op — return what's already there
                 }
                 @Override public String toString() { return "##"; }
@@ -86,7 +90,7 @@ public class PatternParser {
                     int depth = Integer.parseInt(trimmed.substring(1, secondPct));
                     String innerStr = trimmed.substring(secondPct + 1).trim();
                     if (!innerStr.isEmpty() && depth >= 1) {
-                        dev.buildpali.api.edit.pattern.Pattern innerPat = parse(innerStr, blockResolver);
+                        Pattern innerPat = parse(innerStr, blockResolver);
                         return new SurfaceLayerPattern(depth, innerPat);
                     }
                 } catch (NumberFormatException ignored) {
@@ -164,7 +168,7 @@ public class PatternParser {
     /**
      * Parses {@code #scatter[density](pattern)} or {@code #scatter[density]pattern}
      */
-    private static dev.buildpali.api.edit.pattern.Pattern parseScatterPattern(
+    private static Pattern parseScatterPattern(
             String trimmed, BlockResolver blockResolver) {
 
         double density = 0.3; // default: 30%
@@ -189,7 +193,7 @@ public class PatternParser {
             throw new IllegalArgumentException("#scatter requires an inner pattern, e.g. #scatter[0.3](stone)");
         }
 
-        dev.buildpali.api.edit.pattern.Pattern inner = parse(innerPart, blockResolver);
+        Pattern inner = parse(innerPart, blockResolver);
         return new ScatterPattern(density, inner);
     }
 
@@ -198,7 +202,7 @@ public class PatternParser {
     /**
      * Parses {@code #perlin[scale](pat1,pat2,...)} or {@code #perlin(pat1,...)}
      */
-    private static dev.buildpali.api.edit.pattern.Pattern parseNoisePattern(
+    private static Pattern parseNoisePattern(
             String trimmed, BlockResolver blockResolver) {
 
         double scale = 0.05; // default
@@ -228,7 +232,7 @@ public class PatternParser {
 
         // Parse comma-separated inner patterns
         String[] parts = innerPart.split(",");
-        List<dev.buildpali.api.edit.pattern.Pattern> innerPatterns = new ArrayList<>();
+        List<Pattern> innerPatterns = new ArrayList<>();
         for (String part : parts) {
             part = part.trim();
             if (!part.isEmpty()) {

@@ -1,4 +1,9 @@
 package dev.buildpali.core.logic.edit.pattern;
+import dev.buildpali.api.identity.Player;
+import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.api.region.Region;
+import java.util.Map;
+
 
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
@@ -28,7 +33,7 @@ class SingleBlockPatternTest {
             @Override
             public String getId() { return "test:block"; }
             @Override
-            public java.util.Map<String, String> getProperties() { return Collections.emptyMap(); }
+            public Map<String, String> getProperties() { return Collections.emptyMap(); }
             @Override
             public Block withProperty(String name, String value) { return this; }
             @Override
@@ -41,19 +46,19 @@ class SingleBlockPatternTest {
         // Create mock context
         mockContext = new PatternContext() {
             @Override
-            public dev.buildpali.api.io.WorldAccess getWorld() { return null; }
+            public WorldAccess getWorld() { return null; }
 
             @Override
-            public dev.buildpali.api.region.Region getRegion() { return null; }
+            public Region getRegion() { return null; }
 
             @Override
-            public dev.buildpali.api.identity.Player getPlayer() { return null; }
+            public Player getPlayer() { return null; }
 
             @Override
             public Random getRandom() { return new Random(0); }
 
             @Override
-            public java.util.Map<String, Object> getParameters() { return Collections.emptyMap(); }
+            public Map<String, Object> getParameters() { return Collections.emptyMap(); }
         };
     }
 

@@ -1,4 +1,6 @@
 package dev.buildpali.ai.logic.pipeline;
+import java.util.Collections;
+
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -55,7 +57,7 @@ public final class BuildPipeline {
     public BuildPipeline onModuleEnd(Consumer<ModuleResult> c) { this.onModuleEnd = c; return this; }
     public BuildPipeline onError(Consumer<String> c) { this.onError = c; return this; }
 
-    public List<BuildModule> modules() { return java.util.Collections.unmodifiableList(modules); }
+    public List<BuildModule> modules() { return Collections.unmodifiableList(modules); }
 
     public Run execute(BuildContext initial) {
         Run run = new Run();

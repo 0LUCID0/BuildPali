@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.clipboard;
+import java.time.Instant;
+
 
 import dev.buildpali.api.clipboard.ClipboardIO;
 import dev.buildpali.api.clipboard.ClipboardData;
@@ -57,7 +59,7 @@ public class ClipboardIOImpl implements ClipboardIO {
     public static class ClipboardMetadataImpl implements ClipboardMetadata {
         private String name = "Unnamed";
         private String creator = "Unknown";
-        private java.time.Instant createdAt = java.time.Instant.now();
+        private Instant createdAt = Instant.now();
         private int blockCount = 0;
         private Map<String, String> properties = new HashMap<>();
 
@@ -72,7 +74,7 @@ public class ClipboardIOImpl implements ClipboardIO {
         }
 
         @Override
-        public java.time.Instant getCreatedAt() {
+        public Instant getCreatedAt() {
             return createdAt;
         }
 

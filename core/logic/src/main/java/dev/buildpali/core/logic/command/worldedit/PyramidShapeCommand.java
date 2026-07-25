@@ -47,7 +47,7 @@ public class PyramidShapeCommand implements ShapeCommand {
             boolean hollow,
             BlockPos3i position) {
 
-        WorldEditCommandsHelper.ParseResult parse = WorldEditCommandsHelper.parsePatternSafe(blockPattern);
+        WorldEditCommandsHelper.SelectionParseResult parse = WorldEditCommandsHelper.parseSelectionPattern(blockPattern, context.getBlockProvider());
         if (!parse.ok()) return parse.error();
 
         Shape pyramid = new PyramidShape(size, size, hollow, position);

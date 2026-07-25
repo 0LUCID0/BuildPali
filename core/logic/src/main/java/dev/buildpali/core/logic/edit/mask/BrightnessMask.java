@@ -1,6 +1,8 @@
 package dev.buildpali.core.logic.edit.mask;
 
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.math.MathUtil;
+
 
 /**
  * A mask that passes blocks whose light level (block light or sky light)
@@ -34,8 +36,8 @@ public class BrightnessMask implements WorldAwareMask {
      * @param useSkyLight {@code true} = sky light, {@code false} = block light
      */
     public BrightnessMask(int minLevel, int maxLevel, boolean useSkyLight) {
-        this.minLevel    = Math.max(0, Math.min(15, minLevel));
-        this.maxLevel    = Math.max(0, Math.min(15, maxLevel));
+        this.minLevel    = MathUtil.clamp(minLevel, 0, 15);
+        this.maxLevel    = MathUtil.clamp(maxLevel, 0, 15);
         this.useSkyLight = useSkyLight;
     }
 

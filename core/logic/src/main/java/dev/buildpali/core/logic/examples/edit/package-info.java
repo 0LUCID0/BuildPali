@@ -10,5 +10,5 @@
  * </ul>
  *
  */
-package dev.buildpali.core.logic.edit.operation;
+package dev.buildpali.core.logic.examples.edit;
 

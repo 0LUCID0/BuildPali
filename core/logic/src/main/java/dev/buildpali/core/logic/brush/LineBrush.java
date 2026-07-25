@@ -2,6 +2,8 @@ package dev.buildpali.core.logic.brush;
 
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.math.MathUtil;
+
 
 /**
  * Line brush — draws a straight line between two application points.
@@ -30,7 +32,7 @@ public class LineBrush extends AbstractBrush implements BrushTool {
 
     public LineBrush(Block material, int thickness) {
         this(material);
-        this.thickness = Math.max(1, Math.min(5, thickness));
+        this.thickness = MathUtil.clamp(thickness, 1, 5);
     }
 
     @Override public String getBrushId()    { return "line"; }

@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.edit.mask;
+import dev.buildpali.api.world.BlockPos3i;
+
 
 import java.util.ArrayList;
 import java.util.List;
@@ -230,11 +232,11 @@ public final class MaskParser {
             // when it detects a RegionMask placeholder by calling MaskParser.resolveRegion()
             case "region":
                 return new RegionMask(
-                    new dev.buildpali.api.world.BlockPos3i(Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE),
-                    new dev.buildpali.api.world.BlockPos3i(Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE)
+                    new BlockPos3i(Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE),
+                    new BlockPos3i(Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE)
                 ) {
                     @Override public String toString() { return "#region(unresolved)"; }
-                    @Override public boolean test(dev.buildpali.api.world.BlockPos3i pos, String blockId) { return true; }
+                    @Override public boolean test(BlockPos3i pos, String blockId) { return true; }
                 };
 
             // ---- NEW: #surface — blocks exposed to air on at least one face ----
@@ -299,8 +301,8 @@ public final class MaskParser {
      * @return the same mask with #region substituted, or the original if no placeholder found
      */
     public static Mask resolveRegion(Mask mask,
-                                     dev.buildpali.api.world.BlockPos3i min,
-                                     dev.buildpali.api.world.BlockPos3i max) {
+                                     BlockPos3i min,
+                                     BlockPos3i max) {
         if (mask == null || min == null || max == null) return mask;
         if ("#region(unresolved)".equals(mask.toString())) {
             return new RegionMask(min, max);

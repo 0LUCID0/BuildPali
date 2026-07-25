@@ -1,4 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.concurrency;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+
 
 import dev.buildpali.api.concurrency.Scheduler;
 import net.minecraft.server.MinecraftServer;
@@ -59,7 +61,7 @@ public class FabricScheduler implements Scheduler {
             tickHandlerRegistered = true;
 
             // Register tick event just to track tick count
-            net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(s -> {
+            ServerTickEvents.END_SERVER_TICK.register(s -> {
                 currentTick.incrementAndGet();
             });
         }

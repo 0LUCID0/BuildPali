@@ -611,7 +611,7 @@ public final class AiPlanHandler {
                 + "Goal: " + goal;
     }
 
-    static void sendPlanSummary(ServerCommandSource source, PlanState state, net.minecraft.text.Text header) {
+    static void sendPlanSummary(ServerCommandSource source, PlanState state, Text header) {
         ServerPlayerEntity player = source.getPlayer();
         if (player == null) {
             return;

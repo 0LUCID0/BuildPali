@@ -1,4 +1,6 @@
 package dev.buildpali.core.logic.edit.operation;
+import java.util.Arrays;
+
 
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -138,7 +140,7 @@ public class PerformanceMonitor {
         peakBlocksPerSecond.set(0);
         sampleIndex = 0;
         sampleCount = 0;
-        java.util.Arrays.fill(recentBPS, 0);
+        Arrays.fill(recentBPS, 0);
     }
 
     // Data classes

@@ -1,4 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.network;
+import net.minecraft.block.Blocks;
+
 
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Block;
@@ -21,7 +23,7 @@ public final class BlockStateCodec {
 
     public static BlockState decode(int id) {
         Block block = Registries.BLOCK.get(id);
-        if (block == null) return net.minecraft.block.Blocks.AIR.getDefaultState();
+        if (block == null) return Blocks.AIR.getDefaultState();
         return block.getDefaultState();
     }
 }

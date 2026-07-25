@@ -1,4 +1,7 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers;
+import java.util.EnumMap;
+import net.minecraft.registry.Registries;
+
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
@@ -230,7 +233,7 @@ public final class AiAnalysisHandler {
             return new SymmetryAnalysis.BlockInfo() {
                 @Override
                 public String getBlockType() {
-                    return net.minecraft.registry.Registries.BLOCK.getId(blockState.getBlock()).toString();
+                    return Registries.BLOCK.getId(blockState.getBlock()).toString();
                 }
 
                 @Override
@@ -253,7 +256,7 @@ public final class AiAnalysisHandler {
             return new PatternRecognition.BlockInfo() {
                 @Override
                 public String getBlockType() {
-                    return net.minecraft.registry.Registries.BLOCK.getId(blockState.getBlock()).toString();
+                    return Registries.BLOCK.getId(blockState.getBlock()).toString();
                 }
 
                 @Override
@@ -267,7 +270,7 @@ public final class AiAnalysisHandler {
     }
 
     public static Map<EvaluationDimension, Integer> calculateDynamicScores(ServerPlayerEntity player) {
-        Map<EvaluationDimension, Integer> scores = new java.util.EnumMap<>(EvaluationDimension.class);
+        Map<EvaluationDimension, Integer> scores = new EnumMap<>(EvaluationDimension.class);
         scores.put(EvaluationDimension.AESTHETICS, 75);
         scores.put(EvaluationDimension.FUNCTIONALITY, 70);
         scores.put(EvaluationDimension.STRUCTURAL_QUALITY, 75);
@@ -368,7 +371,7 @@ public final class AiAnalysisHandler {
         if (player != null) {
             scores = calculateDynamicScores(player);
         } else {
-            scores = new java.util.EnumMap<>(EvaluationDimension.class);
+            scores = new EnumMap<>(EvaluationDimension.class);
             scores.put(EvaluationDimension.AESTHETICS, 75);
             scores.put(EvaluationDimension.FUNCTIONALITY, 70);
             scores.put(EvaluationDimension.STRUCTURAL_QUALITY, 75);

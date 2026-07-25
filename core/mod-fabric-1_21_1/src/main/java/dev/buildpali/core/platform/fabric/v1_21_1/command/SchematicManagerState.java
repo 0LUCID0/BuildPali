@@ -1,4 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command;
+import java.io.FileNotFoundException;
+import java.nio.file.Files;
+
 
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.clipboard.ClipboardData;
@@ -26,7 +29,7 @@ public final class SchematicManagerState {
      */
     public static void initSchematicManager(Path schematicsDir) {
         try {
-            java.nio.file.Files.createDirectories(schematicsDir);
+            Files.createDirectories(schematicsDir);
             ClipboardIO io = new ClipboardIOImpl("schematic", "Schematic");
             schematicManager = new FileSchematicManagerAdapter(schematicsDir, io);
         } catch (Exception e) {
@@ -102,13 +105,13 @@ public final class SchematicManagerState {
         @Override
         public List<SchematicInfo> list() {
             try {
-                return java.nio.file.Files.list(schematicsDir)
+                return Files.list(schematicsDir)
                     .filter(p -> p.toString().endsWith(".schem") || p.toString().endsWith(".schematic"))
                     .map(p -> {
                         String name = p.getFileName().toString();
                         String size;
                         try {
-                            long bytes = java.nio.file.Files.size(p);
+                            long bytes = Files.size(p);
                             size = formatSize(bytes);
                         } catch (Exception e) {
                             size = "?";
@@ -123,33 +126,33 @@ public final class SchematicManagerState {
 
         @Override
         public boolean exists(String name) {
-            return java.nio.file.Files.exists(schematicsDir.resolve(name + ".schem")) ||
-                   java.nio.file.Files.exists(schematicsDir.resolve(name + ".schematic"));
+            return Files.exists(schematicsDir.resolve(name + ".schem")) ||
+                   Files.exists(schematicsDir.resolve(name + ".schematic"));
         }
 
         @Override
         public void save(Clipboard clipboard, String name) throws Exception {
-            java.nio.file.Path file = schematicsDir.resolve(name + "." + clipboardIO.getFileExtension());
-            java.nio.file.Files.createDirectories(file.getParent());
+            Path file = schematicsDir.resolve(name + "." + clipboardIO.getFileExtension());
+            Files.createDirectories(file.getParent());
             ClipboardData data = new SimpleClipboardData(name, clipboard);
-            try (OutputStream out = java.nio.file.Files.newOutputStream(file)) {
+            try (OutputStream out = Files.newOutputStream(file)) {
                 clipboardIO.write(data, out);
             }
         }
 
         @Override
         public Clipboard load(String name) throws Exception {
-            java.nio.file.Path file = schematicsDir.resolve(name + "." + clipboardIO.getFileExtension());
-            if (!java.nio.file.Files.exists(file)) {
+            Path file = schematicsDir.resolve(name + "." + clipboardIO.getFileExtension());
+            if (!Files.exists(file)) {
                 file = schematicsDir.resolve(name + ".schem");
             }
-            if (!java.nio.file.Files.exists(file)) {
+            if (!Files.exists(file)) {
                 file = schematicsDir.resolve(name + ".schematic");
             }
-            if (!java.nio.file.Files.exists(file)) {
-                throw new java.io.FileNotFoundException("Schematic not found: " + name);
+            if (!Files.exists(file)) {
+                throw new FileNotFoundException("Schematic not found: " + name);
             }
-            try (InputStream in = java.nio.file.Files.newInputStream(file)) {
+            try (InputStream in = Files.newInputStream(file)) {
                 return clipboardIO.read(in).getClipboard();
             }
         }
@@ -157,11 +160,11 @@ public final class SchematicManagerState {
         @Override
         public boolean delete(String name) throws Exception {
             Path path = schematicsDir.resolve(name + ".schem");
-            if (!java.nio.file.Files.exists(path)) {
+            if (!Files.exists(path)) {
                 path = schematicsDir.resolve(name + ".schematic");
             }
-            if (java.nio.file.Files.exists(path)) {
-                java.nio.file.Files.delete(path);
+            if (Files.exists(path)) {
+                Files.delete(path);
                 return true;
             }
             return false;

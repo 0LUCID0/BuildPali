@@ -11,5 +11,5 @@
  * </ul>
  *
  */
-package dev.buildpali.core.logic.shape;
+package dev.buildpali.core.logic.examples.shape;
 

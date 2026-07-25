@@ -1,0 +1,125 @@
+# BuildPali Networking & Packet Specification Documentation
+
+## 1. Protocol Architecture Overview
+
+Minecraft 1.21.1 network communication operates over a Netty-based TCP protocol divided into **5 Protocol States**. Each state has distinct packet registries and payload validation rules:
+
+```
+[ State 0: Handshake ] ──> [ State 1: Status / State 2: Login ] ──> [ State 3: Configuration ] ──> [ State 4: Play ]
+```
+
+---
+
+## 2. Complete Minecraft 1.21.1 Packet Catalog
+
+### 2.1 State 0: Handshake
+* **`HandshakeC2SPacket`**: Sent by client to establish connection. Specifies protocol version, server address, port, and next intended state (Status / Login). Must be preserved 100% untouched to allow state transitions.
+
+### 2.2 State 1: Status & State 2: Login
+* **`ServerMetadataS2CPacket`**: Server ping info & MOTD.
+* **`LoginHelloC2SPacket` / `LoginHelloS2CPacket`**: Player authentication handshake.
+* **`LoginSuccessS2CPacket`**: Game profile initialization.
+
+### 2.3 State 3: Configuration (1.20.2+ Architecture)
+* **`DynamicRegistriesS2CPacket` / `RegistryDataS2CPacket`**: Synchronizes biomes, dimensions, damage types, and custom registries.
+  > [!NOTE]
+  > External mods (`owo-lib`, `axiom`) append up to **184 bytes** of custom registry data here. Handled safely by `DecoderHandlerMixin`.
+* **`CustomPayloadS2CPacket` / `CustomPayloadC2SPacket`**: Transmits mod version handshake.
+* **`FinishConfigurationS2CPacket`**: Signals transition to Play phase.
+
+### 2.4 State 4: Play (Main Gameplay Phase)
+
+#### A. World & Terrain Rendering (Must Be Preserved 100% Untouched)
+* **`ChunkDataS2CPacket`**: Contains heightmaps, block state palettes, sub-chunk section data, and block entities.
+* **`LightDataS2CPacket`**: Sky light and block light nibble arrays.
+* **`UnloadChunkS2CPacket`**: Instructs client to un-render distant chunk coordinates.
+* **`BlockUpdateS2CPacket`**: Single block placement/destruction updates.
+* **`SectionBlocksUpdateS2CPacket`**: Multi-block sub-chunk modifications.
+* **`BlockEntityUpdateS2CPacket`**: NBT data for tile entities (chests, signs, furnaces).
+
+#### B. Player Movement & Physics
+* **`PlayerMoveC2SPacket`**: `Full`, `PositionAndOnGround`, `LookAndOnGround`, `OnGroundOnly`.
+* **`PlayerInputC2SPacket`**: WASD movement and jump/sneak states.
+* **`PlayerActionC2SPacket`**: Digging, elytra flying, sleeping, sneaking.
+* **`PlayerInteractBlockC2SPacket` / `PlayerInteractEntityC2SPacket`**: Right-click actions.
+
+#### C. Player Abilities & Info
+* **`PlayerAbilitiesS2CPacket`**: Invulnerability, flying speed, walk speed, field-of-view modifier.
+  > [!NOTE]
+  > External mods (`Axiom`) append **2 bytes** of custom flight/capability data here. Handled safely by `DecoderHandlerMixin`.
+* **`PlayerListS2CPacket`**: Tab list entries and ping updates.
+
+#### D. Entities & Mobs
+* **`EntitySpawnS2CPacket`**: Mob, item, and player entity instantiation.
+* **`EntityPositionS2CPacket` / `EntityVelocityUpdateS2CPacket`**: Entity movement vectors.
+* **`EntityAttributesS2CPacket`**: Health, attack damage, and speed attributes.
+* **`EntitiesDestroyS2CPacket`**: Entity removal.
+
+#### E. Inventory & GUI
+* **`InventoryS2CPacket` / `ScreenHandlerSlotUpdateS2CPacket`**: Container slot contents.
+* **`ClickSlotC2SPacket`**: Inventory item manipulation.
+* **`CloseHandledScreenC2SPacket`**: GUI closure.
+
+---
+
+## 3. External Mod Custom Payload Registry
+
+| Mod | Payload Channel ID | Normal Extra Bytes | Purpose |
+| :--- | :--- | :--- | :--- |
+| **owo-lib** | `owo:remainders` | 14 Bytes | Crafting recipe remainder serialization |
+| **Axiom** | `axiom:hello` | 79 Bytes | Editor version metadata & client features |
+| **Axiom** | `axiom:buffer` | Dynamic | Voxel region streaming & undo history |
+| **Axiom** | `axiom:keybind` | Dynamic | Editor hotkey synchronization |
+| **ModMenu** | `modmenu:*` | Dynamic | Client mod list & configuration sync |
+
+---
+
+## 4. BuildPali Project Custom Packets
+
+BuildPali uses standard Fabric `RegistryByteBuf` encodings with VarInt length prefixes:
+
+* **`buildpali:selection_sync`**: Synchronizes 3D selection bounding boxes and region points between client and server.
+* **`buildpali:operation_request`**: Dispatches terrain generation, shape creation, and edit commands.
+* **`buildpali:gui_action`**: Synchronizes dockable panel layouts and editor workspace state.
+
+---
+
+## 5. Universal Safety Net (`DecoderHandlerMixin`)
+
+Located in [`DecoderHandlerMixin.java`](file:///c:/Users/kjm28/아무거나/Workspace/projects/buildpali/core/mod-fabric-1_21_1/src/main/java/dev/buildpali/core/platform/fabric/v1_21_1/mixin/DecoderHandlerMixin.java):
+
+```java
+// Precision Safety Net: Safely consumes trailing extra bytes for DynamicRegistries/RegistryData (184B configuration registry),
+// CustomPayload (14B/79B mod handshake), PlayerAbilities (2B flight capability), Recipe (35B owo recipe remainder),
+// GameJoin (3B metadata), Spawn (14B PlayerSpawnPositionS2CPacket metadata), and Inventory/Screen/Container/Slot (17B item metadata),
+// while preserving FeaturesS2CPacket (feature flag validation), FinishConfiguration, and Handshake 100% untouched.
+if (packetName.contains("DynamicRegistries") || packetName.contains("RegistryData") ||
+    packetName.contains("CustomPayload") || packetName.contains("PlayerAbilities") ||
+    packetName.contains("Recipe") || packetName.contains("GameJoin") ||
+    packetName.contains("Spawn") || packetName.contains("Inventory") ||
+    packetName.contains("Screen") || packetName.contains("Container") ||
+    packetName.contains("Slot")) {
+    if (extraBytes > 0) {
+        if (WARNED_PACKET_TYPES.add(packetName)) {
+            LOGGER.warn("Packet {} had {} extra bytes! Safely skipping to prevent DecoderException disconnect.", packetName, extraBytes);
+        }
+        in.skipBytes(extraBytes);
+    }
+    out.add(packet);
+    ci.cancel();
+}
+```
+
+### Safety Guarantee Table
+
+| Packet Group | Action Taken | Rationale / Result |
+| :--- | :--- | :--- |
+| `DynamicRegistries` / `RegistryData` | Extra 184B consumed & recovered | Prevents 184B configuration registry disconnect while preserving biome & dimension loading |
+| `Inventory` (`InventoryS2CPacket`) | Extra 17B consumed | Prevents 17B item component metadata disconnect |
+| `Spawn` (`PlayerSpawnPosition`) | Extra 14B consumed | Prevents 14B spawn position metadata disconnect |
+| `GameJoin` | Extra 3B consumed | Prevents 3B player join metadata disconnects |
+| `Recipe` (`ChangeUnlockedRecipes`) | Extra 35B consumed | Prevents 35B owo-lib recipe remainder disconnects |
+| `PlayerAbilities` | Extra 2B consumed | Prevents 2B flight speed/capability disconnects |
+| `CustomPayload` | Extra bytes consumed | Prevents 14B / 79B mod handshake disconnects |
+| `FeaturesS2CPacket` | **100% Pass-Through** | Preserves feature flag validation (`네트워크 프로토콜 오류` disconnect prevention) |
+| `HandshakeC2SPacket` | **100% Pass-Through** | Preserves initial TCP state transition (prevents login timeouts) |

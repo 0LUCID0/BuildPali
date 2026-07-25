@@ -1,4 +1,8 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.support;
+import java.util.HashMap;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.util.Identifier;
+
 
 import dev.buildpali.ai.logic.analysis.MaterialClassifier;
 import dev.buildpali.ai.logic.pipeline.schema.BuildingGenerationRequest;
@@ -379,7 +383,7 @@ public final class AiContextSupport {
      * {@link AiTextSupport#findGroundLevel} / {@link AiStructureSupport#analyzeStructure} /
      * {@link AiStructureSupport#getSelectionInfo} + {@link #getPlayerSelection} (Core stub)
      */
-    public static String buildContext(net.minecraft.server.command.ServerCommandSource source) {
+    public static String buildContext(ServerCommandSource source) {
         try {
             ServerPlayerEntity player = source.getPlayer();
             if (player == null) {
@@ -397,6 +401,10 @@ public final class AiContextSupport {
             ctx.append("Player Height Above Ground: ").append(pos.getY() - groundLevel).append(" blocks\n");
 
             ctx.append("Selection: ").append(AiStructureSupport.getSelectionInfo(player)).append("\n");
+            String redstoneSummary = AiStructureSupport.getRedstoneAnalysis(player);
+            if (redstoneSummary != null) {
+                ctx.append("Redstone Analysis: ").append(redstoneSummary).append("\n");
+            }
 
             ctx.append("Position: ").append(pos.toShortString())
                     .append(" (").append(world.getRegistryKey().getValue()).append(")\n");
@@ -421,6 +429,16 @@ public final class AiContextSupport {
             ctx.append("  - Layer role: ").append(formatTopCounts(layerSummary.get("role"), 6)).append("\n");
             ctx.append("  - Layer family: ").append(formatTopCounts(layerSummary.get("family"), 8)).append("\n");
             ctx.append("  - Layer subtype: ").append(formatTopCounts(layerSummary.get("subtype"), 8)).append("\n");
+
+            // Check for missing optional sub-mods to append constraints
+            boolean hasTerrain = FabricLoader.getInstance().isModLoaded("buildpali-terrain");
+            boolean has3dio = FabricLoader.getInstance().isModLoaded("buildpali-3dio");
+            if (!hasTerrain) {
+                ctx.append("\n[CRITICAL CONSTRAINT] buildpali-terrain mod is MISSING. Do NOT output '/bp terrain' commands. Fallback: use '/bp shape' or '/bp edit' to modify terrain blocks.\n");
+            }
+            if (!has3dio) {
+                ctx.append("\n[CRITICAL CONSTRAINT] buildpali-3dio mod is MISSING. Do NOT output '/bp schem' or '/bp gen' commands.\n");
+            }
 
             AiStructureSupport.StructureInfo structureInfo = AiStructureSupport.analyzeStructure(world, pos);
             if (structureInfo.hasStructure) {
@@ -447,7 +465,7 @@ public final class AiContextSupport {
 
             // Nearby blocks analysis (8 block radius for efficiency)
             ctx.append("\nnearby_blocks: ");
-            java.util.HashMap<String, Integer> blockCounts = new java.util.HashMap<>();
+            HashMap<String, Integer> blockCounts = new HashMap<>();
             int totalBlocks = 0;
 
             for (int x = -8; x <= 8; x++) {
@@ -475,7 +493,7 @@ public final class AiContextSupport {
             if (sortedBlocks.isEmpty()) {
                 ctx.append("air(100%)");
             } else {
-                java.util.List<String> blockStrs = new java.util.ArrayList<>();
+                List<String> blockStrs = new ArrayList<>();
                 for (var entry : sortedBlocks) {
                     int percentage = totalBlocks > 0 ? (entry.getValue() * 100) / totalBlocks : 0;
                     String blockName = entry.getKey().replace("block.minecraft.", "");
@@ -488,7 +506,7 @@ public final class AiContextSupport {
             var entities = world.getOtherEntities(player, player.getBoundingBox().expand(32.0), e -> true);
             if (!entities.isEmpty()) {
                 ctx.append("\nNearby entities (").append(entities.size()).append(" total):\n");
-                java.util.HashMap<String, Integer> entityCounts = new java.util.HashMap<>();
+                HashMap<String, Integer> entityCounts = new HashMap<>();
                 for (var entity : entities) {
                     String name = entity.getType().getName().getString();
                     entityCounts.put(name, entityCounts.getOrDefault(name, 0) + 1);
@@ -575,7 +593,7 @@ public final class AiContextSupport {
         List<String> forbiddenBlocks = new ArrayList<>();
         Map<String, Integer> modNamespaceCounts = new LinkedHashMap<>();
 
-        for (net.minecraft.util.Identifier id : Registries.BLOCK.getIds()) {
+        for (Identifier id : Registries.BLOCK.getIds()) {
             String blockId = id.toString();
             allowedBlocks.add(blockId);
             if (!"minecraft".equals(id.getNamespace())) {
