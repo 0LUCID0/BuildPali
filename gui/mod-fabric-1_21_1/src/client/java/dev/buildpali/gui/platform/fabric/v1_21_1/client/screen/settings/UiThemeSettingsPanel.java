@@ -14,16 +14,14 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🎨 Category 1: 2D IDE 패널 + 3D 월드 오버레이 테마 전담 패널 (아코디언 구조)
+ * 🎨 Category 1: 2D IDE 패널 + 3D 월드 커스텀 Hex/팔레트 색상 피커 패널
  */
 public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
 
     private int selectedPreset = 0; // 0: Deep Dark, 1: Cyberpunk, 2: Slate, 3: Light
-    private int selectedAccent = 0; // 0: Blue, 1: Emerald, 2: Purple, 3: Gold
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
@@ -32,7 +30,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         panel.gap(6);
 
         // ── 🅰️ 아코디언 섹션 1: 2D IDE GUI 패널 테마 ──
-        AccordionSection acc2D = new AccordionSection("2D IDE GUI 패널 테마", true);
+        AccordionSection acc2D = new AccordionSection("2D IDE GUI 패널 테마 & 색상 커스텀", true);
         FlowLayout body2D = acc2D.getBody();
 
         // 1-1. 테마 프리셋
@@ -54,24 +52,30 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         glassRow.child((io.wispforest.owo.ui.core.Component) glassSlider);
         body2D.child(glassRow);
 
-        // 1-3. 액센트 하이라이트 색상
-        body2D.child(Components.label(Text.literal("• 포인트 하이라이트 색상 (Accent Color)")).color(Color.ofArgb(0xFFCCCCCC)));
-        FlowLayout accentRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        accentRow.gap(4);
-        accentRow.child(w(accentBtn("🟦 블루", 0)));
-        accentRow.child(w(accentBtn("🟩 에메랄드", 1)));
-        accentRow.child(w(accentBtn("🟪 퍼플", 2)));
-        accentRow.child(w(accentBtn("🟨 골드", 3)));
-        body2D.child(accentRow);
+        // 1-3. 🎨 2D GUI 액센트 색상 커스텀 Hex 피커
+        CustomColorPicker guiAccentPicker = new CustomColorPicker("2D UI 하이라이트 Hex 색상", 0xFF4A9EFF, color -> {
+            // Live update 2D UI accent color
+        });
+        body2D.child(guiAccentPicker.getLayout());
 
         panel.child(acc2D.getContainer());
 
         // ── 🅱️ 아코디언 섹션 2: 3D 월드 뷰포트 오버레이 테마 ──
-        AccordionSection acc3D = new AccordionSection("3D 월드 뷰포트 오버레이 테마", true);
+        AccordionSection acc3D = new AccordionSection("3D 월드 뷰포트 오버레이 색상 커스텀", true);
         FlowLayout body3D = acc3D.getBody();
 
-        body3D.child(Components.label(Text.literal("• 3D 선택 바운딩 박스 와이어프레임: Neon Aqua")).color(Color.ofArgb(0xFFCCCCCC)));
-        body3D.child(Components.label(Text.literal("• 3D 홀로그램 가상 청사진 투명도: 40% (Cyan Tint)")).color(Color.ofArgb(0xFFCCCCCC)));
+        // 2-1. 3D 선택 바운딩 박스 색상 피커
+        CustomColorPicker boxColorPicker = new CustomColorPicker("3D 선택 영역 바운딩 박스 Hex", 0xFF00E5FF, color -> {
+            // Live update 3D bounding box color
+        });
+        body3D.child(boxColorPicker.getLayout());
+
+        // 2-2. 3D 가상 청사진 홀로그램 색상 피커
+        CustomColorPicker hologramColorPicker = new CustomColorPicker("3D 홀로그램 가상 청사진 Hex", 0xFF55FF55, color -> {
+            // Live update hologram color
+        });
+        body3D.child(hologramColorPicker.getLayout());
+
         body3D.child(Components.label(Text.literal("• 3D 바닥 그리드 평면: 표시 (Visible Grid)")).color(Color.ofArgb(0xFFAAAAAA)));
         body3D.child(Components.label(Text.literal("• 3D 피봇 중심점 스타일: Glowing Sphere")).color(Color.ofArgb(0xFFAAAAAA)));
 
@@ -89,18 +93,6 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         });
         size(btn, Sizing.fixed(75), Sizing.fixed(18));
         btn.renderer(ButtonComponent.Renderer.flat(active ? 0xFF4A9EFF : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));
-        return btn;
-    }
-
-    private ButtonComponent accentBtn(String title, int index) {
-        boolean active = selectedAccent == index;
-        var btn = Components.button(Text.literal(title), b -> {
-            net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
-                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            selectedAccent = index;
-        });
-        size(btn, Sizing.fixed(75), Sizing.fixed(18));
-        btn.renderer(ButtonComponent.Renderer.flat(active ? 0xFF55FF55 : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));
         return btn;
     }
 }
