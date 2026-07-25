@@ -77,32 +77,39 @@ public class BuildPaliAiFabricMod implements ModInitializer {
             System.err.println("[BuildPali AI] Skipping command registration (runtime unavailable).");
         }
 
-        // 4. 플레이어 접속 시 가이드 메시지 (로컬 LLM 목록 포함)
+        // 4. 플레이어 접속 시 가이드 메시지 (로컬 LLM 목록 포함 - 예외 완전 차단)
         if (aiRuntime != null) {
             ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
                 try {
+                    if (handler == null || server == null) return;
                     ServerPlayerEntity player = handler.getPlayer();
                     if (player == null) return;
-                    if (!aiRuntime.markJoinGuideShown(player.getUuidAsString())) return;
-                    // 비동기로 로컬 LLM 목록을 가져와서 접속 안내 표시
+                    String uuid = player.getUuidAsString();
+                    if (uuid == null || !aiRuntime.markJoinGuideShown(uuid)) return;
+
                     server.execute(() -> {
-                        player.sendMessage(
-                            Text.translatable("ai.join.guide"),
-                            false
-                        );
-                        // 로컬 모델 목록 초기 로드 (Ollama)
+                        try {
+                            player.sendMessage(
+                                Text.translatable("ai.join.guide"),
+                                false
+                            );
+                        } catch (Throwable ignored) {}
+
+                        // 비동기 로컬 모델 목록 초기 로드 (Ollama)
                         CompletableFuture.runAsync(() -> {
                             try {
-                                List<String> models =
-                                    LocalModelCache.refreshLocalModelCache();
-                                if (!models.isEmpty()) {
+                                List<String> models = LocalModelCache.refreshLocalModelCache();
+                                if (models != null && !models.isEmpty()) {
                                     String summary = String.join(", ", models.subList(0, Math.min(3, models.size())))
                                         + (models.size() > 3 ? " +" + (models.size() - 3) : "");
-                                    server.execute(() -> player.sendMessage(
-                                        Text.translatable("ai.join.local_models",
-                                            models.size(), summary),
-                                        false
-                                    ));
+                                    server.execute(() -> {
+                                        try {
+                                            player.sendMessage(
+                                                Text.translatable("ai.join.local_models", models.size(), summary),
+                                                false
+                                            );
+                                        } catch (Throwable ignored) {}
+                                    });
                                 }
                             } catch (Throwable ignored) {}
                         });

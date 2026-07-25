@@ -869,40 +869,58 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
     }
 
     private static void onServerStarted(MinecraftServer server) {
-        serverInstance = server;
-        LOGGER.debug("Server started - persistence hooks placeholder");
         try {
-            bridge = new BuildPaliBridge(server);
-            String bridgeUrl = System.getProperty("buildpali.bridgeUrl", "ws://localhost:3000");
-            bridge.connect(bridgeUrl, "Minecraft_BuildPali", "");
+            serverInstance = server;
+            LOGGER.debug("Server started - persistence hooks placeholder");
+            try {
+                bridge = new BuildPaliBridge(server);
+                String bridgeUrl = System.getProperty("buildpali.bridgeUrl", "ws://localhost:3000");
+                bridge.connect(bridgeUrl, "Minecraft_BuildPali", "");
+            } catch (Throwable t) {
+                LOGGER.error("Failed to start BuildPaliBridge: {}", t.getMessage());
+            }
+            try {
+                SelectionPersistenceService.onServerStarted(server);
+            } catch (Throwable t) {
+                LOGGER.error("Failed SelectionPersistenceService onServerStarted: {}", t.getMessage());
+            }
         } catch (Throwable t) {
-            LOGGER.error("Failed to start BuildPaliBridge: {}", t.getMessage());
+            LOGGER.error("Error in onServerStarted: {}", t.getMessage());
         }
-        SelectionPersistenceService.onServerStarted(server);
     }
 
     private static void onServerStopping(MinecraftServer server) {
-        LOGGER.debug("Server stopping - persistence hooks placeholder");
-        if (bridge != null) {
-            try {
-                bridge.disconnect();
-            } catch (Throwable ignored) {}
-            bridge = null;
-        }
-        CompassService.shutdown();
-        SelectionPersistenceService.onServerStopping(server);
-        // Dump collected unmapped legacy keys for operator review
         try {
-            String dir = System.getProperty("bp.legacy.mappings.dir");
-            if (dir != null && !dir.isBlank()) {
-                Path p = Paths.get(dir).getParent(); // config/buildpali
-                if (p == null) p = Paths.get(dir);
-                Path out = p.resolve("unmapped-legacy-" + System.currentTimeMillis() + ".txt");
-                int written = UnmappedLegacyCollector.dumpToFile(out);
-                if (written > 0) LOGGER.info("Dumped " + written + " unmapped legacy keys to " + out.toString());
+            LOGGER.debug("Server stopping - persistence hooks placeholder");
+            if (bridge != null) {
+                try {
+                    bridge.disconnect();
+                } catch (Throwable ignored) {}
+                bridge = null;
+            }
+            try {
+                CompassService.shutdown();
+            } catch (Throwable ignored) {}
+            try {
+                SelectionPersistenceService.onServerStopping(server);
+            } catch (Throwable t) {
+                LOGGER.error("Failed SelectionPersistenceService onServerStopping: {}", t.getMessage());
+            }
+            // Dump collected unmapped legacy keys for operator review
+            try {
+                String dir = System.getProperty("bp.legacy.mappings.dir");
+                if (dir != null && !dir.isBlank()) {
+                    Path p = Paths.get(dir).getParent(); // config/buildpali
+                    if (p == null) p = Paths.get(dir);
+                    Path out = p.resolve("unmapped-legacy-" + System.currentTimeMillis() + ".txt");
+                    int written = UnmappedLegacyCollector.dumpToFile(out);
+                    if (written > 0) LOGGER.info("Dumped " + written + " unmapped legacy keys to " + out.toString());
+                }
+            } catch (Throwable t) {
+                LOGGER.warn("Failed to dump unmapped legacy keys: {}", t.getMessage());
             }
         } catch (Throwable t) {
-            LOGGER.warn("Failed to dump unmapped legacy keys: {}", t.getMessage());
+            LOGGER.error("Error in onServerStopping: {}", t.getMessage());
         }
     }
 
