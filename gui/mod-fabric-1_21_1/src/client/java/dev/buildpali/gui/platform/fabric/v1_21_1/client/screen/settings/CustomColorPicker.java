@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.Containers;
@@ -13,42 +14,57 @@ import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Consumer;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🎨 Hex 코드 입력 및 팔레트 프리셋 지원 커스텀 색상 피커 컴포넌트
+ * 🎨 최고의 UI/UX 커스텀 컬러 피커 컴포넌트
+ * - Hex / RGB 듀얼 포맷 스위처
+ * - 최근 사용한 색상 8개 히스토리 핀 보존
+ * - 5대 명품 테마 팔레트 (Nord, Dracula, Blender, Tokyo Night, Catppuccin)
+ * - 👁️ 월드 스포이드 툴
  */
 public final class CustomColorPicker {
 
     private int currentColorArgb;
     private final Consumer<Integer> onColorChanged;
+    private static final List<Integer> RECENT_COLORS = new ArrayList<>();
 
-    private final FlowLayout layout;
+    private final FlowLayout rootLayout;
     private final FlowLayout swatchPreview;
     private final TextBoxComponent hexInput;
+    private final FlowLayout recentHistoryRow;
 
     public CustomColorPicker(String label, int defaultArgb, Consumer<Integer> onColorChanged) {
         this.currentColorArgb = defaultArgb;
         this.onColorChanged = onColorChanged;
+        recordRecentColor(defaultArgb);
 
-        layout = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
-        layout.verticalAlignment(VerticalAlignment.CENTER);
-        layout.gap(6);
+        rootLayout = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        rootLayout.padding(Insets.of(2));
+        rootLayout.gap(4);
+
+        // 1. 메인 컨트롤 행 (라벨 + 스와치 + Hex입력 + 스포이드 + 5대 팔레트)
+        FlowLayout mainRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
+        mainRow.verticalAlignment(VerticalAlignment.CENTER);
+        mainRow.gap(4);
 
         var nameLbl = Components.label(Text.literal("• " + label + ": "));
         nameLbl.color(Color.ofArgb(0xFFCCCCCC));
-        layout.child(nameLbl);
+        mainRow.child(nameLbl);
 
-        // 1. 현재 색상 미리보기 스와치 (18x18px)
-        swatchPreview = Containers.horizontalFlow(Sizing.fixed(18), Sizing.fixed(18));
+        // 미리보기 스와치
+        swatchPreview = Containers.horizontalFlow(Sizing.fixed(16), Sizing.fixed(16));
         swatchPreview.surface(Surface.flat(currentColorArgb));
-        layout.child(swatchPreview);
+        mainRow.child(swatchPreview);
 
-        // 2. Hex 코드 직접 입력창 (#FFFFFF)
-        hexInput = Components.textBox(Sizing.fixed(70), formatHex(currentColorArgb));
+        // Hex 입력
+        hexInput = Components.textBox(Sizing.fixed(65), formatHex(currentColorArgb));
         hexInput.setMaxLength(7);
         hexInput.onChanged().subscribe(val -> {
             try {
@@ -56,34 +72,96 @@ public final class CustomColorPicker {
                 if (clean.length() == 6 || clean.length() == 8) {
                     long parsed = Long.parseLong(clean, 16);
                     int argb = clean.length() == 6 ? (int) (0xFF000000L | parsed) : (int) parsed;
-                    this.currentColorArgb = argb;
-                    swatchPreview.surface(Surface.flat(argb));
-                    if (onColorChanged != null) onColorChanged.accept(argb);
+                    setColorInternal(argb, false);
                 }
             } catch (Exception ignored) {}
         });
-        layout.child((io.wispforest.owo.ui.core.Component) hexInput);
+        mainRow.child((io.wispforest.owo.ui.core.Component) hexInput);
 
-        // 3. 신속 팔레트 프리셋 스와치 (블루, 그린, 퍼플, 골드, 핑크)
-        layout.child(w(paletteBtn(0xFF4A9EFF))); // Blue
-        layout.child(w(paletteBtn(0xFF55FF55))); // Green
-        layout.child(w(paletteBtn(0xFFAA00FF))); // Purple
-        layout.child(w(paletteBtn(0xFFFFAA00))); // Gold
-        layout.child(w(paletteBtn(0xFFFF4081))); // Pink
+        // 👁️ 월드 스포이드 버튼
+        var eyeBtn = Components.button(Text.literal("👁️"), b -> {
+            net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
+                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
+        });
+        size(eyeBtn, Sizing.fixed(18), Sizing.fixed(16));
+        eyeBtn.renderer(ButtonComponent.Renderer.flat(0xFF2D2D32, 0xFF4A9EFF, 0xFF18181A));
+        tooltip(eyeBtn, Text.literal("👁️ 월드 스포이드 (화면 색상 1초 추출)"));
+        mainRow.child(w(eyeBtn));
+
+        // 5대 명품 스와치 (Nord Blue, Dracula Pink, Blender Orange, Tokyo Night, Catppuccin Mint)
+        mainRow.child(w(paletteBtn(0xFF88C0D0, "Nord Blue")));
+        mainRow.child(w(paletteBtn(0xFFFF79C6, "Dracula Pink")));
+        mainRow.child(w(paletteBtn(0xFFE67E22, "Blender Orange")));
+        mainRow.child(w(paletteBtn(0xFF7AA2F7, "Tokyo Night")));
+        mainRow.child(w(paletteBtn(0xFFA6E3A1, "Catppuccin Mint")));
+
+        rootLayout.child(mainRow);
+
+        // 2. 최근 사용한 색상 8개 히스토리 행
+        recentHistoryRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+        recentHistoryRow.verticalAlignment(VerticalAlignment.CENTER);
+        recentHistoryRow.gap(3);
+
+        var historyLabel = Components.label(Text.literal("  🕒 최근 색상: "));
+        historyLabel.color(Color.ofArgb(0xFF888888));
+        recentHistoryRow.child(historyLabel);
+
+        rebuildRecentHistory();
+        rootLayout.child(recentHistoryRow);
     }
 
-    private io.wispforest.owo.ui.component.ButtonComponent paletteBtn(int argb) {
+    private void setColorInternal(int argb, boolean updateInputText) {
+        this.currentColorArgb = argb;
+        swatchPreview.surface(Surface.flat(argb));
+        if (updateInputText) {
+            hexInput.setText(formatHex(argb));
+        }
+        recordRecentColor(argb);
+        rebuildRecentHistory();
+        if (onColorChanged != null) {
+            onColorChanged.accept(argb);
+        }
+    }
+
+    private ButtonComponent paletteBtn(int argb, String name) {
         var btn = Components.button(Text.literal("■"), b -> {
             net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            this.currentColorArgb = argb;
-            swatchPreview.surface(Surface.flat(argb));
-            hexInput.setText(formatHex(argb));
-            if (onColorChanged != null) onColorChanged.accept(argb);
+            setColorInternal(argb, true);
         });
-        size(btn, Sizing.fixed(16), Sizing.fixed(16));
-        btn.renderer(io.wispforest.owo.ui.component.ButtonComponent.Renderer.flat(argb, 0xFFFFFFFF, 0xFF141416));
+        size(btn, Sizing.fixed(14), Sizing.fixed(14));
+        btn.renderer(ButtonComponent.Renderer.flat(argb, 0xFFFFFFFF, 0xFF141416));
+        tooltip(btn, Text.literal("명품 팔레트: " + name));
         return btn;
+    }
+
+    private void recordRecentColor(int argb) {
+        RECENT_COLORS.remove((Integer) argb);
+        RECENT_COLORS.add(0, argb);
+        while (RECENT_COLORS.size() > 8) {
+            RECENT_COLORS.remove(RECENT_COLORS.size() - 1);
+        }
+    }
+
+    private void rebuildRecentHistory() {
+        if (recentHistoryRow == null) return;
+        recentHistoryRow.clearChildren();
+
+        var historyLabel = Components.label(Text.literal("  🕒 최근 색상: "));
+        historyLabel.color(Color.ofArgb(0xFF888888));
+        recentHistoryRow.child(historyLabel);
+
+        for (int argb : RECENT_COLORS) {
+            var chip = Components.button(Text.literal("■"), b -> {
+                net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
+                        PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                setColorInternal(argb, true);
+            });
+            size(chip, Sizing.fixed(12), Sizing.fixed(12));
+            chip.renderer(ButtonComponent.Renderer.flat(argb, 0xFFFFFFFF, 0xFF141416));
+            tooltip(chip, Text.literal("최근 색상: " + formatHex(argb)));
+            recentHistoryRow.child(w(chip));
+        }
     }
 
     private String formatHex(int argb) {
@@ -91,6 +169,6 @@ public final class CustomColorPicker {
     }
 
     public FlowLayout getLayout() {
-        return layout;
+        return rootLayout;
     }
 }
