@@ -613,8 +613,28 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         // Load extension modules (3dio, terrain, ai, etc.)
         loadExtensions();
 
-        // Register server-side receiver for visualizer handshake using CustomPayload API (play phase only)
+        // Register server-side receiver for visualizer handshake using CustomPayload API (both configuration and play phases)
         try {
+            // Register in Configuration Phase (C2S)
+            try {
+                PayloadTypeRegistry.configurationC2S().register(
+                    VisualizerHandshakePayload.ID,
+                    VisualizerHandshakePayload.CODEC
+                );
+                ServerConfigurationNetworking.registerGlobalReceiver(
+                    VisualizerHandshakePayload.ID,
+                    (payload, context) -> {
+                        int ver = payload.version();
+                        long ts = payload.timestamp();
+                        short flags = payload.flags();
+                        LOGGER.info("Visualizer configuration handshake received (v{}, ts={}, flags={})", ver, ts, flags);
+                    }
+                );
+            } catch (Throwable t) {
+                LOGGER.warn("Failed to register configuration phase handshake: {}", t.getMessage());
+            }
+
+            // Register in Play Phase (C2S)
             PayloadTypeRegistry.playC2S().register(
                 VisualizerHandshakePayload.ID,
                 VisualizerHandshakePayload.CODEC
