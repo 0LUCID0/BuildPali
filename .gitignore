@@ -35,3 +35,20 @@ Thumbs.db
 ml/data/processed/
 ml/runs/
 
+# Old build backup snapshots (e.g. from safe_clean_build tooling)
+**/build_old_*/
+build_old_*/
+
+# IntelliJ module files (should never be committed; .idea/ is already ignored)
+*.iml
+
+# JVM crash / hotspot dumps
+hs_err_pid*.log
+replay_pid*.log
+
+# Stray manifest at repo root (real manifests live inside jars / source sets)
+/META-INF/
+
+# Stray build/run output logs captured manually
+**/output.log
+
