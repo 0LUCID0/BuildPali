@@ -8,6 +8,7 @@
 |---|---|---|
 | 테스트 | `run_tests.bat` / `run_tests.sh` | 모듈 테스트 실행 |
 | 게임 실행 | `test_minecraft.bat` / `test_minecraft.sh` | Fabric 개발 클라이언트 실행 |
+| 빌드 정리 | `clean-build.ps1` / `clean-build.sh` | Gradle 데몬·잠금 프로세스 종료 후 안전하게 `gradlew clean` (rename 백업 해킹 대체) |
 | 설치 | `install_mod.bat` / `install_mod.sh` | 빌드 산출물을 로컬 Minecraft mods 폴더에 복사 |
 | 문서 커밋 | `commit_docs_changes.ps1` | 문서 변경 커밋 보조 |
 | 설정 정규화 | `normalize-settings.ps1` | Gradle/settings 정규화 작업 |
