@@ -20,9 +20,9 @@
 ## 스크립트 맵
 
 - 스크립트 인덱스: `tools/scripts/README.md`
-- 테스트 실행: `tools/scripts/run_tests.bat`, `tools/scripts/run_tests.sh`
-- 게임 실행: `tools/scripts/test_minecraft.bat`, `tools/scripts/test_minecraft.sh`
-- 모드 설치: `tools/scripts/install_mod.bat`, `tools/scripts/install_mod.sh`
+- 테스트 실행: `tools/scripts/run_tests.bat`
+- 게임 실행: `tools/scripts/test_minecraft.bat`
+- 모드 설치: `tools/scripts/install_mod.bat`
 - 설정 정규화: `tools/scripts/normalize-settings.ps1`
 
 ## 기술 구조 확인 위치
