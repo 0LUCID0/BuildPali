@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.*;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.ItemPropertiesPanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.menu.MenuBarClickHandler;
@@ -182,14 +183,9 @@ public class GuiInputDispatcher {
 
         // 중앙 뷰포트 클릭 시 아이템 버리기 (커서에 아이템이 있을 때)
         if (client != null && client.currentScreen != null && !stateManager.dragState.isEmpty() && button == 0) {
-            int leftReserved = getLeftReservedWidth();
-            int rightReserved = getRightReservedWidth();
-            int centerX = leftReserved;
-            int centerY = GuiLayoutConstants.TOOLBAR_HEIGHT;
-            int centerWidth = client.currentScreen.width - leftReserved - rightReserved;
-            int centerHeight = client.currentScreen.height - GuiLayoutConstants.TOOLBAR_HEIGHT;
+            ViewportBounds viewport = getViewportBounds();
 
-            if (isInCenterArea(mouseX, mouseY, centerX, centerY, centerWidth, centerHeight)) {
+            if (isInCenterArea(mouseX, mouseY, viewport.x, viewport.y, viewport.width, viewport.height)) {
                 if (client.player != null) {
                     ItemStack toDrop = stateManager.dragState.getStack().copy();
                     client.player.dropItem(toDrop, true);
@@ -241,12 +237,7 @@ public class GuiInputDispatcher {
             return false;
         }
 
-        int leftReserved = getLeftReservedWidth();
-        int rightReserved = getRightReservedWidth();
-        int centerX = leftReserved;
-        int centerY = GuiLayoutConstants.TOOLBAR_HEIGHT;
-        int centerWidth = client.currentScreen.width - leftReserved - rightReserved;
-        int centerHeight = client.currentScreen.height - GuiLayoutConstants.TOOLBAR_HEIGHT;
+        ViewportBounds viewport = getViewportBounds();
 
         if (handleInventoryDragSplit(mouseX, mouseY, button, tabManagers)) {
             return true;
@@ -264,7 +255,7 @@ public class GuiInputDispatcher {
             }
         }
 
-        if (isInCenterArea(mouseX, mouseY, centerX, centerY, centerWidth, centerHeight)) {
+        if (isInCenterArea(mouseX, mouseY, viewport.x, viewport.y, viewport.width, viewport.height)) {
             boolean altDown = net.minecraft.client.gui.screen.Screen.hasAltDown();
             boolean isToolActive = EditorState.get().shapePreviewActive && "shape".equals(EditorState.get().activeTool);
             if (altDown || button == 1 || button == 2 || !isToolActive) {
@@ -292,8 +283,8 @@ public class GuiInputDispatcher {
      * 마우스 스크롤 이벤트 라우팅
      */
     public boolean handleMouseScroll(double mouseX, double mouseY, double vertical,
-                                    int centerX, int centerY, int centerWidth, int centerHeight,
-                                    java.util.List<TabManager> tabManagers) {
+                                     java.util.List<TabManager> tabManagers) {
+        ViewportBounds viewport = getViewportBounds();
         // 1. ItemPropertiesPanel 스크롤 처리 (최우선)
         if (ItemPropertiesPanel.isVisible()) {
             if (ItemPropertiesPanel.handleScroll(mouseX, mouseY, vertical)) {
@@ -342,7 +333,7 @@ public class GuiInputDispatcher {
         }
 
         // 4. 줌 처리 (중앙 영역에서 - 패널 스크롤보다 우선!)
-        if (isInCenterArea(mouseX, mouseY, centerX, centerY, centerWidth, centerHeight)) {
+        if (isInCenterArea(mouseX, mouseY, viewport.x, viewport.y, viewport.width, viewport.height)) {
             cameraController.handleDolly(client, -vertical);
             return true;
         }
@@ -1169,13 +1160,8 @@ public class GuiInputDispatcher {
         if (client == null || client.currentScreen == null) return false;
 
         // 중앙 뷰포트 영역인지 확인 (패널이 없는 중간 영역)
-        int leftReserved = getLeftReservedWidth();
-        int rightReserved = getRightReservedWidth();
-        int centerX = leftReserved;
-        int centerY = GuiLayoutConstants.TOOLBAR_HEIGHT;
-        int centerWidth  = client.currentScreen.width - leftReserved - rightReserved;
-        int centerHeight = client.currentScreen.height - GuiLayoutConstants.TOOLBAR_HEIGHT;
-        if (!isInCenterArea(mouseX, mouseY, centerX, centerY, centerWidth, centerHeight)) return false;
+        ViewportBounds viewport = getViewportBounds();
+        if (!isInCenterArea(mouseX, mouseY, viewport.x, viewport.y, viewport.width, viewport.height)) return false;
 
         // 크로스헤어 타겟 블록 위치 읽기
         net.minecraft.util.hit.HitResult hit = client.crosshairTarget;
@@ -1220,18 +1206,19 @@ public class GuiInputDispatcher {
         stateManager.dragOriginalSlots.clear();
     }
 
-    private int getLeftReservedWidth() {
+    private ViewportBounds getViewportBounds() {
         if (client != null && client.currentScreen instanceof BuildPaliOwoMainScreen) {
-            return ((BuildPaliOwoMainScreen) client.currentScreen).getLeftReservedWidth();
+            return ((BuildPaliOwoMainScreen) client.currentScreen).getViewportBounds();
         }
-        return GuiLayoutConstants.LEFT_PANEL_WIDTH;
-    }
-
-    private int getRightReservedWidth() {
-        if (client != null && client.currentScreen instanceof BuildPaliOwoMainScreen) {
-            return ((BuildPaliOwoMainScreen) client.currentScreen).getRightReservedWidth();
-        }
-        return GuiLayoutConstants.RIGHT_PANEL_WIDTH;
+        int width = client != null && client.currentScreen != null ? client.currentScreen.width : 0;
+        int height = client != null && client.currentScreen != null ? client.currentScreen.height : 0;
+        return ViewportBounds.fromReserved(
+            width,
+            height,
+            GuiLayoutConstants.TOOLBAR_HEIGHT,
+            GuiLayoutConstants.LEFT_PANEL_WIDTH,
+            GuiLayoutConstants.RIGHT_PANEL_WIDTH
+        );
     }
 
     /**

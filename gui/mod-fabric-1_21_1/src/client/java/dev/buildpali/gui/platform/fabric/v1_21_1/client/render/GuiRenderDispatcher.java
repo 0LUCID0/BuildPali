@@ -4,6 +4,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.docking.DockingSystem;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EventBatcher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.performance.InputLatencyMonitor;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.performance.MemoryProfiler;
@@ -93,15 +94,12 @@ public class GuiRenderDispatcher {
         TabManager left = tabManagers != null && tabManagers.length > 0 ? tabManagers[0] : null;
         TabManager right = tabManagers != null && tabManagers.length > 1 ? tabManagers[1] : null;
 
-        // 4. 중앙 뷰포트 계산 (실제 패널 존재 여부에 따라 동적으로)
-        boolean hasLeftPanel = leftDockWidth > 0;
-        boolean hasRightPanel = rightDockWidth > 0;
-
-        int centerX = leftActivityWidth + (hasLeftPanel ? leftDockWidth : 0);
-        int centerY = GuiLayoutConstants.TOOLBAR_HEIGHT;
-        int rightOffset = rightActivityWidth + (hasRightPanel ? rightDockWidth : 0);
-        int centerWidth = screenWidth - centerX - rightOffset;
-        int centerHeight = screenHeight - GuiLayoutConstants.TOOLBAR_HEIGHT;
+        // 4. 중앙 뷰포트 계산 (좌/우 예약 폭 기반 단일 계산)
+        ViewportBounds viewport = ViewportBounds.fromSidebarWidths(
+            screenWidth, screenHeight, GuiLayoutConstants.TOOLBAR_HEIGHT,
+            leftActivityWidth, leftDockWidth,
+            rightDockWidth, rightActivityWidth
+        );
 
         if (!skipChrome) {
             // === Z-order Layer 0: 메뉴 바 (최우선 - 텍스트 배칭 문제 해결) ===
@@ -114,12 +112,12 @@ public class GuiRenderDispatcher {
         // === Z-order Layer 2: 줌 뷰포트 ===
         if (stateManager.zoom > 1.0f) {
             ZoomRenderer.renderZoomViewport(context, client, stateManager.zoom,
-                    mouseX, mouseY, centerX, centerY, centerWidth, centerHeight);
+                    mouseX, mouseY, viewport.x, viewport.y, viewport.width, viewport.height);
         }
 
         // === Z-order Layer 3: 정보 패널 ===
         if (!skipChrome) {
-            renderInfoPanel(context, centerX, stateManager);
+            renderInfoPanel(context, viewport.x, stateManager);
         }
 
         // 7. PanelContentRenderer에 GuiStateManager 설정 (마네킹 렌더링용)

@@ -5,6 +5,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.GuiInputDispatcher
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.inventory.InventorySyncManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.PanelLayoutManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.lifecycle.GuiLifecycleManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.*;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
@@ -365,14 +366,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double h, double v) {
-        int leftReserved = activitySidebarManager != null ? activitySidebarManager.getLeftReservedWidth() : LEFT_W;
-        int rightReserved = activitySidebarManager != null ? activitySidebarManager.getRightReservedWidth() : RIGHT_W;
-        int cx = leftReserved, cy = TOOLBAR_H;
-        int cw = this.width - leftReserved - rightReserved;
-        int ch = this.height - TOOLBAR_H;
         var tabList = Arrays.asList(allTabManagers);
         return super.mouseScrolled(mx, my, h, v) ||
-               inputDispatcher.handleMouseScroll(mx, my, v, cx, cy, cw, ch, tabList);
+               inputDispatcher.handleMouseScroll(mx, my, v, tabList);
     }
 
     @Override
@@ -531,6 +527,16 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     public int getRightReservedWidth() {
         return activitySidebarManager != null ? activitySidebarManager.getRightReservedWidth() : RIGHT_W;
+    }
+
+    public ViewportBounds getViewportBounds() {
+        return ViewportBounds.fromReserved(
+            this.width,
+            this.height,
+            TOOLBAR_H,
+            getLeftReservedWidth(),
+            getRightReservedWidth()
+        );
     }
 
     public void selectLeftToolMenu(LeftToolMenu menu) {
