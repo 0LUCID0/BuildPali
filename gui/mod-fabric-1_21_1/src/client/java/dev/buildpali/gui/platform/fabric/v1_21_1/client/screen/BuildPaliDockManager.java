@@ -10,12 +10,15 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 독 탭 관리자 (Dock Tab & Panel Manager)
  * 독 탭 분할, 탭바 생성, 패널 콘텐츠 임베딩을 전담하여 MainScreen의 복잡도를 분산한다.
  */
 public class BuildPaliDockManager {
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-dock-manager");
 
     private final BuildPaliOwoMainScreen mainScreen;
 
@@ -63,7 +66,12 @@ public class BuildPaliDockManager {
             }
         }
         if (owoPanel == null) return;
-        owoPanel.buildContentEmbedded(contentArea, () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer));
+        try {
+            owoPanel.buildContentEmbedded(contentArea, () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer));
+        } catch (Exception e) {
+            LOGGER.error("Failed to render left dock context", e);
+            renderDockPlaceholder(contentArea, "좌측 도구", "도구 패널 렌더링 중 오류가 발생했습니다.", tabStateManager, leftDockContainer, rightDockContainer);
+        }
     }
 
     private void embedRightPanelContent(FlowLayout contentArea, TabManager rightManager, TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
@@ -94,7 +102,12 @@ public class BuildPaliDockManager {
         BaseOwoEditorPanel owoPanel = createOwoPanelFor("right", tab.panel.panelType);
         if (owoPanel != null) {
             tab.panel.skipWorldEditorContent = true;
-            owoPanel.buildContentEmbedded(contentArea, () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer));
+            try {
+                owoPanel.buildContentEmbedded(contentArea, () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer));
+            } catch (Exception e) {
+                LOGGER.error("Failed to render right dock panel: {}", tab.panel.panelType, e);
+                renderDockPlaceholder(contentArea, tab.name, "패널 렌더링 중 오류가 발생했습니다.", tabStateManager, leftDockContainer, rightDockContainer);
+            }
         } else {
             tab.panel.skipWorldEditorContent = true;
             renderDockPlaceholder(contentArea, tab.name, "이 패널은 IDE 독 전용 UI로 이전 중입니다.", tabStateManager, leftDockContainer, rightDockContainer);
@@ -112,7 +125,12 @@ public class BuildPaliDockManager {
             return createLeftToolDockPanel();
         }
         return switch (type) {
+            case INVENTORY   -> new OwoDockPlaceholderScreen(mainScreen, "인벤토리", "인벤토리는 창 메뉴에서 독립 화면으로 사용하세요.");
             case PROPERTIES  -> new OwoNbtEditorScreen(mainScreen);
+            case NBT_EDITOR  -> new OwoNbtEditorScreen(mainScreen);
+            case RECIPE_VIEWER -> new OwoDockPlaceholderScreen(mainScreen, "레시피 뷰어", "이 패널은 IDE 독 UI로 마이그레이션 중입니다.");
+            case ENTITY_MANAGER -> new OwoDockPlaceholderScreen(mainScreen, "엔티티 관리", "이 패널은 IDE 독 UI로 마이그레이션 중입니다.");
+            case MONITORING  -> new OwoDockPlaceholderScreen(mainScreen, "모니터링", "이 패널은 IDE 독 UI로 마이그레이션 중입니다.");
             case SHAPE       -> new OwoShapeScreen(mainScreen);
             case SELECTION   -> new OwoSelectionScreen(mainScreen);
             case CLIPBOARD   -> new OwoClipboardScreen(mainScreen);
