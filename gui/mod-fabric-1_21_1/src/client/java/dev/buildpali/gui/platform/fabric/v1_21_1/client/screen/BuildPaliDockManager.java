@@ -1,6 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.*;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
@@ -68,21 +67,43 @@ public class BuildPaliDockManager {
     }
 
     private void embedRightPanelContent(FlowLayout contentArea, TabManager rightManager, TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
-        if (contentArea == null || rightManager == null) return;
+        if (contentArea == null) return;
         contentArea.clearChildren();
 
+        if (rightManager == null || rightManager.getTabs().isEmpty()) {
+            renderDockPlaceholder(contentArea, "우측 패널", "표시할 패널이 없습니다.", tabStateManager, leftDockContainer, rightDockContainer);
+            return;
+        }
+
         int idx = rightManager.getActiveTabIndex();
-        if (idx < 0 || idx >= rightManager.getTabs().size()) return;
+        if (idx < 0 || idx >= rightManager.getTabs().size()) {
+            renderDockPlaceholder(contentArea, "우측 패널", "활성 탭이 없습니다.", tabStateManager, leftDockContainer, rightDockContainer);
+            return;
+        }
         TabManager.Tab tab = rightManager.getTabs().get(idx);
-        if (tab == null || tab.disabled || tab.panel == null) return;
+        if (tab == null || tab.panel == null) {
+            renderDockPlaceholder(contentArea, "우측 패널", "패널을 불러올 수 없습니다.", tabStateManager, leftDockContainer, rightDockContainer);
+            return;
+        }
+        if (tab.disabled) {
+            String req = tab.requiredModule != null ? tab.requiredModule : "필수 모듈";
+            renderDockPlaceholder(contentArea, tab.name, req + " 모듈이 필요합니다.", tabStateManager, leftDockContainer, rightDockContainer);
+            return;
+        }
 
         BaseOwoEditorPanel owoPanel = createOwoPanelFor("right", tab.panel.panelType);
         if (owoPanel != null) {
             tab.panel.skipWorldEditorContent = true;
             owoPanel.buildContentEmbedded(contentArea, () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer));
         } else {
-            tab.panel.skipWorldEditorContent = false;
+            tab.panel.skipWorldEditorContent = true;
+            renderDockPlaceholder(contentArea, tab.name, "이 패널은 IDE 독 전용 UI로 이전 중입니다.", tabStateManager, leftDockContainer, rightDockContainer);
         }
+    }
+
+    private void renderDockPlaceholder(FlowLayout contentArea, String title, String message, TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
+        BaseOwoEditorPanel fallback = new OwoDockPlaceholderScreen(mainScreen, title, message);
+        fallback.buildContentEmbedded(contentArea, () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer));
     }
 
     private BaseOwoEditorPanel createOwoPanelFor(String dockName, DockablePanel.PanelType type) {
