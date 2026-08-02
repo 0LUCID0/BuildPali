@@ -2,7 +2,6 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.menu.MenuHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
@@ -17,185 +16,42 @@ public class MouseClickHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-mouse-click");
 
     /**
-     * 메뉴 바 클릭 처리
-     */
-    public static boolean handleMenuBarClick(double mouseX, double mouseY, GuiStateManager stateManager,
-                                            MenuHandler menuHandler) {
-        int menuX = 10;
-        int menuY = 10;
-        int menuSpacing = 80;
-
-        for (int i = 0; i < 3; i++) {
-            int mx = menuX + (i * menuSpacing);
-            if (mouseX >= mx && mouseX < mx + 70 && mouseY >= menuY && mouseY < menuY + 20) {
-                stateManager.openedMenuIndex = (stateManager.openedMenuIndex == i) ? -1 : i;
-                return true;
-            }
-        }
-
-        // 드롭다운 메뉴 클릭
-        if (stateManager.openedMenuIndex != -1) {
-            int itemClicked = menuHandler.getDropdownMenuClickedItem(mouseX, mouseY, stateManager.openedMenuIndex);
-            if (itemClicked != -1) {
-                return true; // 메뉴 아이템 클릭 처리는 외부에서
-            }
-            // 메뉴 외부 클릭 시 닫기
-            menuHandler.closeMenu();
-        }
-
-        return false;
-    }
-
-    /**
      * 탭 클릭 처리
      */
     public static boolean handleTabClick(double mouseX, double mouseY,
                                         TabManager leftTabManager, TabManager rightTabManager,
-                                        TabManager leftTopTabManager, TabManager leftBottomTabManager,
-                                        TabManager rightTopTabManager, TabManager rightBottomTabManager,
                                         int TOOLBAR_HEIGHT, int TAB_BAR_HEIGHT,
                                         int LEFT_PANEL_WIDTH, int RIGHT_PANEL_WIDTH,
                                         int width, int height,
                                         GuiStateManager stateManager) {
-        // 탭이 TOOLBAR_HEIGHT부터 렌더링됨 (GuiRenderDispatcher와 일치)
         int panelStartY = TOOLBAR_HEIGHT;
-
-        // 좌측/우측 분할 탭 확인
-        boolean hasLeftSplitTabs = (leftTopTabManager != null && !leftTopTabManager.getTabs().isEmpty()) ||
-            (leftBottomTabManager != null && !leftBottomTabManager.getTabs().isEmpty());
-
-        // === 좌측 탭 처리 ===
-        if (!hasLeftSplitTabs) {
-            // 분할 없음: leftTabManager가 panelStartY에 렌더링됨
-            if (leftTabManager != null && mouseY >= panelStartY && mouseY < panelStartY + TAB_BAR_HEIGHT) {
-                if (mouseX >= 0 && mouseX < LEFT_PANEL_WIDTH) {
-                    if (leftTabManager.handleTabClick(mouseX, mouseY, 0, panelStartY, LEFT_PANEL_WIDTH)) {
-                        return true;
-                    }
-                    if (leftTabManager.startTabDrag(mouseX, mouseY, 0, panelStartY, LEFT_PANEL_WIDTH)) {
-                        stateManager.isDraggingTab = true;
-                        stateManager.draggedTabManager = leftTabManager;
-                        stateManager.draggedTabIndex = leftTabManager.getDraggedTabIndex();
-                        return true;
-                    }
-                }
-            }
-        } else {
-            // 분할 있음: leftTop 또는 leftBottom이 렌더링됨
-            boolean hasLeftTop = leftTopTabManager != null && !leftTopTabManager.getTabs().isEmpty();
-            boolean hasLeftBottom = leftBottomTabManager != null && !leftBottomTabManager.getTabs().isEmpty();
-
-            if (hasLeftTop) {
-                // 좌측 상단 탭 (항상 panelStartY에 렌더링됨)
-                int leftTopTabY = panelStartY;
-                if (mouseY >= leftTopTabY && mouseY < leftTopTabY + TAB_BAR_HEIGHT &&
-                    mouseX >= 0 && mouseX < LEFT_PANEL_WIDTH) {
-                    if (leftTopTabManager.handleTabClick(mouseX, mouseY, 0, leftTopTabY, LEFT_PANEL_WIDTH)) {
-                        return true;
-                    }
-                    if (leftTopTabManager.startTabDrag(mouseX, mouseY, 0, leftTopTabY, LEFT_PANEL_WIDTH)) {
-                        stateManager.isDraggingTab = true;
-                        stateManager.draggedTabManager = leftTopTabManager;
-                        stateManager.draggedTabIndex = leftTopTabManager.getDraggedTabIndex();
-                        return true;
-                    }
-                }
-            }
-
-            if (hasLeftBottom) {
-                // 좌측 하단 탭
-                int availableHeight = height - panelStartY - 1;
-                DockablePanel anyTopPanel = leftTopTabManager != null ? leftTopTabManager.getActivePanel() : null;
-                float splitRatio = (anyTopPanel != null) ? anyTopPanel.splitRatio : 0.5f;
-                int topHeight = hasLeftTop ? (int)(availableHeight * splitRatio) : 0;
-                int bottomTabY = panelStartY + topHeight;
-
-                if (mouseY >= bottomTabY && mouseY < bottomTabY + TAB_BAR_HEIGHT &&
-                    mouseX >= 0 && mouseX < LEFT_PANEL_WIDTH) {
-                    if (leftBottomTabManager.handleTabClick(mouseX, mouseY, 0, bottomTabY, LEFT_PANEL_WIDTH)) {
-                        return true;
-                    }
-                    if (leftBottomTabManager.startTabDrag(mouseX, mouseY, 0, bottomTabY, LEFT_PANEL_WIDTH)) {
-                        stateManager.isDraggingTab = true;
-                        stateManager.draggedTabManager = leftBottomTabManager;
-                        stateManager.draggedTabIndex = leftBottomTabManager.getDraggedTabIndex();
-                        return true;
-                    }
-                }
-            }
-        }
-
-        // 우측 탭 (기본) - split이 없을 때
         int rightTabX = width - RIGHT_PANEL_WIDTH;
-        boolean hasRightSplit = (rightTopTabManager != null && !rightTopTabManager.getTabs().isEmpty()) ||
-            (rightBottomTabManager != null && !rightBottomTabManager.getTabs().isEmpty());
 
-        if (!hasRightSplit && rightTabManager != null && mouseY >= panelStartY && mouseY < panelStartY + TAB_BAR_HEIGHT) {
-            if (mouseX >= rightTabX && mouseX < width) {
-                if (rightTabManager.handleTabClick(mouseX, mouseY, rightTabX, panelStartY, RIGHT_PANEL_WIDTH)) {
-                    return true;
-                }
-                if (rightTabManager.startTabDrag(mouseX, mouseY, rightTabX, panelStartY, RIGHT_PANEL_WIDTH)) {
-                    stateManager.isDraggingTab = true;
-                    stateManager.draggedTabManager = rightTabManager;
-                    stateManager.draggedTabIndex = rightTabManager.getDraggedTabIndex();
-                    return true;
-                }
+        if (leftTabManager != null
+            && mouseX >= 0 && mouseX < LEFT_PANEL_WIDTH
+            && mouseY >= panelStartY && mouseY < panelStartY + TAB_BAR_HEIGHT) {
+            if (leftTabManager.handleTabClick(mouseX, mouseY, 0, panelStartY, LEFT_PANEL_WIDTH)) {
+                return true;
+            }
+            if (leftTabManager.startTabDrag(mouseX, mouseY, 0, panelStartY, LEFT_PANEL_WIDTH)) {
+                stateManager.isDraggingTab = true;
+                stateManager.draggedTabManager = leftTabManager;
+                stateManager.draggedTabIndex = leftTabManager.getDraggedTabIndex();
+                return true;
             }
         }
 
-        // 우측 상단 탭 (분할 모드)
-        if (hasRightSplit && mouseY >= panelStartY && mouseY < panelStartY + TAB_BAR_HEIGHT) {
-            if (mouseX >= rightTabX && mouseX < width) {
-                TabManager topManager = (rightTopTabManager != null && !rightTopTabManager.getTabs().isEmpty())
-                    ? rightTopTabManager : rightTabManager;
-                if (topManager != null && !topManager.getTabs().isEmpty()) {
-                    if (topManager.handleTabClick(mouseX, mouseY, rightTabX, panelStartY, RIGHT_PANEL_WIDTH)) {
-                        return true;
-                    }
-                    if (topManager.startTabDrag(mouseX, mouseY, rightTabX, panelStartY, RIGHT_PANEL_WIDTH)) {
-                        stateManager.isDraggingTab = true;
-                        stateManager.draggedTabManager = topManager;
-                        stateManager.draggedTabIndex = topManager.getDraggedTabIndex();
-                        return true;
-                    }
-                }
+        if (rightTabManager != null
+            && mouseX >= rightTabX && mouseX < width
+            && mouseY >= panelStartY && mouseY < panelStartY + TAB_BAR_HEIGHT) {
+            if (rightTabManager.handleTabClick(mouseX, mouseY, rightTabX, panelStartY, RIGHT_PANEL_WIDTH)) {
+                return true;
             }
-        }
-
-        // 우측 하단 탭
-        if (rightBottomTabManager != null && !rightBottomTabManager.getTabs().isEmpty()) {
-            int availableHeight = height - panelStartY - 1;
-
-            // 우측 상단 탭이 있는지 확인
-            boolean hasRightTopTabs = (rightTopTabManager != null && !rightTopTabManager.getTabs().isEmpty()) ||
-                (hasRightSplit && rightTabManager != null && !rightTabManager.getTabs().isEmpty());
-
-            int bottomTabY;
-            if (hasRightTopTabs) {
-                // 상단 탭이 있을 때: 분할 비율 적용
-                DockablePanel anyTopPanel = (rightTopTabManager != null && !rightTopTabManager.getTabs().isEmpty())
-                    ? rightTopTabManager.getActivePanel()
-                    : (rightTabManager != null ? rightTabManager.getActivePanel() : null);
-                float splitRatio = (anyTopPanel != null) ? anyTopPanel.splitRatio : 0.5f;
-                int topHeight = (int)(availableHeight * splitRatio);
-                bottomTabY = panelStartY + topHeight;
-            } else {
-                // 하단 탭만 있을 때: panelStartY부터 시작
-                bottomTabY = panelStartY;
-            }
-
-            if (mouseY >= bottomTabY && mouseY < bottomTabY + TAB_BAR_HEIGHT &&
-                mouseX >= rightTabX && mouseX < width) {
-                if (rightBottomTabManager.handleTabClick(mouseX, mouseY, rightTabX, bottomTabY, RIGHT_PANEL_WIDTH)) {
-                    return true;
-                }
-                if (rightBottomTabManager.startTabDrag(mouseX, mouseY, rightTabX, bottomTabY, RIGHT_PANEL_WIDTH)) {
-                    stateManager.isDraggingTab = true;
-                    stateManager.draggedTabManager = rightBottomTabManager;
-                    stateManager.draggedTabIndex = rightBottomTabManager.getDraggedTabIndex();
-                    return true;
-                }
+            if (rightTabManager.startTabDrag(mouseX, mouseY, rightTabX, panelStartY, RIGHT_PANEL_WIDTH)) {
+                stateManager.isDraggingTab = true;
+                stateManager.draggedTabManager = rightTabManager;
+                stateManager.draggedTabIndex = rightTabManager.getDraggedTabIndex();
+                return true;
             }
         }
 
@@ -351,4 +207,3 @@ public class MouseClickHandler {
         }
     }
 }
-

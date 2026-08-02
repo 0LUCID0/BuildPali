@@ -2,10 +2,10 @@
 
 BuildPali를 가장 빠르게 실행하는 최소 절차입니다.
 
-## 1) 빌드
+## 1) 정리 (권장)
 
 ```powershell
-.\gradlew.bat build
+.\tools\scripts\clean-build.ps1
 ```
 
 ## 2) 기본 테스트
@@ -17,7 +17,7 @@ BuildPali를 가장 빠르게 실행하는 최소 절차입니다.
 ## 3) 게임 실행 (Fabric 개발 환경)
 
 ```powershell
-.\tools\scripts\test_minecraft.bat
+.\gradlew.bat :core:mod-fabric-1_21_1:runAllModsClient
 ```
 
 ## 4) 인게임 확인
@@ -31,7 +31,8 @@ BuildPali를 가장 빠르게 실행하는 최소 절차입니다.
 
 ## 다음 문서
 
+- 전체 구조/모듈 맵: `docs/STRUCTURE.md`
 - 명령어: `docs/guides/user-guides/COMMAND_GUIDE.md`
+- 테스트/적용: `docs/guides/user-guides/MINECRAFT_TEST_GUIDE.md`
 - AI 설정: `docs/guides/ai/LOCAL_LLM_GUIDE.md`
 - 스크립트 전체: `tools/scripts/README.md`
-

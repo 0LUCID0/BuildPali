@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
  */
 public class MenuHandler {
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-menu-handler");
+    private static final String DEV_MONITORING_PROPERTY = "buildpali.gui.debugConsole";
 
     private final GuiStateManager guiStateManager;
     private int lastOpenedMenuIndex = -1;
@@ -150,7 +151,9 @@ public class MenuHandler {
      */
     private String[] getMenuItems(int menuIndex) {
         return switch (menuIndex) {
-            case 0 -> new String[]{"속성 편집기", "NBT 편집기", "레시피 뷰어", "엔티티 관리", "모니터링"};
+            case 0 -> isDebugConsoleEnabled()
+                ? new String[]{"속성 편집기", "NBT 편집기", "레시피 뷰어", "엔티티 관리", "모니터링"}
+                : new String[]{"속성 편집기", "NBT 편집기", "레시피 뷰어", "엔티티 관리"};
             case 1 -> new String[]{"블록 히스토리", "블록 상태 검사기", "3D 뷰포트", "그라디언트 빌더", "팔레트 관리", "색상 필터", "커스텀 컬렉션", "속성 필터"};
             case 2 -> new String[]{"인벤토리", "크리에이티브", "기능 블록"};
             case 3 -> new String[]{
@@ -160,6 +163,10 @@ public class MenuHandler {
             };
             default -> new String[0];
         };
+    }
+
+    private boolean isDebugConsoleEnabled() {
+        return Boolean.getBoolean(DEV_MONITORING_PROPERTY);
     }
 
     /**

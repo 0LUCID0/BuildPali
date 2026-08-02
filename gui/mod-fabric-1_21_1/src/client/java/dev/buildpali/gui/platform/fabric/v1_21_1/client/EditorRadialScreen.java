@@ -1,12 +1,12 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client;
 
 import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.text.Text;
-import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * 에디터 도구 방사형 퀵메뉴 화면.
@@ -198,8 +198,14 @@ public class EditorRadialScreen extends Screen {
                     new dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoMaskScreen(parentScreen);
             case "hist"  -> (net.minecraft.client.gui.screen.Screen)(Object)
                     new dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoHistoryScreen(parentScreen);
-            case "set"   -> (net.minecraft.client.gui.screen.Screen)(Object)
-                    new dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoSettingsScreen(parentScreen);
+            case "set"   -> {
+                    if (parentScreen instanceof BuildPaliOwoMainScreen mainScreen) {
+                        mainScreen.openSettingsModal();
+                        yield mainScreen;
+                    }
+                    BuildPaliOwoMainScreen.openWithSettingsModal(this.client);
+                    yield this.client.currentScreen;
+                }
             default      -> parentScreen;
         };
         this.client.setScreen(screen);
@@ -241,6 +247,4 @@ public class EditorRadialScreen extends Screen {
         }
     }
 }
-
-
 

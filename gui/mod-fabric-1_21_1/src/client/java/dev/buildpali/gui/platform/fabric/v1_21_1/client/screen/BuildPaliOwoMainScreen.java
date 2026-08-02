@@ -21,6 +21,7 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
 import org.jetbrains.annotations.NotNull;
@@ -63,17 +64,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     private static final int LEFT_W    = GuiLayoutConstants.LEFT_PANEL_WIDTH;
     private static final int RIGHT_W   = GuiLayoutConstants.RIGHT_PANEL_WIDTH;
     private static final int TOOLBAR_H = GuiLayoutConstants.TOOLBAR_HEIGHT;
-    private static final int TAB_H     = GuiLayoutConstants.TAB_BAR_HEIGHT;
-
-    // ── 색상 ──────────────────────────────────────────
-    private static final int C_BG_DARK   = 0xFF161616; // 독 배경
-    private static final int C_TAB_BAR   = 0xFF121212; // 탭바 배경
-    private static final int C_TAB_ACT   = 0xFF1A3A5C; // 활성 탭
-    private static final int C_TAB_DIS   = 0xFF1A1A1A; // 비활성 탭(모듈 없음)
-    private static final int C_TAB_HOV   = 0xFF252525; // 호버 탭
-    private static final int C_ACCENT    = 0xFF4A9EFF; // 액센트
-    private static final int C_SPLIT     = 0xFF2A2A2A; // 분할선
     private static final int C_TOOLBAR   = 0xFF1A1A1A; // 툴바 배경
+    private static boolean openSettingsOnInit = false;
 
     // ── 기존 인프라 ────────────────────────────────────
     private GuiLifecycleManager lifecycleManager;
@@ -90,24 +82,16 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     private FlowLayout leftDockContainer;
     private FlowLayout rightDockContainer;
 
-    // ── 탭바 컨테이너 참조 ──────────────────
-    private FlowLayout leftTabBarContainer;
-    private FlowLayout leftTopTabBarContainer;
-    private FlowLayout leftBottomTabBarContainer;
-    private FlowLayout rightTabBarContainer;
-    private FlowLayout rightTopTabBarContainer;
-    private FlowLayout rightBottomTabBarContainer;
-
-    // ── 독 콘텐츠 영역 참조 ─────────────
-    private FlowLayout leftContentArea;
-    private FlowLayout leftTopContentArea;
-    private FlowLayout leftBottomContentArea;
-    private FlowLayout rightContentArea;
-    private FlowLayout rightTopContentArea;
-    private FlowLayout rightBottomContentArea;
-
     public BuildPaliOwoMainScreen() {
         super(Text.translatable("gui.screen.ide"));
+        this.statusBarManager = new BuildPaliStatusBar();
+        this.activitySidebarManager = new BuildPaliActivitySidebar();
+    }
+
+    public static void openWithSettingsModal(MinecraftClient client) {
+        if (client == null) return;
+        openSettingsOnInit = true;
+        client.setScreen(new BuildPaliOwoMainScreen());
     }
 
     // ══════════════════════════════════════════════════
@@ -123,12 +107,15 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     //  전체 레이아웃 빌드
     // ══════════════════════════════════════════════════
 
-    private final BuildPaliHeaderBar headerBarManager = new BuildPaliHeaderBar(this);
-    private final BuildPaliStatusBar statusBarManager = new BuildPaliStatusBar();
-    private final BuildPaliActivitySidebar activitySidebarManager = new BuildPaliActivitySidebar();
+    private BuildPaliHeaderBar headerBarManager;
+    private BuildPaliStatusBar statusBarManager;
+    private BuildPaliActivitySidebar activitySidebarManager;
 
     @Override
     protected void build(FlowLayout root) {
+        if (headerBarManager == null) {
+            headerBarManager = new BuildPaliHeaderBar(this);
+        }
         root.surface(Surface.BLANK);
         root.sizing(Sizing.fill(100), Sizing.fill(100));
         root.padding(Insets.of(0));
@@ -175,9 +162,12 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         }
     }
 
-    private final BuildPaliDockManager dockManager = new BuildPaliDockManager(this);
+    private BuildPaliDockManager dockManager;
 
     private void rebuildAllDockTabs() {
+        if (dockManager == null) {
+            dockManager = new BuildPaliDockManager(this);
+        }
         dockManager.rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer);
     }
 
@@ -255,6 +245,11 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
         // 탭 매니저 준비 후 탭바 버튼 채우기
         rebuildAllDockTabs();
+
+        if (openSettingsOnInit) {
+            openSettingsOnInit = false;
+            openSettingsModal();
+        }
 
         LOGGER.info("BuildPaliOwoMainScreen initialized");
     }
@@ -371,7 +366,10 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             case "trn"      -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoTerrainScreen(this);
             case "ai"       -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoAiScreen(this);
             case "io"       -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoIoScreen(this);
-            case "set"      -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoSettingsScreen(this);
+            case "set"      -> {
+                openSettingsModal();
+                yield this;
+            }
             // 인벤토리 / 크리에이티브
             case "inv"      -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoInventoryScreen(this);
             case "creative" -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoCreativeScreen(this);

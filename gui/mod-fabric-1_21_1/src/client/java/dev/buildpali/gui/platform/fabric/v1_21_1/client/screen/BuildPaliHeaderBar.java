@@ -8,6 +8,7 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
@@ -52,8 +53,8 @@ public class BuildPaliHeaderBar {
         leftGroup.verticalAlignment(VerticalAlignment.CENTER);
         leftGroup.gap(4);
 
-        leftGroup.child(w(iconBtn("↩", "실행 취소 (Ctrl+Z)", b -> sendCmd("history undo"))));
-        leftGroup.child(w(iconBtn("↪", "다시 실행 (Ctrl+Y)", b -> sendCmd("history redo"))));
+        leftGroup.child(w(iconBtn(GuiIconResources.UNDO, "실행 취소 (Ctrl+Z)", b -> sendCmd("history undo"))));
+        leftGroup.child(w(iconBtn(GuiIconResources.REDO, "다시 실행 (Ctrl+Y)", b -> sendCmd("history redo"))));
         container.child(leftGroup);
 
         // ── 2. [좌측 스페이서] ──
@@ -105,21 +106,22 @@ public class BuildPaliHeaderBar {
         rightGroup.verticalAlignment(VerticalAlignment.CENTER);
         rightGroup.gap(4);
 
-        rightGroup.child(w(iconBtn("⚙", "설정 모달 열기 (Settings)", b -> {
+        rightGroup.child(w(iconBtn(GuiIconResources.SETTINGS, "설정 모달 열기 (Settings)", b -> {
             if (mainScreen != null) mainScreen.openSettingsModal();
         })));
-        rightGroup.child(w(iconBtn("✖", "에디터 닫기 (Esc)", b -> {
+        rightGroup.child(w(iconBtn(GuiIconResources.CLOSE, "에디터 닫기 (Esc)", b -> {
             if (mainScreen != null) mainScreen.close();
         })));
 
         container.child(rightGroup);
     }
 
-    private Component iconBtn(String icon, String tipText, java.util.function.Consumer<io.wispforest.owo.ui.component.ButtonComponent> onPress) {
-        var btn = Components.button(Text.literal(icon), onPress::accept);
+    private Component iconBtn(Identifier icon, String tipText, java.util.function.Consumer<io.wispforest.owo.ui.component.ButtonComponent> onPress) {
+        var btn = Components.button(Text.empty(), onPress::accept);
         int dim = TOOLBAR_H - 8; // 20px x 20px
         size(btn, Sizing.fixed(dim), Sizing.fixed(dim));
-        btn.renderer(io.wispforest.owo.ui.component.ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
+        btn.textShadow(false);
+        btn.renderer(GuiIconResources.flatWithIcon(icon, 0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
         tooltip(btn, Text.literal(tipText));
         return (Component)(Object) btn;
     }

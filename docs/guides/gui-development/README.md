@@ -26,3 +26,10 @@ BuildPali GUI 모듈의 핵심 개발 문서 인덱스입니다.
 2. [PANEL_RESIZING_AND_SCROLL_GUIDE.md](PANEL_RESIZING_AND_SCROLL_GUIDE.md)
 3. [RENDERING_CLIPPING_GUIDE.md](RENDERING_CLIPPING_GUIDE.md)
 4. [OBJECT_POOLING_GUIDE.md](OBJECT_POOLING_GUIDE.md)
+
+## 현재 기본 셸 정책
+
+- 하단은 Console이 아닌 **Status Bar** 고정
+- 우측은 **Inspector 중심 Dock**
+- 모니터링/디버그 콘솔 성격의 탭은 기본 비노출, 필요 시 JVM 옵션으로 활성화:
+  `-Dbuildpali.gui.debugConsole=true`

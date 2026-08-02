@@ -1,7 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.lifecycle;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelConfig;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.client.MinecraftClient;
 
 /**
@@ -42,6 +44,21 @@ public class GuiLifecycleManager {
         this.config = PanelConfig.load();
         if (config != null) {
             stateManager.playerMannequinYaw = config.playerMannequinYaw;
+            if (config.settings != null) {
+                try {
+                    UIThemeManager.setTheme(UIThemeManager.Theme.valueOf(config.settings.theme));
+                } catch (Exception ignored) {
+                    UIThemeManager.setTheme(UIThemeManager.Theme.DARK);
+                }
+
+                EditorState editorState = EditorState.get();
+                editorState.previewEnabled = config.settings.previewEnabled;
+                editorState.autoSave = config.settings.autoSave;
+                editorState.speedTenths = Math.max(1, Math.min(30, config.settings.speedTenths));
+                editorState.mirrorX = config.settings.mirrorX;
+                editorState.mirrorY = config.settings.mirrorY;
+                editorState.mirrorZ = config.settings.mirrorZ;
+            }
         }
     }
 
@@ -84,6 +101,17 @@ public class GuiLifecycleManager {
     private void saveConfiguration() {
         if (config != null) {
             config.playerMannequinYaw = stateManager.playerMannequinYaw;
+            if (config.settings == null) {
+                config.settings = new PanelConfig.SettingsData();
+            }
+            EditorState editorState = EditorState.get();
+            config.settings.theme = UIThemeManager.getTheme().name();
+            config.settings.previewEnabled = editorState.previewEnabled;
+            config.settings.autoSave = editorState.autoSave;
+            config.settings.speedTenths = Math.max(1, Math.min(30, editorState.speedTenths));
+            config.settings.mirrorX = editorState.mirrorX;
+            config.settings.mirrorY = editorState.mirrorY;
+            config.settings.mirrorZ = editorState.mirrorZ;
             PanelConfig.save(config);
         }
     }
@@ -96,4 +124,3 @@ public class GuiLifecycleManager {
         return config;
     }
 }
-

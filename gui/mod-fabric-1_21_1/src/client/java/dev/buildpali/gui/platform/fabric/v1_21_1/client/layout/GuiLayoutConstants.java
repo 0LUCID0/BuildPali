@@ -19,11 +19,8 @@ public final class GuiLayoutConstants {
     // 도킹 모드
     public static final int DOCK_LEFT = 0;
     public static final int DOCK_RIGHT = 1;
-    public static final int DOCK_RIGHT_TOP = 5;
-    public static final int DOCK_RIGHT_BOTTOM = 6;
 
     private GuiLayoutConstants() {
         throw new AssertionError("Utility class cannot be instantiated");
     }
 }
-

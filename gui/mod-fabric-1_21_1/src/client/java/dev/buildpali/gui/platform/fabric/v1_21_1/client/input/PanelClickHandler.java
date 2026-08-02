@@ -15,11 +15,10 @@ public class PanelClickHandler {
      * 속성 패널 클릭 처리
      */
     public static boolean handlePropertiesPanelClicks(double mouseX, double mouseY,
-                                                     TabManager leftBottomTabManager,
                                                      TabManager leftTabManager,
-                                                     TabManager leftTopTabManager,
+                                                     TabManager rightTabManager,
                                                      FocusSetter focusSetter) {
-        TabManager[] managers = {leftBottomTabManager, leftTabManager, leftTopTabManager};
+        TabManager[] managers = {leftTabManager, rightTabManager};
         for (TabManager manager : managers) {
             if (manager != null) {
                 DockablePanel activePanel = manager.getActivePanel();
@@ -126,4 +125,3 @@ public class PanelClickHandler {
         void setAllFocused(boolean focused);
     }
 }
-

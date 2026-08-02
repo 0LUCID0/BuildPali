@@ -1,7 +1,7 @@
 # 📚 BuildPali 문서 허브
 
-> 최종 업데이트: 2026-05-29  
-> 원칙: **사용 가이드는 docs/**, **기술 구조는 package-info.java(Javadoc)**
+> 최종 업데이트: 2026-08-02  
+> 원칙: **사용 가이드는 docs/**, **모듈 개요는 각 모듈 README**, **패키지 상세는 package-info.java**
 
 ## 빠른 시작
 
@@ -21,18 +21,28 @@
 
 - 스크립트 인덱스: `tools/scripts/README.md`
 - 테스트 실행: `tools/scripts/run_tests.bat`
-- 게임 실행: `tools/scripts/test_minecraft.bat`
+- 통합 게임 실행: `.\gradlew.bat :core:mod-fabric-1_21_1:runAllModsClient`
 - 모드 설치: `tools/scripts/install_mod.bat`
+- 빌드 정리: `tools/scripts/clean-build.ps1`
 - 설정 정규화: `tools/scripts/normalize-settings.ps1`
 
-## 기술 구조 확인 위치
+## 개발자 아키텍처 확인 위치
 
-아키텍처/레이아웃 문서는 코드 패키지에 통합되었습니다.
+모듈 단위 개요:
+
+- `api/README.md`
+- `core/README.md`
+- `3dio/README.md`
+- `terrain/README.md`
+- `ai/README.md`
+- `gui/README.md`
+- `ml/README.md`
+
+패키지 단위 상세:
 
 - API: `api/src/main/java/dev/buildpali/api/package-info.java`
 - Core Logic: `core/logic/src/main/java/dev/buildpali/core/logic/package-info.java`
 - AI Logic: `ai/logic/src/main/java/dev/buildpali/ai/logic/package-info.java`
-- AI Command: `ai/mod-fabric-1_21_1/src/main/java/dev/buildpali/ai/platform/fabric/v1_21_1/command/package-info.java`
 - 3D I/O: `3dio/logic/src/main/java/dev/buildpali/io/logic/package-info.java`
 - Terrain: `terrain/logic/src/main/java/dev/buildpali/terrain/logic/package-info.java`
 - GUI: `gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/package-info.java`

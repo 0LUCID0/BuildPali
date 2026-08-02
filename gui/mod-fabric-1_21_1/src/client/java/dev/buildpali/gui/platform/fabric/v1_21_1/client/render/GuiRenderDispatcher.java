@@ -11,7 +11,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.performance.RenderingPer
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.SlotPositionCalculator;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.contextmenu.ContextMenuRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.TabDragHandler;
 import net.minecraft.client.MinecraftClient;
@@ -88,19 +87,11 @@ public class GuiRenderDispatcher {
 
         // 3. TabManager 정보 미리 가져오기 (중앙 뷰포트 계산용)
         TabManager left = tabManagers != null && tabManagers.length > 0 ? tabManagers[0] : null;
-        TabManager leftTop = tabManagers != null && tabManagers.length > 1 ? tabManagers[1] : null;
-        TabManager leftBottom = tabManagers != null && tabManagers.length > 2 ? tabManagers[2] : null;
-        TabManager right = tabManagers != null && tabManagers.length > 3 ? tabManagers[3] : null;
-        TabManager rightTop = tabManagers != null && tabManagers.length > 4 ? tabManagers[4] : null;
-        TabManager rightBottom = tabManagers != null && tabManagers.length > 5 ? tabManagers[5] : null;
+        TabManager right = tabManagers != null && tabManagers.length > 1 ? tabManagers[1] : null;
 
         // 4. 중앙 뷰포트 계산 (실제 패널 존재 여부에 따라 동적으로)
-        boolean hasLeftPanel = (left != null && !left.getTabs().isEmpty()) ||
-                              (leftTop != null && !leftTop.getTabs().isEmpty()) ||
-                              (leftBottom != null && !leftBottom.getTabs().isEmpty());
-        boolean hasRightPanel = (right != null && !right.getTabs().isEmpty()) ||
-                               (rightTop != null && !rightTop.getTabs().isEmpty()) ||
-                               (rightBottom != null && !rightBottom.getTabs().isEmpty());
+        boolean hasLeftPanel = left != null && !left.getTabs().isEmpty();
+        boolean hasRightPanel = right != null && !right.getTabs().isEmpty();
 
         int centerX = hasLeftPanel ? GuiLayoutConstants.LEFT_PANEL_WIDTH : 0;
         int centerY = GuiLayoutConstants.TOOLBAR_HEIGHT;
@@ -128,7 +119,7 @@ public class GuiRenderDispatcher {
 
         // === Z-order Layer 4: 도킹된 패널 (Scissor로 메뉴 바 침범 방지) ===
         renderDockedPanels(context, mouseX, mouseY, delta, stateManager, tabManagers,
-                          left, leftTop, leftBottom, right, rightTop, rightBottom);
+                          left, right);
 
         // === Z-order Layer 5: 플로팅 패널 ===
         renderFloatingPanels(context, mouseX, mouseY, delta, stateManager);
@@ -154,121 +145,22 @@ public class GuiRenderDispatcher {
     }
 
     /**
-     * 도킹된 패널 렌더링 (LEFT, RIGHT, SPLIT)
+     * 도킹된 패널 렌더링 (LEFT, RIGHT)
      */
     private void renderDockedPanels(DrawContext context, int mouseX, int mouseY, float delta,
                                     GuiStateManager stateManager, TabManager[] tabManagers,
-                                    TabManager left, TabManager leftTop, TabManager leftBottom,
-                                    TabManager right, TabManager rightTop, TabManager rightBottom) {
+                                    TabManager left, TabManager right) {
         // 탭을 메뉴 바로 아래에 배치 (겹치지 않음)
         int panelStartY = GuiLayoutConstants.TOOLBAR_HEIGHT;
         int availableHeight = screenHeight - panelStartY;
 
-
-        // 좌측/우측 각각 탭이 있는지 확인
-        boolean hasLeftSplitTabs = (leftTop != null && !leftTop.getTabs().isEmpty()) ||
-            (leftBottom != null && !leftBottom.getTabs().isEmpty());
-        boolean hasRightSplitTabs = (rightTop != null && !rightTop.getTabs().isEmpty()) ||
-            (rightBottom != null && !rightBottom.getTabs().isEmpty());
-
-        // === 좌측 렌더링 ===
-        if (!hasLeftSplitTabs) {
-            // 분할 탭이 없을 때: 전체 패널 렌더링
-            renderDockedPanel(context, mouseX, mouseY, delta, stateManager,
-                left, 0, GuiLayoutConstants.LEFT_PANEL_WIDTH, availableHeight,
-                0, panelStartY, GuiLayoutConstants.LEFT_PANEL_WIDTH, availableHeight);
-        } else {
-            // 분할 탭이 있을 때
-            boolean hasLeftTop = leftTop != null && !leftTop.getTabs().isEmpty();
-            boolean hasLeftBottom = leftBottom != null && !leftBottom.getTabs().isEmpty();
-
-            if (hasLeftTop && hasLeftBottom) {
-                // 상하 모두 있을 때: 비율대로 분할
-                float splitRatio = 0.5f;
-                DockablePanel leftTopPanel = leftTop.getActivePanel();
-                if (leftTopPanel != null) {
-                    splitRatio = leftTopPanel.splitRatio;
-                } else {
-                    DockablePanel leftBottomPanel = leftBottom.getActivePanel();
-                    if (leftBottomPanel != null) {
-                        splitRatio = leftBottomPanel.splitRatio;
-                    }
-                }
-
-                int topHeight = (int)(availableHeight * splitRatio);
-                int bottomHeight = availableHeight - topHeight;
-
-                renderDockedPanel(context, mouseX, mouseY, delta, stateManager,
-                    leftTop, 3, GuiLayoutConstants.LEFT_PANEL_WIDTH, topHeight,
-                    0, panelStartY, GuiLayoutConstants.LEFT_PANEL_WIDTH, topHeight);
-
-                renderDockedPanel(context, mouseX, mouseY, delta, stateManager,
-                    leftBottom, 4, GuiLayoutConstants.LEFT_PANEL_WIDTH, bottomHeight,
-                    0, panelStartY + topHeight, GuiLayoutConstants.LEFT_PANEL_WIDTH, bottomHeight);
-            } else if (hasLeftTop && !hasLeftBottom) {
-                // 상단만 있을 때: 전체 높이 사용 (좌측 전체로 확장)
-                renderDockedPanel(context, mouseX, mouseY, delta, stateManager,
-                    leftTop, 0, GuiLayoutConstants.LEFT_PANEL_WIDTH, availableHeight,
-                    0, panelStartY, GuiLayoutConstants.LEFT_PANEL_WIDTH, availableHeight);
-            } else if (!hasLeftTop && hasLeftBottom) {
-                // 하단만 있을 때: 전체 높이 사용 (좌측 전체로 확장)
-                renderDockedPanel(context, mouseX, mouseY, delta, stateManager,
-                    leftBottom, 0, GuiLayoutConstants.LEFT_PANEL_WIDTH, availableHeight,
-                    0, panelStartY, GuiLayoutConstants.LEFT_PANEL_WIDTH, availableHeight);
-            }
-        }
-
-        // === 우측 렌더링 ===
-        if (!hasRightSplitTabs) {
-            // 분할 탭이 없을 때: 전체 패널 렌더링
-            renderDockedPanel(context, mouseX, mouseY, delta, stateManager,
-                right, 1, GuiLayoutConstants.RIGHT_PANEL_WIDTH, availableHeight,
-                screenWidth - GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelStartY,
-                GuiLayoutConstants.RIGHT_PANEL_WIDTH, availableHeight);
-        } else {
-            // 분할 탭이 있을 때
-            boolean hasRightTop = rightTop != null && !rightTop.getTabs().isEmpty();
-            boolean hasRightBottom = rightBottom != null && !rightBottom.getTabs().isEmpty();
-
-            if (hasRightTop && hasRightBottom) {
-                // 상하 모두 있을 때: 비율대로 분할
-                float splitRatio = 0.5f;
-                DockablePanel rightTopPanel = rightTop.getActivePanel();
-                if (rightTopPanel != null) {
-                    splitRatio = rightTopPanel.splitRatio;
-                } else {
-                    DockablePanel rightBottomPanel = rightBottom.getActivePanel();
-                    if (rightBottomPanel != null) {
-                        splitRatio = rightBottomPanel.splitRatio;
-                    }
-                }
-
-                int topHeight = (int)(availableHeight * splitRatio);
-                int bottomHeight = availableHeight - topHeight;
-
-                renderDockedPanel(context, mouseX, mouseY, delta, stateManager,
-                    rightTop, 5, GuiLayoutConstants.RIGHT_PANEL_WIDTH, topHeight,
-                    screenWidth - GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelStartY,
-                    GuiLayoutConstants.RIGHT_PANEL_WIDTH, topHeight);
-
-                renderDockedPanel(context, mouseX, mouseY, delta, stateManager,
-                    rightBottom, 6, GuiLayoutConstants.RIGHT_PANEL_WIDTH, bottomHeight,
-                    screenWidth - GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelStartY + topHeight,
-                    GuiLayoutConstants.RIGHT_PANEL_WIDTH, bottomHeight);
-            } else if (hasRightTop && !hasRightBottom) {
-                // 상단만 있을 때: 전체 높이 사용 (우측 전체로 확장)
-                renderDockedPanel(context, mouseX, mouseY, delta, stateManager,
-                    rightTop, 1, GuiLayoutConstants.RIGHT_PANEL_WIDTH, availableHeight,
-                    screenWidth - GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelStartY,
-                    GuiLayoutConstants.RIGHT_PANEL_WIDTH, availableHeight);
-            } else if (!hasRightTop && hasRightBottom) {
-                // 하단만 있을 때: 전체 높이 사용 (우측 전체로 확장)
-                renderDockedPanel(context, mouseX, mouseY, delta, stateManager,
-                    rightBottom, 1, GuiLayoutConstants.RIGHT_PANEL_WIDTH, availableHeight,
-                    screenWidth - GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelStartY,
-                    GuiLayoutConstants.RIGHT_PANEL_WIDTH, availableHeight);
-            }
-        }
+        renderDockedPanel(context, mouseX, mouseY, delta, stateManager,
+            left, 0, GuiLayoutConstants.LEFT_PANEL_WIDTH, availableHeight,
+            0, panelStartY, GuiLayoutConstants.LEFT_PANEL_WIDTH, availableHeight);
+        renderDockedPanel(context, mouseX, mouseY, delta, stateManager,
+            right, 1, GuiLayoutConstants.RIGHT_PANEL_WIDTH, availableHeight,
+            screenWidth - GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelStartY,
+            GuiLayoutConstants.RIGHT_PANEL_WIDTH, availableHeight);
 
         // 탭 드래그 중인 경우 도킹 가능한 영역(Drop Target Zone) 하이라이트 표시
         if (stateManager.isDraggingTab && stateManager.draggedTabManager != null) {
@@ -278,34 +170,15 @@ public class GuiRenderDispatcher {
                 GuiLayoutConstants.TOOLBAR_HEIGHT, GuiLayoutConstants.TAB_BAR_HEIGHT,
                 GuiLayoutConstants.LEFT_PANEL_WIDTH, GuiLayoutConstants.RIGHT_PANEL_WIDTH);
             
-            int targetZone = dragHandler.getDragTargetZone(mouseX, mouseY, leftTop, leftBottom, rightTop, rightBottom);
+            int targetZone = dragHandler.getDragTargetZone(mouseX, mouseY);
             if (targetZone != -1) {
                 int hx = 0, hy = 0, hw = 0, hh = 0;
-                int topH = (int)(availableHeight * 0.5f);
-                DockablePanel topLPanel = leftTop != null ? leftTop.getActivePanel() : null;
-                if (topLPanel != null) topH = (int)(availableHeight * topLPanel.splitRatio);
-                
-                int topRH = (int)(availableHeight * 0.5f);
-                DockablePanel topRPanel = rightTop != null ? rightTop.getActivePanel() : null;
-                if (topRPanel != null) topRH = (int)(availableHeight * topRPanel.splitRatio);
 
                 switch (targetZone) {
-                    case 0: // LEFT_TOP
-                        hx = 0; hy = panelStartY; hw = GuiLayoutConstants.LEFT_PANEL_WIDTH; hh = topH;
-                        break;
-                    case 1: // LEFT_BOTTOM
-                        hx = 0; hy = panelStartY + topH; hw = GuiLayoutConstants.LEFT_PANEL_WIDTH; hh = availableHeight - topH;
-                        break;
-                    case 2: // LEFT_SINGLE
+                    case 0: // LEFT
                         hx = 0; hy = panelStartY; hw = GuiLayoutConstants.LEFT_PANEL_WIDTH; hh = availableHeight;
                         break;
-                    case 3: // RIGHT_TOP
-                        hx = sw - GuiLayoutConstants.RIGHT_PANEL_WIDTH; hy = panelStartY; hw = GuiLayoutConstants.RIGHT_PANEL_WIDTH; hh = topRH;
-                        break;
-                    case 4: // RIGHT_BOTTOM
-                        hx = sw - GuiLayoutConstants.RIGHT_PANEL_WIDTH; hy = panelStartY + topRH; hw = GuiLayoutConstants.RIGHT_PANEL_WIDTH; hh = availableHeight - topRH;
-                        break;
-                    case 5: // RIGHT_SINGLE
+                    case 1: // RIGHT
                         hx = sw - GuiLayoutConstants.RIGHT_PANEL_WIDTH; hy = panelStartY; hw = GuiLayoutConstants.RIGHT_PANEL_WIDTH; hh = availableHeight;
                         break;
                 }

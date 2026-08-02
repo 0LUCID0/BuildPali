@@ -10,7 +10,6 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.ParentComponent;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.VerticalAlignment;
@@ -202,7 +201,7 @@ public final class BuildPaliSettingsModal {
 
     public void closeModal() {
         if (modalOverlay != null && modalOverlay.parent() != null) {
-            ((ParentComponent) modalOverlay.parent()).removeChild(modalOverlay);
+            modalOverlay.parent().removeChild(modalOverlay);
         }
     }
 }

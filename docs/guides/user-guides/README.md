@@ -22,5 +22,15 @@ BuildPali 기본 사용법 및 명령어 가이드입니다.
 
 ---
 
-**빠른 시작:** [COMMAND_GUIDE.md](COMMAND_GUIDE.md) → [SHAPE_GUIDE.md](SHAPE_GUIDE.md)
+## 빠른 시작 순서
 
+1. [COMMAND_GUIDE.md](COMMAND_GUIDE.md)
+2. [SHAPE_GUIDE.md](SHAPE_GUIDE.md)
+3. [SELECTION_GUIDE.md](SELECTION_GUIDE.md)
+4. [MINECRAFT_TEST_GUIDE.md](MINECRAFT_TEST_GUIDE.md)
+
+## Windows 실행 팁
+
+- 개발 실행: `.\gradlew.bat :core:mod-fabric-1_21_1:runAllModsClient`
+- 테스트 스크립트: `.\tools\scripts\run_tests.bat`
+- 정리 스크립트: `.\tools\scripts\clean-build.ps1`

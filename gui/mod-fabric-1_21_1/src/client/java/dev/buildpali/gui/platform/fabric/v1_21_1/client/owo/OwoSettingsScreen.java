@@ -3,6 +3,8 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.owo;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.MirrorModeManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ModuleAvailabilityRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelConfig;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.RenderingModule;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -12,8 +14,6 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
-import net.minecraft.text.Text;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 
 /**
  * SETTINGS 패널 — owo-lib 마이그레이션.
@@ -21,10 +21,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
  * <p>테마 전환 + 실시간 미리보기/자동저장 토글 + 작업 속도.</p>
  */
 public class OwoSettingsScreen extends BaseOwoEditorPanel {
-
-    private boolean previewEnabled = true;
-    private boolean autoSave       = true;
-    private int     speedTenths    = 10; // 0.1~3.0 → 1~30
 
     public OwoSettingsScreen(Screen parentScreen) {
         super(Text.translatable("gui.screen.settings"), parentScreen);
@@ -40,18 +36,21 @@ public class OwoSettingsScreen extends BaseOwoEditorPanel {
                 light ? "☀ 라이트 모드 → 다크로 전환" : "🌙 다크 모드 → 라이트로 전환",
                 b -> {
                     UIThemeManager.toggleThemeWithNotification();
-                    if (this.client != null) this.client.setScreen(new OwoSettingsScreen(null));
+                    persistSettings();
+                    refreshOrReopen(new OwoSettingsScreen(null));
                 }));
 
         // ── 옵션 토글 ─────────────────────────────────────
         content.child(sectionHeader("▶ 옵션"));
-        content.child(buildToggleRow("실시간 미리보기", previewEnabled, b -> {
-            previewEnabled = !previewEnabled;
-            if (this.client != null) this.client.setScreen(new OwoSettingsScreen(null));
+        content.child(buildToggleRow("실시간 미리보기", EditorState.get().previewEnabled, b -> {
+            EditorState.get().previewEnabled = !EditorState.get().previewEnabled;
+            persistSettings();
+            refreshOrReopen(new OwoSettingsScreen(null));
         }));
-        content.child(buildToggleRow("자동 저장", autoSave, b -> {
-            autoSave = !autoSave;
-            if (this.client != null) this.client.setScreen(new OwoSettingsScreen(null));
+        content.child(buildToggleRow("자동 저장", EditorState.get().autoSave, b -> {
+            EditorState.get().autoSave = !EditorState.get().autoSave;
+            persistSettings();
+            refreshOrReopen(new OwoSettingsScreen(null));
         }));
 
         // ── 작업 속도 ─────────────────────────────────────
@@ -62,13 +61,16 @@ public class OwoSettingsScreen extends BaseOwoEditorPanel {
         content.child(sectionHeader("▶ 설정 관리"));
         content.child(halfBtnRow(
                 "초기화", b -> {
-                    previewEnabled = true;
-                    autoSave = true;
-                    speedTenths = 10;
-                    if (this.client != null) this.client.setScreen(new OwoSettingsScreen(null));
+                    EditorState state = EditorState.get();
+                    state.previewEnabled = true;
+                    state.autoSave = true;
+                    state.speedTenths = 10;
+                    persistSettings();
+                    refreshOrReopen(new OwoSettingsScreen(null));
                 },
                 "설정 저장", b -> {
-                    // TODO: config 파일 저장
+                    persistSettings();
+                    RenderingModule.showToast("설정이 저장되었습니다", "success");
                 }
         ));
 
@@ -80,20 +82,24 @@ public class OwoSettingsScreen extends BaseOwoEditorPanel {
         mirrorRow.gap(4).padding(Insets.of(0, 0, 4, 0));
         mirrorRow.child(ws(Components.button(Text.literal(f.mirrorX ? "§aX 켜짐" : "§8X 꺼짐"), b -> {
             MirrorModeManager.toggleX();
-            if (this.client != null) this.client.setScreen(new OwoSettingsScreen(null));
+            persistSettings();
+            refreshOrReopen(new OwoSettingsScreen(null));
         }), Sizing.fixed(60), Sizing.fixed(20)));
         mirrorRow.child(ws(Components.button(Text.literal(f.mirrorY ? "§aY 켜짐" : "§8Y 꺼짐"), b -> {
             MirrorModeManager.toggleY();
-            if (this.client != null) this.client.setScreen(new OwoSettingsScreen(null));
+            persistSettings();
+            refreshOrReopen(new OwoSettingsScreen(null));
         }), Sizing.fixed(60), Sizing.fixed(20)));
         mirrorRow.child(ws(Components.button(Text.literal(f.mirrorZ ? "§aZ 켜짐" : "§8Z 꺼짐"), b -> {
             MirrorModeManager.toggleZ();
-            if (this.client != null) this.client.setScreen(new OwoSettingsScreen(null));
+            persistSettings();
+            refreshOrReopen(new OwoSettingsScreen(null));
         }), Sizing.fixed(60), Sizing.fixed(20)));
         content.child(mirrorRow);
         content.child(fullWidthBtn("모두 해제", b -> {
             MirrorModeManager.clearAll();
-            if (this.client != null) this.client.setScreen(new OwoSettingsScreen(null));
+            persistSettings();
+            refreshOrReopen(new OwoSettingsScreen(null));
         }));
 
         // ── 모듈 상태 ─────────────────────────────────────
@@ -125,19 +131,34 @@ public class OwoSettingsScreen extends BaseOwoEditorPanel {
     private FlowLayout buildSpeedRow() {
         FlowLayout col = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         col.gap(2).padding(Insets.of(0, 0, 6, 0));
-        col.child(infoLabel(String.format("§7현재: %.1f배", speedTenths / 10.0)));
+        col.child(infoLabel(String.format("§7현재: %.1f배", EditorState.get().speedTenths / 10.0)));
 
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         row.gap(4);
         DiscreteSliderComponent slider = Components
                 .discreteSlider(Sizing.fill(), 1, 30)
-                .setFromDiscreteValue(speedTenths)
+                .setFromDiscreteValue(EditorState.get().speedTenths)
                 .decimalPlaces(0);
         slider.message(v -> Text.literal(String.format("%.1f×", Double.parseDouble(v) / 10.0)));
-        slider.onChanged().subscribe(v -> speedTenths = (int) Math.round(v));
+        slider.onChanged().subscribe(v -> {
+            EditorState.get().speedTenths = (int) Math.round(v);
+            persistSettings();
+        });
         row.child(w(slider));
         col.child(row);
         return col;
+    }
+
+    private void persistSettings() {
+        PanelConfig.SettingsData settings = PanelConfig.loadSettings();
+        settings.theme = UIThemeManager.getTheme().name();
+        settings.previewEnabled = EditorState.get().previewEnabled;
+        settings.autoSave = EditorState.get().autoSave;
+        settings.speedTenths = Math.max(1, Math.min(30, EditorState.get().speedTenths));
+        settings.mirrorX = EditorState.get().mirrorX;
+        settings.mirrorY = EditorState.get().mirrorY;
+        settings.mirrorZ = EditorState.get().mirrorZ;
+        PanelConfig.saveSettings(settings);
     }
 
     private FlowLayout buildModuleStatusRow(String label, boolean loaded) {
@@ -149,6 +170,4 @@ public class OwoSettingsScreen extends BaseOwoEditorPanel {
         return row;
     }
 }
-
-
 

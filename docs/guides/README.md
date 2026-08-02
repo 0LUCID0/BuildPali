@@ -16,8 +16,9 @@ BuildPali 가이드를 목적별로 빠르게 찾기 위한 인덱스입니다.
 
 ### 개발자
 1. `docs/STRUCTURE.md`
-2. 모듈별 `package-info.java` Javadoc
-3. `docs/guides/gui-development/README.md`
+2. 모듈별 루트 `README.md` (`api/`, `core/`, `3dio/`, `terrain/`, `ai/`, `gui/`, `ml/`)
+3. 모듈별 `package-info.java` Javadoc
+4. `docs/guides/gui-development/README.md`
 
 ## 카테고리
 
@@ -43,5 +44,7 @@ BuildPali 가이드를 목적별로 빠르게 찾기 위한 인덱스입니다.
 ## 문서 정책
 
 - 사용자 가이드: `docs/guides/`
-- 구조/레이아웃: 코드의 `package-info.java`
+- 구조/레이어: `docs/STRUCTURE.md`
+- 모듈 개요: 각 모듈 루트 `README.md`
+- 패키지 상세: 코드의 `package-info.java`
 - 단계별 구현 리포트: `docs/archive/`로 이동/보관

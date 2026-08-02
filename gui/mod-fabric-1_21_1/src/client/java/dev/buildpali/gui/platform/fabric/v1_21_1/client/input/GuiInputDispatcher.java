@@ -5,7 +5,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstant
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.ItemPropertiesPanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.menu.MenuBarClickHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.menu.MenuServiceModule;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabPanelManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraController;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.contextmenu.ContextMenuClickHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
@@ -99,28 +101,16 @@ public class GuiInputDispatcher {
                 return true;
 
             // 크리에이티브 패널 (모든 탭 매니저 전달)
-            TabManager leftTabManager = tabManagers.size() > 0 ? tabManagers.get(0) : null;
-            TabManager rightTabManager = tabManagers.size() > 3 ? tabManagers.get(3) : null;
-            TabManager leftTopTabManager = tabManagers.size() > 1 ? tabManagers.get(1) : null;
-            TabManager leftBottomTabManager = tabManagers.size() > 2 ? tabManagers.get(2) : null;
-            TabManager rightTopTabManager = tabManagers.size() > 4 ? tabManagers.get(4) : null;
-            TabManager rightBottomTabManager = tabManagers.size() > 5 ? tabManagers.get(5) : null;
+            TabManager leftTabManager = tabStateManager.getTabManager("left");
+            TabManager rightTabManager = tabStateManager.getTabManager("right");
 
             // 좌측 크리에이티브 패널 체크
             if (CreativePanelClickHandler.handleCreativeItemClick(mouseX, mouseY, button,
                 leftTabManager, null, client.textRenderer, this::setAllTabManagersFocused)) return true;
-            if (CreativePanelClickHandler.handleCreativeItemClick(mouseX, mouseY, button,
-                leftTopTabManager, null, client.textRenderer, this::setAllTabManagersFocused)) return true;
-            if (CreativePanelClickHandler.handleCreativeItemClick(mouseX, mouseY, button,
-                leftBottomTabManager, null, client.textRenderer, this::setAllTabManagersFocused)) return true;
 
             // 우측 크리에이티브 패널 체크
             if (CreativePanelClickHandler.handleCreativeItemClick(mouseX, mouseY, button,
                 null, rightTabManager, client.textRenderer, this::setAllTabManagersFocused)) return true;
-            if (CreativePanelClickHandler.handleCreativeItemClick(mouseX, mouseY, button,
-                null, rightTopTabManager, client.textRenderer, this::setAllTabManagersFocused)) return true;
-            if (CreativePanelClickHandler.handleCreativeItemClick(mouseX, mouseY, button,
-                null, rightBottomTabManager, client.textRenderer, this::setAllTabManagersFocused)) return true;
 
             // 탭 클릭
             if (handleTabClicks(mouseX, mouseY, tabManagers)) return true;
@@ -386,11 +376,7 @@ public class GuiInputDispatcher {
                 GuiLayoutConstants.LEFT_PANEL_WIDTH, GuiLayoutConstants.RIGHT_PANEL_WIDTH);
             dragHandler.endTabDrag(
                 tabStateManager.getTabManager("left"),
-                tabStateManager.getTabManager("leftTop"),
-                tabStateManager.getTabManager("leftBottom"),
                 tabStateManager.getTabManager("right"),
-                tabStateManager.getTabManager("rightTop"),
-                tabStateManager.getTabManager("rightBottom"),
                 mouseX, mouseY
             );
             return true;
@@ -804,11 +790,7 @@ public class GuiInputDispatcher {
     private DockablePanel findPropertiesPanel() {
         java.util.List<TabManager> managers = java.util.Arrays.asList(
             tabStateManager.getTabManager("left"),
-            tabStateManager.getTabManager("leftTop"),
-            tabStateManager.getTabManager("leftBottom"),
-            tabStateManager.getTabManager("right"),
-            tabStateManager.getTabManager("rightTop"),
-            tabStateManager.getTabManager("rightBottom")
+            tabStateManager.getTabManager("right")
         );
 
         for (TabManager manager : managers) {
@@ -823,79 +805,35 @@ public class GuiInputDispatcher {
     }
 
     private void openPropertiesTab(net.minecraft.item.ItemStack stack, int slot) {
-        TabManager manager = tabStateManager.getTabManager("rightBottom");
-        if (manager == null) return;
-
-        DockablePanel panel = getOrCreatePanel(manager, DockablePanel.PanelType.PROPERTIES,
-            "속성", GuiLayoutConstants.DOCK_RIGHT_BOTTOM);
-        if (panel != null) {
-            panel.setPropertiesItem(stack, slot);
-        }
+        if (client == null || client.currentScreen == null) return;
+        TabManager rightManager = tabStateManager.getTabManager("right");
+        TabPanelManager.activateOrCreateItemPropertiesTab(
+            rightManager,
+            stack,
+            slot,
+            GuiLayoutConstants.RIGHT_PANEL_WIDTH,
+            GuiLayoutConstants.TOOLBAR_HEIGHT,
+            GuiLayoutConstants.TAB_BAR_HEIGHT,
+            client.currentScreen.height,
+            client.currentScreen.width
+        );
     }
 
     private void handleMenuItemClick(int menuIndex, int itemIndex) {
         if (client == null || client.currentScreen == null) return;
-
-        int screenWidth = client.currentScreen.width;
-        int screenHeight = client.currentScreen.height;
-        int panelStartY = GuiLayoutConstants.TOOLBAR_HEIGHT + GuiLayoutConstants.TAB_BAR_HEIGHT;
-        int panelHeight = screenHeight - panelStartY;
-
-        if (menuIndex == 0) {
-            // 도구
-            switch (itemIndex) {
-                case 0 -> togglePanel("rightBottom", DockablePanel.PanelType.PROPERTIES, "속성", GuiLayoutConstants.DOCK_RIGHT_BOTTOM,
-                    GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelHeight / 2, screenWidth, panelStartY + panelHeight / 2);
-                case 1 -> togglePanel("rightTop", DockablePanel.PanelType.NBT_EDITOR, "NBT", GuiLayoutConstants.DOCK_RIGHT_TOP,
-                    GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelHeight / 2, screenWidth, panelStartY);
-                case 2 -> togglePanel("rightTop", DockablePanel.PanelType.RECIPE_VIEWER, "레시피", GuiLayoutConstants.DOCK_RIGHT_TOP,
-                    GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelHeight / 2, screenWidth, panelStartY);
-                case 3 -> togglePanel("rightTop", DockablePanel.PanelType.ENTITY_MANAGER, "엔티티", GuiLayoutConstants.DOCK_RIGHT_TOP,
-                    GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelHeight / 2, screenWidth, panelStartY);
-                case 4 -> togglePanel("rightTop", DockablePanel.PanelType.MONITORING, "모니터링", GuiLayoutConstants.DOCK_RIGHT_TOP,
-                    GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelHeight / 2, screenWidth, panelStartY);
-                default -> {
-                }
-            }
-        } else if (menuIndex == 1) {
-            // 크리에이티브 도구 (8가지)
-            switch (itemIndex) {
-                case 0 -> togglePanel("leftBottom", DockablePanel.PanelType.BLOCK_HISTORY, "블록 히스토리", GuiLayoutConstants.DOCK_LEFT,
-                    GuiLayoutConstants.LEFT_PANEL_WIDTH, panelHeight / 2, 0, panelStartY + panelHeight / 2);
-                case 1 -> togglePanel("rightBottom", DockablePanel.PanelType.BLOCK_STATE_INSPECTOR, "블록 상태 검사기", GuiLayoutConstants.DOCK_RIGHT_BOTTOM,
-                    GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelHeight / 2, screenWidth, panelStartY + panelHeight / 2);
-                case 2 -> togglePanel("rightBottom", DockablePanel.PanelType.BLOCK_VIEWPORT_3D, "3D 뷰포트", GuiLayoutConstants.DOCK_RIGHT_BOTTOM,
-                    GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelHeight / 2, screenWidth, panelStartY + panelHeight / 2);
-                case 3 -> togglePanel("leftBottom", DockablePanel.PanelType.GRADIENT_BUILDER, "그라디언트 빌더", GuiLayoutConstants.DOCK_LEFT,
-                    GuiLayoutConstants.LEFT_PANEL_WIDTH, panelHeight / 2, 0, panelStartY + panelHeight / 2);
-                case 4 -> togglePanel("leftBottom", DockablePanel.PanelType.PALETTE_MANAGER, "팔레트 관리", GuiLayoutConstants.DOCK_LEFT,
-                    GuiLayoutConstants.LEFT_PANEL_WIDTH, panelHeight / 2, 0, panelStartY + panelHeight / 2);
-                case 5 -> togglePanel("rightBottom", DockablePanel.PanelType.COLOR_FILTER, "색상 필터", GuiLayoutConstants.DOCK_RIGHT_BOTTOM,
-                    GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelHeight / 2, screenWidth, panelStartY + panelHeight / 2);
-                case 6 -> togglePanel("leftBottom", DockablePanel.PanelType.CUSTOM_COLLECTION, "커스텀 컬렉션", GuiLayoutConstants.DOCK_LEFT,
-                    GuiLayoutConstants.LEFT_PANEL_WIDTH, panelHeight / 2, 0, panelStartY + panelHeight / 2);
-                case 7 -> togglePanel("rightBottom", DockablePanel.PanelType.PROPERTY_FILTER, "속성 필터", GuiLayoutConstants.DOCK_RIGHT_BOTTOM,
-                    GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelHeight / 2, screenWidth, panelStartY + panelHeight / 2);
-                default -> {
-                }
-            }
-        } else if (menuIndex == 2) {
-            // 창
-            switch (itemIndex) {
-                case 0 -> togglePanel("rightTop", DockablePanel.PanelType.INVENTORY, "인벤토리", GuiLayoutConstants.DOCK_RIGHT_TOP,
-                    GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelHeight, screenWidth, panelStartY);
-                case 1 -> togglePanel("left", DockablePanel.PanelType.CREATIVE, "크리에이티브", GuiLayoutConstants.DOCK_LEFT,
-                    GuiLayoutConstants.LEFT_PANEL_WIDTH, panelHeight, 0, panelStartY);
-                case 2 -> FunctionalBlocksPanel.show(screenWidth / 2 - 125, screenHeight / 2 - 200);
-                default -> {
-                }
-            }
-        } else if (menuIndex == 3) {
-            // 설정
-            if (itemIndex == 2) {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager.toggleTheme();
-            }
-        }
+        MenuServiceModule.handleMenuItemClick(
+            menuIndex,
+            itemIndex,
+            tabStateManager.getTabManager("left"),
+            tabStateManager.getTabManager("right"),
+            GuiLayoutConstants.LEFT_PANEL_WIDTH,
+            GuiLayoutConstants.RIGHT_PANEL_WIDTH,
+            GuiLayoutConstants.TOOLBAR_HEIGHT,
+            GuiLayoutConstants.TAB_BAR_HEIGHT,
+            client.currentScreen.width,
+            client.currentScreen.height,
+            client
+        );
     }
 
     private void setAllTabManagersFocused(boolean focused) {
@@ -909,7 +847,7 @@ public class GuiInputDispatcher {
      */
     private DockablePanel getFocusedWorldEditorPanel() {
         if (tabStateManager == null) return null;
-        String[] order = {"left", "leftTop", "leftBottom", "right", "rightTop", "rightBottom"};
+        String[] order = {"left", "right"};
         for (String key : order) {
             TabManager manager = tabStateManager.getTabManager(key);
             if (manager == null || !manager.isFocused()) continue;
@@ -921,66 +859,12 @@ public class GuiInputDispatcher {
         return null;
     }
 
-    private DockablePanel getOrCreatePanel(TabManager manager, DockablePanel.PanelType type,
-                                           String title, int dockMode) {
-        for (TabManager.Tab tab : manager.getTabs()) {
-            if (tab.panel != null && tab.panel.panelType == type) {
-                return tab.panel;
-            }
-        }
-
-        if (client == null || client.currentScreen == null) return null;
-        int screenWidth = client.currentScreen.width;
-        int screenHeight = client.currentScreen.height;
-        int panelStartY = GuiLayoutConstants.TOOLBAR_HEIGHT + GuiLayoutConstants.TAB_BAR_HEIGHT;
-        int panelHeight = screenHeight - panelStartY;
-        int panelWidth = dockMode == GuiLayoutConstants.DOCK_LEFT
-            ? GuiLayoutConstants.LEFT_PANEL_WIDTH
-            : GuiLayoutConstants.RIGHT_PANEL_WIDTH;
-        int x = dockMode == GuiLayoutConstants.DOCK_LEFT ? 0 : screenWidth - panelWidth;
-        int y = dockMode == GuiLayoutConstants.DOCK_RIGHT_BOTTOM ? panelStartY + panelHeight / 2 : panelStartY;
-        int height = dockMode == GuiLayoutConstants.DOCK_RIGHT_BOTTOM ? panelHeight / 2 : panelHeight;
-
-        DockablePanel panel = new DockablePanel(panelWidth, height, x, y, dockMode, type);
-        manager.addTab(title, panel, true);
-        manager.setActiveTab(manager.getTabs().size() - 1);
-        return panel;
-    }
-
-    private void togglePanel(String managerKey, DockablePanel.PanelType type, String title,
-                             int dockMode, int width, int height, int screenWidth, int panelStartY) {
-        TabManager manager = tabStateManager.getTabManager(managerKey);
-        if (manager == null) return;
-
-        int existingIndex = -1;
-        for (int i = 0; i < manager.getTabs().size(); i++) {
-            TabManager.Tab tab = manager.getTabs().get(i);
-            if (tab.panel != null && tab.panel.panelType == type) {
-                existingIndex = i;
-                break;
-            }
-        }
-
-        if (existingIndex != -1) {
-            manager.closeTab(existingIndex);
-            return;
-        }
-
-        int x = dockMode == GuiLayoutConstants.DOCK_LEFT ? 0 : screenWidth - width;
-        int y = panelStartY;
-        DockablePanel panel = new DockablePanel(width, height, x, y, dockMode, type);
-        manager.addTab(title, panel, true);
-        manager.setActiveTab(manager.getTabs().size() - 1);
-    }
-
     private boolean handleTabClicks(double mouseX, double mouseY, java.util.List<TabManager> tabManagers) {
-        if (tabManagers.size() < 6) return false;
+        if (tabManagers.size() < 2) return false;
         int width = client.currentScreen.width;
         int height = client.currentScreen.height;
         return MouseClickHandler.handleTabClick(mouseX, mouseY,
-            tabManagers.get(0), tabManagers.get(3),
-            tabManagers.get(1), tabManagers.get(2),
-            tabManagers.get(4), tabManagers.get(5),
+            tabManagers.get(0), tabManagers.get(1),
             GuiLayoutConstants.TOOLBAR_HEIGHT, GuiLayoutConstants.TAB_BAR_HEIGHT,
             GuiLayoutConstants.LEFT_PANEL_WIDTH, GuiLayoutConstants.RIGHT_PANEL_WIDTH,
             width, height, stateManager);
@@ -1361,5 +1245,3 @@ public class GuiInputDispatcher {
         return this.cameraController;
     }
 }
-
-

@@ -2,6 +2,12 @@
 
 This folder is the offline ML workspace for building models without running Minecraft.
 
+## Module position
+
+- Workspace: `ml/` (Python, non-Gradle)
+- Purpose: dataset preprocessing, offline training, validation visualization
+- Boundary: does not import Minecraft runtime classes
+
 ## What it does
 
 - reads existing structure files (`.litematic`)

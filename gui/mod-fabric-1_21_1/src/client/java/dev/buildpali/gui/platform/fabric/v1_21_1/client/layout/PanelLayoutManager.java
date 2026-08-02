@@ -52,10 +52,9 @@ public class PanelLayoutManager {
                 invData.x, invData.y, invData.dockMode, DockablePanel.PanelType.INVENTORY);
             panel.splitRatio = invData.splitRatio;
         } else {
-            // 기본 위치: 우측 상단 (DOCK_RIGHT_TOP = 5)
             panel = new DockablePanel(GuiLayoutConstants.RIGHT_PANEL_WIDTH,
                 panelHeight, screenWidth - GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelStartY,
-                GuiLayoutConstants.DOCK_RIGHT_TOP, DockablePanel.PanelType.INVENTORY);
+                GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.INVENTORY);
         }
 
         panels.put("inventory", panel);
@@ -124,4 +123,3 @@ public class PanelLayoutManager {
         }
     }
 }
-

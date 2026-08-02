@@ -31,7 +31,6 @@ public class BuildPaliDockManager {
     private static final int RIGHT_W = GuiLayoutConstants.RIGHT_PANEL_WIDTH;
     private static final int TAB_H = 22;
     private static final int C_TAB_BAR = 0xFF121212;
-    private static final int C_SPLIT   = 0xFF2A2A2A;
 
     private final BuildPaliOwoMainScreen mainScreen;
 
@@ -42,122 +41,34 @@ public class BuildPaliDockManager {
     public void rebuildAllDockTabs(TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
         if (tabStateManager == null || leftDockContainer == null || rightDockContainer == null) return;
 
-        TabManager left        = tabStateManager.getTabManager("left");
-        TabManager leftTop     = tabStateManager.getTabManager("leftTop");
-        TabManager leftBottom  = tabStateManager.getTabManager("leftBottom");
-        TabManager right       = tabStateManager.getTabManager("right");
-        TabManager rightTop    = tabStateManager.getTabManager("rightTop");
-        TabManager rightBottom = tabStateManager.getTabManager("rightBottom");
+        TabManager left = tabStateManager.getTabManager("left");
+        TabManager right = tabStateManager.getTabManager("right");
 
-        // ── 좌측 독 내용 재구성 ──
+        // left dock
         leftDockContainer.clearChildren();
-        boolean isLeftSplit = !leftTop.getTabs().isEmpty() || !leftBottom.getTabs().isEmpty();
-        if (!isLeftSplit) {
-            FlowLayout leftTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
-            leftTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
-            leftDockContainer.child(leftTabBarContainer);
+        FlowLayout leftTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
+        leftTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
+        leftDockContainer.child(leftTabBarContainer);
+        FlowLayout leftContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
+        leftContentArea.surface(Surface.BLANK);
+        leftContentArea.padding(Insets.of(4));
+        leftContentArea.gap(3);
+        leftDockContainer.child(leftContentArea);
+        populateTabBar(leftTabBarContainer, left, LEFT_W, tabStateManager, leftDockContainer, rightDockContainer);
+        embedPanelContent(leftContentArea, left, tabStateManager, leftDockContainer, rightDockContainer);
 
-            FlowLayout leftContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-            leftContentArea.surface(Surface.BLANK);
-            leftContentArea.padding(Insets.of(4));
-            leftContentArea.gap(3);
-            leftDockContainer.child(leftContentArea);
-
-            populateTabBar(leftTabBarContainer, left, LEFT_W, tabStateManager, leftDockContainer, rightDockContainer);
-            embedPanelContent(leftContentArea, left, tabStateManager, leftDockContainer, rightDockContainer);
-        } else {
-            FlowLayout topSection = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(55));
-            topSection.surface(Surface.BLANK);
-
-            FlowLayout leftTopTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
-            leftTopTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
-            topSection.child(leftTopTabBarContainer);
-
-            FlowLayout leftTopContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-            leftTopContentArea.surface(Surface.BLANK);
-            leftTopContentArea.padding(Insets.of(4));
-            leftTopContentArea.gap(3);
-            topSection.child(leftTopContentArea);
-            leftDockContainer.child(topSection);
-
-            FlowLayout splitLine = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(2));
-            splitLine.surface(Surface.flat(C_SPLIT));
-            leftDockContainer.child(splitLine);
-
-            FlowLayout bottomSection = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(45));
-            bottomSection.surface(Surface.BLANK);
-
-            FlowLayout leftBottomTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
-            leftBottomTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
-            bottomSection.child(leftBottomTabBarContainer);
-
-            FlowLayout leftBottomContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-            leftBottomContentArea.surface(Surface.BLANK);
-            leftBottomContentArea.padding(Insets.of(4));
-            leftBottomContentArea.gap(3);
-            bottomSection.child(leftBottomContentArea);
-            leftDockContainer.child(bottomSection);
-
-            populateTabBar(leftTopTabBarContainer, leftTop, LEFT_W, tabStateManager, leftDockContainer, rightDockContainer);
-            populateTabBar(leftBottomTabBarContainer, leftBottom, LEFT_W, tabStateManager, leftDockContainer, rightDockContainer);
-            embedPanelContent(leftTopContentArea, leftTop, tabStateManager, leftDockContainer, rightDockContainer);
-            embedPanelContent(leftBottomContentArea, leftBottom, tabStateManager, leftDockContainer, rightDockContainer);
-        }
-
-        // ── 우측 독 내용 재구성 ──
+        // right dock
         rightDockContainer.clearChildren();
-        boolean isRightSplit = !rightTop.getTabs().isEmpty() || !rightBottom.getTabs().isEmpty();
-        if (!isRightSplit) {
-            FlowLayout rightTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
-            rightTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
-            rightDockContainer.child(rightTabBarContainer);
-
-            FlowLayout rightContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-            rightContentArea.surface(Surface.BLANK);
-            rightContentArea.padding(Insets.of(4));
-            rightContentArea.gap(3);
-            rightDockContainer.child(rightContentArea);
-
-            populateTabBar(rightTabBarContainer, right, RIGHT_W, tabStateManager, leftDockContainer, rightDockContainer);
-            embedPanelContent(rightContentArea, right, tabStateManager, leftDockContainer, rightDockContainer);
-        } else {
-            FlowLayout topSection = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(55));
-            topSection.surface(Surface.BLANK);
-
-            FlowLayout rightTopTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
-            rightTopTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
-            topSection.child(rightTopTabBarContainer);
-
-            FlowLayout rightTopContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-            rightTopContentArea.surface(Surface.BLANK);
-            rightTopContentArea.padding(Insets.of(4));
-            rightTopContentArea.gap(3);
-            topSection.child(rightTopContentArea);
-            rightDockContainer.child(topSection);
-
-            FlowLayout splitLine = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(2));
-            splitLine.surface(Surface.flat(C_SPLIT));
-            rightDockContainer.child(splitLine);
-
-            FlowLayout bottomSection = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(45));
-            bottomSection.surface(Surface.BLANK);
-
-            FlowLayout rightBottomTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
-            rightBottomTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
-            bottomSection.child(rightBottomTabBarContainer);
-
-            FlowLayout rightBottomContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-            rightBottomContentArea.surface(Surface.BLANK);
-            rightBottomContentArea.padding(Insets.of(4));
-            rightBottomContentArea.gap(3);
-            bottomSection.child(rightBottomContentArea);
-            rightDockContainer.child(bottomSection);
-
-            populateTabBar(rightTopTabBarContainer, rightTop, RIGHT_W, tabStateManager, leftDockContainer, rightDockContainer);
-            populateTabBar(rightBottomTabBarContainer, rightBottom, RIGHT_W, tabStateManager, leftDockContainer, rightDockContainer);
-            embedPanelContent(rightTopContentArea, rightTop, tabStateManager, leftDockContainer, rightDockContainer);
-            embedPanelContent(rightBottomContentArea, rightBottom, tabStateManager, leftDockContainer, rightDockContainer);
-        }
+        FlowLayout rightTabBarContainer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TAB_H));
+        rightTabBarContainer.surface(Surface.flat(C_TAB_BAR)).padding(Insets.of(0));
+        rightDockContainer.child(rightTabBarContainer);
+        FlowLayout rightContentArea = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
+        rightContentArea.surface(Surface.BLANK);
+        rightContentArea.padding(Insets.of(4));
+        rightContentArea.gap(3);
+        rightDockContainer.child(rightContentArea);
+        populateTabBar(rightTabBarContainer, right, RIGHT_W, tabStateManager, leftDockContainer, rightDockContainer);
+        embedPanelContent(rightContentArea, right, tabStateManager, leftDockContainer, rightDockContainer);
     }
 
     private void embedPanelContent(FlowLayout contentArea, TabManager manager, TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
@@ -188,7 +99,7 @@ public class BuildPaliDockManager {
             case TERRAIN     -> new OwoTerrainScreen(mainScreen);
             case AI          -> new OwoAiScreen(mainScreen);
             case IO          -> new OwoIoScreen(mainScreen);
-            case SETTINGS    -> new OwoSettingsScreen(mainScreen);
+            case SETTINGS    -> null;
             case OPERATIONS  -> new OwoOperationsScreen(mainScreen);
             case BRUSH       -> new OwoBrushScreen(mainScreen);
             case MASK        -> new OwoMaskScreen(mainScreen);
@@ -229,6 +140,10 @@ public class BuildPaliDockManager {
                     if (client != null && client.player != null)
                         client.player.sendMessage(Text.translatable("gui.module.required", mod), true);
                 } else {
+                    if (tab.panel != null && tab.panel.panelType == DockablePanel.PanelType.SETTINGS) {
+                        mainScreen.openSettingsModal();
+                        return;
+                    }
                     manager_.setActiveTab(idx);
                     rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer);
                 }

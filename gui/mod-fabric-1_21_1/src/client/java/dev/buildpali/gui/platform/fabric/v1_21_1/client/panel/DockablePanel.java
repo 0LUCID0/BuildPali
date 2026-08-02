@@ -85,7 +85,7 @@ public class DockablePanel {
     public int height;
     public int x;
     public int y;
-    public int dockMode; // 0=left, 1=right, 2=floating, 3=leftTop, 4=leftBottom, 5=rightTop, 6=rightBottom
+    public int dockMode; // 0=left, 1=right, 2=floating
     public float splitRatio = 0.5f;
 
     // 리사이징 관련 변수
@@ -113,6 +113,7 @@ public class DockablePanel {
     private final DockablePanelContentRenderer contentRenderer;
     private final PanelInputHandler inputHandler;
 
+    @SuppressWarnings("this-escape")
     public DockablePanel(int width, int height, int startX, int startY, int dockMode, PanelType panelType) {
         this.width = width;
         this.height = height;

@@ -79,6 +79,9 @@ public final class EditorState {
     public boolean mirrorX = false;
     public boolean mirrorY = false;
     public boolean mirrorZ = false;
+    public boolean previewEnabled = true;
+    public boolean autoSave = true;
+    public int speedTenths = 10;
     public boolean anyMirror() { return mirrorX || mirrorY || mirrorZ; }
     public String mirrorSummary() {
         StringBuilder sb = new StringBuilder();
@@ -542,4 +545,3 @@ public final class EditorState {
         verboseLogging = false;
     }
 }
-

@@ -9,6 +9,7 @@ import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
@@ -36,10 +37,10 @@ public class BuildPaliActivitySidebar {
         leftActivityBar.padding(Insets.of(4, 3, 4, 3));
         leftActivityBar.gap(4);
 
-        var btnTools = iconBtn("🛠️", "도구함 (Tools)", b -> toggleLeftDock());
-        var btnPalette = iconBtn("🎨", "팔레트 (Palette)", b -> toggleLeftDock());
-        var btnWorld = iconBtn("🗺️", "월드 속성 (World)", b -> toggleLeftDock());
-        var btnSettings = iconBtn("⚙️", "설정 (Settings)", b -> toggleLeftDock());
+        var btnTools = iconBtn(GuiIconResources.TOOLS, "도구함 (Tools)", b -> toggleLeftDock());
+        var btnPalette = iconBtn(GuiIconResources.PALETTE, "팔레트 (Palette)", b -> toggleLeftDock());
+        var btnWorld = iconBtn(GuiIconResources.WORLD, "월드 속성 (World)", b -> toggleLeftDock());
+        var btnSettings = iconBtn(GuiIconResources.SETTINGS, "설정 (Settings)", b -> toggleLeftDock());
 
         leftActivityBar.child(w(btnTools));
         leftActivityBar.child(w(btnPalette));
@@ -54,10 +55,10 @@ public class BuildPaliActivitySidebar {
         rightActivityBar.padding(Insets.of(4, 3, 4, 3));
         rightActivityBar.gap(4);
 
-        var btnAi = iconBtn("🤖", "AI Copilot", b -> toggleRightDock());
-        var btnClip = iconBtn("📋", "클립보드", b -> toggleRightDock());
-        var btnHist = iconBtn("📜", "히스토리", b -> toggleRightDock());
-        var btnHelp = iconBtn("❓", "도움말", b -> toggleRightDock());
+        var btnAi = iconBtn(GuiIconResources.AI, "AI Copilot", b -> toggleRightDock());
+        var btnClip = iconBtn(GuiIconResources.CLIPBOARD, "클립보드", b -> toggleRightDock());
+        var btnHist = iconBtn(GuiIconResources.HISTORY, "히스토리", b -> toggleRightDock());
+        var btnHelp = iconBtn(GuiIconResources.HELP, "도움말", b -> toggleRightDock());
 
         rightActivityBar.child(w(btnAi));
         rightActivityBar.child(w(btnClip));
@@ -95,9 +96,11 @@ public class BuildPaliActivitySidebar {
     public FlowLayout getLeftDockContainer() { return leftDockContainer; }
     public FlowLayout getRightDockContainer() { return rightDockContainer; }
 
-    private Component iconBtn(String icon, String tipText, java.util.function.Consumer<io.wispforest.owo.ui.component.ButtonComponent> onPress) {
-        var btn = Components.button(Text.literal(icon), onPress::accept);
+    private Component iconBtn(Identifier icon, String tipText, java.util.function.Consumer<io.wispforest.owo.ui.component.ButtonComponent> onPress) {
+        var btn = Components.button(Text.empty(), onPress::accept);
         size(btn, Sizing.fixed(24), Sizing.fixed(24));
+        btn.textShadow(false);
+        btn.renderer(GuiIconResources.flatWithIcon(icon, 0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
         tooltip(btn, Text.literal(tipText));
         return (Component)(Object) btn;
     }

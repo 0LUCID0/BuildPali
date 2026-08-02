@@ -50,12 +50,27 @@ function Find-RepoRoot {
 }
 
 $repo = Find-RepoRoot
-$gradlew = Join-Path $repo 'gradlew.bat'
 Write-Host "Workspace: $repo" -ForegroundColor Cyan
+
+# Invoke the Gradle wrapper via `java` with a RELATIVE classpath from the repo root.
+# gradlew.bat builds an absolute -classpath to gradle-wrapper.jar; when the workspace
+# path contains non-ASCII characters (e.g. Korean) that classpath can be corrupted by
+# the console code page, yielding "Could not find or load main class
+# GradleWrapperMain". Running java ourselves with a relative classpath avoids that.
+function Invoke-Gradle {
+    param([Parameter(ValueFromRemainingArguments = $true)] [string[]] $GradleArgs)
+    $javaExe = if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME 'bin\java.exe' } else { 'java' }
+    Push-Location $repo
+    try {
+        & $javaExe '-Dorg.gradle.appname=gradlew' -classpath 'gradle\wrapper\gradle-wrapper.jar' `
+            org.gradle.wrapper.GradleWrapperMain @GradleArgs | Out-Host
+        return $LASTEXITCODE
+    } finally { Pop-Location }
+}
 
 # 1) Stop the Gradle daemon so it releases build/ file handles.
 Write-Host "Stopping Gradle daemon..." -ForegroundColor Yellow
-& $gradlew --stop | Out-Host
+Invoke-Gradle --stop | Out-Null
 
 # 2) Optionally stop stray repo-scoped java processes still holding locks.
 if ($Force) {
@@ -80,8 +95,8 @@ if ($PurgeOldBackups) {
 
 # 4) Proper clean; fall back to force-removing build/ dirs if locks persist.
 Write-Host "Running gradlew clean..." -ForegroundColor Yellow
-& $gradlew clean | Out-Host
-if ($LASTEXITCODE -ne 0) {
+$cleanExit = Invoke-Gradle clean
+if ($cleanExit -ne 0) {
     Write-Warning "gradlew clean failed (lingering locks?). Force-removing build/ directories."
     Get-ChildItem $repo -Recurse -Directory -Filter 'build' -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -notmatch '\\\.gradle(\\|$)' } |
