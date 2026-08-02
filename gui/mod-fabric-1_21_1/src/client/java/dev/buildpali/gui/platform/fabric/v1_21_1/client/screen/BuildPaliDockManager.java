@@ -91,6 +91,7 @@ public class BuildPaliDockManager {
             return createLeftToolDockPanel();
         }
         return switch (type) {
+            case PROPERTIES  -> new OwoNbtEditorScreen(mainScreen);
             case SHAPE       -> new OwoShapeScreen(mainScreen);
             case SELECTION   -> new OwoSelectionScreen(mainScreen);
             case CLIPBOARD   -> new OwoClipboardScreen(mainScreen);
