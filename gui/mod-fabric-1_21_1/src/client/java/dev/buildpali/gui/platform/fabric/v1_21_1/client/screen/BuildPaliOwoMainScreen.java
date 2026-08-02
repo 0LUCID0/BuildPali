@@ -509,7 +509,6 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         if (panelType != null) {
             activeRightPanelType = panelType;
         }
-        activeDockContext = DockContext.RIGHT_PANEL;
         activateDockPanel("right", panelType);
     }
 
@@ -545,7 +544,6 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
         if ("left".equals(dockName) && activitySidebarManager != null) {
             activitySidebarManager.ensureLeftDockVisible();
-            activitySidebarManager.ensureRightDockVisible();
         } else if ("right".equals(dockName) && activitySidebarManager != null) {
             activitySidebarManager.ensureRightDockVisible();
         }
@@ -569,7 +567,6 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             manager.setActiveTab(i);
             if ("right".equals(dockName)) {
                 activeRightPanelType = panelType;
-                activeDockContext = DockContext.RIGHT_PANEL;
             } else if ("left".equals(dockName)) {
                 activeDockContext = DockContext.LEFT_TOOL;
             }

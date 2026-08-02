@@ -66,7 +66,8 @@ public class BuildPaliActivitySidebar {
      * 크기는 collapse 상태에 따라 동적으로 결정됨
      */
     public FlowLayout createLeftDockContainer() {
-        leftDockContainer = Containers.verticalFlow(Sizing.fixed(0), Sizing.fill());
+        int initialWidth = (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : LEFT_W;
+        leftDockContainer = Containers.verticalFlow(Sizing.fixed(initialWidth), Sizing.fill());
         leftDockContainer.surface(Surface.flat(C_BG_DARK)).padding(Insets.of(0));
         return leftDockContainer;
     }
@@ -166,7 +167,8 @@ public class BuildPaliActivitySidebar {
      */
     public int getLeftReservedWidth() {
         int actW = isLeftSidebarCollapsed ? COLLAPSED_ACTIVITY_W : ACTIVITY_W;
-        return actW;
+        int dockW = (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : LEFT_W;
+        return actW + dockW;
     }
 
     public int getRightReservedWidth() {
@@ -184,7 +186,7 @@ public class BuildPaliActivitySidebar {
     }
 
     public int getLeftDockWidth() {
-        return 0;
+        return (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : LEFT_W;
     }
 
     public int getRightDockWidth() {
@@ -193,7 +195,8 @@ public class BuildPaliActivitySidebar {
 
     private void updateLeftDockSize() {
         if (leftDockContainer != null) {
-            leftDockContainer.sizing(Sizing.fixed(0), Sizing.fill());
+            int newWidth = (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : LEFT_W;
+            leftDockContainer.sizing(Sizing.fixed(newWidth), Sizing.fill());
         }
         if (leftActivityBar != null) {
             int newWidth = isLeftSidebarCollapsed ? COLLAPSED_ACTIVITY_W : ACTIVITY_W;

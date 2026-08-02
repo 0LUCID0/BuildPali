@@ -27,50 +27,62 @@ public class BuildPaliDockManager {
     public void rebuildAllDockTabs(TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
         if (tabStateManager == null || leftDockContainer == null || rightDockContainer == null) return;
 
+        TabManager left = tabStateManager.getTabManager("left");
         TabManager right = tabStateManager.getTabManager("right");
 
-        // left side는 탭 선택 전용: 도크 영역은 비움
+        // left dock: 단일 패널 컨텍스트 전환
         leftDockContainer.clearChildren();
+        FlowLayout leftContentArea = Containers.verticalFlow(Sizing.fill(), Sizing.fill());
+        leftContentArea.surface(Surface.BLANK);
+        leftContentArea.padding(Insets.of(4));
+        leftContentArea.gap(3);
+        leftDockContainer.child(leftContentArea);
+        embedLeftContextContent(leftContentArea, left, tabStateManager, leftDockContainer, rightDockContainer);
 
-        // single dock panel: 우측 패널에서 컨텍스트만 교체
+        // right dock: 기존 우측 패널 역할 유지
         rightDockContainer.clearChildren();
         FlowLayout rightContentArea = Containers.verticalFlow(Sizing.fill(), Sizing.fill());
         rightContentArea.surface(Surface.BLANK);
         rightContentArea.padding(Insets.of(4));
         rightContentArea.gap(3);
         rightDockContainer.child(rightContentArea);
-        embedSingleDockContent(rightContentArea, right, tabStateManager, leftDockContainer, rightDockContainer);
+        embedRightPanelContent(rightContentArea, right, tabStateManager, leftDockContainer, rightDockContainer);
     }
 
-    private void embedSingleDockContent(FlowLayout contentArea, TabManager rightManager, TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
+    private void embedLeftContextContent(FlowLayout contentArea, TabManager leftManager, TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
         if (contentArea == null) return;
         contentArea.clearChildren();
 
-        BaseOwoEditorPanel owoPanel;
-        if (mainScreen.getActiveDockContext() == BuildPaliOwoMainScreen.DockContext.LEFT_TOOL) {
-            owoPanel = createLeftToolDockPanel();
-        } else {
-            DockablePanel.PanelType panelType = resolveRightPanelType(rightManager);
-            owoPanel = createOwoPanelFor("right", panelType);
-        }
-
-        if (owoPanel == null) {
-            return;
-        }
-        owoPanel.buildContentEmbedded(contentArea, () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer));
-    }
-
-    private DockablePanel.PanelType resolveRightPanelType(TabManager rightManager) {
-        if (rightManager != null) {
-            int idx = rightManager.getActiveTabIndex();
-            if (idx >= 0 && idx < rightManager.getTabs().size()) {
-                TabManager.Tab tab = rightManager.getTabs().get(idx);
-                if (tab != null && tab.panel != null && !tab.disabled) {
-                    return tab.panel.panelType;
+        BaseOwoEditorPanel owoPanel = createLeftToolDockPanel();
+        if (leftManager != null) {
+            int idx = leftManager.getActiveTabIndex();
+            if (idx >= 0 && idx < leftManager.getTabs().size()) {
+                TabManager.Tab tab = leftManager.getTabs().get(idx);
+                if (tab != null && tab.panel != null) {
+                    tab.panel.skipWorldEditorContent = true;
                 }
             }
         }
-        return mainScreen.getActiveRightPanelType();
+        if (owoPanel == null) return;
+        owoPanel.buildContentEmbedded(contentArea, () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer));
+    }
+
+    private void embedRightPanelContent(FlowLayout contentArea, TabManager rightManager, TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
+        if (contentArea == null || rightManager == null) return;
+        contentArea.clearChildren();
+
+        int idx = rightManager.getActiveTabIndex();
+        if (idx < 0 || idx >= rightManager.getTabs().size()) return;
+        TabManager.Tab tab = rightManager.getTabs().get(idx);
+        if (tab == null || tab.disabled || tab.panel == null) return;
+
+        BaseOwoEditorPanel owoPanel = createOwoPanelFor("right", tab.panel.panelType);
+        if (owoPanel != null) {
+            tab.panel.skipWorldEditorContent = true;
+            owoPanel.buildContentEmbedded(contentArea, () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer));
+        } else {
+            tab.panel.skipWorldEditorContent = false;
+        }
     }
 
     private BaseOwoEditorPanel createOwoPanelFor(String dockName, DockablePanel.PanelType type) {
