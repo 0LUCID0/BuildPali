@@ -319,6 +319,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
         // 탭 매니저 준비 후 도크 콘텐츠 채우기
         rebuildAllDockTabs();
+        selectLeftToolMenu(this.leftToolMenu);
         if (!restored) {
             activateRightPanel(DockablePanel.PanelType.AI);
         }
