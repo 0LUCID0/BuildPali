@@ -1,8 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.mixin;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorHudRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ServerResponseParser;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ShortcutHudRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.EditorHudRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.ShortcutHudRenderer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.hud.InGameHud;
 import net.minecraft.client.gui.DrawContext;

@@ -14,7 +14,7 @@ import java.util.Arrays;
 /**
  * Stores user command presets for AXIOM OWO screen.
  */
-final class CommandPresetStore {
+public final class CommandPresetStore {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final String FILE_NAME = "buildpali-axiom-presets.json";
@@ -22,7 +22,7 @@ final class CommandPresetStore {
     private CommandPresetStore() {
     }
 
-    static PresetData load(MinecraftClient client) {
+    public static PresetData load(MinecraftClient client) {
         PresetData fallback = PresetData.defaults();
         if (client == null) {
             return fallback;
@@ -41,7 +41,7 @@ final class CommandPresetStore {
         }
     }
 
-    static void save(MinecraftClient client, PresetData data) {
+    public static void save(MinecraftClient client, PresetData data) {
         if (client == null || data == null) {
             return;
         }
@@ -62,39 +62,60 @@ final class CommandPresetStore {
     }
 
     private static PresetData normalize(PresetData data) {
+        PresetData defaults = PresetData.defaults();
         PresetData normalized = data == null ? PresetData.defaults() : data;
-        if (normalized.slots == null || normalized.slots.length != 3) {
-            normalized.slots = PresetData.defaults().slots;
-        }
-        for (int i = 0; i < normalized.slots.length; i++) {
-            if (normalized.slots[i] == null || normalized.slots[i].trim().isEmpty()) {
-                normalized.slots[i] = PresetData.defaults().slots[i];
-            }
-        }
+        normalized.slots = normalizeStringArray(normalized.slots, defaults.slots);
+        normalized.slotNames = normalizeStringArray(normalized.slotNames, defaults.slotNames);
+        normalized.slotBlocks = normalizeStringArray(normalized.slotBlocks, defaults.slotBlocks);
+        normalized.slotRadii = normalizeIntArray(normalized.slotRadii, defaults.slotRadii);
+        normalized.slotBiomes = normalizeStringArray(normalized.slotBiomes, defaults.slotBiomes);
         if (normalized.selectedBlock == null || normalized.selectedBlock.trim().isEmpty()) {
-            normalized.selectedBlock = PresetData.defaults().selectedBlock;
+            normalized.selectedBlock = defaults.selectedBlock;
         }
         if (normalized.selectedRadius <= 0) {
-            normalized.selectedRadius = PresetData.defaults().selectedRadius;
+            normalized.selectedRadius = defaults.selectedRadius;
         }
         if (normalized.selectedBiome == null || normalized.selectedBiome.trim().isEmpty()) {
-            normalized.selectedBiome = PresetData.defaults().selectedBiome;
+            normalized.selectedBiome = defaults.selectedBiome;
         }
         return normalized;
     }
 
-    static final class PresetData {
+    public static final class PresetData {
+        public static final int SLOT_COUNT = 5;
         String[] slots;
+        String[] slotNames;
+        String[] slotBlocks;
+        int[] slotRadii;
+        String[] slotBiomes;
         String selectedBlock;
         int selectedRadius;
         String selectedBiome;
 
-        static PresetData defaults() {
+        public static PresetData defaults() {
             PresetData d = new PresetData();
             d.slots = new String[] {
-                "edit smooth 2",
                 "brush sphere stone 5",
-                "gen tree oak"
+                "brush erosion 4",
+                "shape sphere stone 10",
+                "edit fill stone",
+                "edit fill air"
+            };
+            d.slotNames = new String[] {
+                "부드럽게",
+                "침식",
+                "구체 도형",
+                "채우기 (돌)",
+                "지우기"
+            };
+            d.slotBlocks = new String[] {"stone", "stone", "stone", "stone", "air"};
+            d.slotRadii = new int[] {5, 4, 10, 5, 5};
+            d.slotBiomes = new String[] {
+                "minecraft:plains",
+                "minecraft:plains",
+                "minecraft:plains",
+                "minecraft:plains",
+                "minecraft:plains"
             };
             d.selectedBlock = "stone";
             d.selectedRadius = 5;
@@ -102,15 +123,93 @@ final class CommandPresetStore {
             return d;
         }
 
-        PresetData copy() {
+        public PresetData copy() {
             PresetData c = new PresetData();
             c.slots = Arrays.copyOf(this.slots, this.slots.length);
+            c.slotNames = Arrays.copyOf(this.slotNames, this.slotNames.length);
+            c.slotBlocks = Arrays.copyOf(this.slotBlocks, this.slotBlocks.length);
+            c.slotRadii = Arrays.copyOf(this.slotRadii, this.slotRadii.length);
+            c.slotBiomes = Arrays.copyOf(this.slotBiomes, this.slotBiomes.length);
             c.selectedBlock = this.selectedBlock;
             c.selectedRadius = this.selectedRadius;
             c.selectedBiome = this.selectedBiome;
             return c;
         }
+
+        public int slotCount() {
+            return this.slots == null ? 0 : this.slots.length;
+        }
+
+        public String getSlotCommand(int index) {
+            if (index < 0 || index >= slotCount()) return "";
+            return this.slots[index];
+        }
+
+        public String getSlotName(int index) {
+            if (index < 0 || index >= slotCount()) return "";
+            return this.slotNames[index];
+        }
+
+        public String getSlotBlock(int index) {
+            if (index < 0 || index >= slotCount()) return this.selectedBlock;
+            return this.slotBlocks[index];
+        }
+
+        public int getSlotRadius(int index) {
+            if (index < 0 || index >= slotCount()) return this.selectedRadius;
+            return this.slotRadii[index];
+        }
+
+        public String getSlotBiome(int index) {
+            if (index < 0 || index >= slotCount()) return this.selectedBiome;
+            return this.slotBiomes[index];
+        }
+
+        public void setSlot(int index, String name, String command, String block, int radius, String biome) {
+            if (index < 0 || index >= slotCount()) return;
+            this.slotNames[index] = name;
+            this.slots[index] = command;
+            this.slotBlocks[index] = block;
+            this.slotRadii[index] = radius;
+            this.slotBiomes[index] = biome;
+        }
+
+        public String getSelectedBlock() {
+            return this.selectedBlock;
+        }
+
+        public int getSelectedRadius() {
+            return this.selectedRadius;
+        }
+
+        public String getSelectedBiome() {
+            return this.selectedBiome;
+        }
+
+        public void setSelectedForm(String block, int radius, String biome) {
+            this.selectedBlock = block;
+            this.selectedRadius = radius;
+            this.selectedBiome = biome;
+        }
+    }
+
+    private static String[] normalizeStringArray(String[] source, String[] defaults) {
+        String[] result = source == null ? Arrays.copyOf(defaults, defaults.length) : Arrays.copyOf(source, defaults.length);
+        for (int i = 0; i < result.length; i++) {
+            if (result[i] == null || result[i].trim().isEmpty()) {
+                result[i] = defaults[i];
+            }
+        }
+        return result;
+    }
+
+    private static int[] normalizeIntArray(int[] source, int[] defaults) {
+        int[] result = source == null ? Arrays.copyOf(defaults, defaults.length) : Arrays.copyOf(source, defaults.length);
+        for (int i = 0; i < result.length; i++) {
+            if (result[i] <= 0) {
+                result[i] = defaults[i];
+            }
+        }
+        return result;
     }
 }
-
-

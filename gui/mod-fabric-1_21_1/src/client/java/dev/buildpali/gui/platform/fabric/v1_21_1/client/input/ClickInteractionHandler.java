@@ -1,6 +1,7 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
 import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -9,7 +10,6 @@ import net.minecraft.registry.Registries;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
-import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * Handles click-based interactions for eyedropper and click-replace modes.
@@ -150,5 +150,4 @@ public final class ClickInteractionHandler {
         return null;
     }
 }
-
 

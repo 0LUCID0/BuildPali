@@ -1,5 +1,6 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.hud;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;

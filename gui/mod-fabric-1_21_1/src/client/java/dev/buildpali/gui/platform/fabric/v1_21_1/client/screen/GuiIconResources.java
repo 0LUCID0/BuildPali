@@ -10,6 +10,8 @@ import net.minecraft.util.Identifier;
 public final class GuiIconResources {
 
     public static final Identifier TOOLS = icon("tools");
+    public static final Identifier BRUSH = icon("brush_sculpt");
+    public static final Identifier MATERIAL = icon("category_blocks");
     public static final Identifier PALETTE = icon("category_colors");
     public static final Identifier WORLD = icon("mountain");
     public static final Identifier SETTINGS = icon("action_option_bullet");

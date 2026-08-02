@@ -117,6 +117,19 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     private BuildPaliHeaderBar headerBarManager;
     private BuildPaliStatusBar statusBarManager;
     private BuildPaliActivitySidebar activitySidebarManager;
+    public enum DockContext {
+        LEFT_TOOL,
+        RIGHT_PANEL
+    }
+    public enum LeftToolMenu {
+        EDIT_CORE,
+        BRUSH_SCULPT,
+        SHAPE_STAMP,
+        MATERIAL_PAINT
+    }
+    private LeftToolMenu leftToolMenu = LeftToolMenu.EDIT_CORE;
+    private DockContext activeDockContext = DockContext.RIGHT_PANEL;
+    private DockablePanel.PanelType activeRightPanelType = DockablePanel.PanelType.AI;
 
     @Override
     protected void build(FlowLayout root) {
@@ -302,7 +315,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         if (this.client != null && this.client.player != null)
             InventorySyncManager.initializeSync(this.client.player);
 
-        // 탭 매니저 준비 후 탭바 버튼 채우기
+        syncActiveRightPanelTypeFromTabState();
+
+        // 탭 매니저 준비 후 도크 콘텐츠 채우기
         rebuildAllDockTabs();
         if (!restored) {
             activateRightPanel(DockablePanel.PanelType.AI);
@@ -486,11 +501,43 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     }
 
     public void activateLeftPanel(DockablePanel.PanelType panelType) {
+        activeDockContext = DockContext.LEFT_TOOL;
         activateDockPanel("left", panelType);
     }
 
     public void activateRightPanel(DockablePanel.PanelType panelType) {
+        if (panelType != null) {
+            activeRightPanelType = panelType;
+        }
+        activeDockContext = DockContext.RIGHT_PANEL;
         activateDockPanel("right", panelType);
+    }
+
+    public LeftToolMenu getLeftToolMenu() {
+        return this.leftToolMenu;
+    }
+
+    public DockContext getActiveDockContext() {
+        return activeDockContext;
+    }
+
+    public DockablePanel.PanelType getActiveRightPanelType() {
+        return activeRightPanelType;
+    }
+
+    public int getLeftReservedWidth() {
+        return activitySidebarManager != null ? activitySidebarManager.getLeftReservedWidth() : LEFT_W;
+    }
+
+    public int getRightReservedWidth() {
+        return activitySidebarManager != null ? activitySidebarManager.getRightReservedWidth() : RIGHT_W;
+    }
+
+    public void selectLeftToolMenu(LeftToolMenu menu) {
+        if (menu == null) return;
+        this.leftToolMenu = menu;
+        this.activeDockContext = DockContext.LEFT_TOOL;
+        activateDockPanel("left", DockablePanel.PanelType.OPERATIONS);
     }
 
     private void activateDockPanel(String dockName, DockablePanel.PanelType panelType) {
@@ -498,6 +545,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
         if ("left".equals(dockName) && activitySidebarManager != null) {
             activitySidebarManager.ensureLeftDockVisible();
+            activitySidebarManager.ensureRightDockVisible();
         } else if ("right".equals(dockName) && activitySidebarManager != null) {
             activitySidebarManager.ensureRightDockVisible();
         }
@@ -519,11 +567,29 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             }
 
             manager.setActiveTab(i);
+            if ("right".equals(dockName)) {
+                activeRightPanelType = panelType;
+                activeDockContext = DockContext.RIGHT_PANEL;
+            } else if ("left".equals(dockName)) {
+                activeDockContext = DockContext.LEFT_TOOL;
+            }
             rebuildAllDockTabs();
             if (headerBarManager != null) headerBarManager.rebuild();
             restyleButtons();
             return;
         }
+    }
+
+    private void syncActiveRightPanelTypeFromTabState() {
+        if (tabStateManager == null) return;
+        TabManager rightManager = tabStateManager.getTabManager("right");
+        if (rightManager == null) return;
+
+        int activeIndex = rightManager.getActiveTabIndex();
+        if (activeIndex < 0 || activeIndex >= rightManager.getTabs().size()) return;
+        TabManager.Tab activeTab = rightManager.getTabs().get(activeIndex);
+        if (activeTab == null || activeTab.panel == null) return;
+        activeRightPanelType = activeTab.panel.panelType;
     }
 
     @Override

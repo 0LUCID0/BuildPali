@@ -66,9 +66,7 @@ public class BuildPaliActivitySidebar {
      * 크기는 collapse 상태에 따라 동적으로 결정됨
      */
     public FlowLayout createLeftDockContainer() {
-        // 초기값: collapse 상태에 따라 크기 결정
-        int initialWidth = (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : LEFT_W;
-        leftDockContainer = Containers.verticalFlow(Sizing.fixed(initialWidth), Sizing.fill());
+        leftDockContainer = Containers.verticalFlow(Sizing.fixed(0), Sizing.fill());
         leftDockContainer.surface(Surface.flat(C_BG_DARK)).padding(Insets.of(0));
         return leftDockContainer;
     }
@@ -168,8 +166,7 @@ public class BuildPaliActivitySidebar {
      */
     public int getLeftReservedWidth() {
         int actW = isLeftSidebarCollapsed ? COLLAPSED_ACTIVITY_W : ACTIVITY_W;
-        int dockW = (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : LEFT_W;
-        return actW + dockW;
+        return actW;
     }
 
     public int getRightReservedWidth() {
@@ -187,7 +184,7 @@ public class BuildPaliActivitySidebar {
     }
 
     public int getLeftDockWidth() {
-        return (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : LEFT_W;
+        return 0;
     }
 
     public int getRightDockWidth() {
@@ -196,8 +193,7 @@ public class BuildPaliActivitySidebar {
 
     private void updateLeftDockSize() {
         if (leftDockContainer != null) {
-            int newWidth = (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : LEFT_W;
-            leftDockContainer.sizing(Sizing.fixed(newWidth), Sizing.fill());
+            leftDockContainer.sizing(Sizing.fixed(0), Sizing.fill());
         }
         if (leftActivityBar != null) {
             int newWidth = isLeftSidebarCollapsed ? COLLAPSED_ACTIVITY_W : ACTIVITY_W;
@@ -226,17 +222,17 @@ public class BuildPaliActivitySidebar {
             return;
         }
 
-        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.TOOLS, 24, "편집 도구 (Operations)", b -> {
-            if (mainScreen != null) mainScreen.activateLeftPanel(DockablePanel.PanelType.OPERATIONS);
+        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.TOOLS, 24, "도구 탭: 편집 코어", b -> {
+            if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE);
         })));
-        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.PALETTE, 24, "도형/팔레트 (Shape)", b -> {
-            if (mainScreen != null) mainScreen.activateLeftPanel(DockablePanel.PanelType.SHAPE);
+        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.BRUSH, 24, "도구 탭: 브러시/스컬프", b -> {
+            if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT);
         })));
-        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.WORLD, 24, "월드 편집 (Terrain)", b -> {
-            if (mainScreen != null) mainScreen.activateLeftPanel(DockablePanel.PanelType.TERRAIN);
+        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.PALETTE, 24, "도구 탭: 도형/스탬프", b -> {
+            if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP);
         })));
-        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.SETTINGS, 24, "설정 (Settings)", b -> {
-            if (mainScreen != null) mainScreen.openSettingsModal();
+        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.MATERIAL, 24, "도구 탭: 재질/페인트", b -> {
+            if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.MATERIAL_PAINT);
         })));
     }
 

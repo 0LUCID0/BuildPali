@@ -1,5 +1,6 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import net.minecraft.block.Block;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.registry.Registries;
@@ -97,4 +98,3 @@ public final class BlockEyedropper {
                 Text.translatable(f.eyedropperActive ? "gui.eyedrop.toggle_on" : "gui.eyedrop.toggle_off"), true);
     }
 }
-

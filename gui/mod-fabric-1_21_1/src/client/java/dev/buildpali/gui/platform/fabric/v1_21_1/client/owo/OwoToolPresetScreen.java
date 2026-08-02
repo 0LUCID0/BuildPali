@@ -25,7 +25,7 @@ import java.util.List;
 public class OwoToolPresetScreen extends BaseOwoEditorPanel {
 
     private String saveName = "my_preset";
-    private String saveSlot = "6";
+    private String saveSlot = "1";
 
     public OwoToolPresetScreen(Screen parentScreen) {
         super(Text.translatable("gui.screen.tool_preset"), parentScreen);
@@ -46,7 +46,7 @@ public class OwoToolPresetScreen extends BaseOwoEditorPanel {
             row.gap(4).padding(Insets.of(0, 0, 3, 0));
 
             row.child(
-                Components.label(Text.literal("§b" + slot + ". §f" + p.name()))
+                Components.label(Text.literal("§b" + slot + ". §f" + p.name() + " §8(" + p.command() + ")"))
                     .color(Color.ofArgb(COL_TEXT))
                     .sizing(Sizing.fill(), Sizing.content())
             );
@@ -56,7 +56,7 @@ public class OwoToolPresetScreen extends BaseOwoEditorPanel {
                 Sizing.fixed(55), Sizing.fixed(18)
             ));
             content.child(row);
-            content.child(infoLabel("§8" + p.description()));
+            content.child(infoLabel("§8" + p.description() + " | block=" + p.block() + ", r=" + p.radius() + ", biome=" + p.biome()));
         }
 
         // ── 현재 설정 저장 ────────────────────────────────
@@ -81,11 +81,21 @@ public class OwoToolPresetScreen extends BaseOwoEditorPanel {
         slotRow.child(w(slotBox));
         slotRow.child(ws(
             Components.button(Text.translatable("gui.button.save"), b -> {
-                ToolPresetManager.saveCurrentTool(saveSlot, saveName.isBlank() ? "preset" : saveName);
+                ToolPresetManager.saveCurrentTool(normalizedSlot(saveSlot), saveName.isBlank() ? "preset" : saveName);
                 if (this.client != null) this.client.setScreen(new OwoToolPresetScreen(null));
             }), Sizing.fill(), Sizing.fixed(18)
         ));
         content.child(slotRow);
     }
-}
 
+    private static String normalizedSlot(String slotText) {
+        try {
+            int slot = Integer.parseInt(slotText == null ? "1" : slotText.trim());
+            if (slot < 1) slot = 1;
+            if (slot > 5) slot = 5;
+            return String.valueOf(slot);
+        } catch (NumberFormatException e) {
+            return "1";
+        }
+    }
+}

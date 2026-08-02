@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ToolPresetManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.Components;
@@ -631,10 +632,10 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
         row.gap(4);
         add(row, Components.button(Text.literal("My Presets"), button -> openCommandPalette("bp ")));
 
-        for (int i = 0; i < this.presets.slots.length; i++) {
+        for (int i = 0; i < this.presets.slotCount(); i++) {
             final int idx = i;
-            final String cmd = this.presets.slots[i];
-            add(row, Components.button(Text.literal(cmd), button -> sendBpCommand(cmd)));
+            final String name = this.presets.getSlotName(i);
+            add(row, Components.button(Text.literal((i + 1) + ":" + name), button -> applyPresetSlot(idx + 1)));
             add(row, Components.button(Text.literal("Set" + (i + 1)), button -> setPresetFromCurrentFilter(idx)));
         }
 
@@ -714,7 +715,7 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
 
     private void setPresetFromCurrentFilter(int index) {
         List<String> matches = searchByFilter(this.activeFilter, this.searchQuery);
-        if (index < 0 || index >= this.presets.slots.length) {
+        if (index < 0 || index >= this.presets.slotCount()) {
             return;
         }
 
@@ -725,16 +726,32 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
             return;
         }
 
-        this.presets.slots[index] = matches.get(0);
+        this.presets.setSlot(
+            index,
+            "Preset " + (index + 1),
+            matches.get(0),
+            this.selectedBlock,
+            this.selectedRadius,
+            this.selectedBiome
+        );
         this.presets.selectedBlock = this.selectedBlock;
         this.presets.selectedRadius = this.selectedRadius;
         this.presets.selectedBiome = this.selectedBiome;
         CommandPresetStore.save(this.client, this.presets.copy());
 
         if (this.client != null && this.client.player != null) {
-            this.client.player.sendMessage(Text.literal("[BuildPali UI] preset " + (index + 1) + " saved: " + this.presets.slots[index]), true);
+            this.client.player.sendMessage(Text.literal("[BuildPali UI] preset " + (index + 1) + " saved: " + this.presets.getSlotCommand(index)), true);
             this.client.setScreen(new BuildPaliCommandScreen(this.activeFilter, this.searchQuery, this.selectedBlock, this.selectedRadius, this.selectedBiome));
         }
+    }
+
+    private void applyPresetSlot(int slotNumber) {
+        ToolPresetManager.activatePreset(String.valueOf(slotNumber));
+        PresetData loaded = CommandPresetStore.load(this.client);
+        if (loaded == null) {
+            return;
+        }
+        reopenWithState(this.activeFilter, this.searchQuery, loaded.selectedBlock, loaded.selectedRadius, loaded.selectedBiome);
     }
 
     private void loadPresetsIfPossible() {
@@ -742,11 +759,18 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
             return;
         }
         PresetData loaded = CommandPresetStore.load(this.client);
-        if (loaded == null || loaded.slots == null || loaded.slots.length != this.presets.slots.length) {
+        if (loaded == null || loaded.slotCount() != this.presets.slotCount()) {
             return;
         }
-        for (int i = 0; i < this.presets.slots.length; i++) {
-            this.presets.slots[i] = loaded.slots[i];
+        for (int i = 0; i < this.presets.slotCount(); i++) {
+            this.presets.setSlot(
+                i,
+                loaded.getSlotName(i),
+                loaded.getSlotCommand(i),
+                loaded.getSlotBlock(i),
+                loaded.getSlotRadius(i),
+                loaded.getSlotBiome(i)
+            );
         }
         this.selectedBlock = loaded.selectedBlock;
         this.selectedRadius = loaded.selectedRadius;

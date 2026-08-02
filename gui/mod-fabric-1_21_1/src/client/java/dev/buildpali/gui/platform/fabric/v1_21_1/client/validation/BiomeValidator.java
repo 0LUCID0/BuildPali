@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.validation;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete.BiomeAutocomplete;
 import net.minecraft.util.Identifier;
 
 /**
@@ -90,42 +91,6 @@ public class BiomeValidator {
      * 예: "for" -> ["minecraft:forest", "minecraft:flower_forest"]
      */
     public static String[] getSuggestions(String partial) {
-        if (partial == null || partial.isEmpty()) {
-            return new String[] {
-                "minecraft:plains",
-                "minecraft:forest",
-                "minecraft:desert",
-                "minecraft:mountains",
-                "minecraft:taiga",
-                "minecraft:ocean"
-            };
-        }
-
-        String normalized = normalize(partial).toLowerCase();
-
-        // 일반적인 biome들
-        String[] commonBiomes = {
-            "minecraft:plains", "minecraft:forest", "minecraft:desert", "minecraft:mountains",
-            "minecraft:taiga", "minecraft:ocean", "minecraft:river", "minecraft:swamp",
-            "minecraft:jungle", "minecraft:savanna", "minecraft:badlands", "minecraft:birch_forest",
-            "minecraft:dark_forest", "minecraft:flower_forest", "minecraft:mushroom_fields",
-            "minecraft:deep_ocean", "minecraft:frozen_river", "minecraft:snowy_plains",
-            "minecraft:snowy_taiga", "minecraft:windswept_forest", "minecraft:windswept_gravelly_hills",
-            "minecraft:windswept_hills", "minecraft:cherry_grove", "minecraft:dripstone_caves",
-            "minecraft:lush_caves"
-        };
-
-        // 부분 매칭으로 제안 필터링
-        java.util.List<String> suggestions = new java.util.ArrayList<>();
-        for (String biome : commonBiomes) {
-            if (biome.toLowerCase().contains(normalized)) {
-                suggestions.add(biome);
-            }
-        }
-
-        return suggestions.isEmpty()
-            ? new String[] { normalize(partial) }
-            : suggestions.toArray(new String[0]);
+        return BiomeAutocomplete.suggest(partial);
     }
 }
-

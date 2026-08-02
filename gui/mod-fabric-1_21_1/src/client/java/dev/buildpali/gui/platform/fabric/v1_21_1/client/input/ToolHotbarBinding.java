@@ -1,14 +1,16 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
 import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.GuiManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.SculptModeHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.SculptPreviewRenderer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Arrays;
-import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
  * Maps Alt+1 ~ Alt+9 to BuildPali tools.
@@ -104,5 +106,4 @@ public final class ToolHotbarBinding {
         }
     }
 }
-
 

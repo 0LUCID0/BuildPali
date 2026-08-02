@@ -2,9 +2,9 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.section;
 
 import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.SchematicProgressHud;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.SchematicProgressTracker;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.VerificationRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressTracker;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.WorldEditorSectionRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
@@ -227,4 +227,3 @@ public final class IoSectionRenderer implements WorldEditorSectionRenderer {
         return false;
     }
 }
-

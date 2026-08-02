@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.validation;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete.BlockAutocomplete;
 import net.minecraft.util.Identifier;
 
 /**
@@ -90,59 +91,7 @@ public class BlockValidator {
      * 예: "gra" -> ["minecraft:grass_block", "minecraft:gravel", ...]
      */
     public static String[] getSuggestions(String partial) {
-        if (partial == null || partial.isEmpty()) {
-            return new String[] {
-                "minecraft:stone",
-                "minecraft:dirt",
-                "minecraft:grass_block",
-                "minecraft:oak_wood",
-                "minecraft:stone_bricks"
-            };
-        }
-
-        String normalized = normalize(partial).toLowerCase();
-
-        // 일반적인 blocks
-        String[] commonBlocks = {
-            "minecraft:stone", "minecraft:dirt", "minecraft:grass_block", "minecraft:cobblestone",
-            "minecraft:oak_log", "minecraft:oak_wood", "minecraft:oak_leaves", "minecraft:oak_planks",
-            "minecraft:spruce_log", "minecraft:spruce_wood", "minecraft:spruce_leaves", "minecraft:spruce_planks",
-            "minecraft:birch_log", "minecraft:birch_wood", "minecraft:birch_leaves", "minecraft:birch_planks",
-            "minecraft:jungle_log", "minecraft:jungle_wood", "minecraft:jungle_leaves", "minecraft:jungle_planks",
-            "minecraft:acacia_log", "minecraft:acacia_wood", "minecraft:acacia_leaves", "minecraft:acacia_planks",
-            "minecraft:dark_oak_log", "minecraft:dark_oak_wood", "minecraft:dark_oak_leaves", "minecraft:dark_oak_planks",
-            "minecraft:sand", "minecraft:red_sand", "minecraft:gravel", "minecraft:water",
-            "minecraft:lava", "minecraft:ice", "minecraft:packed_ice", "minecraft:blue_ice",
-            "minecraft:grass", "minecraft:seagrass", "minecraft:tall_grass", "minecraft:tall_seagrass",
-            "minecraft:red_mushroom", "minecraft:brown_mushroom", "minecraft:mushroom_stem",
-            "minecraft:stone_bricks", "minecraft:mossy_stone_bricks", "minecraft:cracked_stone_bricks",
-            "minecraft:obsidian", "minecraft:crying_obsidian", "minecraft:bedrock",
-            "minecraft:clay", "minecraft:hardened_clay", "minecraft:terracotta",
-            "minecraft:iron_ore", "minecraft:copper_ore", "minecraft:coal_ore", "minecraft:gold_ore",
-            "minecraft:lapis_ore", "minecraft:diamond_ore", "minecraft:emerald_ore", "minecraft:redstone_ore",
-            "minecraft:oak_stairs", "minecraft:stone_stairs", "minecraft:brick_stairs",
-            "minecraft:oak_slab", "minecraft:stone_slab", "minecraft:brick_slab"
-        };
-
-        // 부분 매칭으로 제안 필터링
-        java.util.List<String> suggestions = new java.util.ArrayList<>();
-        for (String block : commonBlocks) {
-            if (block.toLowerCase().contains(normalized)) {
-                suggestions.add(block);
-            }
-        }
-
-        // namespace 수정 제안 (biome namespace 보정)
-        if (!isValid(partial)) {
-            String corrected = normalize(partial);
-            if (!suggestions.contains(corrected)) {
-                suggestions.add(0, corrected);
-            }
-        }
-
-        return suggestions.isEmpty()
-            ? new String[] { normalize(partial) }
-            : suggestions.toArray(new String[0]);
+        return BlockAutocomplete.suggest(partial);
     }
 
     /**
@@ -164,4 +113,3 @@ public class BlockValidator {
         return true;
     }
 }
-

@@ -1,96 +1,20 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
+import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
 
 /**
  * Block 자동완성 및 제안 관리.
  */
 public class BlockAutocomplete {
-
-    // 설치된 Minecraft content (1.21.1)의 기본 block 목록
-    private static final String[] VANILLA_BLOCKS = {
-        // Stones & Rocks
-        "minecraft:stone", "minecraft:granite", "minecraft:diorite", "minecraft:andesite",
-        "minecraft:deepslate", "minecraft:cobblestone", "minecraft:mossy_cobblestone",
-        "minecraft:stone_bricks", "minecraft:mossy_stone_bricks", "minecraft:cracked_stone_bricks",
-        "minecraft:chiseled_stone_bricks",
-        
-        // Dirt & Soil
-        "minecraft:dirt", "minecraft:coarse_dirt", "minecraft:rooted_dirt", "minecraft:grass_block",
-        "minecraft:podzol", "minecraft:crimson_nylium", "minecraft:warped_nylium", "minecraft:mycelium",
-        "minecraft:mud", "minecraft:muddy_mangrove_roots",
-        
-        // Sand
-        "minecraft:sand", "minecraft:red_sand", "minecraft:gravel", "minecraft:clay",
-        "minecraft:calcite", "minecraft:tuff", "minecraft:raw_copper_block", "minecraft:raw_iron_block", "minecraft:raw_gold_block",
-        
-        // Wood & Logs
-        "minecraft:oak_log", "minecraft:oak_wood", "minecraft:oak_planks", "minecraft:oak_leaves",
-        "minecraft:spruce_log", "minecraft:spruce_wood", "minecraft:spruce_planks", "minecraft:spruce_leaves",
-        "minecraft:birch_log", "minecraft:birch_wood", "minecraft:birch_planks", "minecraft:birch_leaves",
-        "minecraft:jungle_log", "minecraft:jungle_wood", "minecraft:jungle_planks", "minecraft:jungle_leaves",
-        "minecraft:acacia_log", "minecraft:acacia_wood", "minecraft:acacia_planks", "minecraft:acacia_leaves",
-        "minecraft:dark_oak_log", "minecraft:dark_oak_wood", "minecraft:dark_oak_planks", "minecraft:dark_oak_leaves",
-        "minecraft:mangrove_log", "minecraft:mangrove_wood", "minecraft:mangrove_planks", "minecraft:mangrove_leaves",
-        "minecraft:cherry_log", "minecraft:cherry_wood", "minecraft:cherry_planks", "minecraft:cherry_leaves",
-        "minecraft:crimson_stem", "minecraft:crimson_hyphae", "minecraft:warped_stem", "minecraft:warped_hyphae",
-        
-        // Ores
-        "minecraft:coal_ore", "minecraft:deepslate_coal_ore",
-        "minecraft:iron_ore", "minecraft:deepslate_iron_ore",
-        "minecraft:copper_ore", "minecraft:deepslate_copper_ore",
-        "minecraft:gold_ore", "minecraft:deepslate_gold_ore",
-        "minecraft:lapis_ore", "minecraft:deepslate_lapis_ore",
-        "minecraft:diamond_ore", "minecraft:deepslate_diamond_ore",
-        "minecraft:emerald_ore", "minecraft:deepslate_emerald_ore",
-        "minecraft:redstone_ore", "minecraft:deepslate_redstone_ore",
-        
-        // Liquids
-        "minecraft:water", "minecraft:lava", "minecraft:ice", "minecraft:packed_ice", "minecraft:blue_ice",
-        
-        // Grass & Plants
-        "minecraft:grass", "minecraft:tall_grass", "minecraft:seagrass", "minecraft:tall_seagrass",
-        "minecraft:red_mushroom", "minecraft:brown_mushroom", "minecraft:mushroom_stem",
-        "minecraft:red_mushroom_block", "minecraft:brown_mushroom_block",
-        "minecraft:cornflower", "minecraft:dandelion", "minecraft:poppy", "minecraft:allium",
-        "minecraft:azure_bluet", "minecraft:white_tulip", "minecraft:orange_tulip", "minecraft:pink_tulip",
-        "minecraft:red_tulip", "minecraft:oxeye_daisy", "minecraft:sunflower", "minecraft:lilac",
-        "minecraft:rose_bush", "minecraft:peony",
-        
-        // Glass
-        "minecraft:glass", "minecraft:glass_pane", "minecraft:tinted_glass",
-        
-        // Terracotta & Concrete
-        "minecraft:terracotta", "minecraft:white_terracotta", "minecraft:orange_terracotta", "minecraft:magenta_terracotta",
-        "minecraft:light_blue_terracotta", "minecraft:yellow_terracotta", "minecraft:lime_terracotta",
-        "minecraft:pink_terracotta", "minecraft:gray_terracotta", "minecraft:light_gray_terracotta",
-        "minecraft:cyan_terracotta", "minecraft:purple_terracotta", "minecraft:blue_terracotta",
-        "minecraft:brown_terracotta", "minecraft:green_terracotta", "minecraft:red_terracotta",
-        "minecraft:black_terracotta",
-        "minecraft:white_concrete", "minecraft:orange_concrete", "minecraft:magenta_concrete",
-        "minecraft:light_blue_concrete", "minecraft:yellow_concrete", "minecraft:lime_concrete",
-        "minecraft:pink_concrete", "minecraft:gray_concrete", "minecraft:light_gray_concrete",
-        "minecraft:cyan_concrete", "minecraft:purple_concrete", "minecraft:blue_concrete",
-        "minecraft:brown_concrete", "minecraft:green_concrete", "minecraft:red_concrete",
-        "minecraft:black_concrete",
-        
-        // Wool
-        "minecraft:white_wool", "minecraft:orange_wool", "minecraft:magenta_wool", "minecraft:light_blue_wool",
-        "minecraft:yellow_wool", "minecraft:lime_wool", "minecraft:pink_wool", "minecraft:gray_wool",
-        "minecraft:light_gray_wool", "minecraft:cyan_wool", "minecraft:purple_wool", "minecraft:blue_wool",
-        "minecraft:brown_wool", "minecraft:green_wool", "minecraft:red_wool", "minecraft:black_wool",
-        
-        // Special Blocks
-        "minecraft:obsidian", "minecraft:crying_obsidian", "minecraft:bedrock", "minecraft:end_stone",
-        "minecraft:end_stone_bricks", "minecraft:nether_bricks", "minecraft:red_nether_bricks",
-        "minecraft:soul_sand", "minecraft:soul_soil", "minecraft:netherrack",
-        "minecraft:shroomlight", "minecraft:warped_wart_block", "minecraft:target",
-        
-        // Stairs & Slabs
-        "minecraft:oak_stairs", "minecraft:stone_stairs", "minecraft:brick_stairs",
-        "minecraft:oak_slab", "minecraft:stone_slab", "minecraft:brick_slab"
-    };
+    private static final int DEFAULT_SUGGESTION_LIMIT = 10;
+    private static final int DEFAULT_EMPTY_RESULT_LIMIT = 5;
 
     /**
      * Block 제안 조회 (부분 매칭).
@@ -98,34 +22,32 @@ public class BlockAutocomplete {
      */
     public static String[] suggest(String partial) {
         List<String> matched = new ArrayList<>();
+        List<String> allBlocks = allBlockIds();
 
         if (partial == null || partial.isEmpty()) {
-            // 자주 사용되는 block들 먼저
-            matched.add("minecraft:stone");
-            matched.add("minecraft:dirt");
-            matched.add("minecraft:grass_block");
-            matched.add("minecraft:oak_log");
-            matched.add("minecraft:oak_planks");
+            for (int i = 0; i < Math.min(DEFAULT_EMPTY_RESULT_LIMIT, allBlocks.size()); i++) {
+                matched.add(allBlocks.get(i));
+            }
             return matched.toArray(new String[0]);
         }
 
-        String lowerPartial = partial.toLowerCase();
+        String lowerPartial = partial.toLowerCase(Locale.ROOT);
         boolean hasNamespace = partial.contains(":");
 
         // namespace 포함 여부에 따라 다르게 처리
         if (hasNamespace) {
             // "minecraft:oak_" 형식
             String searchKey = lowerPartial.substring(lowerPartial.indexOf(":") + 1);
-            for (String block : VANILLA_BLOCKS) {
-                if (block.toLowerCase().contains(searchKey)) {
+            for (String block : allBlocks) {
+                if (block.toLowerCase(Locale.ROOT).contains(searchKey)) {
                     matched.add(block);
                 }
             }
         } else {
             // "oak_" 형식 (shorthand)
-            for (String block : VANILLA_BLOCKS) {
+            for (String block : allBlocks) {
                 String name = block.substring(block.indexOf(":") + 1);  // "log" 부분만
-                if (name.toLowerCase().contains(lowerPartial)) {
+                if (name.toLowerCase(Locale.ROOT).contains(lowerPartial)) {
                     matched.add(block);
                 }
             }
@@ -137,9 +59,8 @@ public class BlockAutocomplete {
             matched.add(normalized);
         }
 
-        // 최대 10개 제안로 제한
-        if (matched.size() > 10) {
-            matched = matched.subList(0, 10);
+        if (matched.size() > DEFAULT_SUGGESTION_LIMIT) {
+            matched = matched.subList(0, DEFAULT_SUGGESTION_LIMIT);
         }
 
         return matched.toArray(new String[0]);
@@ -164,7 +85,7 @@ public class BlockAutocomplete {
      * 모든 Vanilla block 목록 (디버깅/검증용).
      */
     public static String[] getAllBlocks() {
-        return VANILLA_BLOCKS.clone();
+        return allBlockIds().toArray(new String[0]);
     }
 
     /**
@@ -175,15 +96,8 @@ public class BlockAutocomplete {
             return false;
         }
 
-        String normalized = blockId.toLowerCase();
-        for (String block : VANILLA_BLOCKS) {
-            if (block.equals(normalized)) {
-                return true;
-            }
-        }
-
-        // custom namespace의 경우는 일단 허용 (mod 지원)
-        return blockId.contains(":");
+        String normalized = normalizeBlockInput(blockId).toLowerCase(Locale.ROOT);
+        return allBlockIds().contains(normalized);
     }
 
     /**
@@ -198,9 +112,9 @@ public class BlockAutocomplete {
         String lowerPartial = partialShortName.toLowerCase();
         List<String> matched = new ArrayList<>();
 
-        for (String block : VANILLA_BLOCKS) {
+        for (String block : allBlockIds()) {
             String shortName = block.substring(block.indexOf(":") + 1);
-            if (shortName.toLowerCase().startsWith(lowerPartial)) {
+            if (shortName.toLowerCase(Locale.ROOT).startsWith(lowerPartial)) {
                 matched.add(shortName);  // shortName만 반환
             }
         }
@@ -213,7 +127,7 @@ public class BlockAutocomplete {
      * 광석, 나무, 돌 등으로 분류.
      */
     public static java.util.Map<String, String[]> suggestGrouped(String partial) {
-        java.util.Map<String, String[]> grouped = new java.util.LinkedHashMap<>();
+        Map<String, String[]> grouped = new java.util.LinkedHashMap<>();
 
         String[] suggestions = suggest(partial);
         List<String> stones = new ArrayList<>();
@@ -260,17 +174,19 @@ public class BlockAutocomplete {
         };
 
         for (String color : colors) {
-            String block = "minecraft:" + color + "_" + material;
-            // Vanilla에 포함된 것만 필터
-            for (String vanilla : VANILLA_BLOCKS) {
-                if (vanilla.equals(block)) {
-                    variants.add(block);
-                    break;
-                }
+            String block = "minecraft:" + color + "_" + material.toLowerCase(Locale.ROOT);
+            if (isBlockKnown(block)) {
+                variants.add(block);
             }
         }
 
         return variants.toArray(new String[0]);
     }
-}
 
+    private static List<String> allBlockIds() {
+        return Registries.BLOCK.getIds().stream()
+            .map(Identifier::toString)
+            .sorted(Comparator.naturalOrder())
+            .collect(Collectors.toList());
+    }
+}
