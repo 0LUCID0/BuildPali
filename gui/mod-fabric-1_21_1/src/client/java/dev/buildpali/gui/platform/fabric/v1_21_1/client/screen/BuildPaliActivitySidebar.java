@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIImageButtonFactory;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -10,10 +11,7 @@ import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
@@ -228,16 +226,16 @@ public class BuildPaliActivitySidebar {
             return;
         }
 
-        leftActivityBar.child(w(iconBtn(GuiIconResources.TOOLS, "편집 도구 (Operations)", b -> {
+        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.TOOLS, 24, "편집 도구 (Operations)", b -> {
             if (mainScreen != null) mainScreen.activateLeftPanel(DockablePanel.PanelType.OPERATIONS);
         })));
-        leftActivityBar.child(w(iconBtn(GuiIconResources.PALETTE, "도형/팔레트 (Shape)", b -> {
+        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.PALETTE, 24, "도형/팔레트 (Shape)", b -> {
             if (mainScreen != null) mainScreen.activateLeftPanel(DockablePanel.PanelType.SHAPE);
         })));
-        leftActivityBar.child(w(iconBtn(GuiIconResources.WORLD, "월드 편집 (Terrain)", b -> {
+        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.WORLD, 24, "월드 편집 (Terrain)", b -> {
             if (mainScreen != null) mainScreen.activateLeftPanel(DockablePanel.PanelType.TERRAIN);
         })));
-        leftActivityBar.child(w(iconBtn(GuiIconResources.SETTINGS, "설정 (Settings)", b -> {
+        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.SETTINGS, 24, "설정 (Settings)", b -> {
             if (mainScreen != null) mainScreen.openSettingsModal();
         })));
     }
@@ -252,30 +250,21 @@ public class BuildPaliActivitySidebar {
             return;
         }
 
-        rightActivityBar.child(w(iconBtn(GuiIconResources.AI, "AI Copilot", b -> {
+        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.AI, 24, "AI Copilot", b -> {
             if (mainScreen != null) mainScreen.activateRightPanel(DockablePanel.PanelType.AI);
         })));
-        rightActivityBar.child(w(iconBtn(GuiIconResources.CLIPBOARD, "속성 (Properties)", b -> {
+        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.CLIPBOARD, 24, "속성 (Properties)", b -> {
             if (mainScreen != null) mainScreen.activateRightPanel(DockablePanel.PanelType.PROPERTIES);
         })));
-        rightActivityBar.child(w(iconBtn(GuiIconResources.HISTORY, "히스토리", b -> {
+        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.HISTORY, 24, "히스토리", b -> {
             if (mainScreen != null) mainScreen.activateRightPanel(DockablePanel.PanelType.HISTORY);
         })));
-        rightActivityBar.child(w(iconBtn(GuiIconResources.HELP, "영역 정보 (Region Info)", b -> {
+        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.HELP, 24, "영역 정보 (Region Info)", b -> {
             if (mainScreen != null) mainScreen.activateRightPanel(DockablePanel.PanelType.REGION_INFO);
         })));
     }
 
     public FlowLayout getLeftDockContainer() { return leftDockContainer; }
     public FlowLayout getRightDockContainer() { return rightDockContainer; }
-
-    private Component iconBtn(Identifier icon, String tipText, java.util.function.Consumer<io.wispforest.owo.ui.component.ButtonComponent> onPress) {
-        var btn = Components.button(Text.empty(), onPress::accept);
-        size(btn, Sizing.fixed(24), Sizing.fixed(24));
-        btn.textShadow(false);
-        btn.renderer(GuiIconResources.flatWithIcon(icon, 0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
-        tooltip(btn, Text.literal(tipText));
-        return (Component)(Object) btn;
-    }
 
 }

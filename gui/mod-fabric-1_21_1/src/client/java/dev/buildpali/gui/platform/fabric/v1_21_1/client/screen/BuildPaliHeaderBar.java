@@ -1,11 +1,11 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIImageButtonFactory;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
@@ -85,10 +85,7 @@ public class BuildPaliHeaderBar {
         rightGroup.verticalAlignment(VerticalAlignment.CENTER);
         rightGroup.gap(6);
 
-        rightGroup.child(w(iconBtn(GuiIconResources.SETTINGS, "설정 모달 열기 (Settings)", b -> {
-            if (mainScreen != null) mainScreen.openSettingsModal();
-        })));
-        rightGroup.child(w(glyphBtn("⚙", "설정 모달 열기 (Settings)", b -> {
+        rightGroup.child(w(UIImageButtonFactory.create(GuiIconResources.SETTINGS, TOOLBAR_H - 8, "설정 모달 열기 (Settings)", b -> {
             if (mainScreen != null) mainScreen.openSettingsModal();
         })));
         rightGroup.child(w(glyphBtn(mainScreen != null && mainScreen.isRightSidebarCollapsed() ? "«" : "»",
@@ -102,16 +99,6 @@ public class BuildPaliHeaderBar {
         if (mainScreen != null) {
             mainScreen.openCommandPalette();
         }
-    }
-
-    private Component iconBtn(Identifier icon, String tipText, java.util.function.Consumer<io.wispforest.owo.ui.component.ButtonComponent> onPress) {
-        var btn = Components.button(Text.empty(), onPress::accept);
-        int dim = TOOLBAR_H - 8; // 20px x 20px
-        size(btn, Sizing.fixed(dim), Sizing.fixed(dim));
-        btn.textShadow(false);
-        btn.renderer(GuiIconResources.flatWithIcon(icon, 0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
-        tooltip(btn, Text.literal(tipText));
-        return (Component)(Object) btn;
     }
 
     private Component glyphBtn(String glyph, String tipText, java.util.function.Consumer<io.wispforest.owo.ui.component.ButtonComponent> onPress) {

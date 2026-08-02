@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import net.minecraft.util.Identifier;
 
@@ -47,5 +48,12 @@ public final class GuiIconResources {
             int iconY = button.getY() + (button.getHeight() - ICON_SIZE) / 2;
             context.drawTexture(icon, iconX, iconY, 0, 0, ICON_SIZE, ICON_SIZE, ICON_TEX_SIZE, ICON_TEX_SIZE);
         };
+    }
+
+    public static ButtonComponent.Renderer themedFlatWithIcon(Identifier icon) {
+        int idle = UIThemeManager.getColor("surface_variant");
+        int hover = UIThemeManager.getLightenColor(idle, 0.12f);
+        int disabled = UIThemeManager.getColor("disabled");
+        return flatWithIcon(icon, idle, hover, disabled);
     }
 }
