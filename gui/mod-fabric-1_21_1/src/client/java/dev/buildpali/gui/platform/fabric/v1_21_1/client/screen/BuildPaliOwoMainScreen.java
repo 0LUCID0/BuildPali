@@ -129,7 +129,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     }
     private LeftToolMenu leftToolMenu = LeftToolMenu.EDIT_CORE;
     private DockContext activeDockContext = DockContext.RIGHT_PANEL;
-    private DockablePanel.PanelType activeRightPanelType = DockablePanel.PanelType.AI;
+    private DockablePanel.PanelType activeRightPanelType = DockablePanel.PanelType.PROPERTIES;
 
     @Override
     protected void build(FlowLayout root) {
@@ -321,7 +321,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         rebuildAllDockTabs();
         selectLeftToolMenu(this.leftToolMenu);
         if (!restored) {
-            activateRightPanel(DockablePanel.PanelType.AI);
+            activateRightPanel(DockablePanel.PanelType.PROPERTIES);
         }
 
         if (openSettingsOnInit) {

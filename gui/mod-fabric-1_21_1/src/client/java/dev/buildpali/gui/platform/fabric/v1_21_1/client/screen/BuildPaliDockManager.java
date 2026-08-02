@@ -58,7 +58,13 @@ public class BuildPaliDockManager {
         int idx = manager.getActiveTabIndex();
         if (idx < 0 || idx >= manager.getTabs().size()) return;
         TabManager.Tab tab = manager.getTabs().get(idx);
-        if (tab == null || tab.disabled || tab.panel == null) return;
+        if (tab == null || tab.panel == null || tab.disabled) {
+            int fallbackIndex = findFirstEnabledTab(manager);
+            if (fallbackIndex < 0) return;
+            manager.setActiveTab(fallbackIndex);
+            tab = manager.getTabs().get(fallbackIndex);
+            if (tab == null || tab.panel == null) return;
+        }
 
         BaseOwoEditorPanel owoPanel;
         if ("left".equals(dockName)) {
@@ -73,6 +79,17 @@ public class BuildPaliDockManager {
         } catch (Exception e) {
             LOGGER.error("Failed to render {} dock context", dockName, e);
         }
+    }
+
+    private int findFirstEnabledTab(TabManager manager) {
+        if (manager == null) return -1;
+        for (int i = 0; i < manager.getTabs().size(); i++) {
+            TabManager.Tab tab = manager.getTabs().get(i);
+            if (tab != null && tab.panel != null && !tab.disabled) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     private BaseOwoEditorPanel createOwoPanelFor(String dockName, DockablePanel.PanelType type) {
