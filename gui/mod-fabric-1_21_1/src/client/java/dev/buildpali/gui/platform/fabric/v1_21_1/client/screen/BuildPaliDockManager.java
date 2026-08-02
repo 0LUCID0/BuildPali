@@ -32,91 +32,47 @@ public class BuildPaliDockManager {
         TabManager left = tabStateManager.getTabManager("left");
         TabManager right = tabStateManager.getTabManager("right");
 
-        // left dock: 단일 패널 컨텍스트 전환
+        // left dock
         leftDockContainer.clearChildren();
         FlowLayout leftContentArea = Containers.verticalFlow(Sizing.fill(), Sizing.fill());
         leftContentArea.surface(Surface.BLANK);
         leftContentArea.padding(Insets.of(4));
         leftContentArea.gap(3);
         leftDockContainer.child(leftContentArea);
-        embedLeftContextContent(leftContentArea, left, tabStateManager, leftDockContainer, rightDockContainer);
+        embedDockContent("left", leftContentArea, left, tabStateManager, leftDockContainer, rightDockContainer);
 
-        // right dock: 기존 우측 패널 역할 유지
+        // right dock
         rightDockContainer.clearChildren();
         FlowLayout rightContentArea = Containers.verticalFlow(Sizing.fill(), Sizing.fill());
         rightContentArea.surface(Surface.BLANK);
         rightContentArea.padding(Insets.of(4));
         rightContentArea.gap(3);
         rightDockContainer.child(rightContentArea);
-        embedRightPanelContent(rightContentArea, right, tabStateManager, leftDockContainer, rightDockContainer);
+        embedDockContent("right", rightContentArea, right, tabStateManager, leftDockContainer, rightDockContainer);
     }
 
-    private void embedLeftContextContent(FlowLayout contentArea, TabManager leftManager, TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
-        if (contentArea == null) return;
+    private void embedDockContent(String dockName, FlowLayout contentArea, TabManager manager, TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
+        if (contentArea == null || manager == null) return;
         contentArea.clearChildren();
 
-        BaseOwoEditorPanel owoPanel = createLeftToolDockPanel();
-        if (leftManager != null) {
-            int idx = leftManager.getActiveTabIndex();
-            if (idx >= 0 && idx < leftManager.getTabs().size()) {
-                TabManager.Tab tab = leftManager.getTabs().get(idx);
-                if (tab != null && tab.panel != null) {
-                    tab.panel.skipWorldEditorContent = true;
-                }
-            }
+        int idx = manager.getActiveTabIndex();
+        if (idx < 0 || idx >= manager.getTabs().size()) return;
+        TabManager.Tab tab = manager.getTabs().get(idx);
+        if (tab == null || tab.disabled || tab.panel == null) return;
+
+        BaseOwoEditorPanel owoPanel;
+        if ("left".equals(dockName)) {
+            owoPanel = createLeftToolDockPanel();
+        } else {
+            owoPanel = createOwoPanelFor("right", tab.panel.panelType);
         }
         if (owoPanel == null) return;
+        tab.panel.skipWorldEditorContent = true;
         try {
             owoPanel.buildContentEmbedded(contentArea, () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer));
         } catch (Exception e) {
-            LOGGER.error("Failed to render left dock context", e);
-            renderDockPlaceholder(contentArea, "좌측 도구", "도구 패널 렌더링 중 오류가 발생했습니다.", tabStateManager, leftDockContainer, rightDockContainer);
+            LOGGER.error("Failed to render {} dock context", dockName, e);
         }
-    }
-
-    private void embedRightPanelContent(FlowLayout contentArea, TabManager rightManager, TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
-        if (contentArea == null) return;
-        contentArea.clearChildren();
-
-        if (rightManager == null || rightManager.getTabs().isEmpty()) {
-            renderDockPlaceholder(contentArea, "우측 패널", "표시할 패널이 없습니다.", tabStateManager, leftDockContainer, rightDockContainer);
-            return;
-        }
-
-        int idx = rightManager.getActiveTabIndex();
-        if (idx < 0 || idx >= rightManager.getTabs().size()) {
-            renderDockPlaceholder(contentArea, "우측 패널", "활성 탭이 없습니다.", tabStateManager, leftDockContainer, rightDockContainer);
-            return;
-        }
-        TabManager.Tab tab = rightManager.getTabs().get(idx);
-        if (tab == null || tab.panel == null) {
-            renderDockPlaceholder(contentArea, "우측 패널", "패널을 불러올 수 없습니다.", tabStateManager, leftDockContainer, rightDockContainer);
-            return;
-        }
-        if (tab.disabled) {
-            String req = tab.requiredModule != null ? tab.requiredModule : "필수 모듈";
-            renderDockPlaceholder(contentArea, tab.name, req + " 모듈이 필요합니다.", tabStateManager, leftDockContainer, rightDockContainer);
-            return;
-        }
-
-        BaseOwoEditorPanel owoPanel = createOwoPanelFor("right", tab.panel.panelType);
-        if (owoPanel != null) {
-            tab.panel.skipWorldEditorContent = true;
-            try {
-                owoPanel.buildContentEmbedded(contentArea, () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer));
-            } catch (Exception e) {
-                LOGGER.error("Failed to render right dock panel: {}", tab.panel.panelType, e);
-                renderDockPlaceholder(contentArea, tab.name, "패널 렌더링 중 오류가 발생했습니다.", tabStateManager, leftDockContainer, rightDockContainer);
-            }
-        } else {
-            tab.panel.skipWorldEditorContent = true;
-            renderDockPlaceholder(contentArea, tab.name, "이 패널은 IDE 독 전용 UI로 이전 중입니다.", tabStateManager, leftDockContainer, rightDockContainer);
-        }
-    }
-
-    private void renderDockPlaceholder(FlowLayout contentArea, String title, String message, TabStateManager tabStateManager, FlowLayout leftDockContainer, FlowLayout rightDockContainer) {
-        BaseOwoEditorPanel fallback = new OwoDockPlaceholderScreen(mainScreen, title, message);
-        fallback.buildContentEmbedded(contentArea, () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer));
     }
 
     private BaseOwoEditorPanel createOwoPanelFor(String dockName, DockablePanel.PanelType type) {
