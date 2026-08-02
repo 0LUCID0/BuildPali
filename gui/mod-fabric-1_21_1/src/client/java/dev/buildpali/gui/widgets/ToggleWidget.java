@@ -1,8 +1,8 @@
 package dev.buildpali.gui.widgets;
 
 import dev.buildpali.gui.GuiWidget;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.Identifier;
 
 /**
  * 바닐라 스타일 토글 위젯 — 네이티브 체크박스 스프라이트 사용.
@@ -10,11 +10,6 @@ import net.minecraft.util.Identifier;
 public class ToggleWidget implements GuiWidget {
     private final int x, y, width, height;
     private boolean value;
-
-    private static final Identifier CHECKBOX_ON    = Identifier.of("minecraft", "widget/checkbox_selected");
-    private static final Identifier CHECKBOX_ON_H  = Identifier.of("minecraft", "widget/checkbox_selected_highlighted");
-    private static final Identifier CHECKBOX_OFF   = Identifier.of("minecraft", "widget/checkbox");
-    private static final Identifier CHECKBOX_OFF_H = Identifier.of("minecraft", "widget/checkbox_highlighted");
 
     public ToggleWidget(int x, int y, int width, int height, boolean defaultValue) {
         this.x = x; this.y = y; this.width = width; this.height = height;
@@ -27,9 +22,15 @@ public class ToggleWidget implements GuiWidget {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         boolean hovered = mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
-        Identifier tex = value ? (hovered ? CHECKBOX_ON_H : CHECKBOX_ON)
-                               : (hovered ? CHECKBOX_OFF_H : CHECKBOX_OFF);
-        context.drawGuiTexture(tex, x, y, width, height);
+        int border = hovered ? UIThemeManager.getColor("primary") : UIThemeManager.getColor("border");
+        int bg = value ? UIThemeManager.getColor("primary") : UIThemeManager.getColor("surface");
+        int mark = UIThemeManager.getColor("text_primary");
+        context.fill(x - 1, y - 1, x + width + 1, y + height + 1, border);
+        context.fill(x, y, x + width, y + height, bg);
+        if (value) {
+            int inset = Math.max(2, width / 4);
+            context.fill(x + inset, y + inset, x + width - inset, y + height - inset, mark);
+        }
     }
 
     @Override

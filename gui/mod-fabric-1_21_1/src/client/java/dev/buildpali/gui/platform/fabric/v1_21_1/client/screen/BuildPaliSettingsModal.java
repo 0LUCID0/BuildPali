@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -25,8 +26,10 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 public final class BuildPaliSettingsModal {
 
     private final BuildPaliOwoMainScreen mainScreen;
+    private final Runnable onClose;
     private FlowLayout modalOverlay;
     private FlowLayout detailPanel;
+    private boolean ignoreFirstBackdropClick;
     private int selectedCategory = 0; // 0: 단축키, 1: UI테마, 2: 카메라, 3: 건축, 4: AI, 5: 모듈정보
 
     private final SettingsCategoryPanel keybindingsPanel = new KeybindingsSettingsPanel();
@@ -40,7 +43,12 @@ public final class BuildPaliSettingsModal {
     private final SettingsCategoryPanel moduleInfoPanel = new ModuleInfoSettingsPanel();
 
     public BuildPaliSettingsModal(BuildPaliOwoMainScreen mainScreen) {
+        this(mainScreen, null);
+    }
+
+    public BuildPaliSettingsModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
         this.mainScreen = mainScreen;
+        this.onClose = onClose;
     }
 
     public FlowLayout buildModal() {
@@ -48,8 +56,13 @@ public final class BuildPaliSettingsModal {
         modalOverlay.surface(Surface.flat(0x88000000));
         modalOverlay.horizontalAlignment(HorizontalAlignment.CENTER);
         modalOverlay.verticalAlignment(VerticalAlignment.CENTER);
+        ignoreFirstBackdropClick = true;
 
         modalOverlay.mouseDown().subscribe((x, y, btn) -> {
+            if (ignoreFirstBackdropClick) {
+                ignoreFirstBackdropClick = false;
+                return true;
+            }
             closeModal();
             return true;
         });
@@ -155,6 +168,7 @@ public final class BuildPaliSettingsModal {
 
         card.child(footer);
         modalOverlay.child(card);
+        UIButtonStyler.apply(modalOverlay);
 
         return modalOverlay;
     }
@@ -164,6 +178,7 @@ public final class BuildPaliSettingsModal {
     public void openSubModal(String titleText, FlowLayout content) {
         if (modalOverlay != null) {
             modalOverlay.child(subModalHelper.createSubModal(titleText, content, null));
+            UIButtonStyler.apply(modalOverlay);
         }
     }
 
@@ -202,6 +217,9 @@ public final class BuildPaliSettingsModal {
     public void closeModal() {
         if (modalOverlay != null && modalOverlay.parent() != null) {
             modalOverlay.parent().removeChild(modalOverlay);
+        }
+        if (onClose != null) {
+            onClose.run();
         }
     }
 }

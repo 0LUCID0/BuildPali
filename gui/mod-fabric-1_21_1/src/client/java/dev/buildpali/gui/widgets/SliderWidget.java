@@ -1,10 +1,10 @@
 package dev.buildpali.gui.widgets;
 
 import dev.buildpali.gui.GuiWidget;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 
 /**
@@ -15,11 +15,6 @@ public class SliderWidget implements GuiWidget {
     private final double minValue, maxValue;
     private double currentValue;
     private boolean dragging = false;
-
-    private static final Identifier SLIDER_BG       = Identifier.of("minecraft", "widget/slider");
-    private static final Identifier SLIDER_BG_H     = Identifier.of("minecraft", "widget/slider_highlighted");
-    private static final Identifier SLIDER_HANDLE   = Identifier.of("minecraft", "widget/slider_handle");
-    private static final Identifier SLIDER_HANDLE_H = Identifier.of("minecraft", "widget/slider_handle_highlighted");
 
     public SliderWidget(int x, int y, int width, int height,
                         double minValue, double maxValue, double defaultValue) {
@@ -34,17 +29,22 @@ public class SliderWidget implements GuiWidget {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         boolean hovered = isMouseOver(mouseX, mouseY) || dragging;
+        int accent = UIThemeManager.getColor("primary");
+        int border = UIThemeManager.getColor("border");
+        int surface = UIThemeManager.getColor("surface");
+        int surfaceVariant = UIThemeManager.getColor("surface_variant");
+        int textPrimary = UIThemeManager.getColor("text_primary");
 
         // 개선: 배경 테두리 (호버/드래그 시 강조)
-        int borderColor = hovered || dragging ? 0xFF64B5F6 : 0xFF404040;
+        int borderColor = hovered || dragging ? accent : border;
         context.fill(x - 1, y - 1, x + width + 1, y + height + 1, borderColor);
         
         // 배경 색상 (더 어두운 톤)
-        context.fill(x, y, x + width, y + height, 0xFF1F1F1F);
+        context.fill(x, y, x + width, y + height, surface);
         
         // 호버 할 때 배경 강조
         if (hovered) {
-            context.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0xFF2D2D2D);
+            context.fill(x + 1, y + 1, x + width - 1, y + height - 1, surfaceVariant);
         }
 
         // 핸들 (핸들 너비 8px 기준)
@@ -52,15 +52,15 @@ public class SliderWidget implements GuiWidget {
         int handleX = x + (int) ((width - 8) * ratio);
         
         // 개선: 핸들 배경 테두리
-        context.fill(handleX - 1, y - 1, handleX + 9, y + height + 1, 
-                hovered || dragging ? 0xFF64B5F6 : 0xFF909090);
+        context.fill(handleX - 1, y - 1, handleX + 9, y + height + 1,
+                hovered || dragging ? accent : border);
         
-        // 핸들 배경 (그린 색상)
-        context.fill(handleX, y, handleX + 8, y + height, 0xFF3BAF4F);
+        // 핸들 배경
+        context.fill(handleX, y, handleX + 8, y + height, accent);
         
         // 호버 시 핸들 강조
         if (hovered || dragging) {
-            context.fill(handleX + 1, y + 1, handleX + 7, y + height - 1, 0xFF4CAF50);
+            context.fill(handleX + 1, y + 1, handleX + 7, y + height - 1, UIThemeManager.getLightenColor(accent, 0.1f));
         }
 
         // 현재 값 텍스트 (표시)
@@ -68,7 +68,7 @@ public class SliderWidget implements GuiWidget {
         int tw = MinecraftClient.getInstance().textRenderer.getWidth(valText);
         int tx = x + (width - tw) / 2;
         context.drawText(MinecraftClient.getInstance().textRenderer,
-                Text.literal(valText), tx, y + (height - 8) / 2, 0xFFE0E0E0, true);
+                Text.literal(valText), tx, y + (height - 8) / 2, textPrimary, true);
     }
 
     @Override

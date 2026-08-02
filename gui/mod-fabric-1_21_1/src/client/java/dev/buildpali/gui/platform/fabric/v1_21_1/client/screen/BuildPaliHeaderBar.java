@@ -70,30 +70,12 @@ public class BuildPaliHeaderBar {
         centerGroup.horizontalAlignment(HorizontalAlignment.CENTER);
         centerGroup.verticalAlignment(VerticalAlignment.CENTER);
 
-        // 클릭 가능한 패널
-        FlowLayout paletteButton = Containers.horizontalFlow(Sizing.fixed(360), Sizing.fixed(TOOLBAR_H - 8));
-        paletteButton.surface(Surface.flat(0xFF2A2A2A));
-        paletteButton.padding(Insets.of(0, 8, 0, 8));
-        paletteButton.verticalAlignment(VerticalAlignment.CENTER);
-        paletteButton.gap(6);
-
-        // 돋보기 아이콘
-        var searchIcon = Components.label(Text.literal("🔍"));
-        paletteButton.child(searchIcon);
-
-        // 텍스트 라벨
-        var searchLabel = Components.label(Text.literal("명령어, 블록, AI 검색... (Ctrl+P)"));
-        searchLabel.color(Color.ofArgb(0xFF888888));
-        paletteButton.child(searchLabel);
-
-        // 클릭 시 팔레트 열기
-        paletteButton.mouseDown().subscribe((x, y, button) -> {
-            if (button == 0 && mainScreen != null) {
-                openCommandPalette();
-            }
-            return true;
-        });
-
+        var paletteButton = Components.button(Text.literal("🔍  명령어, 블록, AI 검색... (Ctrl+P)"), b -> openCommandPalette());
+        size(paletteButton, Sizing.fixed(360), Sizing.fixed(TOOLBAR_H - 8));
+        paletteButton.renderer(io.wispforest.owo.ui.component.ButtonComponent.Renderer.flat(
+                0xFF2A2A2A, 0xFF35353A, 0xFF1A1A1A
+        ));
+        paletteButton.textShadow(false);
         centerGroup.child(w(paletteButton));
         strip.child(centerGroup);
 
@@ -104,6 +86,9 @@ public class BuildPaliHeaderBar {
         rightGroup.gap(6);
 
         rightGroup.child(w(iconBtn(GuiIconResources.SETTINGS, "설정 모달 열기 (Settings)", b -> {
+            if (mainScreen != null) mainScreen.openSettingsModal();
+        })));
+        rightGroup.child(w(glyphBtn("⚙", "설정 모달 열기 (Settings)", b -> {
             if (mainScreen != null) mainScreen.openSettingsModal();
         })));
         rightGroup.child(w(glyphBtn(mainScreen != null && mainScreen.isRightSidebarCollapsed() ? "«" : "»",

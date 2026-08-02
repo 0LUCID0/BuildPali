@@ -1,6 +1,7 @@
 package dev.buildpali.gui.widgets;
 
 import dev.buildpali.gui.GuiWidget;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
@@ -17,16 +18,6 @@ public class ScrollableListWidget implements GuiWidget {
     private int scrollOffset = 0;
     private static final int ITEM_HEIGHT = 18;
 
-    // 색상 상수
-    private static final int COLOR_BG         = 0xFF1A1A1A; // 배경
-    private static final int COLOR_BG_ALT      = 0xFF222222; // 번갈아 배경
-    private static final int COLOR_SELECTED    = 0xFF0D6EFD; // 선택 (파란색)
-    private static final int COLOR_HOVER       = 0xFF2A2A2A; // 호버
-    private static final int COLOR_BORDER      = 0xFF555555; // 테두리
-    private static final int COLOR_BORDER_TOP  = 0xFF777777; // 위 테두리 (밝게)
-    private static final int COLOR_SCROLLBAR   = 0xFF555555;
-    private static final int COLOR_SCROLLTHUMB = 0xFFAAAAAA;
-
     public ScrollableListWidget(int x, int y, int width, int height) {
         this.x = x; this.y = y; this.width = width; this.height = height;
     }
@@ -39,15 +30,23 @@ public class ScrollableListWidget implements GuiWidget {
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         int listW = width - 8; // 오른쪽에 스크롤바 공간
+        int bg = UIThemeManager.getColor("surface");
+        int bgAlt = UIThemeManager.getColor("surface_variant");
+        int selected = UIThemeManager.getColor("primary");
+        int hover = UIThemeManager.getLightenColor(bgAlt, 0.08f);
+        int border = UIThemeManager.getColor("border");
+        int borderTop = UIThemeManager.getLightenColor(border, 0.12f);
+        int textPrimary = UIThemeManager.getColor("text_primary");
+        int textSecondary = UIThemeManager.getColor("text_secondary");
 
         // 전체 배경
-        context.fill(x, y, x + listW, y + height, COLOR_BG);
+        context.fill(x, y, x + listW, y + height, bg);
 
         // 테두리 (위쪽 밝게)
-        context.fill(x, y, x + listW, y + 1, COLOR_BORDER_TOP);
-        context.fill(x, y + height - 1, x + listW, y + height, COLOR_BORDER);
-        context.fill(x, y, x + 1, y + height, COLOR_BORDER_TOP);
-        context.fill(x + listW - 1, y, x + listW, y + height, COLOR_BORDER);
+        context.fill(x, y, x + listW, y + 1, borderTop);
+        context.fill(x, y + height - 1, x + listW, y + height, border);
+        context.fill(x, y, x + 1, y + height, borderTop);
+        context.fill(x + listW - 1, y, x + listW, y + height, border);
 
         // 아이템 렌더링 (클리핑)
         context.enableScissor(x + 1, y + 1, x + listW - 1, y + height - 1);
@@ -61,32 +60,31 @@ public class ScrollableListWidget implements GuiWidget {
                     && mouseY >= itemY && mouseY < itemY + ITEM_HEIGHT;
 
             // 배경 (선택 > 호버 > 줄무늬)
-            int bg = (i == selectedIndex) ? COLOR_SELECTED
-                   : hovered             ? COLOR_HOVER
-                   : (i % 2 == 0)        ? COLOR_BG
-                                         : COLOR_BG_ALT;
-            context.fill(x + 1, itemY, x + listW - 1, itemY + ITEM_HEIGHT, bg);
+            int itemBg = (i == selectedIndex) ? selected
+                    : hovered ? hover
+                    : (i % 2 == 0) ? bg : bgAlt;
+            context.fill(x + 1, itemY, x + listW - 1, itemY + ITEM_HEIGHT, itemBg);
 
             // 텍스트
             String item = items.get(i);
             var tr = MinecraftClient.getInstance().textRenderer;
             int maxChars = (listW - 12) / tr.getWidth("M");
             String display = item.length() > maxChars ? item.substring(0, maxChars - 1) + "…" : item;
-            int txtColor = (i == selectedIndex) ? 0xFFFFFFFF : 0xFFCCCCCC;
+            int txtColor = (i == selectedIndex) ? textPrimary : textSecondary;
             context.drawText(tr, Text.literal(display), x + 5, itemY + (ITEM_HEIGHT - 8) / 2, txtColor, false);
         }
         context.disableScissor();
 
         // 스크롤바
         int sbX = x + listW;
-        context.fill(sbX, y, sbX + 8, y + height, 0xFF2A2A2A); // 트랙
+        context.fill(sbX, y, sbX + 8, y + height, bgAlt); // 트랙
         if (items.size() > maxVisible) {
             float thumbRatio = (float) maxVisible / items.size();
             int thumbH = Math.max(15, (int)(height * thumbRatio));
             float scrollRatio = items.size() > maxVisible
                     ? (float) scrollOffset / (items.size() - maxVisible) : 0f;
             int thumbY = y + (int)((height - thumbH) * scrollRatio);
-            context.fill(sbX + 1, thumbY, sbX + 7, thumbY + thumbH, COLOR_SCROLLTHUMB);
+            context.fill(sbX + 1, thumbY, sbX + 7, thumbY + thumbH, UIThemeManager.getLightenColor(borderTop, 0.06f));
         }
     }
 

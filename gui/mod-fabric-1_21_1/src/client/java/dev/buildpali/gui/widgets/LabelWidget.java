@@ -1,6 +1,7 @@
 package dev.buildpali.gui.widgets;
 
 import dev.buildpali.gui.GuiWidget;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
 
@@ -78,18 +79,18 @@ public class LabelWidget implements GuiWidget {
 
             // 툴팁 배경
             context.fill(mouseX, mouseY - tooltipHeight - 2,
-                    mouseX + tooltipWidth, mouseY - 2, 0xFF1A1A1A);
+                    mouseX + tooltipWidth, mouseY - 2, UIThemeManager.getColor("surface"));
 
             // 툴팁 테두리
             context.fill(mouseX - 1, mouseY - tooltipHeight - 3,
-                    mouseX + tooltipWidth + 1, mouseY - 1, 0xFF404040);
+                    mouseX + tooltipWidth + 1, mouseY - 1, UIThemeManager.getColor("border"));
 
             // 툴팁 텍스트
             context.drawText(
                     net.minecraft.client.MinecraftClient.getInstance().textRenderer,
                     Text.literal(tooltip),
                     mouseX + 4, mouseY - tooltipHeight + 1,
-                    0xFFE0E0E0, false
+                    UIThemeManager.getColor("text_primary"), false
             );
         }
     }

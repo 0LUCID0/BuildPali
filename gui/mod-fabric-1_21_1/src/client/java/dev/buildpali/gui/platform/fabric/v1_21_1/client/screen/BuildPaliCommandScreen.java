@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.DiscreteSliderComponent;
@@ -217,6 +218,7 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
         add(paletteRow, Components.button(Text.literal("Global Command Palette"), button -> openCommandPalette("bp ")));
         add(paletteRow, Components.button(Text.literal("Close"), button -> this.close()));
         root.child(paletteRow);
+        UIButtonStyler.apply(root);
     }
 
     /**
@@ -582,6 +584,7 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
         for (var child : row.children()) {
             this.searchResultsContainer.child(child);
         }
+        UIButtonStyler.apply(this.searchResultsContainer);
     }
 
     private FlowLayout buildFavoritesRow() {
@@ -864,4 +867,3 @@ public class BuildPaliCommandScreen extends BaseOwoScreen<FlowLayout> {
         }
     }
 }
-

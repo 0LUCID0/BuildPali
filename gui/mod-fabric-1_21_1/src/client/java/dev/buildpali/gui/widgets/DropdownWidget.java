@@ -1,10 +1,10 @@
 package dev.buildpali.gui.widgets;
 
 import dev.buildpali.gui.GuiWidget;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 
 /**
  * 드롭다운 위젯 — 선택된 값은 텍스트필드 스타일로 표시,
@@ -17,9 +17,6 @@ public class DropdownWidget implements GuiWidget {
     private boolean expanded = false;
     private final String defaultLabel;
 
-    private static final Identifier BTN_NORMAL = Identifier.of("minecraft", "widget/button");
-    private static final Identifier BTN_HOVER  = Identifier.of("minecraft", "widget/button_highlighted");
-
     public DropdownWidget(int x, int y, int width, int height, String defaultLabel, String[] options) {
         this.x = x; this.y = y; this.width = width; this.height = height;
         this.defaultLabel = defaultLabel; this.options = options;
@@ -29,36 +26,42 @@ public class DropdownWidget implements GuiWidget {
         return (selectedIndex >= 0 && selectedIndex < options.length) ? options[selectedIndex] : defaultLabel;
     }
     public int getSelectedIndex() { return selectedIndex; }
-    public void setSelectedIndex(int i) { selectedIndex = Math.max(0, Math.min(i, options.length - 1)); }
+    public void setSelectedIndex(int i) { selectedIndex = Math.clamp(i, 0, options.length - 1); }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         boolean mainHovered = mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
 
         // 개선: 테두리 색상 (호버/확장 시 파란색)
+        int border = UIThemeManager.getColor("border");
+        int accent = UIThemeManager.getColor("primary");
+        int surface = UIThemeManager.getColor("surface");
+        int surfaceVariant = UIThemeManager.getColor("surface_variant");
+        int textPrimary = UIThemeManager.getColor("text_primary");
+        int textSecondary = UIThemeManager.getColor("text_secondary");
         if (mainHovered || expanded) {
-            context.fill(x - 1, y - 1, x + width + 1, y + height + 1, 0xFF64B5F6);
+            context.fill(x - 1, y - 1, x + width + 1, y + height + 1, accent);
         } else {
-            context.fill(x - 1, y - 1, x + width + 1, y + height + 1, 0xFF404040);
+            context.fill(x - 1, y - 1, x + width + 1, y + height + 1, border);
         }
         
         // 배경 색상 (더 어두운 톤)
-        context.fill(x, y, x + width, y + height, 0xFF1F1F1F);
+        context.fill(x, y, x + width, y + height, surface);
         
         // 호버 할 때 배경 강조
         if (mainHovered || expanded) {
-            context.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0xFF2D2D2D);
+            context.fill(x + 1, y + 1, x + width - 1, y + height - 1, surfaceVariant);
         }
 
         // 선택된 텍스트 (더 밝은 색상)
         String display = selectedIndex < options.length ? options[selectedIndex] : defaultLabel;
         var tr = MinecraftClient.getInstance().textRenderer;
-        context.drawText(tr, Text.literal(display), x + 5, y + (height - 8) / 2, 0xFFE0E0E0, true);
+        context.drawText(tr, Text.literal(display), x + 5, y + (height - 8) / 2, textPrimary, true);
 
         // 화살표 아이콘 (더 개선된 심볼)
         String arrowIcon = expanded ? "△" : "▽";
         context.drawText(tr, Text.literal(arrowIcon),
-                x + width - 13, y + (height - 8) / 2, 0xFFB0B0B0, true);
+                x + width - 13, y + (height - 8) / 2, textSecondary, true);
 
         // 펼쳐진 리스트
         if (expanded) {
@@ -69,10 +72,10 @@ public class DropdownWidget implements GuiWidget {
             context.fill(x + 2, listY + 2, x + width + 2, listY + listHeight + 2, 0x40000000);
             
             // 리스트 배경
-            context.fill(x, listY, x + width, listY + listHeight, 0xFF1A1A1A);
+            context.fill(x, listY, x + width, listY + listHeight, surface);
             
             // 테두리 (개선)
-            context.fill(x - 1, listY - 1, x + width + 1, listY + listHeight + 1, 0xFF404040);
+            context.fill(x - 1, listY - 1, x + width + 1, listY + listHeight + 1, border);
 
             for (int i = 0; i < options.length; i++) {
                 int itemY = listY + i * height;
@@ -80,20 +83,20 @@ public class DropdownWidget implements GuiWidget {
                         && mouseY >= itemY && mouseY < itemY + height;
 
                 // 개선: 선택 및 호버 색상 강화
-                int bg = (i == selectedIndex) ? 0xFF3BAF4F          // 선택: 밝은 그린
-                       : itemHovered          ? 0xFF2D5A3D          // 호버: 약간 더 밝은 그린
-                                              : 0xFF1F1F1F;         // 기본
+                int bg = (i == selectedIndex) ? accent
+                       : itemHovered ? UIThemeManager.getLightenColor(surfaceVariant, 0.08f)
+                       : surface;
 
                 context.fill(x + 1, itemY + 1, x + width - 1, itemY + height - 1, bg);
 
                 // 체크 마크 (선택된 항목)
                 if (i == selectedIndex) {
-                    context.drawText(tr, Text.translatable("gui.button.confirm"), x + 5, itemY + (height - 8) / 2, 0xFF7FD857, false);
+                    context.drawText(tr, Text.translatable("gui.button.confirm"), x + 5, itemY + (height - 8) / 2, textPrimary, false);
                 }
                 
                 // 항목 텍스트
                 context.drawText(tr, Text.literal(options[i]),
-                        x + 20, itemY + (height - 8) / 2, 0xFFE0E0E0, false);
+                        x + 20, itemY + (height - 8) / 2, textPrimary, false);
             }
         }
     }

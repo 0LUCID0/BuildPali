@@ -1,10 +1,10 @@
 package dev.buildpali.gui.widgets;
 
 import dev.buildpali.gui.GuiWidget;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import java.util.function.Consumer;
 
 /**
@@ -33,16 +33,18 @@ public class ButtonWidget implements GuiWidget {
         // 개선: 테두리 색상 (호버/누름 상태 구분)
         int borderColor;
         int bgColor;
+        int baseSurface = UIThemeManager.getColor("surface_variant");
+        int accent = UIThemeManager.getColor("primary");
         
         if (pressed) {
-            borderColor = 0xFF3BAF4F;      // 누름: 그린
-            bgColor = 0xFF2A7D3A;
+            borderColor = UIThemeManager.getDarkenColor(accent, 0.2f);
+            bgColor = UIThemeManager.getDarkenColor(baseSurface, 0.2f);
         } else if (hovered) {
-            borderColor = 0xFF64B5F6;      // 호버: 파란색
-            bgColor = 0xFF3BAF4F;          // 밝은 그린
+            borderColor = accent;
+            bgColor = UIThemeManager.getLightenColor(baseSurface, 0.08f);
         } else {
-            borderColor = 0xFF404040;      // 기본: 회색
-            bgColor = 0xFF2D2D2D;          // 어두운 배경
+            borderColor = UIThemeManager.getColor("border");
+            bgColor = baseSurface;
         }
         
         // 테두리
@@ -69,7 +71,7 @@ public class ButtonWidget implements GuiWidget {
         // 텍스트 (색상 개선)
         int tx = x + (width - MinecraftClient.getInstance().textRenderer.getWidth(label)) / 2;
         int ty = y + (height - 8) / 2;
-        int textColor = hovered ? 0xFFFFFFFF : 0xFFE0E0E0;
+        int textColor = hovered ? UIThemeManager.getColor("text_primary") : UIThemeManager.getColor("text_secondary");
         context.drawText(MinecraftClient.getInstance().textRenderer,
                 label, tx, ty, textColor, true);
     }

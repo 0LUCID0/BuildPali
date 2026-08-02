@@ -1,6 +1,7 @@
 package dev.buildpali.gui.widgets;
 
 import dev.buildpali.gui.GuiWidget;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
@@ -32,25 +33,27 @@ public class TextInputWidget implements GuiWidget {
 
         // 개선: 테두리 색상 (포커스/호버/평상시 구분)
         int borderColor;
+        int accent = UIThemeManager.getColor("primary");
+        int border = UIThemeManager.getColor("border");
         if (focused) {
-            borderColor = 0xFF64B5F6;  // 파란색 포커스 테두리
+            borderColor = accent;
         } else if (hovered) {
-            borderColor = 0xFF909090;  // 호버 시 회색
+            borderColor = UIThemeManager.getLightenColor(border, 0.18f);
         } else {
-            borderColor = 0xFF606060;  // 평상시 어두운 회색
+            borderColor = border;
         }
 
         // 외부 테두리 (2px로 강화)
         context.fill(x - 2, y - 2, x + width + 2, y + height + 2, borderColor);
 
         // 내부 배경: 더 어두운 검정 (밝은 텍스트와 대비 향상)
-        int bgColor = 0xFF1A1A1A;
+        int bgColor = UIThemeManager.getColor("surface");
         context.fill(x - 1, y - 1, x + width + 1, y + height + 1, bgColor);
-        context.fill(x, y, x + width, y + height, 0xFF0F0F0F);
+        context.fill(x, y, x + width, y + height, UIThemeManager.getColor("background"));
 
         String displayText = text.length() > 0 ? text.toString() : placeholder;
         // 개선: 텍스트 색상 (더 밝은 흰색)
-        int textColor = text.length() > 0 ? 0xFFE0E0E0 : 0xFF808080;
+        int textColor = text.length() > 0 ? UIThemeManager.getColor("text_primary") : UIThemeManager.getColor("text_tertiary");
 
         // 긴 텍스트가 넘치지 않도록 클리핑
         context.enableScissor(x + 2, y, x + width - 2, y + height);
@@ -62,7 +65,7 @@ public class TextInputWidget implements GuiWidget {
         if (focused && (System.currentTimeMillis() / 500) % 2 == 0) {
             int cursorX = x + 4 + MinecraftClient.getInstance().textRenderer
                     .getWidth(text.substring(0, Math.min(cursorPos, text.length())));
-            context.fill(cursorX, y + 2, cursorX + 1, y + height - 2, 0xFFE0E0E0);
+            context.fill(cursorX, y + 2, cursorX + 1, y + height - 2, UIThemeManager.getColor("text_primary"));
         }
     }
 

@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.owo;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -60,6 +61,7 @@ public abstract class BaseOwoEditorPanel extends BaseOwoScreen<FlowLayout> {
         contentArea.gap(4);
         buildContent(contentArea);
         root.child(contentArea);
+        UIButtonStyler.apply(root);
     }
 
     protected abstract void buildContent(FlowLayout content);
@@ -71,6 +73,7 @@ public abstract class BaseOwoEditorPanel extends BaseOwoScreen<FlowLayout> {
         this.embeddedRefresh = refreshCallback;
         if (this.client == null) this.client = net.minecraft.client.MinecraftClient.getInstance();
         buildContent(container);
+        UIButtonStyler.apply(container);
     }
 
     protected void refreshOrReopen(net.minecraft.client.gui.screen.Screen screen) {

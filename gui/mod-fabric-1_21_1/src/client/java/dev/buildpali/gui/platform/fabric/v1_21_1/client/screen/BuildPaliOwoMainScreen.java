@@ -13,6 +13,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GuiRenderDispatch
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.TabStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -22,6 +23,7 @@ import io.wispforest.owo.ui.core.*;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
 import org.jetbrains.annotations.NotNull;
@@ -81,6 +83,10 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     // ── 독 컨테이너 참조 ──────────────────
     private FlowLayout leftDockContainer;
     private FlowLayout rightDockContainer;
+    private BuildPaliSettingsModal settingsModal;
+    private FlowLayout settingsModalOverlay;
+    private BuildPaliCommandPaletteModal commandPaletteModal;
+    private FlowLayout commandPaletteOverlay;
 
     public BuildPaliOwoMainScreen() {
         super(Text.translatable("gui.screen.ide"));
@@ -151,6 +157,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
         // ── 3. 하단 상태 표시줄 ──
         root.child(statusBarManager.createStatusBar());
+        restyleButtons();
     }
 
     // ══════════════════════════════════════════════════
@@ -165,8 +172,21 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
      */
     public void openSettingsModal() {
         if (uiAdapter != null && uiAdapter.rootComponent != null) {
-            BuildPaliSettingsModal modal = new BuildPaliSettingsModal(this);
-            uiAdapter.rootComponent.child(modal.buildModal());
+            closeCommandPaletteModal();
+            if (settingsModalOverlay != null) {
+                if (settingsModalOverlay.parent() != null) {
+                    settingsModalOverlay.parent().removeChild(settingsModalOverlay);
+                }
+                settingsModalOverlay = null;
+                settingsModal = null;
+            }
+            settingsModal = new BuildPaliSettingsModal(this, () -> {
+                settingsModal = null;
+                settingsModalOverlay = null;
+            });
+            settingsModalOverlay = settingsModal.buildModal();
+            uiAdapter.rootComponent.child(settingsModalOverlay);
+            restyleButtons();
         }
     }
 
@@ -244,9 +264,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         activitySidebarManager.setCollapsedState(
             lifecycleManager.isLeftSidebarCollapsed(),
             lifecycleManager.isRightSidebarCollapsed());
-        if (activitySidebarManager.isRightSidebarCollapsed()) {
-            activitySidebarManager.toggleRightSidebarCollapse();
-        }
+        // 우측 아이콘바/독은 기본 가시 상태를 유지해 초기 진입 시 구조를 명확히 보장
+        activitySidebarManager.ensureRightDockVisible();
+        if (headerBarManager != null) headerBarManager.rebuild();
 
         panelLayoutManager = new PanelLayoutManager(this.width, this.height, config, guiStateManager);
         panelLayoutManager.initialize();
@@ -340,6 +360,12 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == 256) { // ESC
+            if (closeTransientModals()) {
+                return true;
+            }
+        }
+
         // Ctrl+P: 메인 스크린 안에서 AI 패널로 포커스 이동
         if (keyCode == 80 && (modifiers & 0x2) != 0) { // P key + Ctrl
             openCommandPalette();
@@ -351,9 +377,71 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     }
 
     public void openCommandPalette() {
-        if (this.client != null) {
-            this.client.setScreen(new CommandPaletteOverlay(this));
+        if (uiAdapter == null || uiAdapter.rootComponent == null) {
+            return;
         }
+        if (settingsModalOverlay != null && settingsModalOverlay.parent() != null) {
+            return;
+        }
+        closeCommandPaletteModal();
+        commandPaletteModal = new BuildPaliCommandPaletteModal(this, "bp ", () -> {
+            commandPaletteModal = null;
+            commandPaletteOverlay = null;
+        });
+        commandPaletteOverlay = commandPaletteModal.buildModal();
+        uiAdapter.rootComponent.child(commandPaletteOverlay);
+        restyleButtons();
+    }
+
+    public void openChatWithPrefill(String prefill) {
+        if (this.client == null) return;
+        this.client.setScreen(new ChatScreen(prefill == null ? "" : prefill));
+    }
+
+    public void sendPaletteCommand(String command) {
+        if (this.client == null || this.client.player == null || this.client.player.networkHandler == null) {
+            return;
+        }
+        String normalized = command == null ? "" : command.trim();
+        if (normalized.startsWith("/")) {
+            normalized = normalized.substring(1);
+        }
+        if (normalized.isEmpty()) {
+            return;
+        }
+        this.client.player.networkHandler.sendChatCommand(normalized);
+        this.client.player.sendMessage(Text.literal("[BuildPali] /" + normalized), true);
+    }
+
+    private boolean closeTransientModals() {
+        if (commandPaletteOverlay != null && commandPaletteOverlay.parent() != null) {
+            closeCommandPaletteModal();
+            return true;
+        }
+        if (settingsModalOverlay != null && settingsModalOverlay.parent() != null && settingsModal != null) {
+            settingsModal.closeModal();
+            return true;
+        }
+        return false;
+    }
+
+    private void closeCommandPaletteModal() {
+        if (commandPaletteModal != null) {
+            commandPaletteModal.closeModal();
+            return;
+        }
+        if (commandPaletteOverlay != null && commandPaletteOverlay.parent() != null) {
+            commandPaletteOverlay.parent().removeChild(commandPaletteOverlay);
+        }
+        commandPaletteOverlay = null;
+        commandPaletteModal = null;
+    }
+
+    private void restyleButtons() {
+        if (uiAdapter == null || uiAdapter.rootComponent == null) {
+            return;
+        }
+        UIButtonStyler.apply(uiAdapter.rootComponent);
     }
 
     public void toggleLeftSidebarCollapse() {
@@ -361,6 +449,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         activitySidebarManager.toggleLeftSidebarCollapse();
         rebuildAllDockTabs();
         if (headerBarManager != null) headerBarManager.rebuild();
+        restyleButtons();
     }
 
     public void toggleRightSidebarCollapse() {
@@ -368,6 +457,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         activitySidebarManager.toggleRightSidebarCollapse();
         rebuildAllDockTabs();
         if (headerBarManager != null) headerBarManager.rebuild();
+        restyleButtons();
     }
 
     public boolean isLeftSidebarCollapsed() {
@@ -430,6 +520,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             manager.setActiveTab(i);
             rebuildAllDockTabs();
             if (headerBarManager != null) headerBarManager.rebuild();
+            restyleButtons();
             return;
         }
     }

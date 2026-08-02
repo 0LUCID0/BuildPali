@@ -1,6 +1,7 @@
 package dev.buildpali.gui.widgets;
 
 import dev.buildpali.gui.GuiWidget;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
 
@@ -32,12 +33,13 @@ public class TextAreaWidget implements GuiWidget {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        int bgColor = focused ? 0xFF333333 : 0xFF666666;
-        context.fill(x, y, x + width, y + height, bgColor);
-        context.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0xFF222222);
+        int border = focused ? UIThemeManager.getColor("primary") : UIThemeManager.getColor("border");
+        context.fill(x - 1, y - 1, x + width + 1, y + height + 1, border);
+        context.fill(x, y, x + width, y + height, UIThemeManager.getColor("surface"));
+        context.fill(x + 1, y + 1, x + width - 1, y + height - 1, UIThemeManager.getColor("background"));
 
         String displayText = text.length() > 0 ? text.toString() : placeholder;
-        int textColor = text.length() > 0 ? 0xFFFFFF : 0xFF888888;
+        int textColor = text.length() > 0 ? UIThemeManager.getColor("text_primary") : UIThemeManager.getColor("text_tertiary");
 
         var tr = net.minecraft.client.MinecraftClient.getInstance().textRenderer;
         int maxCharsPerLine = (width - 6) / tr.getWidth("M");
@@ -103,4 +105,3 @@ public class TextAreaWidget implements GuiWidget {
         return focused;
     }
 }
-
