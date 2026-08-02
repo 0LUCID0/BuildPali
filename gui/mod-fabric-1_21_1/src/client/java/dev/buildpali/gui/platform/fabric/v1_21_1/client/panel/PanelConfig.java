@@ -84,6 +84,8 @@ public class PanelConfig {
         public boolean mirrorX = false;
         public boolean mirrorY = false;
         public boolean mirrorZ = false;
+        public boolean leftSidebarCollapsed = false;
+        public boolean rightSidebarCollapsed = false;
     }
 
     public static class Config {

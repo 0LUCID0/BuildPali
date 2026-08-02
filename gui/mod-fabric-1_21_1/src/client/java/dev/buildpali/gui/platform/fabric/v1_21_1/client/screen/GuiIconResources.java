@@ -19,6 +19,8 @@ public final class GuiIconResources {
     public static final Identifier UNDO = icon("action_retry");
     public static final Identifier REDO = icon("swap");
     public static final Identifier CLOSE = icon("close");
+    public static final Identifier SETBLOCK = icon("setblock");
+    public static final Identifier CLEAR = icon("trash");
 
     private static final int ICON_SIZE = 12;
     private static final int ICON_TEX_SIZE = 16;

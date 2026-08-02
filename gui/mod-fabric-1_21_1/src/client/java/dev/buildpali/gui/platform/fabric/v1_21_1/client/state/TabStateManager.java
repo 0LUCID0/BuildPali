@@ -7,14 +7,41 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelConfig;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 탭 상태 관리자.
  */
 public class TabStateManager {
     private static final String DEV_MONITORING_PROPERTY = "buildpali.gui.debugConsole";
+    private static final Set<DockablePanel.PanelType> LEFT_CANONICAL_TYPES = EnumSet.of(
+        DockablePanel.PanelType.CREATIVE,
+        DockablePanel.PanelType.SHAPE,
+        DockablePanel.PanelType.TERRAIN,
+        DockablePanel.PanelType.OPERATIONS,
+        DockablePanel.PanelType.BRUSH,
+        DockablePanel.PanelType.GENERATE,
+        DockablePanel.PanelType.SELECTION,
+        DockablePanel.PanelType.MASK,
+        DockablePanel.PanelType.PATTERN,
+        DockablePanel.PanelType.IO,
+        DockablePanel.PanelType.CLIPBOARD
+    );
+    private static final Set<DockablePanel.PanelType> RIGHT_CANONICAL_TYPES = EnumSet.of(
+        DockablePanel.PanelType.AI,
+        DockablePanel.PanelType.PROPERTIES,
+        DockablePanel.PanelType.HISTORY,
+        DockablePanel.PanelType.REGION_INFO,
+        DockablePanel.PanelType.BIOME,
+        DockablePanel.PanelType.INVENTORY,
+        DockablePanel.PanelType.MONITORING,
+        DockablePanel.PanelType.NBT_EDITOR,
+        DockablePanel.PanelType.RECIPE_VIEWER,
+        DockablePanel.PanelType.ENTITY_MANAGER
+    );
 
     private final TabManager leftTabManager;
     private final TabManager rightTabManager;
@@ -47,6 +74,8 @@ public class TabStateManager {
 
         // left dock
         leftTabManager.addTab("크리에이티브", creativePanel, true);
+        leftTabManager.addTab("선택 도구", new DockablePanel(leftW, panelH, 0, panelStartY,
+            GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.SELECTION), true);
         leftTabManager.addTab("도형 생성", new DockablePanel(leftW, panelH, 0, panelStartY,
             GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.SHAPE), true);
         addTabWithModuleCheck(leftTabManager, "지형 편집", new DockablePanel(leftW, panelH, 0, panelStartY,
@@ -55,27 +84,25 @@ public class TabStateManager {
             GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.OPERATIONS), true);
         leftTabManager.addTab("브러시", new DockablePanel(leftW, panelH, 0, panelStartY,
             GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.BRUSH), true);
+        leftTabManager.addTab("마스크", new DockablePanel(leftW, panelH, 0, panelStartY,
+            GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.MASK), true);
+        leftTabManager.addTab("패턴", new DockablePanel(leftW, panelH, 0, panelStartY,
+            GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.PATTERN), true);
+        addTabWithModuleCheck(leftTabManager, "3D I/O", new DockablePanel(leftW, panelH, 0, panelStartY,
+            GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.IO));
         leftTabManager.addTab("생성", new DockablePanel(leftW, panelH, 0, panelStartY,
             GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.GENERATE), true);
+        leftTabManager.addTab("클립보드", new DockablePanel(leftW, panelH, 0, panelStartY,
+            GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.CLIPBOARD), true);
 
-        // right dock (single inspector stack)
-        rightTabManager.addTab("인벤토리", inventoryPanel, true);
-        rightTabManager.addTab("클립보드", new DockablePanel(rightW, panelH, rightX, panelStartY,
-            GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.CLIPBOARD), true);
-        rightTabManager.addTab("선택 도구", new DockablePanel(rightW, panelH, rightX, panelStartY,
-            GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.SELECTION), true);
-        addTabWithModuleCheck(rightTabManager, "3D I/O", new DockablePanel(rightW, panelH, rightX, panelStartY,
-            GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.IO));
-        rightTabManager.addTab("마스크", new DockablePanel(rightW, panelH, rightX, panelStartY,
-            GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.MASK), true);
-        rightTabManager.addTab("패턴", new DockablePanel(rightW, panelH, rightX, panelStartY,
-            GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.PATTERN), true);
+        // right dock (AI / inspector / context)
         addTabWithModuleCheck(rightTabManager, "AI 어시스턴트", new DockablePanel(rightW, panelH, rightX, panelStartY,
             GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.AI));
         rightTabManager.addTab("속성", new DockablePanel(rightW, panelH, rightX, panelStartY,
             GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.PROPERTIES), true);
         rightTabManager.addTab("히스토리", new DockablePanel(rightW, panelH, rightX, panelStartY,
             GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.HISTORY), true);
+        rightTabManager.addTab("인벤토리", inventoryPanel, true);
         if (isDebugConsoleEnabled()) {
             rightTabManager.addTab("모니터링", new DockablePanel(rightW, panelH, rightX, panelStartY,
                 GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.MONITORING), true);
@@ -84,6 +111,10 @@ public class TabStateManager {
             GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.REGION_INFO), true);
         rightTabManager.addTab("바이옴", new DockablePanel(rightW, panelH, rightX, panelStartY,
             GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.BIOME), true);
+
+        enforceCanonicalDockAssignments(panelStartY, panelH, leftW, rightW, rightX);
+        normalizeActiveTab(leftTabManager);
+        normalizeActiveTab(rightTabManager);
     }
 
     public void ensureIntegratedEditorTabs(DockablePanel creativePanel, DockablePanel inventoryPanel,
@@ -94,60 +125,85 @@ public class TabStateManager {
         int rightW = GuiLayoutConstants.RIGHT_PANEL_WIDTH;
         int rightX = screenWidth - rightW;
 
-        if (creativePanel != null && !hasPanelType(leftTabManager, DockablePanel.PanelType.CREATIVE)) {
+        if (creativePanel != null && !hasPanelTypeAnywhere(DockablePanel.PanelType.CREATIVE)) {
             leftTabManager.addTab("크리에이티브", creativePanel, true);
         }
-        if (!hasPanelType(leftTabManager, DockablePanel.PanelType.SHAPE)) {
+        if (!hasPanelTypeAnywhere(DockablePanel.PanelType.SHAPE)) {
             leftTabManager.addTab("도형 생성", new DockablePanel(leftW, panelH, 0, panelStartY,
                 GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.SHAPE), true);
         }
-        if (!hasPanelType(leftTabManager, DockablePanel.PanelType.TERRAIN)) {
+        if (!hasPanelTypeAnywhere(DockablePanel.PanelType.TERRAIN)) {
             addTabWithModuleCheck(leftTabManager, "지형 편집", new DockablePanel(leftW, panelH, 0, panelStartY,
                 GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.TERRAIN));
         }
+        if (!hasPanelTypeAnywhere(DockablePanel.PanelType.OPERATIONS)) {
+            leftTabManager.addTab("편집", new DockablePanel(leftW, panelH, 0, panelStartY,
+                GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.OPERATIONS), true);
+        }
+        if (!hasPanelTypeAnywhere(DockablePanel.PanelType.BRUSH)) {
+            leftTabManager.addTab("브러시", new DockablePanel(leftW, panelH, 0, panelStartY,
+                GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.BRUSH), true);
+        }
+        if (!hasPanelTypeAnywhere(DockablePanel.PanelType.SELECTION)) {
+            leftTabManager.addTab("선택 도구", new DockablePanel(leftW, panelH, 0, panelStartY,
+                GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.SELECTION), true);
+        }
+        if (!hasPanelTypeAnywhere(DockablePanel.PanelType.MASK)) {
+            leftTabManager.addTab("마스크", new DockablePanel(leftW, panelH, 0, panelStartY,
+                GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.MASK), true);
+        }
+        if (!hasPanelTypeAnywhere(DockablePanel.PanelType.PATTERN)) {
+            leftTabManager.addTab("패턴", new DockablePanel(leftW, panelH, 0, panelStartY,
+                GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.PATTERN), true);
+        }
+        if (!hasPanelTypeAnywhere(DockablePanel.PanelType.GENERATE)) {
+            leftTabManager.addTab("생성", new DockablePanel(leftW, panelH, 0, panelStartY,
+                GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.GENERATE), true);
+        }
+        if (!hasPanelTypeAnywhere(DockablePanel.PanelType.CLIPBOARD)) {
+            leftTabManager.addTab("클립보드", new DockablePanel(leftW, panelH, 0, panelStartY,
+                GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.CLIPBOARD), true);
+        }
+        if (!hasPanelTypeAnywhere(DockablePanel.PanelType.IO)) {
+            addTabWithModuleCheck(leftTabManager, "3D I/O", new DockablePanel(leftW, panelH, 0, panelStartY,
+                GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.IO));
+        }
 
-        if (inventoryPanel != null && !hasPanelType(rightTabManager, DockablePanel.PanelType.INVENTORY)) {
+        if (inventoryPanel != null && !hasPanelTypeAnywhere(DockablePanel.PanelType.INVENTORY)) {
             rightTabManager.addTab("인벤토리", inventoryPanel, true);
         }
-        if (!hasPanelType(rightTabManager, DockablePanel.PanelType.CLIPBOARD)) {
-            rightTabManager.addTab("클립보드", new DockablePanel(rightW, panelH, rightX, panelStartY,
-                GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.CLIPBOARD), true);
-        }
-        if (!hasPanelType(rightTabManager, DockablePanel.PanelType.SELECTION)) {
-            rightTabManager.addTab("선택 도구", new DockablePanel(rightW, panelH, rightX, panelStartY,
-                GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.SELECTION), true);
-        }
-        if (!hasPanelType(rightTabManager, DockablePanel.PanelType.IO)) {
-            addTabWithModuleCheck(rightTabManager, "3D I/O", new DockablePanel(rightW, panelH, rightX, panelStartY,
-                GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.IO));
-        }
-        if (!hasPanelType(rightTabManager, DockablePanel.PanelType.AI)) {
+        if (!hasPanelTypeAnywhere(DockablePanel.PanelType.AI)) {
             addTabWithModuleCheck(rightTabManager, "AI 어시스턴트", new DockablePanel(rightW, panelH, rightX, panelStartY,
                 GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.AI));
         }
-        if (!hasPanelType(rightTabManager, DockablePanel.PanelType.PROPERTIES)) {
+        if (!hasPanelTypeAnywhere(DockablePanel.PanelType.PROPERTIES)) {
             rightTabManager.addTab("속성", new DockablePanel(rightW, panelH, rightX, panelStartY,
                 GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.PROPERTIES), true);
         }
-        if (!hasPanelType(rightTabManager, DockablePanel.PanelType.HISTORY)) {
+        if (!hasPanelTypeAnywhere(DockablePanel.PanelType.HISTORY)) {
             rightTabManager.addTab("히스토리", new DockablePanel(rightW, panelH, rightX, panelStartY,
                 GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.HISTORY), true);
         }
-        if (isDebugConsoleEnabled() && !hasPanelType(rightTabManager, DockablePanel.PanelType.MONITORING)) {
+        if (isDebugConsoleEnabled() && !hasPanelTypeAnywhere(DockablePanel.PanelType.MONITORING)) {
             rightTabManager.addTab("모니터링", new DockablePanel(rightW, panelH, rightX, panelStartY,
                 GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.MONITORING), true);
         }
-        if (!hasPanelType(rightTabManager, DockablePanel.PanelType.REGION_INFO)) {
+        if (!hasPanelTypeAnywhere(DockablePanel.PanelType.REGION_INFO)) {
             rightTabManager.addTab("영역 정보", new DockablePanel(rightW, panelH, rightX, panelStartY,
                 GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.REGION_INFO), true);
         }
-        if (!hasPanelType(rightTabManager, DockablePanel.PanelType.BIOME)) {
+        if (!hasPanelTypeAnywhere(DockablePanel.PanelType.BIOME)) {
             rightTabManager.addTab("바이옴", new DockablePanel(rightW, panelH, rightX, panelStartY,
                 GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.BIOME), true);
         }
 
+        enforceCanonicalDockAssignments(panelStartY, panelH, leftW, rightW, rightX);
         normalizeActiveTab(leftTabManager);
         normalizeActiveTab(rightTabManager);
+    }
+
+    private boolean hasPanelTypeAnywhere(DockablePanel.PanelType type) {
+        return hasPanelType(leftTabManager, type) || hasPanelType(rightTabManager, type);
     }
 
     private boolean hasPanelType(TabManager manager, DockablePanel.PanelType type) {
@@ -178,6 +234,52 @@ public class TabStateManager {
 
     private boolean isDebugConsoleEnabled() {
         return Boolean.getBoolean(DEV_MONITORING_PROPERTY);
+    }
+
+    private void enforceCanonicalDockAssignments(int panelStartY, int panelH, int leftW, int rightW, int rightX) {
+        migrateTabsToPreferredDock(leftTabManager, rightTabManager, GuiLayoutConstants.DOCK_LEFT,
+            panelStartY, panelH, leftW, rightW, rightX);
+        migrateTabsToPreferredDock(rightTabManager, leftTabManager, GuiLayoutConstants.DOCK_RIGHT,
+            panelStartY, panelH, leftW, rightW, rightX);
+    }
+
+    private void migrateTabsToPreferredDock(TabManager source, TabManager target, int sourceDockMode,
+                                            int panelStartY, int panelH, int leftW, int rightW, int rightX) {
+        for (int i = source.getTabs().size() - 1; i >= 0; i--) {
+            TabManager.Tab tab = source.getTabs().get(i);
+            if (tab == null || tab.panel == null) continue;
+
+            int preferredDock = preferredDockFor(tab.panel.panelType);
+            if (preferredDock == sourceDockMode || preferredDock == -1) continue;
+
+            TabManager.Tab moved = source.removeTab(i);
+            if (moved == null || moved.panel == null) continue;
+
+            retargetPanelToDock(moved.panel, preferredDock, panelStartY, panelH, leftW, rightW, rightX);
+            target.addTab(moved);
+        }
+    }
+
+    private int preferredDockFor(DockablePanel.PanelType type) {
+        if (type == null) return -1;
+        if (LEFT_CANONICAL_TYPES.contains(type)) return GuiLayoutConstants.DOCK_LEFT;
+        if (RIGHT_CANONICAL_TYPES.contains(type)) return GuiLayoutConstants.DOCK_RIGHT;
+        return -1;
+    }
+
+    private void retargetPanelToDock(DockablePanel panel, int dockMode,
+                                     int panelStartY, int panelH, int leftW, int rightW, int rightX) {
+        panel.dockMode = dockMode;
+        panel.y = panelStartY;
+        panel.height = panelH;
+
+        if (dockMode == GuiLayoutConstants.DOCK_LEFT) {
+            panel.x = 0;
+            panel.width = leftW;
+        } else if (dockMode == GuiLayoutConstants.DOCK_RIGHT) {
+            panel.x = rightX;
+            panel.width = rightW;
+        }
     }
 
     public boolean restoreTabsFromConfig(PanelConfig.Config config) {

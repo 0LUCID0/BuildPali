@@ -64,7 +64,11 @@ public class GuiRenderDispatcher {
     public void dispatch(DrawContext context, int mouseX, int mouseY, float delta,
                          GuiStateManager stateManager,
                          TabManager[] tabManagers,
-                         DockablePanel inventoryPanel) {
+                         DockablePanel inventoryPanel,
+                         int leftActivityWidth,
+                         int leftDockWidth,
+                         int rightDockWidth,
+                         int rightActivityWidth) {
 
         // 1. 성능 모니터링 시작
         RenderingPerformanceMonitor.startFrame();
@@ -90,20 +94,22 @@ public class GuiRenderDispatcher {
         TabManager right = tabManagers != null && tabManagers.length > 1 ? tabManagers[1] : null;
 
         // 4. 중앙 뷰포트 계산 (실제 패널 존재 여부에 따라 동적으로)
-        boolean hasLeftPanel = left != null && !left.getTabs().isEmpty();
-        boolean hasRightPanel = right != null && !right.getTabs().isEmpty();
+        boolean hasLeftPanel = leftDockWidth > 0;
+        boolean hasRightPanel = rightDockWidth > 0;
 
-        int centerX = hasLeftPanel ? GuiLayoutConstants.LEFT_PANEL_WIDTH : 0;
+        int centerX = leftActivityWidth + (hasLeftPanel ? leftDockWidth : 0);
         int centerY = GuiLayoutConstants.TOOLBAR_HEIGHT;
-        int rightOffset = hasRightPanel ? GuiLayoutConstants.RIGHT_PANEL_WIDTH : 0;
+        int rightOffset = rightActivityWidth + (hasRightPanel ? rightDockWidth : 0);
         int centerWidth = screenWidth - centerX - rightOffset;
         int centerHeight = screenHeight - GuiLayoutConstants.TOOLBAR_HEIGHT;
 
-        // === Z-order Layer 0: 메뉴 바 (최우선 - 텍스트 배칭 문제 해결) ===
-        renderMenuBar(context, stateManager, mouseX, mouseY);
+        if (!skipChrome) {
+            // === Z-order Layer 0: 메뉴 바 (최우선 - 텍스트 배칭 문제 해결) ===
+            renderMenuBar(context, stateManager, mouseX, mouseY);
 
-        // === Z-order Layer 1: 툴바 (배경) ===
-        renderToolbar(context);
+            // === Z-order Layer 1: 툴바 (배경) ===
+            renderToolbar(context);
+        }
 
         // === Z-order Layer 2: 줌 뷰포트 ===
         if (stateManager.zoom > 1.0f) {
@@ -112,14 +118,17 @@ public class GuiRenderDispatcher {
         }
 
         // === Z-order Layer 3: 정보 패널 ===
-        renderInfoPanel(context, centerX, stateManager);
+        if (!skipChrome) {
+            renderInfoPanel(context, centerX, stateManager);
+        }
 
         // 7. PanelContentRenderer에 GuiStateManager 설정 (마네킹 렌더링용)
         PanelContentRenderer.setStateManager(stateManager);
 
         // === Z-order Layer 4: 도킹된 패널 (Scissor로 메뉴 바 침범 방지) ===
         renderDockedPanels(context, mouseX, mouseY, delta, stateManager, tabManagers,
-                          left, right);
+                          left, right,
+                          leftActivityWidth, leftDockWidth, rightDockWidth, rightActivityWidth);
 
         // === Z-order Layer 5: 플로팅 패널 ===
         renderFloatingPanels(context, mouseX, mouseY, delta, stateManager);
@@ -149,18 +158,24 @@ public class GuiRenderDispatcher {
      */
     private void renderDockedPanels(DrawContext context, int mouseX, int mouseY, float delta,
                                     GuiStateManager stateManager, TabManager[] tabManagers,
-                                    TabManager left, TabManager right) {
+                                    TabManager left, TabManager right,
+                                    int leftActivityWidth, int leftDockWidth,
+                                    int rightDockWidth, int rightActivityWidth) {
         // 탭을 메뉴 바로 아래에 배치 (겹치지 않음)
         int panelStartY = GuiLayoutConstants.TOOLBAR_HEIGHT;
         int availableHeight = screenHeight - panelStartY;
 
-        renderDockedPanel(context, mouseX, mouseY, delta, stateManager,
-            left, 0, GuiLayoutConstants.LEFT_PANEL_WIDTH, availableHeight,
-            0, panelStartY, GuiLayoutConstants.LEFT_PANEL_WIDTH, availableHeight);
-        renderDockedPanel(context, mouseX, mouseY, delta, stateManager,
-            right, 1, GuiLayoutConstants.RIGHT_PANEL_WIDTH, availableHeight,
-            screenWidth - GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelStartY,
-            GuiLayoutConstants.RIGHT_PANEL_WIDTH, availableHeight);
+        if (leftDockWidth > 0) {
+            renderDockedPanel(context, mouseX, mouseY, delta, stateManager,
+                left, 0, leftDockWidth, availableHeight,
+                leftActivityWidth, panelStartY, leftDockWidth, availableHeight);
+        }
+        if (rightDockWidth > 0) {
+            int rightDockX = screenWidth - rightActivityWidth - rightDockWidth;
+            renderDockedPanel(context, mouseX, mouseY, delta, stateManager,
+                right, 1, rightDockWidth, availableHeight,
+                rightDockX, panelStartY, rightDockWidth, availableHeight);
+        }
 
         // 탭 드래그 중인 경우 도킹 가능한 영역(Drop Target Zone) 하이라이트 표시
         if (stateManager.isDraggingTab && stateManager.draggedTabManager != null) {
@@ -176,10 +191,16 @@ public class GuiRenderDispatcher {
 
                 switch (targetZone) {
                     case 0: // LEFT
-                        hx = 0; hy = panelStartY; hw = GuiLayoutConstants.LEFT_PANEL_WIDTH; hh = availableHeight;
+                        hx = leftActivityWidth;
+                        hy = panelStartY;
+                        hw = leftDockWidth;
+                        hh = availableHeight;
                         break;
                     case 1: // RIGHT
-                        hx = sw - GuiLayoutConstants.RIGHT_PANEL_WIDTH; hy = panelStartY; hw = GuiLayoutConstants.RIGHT_PANEL_WIDTH; hh = availableHeight;
+                        hx = sw - rightActivityWidth - rightDockWidth;
+                        hy = panelStartY;
+                        hw = rightDockWidth;
+                        hh = availableHeight;
                         break;
                 }
 
@@ -213,11 +234,12 @@ public class GuiRenderDispatcher {
         // 활성 패널 렌더링
         DockablePanel activePanel = tabManager.getActivePanel();
         if (activePanel != null) {
+            int tabBarHeight = skipChrome ? 0 : GuiLayoutConstants.TAB_BAR_HEIGHT;
             activePanel.dockMode = dockMode;
             activePanel.x = x;
-            activePanel.y = y + GuiLayoutConstants.TAB_BAR_HEIGHT;
+            activePanel.y = y + tabBarHeight;
             activePanel.width = width;
-            activePanel.height = height - GuiLayoutConstants.TAB_BAR_HEIGHT;
+            activePanel.height = height - tabBarHeight;
 
             activePanel.render(context, mouseX, mouseY, textRenderer,
                 screenWidth, screenHeight,

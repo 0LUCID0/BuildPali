@@ -1,12 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat;
-
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 
@@ -31,7 +28,7 @@ public class BuildPaliHeaderBar {
     }
 
     public FlowLayout createHeaderBar() {
-        container = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(TOOLBAR_H));
+        container = Containers.horizontalFlow(Sizing.fill(), Sizing.fixed(TOOLBAR_H));
         container.surface(Surface.flat(C_TOOLBAR));
         container.padding(Insets.of(4, 8, 4, 8));
         container.verticalAlignment(VerticalAlignment.CENTER);
@@ -48,72 +45,78 @@ public class BuildPaliHeaderBar {
     }
 
     private void buildContent() {
-        // ── 1. [좌측 그룹] 퀵 액션 (Undo, Redo) ──
-        FlowLayout leftGroup = Containers.horizontalFlow(Sizing.content(), Sizing.fill(100));
+        FlowLayout strip = Containers.horizontalFlow(Sizing.fixed(800), Sizing.fill());
+        strip.verticalAlignment(VerticalAlignment.CENTER);
+        strip.gap(0);
+        container.horizontalAlignment(HorizontalAlignment.CENTER);
+        container.child(strip);
+
+        // ── 1. [좌측] 좌측 사이드바 전체 토글 ──
+        FlowLayout leftGroup = Containers.horizontalFlow(Sizing.fixed(220), Sizing.fill());
         leftGroup.verticalAlignment(VerticalAlignment.CENTER);
-        leftGroup.gap(4);
+        leftGroup.gap(6);
+        leftGroup.child(w(glyphBtn(mainScreen != null && mainScreen.isLeftSidebarCollapsed() ? "»" : "«",
+                "좌측 사이드바(아이콘+독) 접기/펼치기",
+                b -> { if (mainScreen != null) mainScreen.toggleLeftSidebarCollapse(); })));
+        String contextText = mainScreen != null ? mainScreen.getTopbarContextText() : "BuildPali";
+        if (contextText.length() > 20) contextText = contextText.substring(0, 19) + "…";
+        var contextLabel = Components.label(Text.literal(contextText));
+        contextLabel.color(Color.ofArgb(0xFFB0B0B0));
+        leftGroup.child(contextLabel);
+        strip.child(leftGroup);
 
-        leftGroup.child(w(iconBtn(GuiIconResources.UNDO, "실행 취소 (Ctrl+Z)", b -> sendCmd("history undo"))));
-        leftGroup.child(w(iconBtn(GuiIconResources.REDO, "다시 실행 (Ctrl+Y)", b -> sendCmd("history redo"))));
-        container.child(leftGroup);
-
-        // ── 2. [좌측 스페이서] ──
-        FlowLayout spacerLeft = Containers.horizontalFlow(Sizing.fill(), Sizing.fill(100));
-        container.child(spacerLeft);
-
-        // ── 3. [중앙 그룹] 검색바 (Search Palette Box) ──
-        FlowLayout centerGroup = Containers.verticalFlow(Sizing.fixed(280), Sizing.content());
+        // ── 2. [중앙] 커맨드팔레트 ──
+        FlowLayout centerGroup = Containers.horizontalFlow(Sizing.fixed(360), Sizing.fill());
         centerGroup.horizontalAlignment(HorizontalAlignment.CENTER);
+        centerGroup.verticalAlignment(VerticalAlignment.CENTER);
 
-        var searchBox = Components.textBox(Sizing.fixed(280), "🔍 명령어(>), 블록(@), AI(#) 검색... (Ctrl+P)");
-        searchBox.setMaxLength(150);
-        size((Component) searchBox, Sizing.fixed(280), Sizing.fixed(TOOLBAR_H - 8));
-        tooltip((Component) searchBox, Text.literal("VS Code 스타일 플로팅 커맨드 팔레트 검색 (Ctrl+P)"));
+        // 클릭 가능한 패널
+        FlowLayout paletteButton = Containers.horizontalFlow(Sizing.fixed(360), Sizing.fixed(TOOLBAR_H - 8));
+        paletteButton.surface(Surface.flat(0xFF2A2A2A));
+        paletteButton.padding(Insets.of(0, 8, 0, 8));
+        paletteButton.verticalAlignment(VerticalAlignment.CENTER);
+        paletteButton.gap(6);
 
-        FlowLayout dropdownCard = Containers.verticalFlow(Sizing.fixed(280), Sizing.content());
-        dropdownCard.surface(Surface.flat(0xF1141416));
-        dropdownCard.padding(Insets.of(4));
-        dropdownCard.gap(2);
+        // 돋보기 아이콘
+        var searchIcon = Components.label(Text.literal("🔍"));
+        paletteButton.child(searchIcon);
 
-        searchBox.onChanged().subscribe(query -> {
-            dropdownCard.clearChildren();
-            if (query == null || query.isBlank()) return;
+        // 텍스트 라벨
+        var searchLabel = Components.label(Text.literal("명령어, 블록, AI 검색... (Ctrl+P)"));
+        searchLabel.color(Color.ofArgb(0xFF888888));
+        paletteButton.child(searchLabel);
 
-            var item1 = Components.label(Text.literal("> /bp setblock " + query));
-            item1.color(Color.ofArgb(0xFF4A9EFF));
-            dropdownCard.child(item1);
-
-            var item2 = Components.label(Text.literal("@ minecraft:" + query.toLowerCase()));
-            item2.color(Color.ofArgb(0xFF55FF55));
-            dropdownCard.child(item2);
-
-            var item3 = Components.label(Text.literal("# ✨ AI 자동 빌드: " + query));
-            item3.color(Color.ofArgb(0xFFFF55FF));
-            dropdownCard.child(item3);
+        // 클릭 시 팔레트 열기
+        paletteButton.mouseDown().subscribe((x, y, button) -> {
+            if (button == 0 && mainScreen != null) {
+                openCommandPalette();
+            }
+            return true;
         });
 
-        centerGroup.child(w((Component) searchBox));
-        centerGroup.child(dropdownCard);
-        container.child(centerGroup);
+        centerGroup.child(w(paletteButton));
+        strip.child(centerGroup);
 
-        // ── 4. [우측 스페이서] ──
-        FlowLayout spacerRight = Containers.horizontalFlow(Sizing.fill(), Sizing.fill(100));
-        container.child(spacerRight);
-
-        // ── 5. [우측 그룹] 설정 ⚙️ & 닫기 ❌ ──
-        FlowLayout rightGroup = Containers.horizontalFlow(Sizing.content(), Sizing.fill(100));
+        // ── 3. [우측] 설정 + 우측 사이드바 전체 토글 ──
+        FlowLayout rightGroup = Containers.horizontalFlow(Sizing.fixed(220), Sizing.fill());
         rightGroup.horizontalAlignment(HorizontalAlignment.RIGHT);
         rightGroup.verticalAlignment(VerticalAlignment.CENTER);
-        rightGroup.gap(4);
+        rightGroup.gap(6);
 
         rightGroup.child(w(iconBtn(GuiIconResources.SETTINGS, "설정 모달 열기 (Settings)", b -> {
             if (mainScreen != null) mainScreen.openSettingsModal();
         })));
-        rightGroup.child(w(iconBtn(GuiIconResources.CLOSE, "에디터 닫기 (Esc)", b -> {
-            if (mainScreen != null) mainScreen.close();
-        })));
+        rightGroup.child(w(glyphBtn(mainScreen != null && mainScreen.isRightSidebarCollapsed() ? "«" : "»",
+                "우측 사이드바(아이콘+독) 접기/펼치기",
+                b -> { if (mainScreen != null) mainScreen.toggleRightSidebarCollapse(); })));
 
-        container.child(rightGroup);
+        strip.child(rightGroup);
+    }
+
+    private void openCommandPalette() {
+        if (mainScreen != null) {
+            mainScreen.openCommandPalette();
+        }
     }
 
     private Component iconBtn(Identifier icon, String tipText, java.util.function.Consumer<io.wispforest.owo.ui.component.ButtonComponent> onPress) {
@@ -126,10 +129,13 @@ public class BuildPaliHeaderBar {
         return (Component)(Object) btn;
     }
 
-    private void sendCmd(String cmd) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client != null && client.player != null) {
-            client.player.networkHandler.sendCommand("bp " + cmd);
-        }
+    private Component glyphBtn(String glyph, String tipText, java.util.function.Consumer<io.wispforest.owo.ui.component.ButtonComponent> onPress) {
+        var btn = Components.button(Text.literal(glyph), onPress::accept);
+        int dim = TOOLBAR_H - 8;
+        size(btn, Sizing.fixed(dim), Sizing.fixed(dim));
+        btn.textShadow(false);
+        tooltip(btn, Text.literal(tipText));
+        return (Component)(Object) btn;
     }
+
 }

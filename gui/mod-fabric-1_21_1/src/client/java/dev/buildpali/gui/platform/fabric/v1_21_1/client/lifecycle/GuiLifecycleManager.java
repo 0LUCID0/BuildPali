@@ -16,6 +16,8 @@ public class GuiLifecycleManager {
     private GuiStateManager stateManager;
     private PanelConfig.Config config;
     private boolean wasHudHidden = false;
+    private boolean leftSidebarCollapsed = false;
+    private boolean rightSidebarCollapsed = false;
 
     public GuiLifecycleManager(MinecraftClient client) {
         this.client = client;
@@ -58,6 +60,8 @@ public class GuiLifecycleManager {
                 editorState.mirrorX = config.settings.mirrorX;
                 editorState.mirrorY = config.settings.mirrorY;
                 editorState.mirrorZ = config.settings.mirrorZ;
+                leftSidebarCollapsed = config.settings.leftSidebarCollapsed;
+                rightSidebarCollapsed = config.settings.rightSidebarCollapsed;
             }
         }
     }
@@ -112,8 +116,23 @@ public class GuiLifecycleManager {
             config.settings.mirrorX = editorState.mirrorX;
             config.settings.mirrorY = editorState.mirrorY;
             config.settings.mirrorZ = editorState.mirrorZ;
+            config.settings.leftSidebarCollapsed = leftSidebarCollapsed;
+            config.settings.rightSidebarCollapsed = rightSidebarCollapsed;
             PanelConfig.save(config);
         }
+    }
+
+    public void setSidebarCollapsedState(boolean leftCollapsed, boolean rightCollapsed) {
+        this.leftSidebarCollapsed = leftCollapsed;
+        this.rightSidebarCollapsed = rightCollapsed;
+    }
+
+    public boolean isLeftSidebarCollapsed() {
+        return leftSidebarCollapsed;
+    }
+
+    public boolean isRightSidebarCollapsed() {
+        return rightSidebarCollapsed;
     }
 
     public GuiStateManager getStateManager() {

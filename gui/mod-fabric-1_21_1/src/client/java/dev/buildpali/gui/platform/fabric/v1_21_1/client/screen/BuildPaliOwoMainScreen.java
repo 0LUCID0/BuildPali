@@ -85,7 +85,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     public BuildPaliOwoMainScreen() {
         super(Text.translatable("gui.screen.ide"));
         this.statusBarManager = new BuildPaliStatusBar();
-        this.activitySidebarManager = new BuildPaliActivitySidebar();
+        this.activitySidebarManager = new BuildPaliActivitySidebar(this);
     }
 
     public static void openWithSettingsModal(MinecraftClient client) {
@@ -117,31 +117,39 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             headerBarManager = new BuildPaliHeaderBar(this);
         }
         root.surface(Surface.BLANK);
-        root.sizing(Sizing.fill(100), Sizing.fill(100));
+        root.sizing(Sizing.fill(), Sizing.fill());
         root.padding(Insets.of(0));
 
-        // ── 1. 상단바 (BuildPaliHeaderBar 독립 관리: Undo, Redo, Search, ⚙️ Settings, ❌ Close) ──
+        // ── 1. 상단바 (BuildPaliHeaderBar 독립 관리) ──
         root.child(headerBarManager.createHeaderBar());
 
-        // ── 2. 바디 (좌측 액티비티바 + 좌독 + 센터 뷰포트 + 우독 + 우측 액티비티바) ──
-        FlowLayout body = Containers.horizontalFlow(Sizing.fill(100), Sizing.fill());
+        // ── 2. 바디 (좌측액티비티 + 좌독 + 센터뷰포트 + 우독 + 우측액티비티) ──
+        FlowLayout body = Containers.horizontalFlow(Sizing.fill(), Sizing.fill());
         body.surface(Surface.BLANK).padding(Insets.of(0));
 
+        // 좌측 액티비티바
         body.child(activitySidebarManager.createLeftActivityBar());
+        
+        // 좌측 독 (크기는 dynamic하게 조정됨)
         leftDockContainer = activitySidebarManager.createLeftDockContainer();
         body.child(leftDockContainer);
 
-        // 중앙 (투명 — 게임 세계 / 기존 패널 콘텐츠 보임)
-        body.child(Components.label(Text.literal(" "))
-                .sizing(Sizing.fill(), Sizing.fill()));
+        // 중앙 뷰포트 — fill(100)이 아니라 fill()로 해야 남은 공간을 채움
+        FlowLayout centerViewport = Containers.verticalFlow(Sizing.fill(), Sizing.fill());
+        centerViewport.surface(Surface.BLANK);
+        centerViewport.padding(Insets.of(0));
+        body.child(centerViewport);
 
+        // 우측 독
         rightDockContainer = activitySidebarManager.createRightDockContainer();
         body.child(rightDockContainer);
+        
+        // 우측 액티비티바
         body.child(activitySidebarManager.createRightActivityBar());
 
         root.child(body);
 
-        // ── 3. 하단 상태 표시줄 (BuildPaliStatusBar 독립 관리: 선택 영역, 좌표, FPS) ──
+        // ── 3. 하단 상태 표시줄 ──
         root.child(statusBarManager.createStatusBar());
     }
 
@@ -177,14 +185,27 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // 1. 바닐라: 기존 패널/탭 콘텐츠 렌더링 (탭바도 여전히 그리지만 owo가 덮음)
+        if (statusBarManager != null) {
+            statusBarManager.tick();
+        }
+
+        // 1. 바닐라 패널 콘텐츠 먼저 그리기
         if (renderDispatcher != null) {
             if (this.client != null && this.client.player != null)
                 InventorySyncManager.checkForExternalChanges(this.client.player);
             renderDispatcher.dispatch(context, mouseX, mouseY, delta,
-                    guiStateManager, allTabManagers, inventoryPanel);
+                    guiStateManager, allTabManagers, inventoryPanel,
+                    activitySidebarManager.getLeftActivityWidth(),
+                    activitySidebarManager.getLeftDockWidth(),
+                    activitySidebarManager.getRightDockWidth(),
+                    activitySidebarManager.getRightActivityWidth());
         }
-        // 2. owo-lib: 툴바 + 독 탭바 + 독 배경 크롬 렌더링
+
+        // 2. owo-lib 크롬(상단바/사이드바/하단바)을 가장 위에 고정
+        try {
+            context.disableScissor();
+        } catch (Exception ignored) {
+        }
         super.render(context, mouseX, mouseY, delta);
 
         // 3. 플로팅 툴팁 레이어 렌더링
@@ -204,11 +225,28 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     @Override
     protected void init() {
         super.init(); // build() 호출 → 독 구조 생성
+        
+        // 화면 크기 로깅
+        LOGGER.info("BuildPaliOwoMainScreen.init() - screen dimensions: {}x{}", 
+                    this.width, this.height);
+        
+        // rootComponent 크기 명시적 설정 (owo-lib 기반)
+        if (this.uiAdapter != null && this.uiAdapter.rootComponent != null) {
+            // owo-lib의 Component는 setSize 메서드가 없으므로 Sizing으로 관리됨
+            // build()에서 이미 Sizing.fill(100)으로 설정됨
+            LOGGER.info("rootComponent initialized");
+        }
 
         lifecycleManager = new GuiLifecycleManager(this.client);
         lifecycleManager.initialize(this.width, this.height);
         guiStateManager = lifecycleManager.getStateManager();
         PanelConfig.Config config = lifecycleManager.getConfig();
+        activitySidebarManager.setCollapsedState(
+            lifecycleManager.isLeftSidebarCollapsed(),
+            lifecycleManager.isRightSidebarCollapsed());
+        if (activitySidebarManager.isRightSidebarCollapsed()) {
+            activitySidebarManager.toggleRightSidebarCollapse();
+        }
 
         panelLayoutManager = new PanelLayoutManager(this.width, this.height, config, guiStateManager);
         panelLayoutManager.initialize();
@@ -245,13 +283,18 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
         // 탭 매니저 준비 후 탭바 버튼 채우기
         rebuildAllDockTabs();
+        if (!restored) {
+            activateRightPanel(DockablePanel.PanelType.AI);
+        }
 
         if (openSettingsOnInit) {
             openSettingsOnInit = false;
             openSettingsModal();
         }
 
-        LOGGER.info("BuildPaliOwoMainScreen initialized");
+        LOGGER.info("BuildPaliOwoMainScreen initialized with actual docks - left reserved: {}, right reserved: {}",
+                    activitySidebarManager.getLeftReservedWidth(),
+                    activitySidebarManager.getRightReservedWidth());
     }
 
     // ══════════════════════════════════════════════════
@@ -285,8 +328,10 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double h, double v) {
-        int cx = LEFT_W, cy = TOOLBAR_H;
-        int cw = this.width - LEFT_W - RIGHT_W;
+        int leftReserved = activitySidebarManager != null ? activitySidebarManager.getLeftReservedWidth() : LEFT_W;
+        int rightReserved = activitySidebarManager != null ? activitySidebarManager.getRightReservedWidth() : RIGHT_W;
+        int cx = leftReserved, cy = TOOLBAR_H;
+        int cw = this.width - leftReserved - rightReserved;
         int ch = this.height - TOOLBAR_H;
         var tabList = Arrays.asList(allTabManagers);
         return super.mouseScrolled(mx, my, h, v) ||
@@ -295,8 +340,98 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        // Ctrl+P: 메인 스크린 안에서 AI 패널로 포커스 이동
+        if (keyCode == 80 && (modifiers & 0x2) != 0) { // P key + Ctrl
+            openCommandPalette();
+            return true;
+        }
+        
         return super.keyPressed(keyCode, scanCode, modifiers) ||
                inputDispatcher.handleKeyPress(keyCode, scanCode, modifiers);
+    }
+
+    public void openCommandPalette() {
+        if (this.client != null) {
+            this.client.setScreen(new CommandPaletteOverlay(this));
+        }
+    }
+
+    public void toggleLeftSidebarCollapse() {
+        if (activitySidebarManager == null) return;
+        activitySidebarManager.toggleLeftSidebarCollapse();
+        rebuildAllDockTabs();
+        if (headerBarManager != null) headerBarManager.rebuild();
+    }
+
+    public void toggleRightSidebarCollapse() {
+        if (activitySidebarManager == null) return;
+        activitySidebarManager.toggleRightSidebarCollapse();
+        rebuildAllDockTabs();
+        if (headerBarManager != null) headerBarManager.rebuild();
+    }
+
+    public boolean isLeftSidebarCollapsed() {
+        return activitySidebarManager != null && activitySidebarManager.isLeftSidebarCollapsed();
+    }
+
+    public boolean isRightSidebarCollapsed() {
+        return activitySidebarManager != null && activitySidebarManager.isRightSidebarCollapsed();
+    }
+
+    public String getTopbarContextText() {
+        String left = activeTabName("left");
+        String right = activeTabName("right");
+        return "L:" + left + "  |  R:" + right;
+    }
+
+    private String activeTabName(String dockName) {
+        if (tabStateManager == null) return "-";
+        TabManager manager = tabStateManager.getTabManager(dockName);
+        if (manager == null) return "-";
+        int idx = manager.getActiveTabIndex();
+        if (idx < 0 || idx >= manager.getTabs().size()) return "-";
+        TabManager.Tab tab = manager.getTabs().get(idx);
+        return tab != null && tab.name != null && !tab.name.isEmpty() ? tab.name : "-";
+    }
+
+    public void activateLeftPanel(DockablePanel.PanelType panelType) {
+        activateDockPanel("left", panelType);
+    }
+
+    public void activateRightPanel(DockablePanel.PanelType panelType) {
+        activateDockPanel("right", panelType);
+    }
+
+    private void activateDockPanel(String dockName, DockablePanel.PanelType panelType) {
+        if (tabStateManager == null || panelType == null) return;
+
+        if ("left".equals(dockName) && activitySidebarManager != null) {
+            activitySidebarManager.ensureLeftDockVisible();
+        } else if ("right".equals(dockName) && activitySidebarManager != null) {
+            activitySidebarManager.ensureRightDockVisible();
+        }
+
+        TabManager manager = tabStateManager.getTabManager(dockName);
+        if (manager == null) return;
+
+        List<TabManager.Tab> tabs = manager.getTabs();
+        for (int i = 0; i < tabs.size(); i++) {
+            TabManager.Tab tab = tabs.get(i);
+            if (tab == null || tab.panel == null || tab.panel.panelType != panelType) continue;
+
+            if (tab.disabled) {
+                String mod = tab.requiredModule != null ? tab.requiredModule : "알 수 없음";
+                if (this.client != null && this.client.player != null) {
+                    this.client.player.sendMessage(Text.translatable("gui.module.required", mod), true);
+                }
+                return;
+            }
+
+            manager.setActiveTab(i);
+            rebuildAllDockTabs();
+            if (headerBarManager != null) headerBarManager.rebuild();
+            return;
+        }
     }
 
     @Override
@@ -328,6 +463,11 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InventoryClickHandler.clearFocus();
             if (tabStateManager != null && lifecycleManager != null)
                 tabStateManager.saveTabStates(lifecycleManager.getConfig());
+            if (lifecycleManager != null && activitySidebarManager != null) {
+                lifecycleManager.setSidebarCollapsedState(
+                    activitySidebarManager.isLeftSidebarCollapsed(),
+                    activitySidebarManager.isRightSidebarCollapsed());
+            }
             if (panelLayoutManager != null) panelLayoutManager.savePanelStates();
             if (lifecycleManager != null) lifecycleManager.shutdown();
             restorePerspective();

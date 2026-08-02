@@ -22,54 +22,95 @@ public class BuildPaliStatusBar {
 
     private static final int STATUS_H = 22;
     private static final int C_STATUS_BG = 0xFF141416;
+    private static final int REFRESH_MS = 250;
 
-    private final String[] LENS_NAMES = { "35mm Wide", "50mm Standard", "85mm Telephoto", "Orthographic CAD" };
+    private FlowLayout statusBar;
+    private long lastRefreshMs = 0;
 
     public FlowLayout createStatusBar() {
-        FlowLayout statusBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(STATUS_H));
+        statusBar = Containers.horizontalFlow(Sizing.fill(), Sizing.fixed(STATUS_H));
         statusBar.surface(Surface.flat(C_STATUS_BG));
         statusBar.padding(Insets.of(2, 8, 2, 8));
         statusBar.verticalAlignment(VerticalAlignment.CENTER);
+        rebuild();
+        return statusBar;
+    }
 
+    public void tick() {
+        if (statusBar == null) return;
+        long now = System.currentTimeMillis();
+        if (now - lastRefreshMs < REFRESH_MS) return;
+        lastRefreshMs = now;
+        rebuild();
+    }
+
+    private void rebuild() {
+        if (statusBar == null) return;
+        statusBar.clearChildren();
         EditorState state = EditorState.get();
 
-        // ── 1. [좌측 그룹] 3D 선택 영역 및 좌표 ──
-        FlowLayout leftGroup = Containers.horizontalFlow(Sizing.content(), Sizing.fill(100));
+        FlowLayout leftGroup = Containers.horizontalFlow(Sizing.content(), Sizing.fill());
         leftGroup.verticalAlignment(VerticalAlignment.CENTER);
-        leftGroup.gap(10);
+        leftGroup.gap(8);
 
-        String selText = state.hasSelection ? "📍 선택 영역: " + state.selectionSize : "📍 선택 영역: 없음";
-        leftGroup.child(Components.label(Text.literal(selText)).color(Color.ofArgb(0xFFCCCCCC)));
+        String volume = state.hasSelection && !state.selectionSize.isBlank() ? state.selectionSize : "-";
+        leftGroup.child(Components.label(Text.literal("📦 " + shortText(volume, 20))).color(Color.ofArgb(0xFFCCCCCC)));
 
-        if (!state.pos1.isEmpty()) {
-            leftGroup.child(Components.label(Text.literal("P1: " + state.pos1)).color(Color.ofArgb(0xFF4A9EFF)));
-        }
-        if (!state.pos2.isEmpty()) {
-            leftGroup.child(Components.label(Text.literal("P2: " + state.pos2)).color(Color.ofArgb(0xFF55FF55)));
-        }
+        leftGroup.child(Components.label(Text.literal("🎯 " + targetSummary(state))).color(Color.ofArgb(0xFF9BD4FF)));
+        leftGroup.child(Components.label(Text.literal("🧱 " + shortText(materialSummary(state), 12))).color(Color.ofArgb(0xFFE5E5E5)));
+        leftGroup.child(Components.label(Text.literal("↔ " + transformSummary(state))).color(Color.ofArgb(0xFF8ED58E)));
         statusBar.child(leftGroup);
 
-        // ── 2. [중앙 스페이서] ──
-        FlowLayout spacer = Containers.horizontalFlow(Sizing.fill(), Sizing.fill(100));
+        FlowLayout spacer = Containers.horizontalFlow(Sizing.fill(), Sizing.fill());
         statusBar.child(spacer);
 
-        // ── 3. [우측 그룹] 카메라 렌즈/스케일, FPS, 툴체인 ──
-        FlowLayout rightGroup = Containers.horizontalFlow(Sizing.content(), Sizing.fill(100));
+        FlowLayout rightGroup = Containers.horizontalFlow(Sizing.content(), Sizing.fill());
         rightGroup.horizontalAlignment(HorizontalAlignment.RIGHT);
         rightGroup.verticalAlignment(VerticalAlignment.CENTER);
-        rightGroup.gap(10);
+        rightGroup.gap(8);
 
-        // 3-1. 카메라 렌즈 / CAD 스케일 상태
-        String lensName = LENS_NAMES[Math.min(state.selectedLens, LENS_NAMES.length - 1)];
-        rightGroup.child(Components.label(Text.literal("📷 렌즈: " + lensName)).color(Color.ofArgb(0xFFFFAA00)));
+        String clip = state.clipboardPreviewActive
+                ? (state.clipboardW + "×" + state.clipboardH + "×" + state.clipboardD)
+                : "-";
+        rightGroup.child(Components.label(Text.literal("📋 " + clip)).color(Color.ofArgb(0xFFB4E6B4)));
 
-        // 3-2. FPS 및 모드
+        int pendingJobs = state.getPendingJobs().size() + (state.hasActiveJob() ? 1 : 0);
+        rightGroup.child(Components.label(Text.literal("⏱ " + pendingJobs)).color(Color.ofArgb(0xFFFFD38A)));
+
         MinecraftClient client = MinecraftClient.getInstance();
         int fps = client != null ? client.getCurrentFps() : 60;
-        rightGroup.child(Components.label(Text.literal("⚡ FPS: " + fps)).color(Color.ofArgb(0xFF888888)));
-        rightGroup.child(Components.label(Text.literal("🛠️ BuildPali 1.21.1")).color(Color.ofArgb(0xFF357ABD)));
+        rightGroup.child(Components.label(Text.literal("⚡ " + fps)).color(Color.ofArgb(0xFFA6A6A6)));
+        rightGroup.child(Components.label(Text.literal("🧠 " + aiSummary(state))).color(Color.ofArgb(0xFFB997FF)));
         statusBar.child(rightGroup);
+    }
 
-        return statusBar;
+    private static String targetSummary(EditorState state) {
+        if (state.clickReplaceActive) return "face";
+        if (state.hasSelection) return "region";
+        if (state.brushActive) return "brush";
+        if (state.clipboardPreviewActive) return "clipboard";
+        return "block";
+    }
+
+    private static String materialSummary(EditorState state) {
+        String raw = state.clickReplaceActive ? state.clickReplaceMaterial : state.brushBlock;
+        if (raw == null || raw.isBlank()) raw = "stone";
+        return raw.replace("minecraft:", "");
+    }
+
+    private static String transformSummary(EditorState state) {
+        String mirror = state.anyMirror() ? state.mirrorSummary() : "-";
+        String snap = state.selectedGridSnap > 0 ? ("S" + state.selectedGridSnap) : "S0";
+        return mirror + " " + snap;
+    }
+
+    private static String aiSummary(EditorState state) {
+        if (state.hasActiveJob() && state.activeJob.toLowerCase().contains("ai")) return "run";
+        return "idle";
+    }
+
+    private static String shortText(String text, int maxLen) {
+        if (text == null || text.isEmpty()) return "-";
+        return text.length() <= maxLen ? text : text.substring(0, maxLen - 1) + "…";
     }
 }
