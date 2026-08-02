@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.font.TextRenderer;
 import org.slf4j.Logger;
@@ -17,6 +18,8 @@ public class WidgetTooltipManager {
     private static final int TOOLTIP_DELAY_MS = 500;      // 0.5초 후 표시
     private static final int TOOLTIP_WIDTH_MAX = 200;     // 최대 너비
     private static final int TOOLTIP_PADDING = 6;         // 내부 패딩
+    private static final int SCREEN_MARGIN = 4;
+    private static final int SAFE_TOP = 32;
 
     /**
      * 툴팁 항목
@@ -77,6 +80,13 @@ public class WidgetTooltipManager {
     private static long hoverStartTime = 0;
     private static int lastMouseX = 0;
     private static int lastMouseY = 0;
+
+    // 플로팅(즉시 표시) 툴팁
+    private static String floatingTooltipText = null;
+    private static String floatingHotkeyHint = null;
+    private static int floatingTooltipX = 0;
+    private static int floatingTooltipY = 0;
+    private static boolean floatingTooltipVisible = false;
 
     /**
      * 툴팁 등록
@@ -149,11 +159,80 @@ public class WidgetTooltipManager {
     }
 
     /**
+     * 지연 없이 즉시 표시되는 단일 툴팁 렌더링
+     */
+    public static void renderImmediateTooltip(DrawContext context, TextRenderer textRenderer,
+                                              String title, String hotkeyHint,
+                                              int anchorX, int anchorY,
+                                              int screenWidth, int screenHeight) {
+        if (textRenderer == null || title == null || title.isBlank()) {
+            return;
+        }
+        String displayText = title;
+        if (hotkeyHint != null && !hotkeyHint.isBlank()) {
+            displayText += " (" + hotkeyHint + ")";
+        }
+        TooltipInfo tooltip = new TooltipInfo(displayText, TooltipType.DEFAULT, TOOLTIP_WIDTH_MAX);
+        renderTooltipBox(context, tooltip, anchorX, anchorY, screenWidth, screenHeight, textRenderer);
+    }
+
+    /**
+     * 프레임 단위 플로팅 툴팁 설정
+     */
+    public static void setFloatingTooltip(String title, String hotkeyHint, int mouseX, int mouseY) {
+        floatingTooltipText = title;
+        floatingHotkeyHint = hotkeyHint;
+        floatingTooltipX = mouseX + 12;
+        floatingTooltipY = mouseY + 12;
+        floatingTooltipVisible = true;
+    }
+
+    public static void clearFloatingTooltip() {
+        floatingTooltipVisible = false;
+        floatingTooltipText = null;
+        floatingHotkeyHint = null;
+    }
+
+    /**
+     * 메인 스크린 최상단 레이어용 플로팅 툴팁 렌더링
+     */
+    public static void renderFloatingTooltip(DrawContext context, TextRenderer textRenderer, int screenWidth, int screenHeight) {
+        if (!floatingTooltipVisible || floatingTooltipText == null || floatingTooltipText.isEmpty() || textRenderer == null) {
+            return;
+        }
+
+        renderImmediateTooltip(
+                context,
+                textRenderer,
+                floatingTooltipText,
+                floatingHotkeyHint,
+                floatingTooltipX,
+                floatingTooltipY,
+                screenWidth,
+                screenHeight
+        );
+
+        // 프레임 종료 시 리셋
+        clearFloatingTooltip();
+    }
+
+    /**
      * 툴팁 박스 렌더링
      */
     private static void renderTooltipBox(DrawContext context, TooltipInfo tooltip,
                                         int mouseX, int mouseY,
                                         TextRenderer textRenderer) {
+        int screenWidth = MinecraftClient.getInstance() != null
+                ? MinecraftClient.getInstance().getWindow().getScaledWidth() : 320;
+        int screenHeight = MinecraftClient.getInstance() != null
+                ? MinecraftClient.getInstance().getWindow().getScaledHeight() : 240;
+        renderTooltipBox(context, tooltip, mouseX, mouseY, screenWidth, screenHeight, textRenderer);
+    }
+
+    private static void renderTooltipBox(DrawContext context, TooltipInfo tooltip,
+                                         int mouseX, int mouseY,
+                                         int screenWidth, int screenHeight,
+                                         TextRenderer textRenderer) {
         // 텍스트 표시를 위한 계산
         String[] lines = tooltip.text.split("\n");
         int textWidth = 0;
@@ -165,9 +244,28 @@ public class WidgetTooltipManager {
         int textHeight = textRenderer.fontHeight;
         int tooltipHeight = lines.length * textHeight + TOOLTIP_PADDING * 2;
 
-        // 툴팁 위치 (마우스 위쪽에 표시, 화면 경계 체크 필요시)
+        // 기본 위치: 마우스 위쪽
         int tooltipX = mouseX + 10;
         int tooltipY = mouseY - tooltipHeight - 10;
+
+        // 상단바 영역/화면 위 이탈 시 마우스 아래쪽으로 이동
+        if (tooltipY < SAFE_TOP) {
+            tooltipY = mouseY + 12;
+        }
+
+        // 화면 경계 보정
+        if (tooltipX + tooltipWidth > screenWidth - SCREEN_MARGIN) {
+            tooltipX = screenWidth - tooltipWidth - SCREEN_MARGIN;
+        }
+        if (tooltipX < SCREEN_MARGIN) {
+            tooltipX = SCREEN_MARGIN;
+        }
+        if (tooltipY + tooltipHeight > screenHeight - SCREEN_MARGIN) {
+            tooltipY = screenHeight - tooltipHeight - SCREEN_MARGIN;
+        }
+        if (tooltipY < SAFE_TOP) {
+            tooltipY = SAFE_TOP;
+        }
 
         // 색상 준비
         int bgColor = UIThemeManager.getColor("surface");
@@ -231,4 +329,3 @@ public class WidgetTooltipManager {
         LOGGER.info("Active tooltip: {}", activeTooltipId != null ? activeTooltipId : "None");
     }
 }
-

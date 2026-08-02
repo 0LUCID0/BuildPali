@@ -31,6 +31,7 @@ import dev.buildpali.gui.integration.CommandBuilder;
  *   <li>Z — 미러 Z 토글</li>
  *   <li>E — 블록 스포이드 (게임 화면에서)</li>
  *   <li>G — Face Grab 토글 (Selection AXIOM 기능)</li>
+ *   <li>Shift+G — Object Grab 토글 (축 이동)</li>
  *   <li>V — Sculpt 모드 토글</li>
  *   <li>Ctrl+A — 현재 선택을 Multi-Selection에 추가</li>
  *   <li>Alt+1..5 — 도구 프리셋 실행</li>
@@ -52,7 +53,7 @@ public class GuiEventHandler {
     private static KeyBinding mirrorYBinding;
     private static KeyBinding mirrorZBinding;
     private static KeyBinding eyedropperBinding;
-    /** G — Face 핸들 Grab 토글 */
+    /** G — Face Grab, Shift+G — Object Grab */
     private static KeyBinding grabBinding;
     /** Ctrl+A — 현재 선택을 Multi-Selection에 추가 */
     private static KeyBinding addSelectionBinding;
@@ -153,14 +154,23 @@ public class GuiEventHandler {
             boolean alt   = InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_LEFT_ALT)
                          || InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_RIGHT_ALT);
 
-            // G = Face Grab 토글
+            boolean shift = InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_LEFT_SHIFT)
+                         || InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_RIGHT_SHIFT);
+
+            // G = Face Grab, Shift+G = Object Grab
             if (grabBinding.wasPressed()) {
                 if (SelectionGrabHandler.isGrabbing()) {
                     SelectionGrabHandler.endGrab();
                 } else {
                     double cx = client.getWindow().getWidth() / 2.0;
                     double cy = client.getWindow().getHeight() / 2.0;
-                    SelectionGrabHandler.startGrab(cx, cy);
+                    if (shift) {
+                        if (!SelectionGrabHandler.startObjectGrab(cx, cy)) {
+                            EditorState.get().showToast("§7Object 축 핸들에 조준 후 Shift+G", true);
+                        }
+                    } else {
+                        SelectionGrabHandler.startGrab(cx, cy);
+                    }
                 }
             }
 
@@ -206,9 +216,6 @@ public class GuiEventHandler {
 
         // 선택 영역 키보드 확장/축소
         // Ctrl+방향키 = 확장, Shift+방향키 = 축소
-        boolean shift = InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_LEFT_SHIFT)
-                     || InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_RIGHT_SHIFT);
-
         if (ctrl || shift) {
             int amount = ctrl ? 1 : -1; // ctrl=확장, shift=축소
             // Numpad 방향키로 선택 영역 조절
@@ -240,5 +247,4 @@ public class GuiEventHandler {
         }
     }
 }
-
 

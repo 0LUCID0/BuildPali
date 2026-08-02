@@ -1,0 +1,42 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelConfig;
+
+public final class SelectionOverlapPolicyManager {
+
+    private SelectionOverlapPolicyManager() {}
+
+    public static EditorState.OverlapResolutionPolicy normalize(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return EditorState.OverlapResolutionPolicy.ASK;
+        }
+        try {
+            return EditorState.OverlapResolutionPolicy.valueOf(raw);
+        } catch (IllegalArgumentException ignored) {
+            return EditorState.OverlapResolutionPolicy.ASK;
+        }
+    }
+
+    public static String label(EditorState.OverlapResolutionPolicy policy) {
+        return switch (policy) {
+            case ALWAYS_ALLOW -> "항상 겹침 허용 (덮어쓰기)";
+            case ALWAYS_CANCEL -> "항상 겹침 금지 (이동 취소)";
+            case ASK -> "매번 확인";
+        };
+    }
+
+    public static EditorState.OverlapResolutionPolicy next(EditorState.OverlapResolutionPolicy policy) {
+        return switch (policy) {
+            case ASK -> EditorState.OverlapResolutionPolicy.ALWAYS_ALLOW;
+            case ALWAYS_ALLOW -> EditorState.OverlapResolutionPolicy.ALWAYS_CANCEL;
+            case ALWAYS_CANCEL -> EditorState.OverlapResolutionPolicy.ASK;
+        };
+    }
+
+    public static void persist(EditorState.OverlapResolutionPolicy policy) {
+        EditorState.get().overlapResolutionPolicy = policy;
+        PanelConfig.SettingsData settings = PanelConfig.loadSettings();
+        settings.overlapResolutionPolicy = policy.name();
+        PanelConfig.saveSettings(settings);
+    }
+}

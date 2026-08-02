@@ -39,6 +39,7 @@ public final class ShortcutHudRenderer {
         Shortcut[] shortcuts = {
             new Shortcut("B",          "GUI 열기",      false),
             new Shortcut("G",          "Face Grab",     SelectionGrabHandler.isGrabbing()),
+            new Shortcut("Shift+G",    "Object Grab",   SelectionGrabHandler.isObjectGrabbing()),
             new Shortcut("R",          "라디얼 메뉴",   f.radialOpen),
             new Shortcut("E",          "스포이드",      f.eyedropperActive),
             new Shortcut("Ctrl+A",     "선택 추가",     false),
@@ -80,4 +81,3 @@ public final class ShortcutHudRenderer {
         }
     }
 }
-

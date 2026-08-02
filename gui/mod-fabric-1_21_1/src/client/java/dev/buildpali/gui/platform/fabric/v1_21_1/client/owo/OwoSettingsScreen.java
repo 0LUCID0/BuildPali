@@ -158,6 +158,7 @@ public class OwoSettingsScreen extends BaseOwoEditorPanel {
         settings.mirrorX = EditorState.get().mirrorX;
         settings.mirrorY = EditorState.get().mirrorY;
         settings.mirrorZ = EditorState.get().mirrorZ;
+        settings.overlapResolutionPolicy = EditorState.get().overlapResolutionPolicy.name();
         PanelConfig.saveSettings(settings);
     }
 
@@ -170,4 +171,3 @@ public class OwoSettingsScreen extends BaseOwoEditorPanel {
         return row;
     }
 }
-

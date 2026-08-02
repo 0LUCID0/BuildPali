@@ -1,28 +1,17 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client;
 
 import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.DecisionModalScreen;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.world.ClientWorld;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
-import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
- * : 선택 박스 Face 핸들 드래그 시스템.
- *
- * <h3>사용법 (Axiom 스타일)</h3>
- * <ol>
- *   <li>선택 영역 근처에서 크로스헤어를 Face 핸들 위로 이동</li>
- *   <li>G 키를 눌러 "Grab 모드" 진입 — 가장 가까운 핸들이 활성화됨</li>
- *   <li>마우스를 이동해 해당 면을 확장/축소 (15px 이동마다 1블록)</li>
- *   <li>G 키 또는 ESC로 Grab 모드 종료</li>
- * </ol>
- *
- * <h3>핸들 색상 코딩</h3>
- * <ul>
- *   <li>X 축 면 — 빨강</li>
- *   <li>Y 축 면 — 초록</li>
- *   <li>Z 축 면 — 파랑</li>
- * </ul>
+ * 선택 박스 Grab 시스템.
+ * - 기본 G: Face 핸들(확장/축소)
+ * - Shift+G: Object 축 이동(선택 집합 이동)
  */
 public final class SelectionGrabHandler {
 
@@ -32,93 +21,95 @@ public final class SelectionGrabHandler {
         Y_MIN, Y_MAX,
         Z_MIN, Z_MAX;
 
-        /** 이 면의 법선 벡터 */
         public Vec3d normal() {
             return switch (this) {
                 case X_MIN -> new Vec3d(-1, 0, 0);
-                case X_MAX -> new Vec3d( 1, 0, 0);
-                case Y_MIN -> new Vec3d( 0,-1, 0);
-                case Y_MAX -> new Vec3d( 0, 1, 0);
-                case Z_MIN -> new Vec3d( 0, 0,-1);
-                case Z_MAX -> new Vec3d( 0, 0, 1);
-                default    -> Vec3d.ZERO;
+                case X_MAX -> new Vec3d(1, 0, 0);
+                case Y_MIN -> new Vec3d(0, -1, 0);
+                case Y_MAX -> new Vec3d(0, 1, 0);
+                case Z_MIN -> new Vec3d(0, 0, -1);
+                case Z_MAX -> new Vec3d(0, 0, 1);
+                default -> Vec3d.ZERO;
             };
         }
 
-        /** 확장 명령 방향 ID */
         public String expandDir() {
             return switch (this) {
-                case X_MIN -> "west";  case X_MAX -> "east";
-                case Y_MIN -> "down";  case Y_MAX -> "up";
-                case Z_MIN -> "north"; case Z_MAX -> "south";
-                default    -> "up";
+                case X_MIN -> "west";
+                case X_MAX -> "east";
+                case Y_MIN -> "down";
+                case Y_MAX -> "up";
+                case Z_MIN -> "north";
+                case Z_MAX -> "south";
+                default -> "up";
             };
         }
     }
 
-    // ── 상태 ───────────────────────────────────────────
-    private static Face hoveredFace  = Face.NONE;
-    private static Face grabbedFace  = Face.NONE;
+    public enum Axis {
+        NONE, X, Y, Z
+    }
 
-    /** Grab 시작 시 마우스 X 좌표 */
-    private static double grabBaseMouseX = 0;
-    /** Grab 시작 시 마우스 Y 좌표 */
-    private static double grabBaseMouseY = 0;
+    private static Face hoveredFace = Face.NONE;
+    private static Face grabbedFace = Face.NONE;
+    private static Axis hoveredAxis = Axis.NONE;
+    private static Axis grabbedAxis = Axis.NONE;
 
-    /** 마지막으로 명령을 보낸 픽셀 기준값 */
     private static double grabAccumX = 0;
     private static double grabAccumY = 0;
 
-    /** 이동 1블록에 필요한 픽셀 수 */
     private static final double PX_PER_BLOCK = 15.0;
+    private static SelectionObject3D objectPreview = null;
+    private static boolean overlapModalOpen = false;
+    private static int pendingShiftAmount = 0;
+    private static final int MAX_COLLISION_SCAN_BLOCKS = 120000;
 
     private SelectionGrabHandler() {}
 
-    // ── 매 틱 호출 (GuiEventHandler에서) ──────────────
-
     public static void tick() {
-        if (grabbedFace != Face.NONE) return; // grab 중엔 hover 재계산 안 함
+        if (isGrabbing()) return;
         EditorState f = EditorState.get();
         if (!f.hasSelection || f.selectionPos1 == null || f.selectionPos2 == null) {
             hoveredFace = Face.NONE;
+            hoveredAxis = Axis.NONE;
             return;
         }
-        hoveredFace = detectNearestHandle(f);
+
+        hoveredFace = detectNearestFace(f.selectionPos1, f.selectionPos2);
+        hoveredAxis = detectNearestAxis(f.selectionPos1, f.selectionPos2);
     }
 
-    /**
-     * 플레이어 시선에서 가장 가까운 Face 핸들을 감지한다.
-     */
-    private static Face detectNearestHandle(EditorState f) {
+    private static Face detectNearestFace(BlockPos pos1, BlockPos pos2) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null || mc.player == null) return Face.NONE;
 
-        BlockPos p1 = f.selectionPos1, p2 = f.selectionPos2;
-        double x1 = Math.min(p1.getX(), p2.getX()), y1 = Math.min(p1.getY(), p2.getY()), z1 = Math.min(p1.getZ(), p2.getZ());
-        double x2 = Math.max(p1.getX(), p2.getX()) + 1, y2 = Math.max(p1.getY(), p2.getY()) + 1, z2 = Math.max(p1.getZ(), p2.getZ()) + 1;
-        double mx = (x1 + x2) / 2, my = (y1 + y2) / 2, mz = (z1 + z2) / 2;
+        double x1 = Math.min(pos1.getX(), pos2.getX());
+        double y1 = Math.min(pos1.getY(), pos2.getY());
+        double z1 = Math.min(pos1.getZ(), pos2.getZ());
+        double x2 = Math.max(pos1.getX(), pos2.getX()) + 1;
+        double y2 = Math.max(pos1.getY(), pos2.getY()) + 1;
+        double z2 = Math.max(pos1.getZ(), pos2.getZ()) + 1;
+        double mx = (x1 + x2) / 2;
+        double my = (y1 + y2) / 2;
+        double mz = (z1 + z2) / 2;
 
-        // 플레이어 시선 방향
         Vec3d camPos = mc.player.getCameraPosVec(1.0f);
-        Vec3d look   = mc.player.getRotationVec(1.0f);
+        Vec3d look = mc.player.getRotationVec(1.0f);
         double reach = 12.0;
 
-        // 핸들 위치 (각 면의 중심)
         record HandlePos(Face face, double hx, double hy, double hz) {}
         HandlePos[] handles = {
-            new HandlePos(Face.X_MIN, x1, my, mz),
-            new HandlePos(Face.X_MAX, x2, my, mz),
-            new HandlePos(Face.Y_MIN, mx, y1, mz),
-            new HandlePos(Face.Y_MAX, mx, y2, mz),
-            new HandlePos(Face.Z_MIN, mx, my, z1),
-            new HandlePos(Face.Z_MAX, mx, my, z2),
+                new HandlePos(Face.X_MIN, x1, my, mz),
+                new HandlePos(Face.X_MAX, x2, my, mz),
+                new HandlePos(Face.Y_MIN, mx, y1, mz),
+                new HandlePos(Face.Y_MAX, mx, y2, mz),
+                new HandlePos(Face.Z_MIN, mx, my, z1),
+                new HandlePos(Face.Z_MAX, mx, my, z2),
         };
 
         Face nearest = Face.NONE;
-        double nearestDist = 2.5; // threshold (블록 단위)
-
+        double nearestDist = 2.5;
         for (HandlePos hp : handles) {
-            // 시선 선분에서 핸들까지 최단 거리
             Vec3d toHandle = new Vec3d(hp.hx() - camPos.x, hp.hy() - camPos.y, hp.hz() - camPos.z);
             double t = toHandle.dotProduct(look);
             if (t < 0 || t > reach) continue;
@@ -132,43 +123,131 @@ public final class SelectionGrabHandler {
         return nearest;
     }
 
-    // ── Grab 시작/종료 ─────────────────────────────────
+    private static Axis detectNearestAxis(BlockPos pos1, BlockPos pos2) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null || mc.player == null) return Axis.NONE;
+
+        SelectionObject3D object = SelectionObject3D.from(pos1, pos2);
+        double cx = object.centerX();
+        double cy = object.centerY();
+        double cz = object.centerZ();
+        double hx = object.halfX();
+        double hy = object.halfY();
+        double hz = object.halfZ();
+        double xLen = Math.max(1.2, hx + 0.8);
+        double yLen = Math.max(1.2, hy + 0.8);
+        double zLen = Math.max(1.2, hz + 0.8);
+
+        Vec3d camPos = mc.player.getCameraPosVec(1.0f);
+        Vec3d look = mc.player.getRotationVec(1.0f);
+        double reach = 14.0;
+
+        record AxisPos(Axis axis, double x, double y, double z) {}
+        AxisPos[] handles = {
+                new AxisPos(Axis.X, cx + xLen, cy, cz),
+                new AxisPos(Axis.Y, cx, cy + yLen, cz),
+                new AxisPos(Axis.Z, cx, cy, cz + zLen)
+        };
+
+        Axis nearest = Axis.NONE;
+        double nearestDist = 1.3;
+        for (AxisPos hp : handles) {
+            Vec3d toHandle = new Vec3d(hp.x() - camPos.x, hp.y() - camPos.y, hp.z() - camPos.z);
+            double t = toHandle.dotProduct(look);
+            if (t < 0 || t > reach) continue;
+            Vec3d closest = camPos.add(look.multiply(t));
+            double dist = closest.distanceTo(new Vec3d(hp.x(), hp.y(), hp.z()));
+            if (dist < nearestDist) {
+                nearestDist = dist;
+                nearest = hp.axis();
+            }
+        }
+        return nearest;
+    }
 
     public static boolean startGrab(double mouseX, double mouseY) {
         if (hoveredFace == Face.NONE) return false;
-        grabbedFace  = hoveredFace;
-        grabBaseMouseX = mouseX;
-        grabBaseMouseY = mouseY;
-        grabAccumX = grabAccumY = 0;
+        grabbedFace = hoveredFace;
+        grabbedAxis = Axis.NONE;
+        objectPreview = null;
+        resetAccum();
+        EditorState.get().showToast("§b⊞ §fFace Grab: §e" + faceLabel(grabbedFace), false);
+        return true;
+    }
 
-        EditorState.get().showToast(
-            "§b⊞ §fGrab: §e" + faceLabel(grabbedFace), false);
+    public static boolean startObjectGrab(double mouseX, double mouseY) {
+        EditorState f = EditorState.get();
+        if (hoveredAxis == Axis.NONE || f.selectionPos1 == null || f.selectionPos2 == null) return false;
+        grabbedAxis = hoveredAxis;
+        grabbedFace = Face.NONE;
+        objectPreview = SelectionObject3D.from(f.selectionPos1, f.selectionPos2);
+        resetAccum();
+        f.showToast("§d⬚ §fObject Grab: §e" + axisLabel(grabbedAxis), false);
         return true;
     }
 
     public static void endGrab() {
-        if (grabbedFace != Face.NONE) {
+        if (isGrabbing()) {
             EditorState.get().showToast("§8Grab 해제", false);
         }
         grabbedFace = Face.NONE;
-        grabAccumX = grabAccumY = 0;
+        grabbedAxis = Axis.NONE;
+        objectPreview = null;
+        overlapModalOpen = false;
+        pendingShiftAmount = 0;
+        resetAccum();
     }
 
-    public static boolean isGrabbing() { return grabbedFace != Face.NONE; }
-    public static Face getHoveredFace()  { return hoveredFace; }
-    public static Face getGrabbedFace()  { return grabbedFace; }
+    public static boolean isGrabbing() {
+        return grabbedFace != Face.NONE || grabbedAxis != Axis.NONE;
+    }
 
-    /**
-     * 마우스 이동 델타를 받아 선택 영역을 실시간 갱신한다.
-     * @param dx 마우스 X 델타 (픽셀)
-     * @param dy 마우스 Y 델타 (픽셀)
-     */
+    public static boolean isObjectGrabbing() {
+        return grabbedAxis != Axis.NONE;
+    }
+
+    public static Face getHoveredFace() {
+        return hoveredFace;
+    }
+
+    public static Face getGrabbedFace() {
+        return grabbedFace;
+    }
+
+    public static Axis getHoveredAxis() {
+        return hoveredAxis;
+    }
+
+    public static Axis getGrabbedAxis() {
+        return grabbedAxis;
+    }
+
+    public static BlockPos getRenderPos1(EditorState state) {
+        if (objectPreview != null && isObjectGrabbing()) {
+            return objectPreview.previewPos1();
+        }
+        return state.selectionPos1;
+    }
+
+    public static BlockPos getRenderPos2(EditorState state) {
+        if (objectPreview != null && isObjectGrabbing()) {
+            return objectPreview.previewPos2();
+        }
+        return state.selectionPos2;
+    }
+
     public static void onMouseMove(double dx, double dy) {
-        if (grabbedFace == Face.NONE) return;
+        if (grabbedFace != Face.NONE) {
+            handleFaceGrabMove(dx, dy);
+            return;
+        }
+        if (grabbedAxis != Axis.NONE) {
+            handleObjectGrabMove(dx, dy);
+        }
+    }
 
-        // 면의 법선 방향에 따라 마우스 축 선택
+    private static void handleFaceGrabMove(double dx, double dy) {
         Vec3d normal = grabbedFace.normal();
-        // 주로 수평 이동 → X/Z 면, 수직 이동 → Y 면
         double accumulated;
         if (Math.abs(normal.y) > 0.5) {
             grabAccumY += dy;
@@ -178,18 +257,13 @@ public final class SelectionGrabHandler {
             accumulated = grabAccumX;
         }
 
-        // PX_PER_BLOCK 픽셀마다 1블록 이동
-        int blocks = (int)(accumulated / PX_PER_BLOCK);
+        int blocks = (int) (accumulated / PX_PER_BLOCK);
         if (blocks == 0) return;
 
-        // 기준 누적값 조정
         if (Math.abs(normal.y) > 0.5) grabAccumY -= blocks * PX_PER_BLOCK;
-        else                           grabAccumX -= blocks * PX_PER_BLOCK;
+        else grabAccumX -= blocks * PX_PER_BLOCK;
 
-        // 방향 결정: 법선 방향이 양수이면 앞으로 움직여야 확장, 아니면 반대
-        // dx>0 (오른쪽 / 아래) → X+/Z+/Y- 면 확장, X-/Z-/Y+ 면 축소
-        int amount = (int)(blocks * Math.signum(accumulated < 0 ? -1 : 1));
-
+        int amount = (int) (blocks * Math.signum(accumulated < 0 ? -1 : 1));
         if (amount > 0) {
             CommandBuilder.sendCommand("sel expand " + amount + " " + grabbedFace.expandDir());
         } else if (amount < 0) {
@@ -197,15 +271,203 @@ public final class SelectionGrabHandler {
         }
     }
 
+    private static void handleObjectGrabMove(double dx, double dy) {
+        double accumulated;
+        if (grabbedAxis == Axis.Y) {
+            grabAccumY += dy;
+            accumulated = grabAccumY;
+        } else {
+            grabAccumX += dx;
+            accumulated = grabAccumX;
+        }
+
+        int blocks = (int) (accumulated / PX_PER_BLOCK);
+        if (blocks == 0) return;
+
+        if (grabbedAxis == Axis.Y) grabAccumY -= blocks * PX_PER_BLOCK;
+        else grabAccumX -= blocks * PX_PER_BLOCK;
+
+        int amount = (int) (blocks * Math.signum(accumulated < 0 ? -1 : 1));
+        if (amount == 0) return;
+
+        EditorState.OverlapResolutionPolicy policy = EditorState.get().overlapResolutionPolicy;
+        CollisionCheckResult collision = checkCollisionForShift(amount);
+        if (collision.hasCollision()) {
+            if (policy == EditorState.OverlapResolutionPolicy.ALWAYS_CANCEL) {
+                EditorState.get().showToast("§c겹침 금지 정책으로 이동 취소", true);
+                return;
+            }
+            if (policy == EditorState.OverlapResolutionPolicy.ASK) {
+                openOverlapModal(amount, collision);
+                return;
+            }
+        }
+
+        applyObjectShift(amount);
+    }
+
+    private static String directionForAxis(Axis axis, int dirSign) {
+        return switch (axis) {
+            case X -> dirSign > 0 ? "east" : "west";
+            case Y -> dirSign > 0 ? "up" : "down";
+            case Z -> dirSign > 0 ? "south" : "north";
+            default -> "east";
+        };
+    }
+
+    private static void resetAccum() {
+        grabAccumX = 0;
+        grabAccumY = 0;
+    }
+
+    private static void applyObjectShift(int amount) {
+        if (amount == 0 || grabbedAxis == Axis.NONE) {
+            return;
+        }
+        int dir = amount > 0 ? 1 : -1;
+        String axisDir = directionForAxis(grabbedAxis, dir);
+        CommandBuilder.sendCommand("sel shift " + Math.abs(amount) + " " + axisDir);
+
+        if (objectPreview != null) {
+            int sx = 0, sy = 0, sz = 0;
+            if (grabbedAxis == Axis.X) sx = amount;
+            if (grabbedAxis == Axis.Y) sy = amount;
+            if (grabbedAxis == Axis.Z) sz = amount;
+            objectPreview = objectPreview.shift(sx, sy, sz);
+        }
+    }
+
+    private static CollisionCheckResult checkCollisionForShift(int amount) {
+        if (objectPreview == null || grabbedAxis == Axis.NONE || amount == 0) {
+            return CollisionCheckResult.none();
+        }
+
+        MinecraftClient client = MinecraftClient.getInstance();
+        ClientWorld world = client != null ? client.world : null;
+        if (world == null) {
+            return CollisionCheckResult.none();
+        }
+
+        BlockPos srcPos1 = objectPreview.previewPos1();
+        BlockPos srcPos2 = objectPreview.previewPos2();
+        int dx = grabbedAxis == Axis.X ? amount : 0;
+        int dy = grabbedAxis == Axis.Y ? amount : 0;
+        int dz = grabbedAxis == Axis.Z ? amount : 0;
+        BlockPos dstPos1 = srcPos1.add(dx, dy, dz);
+        BlockPos dstPos2 = srcPos2.add(dx, dy, dz);
+
+        int minX = Math.min(dstPos1.getX(), dstPos2.getX());
+        int maxX = Math.max(dstPos1.getX(), dstPos2.getX());
+        int minY = Math.min(dstPos1.getY(), dstPos2.getY());
+        int maxY = Math.max(dstPos1.getY(), dstPos2.getY());
+        int minZ = Math.min(dstPos1.getZ(), dstPos2.getZ());
+        int maxZ = Math.max(dstPos1.getZ(), dstPos2.getZ());
+
+        long volume = ((long) (maxX - minX + 1)) * (maxY - minY + 1) * (maxZ - minZ + 1);
+        if (volume > MAX_COLLISION_SCAN_BLOCKS) {
+            return CollisionCheckResult.skipped();
+        }
+
+        Box srcBox = new Box(
+                Math.min(srcPos1.getX(), srcPos2.getX()),
+                Math.min(srcPos1.getY(), srcPos2.getY()),
+                Math.min(srcPos1.getZ(), srcPos2.getZ()),
+                Math.max(srcPos1.getX(), srcPos2.getX()) + 1,
+                Math.max(srcPos1.getY(), srcPos2.getY()) + 1,
+                Math.max(srcPos1.getZ(), srcPos2.getZ()) + 1
+        );
+
+        int collisions = 0;
+        BlockPos.Mutable mutable = new BlockPos.Mutable();
+        for (int x = minX; x <= maxX; x++) {
+            for (int y = minY; y <= maxY; y++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    if (srcBox.contains(x + 0.5, y + 0.5, z + 0.5)) {
+                        continue;
+                    }
+                    mutable.set(x, y, z);
+                    if (!world.getBlockState(mutable).isAir()) {
+                        collisions++;
+                    }
+                }
+            }
+        }
+        return new CollisionCheckResult(collisions, false);
+    }
+
+    private static void openOverlapModal(int amount, CollisionCheckResult result) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || overlapModalOpen || client.currentScreen != null) {
+            return;
+        }
+
+        overlapModalOpen = true;
+        pendingShiftAmount = amount;
+        String line1 = result.skippedCheck
+                ? "선택 영역이 커서 충돌 정밀 검사를 생략했습니다."
+                : ("겹치는 블록이 " + result.collisionCount + "개 감지되었습니다.");
+        final DecisionModalScreen[] ref = new DecisionModalScreen[1];
+        DecisionModalScreen screen = new DecisionModalScreen(
+                "블록 객체 겹침 처리",
+                "블록 객체 겹침 감지",
+                line1,
+                "겹침 허용 시 대상 위치 블록을 덮어씁니다.",
+                "이 결정을 기본값으로 저장",
+                "겹침 허용 (덮어쓰기)",
+                "겹침 금지 (이동 취소)",
+                0xFFEFB06B,
+                () -> {
+                    if (ref[0] != null && ref[0].rememberChoice()) {
+                        SelectionOverlapPolicyManager.persist(EditorState.OverlapResolutionPolicy.ALWAYS_ALLOW);
+                    }
+                    applyObjectShift(pendingShiftAmount);
+                    overlapModalOpen = false;
+                    pendingShiftAmount = 0;
+                },
+                () -> {
+                    if (ref[0] != null && ref[0].rememberChoice()) {
+                        SelectionOverlapPolicyManager.persist(EditorState.OverlapResolutionPolicy.ALWAYS_CANCEL);
+                    }
+                    overlapModalOpen = false;
+                    pendingShiftAmount = 0;
+                }
+        );
+        ref[0] = screen;
+        client.setScreen(screen);
+    }
+
+    private record CollisionCheckResult(int collisionCount, boolean skippedCheck) {
+        static CollisionCheckResult none() {
+            return new CollisionCheckResult(0, false);
+        }
+
+        static CollisionCheckResult skipped() {
+            return new CollisionCheckResult(0, true);
+        }
+
+        boolean hasCollision() {
+            return skippedCheck || collisionCount > 0;
+        }
+    }
+
     private static String faceLabel(Face face) {
         return switch (face) {
-            case X_MIN -> "-X (서쪽)"; case X_MAX -> "+X (동쪽)";
-            case Y_MIN -> "-Y (아래)"; case Y_MAX -> "+Y (위)";
-            case Z_MIN -> "-Z (북쪽)"; case Z_MAX -> "+Z (남쪽)";
-            default    -> "없음";
+            case X_MIN -> "-X (서쪽)";
+            case X_MAX -> "+X (동쪽)";
+            case Y_MIN -> "-Y (아래)";
+            case Y_MAX -> "+Y (위)";
+            case Z_MIN -> "-Z (북쪽)";
+            case Z_MAX -> "+Z (남쪽)";
+            default -> "없음";
+        };
+    }
+
+    private static String axisLabel(Axis axis) {
+        return switch (axis) {
+            case X -> "X 이동";
+            case Y -> "Y 이동";
+            case Z -> "Z 이동";
+            default -> "없음";
         };
     }
 }
-
-
-

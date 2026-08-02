@@ -84,6 +84,7 @@ public class PanelConfig {
         public boolean mirrorX = false;
         public boolean mirrorY = false;
         public boolean mirrorZ = false;
+        public String overlapResolutionPolicy = "ASK";
         public boolean leftSidebarCollapsed = false;
         public boolean rightSidebarCollapsed = false;
     }
@@ -133,6 +134,9 @@ public class PanelConfig {
             }
             if (config.settings.speedTenths < 1 || config.settings.speedTenths > 30) {
                 config.settings.speedTenths = 10;
+            }
+            if (config.settings.overlapResolutionPolicy == null || config.settings.overlapResolutionPolicy.isBlank()) {
+                config.settings.overlapResolutionPolicy = "ASK";
             }
 
             // split 독 구버전 설정(leftTop/leftBottom/rightTop/rightBottom) 마이그레이션
@@ -189,6 +193,9 @@ public class PanelConfig {
         }
         if (config.settings.speedTenths < 1 || config.settings.speedTenths > 30) {
             config.settings.speedTenths = 10;
+        }
+        if (config.settings.overlapResolutionPolicy == null || config.settings.overlapResolutionPolicy.isBlank()) {
+            config.settings.overlapResolutionPolicy = "ASK";
         }
         save(config);
     }

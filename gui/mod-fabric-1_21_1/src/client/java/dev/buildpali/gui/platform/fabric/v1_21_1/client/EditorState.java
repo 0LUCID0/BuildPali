@@ -82,6 +82,13 @@ public final class EditorState {
     public boolean previewEnabled = true;
     public boolean autoSave = true;
     public int speedTenths = 10;
+    public OverlapResolutionPolicy overlapResolutionPolicy = OverlapResolutionPolicy.ASK;
+
+    public enum OverlapResolutionPolicy {
+        ASK,
+        ALWAYS_ALLOW,
+        ALWAYS_CANCEL
+    }
     public boolean anyMirror() { return mirrorX || mirrorY || mirrorZ; }
     public String mirrorSummary() {
         StringBuilder sb = new StringBuilder();
@@ -516,6 +523,7 @@ public final class EditorState {
         selectedGridSnap = 0;
         selectedPattern = 0;
         ghostPreview = true;
+        overlapResolutionPolicy = OverlapResolutionPolicy.ASK;
 
         selectedNoiseAlgo = 0;
         isFixedSeed = false;

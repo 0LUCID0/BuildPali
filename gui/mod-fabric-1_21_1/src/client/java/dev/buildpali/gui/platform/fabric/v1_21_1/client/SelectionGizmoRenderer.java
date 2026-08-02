@@ -39,12 +39,16 @@ public final class SelectionGizmoRenderer {
 
         SelectionGrabHandler.Face hovered = SelectionGrabHandler.getHoveredFace();
         SelectionGrabHandler.Face grabbed = SelectionGrabHandler.getGrabbedFace();
+        SelectionGrabHandler.Axis hoveredAxis = SelectionGrabHandler.getHoveredAxis();
+        SelectionGrabHandler.Axis grabbedAxis = SelectionGrabHandler.getGrabbedAxis();
 
         MatrixStack matrices = context.matrixStack();
         if (matrices == null) return;
         Vec3d cam = context.camera().getPos();
 
-        BlockPos p1 = f.selectionPos1, p2 = f.selectionPos2;
+        BlockPos p1 = SelectionGrabHandler.getRenderPos1(f);
+        BlockPos p2 = SelectionGrabHandler.getRenderPos2(f);
+        if (p1 == null || p2 == null) return;
         int minX = Math.min(p1.getX(), p2.getX()), maxX = Math.max(p1.getX(), p2.getX()) + 1;
         int minY = Math.min(p1.getY(), p2.getY()), maxY = Math.max(p1.getY(), p2.getY()) + 1;
         int minZ = Math.min(p1.getZ(), p2.getZ()), maxZ = Math.max(p1.getZ(), p2.getZ()) + 1;
@@ -97,6 +101,29 @@ public final class SelectionGizmoRenderer {
             drawArrow(bb2, m, (float)cx, minY, (float)cz, hs, 1, 0.1f, Math.min(1f,0.6f*yMinBright), 0.1f, grabA);
             drawArrow(bb2, m, (float)cx, (float)cy, maxZ, hs, 2, 0.1f, 0.1f, Math.min(1f,1f*zMaxBright), grabA);
             drawArrow(bb2, m, (float)cx, (float)cy, minZ, hs, 2, 0.1f, 0.1f, Math.min(1f,0.6f*zMinBright), grabA);
+
+            float axisLenX = (float) Math.max(1.2, ((maxX - minX) / 2.0) + 0.8);
+            float axisLenY = (float) Math.max(1.2, ((maxY - minY) / 2.0) + 0.8);
+            float axisLenZ = (float) Math.max(1.2, ((maxZ - minZ) / 2.0) + 0.8);
+            float axisHandleSize = 0.18f;
+            drawAxisHandle(
+                    bb2, m,
+                    (float) cx + axisLenX, (float) cy, (float) cz, axisHandleSize,
+                    1.0f, 0.2f, 0.2f,
+                    hoveredAxis == SelectionGrabHandler.Axis.X || grabbedAxis == SelectionGrabHandler.Axis.X
+            );
+            drawAxisHandle(
+                    bb2, m,
+                    (float) cx, (float) cy + axisLenY, (float) cz, axisHandleSize,
+                    0.2f, 1.0f, 0.2f,
+                    hoveredAxis == SelectionGrabHandler.Axis.Y || grabbedAxis == SelectionGrabHandler.Axis.Y
+            );
+            drawAxisHandle(
+                    bb2, m,
+                    (float) cx, (float) cy, (float) cz + axisLenZ, axisHandleSize,
+                    0.2f, 0.2f, 1.0f,
+                    hoveredAxis == SelectionGrabHandler.Axis.Z || grabbedAxis == SelectionGrabHandler.Axis.Z
+            );
             BufferRenderer.drawWithGlobalProgram(bb2.end());
 
             // ── Center marker (white) ─────────────────────────────────────
@@ -166,5 +193,11 @@ public final class SelectionGizmoRenderer {
             bb.vertex(m,x,  y+s,z  ).color(r,g,b,a); bb.vertex(m,x,  y,  z-s).color(r,g,b,a);
         }
     }
-}
 
+    private static void drawAxisHandle(BufferBuilder bb, Matrix4f m, float x, float y, float z, float s,
+                                       float r, float g, float b, boolean active) {
+        float alpha = active ? 1.0f : 0.75f;
+        float boost = active ? 1.0f : 0.85f;
+        drawCornerCube(bb, m, x, y, z, s, r * boost, g * boost, b * boost, alpha);
+    }
+}

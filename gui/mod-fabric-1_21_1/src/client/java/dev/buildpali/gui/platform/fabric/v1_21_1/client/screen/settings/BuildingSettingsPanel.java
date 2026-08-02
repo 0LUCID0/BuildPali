@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.SelectionOverlapPolicyManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -120,6 +121,23 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         ghostRow.child((io.wispforest.owo.ui.core.Component) ghostCheck);
         bodyHistory.child(ghostRow);
 
+        FlowLayout overlapRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        overlapRow.verticalAlignment(VerticalAlignment.CENTER);
+        overlapRow.gap(6);
+        overlapRow.child(Components.label(Text.literal("• 객체 겹침 처리 기본값: ")).color(Color.ofArgb(0xFFCCCCCC)));
+        var overlapPolicyBtn = Components.button(
+                Text.literal(policyLabel(state.overlapResolutionPolicy)),
+                b -> {
+                    state.overlapResolutionPolicy = SelectionOverlapPolicyManager.next(state.overlapResolutionPolicy);
+                    SelectionOverlapPolicyManager.persist(state.overlapResolutionPolicy);
+                    b.setMessage(Text.literal(policyLabel(state.overlapResolutionPolicy)));
+                }
+        );
+        size(overlapPolicyBtn, Sizing.fixed(230), Sizing.fixed(20));
+        overlapPolicyBtn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
+        overlapRow.child(w(overlapPolicyBtn));
+        bodyHistory.child(overlapRow);
+
         panel.child(accHistory.getContainer());
 
         return panel;
@@ -137,5 +155,9 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         size(btn, Sizing.fixed(200), Sizing.fixed(20));
         btn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
         return btn;
+    }
+
+    private static String policyLabel(EditorState.OverlapResolutionPolicy policy) {
+        return SelectionOverlapPolicyManager.label(policy) + "  ▼";
     }
 }

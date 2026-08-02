@@ -45,19 +45,26 @@ public final class SelectionBoxRenderer {
 
         // 선택 박스
         if (f.showGizmo && f.hasSelection && f.selectionPos1 != null && f.selectionPos2 != null) {
-            matrices.push();
-            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+            BlockPos renderPos1 = SelectionGrabHandler.getRenderPos1(f);
+            BlockPos renderPos2 = SelectionGrabHandler.getRenderPos2(f);
+            if (renderPos1 == null || renderPos2 == null) {
+                // skip selection box only
+            } else {
 
-            // Grab 모드 시 메인 박스 강조 (더 밝고 두껍게)
-            boolean grabbing = SelectionGrabHandler.isGrabbing();
-            float boxA = grabbing ? 1.0f : SEL_A;
-            renderBox(matrices, lines, f.selectionPos1, f.selectionPos2, SEL_R, SEL_G, SEL_B, boxA);
+                matrices.push();
+                matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+                VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
 
-            // Face 핸들 (호버/그랩 상태 반영)
-            renderFaceHandles(matrices, lines, f.selectionPos1, f.selectionPos2);
+                // Grab 모드 시 메인 박스 강조 (더 밝고 두껍게)
+                boolean grabbing = SelectionGrabHandler.isGrabbing();
+                float boxA = grabbing ? 1.0f : SEL_A;
+                renderBox(matrices, lines, renderPos1, renderPos2, SEL_R, SEL_G, SEL_B, boxA);
 
-            matrices.pop();
+                // Face 핸들 (호버/그랩 상태 반영)
+                renderFaceHandles(matrices, lines, renderPos1, renderPos2);
+
+                matrices.pop();
+            }
         }
 
         // Multi-Selection — 추가 선택 영역들 (보라/주황/청록 등)

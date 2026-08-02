@@ -14,6 +14,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.TabStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.WidgetTooltipManager;
 import io.wispforest.owo.ui.base.BaseOwoScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -229,7 +230,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         super.render(context, mouseX, mouseY, delta);
 
         // 3. 플로팅 툴팁 레이어 렌더링
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.FloatingTooltipManager.render(
+        WidgetTooltipManager.renderFloatingTooltip(
                 context, this.textRenderer, this.width, this.height);
     }
 
