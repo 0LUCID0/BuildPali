@@ -1,5 +1,6 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat;
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo;
+
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -19,21 +20,25 @@ public final class VoxelGizmoRenderer {
     private VoxelGizmoRenderer() {}
 
     public static void register() {
-        WorldRenderEvents.LAST.register(VoxelGizmoRenderer::render);
+        WorldRenderEvents.LAST.register(VoxelGizmoRenderer::renderStyle);
     }
 
-    private static void render(WorldRenderContext context) {
+    static void renderStyle(WorldRenderContext context) {
         EditorState f = EditorState.get();
         if (!f.showGizmo || f.selectionPos1 == null || f.selectionPos2 == null) return;
 
         SelectionGrabHandler.Face hovered = SelectionGrabHandler.getHoveredFace();
         SelectionGrabHandler.Face grabbed = SelectionGrabHandler.getGrabbedFace();
+        SelectionGrabHandler.Axis hoveredAxis = SelectionGrabHandler.getHoveredAxis();
+        SelectionGrabHandler.Axis grabbedAxis = SelectionGrabHandler.getGrabbedAxis();
 
         MatrixStack matrices = context.matrixStack();
         if (matrices == null) return;
         Vec3d cam = context.camera().getPos();
 
-        BlockPos p1 = f.selectionPos1, p2 = f.selectionPos2;
+        BlockPos p1 = SelectionGrabHandler.getRenderPos1(f);
+        BlockPos p2 = SelectionGrabHandler.getRenderPos2(f);
+        if (p1 == null || p2 == null) return;
         int minX = Math.min(p1.getX(), p2.getX()), maxX = Math.max(p1.getX(), p2.getX()) + 1;
         int minY = Math.min(p1.getY(), p2.getY()), maxY = Math.max(p1.getY(), p2.getY()) + 1;
         int minZ = Math.min(p1.getZ(), p2.getZ()), maxZ = Math.max(p1.getZ(), p2.getZ()) + 1;
@@ -97,6 +102,28 @@ public final class VoxelGizmoRenderer {
             // Z_MIN (-Z): 파란색
             float zMinA = isFaceActive(SelectionGrabHandler.Face.Z_MIN, hovered, grabbed) ? 1.0f : 0.65f * grabA;
             drawCube(bb2, m, (float)cx, (float)cy, minZ, hs, 0.2f, 0.2f, 0.9f, zMinA);
+
+            float axisLenX = (float) Math.max(1.2, ((maxX - minX) / 2.0) + 0.8);
+            float axisLenY = (float) Math.max(1.2, ((maxY - minY) / 2.0) + 0.8);
+            float axisLenZ = (float) Math.max(1.2, ((maxZ - minZ) / 2.0) + 0.8);
+            drawCube(
+                    bb2, m,
+                    (float) cx + axisLenX, (float) cy, (float) cz,
+                    0.16f, 1.0f, 0.2f, 0.2f,
+                    hoveredAxis == SelectionGrabHandler.Axis.X || grabbedAxis == SelectionGrabHandler.Axis.X ? 1.0f : 0.7f
+            );
+            drawCube(
+                    bb2, m,
+                    (float) cx, (float) cy + axisLenY, (float) cz,
+                    0.16f, 0.2f, 1.0f, 0.2f,
+                    hoveredAxis == SelectionGrabHandler.Axis.Y || grabbedAxis == SelectionGrabHandler.Axis.Y ? 1.0f : 0.7f
+            );
+            drawCube(
+                    bb2, m,
+                    (float) cx, (float) cy, (float) cz + axisLenZ,
+                    0.16f, 0.2f, 0.2f, 1.0f,
+                    hoveredAxis == SelectionGrabHandler.Axis.Z || grabbedAxis == SelectionGrabHandler.Axis.Z ? 1.0f : 0.7f
+            );
 
             BufferRenderer.drawWithGlobalProgram(bb2.end());
 

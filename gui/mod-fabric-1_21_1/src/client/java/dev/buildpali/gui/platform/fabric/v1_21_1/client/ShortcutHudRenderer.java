@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;

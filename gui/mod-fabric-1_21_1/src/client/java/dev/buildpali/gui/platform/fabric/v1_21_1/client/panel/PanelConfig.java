@@ -81,6 +81,7 @@ public class PanelConfig {
         public boolean previewEnabled = true;
         public boolean autoSave = true;
         public int speedTenths = 10;
+        public String gizmoRenderStyle = "ARROW";
         public boolean mirrorX = false;
         public boolean mirrorY = false;
         public boolean mirrorZ = false;
@@ -134,6 +135,9 @@ public class PanelConfig {
             }
             if (config.settings.speedTenths < 1 || config.settings.speedTenths > 30) {
                 config.settings.speedTenths = 10;
+            }
+            if (config.settings.gizmoRenderStyle == null || config.settings.gizmoRenderStyle.isBlank()) {
+                config.settings.gizmoRenderStyle = "ARROW";
             }
             if (config.settings.overlapResolutionPolicy == null || config.settings.overlapResolutionPolicy.isBlank()) {
                 config.settings.overlapResolutionPolicy = "ASK";
@@ -193,6 +197,9 @@ public class PanelConfig {
         }
         if (config.settings.speedTenths < 1 || config.settings.speedTenths > 30) {
             config.settings.speedTenths = 10;
+        }
+        if (config.settings.gizmoRenderStyle == null || config.settings.gizmoRenderStyle.isBlank()) {
+            config.settings.gizmoRenderStyle = "ARROW";
         }
         if (config.settings.overlapResolutionPolicy == null || config.settings.overlapResolutionPolicy.isBlank()) {
             config.settings.overlapResolutionPolicy = "ASK";

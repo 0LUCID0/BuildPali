@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.mixin;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.SelectionGrabHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Mouse;
@@ -44,4 +44,3 @@ public class MouseGizmoMixin {
         }
     }
 }
-

@@ -1,7 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.lifecycle;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.SelectionOverlapPolicyManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGizmoStyleManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionOverlapPolicyManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelConfig;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
@@ -58,6 +59,7 @@ public class GuiLifecycleManager {
                 editorState.previewEnabled = config.settings.previewEnabled;
                 editorState.autoSave = config.settings.autoSave;
                 editorState.speedTenths = Math.max(1, Math.min(30, config.settings.speedTenths));
+                editorState.gizmoRenderStyle = SelectionGizmoStyleManager.normalize(config.settings.gizmoRenderStyle);
                 editorState.mirrorX = config.settings.mirrorX;
                 editorState.mirrorY = config.settings.mirrorY;
                 editorState.mirrorZ = config.settings.mirrorZ;
@@ -116,6 +118,7 @@ public class GuiLifecycleManager {
             config.settings.previewEnabled = editorState.previewEnabled;
             config.settings.autoSave = editorState.autoSave;
             config.settings.speedTenths = Math.max(1, Math.min(30, editorState.speedTenths));
+            config.settings.gizmoRenderStyle = editorState.gizmoRenderStyle.name();
             config.settings.mirrorX = editorState.mirrorX;
             config.settings.mirrorY = editorState.mirrorY;
             config.settings.mirrorZ = editorState.mirrorZ;

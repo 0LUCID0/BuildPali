@@ -82,7 +82,13 @@ public final class EditorState {
     public boolean previewEnabled = true;
     public boolean autoSave = true;
     public int speedTenths = 10;
+    public GizmoRenderStyle gizmoRenderStyle = GizmoRenderStyle.ARROW;
     public OverlapResolutionPolicy overlapResolutionPolicy = OverlapResolutionPolicy.ASK;
+
+    public enum GizmoRenderStyle {
+        ARROW,
+        VOXEL
+    }
 
     public enum OverlapResolutionPolicy {
         ASK,
@@ -523,6 +529,7 @@ public final class EditorState {
         selectedGridSnap = 0;
         selectedPattern = 0;
         ghostPreview = true;
+        gizmoRenderStyle = GizmoRenderStyle.ARROW;
         overlapResolutionPolicy = OverlapResolutionPolicy.ASK;
 
         selectedNoiseAlgo = 0;

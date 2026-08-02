@@ -5,8 +5,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorRadialScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.MirrorModeManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.SculptModeHandler;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.SelectionGrabHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ToolPresetManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -16,7 +16,6 @@ import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
 import dev.buildpali.gui.GuiManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.integration.CommandBuilder;
 
 /**
@@ -247,4 +246,3 @@ public class GuiEventHandler {
         }
     }
 }
-

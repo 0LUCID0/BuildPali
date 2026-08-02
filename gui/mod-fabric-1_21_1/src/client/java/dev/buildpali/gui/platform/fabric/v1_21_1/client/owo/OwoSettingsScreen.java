@@ -155,6 +155,7 @@ public class OwoSettingsScreen extends BaseOwoEditorPanel {
         settings.previewEnabled = EditorState.get().previewEnabled;
         settings.autoSave = EditorState.get().autoSave;
         settings.speedTenths = Math.max(1, Math.min(30, EditorState.get().speedTenths));
+        settings.gizmoRenderStyle = EditorState.get().gizmoRenderStyle.name();
         settings.mirrorX = EditorState.get().mirrorX;
         settings.mirrorY = EditorState.get().mirrorY;
         settings.mirrorZ = EditorState.get().mirrorZ;

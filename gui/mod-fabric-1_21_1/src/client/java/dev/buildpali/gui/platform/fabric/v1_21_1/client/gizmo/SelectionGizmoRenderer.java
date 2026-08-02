@@ -1,4 +1,6 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo;
+
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -36,6 +38,10 @@ public final class SelectionGizmoRenderer {
     private static void render(WorldRenderContext context) {
         EditorState f = EditorState.get();
         if (!f.showGizmo || f.selectionPos1 == null || f.selectionPos2 == null) return;
+        if (f.gizmoRenderStyle == EditorState.GizmoRenderStyle.VOXEL) {
+            VoxelGizmoRenderer.renderStyle(context);
+            return;
+        }
 
         SelectionGrabHandler.Face hovered = SelectionGrabHandler.getHoveredFace();
         SelectionGrabHandler.Face grabbed = SelectionGrabHandler.getGrabbedFace();

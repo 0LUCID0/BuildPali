@@ -8,9 +8,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.SchematicProgressTracker
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.SculptModeHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.SculptPreviewRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.SelectionBoxRenderer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.SelectionGizmoRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ToolHotbarBinding;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.VerificationRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGizmoRenderer;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;

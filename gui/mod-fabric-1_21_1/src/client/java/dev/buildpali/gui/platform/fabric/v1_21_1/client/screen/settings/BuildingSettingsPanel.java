@@ -1,7 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.SelectionOverlapPolicyManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGizmoStyleManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionOverlapPolicyManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -121,6 +122,23 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         ghostRow.child((io.wispforest.owo.ui.core.Component) ghostCheck);
         bodyHistory.child(ghostRow);
 
+        FlowLayout gizmoStyleRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        gizmoStyleRow.verticalAlignment(VerticalAlignment.CENTER);
+        gizmoStyleRow.gap(6);
+        gizmoStyleRow.child(Components.label(Text.literal("• 기즈모 렌더 스타일: ")).color(Color.ofArgb(0xFFCCCCCC)));
+        var gizmoStyleBtn = Components.button(
+                Text.literal(gizmoStyleLabel(state.gizmoRenderStyle)),
+                b -> {
+                    state.gizmoRenderStyle = SelectionGizmoStyleManager.next(state.gizmoRenderStyle);
+                    SelectionGizmoStyleManager.persist(state.gizmoRenderStyle);
+                    b.setMessage(Text.literal(gizmoStyleLabel(state.gizmoRenderStyle)));
+                }
+        );
+        size(gizmoStyleBtn, Sizing.fixed(230), Sizing.fixed(20));
+        gizmoStyleBtn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
+        gizmoStyleRow.child(w(gizmoStyleBtn));
+        bodyHistory.child(gizmoStyleRow);
+
         FlowLayout overlapRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         overlapRow.verticalAlignment(VerticalAlignment.CENTER);
         overlapRow.gap(6);
@@ -159,5 +177,9 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
 
     private static String policyLabel(EditorState.OverlapResolutionPolicy policy) {
         return SelectionOverlapPolicyManager.label(policy) + "  ▼";
+    }
+
+    private static String gizmoStyleLabel(EditorState.GizmoRenderStyle style) {
+        return SelectionGizmoStyleManager.label(style) + "  ▼";
     }
 }
