@@ -7,7 +7,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.layout;
 public final class GuiLayoutConstants {
 
     // 레이아웃 크기
-    public static final int LEFT_PANEL_WIDTH = 205;
+    public static final int LEFT_PANEL_WIDTH = 200;
     public static final int RIGHT_PANEL_WIDTH = 200;
     public static final int TOOLBAR_HEIGHT = 33;  // 메뉴 끝(5 + 28)과 일치 - 간격 0
     public static final int TAB_BAR_HEIGHT = 20;  // 26 → 20 (얇게)

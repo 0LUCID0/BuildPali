@@ -9,6 +9,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -322,8 +323,20 @@ public class TabStateManager {
 
     private DockablePanel.PanelType parsePanelType(String raw) {
         if (raw == null || raw.isEmpty()) return null;
+        String normalized = raw.trim()
+            .toUpperCase(Locale.ROOT)
+            .replace('-', '_')
+            .replace(' ', '_');
+        normalized = switch (normalized) {
+            case "PROPERTY", "PROPS" -> "PROPERTIES";
+            case "REGIONINFO", "REGION_INFORMATION" -> "REGION_INFO";
+            case "NBT" -> "NBT_EDITOR";
+            case "RECIPE" -> "RECIPE_VIEWER";
+            case "ENTITY" -> "ENTITY_MANAGER";
+            default -> normalized;
+        };
         try {
-            return DockablePanel.PanelType.valueOf(raw);
+            return DockablePanel.PanelType.valueOf(normalized);
         } catch (IllegalArgumentException ignored) {
             return null;
         }

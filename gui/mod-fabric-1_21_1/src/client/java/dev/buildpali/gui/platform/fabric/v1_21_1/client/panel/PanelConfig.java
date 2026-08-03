@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,6 +24,7 @@ public class PanelConfig {
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-gui-config");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final String CONFIG_FILE = "buildpali-gui-panels.json";
+    private static final int CURRENT_SCHEMA_VERSION = 2;
 
     public static class PanelData {
         public int x;
@@ -91,6 +93,7 @@ public class PanelConfig {
     }
 
     public static class Config {
+        public int schemaVersion = CURRENT_SCHEMA_VERSION;
         public Map<String, PanelData> panels = new HashMap<>();
 
         // 탭 매니저별 상태
@@ -120,31 +123,21 @@ public class PanelConfig {
             return new Config();
         }
 
-        try (Reader reader = Files.newBufferedReader(configPath)) {
-            Config config = GSON.fromJson(reader, Config.class);
+        try {
+            String rawJson = Files.readString(configPath);
+            JsonObject root = JsonParser.parseString(rawJson).getAsJsonObject();
+            int sourceSchemaVersion = readSchemaVersion(root);
+
+            Config config = GSON.fromJson(rawJson, Config.class);
             if (config == null) {
                 config = new Config();
             }
-            // null 체크 및 초기화
-            if (config.panels == null) config.panels = new HashMap<>();
-            if (config.leftTabs == null) config.leftTabs = new TabManagerData();
-            if (config.rightTabs == null) config.rightTabs = new TabManagerData();
-            if (config.settings == null) config.settings = new SettingsData();
-            if (config.settings.theme == null || config.settings.theme.isBlank()) {
-                config.settings.theme = "DARK";
-            }
-            if (config.settings.speedTenths < 1 || config.settings.speedTenths > 30) {
-                config.settings.speedTenths = 10;
-            }
-            if (config.settings.gizmoRenderStyle == null || config.settings.gizmoRenderStyle.isBlank()) {
-                config.settings.gizmoRenderStyle = "ARROW";
-            }
-            if (config.settings.overlapResolutionPolicy == null || config.settings.overlapResolutionPolicy.isBlank()) {
-                config.settings.overlapResolutionPolicy = "ASK";
-            }
+            normalizeConfig(config);
 
             // split 독 구버전 설정(leftTop/leftBottom/rightTop/rightBottom) 마이그레이션
-            migrateLegacySplitTabs(configPath, config);
+            migrateLegacySplitTabs(root, config);
+            migrateBySchemaVersion(config, sourceSchemaVersion);
+            config.schemaVersion = CURRENT_SCHEMA_VERSION;
 
             LOGGER.info("Loaded panel config: {} panels, {} left tabs",
                 config.panels.size(), config.leftTabs.tabs.size());
@@ -162,6 +155,12 @@ public class PanelConfig {
         Path configPath = getConfigPath();
 
         try {
+            if (config == null) {
+                config = new Config();
+            }
+            normalizeConfig(config);
+            config.schemaVersion = CURRENT_SCHEMA_VERSION;
+
             // config 디렉토리 생성
             Files.createDirectories(configPath.getParent());
 
@@ -207,22 +206,18 @@ public class PanelConfig {
         save(config);
     }
 
-    private static void migrateLegacySplitTabs(Path configPath, Config config) {
+    private static void migrateLegacySplitTabs(JsonObject root, Config config) {
         if (config == null) return;
+        if (root == null) return;
         if ((config.leftTabs != null && !config.leftTabs.tabs.isEmpty())
             || (config.rightTabs != null && !config.rightTabs.tabs.isEmpty())) {
             return;
         }
 
-        try (Reader reader = Files.newBufferedReader(configPath)) {
-            JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
-            mergeLegacyTabs(root, "leftTopTabs", config.leftTabs);
-            mergeLegacyTabs(root, "leftBottomTabs", config.leftTabs);
-            mergeLegacyTabs(root, "rightTopTabs", config.rightTabs);
-            mergeLegacyTabs(root, "rightBottomTabs", config.rightTabs);
-        } catch (Exception e) {
-            LOGGER.warn("Legacy tab migration skipped: {}", e.getMessage());
-        }
+        mergeLegacyTabs(root, "leftTopTabs", config.leftTabs);
+        mergeLegacyTabs(root, "leftBottomTabs", config.leftTabs);
+        mergeLegacyTabs(root, "rightTopTabs", config.rightTabs);
+        mergeLegacyTabs(root, "rightBottomTabs", config.rightTabs);
     }
 
     private static void mergeLegacyTabs(JsonObject root, String key, TabManagerData target) {
@@ -249,6 +244,74 @@ public class PanelConfig {
             if (!duplicate) {
                 target.tabs.add(tab);
             }
+        }
+    }
+
+    private static int readSchemaVersion(JsonObject root) {
+        if (root == null || !root.has("schemaVersion")) {
+            return 0;
+        }
+        try {
+            return root.get("schemaVersion").getAsInt();
+        } catch (Exception ignored) {
+            return 0;
+        }
+    }
+
+    private static void normalizeConfig(Config config) {
+        if (config.panels == null) config.panels = new HashMap<>();
+        if (config.leftTabs == null) config.leftTabs = new TabManagerData();
+        if (config.rightTabs == null) config.rightTabs = new TabManagerData();
+        if (config.settings == null) config.settings = new SettingsData();
+        if (config.settings.theme == null || config.settings.theme.isBlank()) {
+            config.settings.theme = "DARK";
+        }
+        if (config.settings.speedTenths < 1 || config.settings.speedTenths > 30) {
+            config.settings.speedTenths = 10;
+        }
+        if (config.settings.gizmoRenderStyle == null || config.settings.gizmoRenderStyle.isBlank()) {
+            config.settings.gizmoRenderStyle = "ARROW";
+        }
+        if (config.settings.overlapResolutionPolicy == null || config.settings.overlapResolutionPolicy.isBlank()) {
+            config.settings.overlapResolutionPolicy = "ASK";
+        }
+    }
+
+    private static void migrateBySchemaVersion(Config config, int sourceSchemaVersion) {
+        if (sourceSchemaVersion >= CURRENT_SCHEMA_VERSION) {
+            return;
+        }
+        migrateDockWidths(config);
+    }
+
+    private static void migrateDockWidths(Config config) {
+        if (config == null) return;
+
+        for (PanelData panel : config.panels.values()) {
+            normalizeDockWidth(panel);
+        }
+        normalizeDockWidthForTabs(config.leftTabs);
+        normalizeDockWidthForTabs(config.rightTabs);
+    }
+
+    private static void normalizeDockWidthForTabs(TabManagerData tabManagerData) {
+        if (tabManagerData == null || tabManagerData.tabs == null) return;
+        for (TabData tabData : tabManagerData.tabs) {
+            if (tabData == null) continue;
+            normalizeDockWidth(tabData.panelData);
+        }
+    }
+
+    private static void normalizeDockWidth(PanelData panel) {
+        if (panel == null) return;
+        if (!Float.isFinite(panel.splitRatio)) {
+            panel.splitRatio = 0.5f;
+        }
+        if (panel.dockMode == GuiLayoutConstants.DOCK_LEFT) {
+            panel.width = GuiLayoutConstants.LEFT_PANEL_WIDTH;
+            panel.x = 0;
+        } else if (panel.dockMode == GuiLayoutConstants.DOCK_RIGHT) {
+            panel.width = GuiLayoutConstants.RIGHT_PANEL_WIDTH;
         }
     }
 }

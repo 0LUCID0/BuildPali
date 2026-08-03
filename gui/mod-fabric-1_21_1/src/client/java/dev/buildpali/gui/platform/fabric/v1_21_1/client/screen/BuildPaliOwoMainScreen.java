@@ -83,6 +83,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     private boolean             cleanedUp = false;
 
     // ── 독 컨테이너 참조 ──────────────────
+    private FlowLayout bodyContainer;
+    private FlowLayout centerViewportContainer;
     private FlowLayout leftDockContainer;
     private FlowLayout rightDockContainer;
     private BuildPaliSettingsModal settingsModal;
@@ -144,31 +146,36 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         // ── 1. 상단바 (BuildPaliHeaderBar 독립 관리) ──
         root.child(headerBarManager.createHeaderBar());
 
-        // ── 2. 바디 (좌측액티비티 + 좌독 + 센터뷰포트 + 우독 + 우측액티비티) ──
-        FlowLayout body = Containers.horizontalFlow(Sizing.fill(), Sizing.fill());
-        body.surface(Surface.BLANK).padding(Insets.of(0));
+        // ── 2. 바디 (좌측 묶음 + 센터뷰포트 + 우측 묶음) ──
+        // fill() 중심 뷰포트가 양쪽 고정 chrome을 밀어내지 않도록
+        // 좌/우 sidebar를 각각 하나의 고정 묶음으로 감싼다.
+        bodyContainer = Containers.horizontalFlow(Sizing.fill(), Sizing.fill());
+        bodyContainer.surface(Surface.BLANK).padding(Insets.of(0));
 
-        // 좌측 액티비티바
-        body.child(activitySidebarManager.createLeftActivityBar());
-        
-        // 좌측 독 (크기는 dynamic하게 조정됨)
+        // 좌측 묶음: 액티비티바 + 독
+        FlowLayout leftSidebar = Containers.horizontalFlow(Sizing.content(), Sizing.fill());
+        leftSidebar.surface(Surface.BLANK).padding(Insets.of(0));
+        leftSidebar.child(activitySidebarManager.createLeftActivityBar());
         leftDockContainer = activitySidebarManager.createLeftDockContainer();
-        body.child(leftDockContainer);
+        leftSidebar.child(leftDockContainer);
+        bodyContainer.child(leftSidebar);
 
         // 중앙 뷰포트 — fill(100)이 아니라 fill()로 해야 남은 공간을 채움
-        FlowLayout centerViewport = Containers.verticalFlow(Sizing.fill(), Sizing.fill());
-        centerViewport.surface(Surface.BLANK);
-        centerViewport.padding(Insets.of(0));
-        body.child(centerViewport);
+        centerViewportContainer = Containers.verticalFlow(Sizing.fill(), Sizing.fill());
+        centerViewportContainer.surface(Surface.BLANK);
+        centerViewportContainer.padding(Insets.of(0));
+        bodyContainer.child(centerViewportContainer);
 
-        // 우측 독
+        // 우측 묶음: 독 + 액티비티바
+        FlowLayout rightSidebar = Containers.horizontalFlow(Sizing.content(), Sizing.fill());
+        rightSidebar.surface(Surface.BLANK).padding(Insets.of(0));
         rightDockContainer = activitySidebarManager.createRightDockContainer();
-        body.child(rightDockContainer);
-        
-        // 우측 액티비티바
-        body.child(activitySidebarManager.createRightActivityBar());
+        rightSidebar.child(rightDockContainer);
+        rightSidebar.child(activitySidebarManager.createRightActivityBar());
+        bodyContainer.child(rightSidebar);
 
-        root.child(body);
+        root.child(bodyContainer);
+        updateBodyLayoutWidths();
 
         // ── 3. 하단 상태 표시줄 ──
         root.child(statusBarManager.createStatusBar());
@@ -279,8 +286,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         activitySidebarManager.setCollapsedState(
             lifecycleManager.isLeftSidebarCollapsed(),
             lifecycleManager.isRightSidebarCollapsed());
-        // 우측 아이콘바/독은 기본 가시 상태를 유지해 초기 진입 시 구조를 명확히 보장
-        activitySidebarManager.ensureRightDockVisible();
+        updateBodyLayoutWidths();
         if (headerBarManager != null) headerBarManager.rebuild();
 
         panelLayoutManager = new PanelLayoutManager(this.width, this.height, config, guiStateManager);
@@ -460,6 +466,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     public void toggleLeftSidebarCollapse() {
         if (activitySidebarManager == null) return;
         activitySidebarManager.toggleLeftSidebarCollapse();
+        updateBodyLayoutWidths();
         rebuildAllDockTabs();
         if (headerBarManager != null) headerBarManager.rebuild();
         restyleButtons();
@@ -468,6 +475,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     public void toggleRightSidebarCollapse() {
         if (activitySidebarManager == null) return;
         activitySidebarManager.toggleRightSidebarCollapse();
+        updateBodyLayoutWidths();
         rebuildAllDockTabs();
         if (headerBarManager != null) headerBarManager.rebuild();
         restyleButtons();
@@ -554,6 +562,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         } else if ("right".equals(dockName) && activitySidebarManager != null) {
             activitySidebarManager.ensureRightDockVisible();
         }
+        updateBodyLayoutWidths();
 
         TabManager manager = tabStateManager.getTabManager(dockName);
         if (manager == null) return;
@@ -594,6 +603,16 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         TabManager.Tab activeTab = rightManager.getTabs().get(activeIndex);
         if (activeTab == null || activeTab.panel == null) return;
         activeRightPanelType = activeTab.panel.panelType;
+    }
+
+    private void updateBodyLayoutWidths() {
+        if (centerViewportContainer == null || activitySidebarManager == null) {
+            return;
+        }
+        int centerWidth = Math.max(0, this.width
+            - activitySidebarManager.getLeftReservedWidth()
+            - activitySidebarManager.getRightReservedWidth());
+        centerViewportContainer.sizing(Sizing.fixed(centerWidth), Sizing.fill());
     }
 
     @Override
