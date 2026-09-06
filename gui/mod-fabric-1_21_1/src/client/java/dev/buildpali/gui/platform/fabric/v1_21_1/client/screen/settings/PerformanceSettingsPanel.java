@@ -1,5 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildPow2SliderRow;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSteppedSliderRow;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -78,7 +81,7 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         var cullCheck = Components.checkbox(Text.literal("3D 가상 청사진 Occlusion Culling (시야 가림 숨김)"));
         cullCheck.checked(state.occlusionCulling);
         cullCheck.onChanged(val -> state.occlusionCulling = val);
-        cullRow.child((io.wispforest.owo.ui.core.Component) cullCheck);
+        cullRow.child(w(cullCheck));
         bodyGpu.child(cullRow);
 
         panel.child(accGpu.getContainer());
@@ -96,22 +99,7 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         bodyThreads.child(threadRow);
 
         // 2-2. 1회 최대 메모리 락 용량 스텝 슬라이더 (512MB ~ 4096MB)
-        FlowLayout memRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        memRow.verticalAlignment(VerticalAlignment.CENTER);
-        memRow.gap(6);
-        
-        var memLabel = Components.label(Text.literal("• 메모리 락 한도: " + state.memoryLockMb + " MB")).color(Color.ofArgb(0xFFCCCCCC));
-        memRow.child(memLabel);
-
-        var memSlider = Components.discreteSlider(Sizing.fixed(120), 256, 4096);
-        memSlider.setFromDiscreteValue(state.memoryLockMb);
-        memSlider.onChanged().subscribe(v -> {
-            int stepMb = (int) (Math.round(v / 256.0) * 256);
-            state.memoryLockMb = stepMb;
-            memLabel.text(Text.literal("• 메모리 락 한도: " + stepMb + " MB"));
-        });
-        memRow.child((io.wispforest.owo.ui.core.Component) memSlider);
-        bodyThreads.child(memRow);
+        bodyThreads.child(buildPow2SliderRow("메모리 락 한도:", 8, 12, state.memoryLockMb, "MB", v -> state.memoryLockMb = v));
 
         // 2-3. 자동 GC 정돈 체크박스
         FlowLayout gcRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -120,7 +108,7 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         var gcCheck = Components.checkbox(Text.literal("대형 3D 작업 완료 후 자동 JVM GC 메모리 정돈"));
         gcCheck.checked(state.autoGcCleanup);
         gcCheck.onChanged(val -> state.autoGcCleanup = val);
-        gcRow.child((io.wispforest.owo.ui.core.Component) gcCheck);
+        gcRow.child(w(gcCheck));
         bodyThreads.child(gcRow);
 
         panel.child(accThreads.getContainer());
@@ -135,8 +123,9 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         var logCheck = Components.checkbox(Text.literal("상세 백엔드 I/O 렌더링 디버그 로그 출력 (Verbose)"));
         logCheck.checked(state.verboseLogging);
         logCheck.onChanged(val -> state.verboseLogging = val);
-        logRow.child((io.wispforest.owo.ui.core.Component) logCheck);
+        logRow.child(w(logCheck));
         bodyLog.child(logRow);
+
 
         panel.child(accLog.getContainer());
 

@@ -138,12 +138,14 @@ public final class SelectionGizmoRenderer {
             drawCornerCube(bb3, m, (float)cx, (float)cy, (float)cz, ws, 1f, 1f, 1f, 0.9f);
             BufferRenderer.drawWithGlobalProgram(bb3.end());
 
-        } catch (Exception ignored) {}
-
-        matrices.pop();
-        RenderSystem.depthMask(true);
-        RenderSystem.disableBlend();
+        } catch (Exception ignored) {
+        } finally {
+            matrices.pop();
+            RenderSystem.depthMask(true);
+            RenderSystem.disableBlend();
+        }
     }
+
 
     /** Returns true if a face should be highlighted (hovered OR grabbed). */
     private static boolean isFaceActive(SelectionGrabHandler.Face face,

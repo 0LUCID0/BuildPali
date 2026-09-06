@@ -26,8 +26,20 @@ public class BuildPaliActivitySidebar {
 
     private static final int ACTIVITY_W = 30;
     private static final int COLLAPSED_ACTIVITY_W = 0;
-    private static final int LEFT_W = GuiLayoutConstants.LEFT_PANEL_WIDTH;
-    private static final int RIGHT_W = GuiLayoutConstants.RIGHT_PANEL_WIDTH;
+    public static final int MIN_DOCK_WIDTH = 180;
+    public static final int MAX_DOCK_WIDTH = 480;
+
+    // 사용자가 선호하는(리사이즈로 지정한) 독 폭. 창이 다시 넓어지면 이 값으로 복원된다.
+    private int currentLeftWidth = GuiLayoutConstants.LEFT_PANEL_WIDTH;
+    private int currentRightWidth = GuiLayoutConstants.RIGHT_PANEL_WIDTH;
+
+    // 반응형: 화면 폭에 맞춰 실제로 렌더링되는 독 폭. fitToScreenWidth()가 갱신한다.
+    private int effectiveLeftWidth = GuiLayoutConstants.LEFT_PANEL_WIDTH;
+    private int effectiveRightWidth = GuiLayoutConstants.RIGHT_PANEL_WIDTH;
+    // 좁은 화면에서도 중앙 뷰포트를 최소한 이만큼은 확보한다.
+    private static final int MIN_CENTER_WIDTH = 120;
+    private int lastScreenWidth = 0;
+
     private static final int C_TAB_BAR = 0xFF121212;
     private static final int C_BG_DARK = 0xFF161616;
 
@@ -66,7 +78,7 @@ public class BuildPaliActivitySidebar {
      * 크기는 collapse 상태에 따라 동적으로 결정됨
      */
     public FlowLayout createLeftDockContainer() {
-        int initialWidth = (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : LEFT_W;
+        int initialWidth = (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : effectiveLeftWidth;
         leftDockContainer = Containers.verticalFlow(Sizing.fixed(initialWidth), Sizing.fill());
         leftDockContainer.surface(Surface.flat(C_BG_DARK)).padding(Insets.of(0));
         return leftDockContainer;
@@ -78,7 +90,7 @@ public class BuildPaliActivitySidebar {
      */
     public FlowLayout createRightDockContainer() {
         // 초기값: collapse 상태에 따라 크기 결정
-        int initialWidth = (isRightSidebarCollapsed || isRightDockCollapsed) ? 0 : RIGHT_W;
+        int initialWidth = (isRightSidebarCollapsed || isRightDockCollapsed) ? 0 : effectiveRightWidth;
         rightDockContainer = Containers.verticalFlow(Sizing.fixed(initialWidth), Sizing.fill());
         rightDockContainer.surface(Surface.flat(C_BG_DARK)).padding(Insets.of(0));
         return rightDockContainer;
@@ -167,13 +179,13 @@ public class BuildPaliActivitySidebar {
      */
     public int getLeftReservedWidth() {
         int actW = isLeftSidebarCollapsed ? COLLAPSED_ACTIVITY_W : ACTIVITY_W;
-        int dockW = (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : LEFT_W;
+        int dockW = (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : effectiveLeftWidth;
         return actW + dockW;
     }
 
     public int getRightReservedWidth() {
         int actW = isRightSidebarCollapsed ? COLLAPSED_ACTIVITY_W : ACTIVITY_W;
-        int dockW = (isRightSidebarCollapsed || isRightDockCollapsed) ? 0 : RIGHT_W;
+        int dockW = (isRightSidebarCollapsed || isRightDockCollapsed) ? 0 : effectiveRightWidth;
         return actW + dockW;
     }
 
@@ -186,16 +198,69 @@ public class BuildPaliActivitySidebar {
     }
 
     public int getLeftDockWidth() {
-        return (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : LEFT_W;
+        return (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : effectiveLeftWidth;
     }
 
     public int getRightDockWidth() {
-        return (isRightSidebarCollapsed || isRightDockCollapsed) ? 0 : RIGHT_W;
+        return (isRightSidebarCollapsed || isRightDockCollapsed) ? 0 : effectiveRightWidth;
     }
 
-    private void updateLeftDockSize() {
+    public void setLeftDockWidth(int width) {
+        this.currentLeftWidth = Math.max(MIN_DOCK_WIDTH, Math.min(MAX_DOCK_WIDTH, width));
+        this.effectiveLeftWidth = this.currentLeftWidth;
+        if (lastScreenWidth > 0) fitToScreenWidth(lastScreenWidth);
+        else updateLeftDockSize();
+    }
+
+    public void setRightDockWidth(int width) {
+        this.currentRightWidth = Math.max(MIN_DOCK_WIDTH, Math.min(MAX_DOCK_WIDTH, width));
+        this.effectiveRightWidth = this.currentRightWidth;
+        if (lastScreenWidth > 0) fitToScreenWidth(lastScreenWidth);
+        else updateRightDockSize();
+    }
+
+    /**
+     * 화면 폭에 맞춰 좌/우 독 폭을 반응형으로 축소한다.
+     * 사용자 선호폭(currentLeft/RightWidth)은 보존하므로 창이 넓어지면 원래 폭으로 복원된다.
+     * 두 독이 함께 화면을 넘칠 경우 선호폭 비율대로 축소하고, 그래도 부족하면 독을 숨긴다.
+     */
+    public void fitToScreenWidth(int screenWidth) {
+        this.lastScreenWidth = screenWidth;
+
+        float uiScale = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.effective();
+        boolean leftOn  = !(isLeftSidebarCollapsed || isLeftDockCollapsed);
+        boolean rightOn = !(isRightSidebarCollapsed || isRightDockCollapsed);
+        int leftAct  = isLeftSidebarCollapsed  ? COLLAPSED_ACTIVITY_W : ACTIVITY_W;
+        int rightAct = isRightSidebarCollapsed ? COLLAPSED_ACTIVITY_W : ACTIVITY_W;
+
+        // 사용자 UI 배율(Axiom globalScale 대응)을 선호폭에 곱해 에디터 크롬을 스케일링한다.
+        int prefLeft  = leftOn  ? Math.round(currentLeftWidth  * uiScale) : 0;
+        int prefRight = rightOn ? Math.round(currentRightWidth * uiScale) : 0;
+        int minCenter = Math.round(MIN_CENTER_WIDTH * uiScale);
+
+        int budget = screenWidth - leftAct - rightAct - minCenter;
+        int effLeft = prefLeft;
+        int effRight = prefRight;
+        int total = prefLeft + prefRight;
+        if (total > budget && total > 0) {
+            if (budget <= 0) {
+                effLeft = 0;
+                effRight = 0;
+            } else {
+                double scale = (double) budget / total;
+                effLeft  = (int) Math.floor(prefLeft  * scale);
+                effRight = (int) Math.floor(prefRight * scale);
+            }
+        }
+        this.effectiveLeftWidth = effLeft;
+        this.effectiveRightWidth = effRight;
+        updateLeftDockSize();
+        updateRightDockSize();
+    }
+
+    public void updateLeftDockSize() {
         if (leftDockContainer != null) {
-            int newWidth = (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : LEFT_W;
+            int newWidth = (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : effectiveLeftWidth;
             leftDockContainer.sizing(Sizing.fixed(newWidth), Sizing.fill());
         }
         if (leftActivityBar != null) {
@@ -204,9 +269,9 @@ public class BuildPaliActivitySidebar {
         }
     }
 
-    private void updateRightDockSize() {
+    public void updateRightDockSize() {
         if (rightDockContainer != null) {
-            int newWidth = (isRightSidebarCollapsed || isRightDockCollapsed) ? 0 : RIGHT_W;
+            int newWidth = (isRightSidebarCollapsed || isRightDockCollapsed) ? 0 : effectiveRightWidth;
             rightDockContainer.sizing(Sizing.fixed(newWidth), Sizing.fill());
         }
         if (rightActivityBar != null) {
@@ -225,17 +290,8 @@ public class BuildPaliActivitySidebar {
             return;
         }
 
-        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.TOOLS, 24, "도구 탭: 편집 코어", b -> {
-            if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE);
-        })));
-        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.BRUSH, 24, "도구 탭: 브러시/스컬프", b -> {
-            if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT);
-        })));
-        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.PALETTE, 24, "도구 탭: 도형/스탬프", b -> {
-            if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP);
-        })));
-        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.MATERIAL, 24, "도구 탭: 재질/페인트", b -> {
-            if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.MATERIAL_PAINT);
+        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.TOOLS, 24, "도구 워크스페이스", b -> {
+            if (mainScreen != null) mainScreen.selectLeftToolMenu(mainScreen.getLeftToolMenu());
         })));
     }
 

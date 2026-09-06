@@ -76,7 +76,7 @@ public final class CustomColorPicker {
                 }
             } catch (Exception ignored) {}
         });
-        mainRow.child((io.wispforest.owo.ui.core.Component) hexInput);
+        mainRow.child(w(hexInput));
 
         // 👁️ 월드 스포이드 버튼
         var eyeBtn = Components.button(Text.literal("👁️"), b -> {

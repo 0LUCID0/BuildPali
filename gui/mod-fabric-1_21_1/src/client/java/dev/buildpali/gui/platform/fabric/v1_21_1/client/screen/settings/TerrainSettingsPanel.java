@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -80,15 +81,7 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
         AccordionSection accSea = new AccordionSection("월드 환경 해수면 기준 높이 (Sea Level Datum)", true);
         FlowLayout bodySea = accSea.getBody();
 
-        FlowLayout seaRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        seaRow.verticalAlignment(VerticalAlignment.CENTER);
-        seaRow.child(Components.label(Text.literal("• 월드 표준 해수면 높이 (Sea Level Y): ")).color(Color.ofArgb(0xFFCCCCCC)));
-
-        var seaSlider = Components.discreteSlider(Sizing.fixed(130), -64, 320);
-        seaSlider.setFromDiscreteValue(state.seaLevelY);
-        seaSlider.onChanged().subscribe(v -> state.seaLevelY = (int) Math.round(v));
-        seaRow.child((io.wispforest.owo.ui.core.Component) seaSlider);
-        bodySea.child(seaRow);
+        bodySea.child(buildSliderRow("월드 표준 해수면 높이 (Sea Level Y):", -64, 320, state.seaLevelY, "Y", v -> state.seaLevelY = v));
 
         panel.child(accSea.getContainer());
 
@@ -116,11 +109,12 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
             var seedBox = Components.textBox(Sizing.fixed(140), state.fixedSeedValue);
             seedBox.setMaxLength(32);
             seedBox.onChanged().subscribe(val -> state.fixedSeedValue = val);
-            fixedRow.child((io.wispforest.owo.ui.core.Component) seedBox);
+            fixedRow.child(w(seedBox));
 
             seedInputContainer.child(fixedRow);
         }
     }
+
 
     private ButtonComponent createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
         String currentLabel = options[currentIndex] + "  ▼";

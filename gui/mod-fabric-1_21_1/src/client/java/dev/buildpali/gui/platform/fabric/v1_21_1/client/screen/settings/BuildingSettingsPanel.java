@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGizmoStyleManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionOverlapPolicyManager;
@@ -65,15 +66,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         bodySnap.child(modeRow);
 
         // 1-2. 고정 설치 거리 슬라이더
-        FlowLayout distRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        distRow.verticalAlignment(VerticalAlignment.CENTER);
-        distRow.child(Components.label(Text.literal("• 허공 고정 설치 Reach 깊이: ")).color(Color.ofArgb(0xFFCCCCCC)));
-
-        var distSlider = Components.discreteSlider(Sizing.fixed(130), 1, 50);
-        distSlider.setFromDiscreteValue((int) Math.round(state.fixedPlaceDistance));
-        distSlider.onChanged().subscribe(v -> state.fixedPlaceDistance = v);
-        distRow.child((io.wispforest.owo.ui.core.Component) distSlider);
-        bodySnap.child(distRow);
+        bodySnap.child(buildSliderRow("허공 고정 설치 Reach 깊이:", 1, 50, (int) Math.round(state.fixedPlaceDistance), "블록", v -> state.fixedPlaceDistance = v));
 
         // 1-3. 3D 그리드 스냅 단위 (콤보박스)
         FlowLayout snapRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -90,13 +83,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         FlowLayout bodyBrush = accBrush.getBody();
 
         // 2-1. 브러시 반경 크기 슬라이더
-        FlowLayout radiusRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        radiusRow.verticalAlignment(VerticalAlignment.CENTER);
-        radiusRow.child(Components.label(Text.literal("• 3D 스컬프팅 브러시 반경: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        var radiusSlider = Components.discreteSlider(Sizing.fixed(130), 1, 32);
-        radiusSlider.setFromDiscreteValue(5);
-        radiusRow.child((io.wispforest.owo.ui.core.Component) radiusSlider);
-        bodyBrush.child(radiusRow);
+        bodyBrush.child(buildSliderRow("3D 스컬프팅 브러시 반경:", 1, 32, 5, "블록", v -> {}));
 
         // 2-2. 패턴 채우기 모드 (콤보박스)
         FlowLayout patternRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -119,8 +106,9 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         var ghostCheck = Components.checkbox(Text.literal("실시간 3D 가상 청사진 고스트 미리보기"));
         ghostCheck.checked(state.ghostPreview);
         ghostCheck.onChanged(val -> state.ghostPreview = val);
-        ghostRow.child((io.wispforest.owo.ui.core.Component) ghostCheck);
+        ghostRow.child(w(ghostCheck));
         bodyHistory.child(ghostRow);
+
 
         FlowLayout gizmoStyleRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         gizmoStyleRow.verticalAlignment(VerticalAlignment.CENTER);

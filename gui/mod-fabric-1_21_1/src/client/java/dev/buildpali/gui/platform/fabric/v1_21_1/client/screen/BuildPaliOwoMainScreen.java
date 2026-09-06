@@ -32,6 +32,7 @@ import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -74,6 +75,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     // ── 기존 인프라 ────────────────────────────────────
     private GuiLifecycleManager lifecycleManager;
     private GuiRenderDispatcher renderDispatcher;
+    private net.minecraft.client.gl.Framebuffer settingsBgFbo; // 설정 모달 배경(에디터 디밍) 오프스크린 타겟
     private GuiInputDispatcher  inputDispatcher;
     private PanelLayoutManager  panelLayoutManager;
     private TabStateManager     tabStateManager;
@@ -87,15 +89,24 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     private FlowLayout centerViewportContainer;
     private FlowLayout leftDockContainer;
     private FlowLayout rightDockContainer;
-    private BuildPaliSettingsModal settingsModal;
-    private FlowLayout settingsModalOverlay;
-    private BuildPaliCommandPaletteModal commandPaletteModal;
-    private FlowLayout commandPaletteOverlay;
+
+    // ── SRP 전용 매니저 (Dedicated Managers) ──
+    private final BuildPaliCommandDropdownManager dropdownManager = new BuildPaliCommandDropdownManager();
+    private final BuildPaliModalCoordinator modalCoordinator = new BuildPaliModalCoordinator();
+
+    // ── 스플리터 드래그 리사이징 상태 ──
+    private enum DraggingSplitter { NONE, LEFT, RIGHT }
+    private DraggingSplitter draggingSplitter = DraggingSplitter.NONE;
 
     public BuildPaliOwoMainScreen() {
         super(Text.translatable("gui.screen.ide"));
         this.statusBarManager = new BuildPaliStatusBar();
-        this.activitySidebarManager = new BuildPaliActivitySidebar(this);
+    }
+
+    private void ensureSidebarManager() {
+        if (this.activitySidebarManager == null) {
+            this.activitySidebarManager = new BuildPaliActivitySidebar(this);
+        }
     }
 
     public static void openWithSettingsModal(MinecraftClient client) {
@@ -128,7 +139,11 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         EDIT_CORE,
         BRUSH_SCULPT,
         SHAPE_STAMP,
-        MATERIAL_PAINT
+        MATERIAL_PAINT,
+        GENERATE,
+        SELECTION,
+        TERRAIN,
+        MASK
     }
     private LeftToolMenu leftToolMenu = LeftToolMenu.EDIT_CORE;
     private DockContext activeDockContext = DockContext.RIGHT_PANEL;
@@ -136,6 +151,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     protected void build(FlowLayout root) {
+        ensureSidebarManager();
         if (headerBarManager == null) {
             headerBarManager = new BuildPaliHeaderBar(this);
         }
@@ -186,31 +202,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     //  탭바 동적 빌드 (init 완료 후 호출)
     // ══════════════════════════════════════════════════
 
-    /**
-     * TabStateManager 초기화 후 모든 탭바와 콘텐츠 영역을 재빌드한다.
-     *
-     * <p>탭바: owo-lib 버튼</p>
-     * <p>콘텐츠: owo 패널 임베딩 또는 투명(바닐라 통과)</p>
-     */
-    public void openSettingsModal() {
-        if (uiAdapter != null && uiAdapter.rootComponent != null) {
-            closeCommandPaletteModal();
-            if (settingsModalOverlay != null) {
-                if (settingsModalOverlay.parent() != null) {
-                    settingsModalOverlay.parent().removeChild(settingsModalOverlay);
-                }
-                settingsModalOverlay = null;
-                settingsModal = null;
-            }
-            settingsModal = new BuildPaliSettingsModal(this, () -> {
-                settingsModal = null;
-                settingsModalOverlay = null;
-            });
-            settingsModalOverlay = settingsModal.buildModal();
-            uiAdapter.rootComponent.child(settingsModalOverlay);
-            restyleButtons();
-        }
-    }
+
 
     private BuildPaliDockManager dockManager;
 
@@ -231,8 +223,10 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             statusBarManager.tick();
         }
 
-        // 1. 바닐라 패널 콘텐츠 먼저 그리기
-        if (renderDispatcher != null) {
+        // 1. 바닐라 패널 콘텐츠 (설정 모달이 열리면 에디터를 그리지 않는다 —
+        //    MC 텍스트 배칭으로 에디터 텍스트가 모달 위로 새어나오는 문제를 원천 차단)
+        boolean settingsOpen = modalCoordinator.isSettingsOpen();
+        if (renderDispatcher != null && !settingsOpen) {
             if (this.client != null && this.client.player != null)
                 InventorySyncManager.checkForExternalChanges(this.client.player);
             renderDispatcher.dispatch(context, mouseX, mouseY, delta,
@@ -243,16 +237,95 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
                     activitySidebarManager.getRightActivityWidth());
         }
 
-        // 2. owo-lib 크롬(상단바/사이드바/하단바)을 가장 위에 고정
         try {
             context.disableScissor();
         } catch (Exception ignored) {
         }
-        super.render(context, mouseX, mouseY, delta);
+
+        if (settingsOpen) {
+            // 에디터를 오프스크린 FBO에 렌더 → 텍스처로 구워(텍스트 포함) 어둡게 틴트 합성 → 모달 crisp.
+            renderEditorDimmedThenModal(context, mouseX, mouseY, delta);
+        } else {
+            // 2. owo-lib 크롬(상단바/사이드바/하단바)
+            super.render(context, mouseX, mouseY, delta);
+        }
 
         // 3. 플로팅 툴팁 레이어 렌더링
         WidgetTooltipManager.renderFloatingTooltip(
                 context, this.textRenderer, this.width, this.height);
+    }
+
+    /** 설정 모달 배경: 에디터를 오프스크린 FBO에 렌더한 뒤 텍스처로 어둡게 합성하고, 그 위에 모달만 선명히 그린다. */
+    private void renderEditorDimmedThenModal(DrawContext context, int mouseX, int mouseY, float delta) {
+        var mc = this.client;
+        if (mc == null) { super.render(context, mouseX, mouseY, delta); return; }
+        var window = mc.getWindow();
+        int fbw = window.getFramebufferWidth();
+        int fbh = window.getFramebufferHeight();
+        try {
+            if (settingsBgFbo == null) {
+                settingsBgFbo = new net.minecraft.client.gl.SimpleFramebuffer(fbw, fbh, true, MinecraftClient.IS_SYSTEM_MAC);
+            } else if (settingsBgFbo.textureWidth != fbw || settingsBgFbo.textureHeight != fbh) {
+                settingsBgFbo.resize(fbw, fbh, MinecraftClient.IS_SYSTEM_MAC);
+            }
+
+            // 1) 에디터를 FBO에 렌더
+            settingsBgFbo.setClearColor(0.03f, 0.03f, 0.04f, 1.0f);
+            settingsBgFbo.clear(MinecraftClient.IS_SYSTEM_MAC);
+            settingsBgFbo.beginWrite(true);
+            if (renderDispatcher != null) {
+                if (mc.player != null) InventorySyncManager.checkForExternalChanges(mc.player);
+                renderDispatcher.dispatch(context, mouseX, mouseY, delta,
+                        guiStateManager, allTabManagers, inventoryPanel,
+                        activitySidebarManager.getLeftActivityWidth(),
+                        activitySidebarManager.getLeftDockWidth(),
+                        activitySidebarManager.getRightDockWidth(),
+                        activitySidebarManager.getRightActivityWidth());
+            }
+            try { context.disableScissor(); } catch (Exception ignored) {}
+            super.render(context, mouseX, mouseY, delta);
+            context.draw(); // 배칭된 에디터 텍스트/버텍스를 FBO에 flush(텍스처로 구움)
+
+            // 2) 메인 프레임버퍼 복귀
+            mc.getFramebuffer().beginWrite(true);
+
+            // 3) FBO 텍스처를 어둡게 틴트해 전체 화면 합성(텍스트도 함께 균일 디밍)
+            drawDimmedTexture(context, settingsBgFbo.getColorAttachment(), 0.30f);
+        } catch (Throwable e) {
+            LOGGER.error("settings bg fbo render failed, fallback to flat dim", e);
+            com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
+            context.fill(0, 0, this.width, this.height, 0xE60A0A0F);
+        }
+
+        // 4) 모달만 선명히 위에 그린다
+        var overlay = modalCoordinator.getSettingsOverlay();
+        com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
+        if (overlay != null) {
+            var owoCtx = io.wispforest.owo.ui.core.OwoUIDrawContext.of(context);
+            overlay.draw(owoCtx, mouseX, mouseY, delta, delta);
+        }
+        context.draw();
+    }
+
+    /** 주어진 GL 텍스처(FBO 컬러)를 화면 전체에 밝기 배수 tint로 그린다. FBO 텍스처는 상하 반전이므로 v를 뒤집는다. */
+    private void drawDimmedTexture(DrawContext context, int glTexId, float brightness) {
+        com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.render.GameRenderer::getPositionTexColorProgram);
+        com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(0, glTexId);
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+        com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
+        int c = Math.max(0, Math.min(255, (int) (brightness * 255)));
+        org.joml.Matrix4f mat = context.getMatrices().peek().getPositionMatrix();
+        int w = this.width, h = this.height;
+        var tess = net.minecraft.client.render.Tessellator.getInstance();
+        var bb = tess.begin(net.minecraft.client.render.VertexFormat.DrawMode.QUADS,
+                net.minecraft.client.render.VertexFormats.POSITION_TEXTURE_COLOR);
+        bb.vertex(mat, 0, 0, 0).texture(0f, 1f).color(c, c, c, 255);
+        bb.vertex(mat, 0, h, 0).texture(0f, 0f).color(c, c, c, 255);
+        bb.vertex(mat, w, h, 0).texture(1f, 0f).color(c, c, c, 255);
+        bb.vertex(mat, w, 0, 0).texture(1f, 1f).color(c, c, c, 255);
+        net.minecraft.client.render.BufferRenderer.drawWithGlobalProgram(bb.end());
+        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
     }
 
     @Override
@@ -334,6 +407,11 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         if (openSettingsOnInit) {
             openSettingsOnInit = false;
             openSettingsModal();
+        } else if (modalCoordinator.isSettingsOpen()) {
+            // Window resize (min/max) re-runs init(); root is rebuilt so the modal
+            // attached to the old root gets detached. Drop the stale modal and reopen on the new root.
+            modalCoordinator.closeSettingsModal();
+            openSettingsModal();
         }
 
         LOGGER.info("BuildPaliOwoMainScreen initialized with actual docks - left reserved: {}, right reserved: {}",
@@ -347,6 +425,23 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (modalCoordinator.isAnyModalOpen()) {
+            return super.mouseClicked(mouseX, mouseY, button);
+        }
+
+        if (button == 0 && activitySidebarManager != null) {
+            int leftSplitterX = activitySidebarManager.getLeftReservedWidth();
+            if (!activitySidebarManager.isLeftDockCollapsed() && Math.abs(mouseX - leftSplitterX) <= 6) {
+                draggingSplitter = DraggingSplitter.LEFT;
+                return true;
+            }
+            int rightSplitterX = this.width - activitySidebarManager.getRightReservedWidth();
+            if (!activitySidebarManager.isRightDockCollapsed() && Math.abs(mouseX - rightSplitterX) <= 6) {
+                draggingSplitter = DraggingSplitter.RIGHT;
+                return true;
+            }
+        }
+
         var tabList = Arrays.asList(allTabManagers);
         return super.mouseClicked(mouseX, mouseY, button) ||
                inputDispatcher.handleMouseClick(mouseX, mouseY, button, tabList);
@@ -354,6 +449,20 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        if (modalCoordinator.isAnyModalOpen()) {
+            return super.mouseDragged(mouseX, mouseY, button, dx, dy);
+        }
+
+        if (draggingSplitter == DraggingSplitter.LEFT && activitySidebarManager != null) {
+            int newWidth = (int) mouseX - activitySidebarManager.getLeftActivityWidth();
+            activitySidebarManager.setLeftDockWidth(newWidth);
+            return true;
+        } else if (draggingSplitter == DraggingSplitter.RIGHT && activitySidebarManager != null) {
+            int newWidth = this.width - (int) mouseX - activitySidebarManager.getRightActivityWidth();
+            activitySidebarManager.setRightDockWidth(newWidth);
+            return true;
+        }
+
         if (dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.ItemPropertiesPanel
                 .handleMouseDrag(mouseX, mouseY)) return true;
         var tabList = Arrays.asList(allTabManagers);
@@ -363,6 +472,15 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (draggingSplitter != DraggingSplitter.NONE) {
+            draggingSplitter = DraggingSplitter.NONE;
+            return true;
+        }
+
+        if (modalCoordinator.isAnyModalOpen()) {
+            return super.mouseReleased(mouseX, mouseY, button);
+        }
+
         if (dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.ItemPropertiesPanel
                 .handleMouseRelease(mouseX, mouseY, button)) return true;
         var tabList = Arrays.asList(allTabManagers);
@@ -372,10 +490,25 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double h, double v) {
+        if (modalCoordinator.isAnyModalOpen()) {
+            return super.mouseScrolled(mx, my, h, v);
+        }
+
+        // 드롭다운이 열려있을 때 마우스 휠 스크롤로 추천 항목 선택 이동
+        if (dropdownManager.isOpen()) {
+            if (v < 0) {
+                dropdownManager.navigate(1);
+                return true;
+            } else if (v > 0) {
+                dropdownManager.navigate(-1);
+                return true;
+            }
+        }
         var tabList = Arrays.asList(allTabManagers);
         return super.mouseScrolled(mx, my, h, v) ||
                inputDispatcher.handleMouseScroll(mx, my, v, tabList);
     }
+
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
@@ -385,9 +518,56 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             }
         }
 
-        // Ctrl+P: 메인 스크린 안에서 AI 패널로 포커스 이동
+        // ⬇️ 아래 방향키 (264 / GLFW_KEY_DOWN)
+        if (keyCode == 264 && dropdownManager.isOpen()) {
+            dropdownManager.navigate(1);
+            return true;
+        }
+
+        // ⬆️ 위 방향키 (265 / GLFW_KEY_UP)
+        if (keyCode == 265 && dropdownManager.isOpen()) {
+            dropdownManager.navigate(-1);
+            return true;
+        }
+
+        // 엔터 키: 드롭다운 추천 항목이 선택되어 있으면 해당 항목 즉시 실행
+        if (dropdownManager.isOpen() && dropdownManager.getSelectedItem() != null && (keyCode == 257 || keyCode == 335)) {
+            var selected = dropdownManager.getSelectedItem();
+            dropdownManager.closeDropdown();
+            if (headerBarManager != null) {
+                headerBarManager.executeCommand(selected.command());
+            }
+            return true;
+        }
+
+        // 엔터 키: 상단바 인라인 입력창에 포커스가 있거나 커맨드 팔레트 모달이 열려있을 때 즉시 실행
+        if (headerBarManager != null && headerBarManager.isInputFocused() && (keyCode == 257 || keyCode == 335)) {
+            headerBarManager.executeCurrentInput();
+            return true;
+        }
+        if (modalCoordinator.isCommandPaletteOpen() && (keyCode == 257 || keyCode == 335)) {
+            modalCoordinator.runCommandPaletteQuery();
+            return true;
+        }
+
+        // Ctrl+P: 메인 스크린 안에서 Spotlight 커맨드 팔레트 모달 열기
         if (keyCode == 80 && (modifiers & 0x2) != 0) { // P key + Ctrl
             openCommandPalette();
+            return true;
+        }
+
+        // Ctrl+K: 상단바 인라인 검색창으로 즉시 포커스 이동
+        if (keyCode == 75 && (modifiers & 0x2) != 0) { // K key + Ctrl
+            if (headerBarManager != null) {
+                headerBarManager.focusInput();
+                return true;
+            }
+        }
+
+        // / (슬래시): 모달이나 다른 텍스트 입력창이 비활성일 때 상단바 인라인 입력창 포커스
+        if (keyCode == 47 && (modifiers == 0) && (headerBarManager != null && !headerBarManager.isInputFocused())
+                && !modalCoordinator.isAnyModalOpen()) {
+            headerBarManager.focusInput();
             return true;
         }
         
@@ -395,21 +575,21 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
                inputDispatcher.handleKeyPress(keyCode, scanCode, modifiers);
     }
 
+
     public void openCommandPalette() {
-        if (uiAdapter == null || uiAdapter.rootComponent == null) {
-            return;
-        }
-        if (settingsModalOverlay != null && settingsModalOverlay.parent() != null) {
-            return;
-        }
-        closeCommandPaletteModal();
-        commandPaletteModal = new BuildPaliCommandPaletteModal(this, "bp ", () -> {
-            commandPaletteModal = null;
-            commandPaletteOverlay = null;
-        });
-        commandPaletteOverlay = commandPaletteModal.buildModal();
-        uiAdapter.rootComponent.child(commandPaletteOverlay);
-        restyleButtons();
+        openCommandPalette("bp ");
+    }
+
+    public void openCommandPalette(String initialQuery) {
+        dropdownManager.closeDropdown();
+        modalCoordinator.openCommandPaletteModal(this, uiAdapter != null ? uiAdapter.rootComponent : null, initialQuery);
+    }
+
+    public void openSettingsModal() {
+        dropdownManager.closeDropdown();
+        modalCoordinator.openSettingsModal(this, uiAdapter != null ? uiAdapter.rootComponent : null);
+        // 동적 추가된 모달 오버레이가 화면 크기/절대위치를 제대로 받도록 전체 트리를 재-레이아웃한다.
+        if (uiAdapter != null) uiAdapter.inflateAndMount();
     }
 
     public void openChatWithPrefill(String prefill) {
@@ -432,28 +612,24 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         this.client.player.sendMessage(Text.literal("[BuildPali] /" + normalized), true);
     }
 
-    private boolean closeTransientModals() {
-        if (commandPaletteOverlay != null && commandPaletteOverlay.parent() != null) {
-            closeCommandPaletteModal();
-            return true;
-        }
-        if (settingsModalOverlay != null && settingsModalOverlay.parent() != null && settingsModal != null) {
-            settingsModal.closeModal();
-            return true;
-        }
-        return false;
+    public void updateCommandDropdown(String query) {
+        dropdownManager.updateDropdown(uiAdapter != null ? uiAdapter.rootComponent : null, this.width, query, cmd -> {
+            if (headerBarManager != null) {
+                headerBarManager.executeCommand(cmd);
+            }
+        });
     }
 
-    private void closeCommandPaletteModal() {
-        if (commandPaletteModal != null) {
-            commandPaletteModal.closeModal();
-            return;
+    public void closeCommandDropdown() {
+        dropdownManager.closeDropdown();
+    }
+
+    private boolean closeTransientModals() {
+        if (dropdownManager.isOpen()) {
+            dropdownManager.closeDropdown();
+            return true;
         }
-        if (commandPaletteOverlay != null && commandPaletteOverlay.parent() != null) {
-            commandPaletteOverlay.parent().removeChild(commandPaletteOverlay);
-        }
-        commandPaletteOverlay = null;
-        commandPaletteModal = null;
+        return modalCoordinator.closeTransientModals();
     }
 
     private void restyleButtons() {
@@ -551,6 +727,17 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         if (menu == null) return;
         this.leftToolMenu = menu;
         this.activeDockContext = DockContext.LEFT_TOOL;
+        if (activitySidebarManager != null) {
+            activitySidebarManager.ensureLeftDockVisible();
+        }
+        updateBodyLayoutWidths();
+
+        if (dockManager != null && dockManager.switchLeftToolContext(menu)) {
+            if (headerBarManager != null) headerBarManager.rebuild();
+            restyleButtons();
+            return;
+        }
+
         activateDockPanel("left", DockablePanel.PanelType.OPERATIONS);
     }
 
@@ -591,6 +778,25 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             restyleButtons();
             return;
         }
+
+        if ("right".equals(dockName)) {
+            DockablePanel newPanel = new DockablePanel(panelType, 300, 400);
+            manager.addTab(panelType.displayName, newPanel, true);
+            manager.setActiveTab(manager.getTabs().size() - 1);
+            activeRightPanelType = panelType;
+            rebuildAllDockTabs();
+            if (headerBarManager != null) headerBarManager.rebuild();
+            restyleButtons();
+            return;
+        }
+
+        if ("left".equals(dockName) && !tabs.isEmpty()) {
+            manager.setActiveTab(0);
+            activeDockContext = DockContext.LEFT_TOOL;
+            rebuildAllDockTabs();
+            if (headerBarManager != null) headerBarManager.rebuild();
+            restyleButtons();
+        }
     }
 
     private void syncActiveRightPanelTypeFromTabState() {
@@ -609,10 +815,21 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         if (centerViewportContainer == null || activitySidebarManager == null) {
             return;
         }
+        // 반응형: 좁은 화면에서 좌/우 독이 넘쳐 우측 패널이 화면 밖으로 밀리지 않도록
+        // 실제 화면 폭에 맞춰 독 폭을 먼저 축소한다.
+        activitySidebarManager.fitToScreenWidth(this.width);
         int centerWidth = Math.max(0, this.width
             - activitySidebarManager.getLeftReservedWidth()
             - activitySidebarManager.getRightReservedWidth());
         centerViewportContainer.sizing(Sizing.fixed(centerWidth), Sizing.fill());
+    }
+
+    /** UI 배율(UiScale) 변경 시 전체 레이아웃을 재적용한다. 설정 슬라이더에서 호출. */
+    public void onUiScaleChanged() {
+        updateBodyLayoutWidths();
+        rebuildAllDockTabs();
+        if (headerBarManager != null) headerBarManager.rebuild();
+        restyleButtons();
     }
 
     @Override
@@ -651,6 +868,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             }
             if (panelLayoutManager != null) panelLayoutManager.savePanelStates();
             if (lifecycleManager != null) lifecycleManager.shutdown();
+            if (settingsBgFbo != null) { settingsBgFbo.delete(); settingsBgFbo = null; }
             restorePerspective();
             LOGGER.info("BuildPaliOwoMainScreen cleanup OK");
         } catch (Exception e) { LOGGER.error("GUI cleanup error", e); }
@@ -670,47 +888,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     //  owo 패널 열기
     // ══════════════════════════════════════════════════
 
-    @SuppressWarnings("unchecked")
-    private void openOwoPanelScreen(String panelKey) {
-        if (this.client == null) return;
-        if (!ModuleAvailabilityRegistry.isOwoPanelAvailable(panelKey)) {
-            notifyModuleMissing(panelKey); return;
-        }
-        net.minecraft.client.gui.screen.Screen screen = switch (panelKey) {
-            case "sel"      -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoSelectionScreen(this);
-            case "shape"    -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoShapeScreen(this);
-            case "ops"      -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoOperationsScreen(this);
-            case "brush"    -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoBrushScreen(this);
-            case "pat"      -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoPatternScreen(this);
-            case "mask"     -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoMaskScreen(this);
-            case "hist"     -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoHistoryScreen(this);
-            case "trn"      -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoTerrainScreen(this);
-            case "ai"       -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoAiScreen(this);
-            case "io"       -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoIoScreen(this);
-            case "set"      -> {
-                openSettingsModal();
-                yield this;
-            }
-            // 인벤토리 / 크리에이티브
-            case "inv"      -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoInventoryScreen(this);
-            case "creative" -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoCreativeScreen(this);
-            case "macro"    -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoMacroScreen(this);
-            case "clip"     -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoClipboardScreen(this);
-            case "nbt"      -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoNbtEditorScreen(this);
-            case "region"   -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoRegionInfoScreen(this);
-            case "preset"   -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoToolPresetScreen(this);
-            case "multisel" -> (net.minecraft.client.gui.screen.Screen)(Object) new OwoMultiSelectionScreen(this);
-            default         -> null;
-        };
-        if (screen != null) this.client.setScreen(screen);
-        else LOGGER.warn("Unknown owo panel key: {}", panelKey);
-    }
-
-    private void notifyModuleMissing(String panelKey) {
-        String mod = ModuleAvailabilityRegistry.getOwoPanelRequiredModule(panelKey);
-        if (this.client != null && this.client.player != null)
-            this.client.player.sendMessage(
-                Text.translatable("gui.module.required_verbose", mod), true);
+    public void openOwoPanelScreen(String panelKey) {
+        BuildPaliSubScreenRouter.routeToPanel(this, panelKey);
     }
 
     private void sendCmd(String command) {
@@ -727,7 +906,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         var btn = Components.button(Text.literal(icon), onPress::accept);
         size(btn, Sizing.fixed(22), Sizing.fixed(TOOLBAR_H - 8));
         tooltip(btn, Text.literal(tooltip));
-        return (ButtonComponent)(Object) btn;
+        return btn;
     }
 
     private ButtonComponent owoBtn(String label, String tooltip, String panelKey) {
@@ -735,7 +914,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
                 b -> openOwoPanelScreen(panelKey));
         size(btn, Sizing.fixed(label.length() * 6 + 18), Sizing.fixed(TOOLBAR_H - 8));
         tooltip(btn, Text.literal(tooltip + " (owo)"));
-        return (ButtonComponent)(Object) btn;
+        return btn;
     }
 
     private ButtonComponent moduleBtn(String label, String tooltip,
@@ -744,13 +923,10 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         String tip = available ? tooltip + " (owo)"
                 : tooltip + " — " +
                   ModuleAvailabilityRegistry.getOwoPanelRequiredModule(panelKey) + " 필요";
-        var btn = Components.button(Text.literal(lbl), b -> {
-            if (available) openOwoPanelScreen(panelKey);
-            else notifyModuleMissing(panelKey);
-        });
+        var btn = Components.button(Text.literal(lbl), b -> openOwoPanelScreen(panelKey));
         size(btn, Sizing.fixed(label.length() * 6 + 18), Sizing.fixed(TOOLBAR_H - 8));
         tooltip(btn, Text.literal(tip));
-        return (ButtonComponent)(Object) btn;
+        return btn;
     }
 
     private Component sep() {

@@ -90,6 +90,7 @@ public class PanelConfig {
         public String overlapResolutionPolicy = "ASK";
         public boolean leftSidebarCollapsed = false;
         public boolean rightSidebarCollapsed = false;
+        public float uiScale = 1.0f; // Axiom globalScale 대응 사용자 UI 배율 (0.5~2.0)
     }
 
     public static class Config {

@@ -77,7 +77,7 @@ public class RadialVariationMenu {
      * 마우스 위치로 선택된 아이템 업데이트
      */
     public void updateSelection(int mouseX, int mouseY) {
-        if (!isActive) return;
+        if (!isActive || variations.isEmpty()) return;
 
         int dx = mouseX - menuX;
         int dy = mouseY - menuY;

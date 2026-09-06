@@ -1,9 +1,11 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.*;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.TabStateManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPPanelView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.PanelViews;
 
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -14,8 +16,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 독 탭 관리자 (Dock Tab & Panel Manager)
- * 독 탭 분할, 탭바 생성, 패널 콘텐츠 임베딩을 전담하여 MainScreen의 복잡도를 분산한다.
+ * 독 탭 관리자 (Dock Tab & Panel Manager) - AXIOM 순수 뷰 아키텍처
+ * Screen 상속 객체를 생성하지 않고, PanelViews를 통해 순수 UI 컴포넌트를 직접 마운트한다.
  */
 public class BuildPaliDockManager {
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-dock-manager");
@@ -66,18 +68,20 @@ public class BuildPaliDockManager {
             if (tab == null || tab.panel == null) return;
         }
 
-        BaseOwoEditorPanel owoPanel;
-        if ("left".equals(dockName)) {
-            owoPanel = createLeftToolDockPanel();
-        } else {
-            owoPanel = createOwoPanelFor("right", tab.panel.panelType);
-        }
-        if (owoPanel == null) return;
         tab.panel.skipWorldEditorContent = true;
         try {
-            owoPanel.buildContentEmbedded(contentArea, () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer));
+            Runnable onRebuild = () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer);
+            if ("left".equals(dockName)) {
+                PanelViews.buildLeftToolView(contentArea, mainScreen, onRebuild);
+            } else {
+                BPPanelView view = PanelViews.getPanelView(tab.panel.panelType);
+                if (view != null) {
+                    view.build(contentArea, mainScreen, onRebuild);
+                }
+            }
+            UIButtonStyler.apply(contentArea);
         } catch (Exception e) {
-            LOGGER.error("Failed to render {} dock context", dockName, e);
+            LOGGER.error("Failed to render {} dock view", dockName, e);
         }
     }
 
@@ -92,51 +96,7 @@ public class BuildPaliDockManager {
         return -1;
     }
 
-    private BaseOwoEditorPanel createOwoPanelFor(String dockName, DockablePanel.PanelType type) {
-        if (type == null) return null;
-        if ("left".equals(dockName) && isLeftToolDockType(type)) {
-            return createLeftToolDockPanel();
-        }
-        return switch (type) {
-            case INVENTORY   -> new OwoDockPlaceholderScreen(mainScreen, "인벤토리", "인벤토리는 창 메뉴에서 독립 화면으로 사용하세요.");
-            case PROPERTIES  -> new OwoNbtEditorScreen(mainScreen);
-            case NBT_EDITOR  -> new OwoNbtEditorScreen(mainScreen);
-            case RECIPE_VIEWER -> new OwoDockPlaceholderScreen(mainScreen, "레시피 뷰어", "이 패널은 IDE 독 UI로 마이그레이션 중입니다.");
-            case ENTITY_MANAGER -> new OwoDockPlaceholderScreen(mainScreen, "엔티티 관리", "이 패널은 IDE 독 UI로 마이그레이션 중입니다.");
-            case MONITORING  -> new OwoDockPlaceholderScreen(mainScreen, "모니터링", "이 패널은 IDE 독 UI로 마이그레이션 중입니다.");
-            case SHAPE       -> new OwoShapeScreen(mainScreen);
-            case SELECTION   -> new OwoSelectionScreen(mainScreen);
-            case CLIPBOARD   -> new OwoClipboardScreen(mainScreen);
-            case HISTORY     -> new OwoHistoryScreen(mainScreen);
-            case TERRAIN     -> new OwoTerrainScreen(mainScreen);
-            case AI          -> new OwoAiScreen(mainScreen);
-            case IO          -> new OwoIoScreen(mainScreen);
-            case SETTINGS    -> null;
-            case OPERATIONS  -> new OwoOperationsScreen(mainScreen);
-            case BRUSH       -> new OwoBrushScreen(mainScreen);
-            case MASK        -> new OwoMaskScreen(mainScreen);
-            case PATTERN     -> new OwoPatternScreen(mainScreen);
-            case REGION_INFO -> new OwoRegionInfoScreen(mainScreen);
-            case GENERATE    -> new OwoGenerateScreen(mainScreen);
-            case BIOME       -> new OwoBiomeScreen(mainScreen);
-            default          -> null;
-        };
-    }
-
-    private boolean isLeftToolDockType(DockablePanel.PanelType type) {
-        return type == DockablePanel.PanelType.OPERATIONS
-            || type == DockablePanel.PanelType.BRUSH
-            || type == DockablePanel.PanelType.SHAPE
-            || type == DockablePanel.PanelType.PATTERN
-            || type == DockablePanel.PanelType.TERRAIN;
-    }
-
-    private BaseOwoEditorPanel createLeftToolDockPanel() {
-        return switch (mainScreen.getLeftToolMenu()) {
-            case EDIT_CORE -> new OwoOperationsScreen(mainScreen);
-            case BRUSH_SCULPT -> new OwoBrushScreen(mainScreen);
-            case SHAPE_STAMP -> new OwoShapeScreen(mainScreen);
-            case MATERIAL_PAINT -> new OwoPatternScreen(mainScreen);
-        };
+    public boolean switchLeftToolContext(BuildPaliOwoMainScreen.LeftToolMenu menu) {
+        return true;
     }
 }

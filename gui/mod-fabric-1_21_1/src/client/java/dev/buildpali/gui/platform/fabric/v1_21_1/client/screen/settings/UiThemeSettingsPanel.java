@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -44,13 +45,17 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         body2D.child(themeRow);
 
         // 1-2. 반투명 유리 슬라이더
-        FlowLayout glassRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        glassRow.verticalAlignment(VerticalAlignment.CENTER);
-        glassRow.child(Components.label(Text.literal("• 패널 유리 투명도: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        var glassSlider = Components.discreteSlider(Sizing.fixed(130), 10, 100);
-        glassSlider.setFromDiscreteValue(50);
-        glassRow.child((io.wispforest.owo.ui.core.Component) glassSlider);
-        body2D.child(glassRow);
+        body2D.child(buildSliderRow("패널 유리 투명도:", 10, 100, 50, "%", v -> {}));
+
+        // 1-2b. 🔎 UI 배율 (Axiom globalScale 대응) — 패널/헤더 폭을 라이브로 스케일링
+        int minPct = Math.round(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.MIN * 100);
+        int maxPct = Math.round(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.MAX * 100);
+        int curPct = Math.round(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.user() * 100);
+        body2D.child(buildSliderRow("UI 배율:", minPct, maxPct, curPct, "%", v -> {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.setUser((float) (v / 100.0));
+            if (mainScreen != null) mainScreen.onUiScaleChanged();
+        }));
+
 
         // 1-3. 🎨 2D GUI 액센트 색상 커스텀 Hex 피커
         CustomColorPicker guiAccentPicker = new CustomColorPicker("2D UI 하이라이트 Hex 색상", 0xFF4A9EFF, color -> {

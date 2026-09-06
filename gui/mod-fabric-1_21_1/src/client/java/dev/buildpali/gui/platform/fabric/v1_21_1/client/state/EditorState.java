@@ -29,6 +29,20 @@ public final class EditorState {
     public BlockPos selectionPos1   = null;
     public BlockPos selectionPos2   = null;
 
+    // ── VoxelObject 객체화 ────────────────────────────────
+    public dev.buildpali.api.object.VoxelObject activeVoxelObject = null;
+
+    public void setActiveVoxelObject(dev.buildpali.api.object.VoxelObject obj) {
+        this.activeVoxelObject = obj;
+        if (obj != null) {
+            showToast("§fVoxelObject 활성: §b" + obj.name() + " §7(" + obj.blockCount() + "블록)", false);
+        }
+    }
+
+    public void clearActiveVoxelObject() {
+        this.activeVoxelObject = null;
+    }
+
     public void updateSelection(String size, String p1, String p2) {
         this.selectionSize = size != null ? size : "";
         this.pos1          = p1   != null ? p1   : "";
@@ -323,6 +337,32 @@ public final class EditorState {
     // ── 활성 도구 ─────────────────────────────────────────
     /** 현재 활성 도구 이름 (wand, brush, shape, select 등) */
     public String  activeTool    = "";
+    /** 좌측 단일 워크스페이스 replace 인자 */
+    public String leftReplaceFrom = "";
+    public String leftReplaceTo = "";
+    /** 좌측 단일 워크스페이스 pattern 인자 */
+    public String leftPatternExpr = "";
+
+    /** 현재 활성된 뷰포트 도구를 해제한다 (ESC). */
+    public void deactivateActiveTool() {
+        if (selectionPosToolActive) deactivateSelectionPosTool();
+        if (meshDeformToolActive) deactivateMeshDeformTool();
+        if (biomeToolActive) deactivateBiomeTool();
+        if (treePlantToolActive) deactivateTreePlantTool();
+        if (shapePreviewActive || "shape".equals(activeTool)) deactivateShapeTool();
+        if ("left_brush".equals(activeTool)) {
+            brushActive = false;
+            activeTool = "";
+            return;
+        }
+        if ("left_replace".equals(activeTool) || "left_pattern".equals(activeTool)) {
+            activeTool = "";
+            return;
+        }
+        if (activeTool != null && !activeTool.isBlank()) {
+            activeTool = "";
+        }
+    }
 
     // ── Fast 모드 ────────────────────────────────────────
     /** true = 블록 업데이트/조명 억제 중 */

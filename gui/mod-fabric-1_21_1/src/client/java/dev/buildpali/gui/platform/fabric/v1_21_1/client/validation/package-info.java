@@ -8,7 +8,7 @@
  *   <li>UI-friendly validation feedback for command form text fields.</li>
  * </ul>
  *
- * <p>The package is integrated by `BuildPaliCommandScreen` to provide
+ * <p>The package is integrated by `BuildPaliCommandPaletteModal` to provide
  * real-time feedback and normalization of shorthand inputs such as
  * {@code plains -> minecraft:plains}.
  *

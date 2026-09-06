@@ -63,6 +63,10 @@ public final class OwoBlockField {
 
         TextBoxComponent textBox = Components.textBox(Sizing.fill(), initialValue);
 
+        // 제안 전용 서브 컨테이너 (안전한 clearChildren() 사용)
+        FlowLayout suggestionsBox = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        suggestionsBox.gap(2);
+
         // 유효성 표시 레이블
         final String[] currentValue = {initialValue};
 
@@ -70,7 +74,7 @@ public final class OwoBlockField {
             currentValue[0] = v;
             onChange.accept(v);
             // 제안 드롭다운 업데이트
-            rebuildSuggestions(container, textBox, v, onChange, currentValue);
+            rebuildSuggestions(suggestionsBox, textBox, v, onChange, currentValue);
         });
 
         inputRow.child(w(textBox));
@@ -88,20 +92,19 @@ public final class OwoBlockField {
         ));
 
         container.child(inputRow);
+        container.child(suggestionsBox);
 
         // 자동완성 제안 초기 빌드
-        rebuildSuggestions(container, textBox, initialValue, onChange, currentValue);
+        rebuildSuggestions(suggestionsBox, textBox, initialValue, onChange, currentValue);
 
         return container;
     }
 
-    private static void rebuildSuggestions(FlowLayout container, TextBoxComponent textBox,
+    private static void rebuildSuggestions(FlowLayout suggestionsBox, TextBoxComponent textBox,
                                             String query, Consumer<String> onChange,
                                             String[] currentValue) {
-        // 기존 제안 제거 (inputRow 다음 모든 자식)
-        while (container.children().size() > 1) {
-            container.children().remove(container.children().size() - 1);
-        }
+        if (suggestionsBox == null) return;
+        suggestionsBox.clearChildren();
 
         if (query == null || query.isBlank()) return;
 
@@ -126,8 +129,9 @@ public final class OwoBlockField {
                     onChange.accept(sug);
                 }), Sizing.fill(100), Sizing.fixed(14)
             ));
-            container.child(sugRow);
+            suggestionsBox.child(sugRow);
         }
     }
 }
+
 

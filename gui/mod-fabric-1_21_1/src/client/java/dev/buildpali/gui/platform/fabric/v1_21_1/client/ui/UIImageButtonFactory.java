@@ -12,6 +12,7 @@ import java.util.function.Consumer;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
  * Shared themed image-button factory for owo screens.
@@ -26,6 +27,6 @@ public final class UIImageButtonFactory {
         btn.textShadow(false);
         btn.renderer(GuiIconResources.themedFlatWithIcon(icon));
         tooltip(btn, Text.literal(tipText));
-        return (Component) (Object) btn;
+        return w(btn);
     }
 }

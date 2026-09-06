@@ -29,4 +29,3 @@ public class GuiClientInitializer implements ClientModInitializer {
         ServerResponseParser.register();
     }
 }
-

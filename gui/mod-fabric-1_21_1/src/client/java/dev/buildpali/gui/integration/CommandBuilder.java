@@ -813,10 +813,54 @@ public class CommandBuilder {
         SculptModeHandler.toggle();
     }
 
-    /** Sets sculpt active/inactive. */
-    public static void sendSculptSet(boolean on) {
-        SculptModeHandler.setActive(on);
+    // ═══════════════ MICRO FEATURES (세부 마이크로 기능) ═══════════════
+
+
+
+    /** /bp brush overlay <block> <radius> */
+    public static void sendOverlayBrushCommand(String material, int radius) {
+        sendCommand(String.format("brush overlay %s %d", material, radius));
+        EditorState.get().showToast(String.format("§a표면 덮기 브러시 장착: %s (반경 %d)", material, radius), false);
+    }
+
+    /** /bp brush gravity <block> <radius> */
+    public static void sendGravityBrushCommand(String material, int radius) {
+        sendCommand(String.format("brush gravity %s %d", material, radius));
+        EditorState.get().showToast(String.format("§a중력 낙하 브러시 장착: %s (반경 %d)", material, radius), false);
+    }
+
+    /** /bp shape hollow <type> <block> <radius> <thickness> */
+    public static void sendHollowShapeCommand(String shapeType, String material, double radius, int thickness) {
+        String coords = crosshairCoords();
+        String cmd = String.format("shape %s %s %.1f -h %d", shapeType, material, radius, Math.max(1, thickness));
+        if (!coords.isEmpty()) cmd += " " + coords;
+        sendCommand(cmd);
+        EditorState.get().showToast(String.format("§a속 빈 도형 생성 (%s, 두께 %d)", shapeType, thickness), false);
+    }
+
+    /** /bp edit flip_state <property> */
+    public static void sendQuickStateFlipCommand(String property) {
+        BlockPos target = getCrosshairTarget();
+        if (target != null) {
+            sendCommand(String.format("edit flip_state %s %d %d %d", property, target.getX(), target.getY(), target.getZ()));
+            EditorState.get().showToast("§a블록 속성 반전: " + property, false);
+        } else {
+            EditorState.get().showToast("§c바라보는 블록이 없습니다.", true);
+        }
+    }
+
+    /** /bp edit sign <line1> | <line2> | <line3> | <line4> */
+    public static void sendSignTextUpdateCommand(String l1, String l2, String l3, String l4) {
+        BlockPos target = getCrosshairTarget();
+        if (target != null) {
+            String fullText = String.format("%s|%s|%s|%s", l1, l2, l3, l4);
+            sendCommand(String.format("edit sign \"%s\" %d %d %d", fullText, target.getX(), target.getY(), target.getZ()));
+            EditorState.get().showToast("§a표지판 텍스트 동기화 완료", false);
+        } else {
+            EditorState.get().showToast("§c바라보는 표지판 블록이 없습니다.", true);
+        }
     }
 }
+
 
 

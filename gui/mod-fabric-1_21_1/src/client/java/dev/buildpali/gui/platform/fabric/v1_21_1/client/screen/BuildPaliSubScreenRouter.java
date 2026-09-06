@@ -1,0 +1,79 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
+
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ModuleAvailabilityRegistry;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen.LeftToolMenu;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.text.Text;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * 🗺️ AXIOM 스타일 단일 통합 에디터 패널 라우터 (BuildPaliSubScreenRouter)
+ * 독립된 18개의 스크린을 띄우지 않고, 단일 메인 에디터 화면(BuildPaliOwoMainScreen) 내의
+ * 좌/우측 독(Dock) 또는 인스크린 모달로 즉시 인플레이스 활성화/전환한다.
+ */
+public class BuildPaliSubScreenRouter {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-panel-router");
+
+    /**
+     * 지정된 panelKey에 해당하는 기능을 메인 에디터 화면의 독(Dock)에 인플레이스로 즉시 전환한다.
+     */
+    public static void routeToPanel(BuildPaliOwoMainScreen parent, String panelKey) {
+        if (parent == null) return;
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (!ModuleAvailabilityRegistry.isOwoPanelAvailable(panelKey)) {
+            notifyModuleMissing(client, panelKey);
+            return;
+        }
+
+        switch (panelKey) {
+            // ── 좌측 툴 메뉴 컨텍스트 전환 ──
+            case "ops", "operations" -> {
+                parent.selectLeftToolMenu(LeftToolMenu.EDIT_CORE);
+                parent.activateRightPanel(DockablePanel.PanelType.OPERATIONS);
+            }
+            case "brush" -> {
+                parent.selectLeftToolMenu(LeftToolMenu.BRUSH_SCULPT);
+                parent.activateRightPanel(DockablePanel.PanelType.BRUSH);
+            }
+            case "shape" -> {
+                parent.selectLeftToolMenu(LeftToolMenu.SHAPE_STAMP);
+                parent.activateRightPanel(DockablePanel.PanelType.SHAPE);
+            }
+            case "pat", "pattern" -> {
+                parent.selectLeftToolMenu(LeftToolMenu.MATERIAL_PAINT);
+                parent.activateRightPanel(DockablePanel.PanelType.PATTERN);
+            }
+
+            // ── 우측 독 패널 인플레이스 전환 ──
+            case "sel", "selection", "multisel" -> parent.activateRightPanel(DockablePanel.PanelType.SELECTION);
+            case "ai"                           -> parent.activateRightPanel(DockablePanel.PanelType.AI);
+            case "trn", "terrain"               -> parent.activateRightPanel(DockablePanel.PanelType.TERRAIN);
+            case "io", "schem", "schematic"     -> parent.activateRightPanel(DockablePanel.PanelType.IO);
+            case "clip", "clipboard"            -> parent.activateRightPanel(DockablePanel.PanelType.CLIPBOARD);
+            case "hist", "history"              -> parent.activateRightPanel(DockablePanel.PanelType.HISTORY);
+            case "nbt"                          -> parent.activateRightPanel(DockablePanel.PanelType.NBT_EDITOR);
+            case "inv", "inventory"             -> parent.activateRightPanel(DockablePanel.PanelType.INVENTORY);
+            case "creative"                     -> parent.activateRightPanel(DockablePanel.PanelType.CREATIVE);
+            case "mask"                         -> parent.activateRightPanel(DockablePanel.PanelType.MASK);
+            case "region"                       -> parent.activateRightPanel(DockablePanel.PanelType.REGION_INFO);
+            case "preset", "macro"              -> parent.activateRightPanel(DockablePanel.PanelType.SETTINGS);
+
+            // ── 인스크린 모달 오버레이 ──
+            case "set", "settings"              -> parent.openSettingsModal();
+
+            default -> LOGGER.warn("알 수 없는 통합 패널 키: {}", panelKey);
+        }
+    }
+
+    private static void notifyModuleMissing(MinecraftClient client, String panelKey) {
+        String mod = ModuleAvailabilityRegistry.getOwoPanelRequiredModule(panelKey);
+        if (client != null && client.player != null) {
+            client.player.sendMessage(
+                Text.translatable("gui.module.required_verbose", mod), true);
+        }
+    }
+}

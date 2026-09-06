@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -83,13 +84,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         FlowLayout bodySafety = accSafety.getBody();
 
         // 2-1. 1회 최대 생성 블록 한도 슬라이더
-        FlowLayout limitRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        limitRow.verticalAlignment(VerticalAlignment.CENTER);
-        limitRow.child(Components.label(Text.literal("• 1회 최대 생성 블록 한도: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        var limitSlider = Components.discreteSlider(Sizing.fixed(130), 10, 1000);
-        limitSlider.setFromDiscreteValue(250);
-        limitRow.child((io.wispforest.owo.ui.core.Component) limitSlider);
-        bodySafety.child(limitRow);
+        bodySafety.child(buildSliderRow("1회 최대 생성 블록 한도:", 10, 1000, 250, "블록", v -> {}));
 
         // 2-2. 안전 승인 단계 체크박스
         FlowLayout approveRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -98,7 +93,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         var approveCheck = Components.checkbox(Text.literal("건설 전 3D 고스트 청사진 사용자 승인 단계 거치기"));
         approveCheck.checked(state.requirePreviewApproval);
         approveCheck.onChanged(val -> state.requirePreviewApproval = val);
-        approveRow.child((io.wispforest.owo.ui.core.Component) approveCheck);
+        approveRow.child(w(approveCheck));
         bodySafety.child(approveRow);
 
         // 2-3. 자동 스냅샷 Undo 체크박스
@@ -108,7 +103,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         var snapCheck = Components.checkbox(Text.literal("AI 건설 직전 자동 Undo 백업 스냅샷 저장"));
         snapCheck.checked(state.autoSnapshotUndo);
         snapCheck.onChanged(val -> state.autoSnapshotUndo = val);
-        snapRow.child((io.wispforest.owo.ui.core.Component) snapCheck);
+        snapRow.child(w(snapCheck));
         bodySafety.child(snapRow);
 
         panel.child(accSafety.getContainer());
@@ -123,7 +118,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         var biomeCheck = Components.checkbox(Text.literal("주변 바이옴 및 고도 분석 컨텍스트 주입"));
         biomeCheck.checked(state.autoScanBiome);
         biomeCheck.onChanged(val -> state.autoScanBiome = val);
-        biomeRow.child((io.wispforest.owo.ui.core.Component) biomeCheck);
+        biomeRow.child(w(biomeCheck));
         bodyScan.child(biomeRow);
 
         panel.child(accScan.getContainer());
@@ -145,7 +140,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
             var urlInput = Components.textBox(Sizing.fixed(140), state.localLlmUrl);
             urlInput.setMaxLength(64);
             urlInput.onChanged().subscribe(val -> state.localLlmUrl = val);
-            urlRow.child((io.wispforest.owo.ui.core.Component) urlInput);
+            urlRow.child(w(urlInput));
             dynamicConfigContainer.child(urlRow);
 
             // 로컬 모델명
@@ -156,7 +151,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
             var nameInput = Components.textBox(Sizing.fixed(140), state.localLlmModel);
             nameInput.setMaxLength(32);
             nameInput.onChanged().subscribe(val -> state.localLlmModel = val);
-            modelNameRow.child((io.wispforest.owo.ui.core.Component) nameInput);
+            modelNameRow.child(w(nameInput));
             dynamicConfigContainer.child(modelNameRow);
         } else { // ☁️ Cloud LLM (Gemini, Claude, OpenAI)
             FlowLayout keyRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
@@ -166,10 +161,11 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
             var keyInput = Components.textBox(Sizing.fixed(140), state.aiApiKey);
             keyInput.setMaxLength(64);
             keyInput.onChanged().subscribe(val -> state.aiApiKey = val);
-            keyRow.child((io.wispforest.owo.ui.core.Component) keyInput);
+            keyRow.child(w(keyInput));
             dynamicConfigContainer.child(keyRow);
         }
     }
+
 
     private ButtonComponent createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
         String currentLabel = options[currentIndex] + "  ▼";

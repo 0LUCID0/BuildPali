@@ -3,8 +3,8 @@
  *
  * <h2>📦 Screens (BaseOwoScreen 계열)</h2>
  * <ul>
- *   <li><code>BuildPaliOwoMainScreen</code> — 메인 GUI (B키)</li>
- *   <li><code>BuildPaliCommandScreen</code> — 명령어 팔레트</li>
+ *   <li><code>BuildPaliOwoMainScreen</code> — 메인 통합 에디터 GUI (B키)</li>
+ *   <li><code>BuildPaliCommandPaletteModal</code> — 커맨드 팔레트 모달 (Ctrl+P)</li>
  * </ul>
  *
  * <p>과거의 vanilla {@code BuildPaliGuiScreen} 은 Phase A-3 에서 제거되었으며

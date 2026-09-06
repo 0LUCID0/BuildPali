@@ -42,11 +42,11 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
 
         String statusLabel = isUpdateChecked ? " [최신 버전 사용 중 ✅]" : " [미확인 ❓]";
 
-        bodyModules.child(Components.label(Text.literal("• gui (:gui)       ─ 현재: " + realGuiVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)));
-        bodyModules.child(Components.label(Text.literal("• core (:core)     ─ 현재: " + realCoreVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)));
-        bodyModules.child(Components.label(Text.literal("• terrain (:terrain) ─ 현재: " + realTerrainVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)));
-        bodyModules.child(Components.label(Text.literal("• 3dio (:3dio)     ─ 현재: " + real3dioVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)));
-        bodyModules.child(Components.label(Text.literal("• ai (:ai)         ─ 현재: " + realAiVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)));
+        bodyModules.child(Components.label(Text.literal("• gui (:gui)       ─ 현재: " + realGuiVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
+        bodyModules.child(Components.label(Text.literal("• core (:core)     ─ 현재: " + realCoreVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
+        bodyModules.child(Components.label(Text.literal("• terrain (:terrain) ─ 현재: " + realTerrainVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
+        bodyModules.child(Components.label(Text.literal("• 3dio (:3dio)     ─ 현재: " + real3dioVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
+        bodyModules.child(Components.label(Text.literal("• ai (:ai)         ─ 현재: " + realAiVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
 
         FlowLayout checkRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         checkRow.verticalAlignment(VerticalAlignment.CENTER);
@@ -68,16 +68,16 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         // ── 🅱️ 아코디언 섹션 2: 마인크래프트 & Fabric 런타임 호환성 ──
         AccordionSection accEnv = new AccordionSection("마인크래프트 & Fabric 런타임 호환성", true);
         FlowLayout bodyEnv = accEnv.getBody();
-        bodyEnv.child(Components.label(Text.literal("• 타겟 마인크래프트: Minecraft 1.21.1 (Fabric Client)")).color(Color.ofArgb(0xFFCCCCCC)));
-        bodyEnv.child(Components.label(Text.literal("• 타겟 Fabric Loader: Fabric Loader 0.16.x")).color(Color.ofArgb(0xFFCCCCCC)));
-        bodyEnv.child(Components.label(Text.literal("• 런타임 Java 툴체인: Java 21 OpenJDK (64-Bit)")).color(Color.ofArgb(0xFFAAAAAA)));
+        bodyEnv.child(Components.label(Text.literal("• 타겟 마인크래프트: Minecraft 1.21.1 (Fabric Client)")).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
+        bodyEnv.child(Components.label(Text.literal("• 타겟 Fabric Loader: Fabric Loader 0.16.x")).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
+        bodyEnv.child(Components.label(Text.literal("• 런타임 Java 툴체인: Java 21 OpenJDK (64-Bit)")).color(Color.ofArgb(0xFFAAAAAA)).sizing(Sizing.fill(100), Sizing.content()));
         panel.child(accEnv.getContainer());
 
         // ── 🅲 아코디언 섹션 3: 라이선스 & 리포지토리 ──
         AccordionSection accInfo = new AccordionSection("개발자 & 오픈소스 라이선스", false);
         FlowLayout bodyInfo = accInfo.getBody();
-        bodyInfo.child(Components.label(Text.literal("• 라이선스: MIT Open Source License")).color(Color.ofArgb(0xFFCCCCCC)));
-        bodyInfo.child(Components.label(Text.literal("• 깃허브: https://github.com/BuildPali/BuildPali")).color(Color.ofArgb(0xFFAAAAAA)));
+        bodyInfo.child(Components.label(Text.literal("• 라이선스: MIT Open Source License")).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
+        bodyInfo.child(Components.label(Text.literal("• 깃허브: https://github.com/BuildPali/BuildPali")).color(Color.ofArgb(0xFFAAAAAA)).sizing(Sizing.fill(100), Sizing.content()));
         panel.child(accInfo.getContainer());
 
         return panel;

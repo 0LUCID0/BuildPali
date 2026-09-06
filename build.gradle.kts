@@ -4,6 +4,44 @@ plugins {
     base
 }
 
+// Fix for Windows ReadOnly directory issue during clean task
+// Windows sometimes marks build directories as ReadOnly, causing clean to fail with AccessDeniedException
+tasks.register("fixBuildReadOnly") {
+    doFirst {
+        val buildDirs = rootProject.allprojects.mapNotNull { it.buildDir }
+        buildDirs.forEach { buildDir ->
+            if (buildDir.exists()) {
+                try {
+                    buildDir.walkTopDown().forEach { file ->
+                        if (file.path.contains("\\")) { // Windows paths
+                            try {
+                                val path = java.nio.file.Paths.get(file.absolutePath)
+                                val attrs = java.nio.file.Files.readAttributes(path, java.nio.file.attribute.DosFileAttributes::class.java)
+                                if (attrs.isReadOnly) {
+                                    java.nio.file.Files.setAttribute(path, "dos:readonly", false)
+                                }
+                            } catch (e: Exception) {
+                                // Silently continue on error
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    logger.debug("Error clearing ReadOnly attributes from $buildDir: ${e.message}")
+                }
+            }
+        }
+    }
+}
+
+// Hook into all clean tasks to ensure ReadOnly is cleared first
+allprojects {
+    tasks.withType(Delete::class.java).configureEach {
+        if (name == "clean") {
+            dependsOn(rootProject.tasks.named("fixBuildReadOnly"))
+        }
+    }
+}
+
 allprojects {
     // SSOT values from root gradle.properties
     group = findProperty("project_group")?.toString() ?: "dev.buildpali"

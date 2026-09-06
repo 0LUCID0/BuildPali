@@ -78,7 +78,7 @@ public final class GhostBlockRenderer {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null || mc.crosshairTarget == null) return;
         if (!(mc.crosshairTarget instanceof BlockHitResult blockHit)) return;
-        BlockPos center = blockHit.getBlockPos();
+        BlockPos center = blockHit.getBlockPos().offset(blockHit.getSide()); // GUI 배치 기준: 가리킨 면 위
 
         MatrixStack matrices = context.matrixStack();
         if (matrices == null) return;
@@ -101,7 +101,7 @@ public final class GhostBlockRenderer {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null || mc.world == null || mc.crosshairTarget == null) return false;
         if (!(mc.crosshairTarget instanceof BlockHitResult bhr)) return false;
-        BlockPos paste = bhr.getBlockPos().up();
+        BlockPos paste = bhr.getBlockPos().offset(bhr.getSide()); // 가리킨 면 위에 붙여넣기
 
         MatrixStack matrices = context.matrixStack();
         if (matrices == null) return false;
@@ -157,7 +157,7 @@ public final class GhostBlockRenderer {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null || mc.crosshairTarget == null) return;
         if (!(mc.crosshairTarget instanceof BlockHitResult blockHit)) return;
-        BlockPos base = blockHit.getBlockPos().up(); // paste on top of targeted block
+        BlockPos base = blockHit.getBlockPos().offset(blockHit.getSide()); // 가리킨 면 위에 배치
 
         MatrixStack matrices = context.matrixStack();
         if (matrices == null) return;

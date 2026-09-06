@@ -127,17 +127,24 @@ public final class VoxelGizmoRenderer {
 
             BufferRenderer.drawWithGlobalProgram(bb2.end());
 
-            // 3. 중앙 지표 (흰색 큐브)
+            // 3. 중앙 지표 (흰색 큐브 또는 VoxelObject 활성 시 청록색 피벗)
             BufferBuilder bb3 = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
-            drawCube(bb3, m, (float)cx, (float)cy, (float)cz, 0.12f, 1.0f, 1.0f, 1.0f, 0.85f);
+            if (f.activeVoxelObject != null) {
+                // VoxelObject active pivot: cyan/magenta indicator
+                drawCube(bb3, m, (float)cx, (float)cy, (float)cz, 0.22f, 0.0f, 0.9f, 0.9f, 0.95f);
+            } else {
+                drawCube(bb3, m, (float)cx, (float)cy, (float)cz, 0.12f, 1.0f, 1.0f, 1.0f, 0.85f);
+            }
             BufferRenderer.drawWithGlobalProgram(bb3.end());
 
-        } catch (Exception ignored) {}
-
-        matrices.pop();
-        RenderSystem.depthMask(true);
-        RenderSystem.disableBlend();
+        } catch (Exception ignored) {
+        } finally {
+            matrices.pop();
+            RenderSystem.depthMask(true);
+            RenderSystem.disableBlend();
+        }
     }
+
 
     private static boolean isFaceActive(SelectionGrabHandler.Face face,
                                         SelectionGrabHandler.Face hovered,

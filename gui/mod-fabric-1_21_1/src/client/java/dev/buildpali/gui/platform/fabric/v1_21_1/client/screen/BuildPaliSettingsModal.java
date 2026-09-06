@@ -52,8 +52,16 @@ public final class BuildPaliSettingsModal {
     }
 
     public FlowLayout buildModal() {
-        modalOverlay = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-        modalOverlay.surface(Surface.flat(0x88000000));
+        // 화면 픽셀 크기로 고정: fill(100)은 런타임 동적 추가된 absolute 자식에서 화면을 못 채워
+        // 백드롭이 전체를 덮지 못하는 문제가 있으므로, 실제 스케일 픽셀로 고정한다.
+        int sw = 854, sh = 480;
+        var win = net.minecraft.client.MinecraftClient.getInstance().getWindow();
+        if (win != null) { sw = win.getScaledWidth(); sh = win.getScaledHeight(); }
+        modalOverlay = Containers.verticalFlow(Sizing.fixed(sw), Sizing.fixed(sh));
+        // 루트 세로 플로우에서 형제 아래로 밀려나 화면 밖에 배치되는 문제 방지: 화면 원점에 절대 고정.
+        modalOverlay.positioning(io.wispforest.owo.ui.core.Positioning.absolute(0, 0));
+        // 백드롭은 투명 — 에디터 딤은 render()에서 별도 fill로 처리하고, 여기선 카드만 불투명하게 띄운다.
+        modalOverlay.surface(Surface.BLANK);
         modalOverlay.horizontalAlignment(HorizontalAlignment.CENTER);
         modalOverlay.verticalAlignment(VerticalAlignment.CENTER);
         ignoreFirstBackdropClick = true;
@@ -67,7 +75,7 @@ public final class BuildPaliSettingsModal {
             return true;
         });
 
-        FlowLayout card = Containers.verticalFlow(Sizing.fixed(520), Sizing.fixed(320));
+        FlowLayout card = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer.autoCard(0.94, 0.94, 360, 820, 220, 600);
         card.surface(Surface.flat(0xF1141416));
         card.padding(Insets.of(12));
         card.gap(10);
@@ -95,11 +103,12 @@ public final class BuildPaliSettingsModal {
         card.child(sepHeader);
 
         // 2. 바디 2열 분할 레이아웃
-        FlowLayout bodySplit = Containers.horizontalFlow(Sizing.fill(100), Sizing.fill());
+        // 높이는 expand()로 헤더/푸터 사이 잔여공간만 차지(고정 카드 높이 초과 방지).
+        FlowLayout bodySplit = Containers.horizontalFlow(Sizing.fill(100), Sizing.expand());
         bodySplit.gap(8);
 
-        FlowLayout catPanel = Containers.verticalFlow(Sizing.fixed(130), Sizing.fill(100));
-        catPanel.gap(2);
+        FlowLayout catPanel = Containers.verticalFlow(Sizing.fixed(130), Sizing.content());
+        catPanel.gap(1);
 
         catPanel.child(w(catBtn("⌨️ 단축키 설정", 0)));
         catPanel.child(w(catBtn("🎨 UI & 테마", 1)));
@@ -111,16 +120,20 @@ public final class BuildPaliSettingsModal {
         catPanel.child(w(catBtn("⚡ 시스템 & 성능", 7)));
         catPanel.child(w(catBtn("ℹ️ 모듈 정보 & 버전", 8)));
 
-        bodySplit.child(catPanel);
+        // 작은 화면에서 카테고리 목록이 카드 높이를 넘겨도 스크롤로 접근 가능.
+        var catScroll = Containers.verticalScroll(Sizing.fixed(130), Sizing.fill(100), catPanel);
+        bodySplit.child(catScroll);
 
         FlowLayout sepVer = Containers.verticalFlow(Sizing.fixed(1), Sizing.fill(100));
         sepVer.surface(Surface.flat(0xFF2A2A2D));
         bodySplit.child(sepVer);
 
-        detailPanel = Containers.verticalFlow(Sizing.fill(), Sizing.fill(100));
+        detailPanel = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         rebuildDetailPanel();
 
-        bodySplit.child(detailPanel);
+        // 잔여 가로공간(expand)만 차지 + 세로 오버플로는 스크롤 처리(우측/하단 잘림 방지).
+        var detailScroll = Containers.verticalScroll(Sizing.expand(), Sizing.fill(100), detailPanel);
+        bodySplit.child(detailScroll);
         card.child(bodySplit);
 
         // 3. 푸터
@@ -188,7 +201,7 @@ public final class BuildPaliSettingsModal {
             selectedCategory = catIndex;
             rebuildDetailPanel();
         });
-        size(btn, Sizing.fixed(125), Sizing.fixed(20));
+        size(btn, Sizing.fixed(125), Sizing.fixed(16));
         btn.renderer(ButtonComponent.Renderer.flat(
                 active ? 0xFF3A3A3C : 0xFF1E1E20,
                 0xFF2A2A2D,

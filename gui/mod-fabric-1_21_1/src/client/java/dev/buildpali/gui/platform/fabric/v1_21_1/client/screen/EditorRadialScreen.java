@@ -1,7 +1,7 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.integration.CommandBuilder;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -172,43 +172,15 @@ public class EditorRadialScreen extends Screen {
         if (this.client == null) return;
         EditorState.get().radialOpen = false;
 
-        if (!ModuleAvailabilityRegistry.isOwoPanelAvailable(panelKey)) {
-            String mod = ModuleAvailabilityRegistry.getOwoPanelRequiredModule(panelKey);
-            if (this.client.player != null)
-                this.client.player.sendMessage(
-                    Text.translatable("gui.module.required", mod), true);
-            this.client.setScreen(parentScreen);
-            return;
+        BuildPaliOwoMainScreen targetMainScreen;
+        if (parentScreen instanceof BuildPaliOwoMainScreen mainScreen) {
+            targetMainScreen = mainScreen;
+        } else {
+            targetMainScreen = new BuildPaliOwoMainScreen();
         }
 
-        // 부모가 BuildPaliOwoMainScreen이면 거기서 패널 열기
-        // 아니면 새 BuildPaliOwoMainScreen을 열고 패널로 이동
-        net.minecraft.client.gui.screen.Screen screen = switch (panelKey) {
-            case "sel"   -> (net.minecraft.client.gui.screen.Screen)(Object)
-                    new dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoSelectionScreen(parentScreen);
-            case "shape" -> (net.minecraft.client.gui.screen.Screen)(Object)
-                    new dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoShapeScreen(parentScreen);
-            case "ops"   -> (net.minecraft.client.gui.screen.Screen)(Object)
-                    new dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoOperationsScreen(parentScreen);
-            case "brush" -> (net.minecraft.client.gui.screen.Screen)(Object)
-                    new dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoBrushScreen(parentScreen);
-            case "pat"   -> (net.minecraft.client.gui.screen.Screen)(Object)
-                    new dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoPatternScreen(parentScreen);
-            case "mask"  -> (net.minecraft.client.gui.screen.Screen)(Object)
-                    new dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoMaskScreen(parentScreen);
-            case "hist"  -> (net.minecraft.client.gui.screen.Screen)(Object)
-                    new dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoHistoryScreen(parentScreen);
-            case "set"   -> {
-                    if (parentScreen instanceof BuildPaliOwoMainScreen mainScreen) {
-                        mainScreen.openSettingsModal();
-                        yield mainScreen;
-                    }
-                    BuildPaliOwoMainScreen.openWithSettingsModal(this.client);
-                    yield this.client.currentScreen;
-                }
-            default      -> parentScreen;
-        };
-        this.client.setScreen(screen);
+        this.client.setScreen(targetMainScreen);
+        BuildPaliSubScreenRouter.routeToPanel(targetMainScreen, panelKey);
     }
 
     // ── 드로우 헬퍼 ──────────────────────────────────────

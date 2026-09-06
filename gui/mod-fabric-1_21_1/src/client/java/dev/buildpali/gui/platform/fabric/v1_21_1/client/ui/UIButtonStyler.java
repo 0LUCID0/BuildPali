@@ -48,8 +48,15 @@ public final class UIButtonStyler {
             return; // keep custom icon renderers for image buttons
         }
         String original = ORIGINAL_LABELS.computeIfAbsent(button, b -> b.getMessage().getString());
-        String iconGlyph = iconForLabel(original);
-        button.setMessage(Text.literal(iconGlyph));
+        
+        // 텍스트가 이미 상세한 액션 레이블(2글자 초과)인 경우 텍스트를 보존하고 툴팁만 부가
+        // 단축 버튼(1~2자 심볼/글리프)인 경우에만 정규화
+        if (original.length() <= 2 || isSymbolLike(original.trim())) {
+            String iconGlyph = iconForLabel(original);
+            button.setMessage(Text.literal(iconGlyph));
+        } else {
+            button.setMessage(Text.literal(original));
+        }
         tooltip(button, Text.literal(original));
 
         int idle = UIThemeManager.getColor("surface_variant");
@@ -58,6 +65,7 @@ public final class UIButtonStyler {
         button.renderer(ButtonComponent.Renderer.flat(idle, hover, pressed));
         button.textShadow(false);
     }
+
 
     private static void styleTextBox(TextBoxComponent textBox) {
         textBox.setEditableColor(UIThemeManager.getColor("text_primary"));

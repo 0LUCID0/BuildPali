@@ -1,6 +1,6 @@
 package dev.buildpali.gui.fabric;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorRadialScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorRadialScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.MirrorModeManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.SculptModeHandler;
@@ -137,6 +137,9 @@ public class GuiEventHandler {
     }
 
     private static void handleClientTick(MinecraftClient client) {
+        // 비동기 UI 작업 큐 안전 처리 (Thread Safety)
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AsyncUIDispatcher.drainQueue();
+
         // 기존: GUI 토글
         if (openGuiBinding.wasPressed()) {
             GuiManager.getInstance().toggleGui();

@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -57,24 +58,10 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
         FlowLayout bodyFlight = accFlight.getBody();
 
         // 1-1. 기본 비행 속도 슬라이더
-        FlowLayout speedRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        speedRow.verticalAlignment(VerticalAlignment.CENTER);
-        speedRow.child(Components.label(Text.literal("• 자유 비행 기본 속도: ")).color(Color.ofArgb(0xFFCCCCCC)));
-
-        var speedSlider = Components.discreteSlider(Sizing.fixed(130), 1, 160);
-        speedSlider.setFromDiscreteValue((int) Math.round(state.flightSpeed * 10.0));
-        speedSlider.onChanged().subscribe(v -> state.flightSpeed = v / 10.0);
-        speedRow.child((io.wispforest.owo.ui.core.Component) speedSlider);
-        bodyFlight.child(speedRow);
+        bodyFlight.child(buildSliderRow("자유 비행 기본 속도:", 1, 160, (int) Math.round(state.flightSpeed * 10.0), "×0.1", v -> state.flightSpeed = v / 10.0));
 
         // 1-2. Shift 가속 멀티플라이어
-        FlowLayout boostRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        boostRow.verticalAlignment(VerticalAlignment.CENTER);
-        boostRow.child(Components.label(Text.literal("• Shift 누름 가속 배율: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        var boostSlider = Components.discreteSlider(Sizing.fixed(130), 20, 80);
-        boostSlider.setFromDiscreteValue(40);
-        boostRow.child((io.wispforest.owo.ui.core.Component) boostSlider);
-        bodyFlight.child(boostRow);
+        bodyFlight.child(buildSliderRow("Shift 누름 가속 배율:", 20, 80, 40, "×0.1", v -> {}));
 
         // 1-3. Noclip 체크박스
         FlowLayout noclipRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -83,8 +70,9 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
         var noclipCheck = Components.checkbox(Text.literal("Noclip 벽통과 자유 비행 활성화"));
         noclipCheck.checked(state.noclipActive);
         noclipCheck.onChanged(val -> state.noclipActive = val);
-        noclipRow.child((io.wispforest.owo.ui.core.Component) noclipCheck);
+        noclipRow.child(w(noclipCheck));
         bodyFlight.child(noclipRow);
+
 
         panel.child(accFlight.getContainer());
 

@@ -56,7 +56,10 @@ public final class GhostPreviewRenderer {
         if (mc == null || mc.crosshairTarget == null) return;
         if (!(mc.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult hit)) return;
 
-        BlockPos center = hit.getBlockPos();
+        // GUI 배치 기준점: 플레이어 좌표/선택 중심이 아니라 "커서 레이캐스트가 가리키는 곳".
+        // Axiom과 동일하게, 가리킨 블록의 맞닿은 면(side) 방향으로 offset하여 표면 위에 놓는다.
+        BlockPos center = hit.getBlockPos().offset(hit.getSide());
+
         int radius = Math.min(f.shapePreviewRadius, MAX_RADIUS);
         String type = f.shapePreviewType;
 

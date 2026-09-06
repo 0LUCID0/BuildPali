@@ -52,7 +52,20 @@ public class ContextMenuClickHandler {
                 case 6:
                     // 속성 - 속성 패널 열기
                     ItemStack itemToShow = client.player.getInventory().getStack(targetSlot);
-                    onOpenProperties.accept(itemToShow, targetSlot);
+                    if (onOpenProperties != null) {
+                        onOpenProperties.accept(itemToShow, targetSlot);
+                    }
+                    break;
+
+                case 7:
+                    // VoxelObject로 추출 (선택 영역이 있을 때)
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState f = dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState.get();
+                    if (f.hasSelection && f.selectionPos1 != null && f.selectionPos2 != null) {
+                        dev.buildpali.api.world.BlockPos3i p1 = new dev.buildpali.api.world.BlockPos3i(f.selectionPos1.getX(), f.selectionPos1.getY(), f.selectionPos1.getZ());
+                        dev.buildpali.api.world.BlockPos3i p2 = new dev.buildpali.api.world.BlockPos3i(f.selectionPos2.getX(), f.selectionPos2.getY(), f.selectionPos2.getZ());
+                        dev.buildpali.api.object.VoxelObject obj = dev.buildpali.core.logic.object.VoxelObjectExtractor.extract("SelectionObject", java.util.Collections.emptyMap(), p1, p2);
+                        f.setActiveVoxelObject(obj);
+                    }
                     break;
             }
             ContextMenuRenderer.hide();

@@ -458,7 +458,7 @@ public class GuiInputDispatcher {
             EditorState state =
                 EditorState.get();
             if (state.shapePreviewActive || !"".equals(state.activeTool)) {
-                state.deactivateShapeTool();
+                state.deactivateActiveTool();
                 return true;
             }
         }
@@ -1156,30 +1156,56 @@ public class GuiInputDispatcher {
         EditorState state =
             EditorState.get();
 
-        if (!state.shapePreviewActive || !"shape".equals(state.activeTool)) return false;
+        if (state.activeTool == null || state.activeTool.isBlank()) return false;
         if (client == null || client.currentScreen == null) return false;
 
         // 중앙 뷰포트 영역인지 확인 (패널이 없는 중간 영역)
         ViewportBounds viewport = getViewportBounds();
         if (!isInCenterArea(mouseX, mouseY, viewport.x, viewport.y, viewport.width, viewport.height)) return false;
 
-        // 크로스헤어 타겟 블록 위치 읽기
-        net.minecraft.util.hit.HitResult hit = client.crosshairTarget;
-        if (!(hit instanceof net.minecraft.util.hit.BlockHitResult bhr)) return false;
-        if (bhr.getType() == net.minecraft.util.hit.HitResult.Type.MISS) return false;
+        switch (state.activeTool) {
+            case "left_replace":
+                if (state.leftReplaceFrom == null || state.leftReplaceFrom.isBlank()
+                    || state.leftReplaceTo == null || state.leftReplaceTo.isBlank()) {
+                    return false;
+                }
+                CommandBuilder.sendReplaceCommand(state.leftReplaceFrom, state.leftReplaceTo);
+                return true;
 
-        net.minecraft.util.math.BlockPos pos = bhr.getBlockPos();
+            case "left_pattern":
+                if (state.leftPatternExpr == null || state.leftPatternExpr.isBlank()) return false;
+                CommandBuilder.sendPatternSetCommand(state.leftPatternExpr);
+                return true;
 
-        // 도형 명령 전송 — 클릭된 블록 위치를 중심으로
-        CommandBuilder.placeShapeAtPos(
-            state.shapePreviewType,
-            state.shapePreviewMaterial,
-            state.shapePreviewRadius,
-            state.shapePreviewHeight,
-            pos.getX(), pos.getY(), pos.getZ()
-        );
+            case "left_brush": {
+                String brushType = state.brushType == null ? "sphere" : state.brushType;
+                String block = state.brushBlock == null ? "" : state.brushBlock;
+                boolean requiresBlock = "sphere".equals(brushType) || "cyl".equals(brushType) || "cylinder".equals(brushType);
+                if (requiresBlock && block.isBlank()) return false;
+                CommandBuilder.sendBrushCommand(brushType, Math.max(1, state.brushRadius), block);
+                return true;
+            }
 
-        return true; // 클릭 소비
+            case "shape": {
+                if (!state.shapePreviewActive) return false;
+                net.minecraft.util.hit.HitResult hit = client.crosshairTarget;
+                if (!(hit instanceof net.minecraft.util.hit.BlockHitResult bhr)) return false;
+                if (bhr.getType() == net.minecraft.util.hit.HitResult.Type.MISS) return false;
+
+                net.minecraft.util.math.BlockPos pos = bhr.getBlockPos();
+                CommandBuilder.placeShapeAtPos(
+                    state.shapePreviewType,
+                    state.shapePreviewMaterial,
+                    state.shapePreviewRadius,
+                    state.shapePreviewHeight,
+                    pos.getX(), pos.getY(), pos.getZ()
+                );
+                return true;
+            }
+
+            default:
+                return false;
+        }
     }
 
     /**

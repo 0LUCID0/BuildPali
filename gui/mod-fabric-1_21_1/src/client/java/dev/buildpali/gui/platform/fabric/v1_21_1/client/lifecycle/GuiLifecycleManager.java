@@ -67,6 +67,9 @@ public class GuiLifecycleManager {
                         SelectionOverlapPolicyManager.normalize(config.settings.overlapResolutionPolicy);
                 leftSidebarCollapsed = config.settings.leftSidebarCollapsed;
                 rightSidebarCollapsed = config.settings.rightSidebarCollapsed;
+                float savedScale = config.settings.uiScale;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.setUser(
+                        savedScale > 0 ? savedScale : dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.DEFAULT);
             }
         }
     }
@@ -125,6 +128,7 @@ public class GuiLifecycleManager {
             config.settings.overlapResolutionPolicy = editorState.overlapResolutionPolicy.name();
             config.settings.leftSidebarCollapsed = leftSidebarCollapsed;
             config.settings.rightSidebarCollapsed = rightSidebarCollapsed;
+            config.settings.uiScale = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.user();
             PanelConfig.save(config);
         }
     }

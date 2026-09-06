@@ -14,7 +14,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainS
  */
 public class GuiManager {
     private static GuiManager instance;
-    private MinecraftClient client;
+    private final MinecraftClient client;
     private Screen currentScreen;
 
     private GuiManager(MinecraftClient client) {
@@ -37,7 +37,7 @@ public class GuiManager {
     public void openMainGui() {
         // BuildPaliOwoMainScreen 으로 교체
         // (BaseOwoScreen extends Screen — cast 안전)
-        currentScreen = (Screen)(Object) new BuildPaliOwoMainScreen();
+        currentScreen = new BuildPaliOwoMainScreen();
         client.setScreen(currentScreen);
     }
 

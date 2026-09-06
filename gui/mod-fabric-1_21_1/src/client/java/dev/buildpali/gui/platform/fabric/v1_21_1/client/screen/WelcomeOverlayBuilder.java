@@ -28,7 +28,7 @@ public final class WelcomeOverlayBuilder {
         overlay.surface(Surface.flat(0xEE080808));
         overlay.positioning(Positioning.absolute(0, 0));
 
-        FlowLayout card = Containers.verticalFlow(Sizing.fixed(240), Sizing.content());
+        FlowLayout card = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer.fluidCard(0.50, 240, 480);
         card.surface(Surface.flat(0xFF1E1E1E));
         card.padding(Insets.of(15));
         card.gap(10);
@@ -58,7 +58,7 @@ public final class WelcomeOverlayBuilder {
                 else state.activeCameraMode = EditorState.CameraControlMode.STANDARD;
             }
         );
-        card.child((Component)(Object) cameraCombo);
+        card.child(cameraCombo);
 
         String[] placeOptions = {
             "Standard Raycast",
@@ -76,7 +76,7 @@ public final class WelcomeOverlayBuilder {
                 else state.activePlaceMode = EditorState.BlockPlaceMode.DRAG_LINE;
             }
         );
-        card.child((Component)(Object) placeCombo);
+        card.child(placeCombo);
 
         card.child(Components.label(Text.literal(" ")));
 
@@ -97,7 +97,7 @@ public final class WelcomeOverlayBuilder {
 
         confirmRow.child(w(confirmBtn));
         confirmRow.child(Components.label(Text.literal("설정 완료 및 빌드 시작")).color(Color.ofArgb(0xFFFFFFFF)));
-        card.child((Component)(Object) confirmRow);
+        card.child(confirmRow);
 
         overlay.child(card);
         rootLayout.child(overlay);
@@ -123,9 +123,12 @@ public final class WelcomeOverlayBuilder {
         size(selectBtn, Sizing.fixed(18), Sizing.fixed(18));
         OwoCompat.tooltip(selectBtn, Text.literal(labelText + ": " + options[initialIndex]));
 
+        var selectedLabel = Components.label(Text.literal(options[initialIndex]));
+        selectedLabel.color(Color.ofArgb(0xFFE5E5EA));
+
         selectRow.child(w(selectBtn));
-        selectRow.child(Components.label(Text.literal(options[initialIndex])).color(Color.ofArgb(0xFFE5E5EA)));
-        container.child((Component)(Object) selectRow);
+        selectRow.child(w(selectedLabel));
+        container.child(selectRow);
 
         FlowLayout optionsPanel = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         optionsPanel.surface(Surface.flat(0xFF151515));
@@ -141,22 +144,25 @@ public final class WelcomeOverlayBuilder {
             optRow.alignment(HorizontalAlignment.LEFT, VerticalAlignment.CENTER);
 
             ButtonComponent optBtn = Components.button(Text.literal("•"), b -> {
+                selectedLabel.text(Text.literal(opt));
+                OwoCompat.tooltip(selectBtn, Text.literal(labelText + ": " + opt));
                 onSelect.accept(index);
-                container.removeChild((Component)(Object) optionsPanel);
+                container.removeChild(optionsPanel);
             });
             size(optBtn, Sizing.fixed(18), Sizing.fixed(18));
             OwoCompat.tooltip(optBtn, Text.literal("선택: " + opt));
 
             optRow.child(w(optBtn));
             optRow.child(Components.label(Text.literal(opt)).color(Color.ofArgb(0xFF9CA3AF)));
-            optionsPanel.child((Component)(Object) optRow);
+            optionsPanel.child(optRow);
         }
 
+
         selectBtn.onPress(b -> {
-            if (container.children().contains((Component)(Object) optionsPanel)) {
-                container.removeChild((Component)(Object) optionsPanel);
+            if (container.children().contains(optionsPanel)) {
+                container.removeChild(optionsPanel);
             } else {
-                container.child((Component)(Object) optionsPanel);
+                container.child(optionsPanel);
             }
         });
 

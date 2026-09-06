@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -65,7 +66,7 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
         var airCheck = Components.checkbox(Text.literal("에어(Air) 공기 블록 포함 저장"));
         airCheck.checked(state.includeAir);
         airCheck.onChanged(val -> state.includeAir = val);
-        airRow.child((io.wispforest.owo.ui.core.Component) airCheck);
+        airRow.child(w(airCheck));
         bodyFormat.child(airRow);
 
         FlowLayout entityRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -74,7 +75,7 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
         var entityCheck = Components.checkbox(Text.literal("엔티티(Entities NBT) 데이터 포함"));
         entityCheck.checked(state.includeEntities);
         entityCheck.onChanged(val -> state.includeEntities = val);
-        entityRow.child((io.wispforest.owo.ui.core.Component) entityCheck);
+        entityRow.child(w(entityCheck));
         bodyFormat.child(entityRow);
 
         panel.child(accFormat.getContainer());
@@ -92,13 +93,7 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
         bodyVoxel.child(voxelRow);
 
         // 2-2. 복셀 그리드 해상도 한도
-        FlowLayout resRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        resRow.verticalAlignment(VerticalAlignment.CENTER);
-        resRow.child(Components.label(Text.literal("• 최대 복셀 해상도 한도: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        var resSlider = Components.discreteSlider(Sizing.fixed(130), 16, 256);
-        resSlider.setFromDiscreteValue(128);
-        resRow.child((io.wispforest.owo.ui.core.Component) resSlider);
-        bodyVoxel.child(resRow);
+        bodyVoxel.child(buildSliderRow("최대 복셀 해상도 한도:", 16, 256, 128, "vox", v -> {}));
 
         panel.child(accVoxel.getContainer());
 
@@ -113,8 +108,9 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
         var ioCheck = Components.checkbox(Text.literal("비동기 백그라운드 I/O 쓰레드 처리"));
         ioCheck.checked(state.asyncIo);
         ioCheck.onChanged(val -> state.asyncIo = val);
-        ioRow.child((io.wispforest.owo.ui.core.Component) ioCheck);
+        ioRow.child(w(ioCheck));
         bodyDir.child(ioRow);
+
 
         panel.child(accDir.getContainer());
 

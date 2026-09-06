@@ -127,6 +127,10 @@ public class DockablePanel {
         this.inputHandler = new PanelInputHandler(this, this.scrollManager);
     }
 
+    public DockablePanel(PanelType panelType, int width, int height) {
+        this(width, height, 0, 0, 1, panelType);
+    }
+
     // 기존 호환성을 위한 생성자
     public DockablePanel(int width, int height, int startX, int startY, int dockMode, boolean isCreative) {
         this(width, height, startX, startY, dockMode,
