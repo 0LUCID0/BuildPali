@@ -25,10 +25,13 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
  */
 public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
 
-    private String listeningKeyId = null;
+    private static String listeningKeyId = null;
+    private static final java.util.Map<String, ButtonComponent> KEY_BUTTONS = new java.util.HashMap<>();
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
+        KEY_BUTTONS.clear();
+        listeningKeyId = null;
         FlowLayout panel = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         panel.padding(Insets.of(4));
         panel.gap(5);
@@ -77,35 +80,67 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
     }
 
     private FlowLayout keyRow(BuildPaliKeybindingManager.KeyEntry entry, BuildPaliOwoMainScreen mainScreen) {
-        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18));
-        row.verticalAlignment(VerticalAlignment.CENTER);
+        FlowLayout col = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        col.gap(1).padding(Insets.of(1, 1, 0, 0));
 
-        var lbl = Components.label(Text.literal("• " + entry.name));
+        var lbl = Components.label(Text.literal("\u2022 " + entry.name));
         lbl.color(Color.ofArgb(0xFFCCCCCC));
-        row.child(lbl);
-
-        row.child(Components.label(Text.literal(" ")).sizing(Sizing.fill(), Sizing.content()));
+        col.child(lbl);
 
         boolean isListening = entry.id.equals(listeningKeyId);
-        String displayStr = isListening ? "> 키 입력 <" : "[" + entry.getKeyDisplay() + "]";
+        String displayStr = isListening ? "> \ud0a4 \uc785\ub825 <" : "[" + entry.getKeyDisplay() + "]";
 
         var keyBtn = Components.button(Text.literal(displayStr), b -> {
             net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            listeningKeyId = isListening ? null : entry.id;
-            b.setMessage(Text.literal(entry.id.equals(listeningKeyId) ? "> 키 입력 <" : "[" + entry.getKeyDisplay() + "]"));
+            startListening(entry.id);
         });
-        size(keyBtn, Sizing.fixed(110), Sizing.fixed(16));
-
+        size(keyBtn, Sizing.fill(100), Sizing.fixed(16));
         keyBtn.renderer(ButtonComponent.Renderer.flat(
                 isListening ? 0xFFFFAA00 : 0xFF222224,
                 0xFF3A3A3C,
                 0xFF141416
         ));
+        tooltip(keyBtn, Text.literal("\ud074\ub9ad \ud6c4 Ctrl/Shift/Alt + \ud0a4 \uc870\ud569\uc73c\ub85c \uc7ac\uc124\uc815"));
+        KEY_BUTTONS.put(entry.id, keyBtn);
+        col.child(w(keyBtn));
+        return col;
+    }
 
-        tooltip(keyBtn, Text.literal("클릭 후 Ctrl/Shift/Alt + 키 조합으로 재설정"));
-        row.child(w(keyBtn));
+    /** 리바인드 리스닝 중인지 여부. */
+    public static boolean isListening() { return listeningKeyId != null; }
 
-        return row;
+    private static void refreshButton(String id) {
+        ButtonComponent b = KEY_BUTTONS.get(id);
+        var entry = BuildPaliKeybindingManager.get().getEntry(id);
+        if (b != null && entry != null) {
+            b.setMessage(Text.literal("[" + entry.getKeyDisplay() + "]"));
+            b.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
+        }
+    }
+
+    private static void startListening(String id) {
+        if (listeningKeyId != null && !listeningKeyId.equals(id)) refreshButton(listeningKeyId);
+        listeningKeyId = id;
+        ButtonComponent b = KEY_BUTTONS.get(id);
+        if (b != null) {
+            b.setMessage(Text.literal("> \ud0a4 \uc785\ub825 <"));
+            b.renderer(ButtonComponent.Renderer.flat(0xFFFFAA00, 0xFF3A3A3C, 0xFF141416));
+        }
+    }
+
+    /** 리스닝 중 눌린 키를 캡처해 리바인드한다(스크롤 리셋 없이 버튼만 갱신). */
+    public static boolean handleRebindKey(int keyCode, int modifiers) {
+        if (listeningKeyId == null) return false;
+        String id = listeningKeyId;
+        if (keyCode == 256) { listeningKeyId = null; refreshButton(id); return true; } // ESC 취소
+        if (keyCode == 340 || keyCode == 344 || keyCode == 341 || keyCode == 345 || keyCode == 342 || keyCode == 346) return true;
+        boolean ctrl = (modifiers & 0x2) != 0;
+        boolean shift = (modifiers & 0x1) != 0;
+        boolean alt = (modifiers & 0x4) != 0;
+        BuildPaliKeybindingManager.get().rebind(id, ctrl, shift, alt, keyCode);
+        listeningKeyId = null;
+        refreshButton(id);
+        return true;
     }
 }

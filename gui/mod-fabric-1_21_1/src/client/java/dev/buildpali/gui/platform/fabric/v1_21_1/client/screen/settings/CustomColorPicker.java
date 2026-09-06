@@ -49,21 +49,20 @@ public final class CustomColorPicker {
         rootLayout.padding(Insets.of(2));
         rootLayout.gap(4);
 
-        // 1. 메인 컨트롤 행 (라벨 + 스와치 + Hex입력 + 스포이드 + 5대 팔레트)
-        FlowLayout mainRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
-        mainRow.verticalAlignment(VerticalAlignment.CENTER);
-        mainRow.gap(4);
-
-        var nameLbl = Components.label(Text.literal("• " + label + ": "));
+        // 1a. 라벨 라인
+        var nameLbl = Components.label(Text.literal("• " + label + ":"));
         nameLbl.color(Color.ofArgb(0xFFCCCCCC));
-        mainRow.child(nameLbl);
+        rootLayout.child(nameLbl);
 
-        // 미리보기 스와치
+        // 1b. 컨트롤 행
+        FlowLayout controlRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
+        controlRow.verticalAlignment(VerticalAlignment.CENTER);
+        controlRow.gap(4);
+
         swatchPreview = Containers.horizontalFlow(Sizing.fixed(16), Sizing.fixed(16));
         swatchPreview.surface(Surface.flat(currentColorArgb));
-        mainRow.child(swatchPreview);
+        controlRow.child(swatchPreview);
 
-        // Hex 입력
         hexInput = Components.textBox(Sizing.fixed(65), formatHex(currentColorArgb));
         hexInput.setMaxLength(7);
         hexInput.onChanged().subscribe(val -> {
@@ -76,26 +75,29 @@ public final class CustomColorPicker {
                 }
             } catch (Exception ignored) {}
         });
-        mainRow.child(w(hexInput));
+        controlRow.child(w(hexInput));
 
-        // 월드 스포이드 버튼
-        var eyeBtn = Components.button(Text.literal(""), b -> {
+        var eyeBtn = Components.button(Text.literal("스포이드"), b -> {
             net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
         });
-        size(eyeBtn, Sizing.fixed(18), Sizing.fixed(16));
+        size(eyeBtn, Sizing.fixed(48), Sizing.fixed(16));
         eyeBtn.renderer(ButtonComponent.Renderer.flat(0xFF2D2D32, 0xFF4A9EFF, 0xFF18181A));
-        tooltip(eyeBtn, Text.literal("월드 스포이드 (화면 색상 1초 추출)"));
-        mainRow.child(w(eyeBtn));
+        eyeBtn.textShadow(false);
+        tooltip(eyeBtn, Text.literal("월드 스포이드 (화면 색상 추출)"));
+        controlRow.child(w(eyeBtn));
+        rootLayout.child(controlRow);
 
-        // 5대 명품 스와치 (Nord Blue, Dracula Pink, Blender Orange, Tokyo Night, Catppuccin Mint)
-        mainRow.child(w(paletteBtn(0xFF88C0D0, "Nord Blue")));
-        mainRow.child(w(paletteBtn(0xFFFF79C6, "Dracula Pink")));
-        mainRow.child(w(paletteBtn(0xFFE67E22, "Blender Orange")));
-        mainRow.child(w(paletteBtn(0xFF7AA2F7, "Tokyo Night")));
-        mainRow.child(w(paletteBtn(0xFFA6E3A1, "Catppuccin Mint")));
-
-        rootLayout.child(mainRow);
+        // 1c. 팔레트 행
+        FlowLayout paletteRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+        paletteRow.verticalAlignment(VerticalAlignment.CENTER);
+        paletteRow.gap(4);
+        paletteRow.child(w(paletteBtn(0xFF88C0D0, "Nord Blue")));
+        paletteRow.child(w(paletteBtn(0xFFFF79C6, "Dracula Pink")));
+        paletteRow.child(w(paletteBtn(0xFFE67E22, "Blender Orange")));
+        paletteRow.child(w(paletteBtn(0xFF7AA2F7, "Tokyo Night")));
+        paletteRow.child(w(paletteBtn(0xFFA6E3A1, "Catppuccin Mint")));
+        rootLayout.child(paletteRow);
 
         // 2. 최근 사용한 색상 8개 히스토리 행
         recentHistoryRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));

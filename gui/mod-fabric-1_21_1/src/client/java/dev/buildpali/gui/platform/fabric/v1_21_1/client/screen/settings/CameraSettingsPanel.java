@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildScaledSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -58,10 +59,10 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
         FlowLayout bodyFlight = accFlight.getBody();
 
         // 1-1. 기본 비행 속도 슬라이더
-        bodyFlight.child(buildSliderRow("자유 비행 기본 속도:", 1, 160, (int) Math.round(state.flightSpeed * 10.0), "×0.1", v -> state.flightSpeed = v / 10.0));
+        bodyFlight.child(buildScaledSliderRow("자유 비행 기본 속도:", 1, 160, (int) Math.round(state.flightSpeed * 10.0), 0.1, 1, "블록/s", v -> state.flightSpeed = v / 10.0));
 
         // 1-2. Shift 가속 멀티플라이어
-        bodyFlight.child(buildSliderRow("Shift 누름 가속 배율:", 20, 80, 40, "×0.1", v -> {}));
+        bodyFlight.child(buildScaledSliderRow("Shift 누름 가속 배율:", 20, 80, 40, 0.1, 1, "배", v -> {}));
 
         // 1-3. Noclip 체크박스
         FlowLayout noclipRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -116,17 +117,7 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
         return panel;
     }
 
-    private ButtonComponent createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
-        String currentLabel = options[currentIndex] + "  ▼";
-        var btn = Components.button(Text.literal(currentLabel), b -> {
-            net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
-                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            int nextIdx = (currentIndex + 1) % options.length;
-            onSelect.accept(nextIdx);
-            b.setMessage(Text.literal(options[nextIdx] + "  ▼"));
-        });
-        size(btn, Sizing.fill(100), Sizing.fixed(20));
-        btn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
-        return btn;
+    private io.wispforest.owo.ui.container.FlowLayout createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
+        return dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildDropdown(options, currentIndex, onSelect);
     }
 }

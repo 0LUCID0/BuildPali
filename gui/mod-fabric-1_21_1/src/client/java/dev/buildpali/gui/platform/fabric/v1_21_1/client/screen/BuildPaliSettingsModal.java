@@ -225,6 +225,8 @@ public final class BuildPaliSettingsModal {
         rebuildDetailPanel();
     }
 
+    public void rebuildDetail() { rebuildDetailPanel(); }
+
     private void rebuildDetailPanel() {
         if (detailPanel == null) return;
         detailPanel.clearChildren();

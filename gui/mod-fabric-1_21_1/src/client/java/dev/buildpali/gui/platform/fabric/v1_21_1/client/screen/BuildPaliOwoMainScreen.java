@@ -519,6 +519,14 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        // 단축키 리바인드 리스닝: 설정 모달이 키 입력을 대기 중이면 최우선으로 캡처한다.
+        if (modalCoordinator.isSettingsOpen()
+                && dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.KeybindingsSettingsPanel.isListening()) {
+            if (dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.KeybindingsSettingsPanel.handleRebindKey(keyCode, modifiers)) {
+                return true;
+            }
+        }
+
         if (keyCode == 256) { // ESC
             if (closeTransientModals()) {
                 return true;
@@ -591,6 +599,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         dropdownManager.closeDropdown();
         modalCoordinator.openCommandPaletteModal(this, uiAdapter != null ? uiAdapter.rootComponent : null, initialQuery);
     }
+
+    public void rebuildSettingsDetail() { modalCoordinator.rebuildSettingsDetail(); }
 
     public void openSettingsModal() {
         dropdownManager.closeDropdown();

@@ -149,18 +149,8 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         return panel;
     }
 
-    private ButtonComponent createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
-        String currentLabel = options[currentIndex] + "  ▼";
-        var btn = Components.button(Text.literal(currentLabel), b -> {
-            net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
-                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            int nextIdx = (currentIndex + 1) % options.length;
-            onSelect.accept(nextIdx);
-            b.setMessage(Text.literal(options[nextIdx] + "  ▼"));
-        });
-        size(btn, Sizing.fill(100), Sizing.fixed(20));
-        btn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
-        return btn;
+    private io.wispforest.owo.ui.container.FlowLayout createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
+        return dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildDropdown(options, currentIndex, onSelect);
     }
 
     private static String policyLabel(EditorState.OverlapResolutionPolicy policy) {
