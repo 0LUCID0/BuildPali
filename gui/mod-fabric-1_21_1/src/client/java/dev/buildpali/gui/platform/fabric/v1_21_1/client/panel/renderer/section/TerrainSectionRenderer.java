@@ -53,7 +53,7 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
         sy += BTN_H + ROW_GAP + SEC_PAD;
 
         // ── 메시 변형 섹션 ──────────────────────────────────────────────────────
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 🗿 메시 변형 (Mesh Deform)");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 메시 변형 (Mesh Deform)");
         ctx.drawTextWithShadow(tr, "§7부드러운 Falloff로 지형 변형", cx + 4, sy, colMuted());
         sy += LABEL_H + ROW_GAP;
 
@@ -91,7 +91,7 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
         boolean hDeform = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
         String deformLabel = meshToolActive
             ? "§a● Mesh Deform 도구 ON — 월드 좌클릭 반복 적용 (다시 클릭=OFF)"
-            : "🗿 Mesh Deform 도구 활성화 (크로스헤어 프리뷰)";
+            : "Mesh Deform 도구 활성화 (크로스헤어 프리뷰)";
         drawButton(ctx, tr, cx, sy, cw, BTN_H, deformLabel, meshToolActive, hDeform, false);
         sy += BTN_H + ROW_GAP;
 

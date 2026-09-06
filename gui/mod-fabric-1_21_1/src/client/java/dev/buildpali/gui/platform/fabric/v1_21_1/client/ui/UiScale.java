@@ -1,7 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
 /**
- * 🔎 Axiom 스타일 UI 스케일 팩터 (UiScale)
+ * Axiom 스타일 UI 스케일 팩터 (UiScale)
  *
  * <p>Axiom의 {@code getUiScale() = globalScale × contentScale} 공식을 owo 환경에 이식한 것.</p>
  * <ul>

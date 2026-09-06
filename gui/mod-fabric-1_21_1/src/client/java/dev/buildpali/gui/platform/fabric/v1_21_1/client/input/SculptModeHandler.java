@@ -69,7 +69,7 @@ public final class SculptModeHandler {
     public static void toggle() {
         setActive(!active);
         EditorState.get().showToast(
-            active ? "§a🗿 Sculpt 모드 ON" : "§7🗿 Sculpt 모드 OFF", false);
+            active ? "§aSculpt 모드 ON" : "§7Sculpt 모드 OFF", false);
     }
 
     // ── Tick Handler ─────────────────────────────────────────────────────────

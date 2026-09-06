@@ -255,7 +255,7 @@ public class UIThemeManager {
      * 테마 토글 아이콘
      */
     public static String getThemeToggleIcon() {
-        return currentTheme == Theme.DARK ? "🌙" : "☀️";
+        return currentTheme == Theme.DARK ? "" : "☀";
     }
 
     /**

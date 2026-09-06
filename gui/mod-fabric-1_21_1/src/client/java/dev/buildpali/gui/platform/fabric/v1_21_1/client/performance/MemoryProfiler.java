@@ -187,7 +187,7 @@ public class MemoryProfiler {
             gcCount, getTimeSinceLastGC());
 
         if (isPossibleMemoryLeak()) {
-            LOGGER.warn("⚠️  Possible memory leak detected!");
+            LOGGER.warn("⚠  Possible memory leak detected!");
         }
     }
 

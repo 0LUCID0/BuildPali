@@ -21,7 +21,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🤖 Category 6: AI 에이전트 모델 프로바이더 & 안전 제약 설정 패널 (EditorState 영구 바인딩)
+ * Category 6: AI 에이전트 모델 프로바이더 & 안전 제약 설정 패널 (EditorState 영구 바인딩)
  */
 public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
 
@@ -29,31 +29,31 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
 
     private final String[] MODEL_OPTIONS = {
             "✨ Gemini 1.5 Pro / Flash (Google Cloud)",
-            "🤖 Claude 3.5 Sonnet (Anthropic Cloud)",
-            "🧠 GPT-4o / GPT-4o-mini (OpenAI Cloud)",
-            "💻 Ollama / LM Studio (로컬 호스트 LLM)"
+            "Claude 3.5 Sonnet (Anthropic Cloud)",
+            "GPT-4o / GPT-4o-mini (OpenAI Cloud)",
+            "Ollama / LM Studio (로컬 호스트 LLM)"
     };
 
     private final String[] AGENT_MODE_OPTIONS = {
-            "🏰 3D Structure Builder (자연어 3D 건축 에이전트)",
-            "🎨 Terrain & Landscape (자연어 지형 조각 에이전트)",
-            "🛠️ Script & Macro Automator (매크로 자율 에이전트)"
+            "3D Structure Builder (자연어 3D 건축 에이전트)",
+            "Terrain & Landscape (자연어 지형 조각 에이전트)",
+            "Script & Macro Automator (매크로 자율 에이전트)"
     };
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
-        FlowLayout panel = Containers.verticalFlow(Sizing.fill(), Sizing.fill(100));
+        FlowLayout panel = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         panel.padding(Insets.of(2));
         panel.gap(6);
 
         EditorState state = EditorState.get();
 
-        // ── 🅰️ 아코디언 섹션 1: LLM 프로바이더 & API 키 / 로컬 엔드포인트 ──
+        // ── 아코디언 섹션 1: LLM 프로바이더 & API 키 / 로컬 엔드포인트 ──
         AccordionSection accModel = new AccordionSection("LLM AI 모델 프로바이더 & 엔드포인트", true);
         FlowLayout bodyModel = accModel.getBody();
 
         // 1-1. LLM 모델 선택 (콤보박스)
-        FlowLayout modelRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout modelRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         modelRow.verticalAlignment(VerticalAlignment.CENTER);
         modelRow.gap(6);
         modelRow.child(Components.label(Text.literal("• LLM AI 엔진 모델: ")).color(Color.ofArgb(0xFFCCCCCC)));
@@ -64,7 +64,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         bodyModel.child(modelRow);
 
         // 1-2. 자연어 에이전트 모드 (콤보박스)
-        FlowLayout modeRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout modeRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         modeRow.verticalAlignment(VerticalAlignment.CENTER);
         modeRow.gap(6);
         modeRow.child(Components.label(Text.literal("• 자연어 에이전트 역할: ")).color(Color.ofArgb(0xFFCCCCCC)));
@@ -79,7 +79,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
 
         panel.child(accModel.getContainer());
 
-        // ── 🅱️ 아코디언 섹션 2: 자동 조형 안전 제약 & 한도 ──
+        // ── 아코디언 섹션 2: 자동 조형 안전 제약 & 한도 ──
         AccordionSection accSafety = new AccordionSection("자동 조형 안전 제약 & 속도 한도", true);
         FlowLayout bodySafety = accSafety.getBody();
 
@@ -108,7 +108,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
 
         panel.child(accSafety.getContainer());
 
-        // ── 🅲 아코디언 섹션 3: 컨텍스트 윈도우 & 월드 분석 ──
+        // ── 아코디언 섹션 3: 컨텍스트 윈도우 & 월드 분석 ──
         AccordionSection accScan = new AccordionSection("컨텍스트 윈도우 & 주변 월드 분석", false);
         FlowLayout bodyScan = accScan.getBody();
         
@@ -131,12 +131,12 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         dynamicConfigContainer.clearChildren();
         EditorState state = EditorState.get();
 
-        if (state.selectedAiModel == 3) { // 💻 Ollama / LM Studio (Local LLM)
+        if (state.selectedAiModel == 3) { // Ollama / LM Studio (Local LLM)
             // 로컬 URL
             FlowLayout urlRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
             urlRow.verticalAlignment(VerticalAlignment.CENTER);
             urlRow.gap(6);
-            urlRow.child(Components.label(Text.literal("• 🌐 로컬 호스트 Base URL: ")).color(Color.ofArgb(0xFFFFAA00)));
+            urlRow.child(Components.label(Text.literal("• 로컬 호스트 Base URL: ")).color(Color.ofArgb(0xFFFFAA00)));
             var urlInput = Components.textBox(Sizing.fixed(140), state.localLlmUrl);
             urlInput.setMaxLength(64);
             urlInput.onChanged().subscribe(val -> state.localLlmUrl = val);
@@ -147,17 +147,17 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
             FlowLayout modelNameRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
             modelNameRow.verticalAlignment(VerticalAlignment.CENTER);
             modelNameRow.gap(6);
-            modelNameRow.child(Components.label(Text.literal("• 🏷️ 로컬 LLM 모델 이름: ")).color(Color.ofArgb(0xFFFFAA00)));
+            modelNameRow.child(Components.label(Text.literal("• 로컬 LLM 모델 이름: ")).color(Color.ofArgb(0xFFFFAA00)));
             var nameInput = Components.textBox(Sizing.fixed(140), state.localLlmModel);
             nameInput.setMaxLength(32);
             nameInput.onChanged().subscribe(val -> state.localLlmModel = val);
             modelNameRow.child(w(nameInput));
             dynamicConfigContainer.child(modelNameRow);
-        } else { // ☁️ Cloud LLM (Gemini, Claude, OpenAI)
+        } else { // ☁ Cloud LLM (Gemini, Claude, OpenAI)
             FlowLayout keyRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
             keyRow.verticalAlignment(VerticalAlignment.CENTER);
             keyRow.gap(6);
-            keyRow.child(Components.label(Text.literal("• 🔑 AI Cloud Provider API Key: ")).color(Color.ofArgb(0xFFCCCCCC)));
+            keyRow.child(Components.label(Text.literal("• AI Cloud Provider API Key: ")).color(Color.ofArgb(0xFFCCCCCC)));
             var keyInput = Components.textBox(Sizing.fixed(140), state.aiApiKey);
             keyInput.setMaxLength(64);
             keyInput.onChanged().subscribe(val -> state.aiApiKey = val);
@@ -176,7 +176,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
             onSelect.accept(nextIdx);
             b.setMessage(Text.literal(options[nextIdx] + "  ▼"));
         });
-        size(btn, Sizing.fixed(200), Sizing.fixed(20));
+        size(btn, Sizing.fill(100), Sizing.fixed(20));
         btn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
         return btn;
     }

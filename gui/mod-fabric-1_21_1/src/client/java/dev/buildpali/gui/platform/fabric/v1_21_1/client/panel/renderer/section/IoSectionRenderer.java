@@ -102,7 +102,7 @@ public final class IoSectionRenderer implements WorldEditorSectionRenderer {
             boolean hudOn = SchematicProgressHud.isVisible();
             boolean hHud  = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
             drawButton(ctx, tr, cx, sy, cw, BTN_H,
-                hudOn ? "§b📊 진행상황 HUD ON" : "§7📊 진행상황 HUD OFF",
+                hudOn ? "§b진행상황 HUD ON" : "§7진행상황 HUD OFF",
                 hudOn, hHud, false);
         }
     }

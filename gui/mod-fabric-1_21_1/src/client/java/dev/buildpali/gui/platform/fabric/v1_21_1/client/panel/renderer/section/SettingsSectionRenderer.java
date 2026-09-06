@@ -33,7 +33,7 @@ public final class SettingsSectionRenderer implements WorldEditorSectionRenderer
         sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 테마");
         String themeLabel = UIThemeManager.isLightMode()
             ? "☀ 라이트 모드 (클릭으로 전환)"
-            : "🌙 다크 모드 (클릭으로 전환)";
+            : "다크 모드 (클릭으로 전환)";
         boolean hT = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
         drawButton(ctx, tr, cx, sy, cw, BTN_H, themeLabel, false, hT, false);
         sy += BTN_H + ROW_GAP + SEC_PAD;
@@ -59,7 +59,7 @@ public final class SettingsSectionRenderer implements WorldEditorSectionRenderer
         sy += BTN_H + ROW_GAP + SEC_PAD;
 
         // ── 인터랙션 모드 (스포이드 + 클릭 교체) ───────────────────────────
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 🎯 인터랙션 모드");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 인터랙션 모드");
         boolean eyeOn = EditorState.get().eyedropperActive;
         boolean repOn = EditorState.get().clickReplaceActive;
         boolean hEye = isOver(mouseX, mouseY, cx, sy, halfW, BTN_H);
@@ -67,7 +67,7 @@ public final class SettingsSectionRenderer implements WorldEditorSectionRenderer
         drawButton(ctx, tr, cx, sy, halfW, BTN_H,
             eyeOn ? "§e✦ 스포이드 ON" : "✦ 스포이드 (Alt+3)", eyeOn, hEye, false);
         drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H,
-            repOn ? "§c🔄 교체 ON" : "🔄 교체 (Alt+4)", repOn, hRep, false);
+            repOn ? "§c교체 ON" : "교체 (Alt+4)", repOn, hRep, false);
         sy += BTN_H + ROW_GAP;
         String repMat = EditorState.get().clickReplaceMaterial;
         ctx.drawTextWithShadow(tr, "§7교체 재료: §f" + repMat, cx + 4, sy + 2, colMuted());

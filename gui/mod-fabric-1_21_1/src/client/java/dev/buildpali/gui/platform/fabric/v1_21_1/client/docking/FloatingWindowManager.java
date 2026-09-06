@@ -20,7 +20,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * 🪟 BuildPali 차세대 플로팅 윈도우 스튜디오 매니저 (FloatingWindowManager)
+ * BuildPali 차세대 플로팅 윈도우 스튜디오 매니저 (FloatingWindowManager)
  * AXIOM / Blender처럼 3D 뷰포트 위에서 사용자가 마우스로 드래그 이동/리사이징/최소화할 수 있는
  * 다중 플로팅 윈도우 레이어를 독립적으로 총괄 관리한다.
  */
@@ -99,7 +99,7 @@ public final class FloatingWindowManager {
         titleBar.child(Containers.horizontalFlow(Sizing.fill(), Sizing.content())); // 스페이서
 
         // 최소화 버튼
-        var minBtn = BPUI.button(Text.literal(state.minimized ? "🗖" : "🗕"), 18, 16, b -> {
+        var minBtn = BPUI.button(Text.literal(state.minimized ? "" : ""), 18, 16, b -> {
             state.minimized = !state.minimized;
             card.sizing(Sizing.fixed(state.width), state.minimized ? Sizing.content() : Sizing.fixed(state.height));
             if (state.content != null) {

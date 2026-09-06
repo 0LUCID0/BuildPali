@@ -7,7 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * ⌨️ BuildPali 실시간 전역 단축키 매니저 (Ctrl / Shift / Alt 조합키 지원)
+ * ⌨ BuildPali 실시간 전역 단축키 매니저 (Ctrl / Shift / Alt 조합키 지원)
  */
 public final class BuildPaliKeybindingManager {
 

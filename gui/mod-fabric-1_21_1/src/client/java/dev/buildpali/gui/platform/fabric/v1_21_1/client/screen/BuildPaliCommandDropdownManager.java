@@ -17,7 +17,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🧭 상단바 실시간 자동완성 드롭다운 관리자.
+ * 상단바 실시간 자동완성 드롭다운 관리자.
  *
  * <h3>접두사 모드 (VSCode Ctrl+Shift+P 스타일)</h3>
  * <ul>
@@ -66,20 +66,20 @@ public class BuildPaliCommandDropdownManager {
     }
 
     private static final List<DropdownItem> ALL_DROPDOWN_ITEMS = List.of(
-        DropdownItem.of("🖥️ [PANEL] AI 어시스턴트 (자율 건축 프롬프트)", "jump:ai", "ai", "assistant", "generate", "bot"),
-        DropdownItem.of("⛰️ [PANEL] 지형 스튜디오 (노이즈/지형 생성)", "jump:terrain", "terrain", "trn", "noise", "land"),
-        DropdownItem.of("📁 [PANEL] 스키매틱 IO (Litematica/Schem)", "jump:io", "io", "schem", "schematic", "litematica", "file"),
-        DropdownItem.of("📐 [PANEL] 3D 도형 생성 (구/원기둥/박스)", "jump:shape", "shape", "sphere", "cylinder", "box", "cube"),
-        DropdownItem.of("🖌️ [PANEL] 브러시 스튜디오 (스무딩/침식)", "jump:brush", "brush", "smooth", "erode", "paint"),
-        DropdownItem.of("📦 [PANEL] NBT 에디터 (블록 데이터)", "jump:nbt", "nbt", "tag", "data", "blockentity"),
-        DropdownItem.of("🎨 [PANEL] 크리에이티브 팔레트", "jump:creative", "palette", "creative", "inv", "block", "gradient"),
-        DropdownItem.of("⚙️ [PANEL] 환경 설정 (단축키/테마)", "jump:settings", "settings", "set", "config", "key", "theme"),
-        DropdownItem.of("⏱️ [PANEL] 히스토리 타임라인", "jump:hist", "history", "hist", "undo", "redo"),
-        DropdownItem.of("🛠️ [TOOL] 스컬프트(Sculpt) 모드", "tool:sculpt", "sculpt", "carve", "mold"),
-        DropdownItem.of("🛠️ [TOOL] Extrude (선택 면 돌출)", "tool:extrude", "extrude", "pull", "push", "face"),
-        DropdownItem.of("🛠️ [TOOL] 지형 평탄화 브러시", "tool:smooth", "smooth", "flat", "even"),
-        DropdownItem.of("🛠️ [TOOL] 지형 올리기 브러시", "tool:raise", "raise", "up", "hill", "mountain"),
-        DropdownItem.of("🛠️ [TOOL] 지형 내리기 브러시", "tool:lower", "lower", "down", "valley", "hole")
+        DropdownItem.of("[PANEL] AI 어시스턴트 (자율 건축 프롬프트)", "jump:ai", "ai", "assistant", "generate", "bot"),
+        DropdownItem.of("⛰ [PANEL] 지형 스튜디오 (노이즈/지형 생성)", "jump:terrain", "terrain", "trn", "noise", "land"),
+        DropdownItem.of("[PANEL] 스키매틱 IO (Litematica/Schem)", "jump:io", "io", "schem", "schematic", "litematica", "file"),
+        DropdownItem.of("[PANEL] 3D 도형 생성 (구/원기둥/박스)", "jump:shape", "shape", "sphere", "cylinder", "box", "cube"),
+        DropdownItem.of("[PANEL] 브러시 스튜디오 (스무딩/침식)", "jump:brush", "brush", "smooth", "erode", "paint"),
+        DropdownItem.of("[PANEL] NBT 에디터 (블록 데이터)", "jump:nbt", "nbt", "tag", "data", "blockentity"),
+        DropdownItem.of("[PANEL] 크리에이티브 팔레트", "jump:creative", "palette", "creative", "inv", "block", "gradient"),
+        DropdownItem.of("⚙ [PANEL] 환경 설정 (단축키/테마)", "jump:settings", "settings", "set", "config", "key", "theme"),
+        DropdownItem.of("⏱ [PANEL] 히스토리 타임라인", "jump:hist", "history", "hist", "undo", "redo"),
+        DropdownItem.of("[TOOL] 스컬프트(Sculpt) 모드", "tool:sculpt", "sculpt", "carve", "mold"),
+        DropdownItem.of("[TOOL] Extrude (선택 면 돌출)", "tool:extrude", "extrude", "pull", "push", "face"),
+        DropdownItem.of("[TOOL] 지형 평탄화 브러시", "tool:smooth", "smooth", "flat", "even"),
+        DropdownItem.of("[TOOL] 지형 올리기 브러시", "tool:raise", "raise", "up", "hill", "mountain"),
+        DropdownItem.of("[TOOL] 지형 내리기 브러시", "tool:lower", "lower", "down", "valley", "hole")
     );
 
 
@@ -133,7 +133,7 @@ public class BuildPaliCommandDropdownManager {
             List<String> recent = PaletteHistoryStore.getRecent();
             for (String cmd : recent) {
                 if (PaletteHistoryStore.isPinned(cmd)) continue;
-                String mruLabel = "🕐 [최근] " + cmd;
+                String mruLabel = "[최근] " + cmd;
                 currentDropdownMatches.add(DropdownItem.withShortcut(mruLabel, cmd, "Alt+↵"));
                 if (currentDropdownMatches.size() >= 8) break;
             }
@@ -147,11 +147,11 @@ public class BuildPaliCommandDropdownManager {
         } else if (currentMode == PaletteMode.COORD) {
             // : 모드 → 좌표 이동 전용 항목 생성
             currentDropdownMatches.add(DropdownItem.withShortcut(
-                "📍 좌표 이동: " + q, ":tp " + q, "Enter", "tp", "teleport", "goto"));
+                "좌표 이동: " + q, ":tp " + q, "Enter", "tp", "teleport", "goto"));
         } else if (currentMode == PaletteMode.SCHEMATIC) {
             // # 모드 → 스키매틱 검색
             currentDropdownMatches.add(DropdownItem.withShortcut(
-                "📂 스키매틱 로드: " + q, "jump:io|load:" + q, "Enter", "schem", "load"));
+                "스키매틱 로드: " + q, "jump:io|load:" + q, "Enter", "schem", "load"));
 
         } else {
             // @ 모드는 PANEL 목록만, DEFAULT/COMMAND는 ALL 목록에서 퍼지 검색
@@ -179,14 +179,14 @@ public class BuildPaliCommandDropdownManager {
                 if (currentDropdownMatches.size() >= 6) break;
             }
 
-            // 💡 실시간 인자 위저드 (Argument Helper Wizard)
+            // 실시간 인자 위저드 (Argument Helper Wizard)
             if (q.startsWith("set ") || q.startsWith("fill ") || q.startsWith("replace ")) {
                 String[] commonBlocks = {"stone", "oak_planks", "glass", "smooth_stone", "glowstone", "sea_lantern", "dirt"};
                 String blockPrefix = q.contains(" ") ? q.substring(q.lastIndexOf(' ') + 1) : "";
                 for (String block : commonBlocks) {
                     if (blockPrefix.isEmpty() || block.startsWith(blockPrefix)) {
                         String fullCmd = q.substring(0, q.lastIndexOf(' ') + 1) + block;
-                        currentDropdownMatches.add(DropdownItem.withShortcut("🧱 [블록 인자 추천] " + block, fullCmd, "Tab/Enter"));
+                        currentDropdownMatches.add(DropdownItem.withShortcut("[블록 인자 추천] " + block, fullCmd, "Tab/Enter"));
                         if (currentDropdownMatches.size() >= 8) break;
                     }
                 }

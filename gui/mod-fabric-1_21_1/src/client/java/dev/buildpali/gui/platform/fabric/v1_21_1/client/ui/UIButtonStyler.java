@@ -78,23 +78,23 @@ public final class UIButtonStyler {
         if (isSymbolLike(trimmed)) return trimmed;
         String lower = trimmed.toLowerCase();
 
-        if (containsAny(lower, "save", "저장")) return "💾";
+        if (containsAny(lower, "save", "저장")) return "";
         if (containsAny(lower, "close", "닫기", "취소")) return "✖";
         if (containsAny(lower, "settings", "설정")) return "⚙";
-        if (containsAny(lower, "search", "검색", "palette")) return "🔍";
+        if (containsAny(lower, "search", "검색", "palette")) return "";
         if (containsAny(lower, "apply", "실행", "run", "exec")) return "▶";
         if (containsAny(lower, "reset", "restore", "복원")) return "↺";
-        if (containsAny(lower, "history", "undo", "redo", "히스토리")) return "🕘";
-        if (containsAny(lower, "ai")) return "🤖";
+        if (containsAny(lower, "history", "undo", "redo", "히스토리")) return "";
+        if (containsAny(lower, "ai")) return "";
         if (containsAny(lower, "terrain", "지형")) return "⛰";
-        if (containsAny(lower, "shape", "palette", "브러시", "brush")) return "🧩";
+        if (containsAny(lower, "shape", "palette", "브러시", "brush")) return "";
         if (containsAny(lower, "module", "모듈", "info", "정보")) return "ℹ";
-        if (containsAny(lower, "theme", "테마", "color", "색상")) return "🎨";
+        if (containsAny(lower, "theme", "테마", "color", "색상")) return "";
         if (containsAny(lower, "key", "shortcut", "단축키")) return "⌨";
-        if (containsAny(lower, "copy", "paste", "clipboard", "클립")) return "📋";
+        if (containsAny(lower, "copy", "paste", "clipboard", "클립")) return "";
         if (containsAny(lower, "list", "show")) return "☰";
         if (containsAny(lower, "add", "new", "생성")) return "＋";
-        if (containsAny(lower, "delete", "remove", "clear", "삭제")) return "🗑";
+        if (containsAny(lower, "delete", "remove", "clear", "삭제")) return "";
 
         return "•";
     }

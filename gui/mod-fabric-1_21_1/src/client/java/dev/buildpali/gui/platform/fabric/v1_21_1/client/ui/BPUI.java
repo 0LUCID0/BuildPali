@@ -19,7 +19,7 @@ import net.minecraft.text.Text;
 import java.util.function.Consumer;
 
 /**
- * 🎨 BuildPali Type-Safe UI Facade (BPUI)
+ * BuildPali Type-Safe UI Facade (BPUI)
  * OwO-UI의 Fabric Loom 제네릭 난독화 결함을 단일 창구에서 래핑하여,
  * 화면 코드에서 (Component)나 w() 등의 번거로운 캐스팅 없이 깔끔하게 컴포넌트를 조립할 수 있게 한다.
  */

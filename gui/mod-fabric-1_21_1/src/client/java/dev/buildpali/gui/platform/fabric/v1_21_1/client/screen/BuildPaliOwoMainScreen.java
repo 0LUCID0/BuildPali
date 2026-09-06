@@ -297,14 +297,21 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             context.fill(0, 0, this.width, this.height, 0xE60A0A0F);
         }
 
-        // 4) 모달만 선명히 위에 그린다
+        // 4) 모달만 선명히 위에 그린다.
+        //    owo 어댑터가 정상 렌더 시 하는 전체화면 base scissor를 여기서도 세팅해야
+        //    ScrollContainer의 뷰포트 scissor가 정상 동작한다(미설정 시 스크롤 내용이 상/하로 새어나옴).
         var overlay = modalCoordinator.getSettingsOverlay();
         com.mojang.blaze3d.systems.RenderSystem.disableDepthTest();
         if (overlay != null) {
+            com.mojang.blaze3d.platform.GlStateManager._enableScissorTest();
+            com.mojang.blaze3d.platform.GlStateManager._scissorBox(0, 0, window.getFramebufferWidth(), window.getFramebufferHeight());
             var owoCtx = io.wispforest.owo.ui.core.OwoUIDrawContext.of(context);
             overlay.draw(owoCtx, mouseX, mouseY, delta, delta);
+            context.draw();
+            com.mojang.blaze3d.platform.GlStateManager._disableScissorTest();
+        } else {
+            context.draw();
         }
-        context.draw();
     }
 
     /** 주어진 GL 텍스처(FBO 컬러)를 화면 전체에 밝기 배수 tint로 그린다. FBO 텍스처는 상하 반전이므로 v를 뒤집는다. */
@@ -518,13 +525,13 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             }
         }
 
-        // ⬇️ 아래 방향키 (264 / GLFW_KEY_DOWN)
+        // ⬇ 아래 방향키 (264 / GLFW_KEY_DOWN)
         if (keyCode == 264 && dropdownManager.isOpen()) {
             dropdownManager.navigate(1);
             return true;
         }
 
-        // ⬆️ 위 방향키 (265 / GLFW_KEY_UP)
+        // ⬆ 위 방향키 (265 / GLFW_KEY_UP)
         if (keyCode == 265 && dropdownManager.isOpen()) {
             dropdownManager.navigate(-1);
             return true;
@@ -919,7 +926,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     private ButtonComponent moduleBtn(String label, String tooltip,
             String panelKey, boolean available) {
-        String lbl = available ? "✦" + label : "🔒" + label;
+        String lbl = available ? "✦" + label : "" + label;
         String tip = available ? tooltip + " (owo)"
                 : tooltip + " — " +
                   ModuleAvailabilityRegistry.getOwoPanelRequiredModule(panelKey) + " 필요";

@@ -21,7 +21,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🧭 BuildPali 유니버셜 커맨드 팔레트 모달 (BuildPaliCommandPaletteModal)
+ * BuildPali 유니버셜 커맨드 팔레트 모달 (BuildPaliCommandPaletteModal)
  * VS Code / Spotlight 스타일로 상단 검색창 및 Ctrl+P 단축키와 연동되어
  * 패널 점프, 도구 활성화, 마인크래프트 명령어 즉시 실행을 완벽하게 처리한다.
  */
@@ -69,7 +69,7 @@ public final class BuildPaliCommandPaletteModal {
         inputRow.verticalAlignment(VerticalAlignment.CENTER);
         inputRow.gap(6);
 
-        var icon = Components.label(Text.literal("🔍"));
+        var icon = Components.label(Text.literal(""));
         icon.color(Color.ofArgb(0xFF4A9EFF));
         inputRow.child(w(icon));
 
@@ -104,18 +104,18 @@ public final class BuildPaliCommandPaletteModal {
         // 3. 퀵 네비게이터 액션 행 1 (패널 점프)
         FlowLayout panelRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         panelRow.gap(4);
-        panelRow.child(w(quickAction("jump:ai", "🖥️ AI 어시스턴트")));
-        panelRow.child(w(quickAction("jump:terrain", "⛰️ 지형 스튜디오")));
-        panelRow.child(w(quickAction("jump:io", "📁 스키매틱 IO")));
-        panelRow.child(w(quickAction("jump:shape", "📐 3D 도형 생성")));
+        panelRow.child(w(quickAction("jump:ai", "AI 어시스턴트")));
+        panelRow.child(w(quickAction("jump:terrain", "⛰ 지형 스튜디오")));
+        panelRow.child(w(quickAction("jump:io", "스키매틱 IO")));
+        panelRow.child(w(quickAction("jump:shape", "3D 도형 생성")));
         card.child(panelRow);
 
         // 4. 퀵 네비게이터 액션 행 2 (도구 및 기타)
         FlowLayout toolRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         toolRow.gap(4);
-        toolRow.child(w(quickAction("jump:brush", "🖌️ 브러시 도구")));
-        toolRow.child(w(quickAction("jump:nbt", "📦 NBT 에디터")));
-        toolRow.child(w(quickAction("jump:settings", "⚙️ 환경 설정")));
+        toolRow.child(w(quickAction("jump:brush", "브러시 도구")));
+        toolRow.child(w(quickAction("jump:nbt", "NBT 에디터")));
+        toolRow.child(w(quickAction("jump:settings", "⚙ 환경 설정")));
         toolRow.child(w(quickAction("tool:sculpt", "⚡ 스컬프트 모드")));
         card.child(toolRow);
 

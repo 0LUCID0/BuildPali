@@ -49,7 +49,7 @@ public final class SchematicProgressHud {
         ctx.fill(panelX - 2, panelY - 2, panelX + panelW + 2, panelY - 1, 0xFF5588FF);
 
         // Title + %
-        String title = "📋 " + (f.verifyFileName.isBlank() ? "검증 중" : f.verifyFileName);
+        String title = "" + (f.verifyFileName.isBlank() ? "검증 중" : f.verifyFileName);
         if (tr.getWidth(title) > panelW - 30) title = title.substring(0, panelW / 6) + "…";
         String pct = String.format("%.0f%%", p.completionPercent());
         ctx.drawText(tr, title, panelX + pad, y, 0xFFFFFFFF, true);
@@ -76,7 +76,7 @@ public final class SchematicProgressHud {
         y += lineH + 4;
 
         if (p.topMissing.isEmpty()) {
-            ctx.drawText(tr, p.isComplete() ? "§a건축 완료! 🎉" : "§7데이터 수집 중…",
+            ctx.drawText(tr, p.isComplete() ? "§a건축 완료! " : "§7데이터 수집 중…",
                 panelX + pad, y, 0xFFFFFFFF, true);
             return;
         }

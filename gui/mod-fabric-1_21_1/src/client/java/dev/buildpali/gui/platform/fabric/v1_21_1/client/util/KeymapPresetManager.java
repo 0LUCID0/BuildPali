@@ -3,15 +3,15 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 🎨 Blender / WorldEdit & Axiom / VS Code / BuildPali 키셋 프리셋 매니저
+ * Blender / WorldEdit & Axiom / VS Code / BuildPali 키셋 프리셋 매니저
  */
 public final class KeymapPresetManager {
 
     public enum Preset {
         BUILDPALI("⚡ BuildPali 기본", "BuildPali 표준 키셋"),
-        BLENDER("🎨 Blender 3D", "Blender 3D 아티스트 단축키 (R: 회전, G: 이동, S: 스케일)"),
-        WORLDEDIT_AXIOM("🛠️ WorldEdit & Axiom", "WorldEdit / Axiom 빌더 익숙한 키셋"),
-        VS_CODE("💻 VS Code", "개발자 표준 커맨드 팔레트 키셋 (Ctrl+Shift+P)");
+        BLENDER("Blender 3D", "Blender 3D 아티스트 단축키 (R: 회전, G: 이동, S: 스케일)"),
+        WORLDEDIT_AXIOM("WorldEdit & Axiom", "WorldEdit / Axiom 빌더 익숙한 키셋"),
+        VS_CODE("VS Code", "개발자 표준 커맨드 팔레트 키셋 (Ctrl+Shift+P)");
 
         public final String title;
         public final String desc;

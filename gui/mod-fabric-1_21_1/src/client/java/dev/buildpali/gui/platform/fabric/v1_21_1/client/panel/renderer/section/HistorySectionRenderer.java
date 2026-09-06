@@ -31,7 +31,7 @@ public final class HistorySectionRenderer implements WorldEditorSectionRenderer 
         drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, "↪ 다시 실행 (Y)", false, hRe, false);
         sy += BTN_H + ROW_GAP;
         boolean hClr = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
-        drawButton(ctx, tr, cx, sy, cw, BTN_H, "🗑  히스토리 초기화", false, hClr, false);
+        drawButton(ctx, tr, cx, sy, cw, BTN_H, " 히스토리 초기화", false, hClr, false);
         sy += BTN_H + ROW_GAP + SEC_PAD;
 
         sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 작업 내역");
@@ -58,8 +58,8 @@ public final class HistorySectionRenderer implements WorldEditorSectionRenderer 
         sy += BTN_H + ROW_GAP;
         boolean hSnap    = isOver(mouseX, mouseY, cx, sy, halfWs, BTN_H);
         boolean hRestore = isOver(mouseX, mouseY, cx + halfWs + ROW_GAP, sy, halfWs, BTN_H);
-        drawButton(ctx, tr, cx, sy, halfWs, BTN_H, "📷 저장", false, hSnap, false);
-        drawButton(ctx, tr, cx + halfWs + ROW_GAP, sy, halfWs, BTN_H, "📂 복원", false, hRestore, false);
+        drawButton(ctx, tr, cx, sy, halfWs, BTN_H, "저장", false, hSnap, false);
+        drawButton(ctx, tr, cx + halfWs + ROW_GAP, sy, halfWs, BTN_H, "복원", false, hRestore, false);
     }
 
     @Override

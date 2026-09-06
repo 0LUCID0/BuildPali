@@ -174,7 +174,7 @@ public class TabManager {
                 }
 
                 // 탭 텍스트 (패딩 조정)
-                String displayName = tab.disabled ? "🔒 " + tab.name : tab.name;
+                String displayName = tab.disabled ? "" + tab.name : tab.name;
                 int textWidth = textRenderer.getWidth(displayName);
                 int maxTextWidth = tabWidth - 35; // 닫기 버튼 여백
 

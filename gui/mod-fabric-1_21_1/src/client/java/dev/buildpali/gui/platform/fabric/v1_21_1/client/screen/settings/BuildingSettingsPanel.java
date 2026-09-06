@@ -23,13 +23,13 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🛠️ Category 3: 블록 배치, 3D 그리드 스냅 & 브러시 스컬프팅 정밀 패널 (EditorState 영구 바인딩)
+ * Category 3: 블록 배치, 3D 그리드 스냅 & 브러시 스컬프팅 정밀 패널 (EditorState 영구 바인딩)
  */
 public final class BuildingSettingsPanel implements SettingsCategoryPanel {
 
     private final String[] MODE_OPTIONS = {
-            "🎯 표면 조준 (Surface Raycast - 기본)",
-            "📌 허공 고정 거리 (Fixed Depth Reach)"
+            "표면 조준 (Surface Raycast - 기본)",
+            "허공 고정 거리 (Fixed Depth Reach)"
     };
 
     private final String[] SNAP_OPTIONS = {
@@ -40,25 +40,25 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
     };
 
     private final String[] PATTERN_OPTIONS = {
-            "🧱 단일 블록 (Single Material)",
-            "🎲 비율 혼합 (Percentage Random Mix)",
-            "🌊 노이즈 확산 (Perlin Noise Distribution)"
+            "단일 블록 (Single Material)",
+            "비율 혼합 (Percentage Random Mix)",
+            "노이즈 확산 (Perlin Noise Distribution)"
     };
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
-        FlowLayout panel = Containers.verticalFlow(Sizing.fill(), Sizing.fill(100));
+        FlowLayout panel = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         panel.padding(Insets.of(2));
         panel.gap(6);
 
         EditorState state = EditorState.get();
 
-        // ── 🅰️ 아코디언 섹션 1: 블록 배치 & 3D 그리드 스냅 ──
+        // ── 아코디언 섹션 1: 블록 배치 & 3D 그리드 스냅 ──
         AccordionSection accSnap = new AccordionSection("블록 설치 & 3D 그리드 스냅 규격", true);
         FlowLayout bodySnap = accSnap.getBody();
 
         // 1-1. 기본 배치 방식 토글 (콤보박스)
-        FlowLayout modeRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout modeRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         modeRow.verticalAlignment(VerticalAlignment.CENTER);
         modeRow.gap(6);
         modeRow.child(Components.label(Text.literal("• 기본 블록 배치 모드: ")).color(Color.ofArgb(0xFFCCCCCC)));
@@ -69,7 +69,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         bodySnap.child(buildSliderRow("허공 고정 설치 Reach 깊이:", 1, 50, (int) Math.round(state.fixedPlaceDistance), "블록", v -> state.fixedPlaceDistance = v));
 
         // 1-3. 3D 그리드 스냅 단위 (콤보박스)
-        FlowLayout snapRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout snapRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         snapRow.verticalAlignment(VerticalAlignment.CENTER);
         snapRow.gap(6);
         snapRow.child(Components.label(Text.literal("• 3D 그리드 스냅 단위: ")).color(Color.ofArgb(0xFFCCCCCC)));
@@ -78,7 +78,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
 
         panel.child(accSnap.getContainer());
 
-        // ── 🅱️ 아코디언 섹션 2: 스컬프팅 브러시 & 패턴 채우기 ──
+        // ── 아코디언 섹션 2: 스컬프팅 브러시 & 패턴 채우기 ──
         AccordionSection accBrush = new AccordionSection("스컬프팅 브러시 & 패턴 혼합 모드", true);
         FlowLayout bodyBrush = accBrush.getBody();
 
@@ -86,7 +86,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         bodyBrush.child(buildSliderRow("3D 스컬프팅 브러시 반경:", 1, 32, 5, "블록", v -> {}));
 
         // 2-2. 패턴 채우기 모드 (콤보박스)
-        FlowLayout patternRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout patternRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         patternRow.verticalAlignment(VerticalAlignment.CENTER);
         patternRow.gap(6);
         patternRow.child(Components.label(Text.literal("• 블록 패턴 혼합 모드: ")).color(Color.ofArgb(0xFFCCCCCC)));
@@ -95,7 +95,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
 
         panel.child(accBrush.getContainer());
 
-        // ── 🅲 아코디언 섹션 3: 히스토리 & Undo 백업 한도 ──
+        // ── 아코디언 섹션 3: 히스토리 & Undo 백업 한도 ──
         AccordionSection accHistory = new AccordionSection("히스토리 & Undo 실행 취소 한도", false);
         FlowLayout bodyHistory = accHistory.getBody();
         bodyHistory.child(Components.label(Text.literal("• 최대 Undo 실행 취소 단계: 50 단계 (Auto-Backup)")).color(Color.ofArgb(0xFFCCCCCC)));
@@ -110,7 +110,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         bodyHistory.child(ghostRow);
 
 
-        FlowLayout gizmoStyleRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout gizmoStyleRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         gizmoStyleRow.verticalAlignment(VerticalAlignment.CENTER);
         gizmoStyleRow.gap(6);
         gizmoStyleRow.child(Components.label(Text.literal("• 기즈모 렌더 스타일: ")).color(Color.ofArgb(0xFFCCCCCC)));
@@ -122,12 +122,12 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
                     b.setMessage(Text.literal(gizmoStyleLabel(state.gizmoRenderStyle)));
                 }
         );
-        size(gizmoStyleBtn, Sizing.fixed(230), Sizing.fixed(20));
+        size(gizmoStyleBtn, Sizing.fill(100), Sizing.fixed(20));
         gizmoStyleBtn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
         gizmoStyleRow.child(w(gizmoStyleBtn));
         bodyHistory.child(gizmoStyleRow);
 
-        FlowLayout overlapRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout overlapRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         overlapRow.verticalAlignment(VerticalAlignment.CENTER);
         overlapRow.gap(6);
         overlapRow.child(Components.label(Text.literal("• 객체 겹침 처리 기본값: ")).color(Color.ofArgb(0xFFCCCCCC)));
@@ -139,7 +139,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
                     b.setMessage(Text.literal(policyLabel(state.overlapResolutionPolicy)));
                 }
         );
-        size(overlapPolicyBtn, Sizing.fixed(230), Sizing.fixed(20));
+        size(overlapPolicyBtn, Sizing.fill(100), Sizing.fixed(20));
         overlapPolicyBtn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
         overlapRow.child(w(overlapPolicyBtn));
         bodyHistory.child(overlapRow);
@@ -158,7 +158,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
             onSelect.accept(nextIdx);
             b.setMessage(Text.literal(options[nextIdx] + "  ▼"));
         });
-        size(btn, Sizing.fixed(200), Sizing.fixed(20));
+        size(btn, Sizing.fill(100), Sizing.fixed(20));
         btn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
         return btn;
     }

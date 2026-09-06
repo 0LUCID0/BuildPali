@@ -49,8 +49,8 @@ public class UIIconLibrary {
         // 기타
         STAR("★"),                     // 별
         HEART("♥"),                    // 하트
-        LOCK("🔒"),                    // 잠금
-        UNLOCK("🔓");                  // 잠금해제
+        LOCK(""),                    // 잠금
+        UNLOCK("");                  // 잠금해제
 
         private final String symbol;
 

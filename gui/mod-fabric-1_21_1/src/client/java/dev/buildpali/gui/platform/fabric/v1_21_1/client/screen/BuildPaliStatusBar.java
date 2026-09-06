@@ -14,7 +14,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 
 /**
- * 📊 하단 전용 상태 표시줄 관리자 (Bottom Status Bar Manager)
+ * 하단 전용 상태 표시줄 관리자 (Bottom Status Bar Manager)
  * 3D 뷰포트 캔버스 위를 더럽히지 않고, 모든 정보(선택영역, P1/P2 좌표, 렌즈/스케일, FPS)를 
  * 오직 하단바 영역으로만 통합하여 깔끔하게 렌더링한다.
  */
@@ -54,10 +54,10 @@ public class BuildPaliStatusBar {
         leftGroup.gap(8);
 
         String volume = state.hasSelection && !state.selectionSize.isBlank() ? state.selectionSize : "-";
-        leftGroup.child(Components.label(Text.literal("📦 " + shortText(volume, 20))).color(Color.ofArgb(0xFFCCCCCC)));
+        leftGroup.child(Components.label(Text.literal("" + shortText(volume, 20))).color(Color.ofArgb(0xFFCCCCCC)));
 
-        leftGroup.child(Components.label(Text.literal("🎯 " + targetSummary(state))).color(Color.ofArgb(0xFF9BD4FF)));
-        leftGroup.child(Components.label(Text.literal("🧱 " + shortText(materialSummary(state), 12))).color(Color.ofArgb(0xFFE5E5E5)));
+        leftGroup.child(Components.label(Text.literal("" + targetSummary(state))).color(Color.ofArgb(0xFF9BD4FF)));
+        leftGroup.child(Components.label(Text.literal("" + shortText(materialSummary(state), 12))).color(Color.ofArgb(0xFFE5E5E5)));
         leftGroup.child(Components.label(Text.literal("↔ " + transformSummary(state))).color(Color.ofArgb(0xFF8ED58E)));
         statusBar.child(leftGroup);
 
@@ -72,7 +72,7 @@ public class BuildPaliStatusBar {
         String clip = state.clipboardPreviewActive
                 ? (state.clipboardW + "×" + state.clipboardH + "×" + state.clipboardD)
                 : "-";
-        rightGroup.child(Components.label(Text.literal("📋 " + clip)).color(Color.ofArgb(0xFFB4E6B4)));
+        rightGroup.child(Components.label(Text.literal("" + clip)).color(Color.ofArgb(0xFFB4E6B4)));
 
         int pendingJobs = state.getPendingJobs().size() + (state.hasActiveJob() ? 1 : 0);
         rightGroup.child(Components.label(Text.literal("⏱ " + pendingJobs)).color(Color.ofArgb(0xFFFFD38A)));
@@ -80,7 +80,7 @@ public class BuildPaliStatusBar {
         MinecraftClient client = MinecraftClient.getInstance();
         int fps = client != null ? client.getCurrentFps() : 60;
         rightGroup.child(Components.label(Text.literal("⚡ " + fps)).color(Color.ofArgb(0xFFA6A6A6)));
-        rightGroup.child(Components.label(Text.literal("🧠 " + aiSummary(state))).color(Color.ofArgb(0xFFB997FF)));
+        rightGroup.child(Components.label(Text.literal("" + aiSummary(state))).color(Color.ofArgb(0xFFB997FF)));
         statusBar.child(rightGroup);
     }
 

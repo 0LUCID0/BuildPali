@@ -6,7 +6,7 @@ import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.client.MinecraftClient;
 
 /**
- * 📐 제약조건 기반 적응형 레이아웃 팩토리 (AdaptiveContainer)
+ * 제약조건 기반 적응형 레이아웃 팩토리 (AdaptiveContainer)
  * OwO-UI의 Sizing.fill()과 Sizing.content() 충돌로 인한 0px 찌그러짐을 영구 방지하고,
  * 마인크래프트 창 크기(Window Size) 및 GUI 스케일 변경 시 항상 최적의 비율로 동적 스케일링을 보장한다.
  */

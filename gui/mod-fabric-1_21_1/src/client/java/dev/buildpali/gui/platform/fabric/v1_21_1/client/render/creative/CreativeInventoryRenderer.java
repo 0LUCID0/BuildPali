@@ -94,13 +94,13 @@ public class CreativeInventoryRenderer {
         var status = enhancedTab.getFeatureStatus();
 
         // 상단 줄: 5개 버튼 (기능 1-5)
-        context.drawTextWithShadow(textRenderer, "§6🎨", buttonX, buttonY,
+        context.drawTextWithShadow(textRenderer, "§6", buttonX, buttonY,
             status.colorFilter ? 0xFFFFAA00 : 0xFF888888);
-        context.drawTextWithShadow(textRenderer, "§e💾", buttonX + 20, buttonY,
+        context.drawTextWithShadow(textRenderer, "§e", buttonX + 20, buttonY,
             status.palettePresets ? 0xFFFFDD00 : 0xFF888888);
-        context.drawTextWithShadow(textRenderer, "§d🔮", buttonX + 40, buttonY,
+        context.drawTextWithShadow(textRenderer, "§d", buttonX + 40, buttonY,
             status.viewport3D ? 0xFFDD00DD : 0xFF888888);
-        context.drawTextWithShadow(textRenderer, "§e🌈", buttonX + 60, buttonY,
+        context.drawTextWithShadow(textRenderer, "§e", buttonX + 60, buttonY,
             status.gradientBuilder ? 0xFFFFAA00 : 0xFF888888);
         context.drawTextWithShadow(textRenderer, "§e⏱", buttonX + 80, buttonY,
             status.history ? 0xFFFFAA00 : 0xFF888888);
@@ -112,9 +112,9 @@ public class CreativeInventoryRenderer {
             status.propertyFilter ? 0xFF00FF00 : 0xFF888888);
         context.drawTextWithShadow(textRenderer, "§c⭕", buttonX + 20, buttonY,
             status.radialMenu ? 0xFFFF0000 : 0xFF888888);
-        context.drawTextWithShadow(textRenderer, "§b📁", buttonX + 40, buttonY,
+        context.drawTextWithShadow(textRenderer, "§b", buttonX + 40, buttonY,
             status.customCollections ? 0xFF00AAFF : 0xFF888888);
-        context.drawTextWithShadow(textRenderer, "§9📤", buttonX + 60, buttonY,
+        context.drawTextWithShadow(textRenderer, "§9", buttonX + 60, buttonY,
             status.shareCodec ? 0xFF0088FF : 0xFF888888);
         context.drawTextWithShadow(textRenderer, "§d⚡", buttonX + 80, buttonY,
             status.stateInspector ? 0xFFFF00FF : 0xFF888888);
@@ -174,12 +174,12 @@ public class CreativeInventoryRenderer {
 
         // 그라데이션 빌더 단축 버튼
         int gradientBtnX = searchBoxX + searchBoxWidth + 5;
-        context.drawTextWithShadow(textRenderer, "§e🌈", gradientBtnX, searchY + 5,
+        context.drawTextWithShadow(textRenderer, "§e", gradientBtnX, searchY + 5,
             status.gradientBuilder ? 0xFFFFAA00 : 0xFF888888);
 
         // 공유 코덱 단축 버튼
         int shareBtnX = gradientBtnX + 20;
-        context.drawTextWithShadow(textRenderer, "§9📤", shareBtnX, searchY + 5,
+        context.drawTextWithShadow(textRenderer, "§9", shareBtnX, searchY + 5,
             status.shareCodec ? 0xFF0088FF : 0xFF888888);
     }
 

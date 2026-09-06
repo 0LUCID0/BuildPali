@@ -13,7 +13,7 @@ import java.util.function.Consumer;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.*;
 
 /**
- * 🛠️ AXIOM 스타일 순수 UI 컴포넌트 빌더 유틸리티 (BPViewBuilder)
+ * AXIOM 스타일 순수 UI 컴포넌트 빌더 유틸리티 (BPViewBuilder)
  */
 public class BPViewBuilder {
 

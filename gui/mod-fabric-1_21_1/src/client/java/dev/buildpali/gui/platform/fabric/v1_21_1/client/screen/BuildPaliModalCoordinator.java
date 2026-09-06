@@ -4,7 +4,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.container.FlowLayout;
 
 /**
- * 🪟 모달 오버레이 생명주기 관리자 (BuildPaliModalCoordinator)
+ * 모달 오버레이 생명주기 관리자 (BuildPaliModalCoordinator)
  * SRP 원칙에 따라 환경설정 모달 및 커맨드 팔레트 모달의 생성, 마운트, 닫기 및 ESC 키 닫기 라이프사이클을 전담한다.
  */
 public class BuildPaliModalCoordinator {

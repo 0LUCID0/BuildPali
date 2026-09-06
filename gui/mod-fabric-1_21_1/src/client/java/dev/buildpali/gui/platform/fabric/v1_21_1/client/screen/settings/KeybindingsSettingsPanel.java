@@ -21,7 +21,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.too
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * ⌨️ 1순위: 단축키 커스텀 & 실시간 리바인딩 & 웰컴 온보딩 프리셋 전담 패널
+ * ⌨ 1순위: 단축키 커스텀 & 실시간 리바인딩 & 웰컴 온보딩 프리셋 전담 패널
  */
 public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
 
@@ -29,32 +29,28 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
-        FlowLayout panel = Containers.verticalFlow(Sizing.fill(), Sizing.fill(100));
+        FlowLayout panel = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         panel.padding(Insets.of(4));
         panel.gap(5);
 
-        // ── 🚀 웰컴 온보딩 키셋 프리셋 선택 카드 ──
+        // ── 웰컴 온보딩 키셋 프리셋 선택 카드 ──
         FlowLayout presetCard = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         presetCard.surface(Surface.flat(0xFF1E1E22));
         presetCard.padding(Insets.of(6));
         presetCard.gap(4);
 
-        var welcomeTitle = Components.label(Text.literal("🚀 3D 툴 키셋 빠른 온보딩 (Preset Switcher)"));
+        var welcomeTitle = Components.label(Text.literal("3D 툴 키셋 빠른 온보딩 (Preset Switcher)"));
         welcomeTitle.color(Color.ofArgb(0xFF4A9EFF));
         presetCard.child(welcomeTitle);
 
-        FlowLayout presetRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        presetRow.gap(4);
-
-        presetRow.child(w(presetBtn("🎨 Blender", KeymapPresetManager.Preset.BLENDER, mainScreen)));
-        presetRow.child(w(presetBtn("🛠️ WorldEdit", KeymapPresetManager.Preset.WORLDEDIT_AXIOM, mainScreen)));
-        presetRow.child(w(presetBtn("💻 VS Code", KeymapPresetManager.Preset.VS_CODE, mainScreen)));
-        presetRow.child(w(presetBtn("⚡ 기본값", KeymapPresetManager.Preset.BUILDPALI, mainScreen)));
-
-        presetCard.child(presetRow);
+        // 좁은 화면에서도 오버플로 없이: 전체폭 버튼을 세로로 스택(presetCard가 verticalFlow).
+        presetCard.child(w(presetBtn("Blender", KeymapPresetManager.Preset.BLENDER, mainScreen)));
+        presetCard.child(w(presetBtn("WorldEdit", KeymapPresetManager.Preset.WORLDEDIT_AXIOM, mainScreen)));
+        presetCard.child(w(presetBtn("VS Code", KeymapPresetManager.Preset.VS_CODE, mainScreen)));
+        presetCard.child(w(presetBtn("기본값", KeymapPresetManager.Preset.BUILDPALI, mainScreen)));
         panel.child(presetCard);
 
-        var headerLbl = Components.label(Text.literal("⌨️ 전역 단축키 매핑 (Click to Rebind)"));
+        var headerLbl = Components.label(Text.literal("⌨ 전역 단축키 매핑 (Click to Rebind)"));
         headerLbl.color(Color.ofArgb(0xFFFFAA00));
         panel.child(headerLbl);
 
@@ -73,7 +69,8 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
             KeymapPresetManager.applyPreset(preset);
         });
-        size(btn, Sizing.fixed(80), Sizing.fixed(18));
+        // 고정폭 대신 expand로 행 폭 안에서 균등 분배 — 좁은 화면에서 우측 튀어나옴/잘림 방지.
+        size(btn, Sizing.fill(100), Sizing.fixed(18));
         btn.renderer(ButtonComponent.Renderer.flat(0xFF2D2D32, 0xFF4A9EFF, 0xFF18181A));
         tooltip(btn, Text.literal(preset.desc));
         return btn;

@@ -23,11 +23,11 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.too
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🎨 최고의 UI/UX 커스텀 컬러 피커 컴포넌트
+ * 최고의 UI/UX 커스텀 컬러 피커 컴포넌트
  * - Hex / RGB 듀얼 포맷 스위처
  * - 최근 사용한 색상 8개 히스토리 핀 보존
  * - 5대 명품 테마 팔레트 (Nord, Dracula, Blender, Tokyo Night, Catppuccin)
- * - 👁️ 월드 스포이드 툴
+ * - 월드 스포이드 툴
  */
 public final class CustomColorPicker {
 
@@ -78,14 +78,14 @@ public final class CustomColorPicker {
         });
         mainRow.child(w(hexInput));
 
-        // 👁️ 월드 스포이드 버튼
-        var eyeBtn = Components.button(Text.literal("👁️"), b -> {
+        // 월드 스포이드 버튼
+        var eyeBtn = Components.button(Text.literal(""), b -> {
             net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
         });
         size(eyeBtn, Sizing.fixed(18), Sizing.fixed(16));
         eyeBtn.renderer(ButtonComponent.Renderer.flat(0xFF2D2D32, 0xFF4A9EFF, 0xFF18181A));
-        tooltip(eyeBtn, Text.literal("👁️ 월드 스포이드 (화면 색상 1초 추출)"));
+        tooltip(eyeBtn, Text.literal("월드 스포이드 (화면 색상 1초 추출)"));
         mainRow.child(w(eyeBtn));
 
         // 5대 명품 스와치 (Nord Blue, Dracula Pink, Blender Orange, Tokyo Night, Catppuccin Mint)
@@ -102,7 +102,7 @@ public final class CustomColorPicker {
         recentHistoryRow.verticalAlignment(VerticalAlignment.CENTER);
         recentHistoryRow.gap(3);
 
-        var historyLabel = Components.label(Text.literal("  🕒 최근 색상: "));
+        var historyLabel = Components.label(Text.literal("  최근 색상: "));
         historyLabel.color(Color.ofArgb(0xFF888888));
         recentHistoryRow.child(historyLabel);
 
@@ -147,7 +147,7 @@ public final class CustomColorPicker {
         if (recentHistoryRow == null) return;
         recentHistoryRow.clearChildren();
 
-        var historyLabel = Components.label(Text.literal("  🕒 최근 색상: "));
+        var historyLabel = Components.label(Text.literal("  최근 색상: "));
         historyLabel.color(Color.ofArgb(0xFF888888));
         recentHistoryRow.child(historyLabel);
 

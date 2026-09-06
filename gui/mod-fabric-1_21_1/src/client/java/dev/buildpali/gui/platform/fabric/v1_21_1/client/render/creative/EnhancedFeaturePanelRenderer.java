@@ -171,7 +171,7 @@ public class EnhancedFeaturePanelRenderer {
         context.fill(panelX + 2, panelY + 2, panelX + width - 2, panelY + height - 2, 0xFF1E1E1E);
 
         // 타이틀
-        context.drawTextWithShadow(textRenderer, "§6🎨 색상 필터", panelX + 10, panelY + 10, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, "§6색상 필터", panelX + 10, panelY + 10, 0xFFFFFF);
 
         // 닫기 버튼
         int closeX = panelX + width - 25;
@@ -225,7 +225,7 @@ public class EnhancedFeaturePanelRenderer {
         context.fill(panelX + 2, panelY + 2, panelX + width - 2, panelY + height - 2, 0xFF1E1E1E);
 
         // 타이틀
-        context.drawTextWithShadow(textRenderer, "§b📁 커스텀 컬렉션", panelX + 10, panelY + 10, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, "§b커스텀 컬렉션", panelX + 10, panelY + 10, 0xFFFFFF);
 
         // 닫기 버튼
         int closeX = panelX + width - 25;
@@ -247,7 +247,7 @@ public class EnhancedFeaturePanelRenderer {
             if (index >= 5) break;
 
             context.drawTextWithShadow(textRenderer,
-                "§7📁 " + collection.name + " (" + collection.getBlocks().size() + "개)",
+                "§7" + collection.name + " (" + collection.getBlocks().size() + "개)",
                 contentX + 5, currentY, 0xFFFFFF);
             currentY += 15;
             index++;
@@ -325,7 +325,7 @@ public class EnhancedFeaturePanelRenderer {
         context.fill(panelX + 2, panelY + 2, panelX + width - 2, panelY + height - 2, 0xFF1E1E1E);
 
         // 타이틀
-        context.drawTextWithShadow(textRenderer, "§e🌈 그라데이션 빌더", panelX + 10, panelY + 10, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, "§e그라데이션 빌더", panelX + 10, panelY + 10, 0xFFFFFF);
 
         // 닫기 버튼
         int closeX = panelX + width - 25;
@@ -386,7 +386,7 @@ public class EnhancedFeaturePanelRenderer {
         context.fill(panelX + 2, panelY + 2, panelX + width - 2, panelY + height - 2, 0xFF1E1E1E);
 
         // 타이틀
-        context.drawTextWithShadow(textRenderer, "§9📤 팔레트 공유", panelX + 10, panelY + 10, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, "§9팔레트 공유", panelX + 10, panelY + 10, 0xFFFFFF);
 
         // 닫기 버튼
         int closeX = panelX + width - 25;
@@ -435,7 +435,7 @@ public class EnhancedFeaturePanelRenderer {
         context.fill(panelX + 2, panelY + 2, panelX + width - 2, panelY + height - 2, 0xFF1E1E1E);
 
         // 타이틀
-        context.drawTextWithShadow(textRenderer, "§6💾 팔레트 프리셋", panelX + 10, panelY + 10, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, "§6팔레트 프리셋", panelX + 10, panelY + 10, 0xFFFFFF);
 
         // 닫기 버튼
         int closeX = panelX + width - 25;
@@ -457,7 +457,7 @@ public class EnhancedFeaturePanelRenderer {
             if (index >= 5) break;
 
             context.drawTextWithShadow(textRenderer,
-                "§7💾 " + preset.name + " (" + preset.blockIds.size() + "개)",
+                "§7" + preset.name + " (" + preset.blockIds.size() + "개)",
                 contentX + 5, currentY, 0xFFFFFF);
             currentY += 15;
             index++;
@@ -497,7 +497,7 @@ public class EnhancedFeaturePanelRenderer {
         context.fill(panelX + 2, panelY + 2, panelX + width - 2, panelY + height - 2, 0xFF1E1E1E);
 
         // 타이틀
-        context.drawTextWithShadow(textRenderer, "§d🔮 3D 미리보기", panelX + 10, panelY + 10, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, "§d3D 미리보기", panelX + 10, panelY + 10, 0xFFFFFF);
 
         // 닫기 버튼
         int closeX = panelX + width - 25;

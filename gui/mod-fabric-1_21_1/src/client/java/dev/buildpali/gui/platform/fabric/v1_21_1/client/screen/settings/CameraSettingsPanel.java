@@ -21,39 +21,39 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🎥 Category 2: 3D 뷰포트 시점 & 카메라 제어 정밀 설정 패널 (EditorState 영구 바인딩)
+ * Category 2: 3D 뷰포트 시점 & 카메라 제어 정밀 설정 패널 (EditorState 영구 바인딩)
  */
 public final class CameraSettingsPanel implements SettingsCategoryPanel {
 
     private final String[] CAM_MODE_OPTIONS = {
-            "🛸 FREE_CAM (6-DOF 자유 비행 시점)",
-            "🔄 ORBIT (3D 피봇 회전 시점)",
-            "📐 ISOMETRIC (45도 무한 사시도 시점)",
-            "🎯 FOCUS (조준 블록 타겟 주행 시점)"
+            "FREE_CAM (6-DOF 자유 비행 시점)",
+            "ORBIT (3D 피봇 회전 시점)",
+            "ISOMETRIC (45도 무한 사시도 시점)",
+            "FOCUS (조준 블록 타겟 주행 시점)"
     };
 
     private final String[] PIVOT_OPTIONS = {
-            "🎯 선택 영역 중심 (Selection Box Centroid)",
-            "🧱 조준 블록 타겟 (Target Block Raycast)",
-            "🔮 연결 클러스터 (Connected Cluster AABB)"
+            "선택 영역 중심 (Selection Box Centroid)",
+            "조준 블록 타겟 (Target Block Raycast)",
+            "연결 클러스터 (Connected Cluster AABB)"
     };
 
     private final String[] LENS_OPTIONS = {
-            "📷 35mm 광각 (Wide Lens 63.4°)",
-            "📷 50mm 표준 (Standard Lens 46.8° 권장)",
-            "📷 85mm 망원 (Telephoto Lens 28.6°)",
-            "📐 직교 투영 (Orthographic CAD Plane)"
+            "35mm 광각 (Wide Lens 63.4°)",
+            "50mm 표준 (Standard Lens 46.8° 권장)",
+            "85mm 망원 (Telephoto Lens 28.6°)",
+            "직교 투영 (Orthographic CAD Plane)"
     };
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
-        FlowLayout panel = Containers.verticalFlow(Sizing.fill(), Sizing.fill(100));
+        FlowLayout panel = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         panel.padding(Insets.of(2));
         panel.gap(6);
 
         EditorState state = EditorState.get();
 
-        // ── 🅰️ 아코디언 섹션 1: 비행 & 이동 속도 제어 ──
+        // ── 아코디언 섹션 1: 비행 & 이동 속도 제어 ──
         AccordionSection accFlight = new AccordionSection("비행 & 자유 이동 속도 감도", true);
         FlowLayout bodyFlight = accFlight.getBody();
 
@@ -76,12 +76,12 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
 
         panel.child(accFlight.getContainer());
 
-        // ── 🅱️ 아코디언 섹션 2: 3D 카메라 시점 & 피봇 알고리즘 ──
+        // ── 아코디언 섹션 2: 3D 카메라 시점 & 피봇 알고리즘 ──
         AccordionSection accPivot = new AccordionSection("3D 카메라 시점 & 피봇 정밀 계산", true);
         FlowLayout bodyPivot = accPivot.getBody();
 
         // 2-1. 카메라 시점 모드 (콤보박스)
-        FlowLayout camRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout camRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         camRow.verticalAlignment(VerticalAlignment.CENTER);
         camRow.gap(6);
         camRow.child(Components.label(Text.literal("• 기본 카메라 시점: ")).color(Color.ofArgb(0xFFCCCCCC)));
@@ -89,7 +89,7 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
         bodyPivot.child(camRow);
 
         // 2-2. 3D 피봇 계산 알고리즘 (콤보박스)
-        FlowLayout pivotRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout pivotRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         pivotRow.verticalAlignment(VerticalAlignment.CENTER);
         pivotRow.gap(6);
         pivotRow.child(Components.label(Text.literal("• 3D 피봇 정밀 계산: ")).color(Color.ofArgb(0xFFCCCCCC)));
@@ -97,7 +97,7 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
         bodyPivot.child(pivotRow);
 
         // 2-3. 3D 카메라 렌즈 초점 거리 & 원근 조절 (콤보박스)
-        FlowLayout lensRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout lensRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         lensRow.verticalAlignment(VerticalAlignment.CENTER);
         lensRow.gap(6);
         lensRow.child(Components.label(Text.literal("• 3D 렌즈 초점 거리: ")).color(Color.ofArgb(0xFFCCCCCC)));
@@ -106,7 +106,7 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
 
         panel.child(accPivot.getContainer());
 
-        // ── 🅲 아코디언 섹션 3: 클리핑 평면 & 렌더링 렌즈 ──
+        // ── 아코디언 섹션 3: 클리핑 평면 & 렌더링 렌즈 ──
         AccordionSection accClip = new AccordionSection("클리핑 평면 & 렌더링 한도", false);
         FlowLayout bodyClip = accClip.getBody();
         bodyClip.child(Components.label(Text.literal("• 근거리 클리핑 평면 (Near Plane): 0.05m")).color(Color.ofArgb(0xFFCCCCCC)));
@@ -125,7 +125,7 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
             onSelect.accept(nextIdx);
             b.setMessage(Text.literal(options[nextIdx] + "  ▼"));
         });
-        size(btn, Sizing.fixed(200), Sizing.fixed(20));
+        size(btn, Sizing.fill(100), Sizing.fixed(20));
         btn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
         return btn;
     }

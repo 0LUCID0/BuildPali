@@ -1,7 +1,7 @@
 /**
  * {@code dev.buildpali.gui.platform.fabric.v1_21_1.client.screen}
  *
- * <h2>📦 Screens (BaseOwoScreen 계열)</h2>
+ * <h2>Screens (BaseOwoScreen 계열)</h2>
  * <ul>
  *   <li><code>BuildPaliOwoMainScreen</code> — 메인 통합 에디터 GUI (B키)</li>
  *   <li><code>BuildPaliCommandPaletteModal</code> — 커맨드 팔레트 모달 (Ctrl+P)</li>

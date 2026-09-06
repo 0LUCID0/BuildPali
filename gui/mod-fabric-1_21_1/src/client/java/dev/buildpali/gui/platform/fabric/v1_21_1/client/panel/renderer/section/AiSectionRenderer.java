@@ -115,7 +115,7 @@ public final class AiSectionRenderer implements WorldEditorSectionRenderer {
 
         // 전송 버튼
         boolean sendHover = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
-        drawButton(ctx, tr, cx, sy, cw, BTN_H, "📤 질문 전송 (AI 실행)", false, sendHover, false);
+        drawButton(ctx, tr, cx, sy, cw, BTN_H, "질문 전송 (AI 실행)", false, sendHover, false);
         sy += BTN_H + ROW_GAP;
 
         // 액션 버튼 (히스토리, 승인, 거부)
@@ -123,7 +123,7 @@ public final class AiSectionRenderer implements WorldEditorSectionRenderer {
         boolean hH = isOver(mouseX, mouseY, cx, sy, qW, BTN_H);
         boolean hC = isOver(mouseX, mouseY, cx + qW + ROW_GAP, sy, qW, BTN_H);
         boolean hAp = isOver(mouseX, mouseY, cx + (qW + ROW_GAP) * 2, sy, qW, BTN_H);
-        drawButton(ctx, tr, cx, sy, qW, BTN_H, "📖 히스토리", false, hH, false);
+        drawButton(ctx, tr, cx, sy, qW, BTN_H, "히스토리", false, hH, false);
         drawButton(ctx, tr, cx + qW + ROW_GAP, sy, qW, BTN_H, "✅ 승인", false, hC, false);
         drawButton(ctx, tr, cx + (qW + ROW_GAP) * 2, sy, qW, BTN_H, "❌ 거부", false, hAp, false);
         sy += BTN_H + ROW_GAP + SEC_PAD;

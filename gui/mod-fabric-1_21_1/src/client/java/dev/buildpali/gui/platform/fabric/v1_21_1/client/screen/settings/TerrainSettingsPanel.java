@@ -21,38 +21,38 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * ⛰️ Category 4: 지형 생성, 절차적 노이즈 알고리즘 & 수면 설정 패널 (EditorState 영구 바인딩)
+ * ⛰ Category 4: 지형 생성, 절차적 노이즈 알고리즘 & 수면 설정 패널 (EditorState 영구 바인딩)
  */
 public final class TerrainSettingsPanel implements SettingsCategoryPanel {
 
     private FlowLayout seedInputContainer;
 
     private final String[] NOISE_ALGO_OPTIONS = {
-            "🌊 Perlin Noise (표준 부드러운 언덕 지형)",
-            "⛰️ Simplex Noise (고속 3D 다차원 조각 지형)",
-            "💎 Voronoi Cells (결정체 / 주상절리 지형)",
-            "🏔️ Ridged Multifractal (험준한 산맥/날카로운 암벽)"
+            "Perlin Noise (표준 부드러운 언덕 지형)",
+            "⛰ Simplex Noise (고속 3D 다차원 조각 지형)",
+            "Voronoi Cells (결정체 / 주상절리 지형)",
+            "Ridged Multifractal (험준한 산맥/날카로운 암벽)"
     };
 
     private final String[] SEED_MODE_OPTIONS = {
-            "🎲 랜덤 월드 시드 (Random Dynamic Seed)",
-            "📌 고정 시드 사용 (Fixed Custom Seed)"
+            "랜덤 월드 시드 (Random Dynamic Seed)",
+            "고정 시드 사용 (Fixed Custom Seed)"
     };
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
-        FlowLayout panel = Containers.verticalFlow(Sizing.fill(), Sizing.fill(100));
+        FlowLayout panel = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         panel.padding(Insets.of(2));
         panel.gap(6);
 
         EditorState state = EditorState.get();
 
-        // ── 🅰️ 아코디언 섹션 1: 절차적 노이즈 스컬프팅 알고리즘 ──
+        // ── 아코디언 섹션 1: 절차적 노이즈 스컬프팅 알고리즘 ──
         AccordionSection accNoise = new AccordionSection("절차적 노이즈 엔진 알고리즘", true);
         FlowLayout bodyNoise = accNoise.getBody();
 
         // 1-1. 노이즈 알고리즘 선택 (콤보박스)
-        FlowLayout noiseRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout noiseRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         noiseRow.verticalAlignment(VerticalAlignment.CENTER);
         noiseRow.gap(6);
         noiseRow.child(Components.label(Text.literal("• 절차적 노이즈 알고리즘: ")).color(Color.ofArgb(0xFFCCCCCC)));
@@ -60,7 +60,7 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
         bodyNoise.child(noiseRow);
 
         // 1-2. 시드 설정 모드 (콤보박스 & 고정시드 텍스트박스 동적 컨테이너)
-        FlowLayout seedRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout seedRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         seedRow.verticalAlignment(VerticalAlignment.CENTER);
         seedRow.gap(6);
         seedRow.child(Components.label(Text.literal("• 월드 생성 시드 모드: ")).color(Color.ofArgb(0xFFCCCCCC)));
@@ -77,7 +77,7 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
 
         panel.child(accNoise.getContainer());
 
-        // ── 🅱️ 아코디언 섹션 2: 월드 해수면 기준 높이 (Sea Level Datum) ──
+        // ── 아코디언 섹션 2: 월드 해수면 기준 높이 (Sea Level Datum) ──
         AccordionSection accSea = new AccordionSection("월드 환경 해수면 기준 높이 (Sea Level Datum)", true);
         FlowLayout bodySea = accSea.getBody();
 
@@ -85,7 +85,7 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
 
         panel.child(accSea.getContainer());
 
-        // ── 🅲 아코디언 섹션 3: 지형 쉐이더 & 라이팅 캐시 ──
+        // ── 아코디언 섹션 3: 지형 쉐이더 & 라이팅 캐시 ──
         AccordionSection accCache = new AccordionSection("지형 라이팅 & 3D 메시 프리뷰 캐시", false);
         FlowLayout bodyCache = accCache.getBody();
         bodyCache.child(Components.label(Text.literal("• 노이즈 높이맵 프레탈 옥타브 (Octaves): 4 Octaves")).color(Color.ofArgb(0xFFCCCCCC)));
@@ -104,7 +104,7 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
             FlowLayout fixedRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
             fixedRow.verticalAlignment(VerticalAlignment.CENTER);
             fixedRow.gap(6);
-            fixedRow.child(Components.label(Text.literal("  └ 📌 커스텀 고정 시드 값: ")).color(Color.ofArgb(0xFFFFAA00)));
+            fixedRow.child(Components.label(Text.literal("  └ 커스텀 고정 시드 값: ")).color(Color.ofArgb(0xFFFFAA00)));
 
             var seedBox = Components.textBox(Sizing.fixed(140), state.fixedSeedValue);
             seedBox.setMaxLength(32);
@@ -125,7 +125,7 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
             onSelect.accept(nextIdx);
             b.setMessage(Text.literal(options[nextIdx] + "  ▼"));
         });
-        size(btn, Sizing.fixed(200), Sizing.fixed(20));
+        size(btn, Sizing.fill(100), Sizing.fixed(20));
         btn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
         return btn;
     }

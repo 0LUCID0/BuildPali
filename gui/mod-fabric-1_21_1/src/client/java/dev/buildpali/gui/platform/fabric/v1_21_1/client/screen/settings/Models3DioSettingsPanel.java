@@ -22,37 +22,37 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 📦 Category 5: 3D 모델, 스키매틱 변환 & I/O 입출력 설정 패널 (EditorState 영구 바인딩)
+ * Category 5: 3D 모델, 스키매틱 변환 & I/O 입출력 설정 패널 (EditorState 영구 바인딩)
  */
 public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
 
     private final String[] SCHEM_FORMAT_OPTIONS = {
-            "📦 .schem (Sponge Schematic - 1.13+ 표준)",
-            "🧱 .nbt (Minecraft Structure Block)",
-            "📐 .litematica (Litematica Blueprint)",
-            "🗿 .obj 3D (Wavefront 3D Mesh Voxelizer)"
+            ".schem (Sponge Schematic - 1.13+ 표준)",
+            ".nbt (Minecraft Structure Block)",
+            ".litematica (Litematica Blueprint)",
+            ".obj 3D (Wavefront 3D Mesh Voxelizer)"
     };
 
     private final String[] VOXEL_OPTIONS = {
-            "🐚 Shell (표면 껍질 복셀화 - Thin Wall Filter)",
-            "🧱 Solid (내부 밀폐 솔리드 채움)",
-            "📐 Wireframe Outline (3D 외각선 복셀화)"
+            "Shell (표면 껍질 복셀화 - Thin Wall Filter)",
+            "Solid (내부 밀폐 솔리드 채움)",
+            "Wireframe Outline (3D 외각선 복셀화)"
     };
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
-        FlowLayout panel = Containers.verticalFlow(Sizing.fill(), Sizing.fill(100));
+        FlowLayout panel = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         panel.padding(Insets.of(2));
         panel.gap(6);
 
         EditorState state = EditorState.get();
 
-        // ── 🅰️ 아코디언 섹션 1: 스키매틱 포맷 & I/O ──
+        // ── 아코디언 섹션 1: 스키매틱 포맷 & I/O ──
         AccordionSection accFormat = new AccordionSection("3D 스키매틱 내보내기/불러오기 포맷", true);
         FlowLayout bodyFormat = accFormat.getBody();
 
         // 1-1. 스키매틱 포맷 (콤보박스)
-        FlowLayout fmtRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout fmtRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         fmtRow.verticalAlignment(VerticalAlignment.CENTER);
         fmtRow.gap(6);
         fmtRow.child(Components.label(Text.literal("• 스키매틱 포맷 규격: ")).color(Color.ofArgb(0xFFCCCCCC)));
@@ -80,12 +80,12 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
 
         panel.child(accFormat.getContainer());
 
-        // ── 🅱️ 아코디언 섹션 2: 3D 모델 메시 변환 & 복셀화 ──
+        // ── 아코디언 섹션 2: 3D 모델 메시 변환 & 복셀화 ──
         AccordionSection accVoxel = new AccordionSection("3D OBJ/GLTF 메시 복셀화 알고리즘", true);
         FlowLayout bodyVoxel = accVoxel.getBody();
 
         // 2-1. 복셀화 알고리즘 (콤보박스)
-        FlowLayout voxelRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout voxelRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         voxelRow.verticalAlignment(VerticalAlignment.CENTER);
         voxelRow.gap(6);
         voxelRow.child(Components.label(Text.literal("• 3D 메시 복셀화 알고리즘: ")).color(Color.ofArgb(0xFFCCCCCC)));
@@ -97,7 +97,7 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
 
         panel.child(accVoxel.getContainer());
 
-        // ── 🅲 아코디언 섹션 3: 라이브러리 저장 경로 ──
+        // ── 아코디언 섹션 3: 라이브러리 저장 경로 ──
         AccordionSection accDir = new AccordionSection("스키매틱 라이브러리 저장 경로", false);
         FlowLayout bodyDir = accDir.getBody();
         bodyDir.child(Components.label(Text.literal("• 저장 디렉토리: .minecraft/buildpali/schematics/")).color(Color.ofArgb(0xFFCCCCCC)));
@@ -126,7 +126,7 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
             onSelect.accept(nextIdx);
             b.setMessage(Text.literal(options[nextIdx] + "  ▼"));
         });
-        size(btn, Sizing.fixed(200), Sizing.fixed(20));
+        size(btn, Sizing.fill(100), Sizing.fixed(20));
         btn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
         return btn;
     }

@@ -23,15 +23,15 @@ public final class ClipboardSectionRenderer implements WorldEditorSectionRendere
         int sy = py - s.scrollY;
 
         sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 클립보드 작업");
-        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, "📋  복사  (Ctrl+C)", false);
-        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, "📌  붙여넣기  (Ctrl+V)", false);
+        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, " 복사  (Ctrl+C)", false);
+        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, " 붙여넣기  (Ctrl+V)", false);
 
         sy += SEC_PAD;
         sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 변형");
         int halfW = (cw - ROW_GAP) / 2;
         boolean hR = isOver(mouseX, mouseY, cx, sy, halfW, BTN_H);
         boolean hF = isOver(mouseX, mouseY, cx + halfW + ROW_GAP, sy, halfW, BTN_H);
-        drawButton(ctx, tr, cx, sy, halfW, BTN_H, "🔄 회전 90°", false, hR, false);
+        drawButton(ctx, tr, cx, sy, halfW, BTN_H, "회전 90°", false, hR, false);
         drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, "↔ 뒤집기", false, hF, false);
         sy += BTN_H + ROW_GAP;
 

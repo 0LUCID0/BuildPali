@@ -123,7 +123,7 @@ public final class EditorHudRenderer {
         // 활성 도구 상태
         if (!f.activeTool.isEmpty()) {
             context.drawTextWithShadow(tr,
-                "§b🔧 §f" + toolLabel(f), cx, cy, C_ACCENT);
+                "§b§f" + toolLabel(f), cx, cy, C_ACCENT);
             cy += LINE_H;
         }
 
@@ -135,14 +135,14 @@ public final class EditorHudRenderer {
                     | ((int)(col[1] * 255) << 8)
                     | (int)(col[2] * 255);
             context.drawTextWithShadow(tr,
-                "§b🖌 §f" + f.brushType + " r=" + f.brushRadius, cx, cy, bColor);
+                "§b§f" + f.brushType + " r=" + f.brushRadius, cx, cy, bColor);
             cy += LINE_H;
         }
 
         // 클립보드
         if (f.clipboardPreviewActive) {
             context.drawTextWithShadow(tr,
-                "§a📋 §f" + f.clipboardW + "×" + f.clipboardH + "×" + f.clipboardD, cx, cy, 0xFF4CAF50);
+                "§a§f" + f.clipboardW + "×" + f.clipboardH + "×" + f.clipboardD, cx, cy, 0xFF4CAF50);
             cy += LINE_H;
         }
 
@@ -166,15 +166,15 @@ public final class EditorHudRenderer {
             case "wand"        -> "선택 지팡이 활성";
             case "brush"       -> "브러시 모드"; // 브러시는 아래 별도 표시
             case "shape"       -> "도형 프리뷰 ON";
-            case "sculpt"      -> "🗿 Sculpt 모드";
-            case "sel_pos1"    -> "§c🎯 Pos1 지정 대기 §7(좌클릭 확정)";
-            case "sel_pos2"    -> "§9🎯 Pos2 지정 대기 §7(좌클릭 확정)";
-            case "mesh_deform" -> "§a🗿 Mesh Deform " + f.meshDeformOp
+            case "sculpt"      -> "Sculpt 모드";
+            case "sel_pos1"    -> "§cPos1 지정 대기 §7(좌클릭 확정)";
+            case "sel_pos2"    -> "§9Pos2 지정 대기 §7(좌클릭 확정)";
+            case "mesh_deform" -> "§aMesh Deform " + f.meshDeformOp
                                   + " r=" + f.meshDeformRadius + " §7(좌클릭=적용)";
-            case "biome_paint" -> "§e🖌 Biome " + f.biomeToolId.replace("minecraft:", "")
+            case "biome_paint" -> "§eBiome " + f.biomeToolId.replace("minecraft:", "")
                                   + (f.biomeToolFill ? " §7[Fill]" : " §7[Set]")
                                   + " §7(좌클릭=페인트)";
-            case "tree_plant"  -> "§a🌲 Tree " + f.treePlantType + " §7(좌클릭=심기)";
+            case "tree_plant"  -> "§aTree " + f.treePlantType + " §7(좌클릭=심기)";
             default            -> f.activeTool;
         };
     }

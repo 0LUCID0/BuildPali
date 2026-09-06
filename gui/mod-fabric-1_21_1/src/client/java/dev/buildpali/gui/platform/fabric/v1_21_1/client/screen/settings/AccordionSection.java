@@ -17,7 +17,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * 🪗 IDE/Blender 스타일 아코디언 접이식 접힘/펼침 섹션 컴포넌트
+ * IDE/Blender 스타일 아코디언 접이식 접힘/펼침 섹션 컴포넌트
  */
 public final class AccordionSection {
 

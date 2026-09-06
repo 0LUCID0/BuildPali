@@ -133,12 +133,12 @@ public final class ClickInteractionHandler {
                 String from = blockId.replace("minecraft:", "");
                 String to   = mat.replace("minecraft:", "");
                 CommandBuilder.sendCommand("edit replace " + from + " " + to);
-                f.showToast("§c🔄 " + from + " §7→ §f" + to, false);
+                f.showToast("§c" + from + " §7→ §f" + to, false);
             } else if (useJust) {
                 useCooldown            = COOLDOWN;
                 f.clickReplaceMaterial = blockId;
                 f.brushBlock           = blockId.replace("minecraft:", "");
-                f.showToast("§e🔄 교체 재료: §f" + f.brushBlock, false);
+                f.showToast("§e교체 재료: §f" + f.brushBlock, false);
             }
         }
     }

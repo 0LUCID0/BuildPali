@@ -641,7 +641,7 @@ public class DockablePanelContentRenderer {
 
         context.fill(panel.x, panel.y, panel.x + panel.width, panel.y + panel.height, 0xCC111111);
 
-        String icon = "🔒";
+        String icon = "";
         int iconW = textRenderer.getWidth(icon) * 2;
         context.drawTextWithShadow(textRenderer, icon, cx - iconW / 2, cy - 28, 0xFFAAAAAA);
 

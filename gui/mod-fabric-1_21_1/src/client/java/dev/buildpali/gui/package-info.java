@@ -1,10 +1,10 @@
 /**
  * {{dev.buildpali.gui}}
  *
- * <h2>📦 GUI Module (Client-side UI)</h2>
+ * <h2>GUI Module (Client-side UI)</h2>
  * <p><strong>Minecraft Fabric client-side GUI framework</strong> | Java 21 | Render thread
  *
- * <h3>📁 Sub-packages</h3>
+ * <h3>Sub-packages</h3>
  * <ul>
  * <li><strong>editor/</strong> - Editor tools & toolbox panels
  *   <ul>
@@ -36,7 +36,7 @@
  * <li><strong>widgets/</strong> - Reusable UI widgets (Button, Dropdown, TextInput, Slider, etc.)
  * </ul>
  *
- * <h3>🎯 Purpose</h3>
+ * <h3>Purpose</h3>
  * <p>Complete client-side GUI system for BuildPali:
  * - Dockable panel interface (like professional editors)
  * - Feature-specific panels (shape, selection, clipboard, etc.)
@@ -44,7 +44,7 @@
  * - Input handling & hotkey system
  * - Theme customization & internationalization</p>
  *
- * <h3>⚙️ Key Classes</h3>
+ * <h3>⚙ Key Classes</h3>
  * <ul>
  * <li><code>GuiManager</code> — Main GUI toggle facade ({@link dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen} opener)
  * <li><code>UIThemeManager</code> — Color scheme &amp; theme system

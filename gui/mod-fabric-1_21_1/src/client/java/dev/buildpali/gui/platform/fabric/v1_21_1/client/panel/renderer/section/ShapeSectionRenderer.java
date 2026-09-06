@@ -34,8 +34,8 @@ public final class ShapeSectionRenderer implements WorldEditorSectionRenderer {
         // ── AXIOM 스타일: 크로스헤어 타겟 표시 ────────
         BlockPos crosshair = CommandBuilder.getCrosshairTarget();
         String targetStr = crosshair != null
-            ? "§6🎯 §f" + crosshair.getX() + ", " + crosshair.getY() + ", " + crosshair.getZ()
-            : "§7🎯 타겟 없음";
+            ? "§6§f" + crosshair.getX() + ", " + crosshair.getY() + ", " + crosshair.getZ()
+            : "§7타겟 없음";
         ctx.drawTextWithShadow(tr, targetStr, cx, sy + 2, 0xFFFFFF);
         sy += LABEL_H + SEC_PAD;
 
@@ -88,7 +88,7 @@ public final class ShapeSectionRenderer implements WorldEditorSectionRenderer {
         int halfW = (cw - ROW_GAP) / 2;
         boolean hovAct = isOver(mouseX, mouseY, cx, sy, halfW, BTN_H);
         boolean hovDe  = isOver(mouseX, mouseY, cx + halfW + ROW_GAP, sy, halfW, BTN_H);
-        drawButton(ctx, tr, cx, sy, halfW, BTN_H, "🔨 도구 활성화", toolActive, hovAct, false);
+        drawButton(ctx, tr, cx, sy, halfW, BTN_H, "도구 활성화", toolActive, hovAct, false);
         drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, "✖ 비활성화", false, hovDe, false);
     }
 

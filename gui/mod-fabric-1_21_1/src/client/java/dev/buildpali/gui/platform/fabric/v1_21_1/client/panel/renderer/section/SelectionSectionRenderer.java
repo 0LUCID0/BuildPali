@@ -24,7 +24,7 @@ public final class SelectionSectionRenderer implements WorldEditorSectionRendere
         int sy = py - s.scrollY;
 
         sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 선택 도구");
-        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, "🪄  마법 지팡이 (Wand) 활성화", false);
+        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, " 마법 지팡이 (Wand) 활성화", false);
         sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, "➕  선택 영역 확대 (+5칸)", false);
         sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, "➖  선택 영역 축소 (-5칸)", false);
         sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, "⬛  선택 초기화", false);
@@ -34,13 +34,13 @@ public final class SelectionSectionRenderer implements WorldEditorSectionRendere
         int halfW = (cw - ROW_GAP) / 2;
         boolean hH1 = isOver(mouseX, mouseY, cx, sy, halfW, BTN_H);
         boolean hH2 = isOver(mouseX, mouseY, cx + halfW + ROW_GAP, sy, halfW, BTN_H);
-        drawButton(ctx, tr, cx, sy, halfW, BTN_H, "🎯 HPos1", false, hH1, false);
-        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, "🎯 HPos2", false, hH2, false);
+        drawButton(ctx, tr, cx, sy, halfW, BTN_H, "HPos1", false, hH1, false);
+        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, "HPos2", false, hH2, false);
         sy += BTN_H + ROW_GAP;
 
         // ── AXIOM 스타일 Pos 지정 (프리뷰 후 좌클릭 확정) ──────────
         sy += SEC_PAD;
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 🎯 AXIOM Pos 지정 (프리뷰)");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ AXIOM Pos 지정 (프리뷰)");
         EditorState edState = EditorState.get();
         boolean pos1Active = edState.selectionPosToolActive && edState.selectionPosToolIndex == 1;
         boolean pos2Active = edState.selectionPosToolActive && edState.selectionPosToolIndex == 2;
@@ -52,8 +52,8 @@ public final class SelectionSectionRenderer implements WorldEditorSectionRendere
         sy += LABEL_H + ROW_GAP;
         boolean hAx1 = !pos1Active && isOver(mouseX, mouseY, cx, sy, halfW, BTN_H);
         boolean hAx2 = !pos2Active && isOver(mouseX, mouseY, cx + halfW + ROW_GAP, sy, halfW, BTN_H);
-        drawButton(ctx, tr, cx, sy, halfW, BTN_H, "🔴 Pos1 지정", pos1Active, hAx1, false);
-        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, "🔵 Pos2 지정", pos2Active, hAx2, false);
+        drawButton(ctx, tr, cx, sy, halfW, BTN_H, "Pos1 지정", pos1Active, hAx1, false);
+        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, "Pos2 지정", pos2Active, hAx2, false);
         sy += BTN_H + ROW_GAP;
         // 힌트: G 키로 면 잡기 (이미 존재하는 기능을 UI 에 노출)
         ctx.drawTextWithShadow(tr, "§8힌트: 게임 화면에서 §fG§8 = 선택 면 잡기 (Face Grab)", cx + 4, sy, colMuted());
@@ -61,7 +61,7 @@ public final class SelectionSectionRenderer implements WorldEditorSectionRendere
 
         sy += SEC_PAD;
         sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 청크 / 이동");
-        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, "🗺  현재 청크 선택", false);
+        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, " 현재 청크 선택", false);
         sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "이동량", s.selShiftAmount, 1, 64, 1);
         int w3 = (cw - ROW_GAP * 2) / 3;
         boolean hSh = isOver(mouseX, mouseY, cx, sy, w3, BTN_H);
@@ -101,8 +101,8 @@ public final class SelectionSectionRenderer implements WorldEditorSectionRendere
         sy += BTN_H + ROW_GAP;
         boolean hStore  = isOver(mouseX, mouseY, cx, sy, halfW, BTN_H);
         boolean hChunkS = isOver(mouseX, mouseY, cx + halfW + ROW_GAP, sy, halfW, BTN_H);
-        drawButton(ctx, tr, cx, sy, halfW, BTN_H, "📌 현재 저장", false, hStore, false);
-        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, "🗺 청크 확장", false, hChunkS, false);
+        drawButton(ctx, tr, cx, sy, halfW, BTN_H, "현재 저장", false, hStore, false);
+        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, "청크 확장", false, hChunkS, false);
     }
 
     @Override

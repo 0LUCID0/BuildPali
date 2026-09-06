@@ -243,7 +243,7 @@ public final class EditorState {
         this.brushRadius = this.meshDeformRadius;
         this.brushType   = this.meshDeformOp; // op 이름으로 색상 구분 (BrushCircleRenderer#brushColor)
         this.activeTool  = "mesh_deform";
-        showToast("§f🗿 Mesh Deform §a" + this.meshDeformOp
+        showToast("§fMesh Deform §a" + this.meshDeformOp
             + " r=" + this.meshDeformRadius + " §7— 월드 좌클릭으로 적용 §8(ESC 취소)", false);
     }
 
@@ -273,7 +273,7 @@ public final class EditorState {
         this.brushRadius       = 4;       // 시각 힌트용 (실제 페인팅은 서버측 명령이 결정)
         this.brushType         = "biome";  // BrushCircleRenderer#brushColor 미정의 → 기본 흰색
         this.activeTool        = "biome_paint";
-        showToast("§f🌍 Biome §a" + this.biomeToolId.replace("minecraft:", "")
+        showToast("§fBiome §a" + this.biomeToolId.replace("minecraft:", "")
             + (fillMode ? " §7[Fill]" : " §7[Set]")
             + " §8— 월드 좌클릭 (ESC 취소)", false);
     }
@@ -306,7 +306,7 @@ public final class EditorState {
         this.treePlantType       = type == null ? "oak" : type;
         this.treePlantToolActive = true;
         this.activeTool          = "tree_plant";
-        showToast("§f🌲 Tree §a" + this.treePlantType
+        showToast("§fTree §a" + this.treePlantType
             + " §7— 월드 좌클릭으로 심기 §8(ESC 취소)", false);
     }
 
@@ -323,7 +323,7 @@ public final class EditorState {
         // 시간+포지션 기반 랜덤. 정확히 0 이 나오면 (아주 드물지만) 1 로 치환.
         long s = System.nanoTime() ^ new java.util.Random().nextLong();
         this.treePlantSalt = (s == 0L) ? 1L : s;
-        showToast("§f🎲 §a트리 재추첨 §7(새 형태로 프리뷰 갱신됨)", false);
+        showToast("§f§a트리 재추첨 §7(새 형태로 프리뷰 갱신됨)", false);
     }
 
     // ── 브러시 상태 (BrushCircleRenderer 연동) ────────────
@@ -510,7 +510,7 @@ public final class EditorState {
     public double flightSpeed = 1.0;
     public double fixedPlaceDistance = 5.0;
 
-    // ── ⚙️ 모달 설정창 전역 상태 (Global Settings State) ──
+    // ── ⚙ 모달 설정창 전역 상태 (Global Settings State) ──
     // Camera
     public boolean noclipActive = true;
     public int selectedCamMode = 0;

@@ -18,7 +18,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * ℹ️ Category 8: BuildPali 서브모듈 동적 버전 및 런타임 매트릭스 패널
+ * ℹ Category 8: BuildPali 서브모듈 동적 버전 및 런타임 매트릭스 패널
  */
 public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
 
@@ -26,11 +26,11 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
-        FlowLayout panel = Containers.verticalFlow(Sizing.fill(), Sizing.fill(100));
+        FlowLayout panel = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         panel.padding(Insets.of(2));
         panel.gap(6);
 
-        // ── 🅰️ 아코디언 섹션 1: 서브모듈 동적 버전 매트릭스 ──
+        // ── 아코디언 섹션 1: 서브모듈 동적 버전 매트릭스 ──
         AccordionSection accModules = new AccordionSection("BuildPali 서브모듈 동적 버전 매트릭스", true);
         FlowLayout bodyModules = accModules.getBody();
 
@@ -52,20 +52,20 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         checkRow.verticalAlignment(VerticalAlignment.CENTER);
         checkRow.gap(6);
 
-        var checkBtn = Components.button(Text.literal("🔄 업데이트 서버 버전 즉시 조회"), b -> {
+        var checkBtn = Components.button(Text.literal("업데이트 서버 버전 즉시 조회"), b -> {
             net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
             isUpdateChecked = true;
             b.setMessage(Text.literal("✅ 최신 버전 확인 완료"));
         });
-        size(checkBtn, Sizing.fixed(160), Sizing.fixed(20));
+        size(checkBtn, Sizing.fill(100), Sizing.fixed(20));
         checkBtn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF357ABD, 0xFF141416));
         checkRow.child(w(checkBtn));
 
         bodyModules.child(checkRow);
         panel.child(accModules.getContainer());
 
-        // ── 🅱️ 아코디언 섹션 2: 마인크래프트 & Fabric 런타임 호환성 ──
+        // ── 아코디언 섹션 2: 마인크래프트 & Fabric 런타임 호환성 ──
         AccordionSection accEnv = new AccordionSection("마인크래프트 & Fabric 런타임 호환성", true);
         FlowLayout bodyEnv = accEnv.getBody();
         bodyEnv.child(Components.label(Text.literal("• 타겟 마인크래프트: Minecraft 1.21.1 (Fabric Client)")).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
@@ -73,7 +73,7 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         bodyEnv.child(Components.label(Text.literal("• 런타임 Java 툴체인: Java 21 OpenJDK (64-Bit)")).color(Color.ofArgb(0xFFAAAAAA)).sizing(Sizing.fill(100), Sizing.content()));
         panel.child(accEnv.getContainer());
 
-        // ── 🅲 아코디언 섹션 3: 라이선스 & 리포지토리 ──
+        // ── 아코디언 섹션 3: 라이선스 & 리포지토리 ──
         AccordionSection accInfo = new AccordionSection("개발자 & 오픈소스 라이선스", false);
         FlowLayout bodyInfo = accInfo.getBody();
         bodyInfo.child(Components.label(Text.literal("• 라이선스: MIT Open Source License")).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));

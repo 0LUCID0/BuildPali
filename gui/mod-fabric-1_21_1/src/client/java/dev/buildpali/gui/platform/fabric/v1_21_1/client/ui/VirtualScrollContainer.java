@@ -12,7 +12,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 /**
- * 📦 가상 스크롤 뷰 컨테이너 (VirtualScrollContainer)
+ * 가상 스크롤 뷰 컨테이너 (VirtualScrollContainer)
  * 대규모 데이터(5,000개 이상의 블록, 스키매틱 목록, NBT 트리)를 렌더링할 때
  * 화면에 실제로 보이는 슬롯(예: 15~20개)만 인스턴스화하고 스크롤 시 데이터를 재활용하는
  * 객체 풀링(Object Pooling) 기술을 적용하여 GC(Garbage Collector) 렉을 완전히 방어한다.

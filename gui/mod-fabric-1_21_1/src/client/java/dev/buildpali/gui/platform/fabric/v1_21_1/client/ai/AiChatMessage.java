@@ -4,7 +4,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
 /**
- * 🤖 AI 코파일럿 대화 메시지 모델 (AiChatMessage)
+ * AI 코파일럿 대화 메시지 모델 (AiChatMessage)
  */
 public class AiChatMessage {
 

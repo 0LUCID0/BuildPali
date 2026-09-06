@@ -30,7 +30,8 @@ public final class BuildPaliSettingsModal {
     private FlowLayout modalOverlay;
     private FlowLayout detailPanel;
     private boolean ignoreFirstBackdropClick;
-    private int selectedCategory = 0; // 0: 단축키, 1: UI테마, 2: 카메라, 3: 건축, 4: AI, 5: 모듈정보
+    private int selectedCategory = 0;
+    private final java.util.List<ButtonComponent> catButtons = new java.util.ArrayList<>(); // 0: 단축키, 1: UI테마, 2: 카메라, 3: 건축, 4: AI, 5: 모듈정보
 
     private final SettingsCategoryPanel keybindingsPanel = new KeybindingsSettingsPanel();
     private final SettingsCategoryPanel uiThemePanel = new UiThemeSettingsPanel();
@@ -110,18 +111,19 @@ public final class BuildPaliSettingsModal {
         FlowLayout catPanel = Containers.verticalFlow(Sizing.fixed(130), Sizing.content());
         catPanel.gap(1);
 
-        catPanel.child(w(catBtn("⌨️ 단축키 설정", 0)));
-        catPanel.child(w(catBtn("🎨 UI & 테마", 1)));
-        catPanel.child(w(catBtn("🎥 카메라 & 뷰포트", 2)));
-        catPanel.child(w(catBtn("🛠️ 건축 & 브러시", 3)));
-        catPanel.child(w(catBtn("⛰️ 지형 & 노이즈", 4)));
-        catPanel.child(w(catBtn("📦 3D 모델 & 스키매틱", 5)));
-        catPanel.child(w(catBtn("🤖 AI 에이전트", 6)));
+        catPanel.child(w(catBtn("⌨ 단축키 설정", 0)));
+        catPanel.child(w(catBtn("UI & 테마", 1)));
+        catPanel.child(w(catBtn("카메라 & 뷰포트", 2)));
+        catPanel.child(w(catBtn("건축 & 브러시", 3)));
+        catPanel.child(w(catBtn("⛰ 지형 & 노이즈", 4)));
+        catPanel.child(w(catBtn("3D 모델 & 스키매틱", 5)));
+        catPanel.child(w(catBtn("AI 에이전트", 6)));
         catPanel.child(w(catBtn("⚡ 시스템 & 성능", 7)));
-        catPanel.child(w(catBtn("ℹ️ 모듈 정보 & 버전", 8)));
+        catPanel.child(w(catBtn("ℹ 모듈 정보 & 버전", 8)));
 
         // 작은 화면에서 카테고리 목록이 카드 높이를 넘겨도 스크롤로 접근 가능.
         var catScroll = Containers.verticalScroll(Sizing.fixed(130), Sizing.fill(100), catPanel);
+        catScroll.scrollStep(24); // 이징 지연 제거: 휠 스크롤을 즉각(instant) 스텝 이동으로
         bodySplit.child(catScroll);
 
         FlowLayout sepVer = Containers.verticalFlow(Sizing.fixed(1), Sizing.fill(100));
@@ -133,6 +135,7 @@ public final class BuildPaliSettingsModal {
 
         // 잔여 가로공간(expand)만 차지 + 세로 오버플로는 스크롤 처리(우측/하단 잘림 방지).
         var detailScroll = Containers.verticalScroll(Sizing.expand(), Sizing.fill(100), detailPanel);
+        detailScroll.scrollStep(24); // 이징 지연 제거: 휠 스크롤을 즉각(instant) 스텝 이동으로
         bodySplit.child(detailScroll);
         card.child(bodySplit);
 
@@ -143,7 +146,7 @@ public final class BuildPaliSettingsModal {
         var resetBtn = Components.button(Text.literal("기본값 복원"), b -> {
             FlowLayout confirmContent = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
             confirmContent.gap(8);
-            confirmContent.child(Components.label(Text.literal("⚠️ 정말로 모든 단축키 및 테마 설정을 기본값으로 복원하시겠습니까?")).color(Color.ofArgb(0xFFCCCCCC)));
+            confirmContent.child(Components.label(Text.literal("⚠ 정말로 모든 단축키 및 테마 설정을 기본값으로 복원하시겠습니까?")).color(Color.ofArgb(0xFFCCCCCC)));
 
             FlowLayout btnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
             btnRow.horizontalAlignment(HorizontalAlignment.RIGHT);
@@ -196,18 +199,30 @@ public final class BuildPaliSettingsModal {
     }
 
     private ButtonComponent catBtn(String title, int catIndex) {
-        boolean active = selectedCategory == catIndex;
-        var btn = Components.button(Text.literal(title), b -> {
-            selectedCategory = catIndex;
-            rebuildDetailPanel();
-        });
+        var btn = Components.button(Text.literal(title), b -> setCategory(catIndex));
         size(btn, Sizing.fixed(125), Sizing.fixed(16));
+        catButtons.add(btn);
+        applyCatHighlight(btn, catIndex);
+        return btn;
+    }
+
+    private void applyCatHighlight(ButtonComponent btn, int catIndex) {
+        boolean active = selectedCategory == catIndex;
         btn.renderer(ButtonComponent.Renderer.flat(
                 active ? 0xFF3A3A3C : 0xFF1E1E20,
                 0xFF2A2A2D,
                 0xFF141416
         ));
-        return btn;
+    }
+
+    private void refreshCatHighlights() {
+        for (int i = 0; i < catButtons.size(); i++) applyCatHighlight(catButtons.get(i), i);
+    }
+
+    private void setCategory(int idx) {
+        selectedCategory = idx;
+        refreshCatHighlights();
+        rebuildDetailPanel();
     }
 
     private void rebuildDetailPanel() {

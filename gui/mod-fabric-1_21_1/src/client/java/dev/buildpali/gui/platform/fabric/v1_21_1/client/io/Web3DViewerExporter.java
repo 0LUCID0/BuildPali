@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 🌐 선택 영역 3D 웹 프리뷰어 HTML 내보내기 (Web3DViewerExporter)
+ * 선택 영역 3D 웹 프리뷰어 HTML 내보내기 (Web3DViewerExporter)
  * - Three.js 기반 단독 실행형 HTML 생성
  * - 브라우저에서 마우스 3D 회전(Orbit), 줌, 팬, 그리드 토글 지원
  * - 1클릭 브라우저 즉시 열기 지원
@@ -166,7 +166,7 @@ public final class Web3DViewerExporter {
         <h1>✨ BuildPali 3D Structure Viewer</h1>
         <p>Model: %s | Blocks: %d</p>
     </div>
-    <div id="stats">🖱️ 좌클릭: 3D 회전 | 우클릭: 이동 | 휠: 줌</div>
+    <div id="stats">좌클릭: 3D 회전 | 우클릭: 이동 | 휠: 줌</div>
     <div id="canvas-container"></div>
     <script>
         const data = %s;

@@ -9,7 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * 🗺️ AXIOM 스타일 단일 통합 에디터 패널 라우터 (BuildPaliSubScreenRouter)
+ * AXIOM 스타일 단일 통합 에디터 패널 라우터 (BuildPaliSubScreenRouter)
  * 독립된 18개의 스크린을 띄우지 않고, 단일 메인 에디터 화면(BuildPaliOwoMainScreen) 내의
  * 좌/우측 독(Dock) 또는 인스크린 모달로 즉시 인플레이스 활성화/전환한다.
  */
