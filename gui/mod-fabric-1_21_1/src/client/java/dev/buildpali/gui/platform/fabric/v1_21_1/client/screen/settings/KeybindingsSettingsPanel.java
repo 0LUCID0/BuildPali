@@ -53,17 +53,31 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         presetCard.child(w(presetBtn("기본값", KeymapPresetManager.Preset.BUILDPALI, mainScreen)));
         panel.child(presetCard);
 
-        var headerLbl = Components.label(Text.literal("⌨ 전역 단축키 매핑 (Click to Rebind)"));
+        var headerLbl = Components.label(Text.literal("⌨ 단축키 매핑 (클릭 후 새 키 조합 입력 · 중복 시 빨간색)"));
         headerLbl.color(Color.ofArgb(0xFFFFAA00));
         panel.child(headerLbl);
 
         var manager = BuildPaliKeybindingManager.get();
-
-        for (BuildPaliKeybindingManager.KeyEntry entry : manager.getKeybindings().values()) {
-            panel.child(keyRow(entry, mainScreen));
+        for (BuildPaliKeybindingManager.KeyScope scope : BuildPaliKeybindingManager.KeyScope.values()) {
+            var entries = manager.getEntriesByScope(scope);
+            if (entries.isEmpty()) continue;
+            panel.child(scopeHeader(scope));
+            for (BuildPaliKeybindingManager.KeyEntry entry : entries) {
+                panel.child(keyRow(entry, mainScreen));
+            }
         }
+        refreshAllButtons();
 
         return panel;
+    }
+
+    private FlowLayout scopeHeader(BuildPaliKeybindingManager.KeyScope scope) {
+        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(15));
+        row.surface(Surface.flat(0xFF23232A)).padding(Insets.of(2, 2, 4, 4));
+        var lbl = Components.label(Text.literal("▾ " + scope.display + " 단축키"));
+        lbl.color(Color.ofArgb(0xFF7FB0FF));
+        row.child(lbl);
+        return row;
     }
 
     private ButtonComponent presetBtn(String title, KeymapPresetManager.Preset preset, BuildPaliOwoMainScreen mainScreen) {
@@ -114,8 +128,19 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         ButtonComponent b = KEY_BUTTONS.get(id);
         var entry = BuildPaliKeybindingManager.get().getEntry(id);
         if (b != null && entry != null) {
-            b.setMessage(Text.literal("[" + entry.getKeyDisplay() + "]"));
+            boolean conflict = BuildPaliKeybindingManager.get().hasConflict(entry);
+            var msg = Text.literal("[" + entry.getKeyDisplay() + "]");
+            if (conflict) msg.styled(s -> s.withColor(net.minecraft.text.TextColor.fromRgb(0xFF5555)));
+            b.setMessage(msg);
             b.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
+        }
+    }
+
+    /** 모든 키 버튼 색상을 충돌 여부에 맞춰 갱신(리스닝 중 버튼은 제외). */
+    private static void refreshAllButtons() {
+        for (String id : KEY_BUTTONS.keySet()) {
+            if (id.equals(listeningKeyId)) continue;
+            refreshButton(id);
         }
     }
 
@@ -124,8 +149,10 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         listeningKeyId = id;
         ButtonComponent b = KEY_BUTTONS.get(id);
         if (b != null) {
-            b.setMessage(Text.literal("> \ud0a4 \uc785\ub825 <"));
-            b.renderer(ButtonComponent.Renderer.flat(0xFFFFAA00, 0xFF3A3A3C, 0xFF141416));
+            var msg = Text.literal("> \ud0a4 \uc785\ub825 <");
+            msg.styled(s -> s.withColor(net.minecraft.text.TextColor.fromRgb(0xFFAA00)));
+            b.setMessage(msg);
+            b.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
         }
     }
 
@@ -140,7 +167,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         boolean alt = (modifiers & 0x4) != 0;
         BuildPaliKeybindingManager.get().rebind(id, ctrl, shift, alt, keyCode);
         listeningKeyId = null;
-        refreshButton(id);
+        refreshAllButtons();
         return true;
     }
 }
