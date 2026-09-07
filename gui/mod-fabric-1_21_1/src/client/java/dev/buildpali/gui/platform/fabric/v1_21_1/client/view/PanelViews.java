@@ -50,19 +50,45 @@ public class PanelViews {
     public static void buildLeftToolView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         BuildPaliOwoMainScreen.LeftToolMenu menu = mainScreen != null ? mainScreen.getLeftToolMenu() : BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE;
 
-        content.child(sectionHeader("▶ 도구 (Tools)"));
-        content.child(toolSelectRow(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, "편집", GuiIconResources.SETBLOCK, "§e[편집 (Edit)]§r\n블록 채우기, 교체 및 기본 명령",
-                BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT, "브러시", GuiIconResources.BRUSH, "§e[브러시 (Brush)]§r\n구형/원형 3D 브러시 페인팅 및 지형 조각"));
-        content.child(toolSelectRow(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP, "도형", GuiIconResources.icon("cube"), "§e[도형 (Shape)]§r\n육면체, 구, 원기둥 3D 프리미티브 생성",
-                BuildPaliOwoMainScreen.LeftToolMenu.GENERATE, "생성", GuiIconResources.icon("action_generated"), "§e[생성 (Generate)]§r\n벽체, 지붕 및 식생 자율 절차 생성"));
-        content.child(toolSelectRow(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, "선택", GuiIconResources.icon("selection_box"), "§e[선택 (Selection)]§r\n영역 3D 박스 선택 및 바운딩 조작",
-                BuildPaliOwoMainScreen.LeftToolMenu.MATERIAL_PAINT, "패턴", GuiIconResources.MATERIAL, "§e[패턴 (Pattern)]§r\n블록 비율 팔레트 및 재질 페인팅"));
-        content.child(toolSelectRow(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.MASK, "마스크", GuiIconResources.icon("air_mask"), "§e[마스크 (Mask)]§r\n특정 블록 대상 필터링 및 조건부 마스킹",
-                BuildPaliOwoMainScreen.LeftToolMenu.TERRAIN, "지형", GuiIconResources.WORLD, "§e[지형 (Terrain)]§r\n지형 융기, 침식, 평탄화 및 바이옴 편집"));
+        content.child(sectionHeader("▶ 도구 팔레트 (Tools)"));
+
+        // 4x2 정사각형 아이콘 그리드 (AXIOM 스타일 도구 팔레트)
+        FlowLayout row1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
+        row1.gap(4);
+        row1.padding(io.wispforest.owo.ui.core.Insets.of(1, 2, 1, 2));
+        row1.child(w(squareToolButton(mainScreen, menu, onRebuild,
+                BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, "편집", GuiIconResources.SETBLOCK,
+                "§e[편집 (Edit)]§r\n블록 채우기, 교체 및 기본 명령")));
+        row1.child(w(squareToolButton(mainScreen, menu, onRebuild,
+                BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT, "브러시", GuiIconResources.BRUSH,
+                "§e[브러시 (Brush)]§r\n구형/원형 3D 브러시 페인팅 및 지형 조각")));
+        row1.child(w(squareToolButton(mainScreen, menu, onRebuild,
+                BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP, "도형", GuiIconResources.icon("cube"),
+                "§e[도형 (Shape)]§r\n육면체, 구, 원기둥 3D 프리미티브 생성")));
+        row1.child(w(squareToolButton(mainScreen, menu, onRebuild,
+                BuildPaliOwoMainScreen.LeftToolMenu.GENERATE, "생성", GuiIconResources.icon("action_generated"),
+                "§e[생성 (Generate)]§r\n벽체, 지붕 및 식생 자율 절차 생성")));
+        content.child(row1);
+
+        FlowLayout row2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
+        row2.gap(4);
+        row2.padding(io.wispforest.owo.ui.core.Insets.of(1, 2, 1, 2));
+        row2.child(w(squareToolButton(mainScreen, menu, onRebuild,
+                BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, "선택", GuiIconResources.icon("selection_box"),
+                "§e[선택 (Selection)]§r\n영역 3D 박스 선택 및 바운딩 조작")));
+        row2.child(w(squareToolButton(mainScreen, menu, onRebuild,
+                BuildPaliOwoMainScreen.LeftToolMenu.MATERIAL_PAINT, "패턴", GuiIconResources.MATERIAL,
+                "§e[패턴 (Pattern)]§r\n블록 비율 팔레트 및 재질 페인팅")));
+        row2.child(w(squareToolButton(mainScreen, menu, onRebuild,
+                BuildPaliOwoMainScreen.LeftToolMenu.MASK, "마스크", GuiIconResources.icon("air_mask"),
+                "§e[마스크 (Mask)]§r\n특정 블록 대상 필터링 및 조건부 마스킹")));
+        row2.child(w(squareToolButton(mainScreen, menu, onRebuild,
+                BuildPaliOwoMainScreen.LeftToolMenu.TERRAIN, "지형", GuiIconResources.WORLD,
+                "§e[지형 (Terrain)]§r\n지형 융기, 침식, 평탄화 및 바이옴 편집")));
+        content.child(row2);
+
+        // 현재 활성 도구 설명 바
+        content.child(activeToolBadge(menu));
 
         content.child(sectionHeader("▶ 도구 옵션 (Options)"));
         switch (menu) {
@@ -78,29 +104,36 @@ public class PanelViews {
         }
     }
 
-    private static FlowLayout toolSelectRow(BuildPaliOwoMainScreen mainScreen,
-                                            BuildPaliOwoMainScreen.LeftToolMenu active, Runnable onRebuild,
-                                            BuildPaliOwoMainScreen.LeftToolMenu m1, String l1, Identifier i1, String t1,
-                                            BuildPaliOwoMainScreen.LeftToolMenu m2, String l2, Identifier i2, String t2) {
-        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
-        row.gap(4);
-        row.padding(io.wispforest.owo.ui.core.Insets.of(0, 2, 0, 0));
-        row.child(w(toolChip(mainScreen, active, onRebuild, m1, l1, i1, t1)));
-        row.child(w(toolChip(mainScreen, active, onRebuild, m2, l2, i2, t2)));
+    private static FlowLayout activeToolBadge(BuildPaliOwoMainScreen.LeftToolMenu menu) {
+        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        row.padding(io.wispforest.owo.ui.core.Insets.of(2, 4, 3, 4));
+        String text = switch (menu) {
+            case EDIT_CORE -> "§b[편집] §7채우기/교체/기본조작";
+            case BRUSH_SCULPT -> "§b[브러시] §73D 조각 및 페인팅";
+            case SHAPE_STAMP -> "§b[도형] §73D 프리미티브 생성";
+            case GENERATE -> "§b[생성] §7절차적 구조물 생성";
+            case SELECTION -> "§b[선택] §73D 바운딩 박스 조작";
+            case MATERIAL_PAINT -> "§b[패턴] §7재질 비율 팔레트";
+            case MASK -> "§b[마스크] §7조건부 블록 필터링";
+            case TERRAIN -> "§b[지형] §7지형 융기/침식/바이옴";
+        };
+        var label = Components.label(net.minecraft.text.Text.literal(text));
+        label.shadow(false);
+        row.child(w(label));
         return row;
     }
 
-    private static io.wispforest.owo.ui.component.ButtonComponent toolChip(BuildPaliOwoMainScreen mainScreen,
-                                            BuildPaliOwoMainScreen.LeftToolMenu active, Runnable onRebuild,
-                                            BuildPaliOwoMainScreen.LeftToolMenu menu, String label,
-                                            Identifier icon, String tooltipText) {
+    private static io.wispforest.owo.ui.component.ButtonComponent squareToolButton(
+            BuildPaliOwoMainScreen mainScreen,
+            BuildPaliOwoMainScreen.LeftToolMenu active, Runnable onRebuild,
+            BuildPaliOwoMainScreen.LeftToolMenu menu, String label,
+            Identifier icon, String tooltipText) {
         boolean sel = menu == active;
-        // Text.empty()를 전달하여 owo-lib의 기본 중앙 텍스트 렌더링에 의한 중복 출력을 방지
         var btn = Components.button(net.minecraft.text.Text.empty(), b -> {
             if (mainScreen != null) mainScreen.selectLeftToolMenu(menu);
             if (onRebuild != null) onRebuild.run();
         });
-        size(btn, Sizing.fill(48), Sizing.fixed(20));
+        size(btn, Sizing.fixed(26), Sizing.fixed(26));
 
         btn.renderer((context, button, delta) -> {
             int x = button.getX();
@@ -108,25 +141,24 @@ public class PanelViews {
             int w = button.getWidth();
             int h = button.getHeight();
 
-            int bg = sel ? 0xFF1D4ED8 : (button.isHovered() ? 0xFF35353C : 0xFF242428);
+            int bg = sel ? 0xFF1D4ED8 : (button.isHovered() ? 0xFF35353C : 0xFF222226);
             int border = sel ? 0xFF60A5FA : (button.isHovered() ? 0xFF4B4B55 : 0xFF2E2E34);
 
-            // 테두리 및 배경
+            // 외곽 테두리 및 내부 배경
             context.fill(x, y, x + w, y + h, border);
             context.fill(x + 1, y + 1, x + w - 1, y + h - 1, bg);
 
-            // 12x12 아이콘 렌더링
-            if (icon != null) {
-                int iconX = x + 5;
-                int iconY = y + (h - 12) / 2;
-                context.drawTexture(icon, iconX, iconY, 0, 0, 12, 12, 16, 16);
+            // 선택 상태 하단 액센트 바
+            if (sel) {
+                context.fill(x + 2, y + h - 2, x + w - 2, y + h - 1, 0xFF93C5FD);
             }
 
-            // 도구 라벨 텍스트 (단일 출력)
-            int textX = icon != null ? x + 20 : x + 6;
-            int textY = y + (h - 8) / 2;
-            int textColor = sel ? 0xFFFFFFFF : (button.isHovered() ? 0xFFEAEAEA : 0xFFB0B0B0);
-            context.drawText(net.minecraft.client.MinecraftClient.getInstance().textRenderer, label, textX, textY, textColor, false);
+            // 14x14 아이콘 중앙 정렬 렌더링
+            if (icon != null) {
+                int iconX = x + (w - 14) / 2;
+                int iconY = y + (h - 14) / 2 - (sel ? 1 : 0);
+                context.drawTexture(icon, iconX, iconY, 0, 0, 14, 14, 16, 16);
+            }
         });
 
         UIButtonStyler.markCustomRenderer(btn);
