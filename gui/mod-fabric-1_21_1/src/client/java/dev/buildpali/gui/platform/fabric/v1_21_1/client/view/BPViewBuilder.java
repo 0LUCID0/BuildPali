@@ -6,6 +6,9 @@ import io.wispforest.owo.ui.component.DiscreteSliderComponent;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
 import java.util.function.Consumer;
@@ -167,8 +170,19 @@ public class BPViewBuilder {
         row.child(w(valueBox));
         var unitLabel = Components.label(Text.literal(unit == null ? "" : unit));
         unitLabel.color(Color.ofArgb(COL_MUTED));
-        unitLabel.sizing(Sizing.fixed(34), Sizing.content());
+        unitLabel.sizing(Sizing.fixed(28), Sizing.content());
         row.child(w(unitLabel));
+
+        var resetBtn = Components.button(Text.literal("↺"), b -> {
+            MinecraftClient.getInstance().getSoundManager().play(
+                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
+            setValue.accept(current);
+        });
+        size(resetBtn, Sizing.fixed(16), Sizing.fixed(16));
+        resetBtn.renderer(ButtonComponent.Renderer.flat(0xFF252528, 0xFF3D3D42, 0xFF18181A));
+        tooltip(resetBtn, Text.literal("초기 기본값(" + disp.apply(current) + (unit != null && !unit.isEmpty() ? " " + unit : "") + ")으로 리셋"));
+        row.child(w(resetBtn));
+
         col.child(row);
         return col;
     }
@@ -261,8 +275,20 @@ public class BPViewBuilder {
         row.child(w(valueBox));
         var unitLabel = Components.label(Text.literal(unit == null ? "" : unit));
         unitLabel.color(Color.ofArgb(COL_MUTED));
-        unitLabel.sizing(Sizing.fixed(34), Sizing.content());
+        unitLabel.sizing(Sizing.fixed(28), Sizing.content());
         row.child(w(unitLabel));
+
+        final int defaultIndex = nearestStopIndex(table, current);
+        var resetBtn = Components.button(Text.literal("↺"), b -> {
+            MinecraftClient.getInstance().getSoundManager().play(
+                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
+            setIndex.accept(defaultIndex);
+        });
+        size(resetBtn, Sizing.fixed(16), Sizing.fixed(16));
+        resetBtn.renderer(ButtonComponent.Renderer.flat(0xFF252528, 0xFF3D3D42, 0xFF18181A));
+        tooltip(resetBtn, Text.literal("초기 기본값(" + current + (unit != null && !unit.isEmpty() ? " " + unit : "") + ")으로 리셋"));
+        row.child(w(resetBtn));
+
         col.child(row);
         return col;
     }

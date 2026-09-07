@@ -8,6 +8,7 @@ import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Color;
+import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
@@ -15,6 +16,9 @@ import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
@@ -26,10 +30,27 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
 
     private static String listeningKeyId = null;
+    private static boolean showOnlyConflicts = false;
     private static final java.util.Map<String, ButtonComponent> KEY_BUTTONS = new java.util.HashMap<>();
+    private static FlowLayout activeKeysContainer;
+    private static BuildPaliOwoMainScreen activeMainScreen;
+    private static ButtonComponent activeAllBtn;
+    private static ButtonComponent activeConflictBtn;
+
+    public static void setShowOnlyConflicts(boolean value) {
+        showOnlyConflicts = value;
+        if (activeKeysContainer != null) {
+            updateFilterView();
+        }
+    }
+
+    public static boolean isShowOnlyConflicts() {
+        return showOnlyConflicts;
+    }
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
+        activeMainScreen = mainScreen;
         KEY_BUTTONS.clear();
         listeningKeyId = null;
         FlowLayout panel = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -46,7 +67,6 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         welcomeTitle.color(Color.ofArgb(0xFF4A9EFF));
         presetCard.child(welcomeTitle);
 
-        // 좁은 화면에서도 오버플로 없이: 전체폭 버튼을 세로로 스택(presetCard가 verticalFlow).
         presetCard.child(w(presetBtn("Blender", KeymapPresetManager.Preset.BLENDER, mainScreen)));
         presetCard.child(w(presetBtn("WorldEdit", KeymapPresetManager.Preset.WORLDEDIT_AXIOM, mainScreen)));
         presetCard.child(w(presetBtn("VS Code", KeymapPresetManager.Preset.VS_CODE, mainScreen)));
@@ -57,21 +77,105 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         headerLbl.color(Color.ofArgb(0xFFFFAA00));
         panel.child(headerLbl);
 
-        var manager = BuildPaliKeybindingManager.get();
-        for (BuildPaliKeybindingManager.KeyScope scope : BuildPaliKeybindingManager.KeyScope.values()) {
-            var entries = manager.getEntriesByScope(scope);
-            if (entries.isEmpty()) continue;
-            panel.child(scopeHeader(scope));
-            for (BuildPaliKeybindingManager.KeyEntry entry : entries) {
-                panel.child(keyRow(entry, mainScreen));
+        // ── 필터 토글 바 (전체 보기 vs 충돌 키만 보기) ──
+        FlowLayout filterBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18));
+        filterBar.gap(6);
+        filterBar.verticalAlignment(VerticalAlignment.CENTER);
+
+        activeAllBtn = Components.button(Text.literal("전체 보기"), b -> {
+            showOnlyConflicts = false;
+            updateFilterView();
+        });
+        size(activeAllBtn, Sizing.fixed(65), Sizing.fixed(16));
+        filterBar.child(w(activeAllBtn));
+
+        activeConflictBtn = Components.button(Text.literal(""), b -> {
+            var mgr = BuildPaliKeybindingManager.get();
+            if (mgr.hasAnyConflict()) {
+                showOnlyConflicts = !showOnlyConflicts;
+                updateFilterView();
             }
-        }
-        refreshAllButtons();
+        });
+        size(activeConflictBtn, Sizing.fixed(140), Sizing.fixed(16));
+        filterBar.child(w(activeConflictBtn));
+        panel.child(filterBar);
+
+        activeKeysContainer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        activeKeysContainer.gap(4);
+        panel.child(activeKeysContainer);
+
+        updateFilterView();
 
         return panel;
     }
 
-    private FlowLayout scopeHeader(BuildPaliKeybindingManager.KeyScope scope) {
+    public static void updateFilterView() {
+        if (activeKeysContainer == null) return;
+        var mgr = BuildPaliKeybindingManager.get();
+        long conflictCount = mgr.getKeybindings().values().stream()
+                .filter(mgr::hasConflict)
+                .count();
+
+        if (conflictCount == 0) {
+            showOnlyConflicts = false;
+        }
+
+        if (activeAllBtn != null) {
+            activeAllBtn.renderer(ButtonComponent.Renderer.flat(
+                    !showOnlyConflicts ? 0xFF357ABD : 0xFF222224,
+                    !showOnlyConflicts ? 0xFF4A9EFF : 0xFF3A3A3C,
+                    0xFF141416
+            ));
+        }
+
+        if (activeConflictBtn != null) {
+            if (conflictCount > 0) {
+                activeConflictBtn.setMessage(Text.literal("⚠ 충돌 키만 보기 (" + conflictCount + "건)"));
+                activeConflictBtn.renderer(ButtonComponent.Renderer.flat(
+                        showOnlyConflicts ? 0xFFFF5555 : 0xFF381E1E,
+                        0xFFFF5555,
+                        0xFF141416
+                ));
+                tooltip(activeConflictBtn, Text.literal("현재 충돌 중인 단축키만 모아서 확인 및 수정합니다."));
+            } else {
+                activeConflictBtn.setMessage(Text.literal("충돌 없음"));
+                activeConflictBtn.renderer(ButtonComponent.Renderer.flat(0xFF1E261E, 0xFF2A3A2A, 0xFF141A14));
+                tooltip(activeConflictBtn, Text.literal("단축키 충돌이 없습니다."));
+            }
+        }
+
+        activeKeysContainer.clearChildren();
+        KEY_BUTTONS.clear();
+
+        boolean anyAdded = false;
+        for (BuildPaliKeybindingManager.KeyScope scope : BuildPaliKeybindingManager.KeyScope.values()) {
+            List<BuildPaliKeybindingManager.KeyEntry> entries = mgr.getEntriesByScope(scope);
+            if (showOnlyConflicts) {
+                entries = entries.stream().filter(mgr::hasConflict).toList();
+            }
+            if (!entries.isEmpty()) {
+                anyAdded = true;
+                activeKeysContainer.child(scopeHeader(scope));
+                for (BuildPaliKeybindingManager.KeyEntry entry : entries) {
+                    activeKeysContainer.child(keyRow(entry, activeMainScreen));
+                }
+            }
+        }
+
+        if (showOnlyConflicts && !anyAdded) {
+            FlowLayout emptyBox = Containers.verticalFlow(Sizing.fill(100), Sizing.fixed(25));
+            emptyBox.verticalAlignment(VerticalAlignment.CENTER);
+            emptyBox.horizontalAlignment(HorizontalAlignment.CENTER);
+            var emptyLbl = Components.label(Text.literal("✔ 모든 단축키 충돌이 해결되었습니다!"));
+            emptyLbl.color(Color.ofArgb(0xFF55FF55));
+            emptyBox.child(emptyLbl);
+            activeKeysContainer.child(emptyBox);
+        }
+
+        refreshAllButtons();
+    }
+
+    private static FlowLayout scopeHeader(BuildPaliKeybindingManager.KeyScope scope) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(15));
         row.surface(Surface.flat(0xFF23232A)).padding(Insets.of(2, 2, 4, 4));
         var lbl = Components.label(Text.literal("▾ " + scope.display + " 단축키"));
@@ -80,29 +184,34 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         return row;
     }
 
-    private ButtonComponent presetBtn(String title, KeymapPresetManager.Preset preset, BuildPaliOwoMainScreen mainScreen) {
+    private static ButtonComponent presetBtn(String title, KeymapPresetManager.Preset preset, BuildPaliOwoMainScreen mainScreen) {
         var btn = Components.button(Text.literal(title), b -> {
             net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
             KeymapPresetManager.applyPreset(preset);
+            if (activeKeysContainer != null) {
+                updateFilterView();
+            } else {
+                refreshAllButtons();
+            }
         });
-        // 고정폭 대신 expand로 행 폭 안에서 균등 분배 — 좁은 화면에서 우측 튀어나옴/잘림 방지.
         size(btn, Sizing.fill(100), Sizing.fixed(18));
         btn.renderer(ButtonComponent.Renderer.flat(0xFF2D2D32, 0xFF4A9EFF, 0xFF18181A));
         tooltip(btn, Text.literal(preset.desc));
         return btn;
     }
 
-    private FlowLayout keyRow(BuildPaliKeybindingManager.KeyEntry entry, BuildPaliOwoMainScreen mainScreen) {
+    private static FlowLayout keyRow(BuildPaliKeybindingManager.KeyEntry entry, BuildPaliOwoMainScreen mainScreen) {
         FlowLayout col = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         col.gap(1).padding(Insets.of(1, 1, 0, 0));
 
-        var lbl = Components.label(Text.literal("\u2022 " + entry.name));
-        lbl.color(Color.ofArgb(0xFFCCCCCC));
+        boolean conflict = BuildPaliKeybindingManager.get().hasConflict(entry);
+        var lbl = Components.label(Text.literal("• " + entry.name + (conflict ? " ⚠ (충돌 중)" : "")));
+        lbl.color(Color.ofArgb(conflict ? 0xFFFF7777 : 0xFFCCCCCC));
         col.child(lbl);
 
         boolean isListening = entry.id.equals(listeningKeyId);
-        String displayStr = isListening ? "> \ud0a4 \uc785\ub825 <" : "[" + entry.getKeyDisplay() + "]";
+        String displayStr = isListening ? "> 키 입력 <" : "[" + entry.getKeyDisplay() + "]";
 
         var keyBtn = Components.button(Text.literal(displayStr), b -> {
             net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
@@ -111,11 +220,11 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         });
         size(keyBtn, Sizing.fill(100), Sizing.fixed(16));
         keyBtn.renderer(ButtonComponent.Renderer.flat(
-                isListening ? 0xFFFFAA00 : 0xFF222224,
-                0xFF3A3A3C,
+                isListening ? 0xFFFFAA00 : (conflict ? 0xFF381E1E : 0xFF222224),
+                conflict ? 0xFFFF5555 : 0xFF3A3A3C,
                 0xFF141416
         ));
-        tooltip(keyBtn, Text.literal("\ud074\ub9ad \ud6c4 Ctrl/Shift/Alt + \ud0a4 \uc870\ud569\uc73c\ub85c \uc7ac\uc124\uc815"));
+        tooltip(keyBtn, Text.literal("클릭 후 Ctrl/Shift/Alt + 키 조합으로 재설정" + (conflict ? " (현재 다른 단축키와 충돌 중)" : "")));
         KEY_BUTTONS.put(entry.id, keyBtn);
         col.child(w(keyBtn));
         return col;
@@ -130,9 +239,13 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         if (b != null && entry != null) {
             boolean conflict = BuildPaliKeybindingManager.get().hasConflict(entry);
             var msg = Text.literal("[" + entry.getKeyDisplay() + "]");
-            if (conflict) msg.styled(s -> s.withColor(net.minecraft.text.TextColor.fromRgb(0xFF5555)));
+            if (conflict) msg.styled(s -> s.withColor(net.minecraft.text.TextColor.fromRgb(0xFFFF5555)));
             b.setMessage(msg);
-            b.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
+            b.renderer(ButtonComponent.Renderer.flat(
+                    conflict ? 0xFF381E1E : 0xFF222224,
+                    conflict ? 0xFFFF5555 : 0xFF3A3A3C,
+                    0xFF141416
+            ));
         }
     }
 
@@ -149,7 +262,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         listeningKeyId = id;
         ButtonComponent b = KEY_BUTTONS.get(id);
         if (b != null) {
-            var msg = Text.literal("> \ud0a4 \uc785\ub825 <");
+            var msg = Text.literal("> 키 입력 <");
             msg.styled(s -> s.withColor(net.minecraft.text.TextColor.fromRgb(0xFFAA00)));
             b.setMessage(msg);
             b.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
@@ -167,7 +280,11 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         boolean alt = (modifiers & 0x4) != 0;
         BuildPaliKeybindingManager.get().rebind(id, ctrl, shift, alt, keyCode);
         listeningKeyId = null;
-        refreshAllButtons();
+        if (activeKeysContainer != null) {
+            updateFilterView();
+        } else {
+            refreshAllButtons();
+        }
         return true;
     }
 }

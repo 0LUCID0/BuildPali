@@ -21,7 +21,10 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
  */
 public final class AccordionSection {
 
+    private static final java.util.List<AccordionSection> ACTIVE_SECTIONS = new java.util.ArrayList<>();
+
     private boolean expanded;
+    private final boolean defaultExpanded;
     private final String title;
     private final FlowLayout container;
     private final FlowLayout body;
@@ -30,6 +33,8 @@ public final class AccordionSection {
     public AccordionSection(String title, boolean initialExpanded) {
         this.title = title;
         this.expanded = initialExpanded;
+        this.defaultExpanded = initialExpanded;
+        ACTIVE_SECTIONS.add(this);
 
         container = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         container.surface(Surface.flat(0xFF19191C));
@@ -64,16 +69,38 @@ public final class AccordionSection {
     }
 
     public void toggle() {
-        expanded = !expanded;
+        setExpanded(!expanded);
         net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
                 PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-        headerBtn.setMessage(Text.literal(getHeaderText()));
+    }
 
-        if (expanded) {
-            body.sizing(Sizing.fill(100), Sizing.content());
-        } else {
-            body.sizing(Sizing.fill(100), Sizing.fixed(0));
+    public void setExpanded(boolean expand) {
+        if (this.expanded == expand) return;
+        this.expanded = expand;
+        if (headerBtn != null) {
+            headerBtn.setMessage(Text.literal(getHeaderText()));
         }
+        if (body != null) {
+            body.sizing(Sizing.fill(100), expanded ? Sizing.content() : Sizing.fixed(0));
+        }
+    }
+
+    public boolean isExpanded() {
+        return expanded;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public static void setExpandAllSearching(boolean searching) {
+        for (AccordionSection sec : ACTIVE_SECTIONS) {
+            sec.setExpanded(searching || sec.defaultExpanded);
+        }
+    }
+
+    public static void clearActiveSections() {
+        ACTIVE_SECTIONS.clear();
     }
 
     public FlowLayout getBody() {

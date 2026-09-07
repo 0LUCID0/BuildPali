@@ -255,6 +255,7 @@ public final class BuildPaliSettingsModal {
 
     private void filterCategories(String query) {
         this.searchFilter = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        AccordionSection.setExpandAllSearching(!searchFilter.isEmpty());
         if (searchFilter.isEmpty()) {
             for (int i = 0; i < catButtons.size(); i++) {
                 applyCatHighlight(catButtons.get(i), i);
@@ -313,6 +314,7 @@ public final class BuildPaliSettingsModal {
 
     private void rebuildDetailPanel() {
         if (detailPanel == null) return;
+        AccordionSection.clearActiveSections();
         detailPanel.clearChildren();
 
         switch (selectedCategory) {
@@ -325,6 +327,10 @@ public final class BuildPaliSettingsModal {
             case 6 -> detailPanel.child(aiAgentPanel.buildPanel(mainScreen));
             case 7 -> detailPanel.child(performancePanel.buildPanel(mainScreen));
             case 8 -> detailPanel.child(moduleInfoPanel.buildPanel(mainScreen));
+        }
+
+        if (!searchFilter.isEmpty()) {
+            AccordionSection.setExpandAllSearching(true);
         }
     }
 
@@ -393,6 +399,7 @@ public final class BuildPaliSettingsModal {
 
             var fixBtn = Components.button(Text.literal("취소하고 수정"), b -> {
                 subModalHelper.closeSubModal();
+                KeybindingsSettingsPanel.setShowOnlyConflicts(true);
                 setCategory(0);
             });
             size(fixBtn, Sizing.fixed(80), Sizing.fixed(18));
@@ -426,6 +433,7 @@ public final class BuildPaliSettingsModal {
 
     public void closeModal() {
         subModalHelper.closeSubModal();
+        AccordionSection.clearActiveSections();
         if (modalOverlay != null && modalOverlay.parent() != null) {
             modalOverlay.parent().removeChild(modalOverlay);
         }
