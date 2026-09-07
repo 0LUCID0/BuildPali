@@ -97,8 +97,8 @@ public final class BuildPaliSettingsModal {
             return true;
         });
 
-        FlowLayout card = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer.autoCard(0.94, 0.94, 360, 820, 220, 600);
-        card.surface(Surface.flat(0xF1141416));
+        FlowLayout card = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer.autoCard(0.80, 0.86, 380, 780, 240, 560);
+        card.surface(Surface.flat(0xEE16161A));
         card.padding(Insets.of(12));
         card.gap(10);
         card.mouseDown().subscribe((x, y, btn) -> true);

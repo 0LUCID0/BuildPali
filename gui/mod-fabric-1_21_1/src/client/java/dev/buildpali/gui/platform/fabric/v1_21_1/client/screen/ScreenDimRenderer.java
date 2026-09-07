@@ -75,7 +75,7 @@ public class ScreenDimRenderer {
             }
 
             try {
-                settingsBgFbo.setClearColor(0.03f, 0.03f, 0.04f, 1.0f);
+                settingsBgFbo.setClearColor(0.0f, 0.0f, 0.0f, 0.0f);
                 settingsBgFbo.clear(MinecraftClient.IS_SYSTEM_MAC);
                 settingsBgFbo.beginWrite(true);
 
@@ -108,15 +108,21 @@ public class ScreenDimRenderer {
                 }
             }
 
-            // 2) 메인 프레임버퍼 복귀
+            // 2) 메인 프레임버퍼 복귀 (마인크래프트 실시간 3D 월드가 렌더링된 메인 버퍼)
             mc.getFramebuffer().beginWrite(true);
 
-            // 3) FBO 텍스처를 어둡게 틴트해 전체 화면 합성(텍스트도 함께 균일 디밍)
-            drawDimmedTexture(context, settingsBgFbo.getColorAttachment(), 0.30f, screen.width, screen.height);
+            // 3) 라이브 3D 월드 위에 은은한 딤(약 33% 다크)을 합성하여 모달 가독성 확보
+            RenderSystem.disableDepthTest();
+            context.fill(0, 0, screen.width, screen.height, 0x55000000);
+
+            // 4) FBO 텍스처(에디터 UI 및 텍스트)를 라이브 월드 위에 블렌딩 합성.
+            //    FBO가 투명(alpha 0)으로 비워졌으므로 중앙 뷰포트는 실시간 마인크래프트 월드가 그대로 투과되며,
+            //    에디터 UI/텍스트는 FBO 텍스처에 이미 구워졌으므로 z-order 번짐 없이 완벽히 디밍됩니다.
+            drawDimmedTexture(context, settingsBgFbo.getColorAttachment(), 0.35f, screen.width, screen.height);
         } catch (Throwable e) {
             LOGGER.error("settings bg fbo render failed, fallback to flat dim", e);
             RenderSystem.disableDepthTest();
-            context.fill(0, 0, screen.width, screen.height, 0xE60A0A0F);
+            context.fill(0, 0, screen.width, screen.height, 0x880A0A0F);
         }
 
         // 4) 모달만 선명히 위에 그린다.
