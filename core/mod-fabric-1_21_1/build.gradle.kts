@@ -46,6 +46,11 @@ loom {
         vmArg("-Dfile.encoding=UTF-8")
         vmArg("-Dstdout.encoding=UTF-8")
         mainClass.set("dev.buildpali.core.platform.fabric.LauncherWrapper")
+        if (System.getProperty("buildpali.testHarness") == "true" || project.hasProperty("testHarness")) {
+            vmArg("-Dbuildpali.testHarness=true")
+            programArg("--quickPlaySingleplayer")
+            programArg("새로운 세계")
+        }
     }
 
     // All-mods 전용 run config — Loom이 classpath를 직접 관리하므로 classloader 충돌 없음

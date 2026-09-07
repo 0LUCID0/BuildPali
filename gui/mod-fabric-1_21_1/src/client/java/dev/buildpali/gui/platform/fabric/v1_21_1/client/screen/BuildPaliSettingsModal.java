@@ -219,6 +219,10 @@ public final class BuildPaliSettingsModal {
         tooltip(okBtn, Text.literal("단축키 및 설정을 디스크(config/buildpali-editor-settings.json)에 저장하고 모달을 닫습니다."));
         footer.child(w(okBtn));
 
+        FlowLayout sepFooter = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+        sepFooter.surface(Surface.flat(0xFF2A2A2D));
+        card.child(sepFooter);
+
         card.child(footer);
         modalOverlay.child(card);
         UIButtonStyler.apply(modalOverlay);

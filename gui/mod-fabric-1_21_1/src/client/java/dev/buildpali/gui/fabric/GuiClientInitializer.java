@@ -27,5 +27,8 @@ public class GuiClientInitializer implements ClientModInitializer {
         // 브러시 반경 원형 HUD
         BrushCircleRenderer.register();
         ServerResponseParser.register();
+
+        // 자동화 테스트 하네스 러너 (-Dbuildpali.testHarness=true)
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MinecraftTestHarnessRunner.register();
     }
 }

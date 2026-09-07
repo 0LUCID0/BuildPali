@@ -67,10 +67,17 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         welcomeTitle.color(Color.ofArgb(0xFF4A9EFF));
         presetCard.child(welcomeTitle);
 
-        presetCard.child(w(presetBtn("Blender", KeymapPresetManager.Preset.BLENDER, mainScreen)));
-        presetCard.child(w(presetBtn("WorldEdit", KeymapPresetManager.Preset.WORLDEDIT_AXIOM, mainScreen)));
-        presetCard.child(w(presetBtn("VS Code", KeymapPresetManager.Preset.VS_CODE, mainScreen)));
-        presetCard.child(w(presetBtn("기본값", KeymapPresetManager.Preset.BUILDPALI, mainScreen)));
+        FlowLayout row1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+        row1.gap(4);
+        row1.child(w(presetBtn("Blender", KeymapPresetManager.Preset.BLENDER, mainScreen)));
+        row1.child(w(presetBtn("WorldEdit", KeymapPresetManager.Preset.WORLDEDIT_AXIOM, mainScreen)));
+        presetCard.child(row1);
+
+        FlowLayout row2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+        row2.gap(4);
+        row2.child(w(presetBtn("VS Code", KeymapPresetManager.Preset.VS_CODE, mainScreen)));
+        row2.child(w(presetBtn("기본값", KeymapPresetManager.Preset.BUILDPALI, mainScreen)));
+        presetCard.child(row2);
         panel.child(presetCard);
 
         var headerLbl = Components.label(Text.literal("⌨ 단축키 매핑 (클릭 후 새 키 조합 입력 · 중복 시 빨간색)"));
@@ -195,7 +202,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
                 refreshAllButtons();
             }
         });
-        size(btn, Sizing.fill(100), Sizing.fixed(18));
+        size(btn, Sizing.fill(48), Sizing.fixed(16));
         btn.renderer(ButtonComponent.Renderer.flat(0xFF2D2D32, 0xFF4A9EFF, 0xFF18181A));
         tooltip(btn, Text.literal(preset.desc));
         return btn;
