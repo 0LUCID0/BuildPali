@@ -19,7 +19,9 @@ import java.util.List;
 public final class EditorState extends EditorToolState {
 
     private static final EditorState INSTANCE = new EditorState();
-    private EditorState() {}
+    private EditorState() {
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.ensureLoaded();
+    }
     public static EditorState get() { return INSTANCE; }
 
     @Override

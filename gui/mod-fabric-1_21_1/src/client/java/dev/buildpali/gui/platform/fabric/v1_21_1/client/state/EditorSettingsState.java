@@ -36,6 +36,7 @@ public class EditorSettingsState {
     // ⚙ 모달 설정창 전역 상태 (Global Settings State)
     // Camera
     public boolean noclipActive = true;
+    public double shiftSpeedMultiplier = 2.5; // Shift 누름 가속 배율 (2.0 ~ 8.0)
     public int selectedCamMode = 0;
     public int selectedPivotAlgo = 0;
     public int selectedLens = 1;
@@ -56,6 +57,7 @@ public class EditorSettingsState {
     public boolean includeAir = true;
     public boolean includeEntities = true;
     public int selectedVoxelAlgo = 0;
+    public int maxVoxelResolution = 128; // 최대 복셀 해상도 (16 ~ 256)
     public boolean asyncIo = true;
 
     // AI Agent
@@ -64,6 +66,7 @@ public class EditorSettingsState {
     public String aiApiKey = "sk-...";
     public String localLlmUrl = "http://localhost:11434";
     public String localLlmModel = "qwen2.5-coder:7b";
+    public int maxGeneratedBlocksPerStep = 250; // 1회 최대 생성 블록 한도 (10 ~ 1000)
     public boolean requirePreviewApproval = true;
     public boolean autoSnapshotUndo = true;
     public boolean autoScanBiome = true;
@@ -77,6 +80,13 @@ public class EditorSettingsState {
     public boolean autoGcCleanup = true;
     public boolean verboseLogging = false;
 
+    // UI & Theme
+    public int panelGlassOpacity = 85; // 패널 유리 투명도 (10 ~ 100%)
+    public int selectedThemePreset = 0; // 0: Deep Dark, 1: Cyberpunk, 2: Slate, 3: Light
+    public int uiAccentColor = 0xFF4A9EFF; // 2D UI 액센트 색상
+    public int selectionBoxColor = 0xFF00E5FF; // 3D 선택 바운딩 박스
+    public int hologramColor = 0xFF55FF55; // 3D 청사진 홀로그램
+
     /** 모든 모달 설정 카테고리 상태를 표준 디폴트로 초기화 */
     public void resetDefaults() {
         flightSpeed = 1.0;
@@ -85,6 +95,7 @@ public class EditorSettingsState {
         seaLevelY = 63;
 
         noclipActive = true;
+        shiftSpeedMultiplier = 2.5;
         selectedCamMode = 0;
         selectedPivotAlgo = 0;
         selectedLens = 1;
@@ -104,6 +115,7 @@ public class EditorSettingsState {
         includeAir = true;
         includeEntities = true;
         selectedVoxelAlgo = 0;
+        maxVoxelResolution = 128;
         asyncIo = true;
 
         selectedAiModel = 0;
@@ -111,6 +123,7 @@ public class EditorSettingsState {
         aiApiKey = "sk-...";
         localLlmUrl = "http://localhost:11434";
         localLlmModel = "qwen2.5-coder:7b";
+        maxGeneratedBlocksPerStep = 250;
         requirePreviewApproval = true;
         autoSnapshotUndo = true;
         autoScanBiome = true;
@@ -122,5 +135,10 @@ public class EditorSettingsState {
         memoryLockMb = 1024;
         autoGcCleanup = true;
         verboseLogging = false;
+        panelGlassOpacity = 85;
+        selectedThemePreset = 0;
+        uiAccentColor = 0xFF4A9EFF;
+        selectionBoxColor = 0xFF00E5FF;
+        hologramColor = 0xFF55FF55;
     }
 }

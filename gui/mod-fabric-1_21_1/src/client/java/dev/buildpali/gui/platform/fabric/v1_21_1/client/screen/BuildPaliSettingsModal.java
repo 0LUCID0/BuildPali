@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.*;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
@@ -14,9 +15,15 @@ import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.VerticalAlignment;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
+import java.util.Locale;
+
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
@@ -31,7 +38,20 @@ public final class BuildPaliSettingsModal {
     private FlowLayout detailPanel;
     private boolean ignoreFirstBackdropClick;
     private int selectedCategory = 0;
-    private final java.util.List<ButtonComponent> catButtons = new java.util.ArrayList<>(); // 0: 단축키, 1: UI테마, 2: 카메라, 3: 건축, 4: AI, 5: 모듈정보
+    private String searchFilter = "";
+    private final java.util.List<ButtonComponent> catButtons = new java.util.ArrayList<>();
+
+    private static final String[][] CATEGORY_KEYWORDS = {
+            {"단축키", "keymap", "hotkey", "blender", "worldedit", "vscode", "키보드", "바인딩", "onboarding"},
+            {"ui", "테마", "theme", "투명도", "배율", "scale", "색상", "컬러", "hex", "피커", "다크", "라이트"},
+            {"카메라", "camera", "fov", "속도", "speed", "noclip", "노클립", "freecam", "orbit", "isometric", "피봇"},
+            {"건축", "building", "스냅", "snap", "브러시", "brush", "패턴", "pattern", "기즈모", "gizmo", "겹침", "overlap", "고스트"},
+            {"지형", "terrain", "노이즈", "noise", "시드", "seed", "perlin", "simplex", "해수면", "sealevel", "침식", "erosion"},
+            {"3d", "모델", "model", "스키매틱", "schematic", "schem", "nbt", "litematica", "obj", "복셀", "voxel", "io"},
+            {"ai", "인공지능", "llm", "ollama", "qwen", "claude", "gpt", "api", "url", "프롬프트", "생성"},
+            {"성능", "performance", "gpu", "instancing", "fps", "스레드", "thread", "worker", "gc", "메모리", "memory", "culling"},
+            {"모듈", "module", "버전", "version", "buildpali", "라이선스", "소개", "info"}
+    };
 
     private final SettingsCategoryPanel keybindingsPanel = new KeybindingsSettingsPanel();
     private final SettingsCategoryPanel uiThemePanel = new UiThemeSettingsPanel();
@@ -53,15 +73,11 @@ public final class BuildPaliSettingsModal {
     }
 
     public FlowLayout buildModal() {
-        // 화면 픽셀 크기로 고정: fill(100)은 런타임 동적 추가된 absolute 자식에서 화면을 못 채워
-        // 백드롭이 전체를 덮지 못하는 문제가 있으므로, 실제 스케일 픽셀로 고정한다.
         int sw = 854, sh = 480;
-        var win = net.minecraft.client.MinecraftClient.getInstance().getWindow();
+        var win = MinecraftClient.getInstance().getWindow();
         if (win != null) { sw = win.getScaledWidth(); sh = win.getScaledHeight(); }
         modalOverlay = Containers.verticalFlow(Sizing.fixed(sw), Sizing.fixed(sh));
-        // 루트 세로 플로우에서 형제 아래로 밀려나 화면 밖에 배치되는 문제 방지: 화면 원점에 절대 고정.
         modalOverlay.positioning(io.wispforest.owo.ui.core.Positioning.absolute(0, 0));
-        // 백드롭은 투명 — 에디터 딤은 render()에서 별도 fill로 처리하고, 여기선 카드만 불투명하게 띄운다.
         modalOverlay.surface(Surface.BLANK);
         modalOverlay.horizontalAlignment(HorizontalAlignment.CENTER);
         modalOverlay.verticalAlignment(VerticalAlignment.CENTER);
@@ -82,19 +98,27 @@ public final class BuildPaliSettingsModal {
         card.gap(10);
         card.mouseDown().subscribe((x, y, btn) -> true);
 
-        // 1. 헤더 (타이틀 + 닫기)
+        // 1. 헤더 (타이틀 + 실시간 검색창 + 닫기)
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         header.verticalAlignment(VerticalAlignment.CENTER);
+        header.gap(8);
 
-        var titleLabel = Components.label(Text.literal("⚙ BuildPali 환경 설정 & 단축키 커스텀"));
+        var titleLabel = Components.label(Text.literal("⚙ BuildPali 환경 설정"));
         titleLabel.color(Color.ofArgb(0xFF4A9EFF));
         header.child(titleLabel);
 
         header.child(Components.label(Text.literal(" ")).sizing(Sizing.fill(), Sizing.content()));
 
+        var searchBox = Components.textBox(Sizing.fixed(130), "");
+        searchBox.setMaxLength(30);
+        searchBox.onChanged().subscribe(this::filterCategories);
+        tooltip(searchBox, Text.literal("설정 카테고리 실시간 검색 (키, 테마, 카메라, AI 등)"));
+        header.child(w(searchBox));
+
         var closeBtn = Components.button(Text.literal("✖"), b -> closeModal());
         size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
         closeBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
+        tooltip(closeBtn, Text.literal("설정 창 닫기"));
         header.child(w(closeBtn));
 
         card.child(header);
@@ -104,12 +128,12 @@ public final class BuildPaliSettingsModal {
         card.child(sepHeader);
 
         // 2. 바디 2열 분할 레이아웃
-        // 높이는 expand()로 헤더/푸터 사이 잔여공간만 차지(고정 카드 높이 초과 방지).
         FlowLayout bodySplit = Containers.horizontalFlow(Sizing.fill(100), Sizing.expand());
         bodySplit.gap(8);
 
         FlowLayout catPanel = Containers.verticalFlow(Sizing.fixed(130), Sizing.content());
         catPanel.gap(1);
+        catButtons.clear();
 
         catPanel.child(w(catBtn("⌨ 단축키 설정", 0)));
         catPanel.child(w(catBtn("UI & 테마", 1)));
@@ -121,9 +145,8 @@ public final class BuildPaliSettingsModal {
         catPanel.child(w(catBtn("⚡ 시스템 & 성능", 7)));
         catPanel.child(w(catBtn("ℹ 모듈 정보 & 버전", 8)));
 
-        // 작은 화면에서 카테고리 목록이 카드 높이를 넘겨도 스크롤로 접근 가능.
         var catScroll = Containers.verticalScroll(Sizing.fixed(130), Sizing.fill(100), catPanel);
-        catScroll.scrollStep(24); // 이징 지연 제거: 휠 스크롤을 즉각(instant) 스텝 이동으로
+        catScroll.scrollStep(24);
         bodySplit.child(catScroll);
 
         FlowLayout sepVer = Containers.verticalFlow(Sizing.fixed(1), Sizing.fill(100));
@@ -133,9 +156,8 @@ public final class BuildPaliSettingsModal {
         detailPanel = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         rebuildDetailPanel();
 
-        // 잔여 가로공간(expand)만 차지 + 세로 오버플로는 스크롤 처리(우측/하단 잘림 방지).
         var detailScroll = Containers.verticalScroll(Sizing.expand(), Sizing.fill(100), detailPanel);
-        detailScroll.scrollStep(24); // 이징 지연 제거: 휠 스크롤을 즉각(instant) 스텝 이동으로
+        detailScroll.scrollStep(24);
         bodySplit.child(detailScroll);
         card.child(bodySplit);
 
@@ -146,7 +168,7 @@ public final class BuildPaliSettingsModal {
         var resetBtn = Components.button(Text.literal("기본값 복원"), b -> {
             FlowLayout confirmContent = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
             confirmContent.gap(8);
-            confirmContent.child(Components.label(Text.literal("⚠ 정말로 모든 단축키 및 테마 설정을 기본값으로 복원하시겠습니까?")).color(Color.ofArgb(0xFFCCCCCC)));
+            confirmContent.child(Components.label(Text.literal("⚠ 정말로 모든 설정과 단축키를 초기 기본값으로 복원하시겠습니까?")).color(Color.ofArgb(0xFFCCCCCC)));
 
             FlowLayout btnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
             btnRow.horizontalAlignment(HorizontalAlignment.RIGHT);
@@ -158,8 +180,10 @@ public final class BuildPaliSettingsModal {
             btnRow.child(w(cancelBtn));
 
             var doResetBtn = Components.button(Text.literal("복원 실행"), subB -> {
-                EditorState.get().resetDefaults();
-                BuildPaliKeybindingManager.get().resetAllDefaults();
+                EditorConfigPersistenceManager.resetSettings();
+                MinecraftClient.getInstance().getSoundManager().play(
+                        PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                EditorState.get().showToast("§e⚙ BuildPali 환경설정이 기본값으로 복원되었습니다.", false);
                 rebuildDetailPanel();
                 subModalHelper.closeSubModal();
             });
@@ -168,18 +192,25 @@ public final class BuildPaliSettingsModal {
             btnRow.child(w(doResetBtn));
 
             confirmContent.child(btnRow);
-
             openSubModal("기본값 복원 확인", confirmContent);
         });
         size(resetBtn, Sizing.fixed(90), Sizing.fixed(20));
         resetBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
+        tooltip(resetBtn, Text.literal("모든 설정과 단축키를 초기 기본값으로 복원합니다."));
         footer.child(w(resetBtn));
 
         footer.child(Components.label(Text.literal(" ")).sizing(Sizing.expand(), Sizing.content()));
 
-        var okBtn = Components.button(Text.literal("저장 및 완료"), b -> closeModal());
+        var okBtn = Components.button(Text.literal("저장 및 완료"), b -> {
+            EditorConfigPersistenceManager.saveSettings();
+            MinecraftClient.getInstance().getSoundManager().play(
+                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+            EditorState.get().showToast("§a⚙ BuildPali 환경설정이 저장되었습니다.", false);
+            closeModal();
+        });
         size(okBtn, Sizing.fixed(85), Sizing.fixed(20));
         okBtn.renderer(ButtonComponent.Renderer.flat(0xFF4A9EFF, 0xFF357ABD, 0xFF222224));
+        tooltip(okBtn, Text.literal("설정값을 디스크(config/buildpali-editor-settings.json)에 저장하고 모달을 닫습니다."));
         footer.child(w(okBtn));
 
         card.child(footer);
@@ -216,8 +247,54 @@ public final class BuildPaliSettingsModal {
         ));
     }
 
+    private void filterCategories(String query) {
+        this.searchFilter = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
+        if (searchFilter.isEmpty()) {
+            for (int i = 0; i < catButtons.size(); i++) {
+                applyCatHighlight(catButtons.get(i), i);
+            }
+            return;
+        }
+
+        int firstMatch = -1;
+        for (int i = 0; i < catButtons.size(); i++) {
+            boolean matches = categoryMatches(i, searchFilter);
+            ButtonComponent btn = catButtons.get(i);
+            if (matches) {
+                if (firstMatch == -1) firstMatch = i;
+                btn.renderer(ButtonComponent.Renderer.flat(
+                        selectedCategory == i ? 0xFF357ABD : 0xFF25384D,
+                        0xFF4A9EFF,
+                        0xFF1E2836
+                ));
+            } else {
+                btn.renderer(ButtonComponent.Renderer.flat(
+                        0xFF18181A,
+                        0xFF222224,
+                        0xFF101012
+                ));
+            }
+        }
+
+        if (firstMatch != -1 && !categoryMatches(selectedCategory, searchFilter)) {
+            setCategory(firstMatch);
+        }
+    }
+
+    private boolean categoryMatches(int catIndex, String query) {
+        if (catIndex < 0 || catIndex >= CATEGORY_KEYWORDS.length) return false;
+        for (String kw : CATEGORY_KEYWORDS[catIndex]) {
+            if (kw.contains(query) || query.contains(kw)) return true;
+        }
+        return false;
+    }
+
     private void refreshCatHighlights() {
-        for (int i = 0; i < catButtons.size(); i++) applyCatHighlight(catButtons.get(i), i);
+        if (!searchFilter.isEmpty()) {
+            filterCategories(searchFilter);
+        } else {
+            for (int i = 0; i < catButtons.size(); i++) applyCatHighlight(catButtons.get(i), i);
+        }
     }
 
     private void setCategory(int idx) {

@@ -1,0 +1,223 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.config;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorSettingsState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * 에디터 환경 설정 및 단축키 디스크 영속성 매니저 (JSON 기반).
+ * 게임 재시작 시에도 변경된 설정과 단축키를 온전히 유지하며, 백엔드 AI 모듈과의 동기화를 수행합니다.
+ */
+public final class EditorConfigPersistenceManager {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("BuildPali-SettingsConfig");
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final Path CONFIG_PATH = Paths.get("config", "buildpali-editor-settings.json");
+    private static boolean initialized = false;
+
+    /** 단축키 직렬화용 DTO */
+    public static class KeyConfigDto {
+        public boolean useCtrl;
+        public boolean useShift;
+        public boolean useAlt;
+        public int keyCode;
+
+        public KeyConfigDto() {}
+
+        public KeyConfigDto(boolean useCtrl, boolean useShift, boolean useAlt, int keyCode) {
+            this.useCtrl = useCtrl;
+            this.useShift = useShift;
+            this.useAlt = useAlt;
+            this.keyCode = keyCode;
+        }
+    }
+
+    /** 최상위 설정 파일 구조 DTO */
+    public static class EditorSettingsFileDto {
+        public int version = 1;
+        public EditorSettingsState settings = new EditorSettingsState();
+        public Map<String, KeyConfigDto> keybindings = new LinkedHashMap<>();
+    }
+
+    private EditorConfigPersistenceManager() {}
+
+    /**
+     * 클라이언트 최초 로드 시 호출 (1회 보장).
+     */
+    public static synchronized void ensureLoaded() {
+        if (!initialized) {
+            loadSettings();
+            initialized = true;
+        }
+    }
+
+    /**
+     * 디스크에서 설정을 읽어 EditorState 및 BuildPaliKeybindingManager에 반영합니다.
+     */
+    public static synchronized void loadSettings() {
+        if (!Files.exists(CONFIG_PATH)) {
+            LOGGER.info("Editor settings config not found, using defaults: {}", CONFIG_PATH);
+            return;
+        }
+
+        try (Reader reader = Files.newBufferedReader(CONFIG_PATH, StandardCharsets.UTF_8)) {
+            EditorSettingsFileDto dto = GSON.fromJson(reader, EditorSettingsFileDto.class);
+            if (dto == null || dto.settings == null) {
+                LOGGER.warn("Invalid editor settings file, skipping load.");
+                return;
+            }
+
+            // 1. EditorSettingsState 복원
+            copySettings(dto.settings, EditorState.get());
+
+            // 2. 단축키 복원
+            if (dto.keybindings != null && !dto.keybindings.isEmpty()) {
+                BuildPaliKeybindingManager keyManager = BuildPaliKeybindingManager.get();
+                for (Map.Entry<String, KeyConfigDto> entry : dto.keybindings.entrySet()) {
+                    KeyConfigDto k = entry.getValue();
+                    if (k != null) {
+                        keyManager.rebind(entry.getKey(), k.useCtrl, k.useShift, k.useAlt, k.keyCode);
+                    }
+                }
+            }
+
+            // 3. 백엔드 AI 설정 동기화
+            syncWithAiBackend(EditorState.get());
+
+            LOGGER.info("Successfully loaded editor settings from {}", CONFIG_PATH);
+        } catch (Exception e) {
+            LOGGER.error("Failed to load editor settings config", e);
+        }
+    }
+
+    /**
+     * 현재 EditorState와 Keybinding 상태를 디스크에 JSON으로 저장합니다.
+     */
+    public static synchronized void saveSettings() {
+        try {
+            Path parent = CONFIG_PATH.getParent();
+            if (parent != null && !Files.exists(parent)) {
+                Files.createDirectories(parent);
+            }
+
+            EditorSettingsFileDto dto = new EditorSettingsFileDto();
+            copySettings(EditorState.get(), dto.settings);
+
+            BuildPaliKeybindingManager keyManager = BuildPaliKeybindingManager.get();
+            for (Map.Entry<String, BuildPaliKeybindingManager.KeyEntry> entry : keyManager.getKeybindings().entrySet()) {
+                BuildPaliKeybindingManager.KeyEntry ke = entry.getValue();
+                dto.keybindings.put(entry.getKey(), new KeyConfigDto(ke.useCtrl, ke.useShift, ke.useAlt, ke.keyCode));
+            }
+
+            try (Writer writer = Files.newBufferedWriter(CONFIG_PATH, StandardCharsets.UTF_8)) {
+                GSON.toJson(dto, writer);
+            }
+
+            // 백엔드 AI 설정 동기화
+            syncWithAiBackend(EditorState.get());
+
+            LOGGER.info("Successfully saved editor settings to {}", CONFIG_PATH);
+        } catch (Exception e) {
+            LOGGER.error("Failed to save editor settings config", e);
+        }
+    }
+
+    /**
+     * 기본값 복원 후 즉시 디스크에 저장합니다.
+     */
+    public static synchronized void resetSettings() {
+        EditorState.get().resetDefaults();
+        BuildPaliKeybindingManager.get().resetAllDefaults();
+        saveSettings();
+        LOGGER.info("Editor settings reset to defaults and saved.");
+    }
+
+    private static void copySettings(EditorSettingsState src, EditorSettingsState dest) {
+        if (src == null || dest == null) return;
+        dest.flightSpeed = src.flightSpeed;
+        dest.fixedPlaceDistance = src.fixedPlaceDistance;
+        dest.hydraulicErosionIntensity = src.hydraulicErosionIntensity;
+        dest.seaLevelY = src.seaLevelY;
+
+        dest.noclipActive = src.noclipActive;
+        dest.shiftSpeedMultiplier = src.shiftSpeedMultiplier;
+        dest.selectedCamMode = src.selectedCamMode;
+        dest.selectedPivotAlgo = src.selectedPivotAlgo;
+        dest.selectedLens = src.selectedLens;
+
+        dest.selectedBuildMode = src.selectedBuildMode;
+        dest.selectedGridSnap = src.selectedGridSnap;
+        dest.selectedPattern = src.selectedPattern;
+        dest.ghostPreview = src.ghostPreview;
+        dest.gizmoRenderStyle = src.gizmoRenderStyle;
+        dest.overlapResolutionPolicy = src.overlapResolutionPolicy;
+
+        dest.selectedNoiseAlgo = src.selectedNoiseAlgo;
+        dest.isFixedSeed = src.isFixedSeed;
+        dest.fixedSeedValue = src.fixedSeedValue != null ? src.fixedSeedValue : "12345";
+
+        dest.selectedSchemFormat = src.selectedSchemFormat;
+        dest.includeAir = src.includeAir;
+        dest.includeEntities = src.includeEntities;
+        dest.selectedVoxelAlgo = src.selectedVoxelAlgo;
+        dest.maxVoxelResolution = src.maxVoxelResolution;
+        dest.asyncIo = src.asyncIo;
+
+        dest.selectedAiModel = src.selectedAiModel;
+        dest.selectedAgentRole = src.selectedAgentRole;
+        dest.aiApiKey = src.aiApiKey != null ? src.aiApiKey : "sk-...";
+        dest.localLlmUrl = src.localLlmUrl != null ? src.localLlmUrl : "http://localhost:11434";
+        dest.localLlmModel = src.localLlmModel != null ? src.localLlmModel : "qwen2.5-coder:7b";
+        dest.maxGeneratedBlocksPerStep = src.maxGeneratedBlocksPerStep;
+        dest.requirePreviewApproval = src.requirePreviewApproval;
+        dest.autoSnapshotUndo = src.autoSnapshotUndo;
+        dest.autoScanBiome = src.autoScanBiome;
+
+        dest.selectedGpuAccel = src.selectedGpuAccel;
+        dest.selectedFpsLimit = src.selectedFpsLimit;
+        dest.selectedThreads = src.selectedThreads;
+        dest.occlusionCulling = src.occlusionCulling;
+        dest.memoryLockMb = src.memoryLockMb;
+        dest.autoGcCleanup = src.autoGcCleanup;
+        dest.verboseLogging = src.verboseLogging;
+
+        dest.panelGlassOpacity = src.panelGlassOpacity;
+    }
+
+    /**
+     * GUI 모달의 AI 설정을 백엔드 AiConfig와 리플렉션으로 연동합니다.
+     */
+    public static void syncWithAiBackend(EditorSettingsState state) {
+        if (state == null) return;
+        try {
+            Class<?> aiConfigCls = Class.forName("dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiConfig");
+            Object instance = aiConfigCls.getMethod("getInstance").invoke(null);
+            if (instance != null) {
+                if (state.localLlmUrl != null && !state.localLlmUrl.isBlank()) {
+                    aiConfigCls.getMethod("setLocalLlmUrl", String.class).invoke(instance, state.localLlmUrl.trim());
+                }
+                if (state.aiApiKey != null && !state.aiApiKey.isBlank() && !state.aiApiKey.startsWith("sk-...")) {
+                    aiConfigCls.getMethod("setApiKey", String.class).invoke(instance, state.aiApiKey.trim());
+                }
+                LOGGER.debug("Synchronized AI settings to AiConfig: URL={}, Model={}", state.localLlmUrl, state.localLlmModel);
+            }
+        } catch (ClassNotFoundException ignored) {
+            // AI module not loaded in current classpath (standalone GUI)
+        } catch (Throwable t) {
+            LOGGER.debug("Could not sync AI settings: {}", t.getMessage());
+        }
+    }
+}

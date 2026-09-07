@@ -20,6 +20,7 @@ import net.minecraft.text.Text;
 import java.util.function.Consumer;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
@@ -62,16 +63,24 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         FlowLayout gpuRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         gpuRow.verticalAlignment(VerticalAlignment.CENTER);
         gpuRow.gap(6);
-        gpuRow.child(Components.label(Text.literal("• GPU 3D 인스턴싱 가속: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        gpuRow.child(w(createCombobox(GPU_ACCEL_OPTIONS, state.selectedGpuAccel, idx -> state.selectedGpuAccel = idx)));
+        var gpuLbl = Components.label(Text.literal("• GPU 3D 인스턴싱 가속: ")).color(Color.ofArgb(0xFFCCCCCC));
+        tooltip(gpuLbl, Text.literal("기즈모 및 가상 프리뷰 복셀 렌더링 하드웨어 가속 방식"));
+        gpuRow.child(gpuLbl);
+        var gpuCombo = createCombobox(GPU_ACCEL_OPTIONS, state.selectedGpuAccel, idx -> state.selectedGpuAccel = idx);
+        tooltip(gpuCombo, Text.literal("OpenGL Instanced Arrays는 단일 드로우콜로 수만 개 블록을 프레임 드랍 없이 렌더링합니다."));
+        gpuRow.child(w(gpuCombo));
         bodyGpu.child(gpuRow);
 
         // 1-2. 3D 기즈모 FPS 한도 (콤보박스)
         FlowLayout fpsRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         fpsRow.verticalAlignment(VerticalAlignment.CENTER);
         fpsRow.gap(6);
-        fpsRow.child(Components.label(Text.literal("• 3D 기즈모 렌더 FPS 한도: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        fpsRow.child(w(createCombobox(FPS_LIMIT_OPTIONS, state.selectedFpsLimit, idx -> state.selectedFpsLimit = idx)));
+        var fpsLbl = Components.label(Text.literal("• 3D 기즈모 렌더 FPS 한도: ")).color(Color.ofArgb(0xFFCCCCCC));
+        tooltip(fpsLbl, Text.literal("3D 뷰포트 오버레이의 최대 렌더 프레임 한도"));
+        fpsRow.child(fpsLbl);
+        var fpsCombo = createCombobox(FPS_LIMIT_OPTIONS, state.selectedFpsLimit, idx -> state.selectedFpsLimit = idx);
+        tooltip(fpsCombo, Text.literal("프레임을 제한하면 백그라운드 GPU 전력 소모와 발열을 크게 줄일 수 있습니다."));
+        fpsRow.child(w(fpsCombo));
         bodyGpu.child(fpsRow);
 
         // 1-3. 시야 가림 숨김 렌더링 체크박스
@@ -81,6 +90,7 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         var cullCheck = Components.checkbox(Text.literal("3D 가상 청사진 Occlusion Culling (시야 가림 숨김)"));
         cullCheck.checked(state.occlusionCulling);
         cullCheck.onChanged(val -> state.occlusionCulling = val);
+        tooltip(cullCheck, Text.literal("플레이어 시야 뒤편이나 다른 블록에 가려진 내부 복셀을 렌더링 파이프라인에서 제외합니다."));
         cullRow.child(w(cullCheck));
         bodyGpu.child(cullRow);
 
@@ -94,12 +104,18 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         FlowLayout threadRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         threadRow.verticalAlignment(VerticalAlignment.CENTER);
         threadRow.gap(6);
-        threadRow.child(Components.label(Text.literal("• 백그라운드 Worker 쓰레드: ")).color(Color.ofArgb(0xFFCCCCCC)));
-        threadRow.child(w(createCombobox(THREAD_OPTIONS, state.selectedThreads, idx -> state.selectedThreads = idx)));
+        var threadLbl = Components.label(Text.literal("• 백그라운드 Worker 쓰레드: ")).color(Color.ofArgb(0xFFCCCCCC));
+        tooltip(threadLbl, Text.literal("대규모 블록 복사, 붙여넣기, 회전 연산을 처리할 병렬 CPU 스레드 수"));
+        threadRow.child(threadLbl);
+        var threadCombo = createCombobox(THREAD_OPTIONS, state.selectedThreads, idx -> state.selectedThreads = idx);
+        tooltip(threadCombo, Text.literal("Auto는 시스템의 유휴 CPU 논리 코어 수를 자동 감지하여 최적 할당합니다."));
+        threadRow.child(w(threadCombo));
         bodyThreads.child(threadRow);
 
         // 2-2. 1회 최대 메모리 락 용량 스텝 슬라이더 (512MB ~ 4096MB)
-        bodyThreads.child(buildPow2SliderRow("메모리 락 한도:", 8, 12, state.memoryLockMb, "MB", v -> state.memoryLockMb = v));
+        var memSlider = buildPow2SliderRow("메모리 락 한도:", 8, 12, state.memoryLockMb, "MB", v -> state.memoryLockMb = v);
+        tooltip(memSlider, Text.literal("대용량 3D 지형/구조체 연산 시 사용할 최대 임시 힙 버퍼 크기 (256MB ~ 4096MB)"));
+        bodyThreads.child(memSlider);
 
         // 2-3. 자동 GC 정돈 체크박스
         FlowLayout gcRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -108,6 +124,7 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         var gcCheck = Components.checkbox(Text.literal("대형 3D 작업 완료 후 자동 JVM GC 메모리 정돈"));
         gcCheck.checked(state.autoGcCleanup);
         gcCheck.onChanged(val -> state.autoGcCleanup = val);
+        tooltip(gcCheck, Text.literal("수십만 블록 작업 직후 JVM 메모리 회수를 유도하여 메모리 누수를 방지합니다."));
         gcRow.child(w(gcCheck));
         bodyThreads.child(gcRow);
 
@@ -123,9 +140,9 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         var logCheck = Components.checkbox(Text.literal("상세 백엔드 I/O 렌더링 디버그 로그 출력 (Verbose)"));
         logCheck.checked(state.verboseLogging);
         logCheck.onChanged(val -> state.verboseLogging = val);
+        tooltip(logCheck, Text.literal("개발 및 문제 진단을 위해 콘솔/로그 파일에 상세 트레이스 정보를 기록합니다."));
         logRow.child(w(logCheck));
         bodyLog.child(logRow);
-
 
         panel.child(accLog.getContainer());
 

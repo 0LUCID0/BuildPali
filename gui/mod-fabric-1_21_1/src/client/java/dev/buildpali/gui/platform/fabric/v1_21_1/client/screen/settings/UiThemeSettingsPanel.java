@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -14,7 +15,11 @@ import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
@@ -22,49 +27,60 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
  */
 public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
 
-    private int selectedPreset = 0; // 0: Deep Dark, 1: Cyberpunk, 2: Slate, 3: Light
+    private final List<ButtonComponent> presetButtons = new ArrayList<>();
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
         FlowLayout panel = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         panel.padding(Insets.of(2));
         panel.gap(6);
+        presetButtons.clear();
+
+        EditorState state = EditorState.get();
 
         // ── 아코디언 섹션 1: 2D IDE GUI 패널 테마 ──
         AccordionSection acc2D = new AccordionSection("2D IDE GUI 패널 테마 & 색상 커스텀", true);
         FlowLayout body2D = acc2D.getBody();
 
         // 1-1. 테마 프리셋
-        body2D.child(Components.label(Text.literal("• 4대 테마 프리셋 (Theme Preset)")).color(Color.ofArgb(0xFFCCCCCC)));
-        // 좁은 화면 오버플로 방지: 테마 프리셋 4버튼을 2x2 그리드로 배치.
+        var themeLbl = Components.label(Text.literal("• 4대 테마 프리셋 (Theme Preset)")).color(Color.ofArgb(0xFFCCCCCC));
+        tooltip(themeLbl, Text.literal("BuildPali 전역 2D 테마 배색 프리셋"));
+        body2D.child(themeLbl);
+
         FlowLayout themeRow1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         themeRow1.gap(4);
-        themeRow1.child(w(themeBtn("딥 다크", 0)));
-        themeRow1.child(w(themeBtn("사이버펑크", 1)));
+        themeRow1.child(w(themeBtn("딥 다크", 0, state)));
+        themeRow1.child(w(themeBtn("사이버펑크", 1, state)));
         body2D.child(themeRow1);
+
         FlowLayout themeRow2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         themeRow2.gap(4);
-        themeRow2.child(w(themeBtn("미니멀", 2)));
-        themeRow2.child(w(themeBtn("라이트", 3)));
+        themeRow2.child(w(themeBtn("미니멀", 2, state)));
+        themeRow2.child(w(themeBtn("라이트", 3, state)));
         body2D.child(themeRow2);
 
-        // 1-2. 반투명 유리 슬라이더
-        body2D.child(buildSliderRow("패널 유리 투명도:", 10, 100, 50, "%", v -> {}));
+        // 1-2. 반투명 유리 슬라이더 (실제 panelGlassOpacity 바인딩)
+        int initialOpacity = state.panelGlassOpacity > 0 ? state.panelGlassOpacity : 85;
+        var opacitySlider = buildSliderRow("패널 유리 투명도:", 10, 100, initialOpacity, "%", v -> state.panelGlassOpacity = v);
+        tooltip(opacitySlider, Text.literal("에디터 창 및 서브패널 배경의 아크릴 투명도 (10% ~ 100%)"));
+        body2D.child(opacitySlider);
 
-        // 1-2b. UI 배율 (Axiom globalScale 대응) — 패널/헤더 폭을 라이브로 스케일링
+        // 1-2b. UI 배율 (Axiom globalScale 대응)
         int minPct = Math.round(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.MIN * 100);
         int maxPct = Math.round(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.MAX * 100);
         int curPct = Math.round(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.user() * 100);
-        body2D.child(buildSliderRow("UI 배율:", minPct, maxPct, curPct, "%", v -> {
+        var scaleSlider = buildSliderRow("UI 배율:", minPct, maxPct, curPct, "%", v -> {
             dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.setUser((float) (v / 100.0));
             if (mainScreen != null) mainScreen.onUiScaleChanged();
-        }));
-
+        });
+        tooltip(scaleSlider, Text.literal("전체 에디터 인터페이스 크기 배율 (75% ~ 150%)"));
+        body2D.child(scaleSlider);
 
         // 1-3. 2D GUI 액센트 색상 커스텀 Hex 피커
-        CustomColorPicker guiAccentPicker = new CustomColorPicker("2D UI 하이라이트 Hex 색상", 0xFF4A9EFF, color -> {
-            // Live update 2D UI accent color
+        CustomColorPicker guiAccentPicker = new CustomColorPicker("2D UI 하이라이트 Hex 색상", state.uiAccentColor, color -> {
+            state.uiAccentColor = color;
         });
+        tooltip(guiAccentPicker.getLayout(), Text.literal("버튼, 선택 탭 테두리 등에 적용되는 포인트 액센트 색상"));
         body2D.child(guiAccentPicker.getLayout());
 
         panel.child(acc2D.getContainer());
@@ -74,34 +90,51 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         FlowLayout body3D = acc3D.getBody();
 
         // 2-1. 3D 선택 바운딩 박스 색상 피커
-        CustomColorPicker boxColorPicker = new CustomColorPicker("3D 선택 영역 바운딩 박스 Hex", 0xFF00E5FF, color -> {
-            // Live update 3D bounding box color
+        CustomColorPicker boxColorPicker = new CustomColorPicker("3D 선택 영역 바운딩 박스 Hex", state.selectionBoxColor, color -> {
+            state.selectionBoxColor = color;
         });
+        tooltip(boxColorPicker.getLayout(), Text.literal("3D 뷰포트에서 블록 영역 선택 시 표시되는 박스 와이어프레임 색상"));
         body3D.child(boxColorPicker.getLayout());
 
         // 2-2. 3D 가상 청사진 홀로그램 색상 피커
-        CustomColorPicker hologramColorPicker = new CustomColorPicker("3D 홀로그램 가상 청사진 Hex", 0xFF55FF55, color -> {
-            // Live update hologram color
+        CustomColorPicker hologramColorPicker = new CustomColorPicker("3D 홀로그램 가상 청사진 Hex", state.hologramColor, color -> {
+            state.hologramColor = color;
         });
+        tooltip(hologramColorPicker.getLayout(), Text.literal("스키매틱 붙여넣기 및 브러시 도구의 가상 홀로그램 프리뷰 색상"));
         body3D.child(hologramColorPicker.getLayout());
 
-        body3D.child(Components.label(Text.literal("• 3D 바닥 그리드 평면: 표시 (Visible Grid)")).color(Color.ofArgb(0xFFAAAAAA)));
-        body3D.child(Components.label(Text.literal("• 3D 피봇 중심점 스타일: Glowing Sphere")).color(Color.ofArgb(0xFFAAAAAA)));
+        var gridLbl = Components.label(Text.literal("• 3D 바닥 그리드 평면: 표시 (Visible Grid)")).color(Color.ofArgb(0xFFAAAAAA));
+        tooltip(gridLbl, Text.literal("월드 좌표계 Y=0 또는 커스텀 작업 평면 그리드 가이드라인 표시"));
+        body3D.child(gridLbl);
+
+        var pivotLbl = Components.label(Text.literal("• 3D 피봇 중심점 스타일: Glowing Sphere")).color(Color.ofArgb(0xFFAAAAAA));
+        tooltip(pivotLbl, Text.literal("회전 및 변형 작업 시 기준 피봇 중심점 렌더 스타일"));
+        body3D.child(pivotLbl);
 
         panel.child(acc3D.getContainer());
 
         return panel;
     }
 
-    private ButtonComponent themeBtn(String title, int index) {
-        boolean active = selectedPreset == index;
+    private ButtonComponent themeBtn(String title, int index, EditorState state) {
+        boolean active = state.selectedThemePreset == index;
         var btn = Components.button(Text.literal(title), b -> {
             net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            selectedPreset = index;
+            state.selectedThemePreset = index;
+            refreshPresetHighlights(state);
         });
         size(btn, Sizing.fill(50), Sizing.fixed(18));
         btn.renderer(ButtonComponent.Renderer.flat(active ? 0xFF4A9EFF : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));
+        tooltip(btn, Text.literal(title + " 테마 프리셋을 즉시 적용합니다."));
+        presetButtons.add(btn);
         return btn;
+    }
+
+    private void refreshPresetHighlights(EditorState state) {
+        for (int i = 0; i < presetButtons.size(); i++) {
+            boolean active = state.selectedThemePreset == i;
+            presetButtons.get(i).renderer(ButtonComponent.Renderer.flat(active ? 0xFF4A9EFF : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));
+        }
     }
 }
