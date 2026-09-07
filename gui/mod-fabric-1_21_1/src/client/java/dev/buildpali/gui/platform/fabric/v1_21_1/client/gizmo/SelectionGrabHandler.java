@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.modal.DecisionModalScreen;
@@ -94,9 +95,12 @@ public final class SelectionGrabHandler {
         double my = (y1 + y2) / 2;
         double mz = (z1 + z2) / 2;
 
-        Vec3d camPos = mc.player.getCameraPosVec(1.0f);
-        Vec3d look = mc.player.getRotationVec(1.0f);
-        double reach = 12.0;
+        boolean inViewport = ViewportRaycastManager.isCursorInViewport();
+        Vec3d camPos = (inViewport && ViewportRaycastManager.getCurrentRayOrigin() != null)
+                ? ViewportRaycastManager.getCurrentRayOrigin() : mc.player.getCameraPosVec(1.0f);
+        Vec3d look = (inViewport && ViewportRaycastManager.getCurrentRayDirection() != null)
+                ? ViewportRaycastManager.getCurrentRayDirection() : mc.player.getRotationVec(1.0f);
+        double reach = inViewport ? 64.0 : 12.0;
 
         record HandlePos(Face face, double hx, double hy, double hz) {}
         HandlePos[] handles = {
@@ -129,19 +133,18 @@ public final class SelectionGrabHandler {
         if (mc == null || mc.player == null) return Axis.NONE;
 
         SelectionObject3D object = SelectionObject3D.from(pos1, pos2);
-        double cx = object.centerX();
-        double cy = object.centerY();
-        double cz = object.centerZ();
-        double hx = object.halfX();
-        double hy = object.halfY();
-        double hz = object.halfZ();
+        double cx = object.centerX(), cy = object.centerY(), cz = object.centerZ();
+        double hx = object.halfX(), hy = object.halfY(), hz = object.halfZ();
         double xLen = Math.max(1.2, hx + 0.8);
         double yLen = Math.max(1.2, hy + 0.8);
         double zLen = Math.max(1.2, hz + 0.8);
 
-        Vec3d camPos = mc.player.getCameraPosVec(1.0f);
-        Vec3d look = mc.player.getRotationVec(1.0f);
-        double reach = 14.0;
+        boolean inViewport = ViewportRaycastManager.isCursorInViewport();
+        Vec3d camPos = (inViewport && ViewportRaycastManager.getCurrentRayOrigin() != null)
+                ? ViewportRaycastManager.getCurrentRayOrigin() : mc.player.getCameraPosVec(1.0f);
+        Vec3d look = (inViewport && ViewportRaycastManager.getCurrentRayDirection() != null)
+                ? ViewportRaycastManager.getCurrentRayDirection() : mc.player.getRotationVec(1.0f);
+        double reach = inViewport ? 64.0 : 14.0;
 
         record AxisPos(Axis axis, double x, double y, double z) {}
         AxisPos[] handles = {

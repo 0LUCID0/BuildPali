@@ -54,11 +54,13 @@ public final class ActiveToolExecutionHandler {
 
             case "shape": {
                 if (!state.shapePreviewActive) return false;
-                HitResult hit = client.crosshairTarget;
-                if (!(hit instanceof BlockHitResult bhr)) return false;
-                if (bhr.getType() == HitResult.Type.MISS) return false;
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) {
+                    if (client.crosshairTarget instanceof BlockHitResult fallback) bhr = fallback;
+                }
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
 
-                BlockPos pos = bhr.getBlockPos();
+                BlockPos pos = bhr.getBlockPos().offset(bhr.getSide());
                 CommandBuilder.placeShapeAtPos(
                     state.shapePreviewType,
                     state.shapePreviewMaterial,
@@ -67,6 +69,26 @@ public final class ActiveToolExecutionHandler {
                     pos.getX(), pos.getY(), pos.getZ()
                 );
                 return true;
+            }
+
+            case "sel_pos1": {
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr != null && bhr.getType() != HitResult.Type.MISS) {
+                    state.updatePos1(bhr.getBlockPos());
+                    state.deactivateSelectionPosTool();
+                    return true;
+                }
+                return false;
+            }
+
+            case "sel_pos2": {
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr != null && bhr.getType() != HitResult.Type.MISS) {
+                    state.updatePos2(bhr.getBlockPos());
+                    state.deactivateSelectionPosTool();
+                    return true;
+                }
+                return false;
             }
 
             default:

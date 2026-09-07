@@ -54,11 +54,14 @@ public final class GhostPreviewRenderer {
         if (!f.shapePreviewActive) return;
 
         net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
-        if (mc == null || mc.crosshairTarget == null) return;
-        if (!(mc.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult hit)) return;
+        if (mc == null) return;
+        net.minecraft.util.hit.BlockHitResult hit = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.getCurrentHit();
+        if (hit == null || hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS) {
+            if (mc.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult fallback) hit = fallback;
+        }
+        if (hit == null || hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS) return;
 
-        // GUI 배치 기준점: 플레이어 좌표/선택 중심이 아니라 "커서 레이캐스트가 가리키는 곳".
-        // Axiom과 동일하게, 가리킨 블록의 맞닿은 면(side) 방향으로 offset하여 표면 위에 놓는다.
+        // GUI 배치 기준점: 커서 레이캐스트가 가리키는 블록의 맞닿은 면(side) 방향으로 offset
         BlockPos center = hit.getBlockPos().offset(hit.getSide());
 
         int radius = Math.min(f.shapePreviewRadius, MAX_RADIUS);

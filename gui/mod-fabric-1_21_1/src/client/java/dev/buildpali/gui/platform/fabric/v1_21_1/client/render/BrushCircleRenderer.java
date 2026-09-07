@@ -43,8 +43,12 @@ public final class BrushCircleRenderer {
         if (!f.brushActive) return;
 
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc == null || mc.crosshairTarget == null) return;
-        if (!(mc.crosshairTarget instanceof BlockHitResult blockHit)) return;
+        if (mc == null) return;
+        BlockHitResult blockHit = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.getCurrentHit();
+        if (blockHit == null || blockHit.getType() == net.minecraft.util.hit.HitResult.Type.MISS) {
+            if (mc.crosshairTarget instanceof BlockHitResult fallback) blockHit = fallback;
+        }
+        if (blockHit == null || blockHit.getType() == net.minecraft.util.hit.HitResult.Type.MISS) return;
 
         VertexConsumerProvider consumers = context.consumers();
         MatrixStack matrices = context.matrixStack();

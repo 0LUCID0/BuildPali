@@ -181,15 +181,15 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        if (statusBarManager != null) {
-            statusBarManager.tick();
-        }
+        if (statusBarManager != null) statusBarManager.tick();
 
         boolean settingsOpen = modalCoordinator.isSettingsOpen();
+        if (!settingsOpen) {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.update(
+                this.client, mouseX, mouseY, this.width, this.height, getViewportBounds());
+        }
         if (renderDispatcher != null && !settingsOpen) {
-            if (this.client != null && this.client.player != null) {
-                InventorySyncManager.checkForExternalChanges(this.client.player);
-            }
+            if (this.client != null && this.client.player != null) InventorySyncManager.checkForExternalChanges(this.client.player);
             renderDispatcher.dispatch(context, mouseX, mouseY, delta,
                     guiStateManager, allTabManagers, inventoryPanel,
                     activitySidebarManager.getLeftActivityWidth(),

@@ -1,0 +1,129 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
+
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.Camera;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/**
+ * 2D 마우스 화면 좌표를 3D 마인크래프트 월드 좌표로 투사하는 스크린-투-월드 레이캐스터.
+ * 중앙 뷰포트 위의 마우스 커서 위치에서 카메라 렌즈를 통과하는 3D 광선을 발사하여
+ * 타겟 블록과 접촉면(Side)을 실시간으로 산출합니다.
+ */
+public final class ViewportRaycastManager {
+
+    private static BlockHitResult currentHit = null;
+    private static Vec3d currentRayOrigin = null;
+    private static Vec3d currentRayDirection = null;
+    private static boolean cursorInViewport = false;
+    private static final double MAX_RAYCAST_DISTANCE = 160.0;
+
+    private ViewportRaycastManager() {}
+
+    public static void update(MinecraftClient client, double mouseX, double mouseY,
+                              int screenWidth, int screenHeight, ViewportBounds bounds) {
+        if (client == null || client.world == null || client.player == null) {
+            cursorInViewport = false;
+            currentHit = null;
+            return;
+        }
+
+        // 뷰포트 바운즈 검사
+        if (bounds != null) {
+            cursorInViewport = mouseX >= bounds.x && mouseX < bounds.x + bounds.width &&
+                               mouseY >= bounds.y && mouseY < bounds.y + bounds.height;
+        } else {
+            cursorInViewport = true;
+        }
+
+        Camera camera = client.gameRenderer != null ? client.gameRenderer.getCamera() : null;
+        if (camera == null) return;
+
+        Vec3d camPos = camera.getPos();
+        currentRayOrigin = camPos;
+
+        if (!cursorInViewport || screenWidth <= 0 || screenHeight <= 0) {
+            // 뷰포트 외부이거나 유효하지 않은 경우, 플레이어 기본 크로스헤어 타겟으로 폴백
+            if (client.crosshairTarget instanceof BlockHitResult bhr) {
+                currentHit = bhr;
+            }
+            currentRayDirection = client.player.getRotationVec(1.0f);
+            return;
+        }
+
+        // 1. Normalized Device Coordinates (NDC: [-1, 1])
+        double ndcX = (2.0 * mouseX / screenWidth) - 1.0;
+        double ndcY = 1.0 - (2.0 * mouseY / screenHeight);
+
+        // 2. Camera Field of View (FOV) & Aspect Ratio
+        double fovDegrees = client.options.getFov().getValue();
+        double tanHalfFov = Math.tan(Math.toRadians(fovDegrees * 0.5));
+        double aspect = (double) screenWidth / (double) screenHeight;
+
+        // 3. View Space ray direction (Camera looks down -Z)
+        double viewX = ndcX * tanHalfFov * aspect;
+        double viewY = ndcY * tanHalfFov;
+        double viewZ = -1.0;
+
+        // 4. World Space Transform using Camera Rotation
+        Quaternionf rotation = camera.getRotation();
+        Vector3f dir = new Vector3f((float) viewX, (float) viewY, (float) viewZ);
+        rotation.transform(dir);
+        dir.normalize();
+
+        currentRayDirection = new Vec3d(dir.x, dir.y, dir.z);
+
+        // 5. 3D Block Raycast in World
+        Vec3d rayStart = camPos;
+        Vec3d rayEnd = rayStart.add(currentRayDirection.multiply(MAX_RAYCAST_DISTANCE));
+
+        RaycastContext context = new RaycastContext(
+                rayStart,
+                rayEnd,
+                RaycastContext.ShapeType.OUTLINE,
+                RaycastContext.FluidHandling.NONE,
+                client.player
+        );
+
+        BlockHitResult hit = client.world.raycast(context);
+        currentHit = hit;
+    }
+
+    public static BlockHitResult getCurrentHit() {
+        if (currentHit != null) return currentHit;
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client != null && client.crosshairTarget instanceof BlockHitResult bhr) {
+            return bhr;
+        }
+        return null;
+    }
+
+    public static Vec3d getCurrentRayOrigin() {
+        return currentRayOrigin;
+    }
+
+    public static Vec3d getCurrentRayDirection() {
+        return currentRayDirection;
+    }
+
+    public static boolean isCursorInViewport() {
+        return cursorInViewport;
+    }
+
+    public static BlockPos getTargetBlockPos() {
+        BlockHitResult hit = getCurrentHit();
+        return (hit != null && hit.getType() != HitResult.Type.MISS) ? hit.getBlockPos() : null;
+    }
+
+    public static Direction getTargetSide() {
+        BlockHitResult hit = getCurrentHit();
+        return (hit != null && hit.getType() != HitResult.Type.MISS) ? hit.getSide() : Direction.UP;
+    }
+}
