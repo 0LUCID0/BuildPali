@@ -1,42 +1,24 @@
 /**
- * {{dev.buildpali.terrain.logic}}
+ * Package <code>dev.buildpali.terrain.logic</code>.
  *
- * <h2>📦 Terrain Module (Terrain & Noise Generation)</h2>
- * <p><strong>Pure terrain generation logic (no Minecraft deps)</strong> | Java 8+ | Noise & brush layer
  *
- * <h3>📁 Sub-packages</h3>
+ * <h2>🧭 Information Hierarchy</h2>
  * <ul>
- * <li><strong>brush/</strong> - Terrain brushes (smooth, flatten, raise, sculpt)
- *   <ul>
- *   <li>Falloff curves (linear, smooth, bell)
- *   <li>Stencil patterns (radial, square, custom shapes)
- *   <li>Multi-layer blending
- *   </ul>
- * <li><strong>noise/</strong> - Noise generation (Perlin, Simplex, Worley, fractal Brownian motion)
- *   <ul>
- *   <li>Noise sampling & layering
- *   <li>Fractal octaves & persistence
- *   <li>Biome-specific noise configuration
- *   </ul>
+ *   <li><strong>Level 1 (Markdown):</strong> Refer to {@code docs/STRUCTURE.md} and module {@code README.md} for macro architecture.</li>
+ *   <li><strong>Level 2 (Package-Info):</strong> High-level role, key components, state, and methods listed below.</li>
+ *   <li><strong>Level 3 (Comments/Javadoc):</strong> Navigate into individual {@link ...} components for micro implementation details.</li>
  * </ul>
  *
- * <h3>🎯 Purpose</h3>
- * <p>Provides terrain generation algorithms for natural landscape creation:
- * - Procedural terrain from noise functions
- * - Interactive terrain sculpting brushes
- * - Erosion simulation & weathering
- * - Biome-specific terrain styling</p>
+ * <h2>📦 Responsibilities</h2>
+ * <p>Provides core components, state managers, and service contracts for dev.buildpali.terrain.logic.</p>
  *
- * <h3>⚙️ Key Classes</h3>
+ * <h2>📋 Components, Key State & Methods</h2>
  * <ul>
- * <li><code>PerlinNoiseGenerator</code> — Perlin noise implementation
- * <li><code>SimplexNoiseGenerator</code> — Simplex noise (faster than Perlin)
- * <li><code>NoiseLayerer</code> — Combine multiple noise octaves
- * <li><code>TerrainBrush</code> — Interactive terrain brush (falloff + mask)
- * <li><code>ImprovedNoise</code> — Ken Perlin's improved noise algorithm
- * <li><code>BuildPaliTerrainExtension</code> — Module entry point
+ *   <li><strong>{@link BuildPaliTerrainExtension}</strong> - BuildPali Terrain 확장 모듈.  지형 생성/편집 기능을 Core에 등록한다.   주요 기능     Smooth 브러시 - 지형 스무딩   Erode 브러시 - 침식 효과   Raise 브러시 - 지형 높이기   Lower 브러시 - 지형 낮추기
+ *     <ul>
+ *       <li><strong>Key Methods:</strong> <code>getModuleId()</code>, <code>getDisplayName()</code>, <code>getVersion()</code>, <code>onEnable()</code></li>
+ *     </ul>
+ *   </li>
  * </ul>
- *
  */
 package dev.buildpali.terrain.logic;
-

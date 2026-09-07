@@ -3,7 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildPow2SliderRow;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSteppedSliderRow;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;

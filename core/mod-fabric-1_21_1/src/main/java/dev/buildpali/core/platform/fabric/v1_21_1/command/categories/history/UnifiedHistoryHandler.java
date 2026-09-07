@@ -1,0 +1,164 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history;
+
+import com.mojang.brigadier.context.CommandContext;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushHistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionHistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.UnifiedHistoryService;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
+
+/**
+ * Handles unified undo, redo, clear all, and summary status.
+ */
+public final class UnifiedHistoryHandler {
+    private UnifiedHistoryHandler() {}
+
+    /**
+     * Unified undo that automatically detects type or uses specified type.
+     * Types: "auto" (default), "block", "sel", "all"
+     */
+    public static int executeUnified(CommandContext<ServerCommandSource> ctx, String type, int times) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+        String playerId = player.getUuidAsString();
+
+        if (times < 1) return 0;
+
+        switch (type.toLowerCase()) {
+            case "auto": {
+                // Smart detection: try in order: sel, block
+                UnifiedHistoryService.HistoryEntry.Type lastType = UnifiedHistoryService.getUndoType(playerId);
+                if (lastType == UnifiedHistoryService.HistoryEntry.Type.SELECTION_CHANGE) {
+                    return SelectionHistoryHandler.undoSelection(ctx, playerId, player);
+                } else if (lastType == UnifiedHistoryService.HistoryEntry.Type.BLOCK_EDIT) {
+                    return undoBlock(ctx, times);
+                } else if (SelectionHistoryService.hasSelectionUndo(playerId)) {
+                    return SelectionHistoryHandler.undoSelection(ctx, playerId, player);
+                } else {
+                    return undoBlock(ctx, times);
+                }
+            }
+            case "sel":
+                return SelectionHistoryHandler.undoSelection(ctx, playerId, player);
+            case "block":
+                return undoBlock(ctx, times);
+            case "all": {
+                int result = 0;
+                if (SelectionHistoryService.hasSelectionUndo(playerId)) {
+                    result = SelectionHistoryHandler.undoSelection(ctx, playerId, player);
+                    if (result > 0 && times > 1) {
+                        undoBlock(ctx, times - 1);
+                    }
+                } else {
+                    result = undoBlock(ctx, times);
+                }
+                return result;
+            }
+            default:
+                player.sendMessage(BuildPaliCoreFabricMod.msg("error.invalid.type", "type", type), false);
+                return 0;
+        }
+    }
+
+    /**
+     * Unified redo that automatically detects type or uses specified type.
+     * Types: "auto" (default), "block", "sel", "all"
+     */
+    public static int executeRedoUnified(CommandContext<ServerCommandSource> ctx, String type, int times) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+        String playerId = player.getUuidAsString();
+
+        if (times < 1) return 0;
+
+        switch (type.toLowerCase()) {
+            case "auto": {
+                UnifiedHistoryService.HistoryEntry.Type lastType = UnifiedHistoryService.getUndoType(playerId);
+                if (lastType != null) {
+                    if (lastType == UnifiedHistoryService.HistoryEntry.Type.SELECTION_CHANGE) {
+                        return SelectionHistoryHandler.redoSelection(ctx, playerId, player);
+                    } else if (lastType == UnifiedHistoryService.HistoryEntry.Type.BLOCK_EDIT) {
+                        return redoBlock(ctx, times);
+                    }
+                }
+                if (SelectionHistoryService.hasSelectionRedo(playerId)) {
+                    return SelectionHistoryHandler.redoSelection(ctx, playerId, player);
+                } else {
+                    return redoBlock(ctx, times);
+                }
+            }
+            case "sel":
+                return SelectionHistoryHandler.redoSelection(ctx, playerId, player);
+            case "block":
+                return redoBlock(ctx, times);
+            case "all": {
+                int result = 0;
+                if (SelectionHistoryService.hasSelectionRedo(playerId)) {
+                    result = SelectionHistoryHandler.redoSelection(ctx, playerId, player);
+                    if (result > 0 && times > 1) {
+                        redoBlock(ctx, times - 1);
+                    }
+                } else {
+                    result = redoBlock(ctx, times);
+                }
+                return result;
+            }
+            default:
+                player.sendMessage(BuildPaliCoreFabricMod.msg("error.invalid.type", "type", type), false);
+                return 0;
+        }
+    }
+
+    public static int undoBlock(CommandContext<ServerCommandSource> ctx, int times) {
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "undo " + times);
+    }
+
+    public static int redoBlock(CommandContext<ServerCommandSource> ctx, int times) {
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "redo " + times);
+    }
+
+    public static int executeHistoryInfo(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+        String playerId = player.getUuidAsString();
+
+        int selUndo = SelectionHistoryService.getUndoCount(playerId);
+        int selRedo = SelectionHistoryService.getRedoCount(playerId);
+        int brushUndo = BrushHistoryService.getUndoCount(playerId);
+        int brushRedo = BrushHistoryService.getRedoCount(playerId);
+
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.info.header"), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.info.edit"), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.info.sel",
+            "undo", String.valueOf(selUndo), "redo", String.valueOf(selRedo)), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.info.clip"), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.info.brush",
+            "undo", String.valueOf(brushUndo), "redo", String.valueOf(brushRedo)), false);
+
+        return 1;
+    }
+
+    public static int executeClearAll(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+
+        SelectionHistoryService.clearHistory(playerId);
+        BrushHistoryService.clearHistory(playerId);
+        BuildPaliCoreFabricMod.executeShapeCommand(ctx, "clearhistory");
+        BuildPaliCoreFabricMod.executeShapeCommand(ctx, "cliphistory clear");
+
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.clearall.success"), false);
+        return 1;
+    }
+}

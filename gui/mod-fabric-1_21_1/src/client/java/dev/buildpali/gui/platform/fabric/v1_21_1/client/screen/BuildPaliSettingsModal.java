@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.*;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
@@ -139,9 +139,9 @@ public final class BuildPaliSettingsModal {
         bodySplit.child(detailScroll);
         card.child(bodySplit);
 
-        // 3. 푸터
+        // 3. 푸터 (좌측: 기본값 복원, 우측: 저장 및 완료)
         FlowLayout footer = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        footer.horizontalAlignment(HorizontalAlignment.RIGHT);
+        footer.verticalAlignment(VerticalAlignment.CENTER);
 
         var resetBtn = Components.button(Text.literal("기본값 복원"), b -> {
             FlowLayout confirmContent = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -175,7 +175,7 @@ public final class BuildPaliSettingsModal {
         resetBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
         footer.child(w(resetBtn));
 
-        footer.child(Components.label(Text.literal(" ")).sizing(Sizing.fixed(8), Sizing.content()));
+        footer.child(Components.label(Text.literal(" ")).sizing(Sizing.expand(), Sizing.content()));
 
         var okBtn = Components.button(Text.literal("저장 및 완료"), b -> closeModal());
         size(okBtn, Sizing.fixed(85), Sizing.fixed(20));
@@ -193,6 +193,7 @@ public final class BuildPaliSettingsModal {
 
     public void openSubModal(String titleText, FlowLayout content) {
         if (modalOverlay != null) {
+            subModalHelper.closeSubModal();
             modalOverlay.child(subModalHelper.createSubModal(titleText, content, null));
             UIButtonStyler.apply(modalOverlay);
         }
@@ -245,6 +246,7 @@ public final class BuildPaliSettingsModal {
     }
 
     public void closeModal() {
+        subModalHelper.closeSubModal();
         if (modalOverlay != null && modalOverlay.parent() != null) {
             modalOverlay.parent().removeChild(modalOverlay);
         }

@@ -1,5 +1,4 @@
 /**
- * {{dev.buildpali.core.logic}}
  *
  * <h2>📦 Core Logic Module</h2>
  * <p><strong>Pure business logic (no Minecraft deps)</strong> | Java 8+ | Platform-agnostic core

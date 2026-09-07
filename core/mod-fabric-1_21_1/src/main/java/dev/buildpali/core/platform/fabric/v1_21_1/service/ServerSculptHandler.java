@@ -1,0 +1,119 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.service;
+
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.shape.MeshDeformEngine;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.UtilCommands;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.SculptActionPayload;
+import net.minecraft.registry.Registries;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiFunction;
+
+/**
+ * 서버 사이드 조각/지형 변형 액션 처리기.
+ * 클라이언트로부터 전달된 SculptActionPayload를 권한 및 레이트 리밋 검사 후 메시 엔진을 통해 적용합니다.
+ */
+public final class ServerSculptHandler {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-sculpt");
+
+    /** Per-player sculpt rate limiter (ms timestamp of last handled packet). */
+    private static final Map<UUID, Long> SCULPT_LAST_MS = new ConcurrentHashMap<>();
+    /** Minimum ms between sculpt packets per player (server-side rate limiting: 100ms = 2 ticks). */
+    private static final long SCULPT_MIN_INTERVAL_MS = 100L;
+
+    private ServerSculptHandler() {}
+
+    /**
+     * 클라이언트가 전송한 조각 액션을 처리합니다.
+     */
+    public static void handleSculptAction(ServerPlayerEntity player, SculptActionPayload payload) {
+        if (player == null || payload == null) return;
+        try {
+            // ── 1. Server-side rate limit ─────────────────────────────────────
+            long now = System.currentTimeMillis();
+            Long last = SCULPT_LAST_MS.put(player.getUuid(), now);
+            if (last != null && (now - last) < SCULPT_MIN_INTERVAL_MS) return;
+
+            // ── 2. Permission check ───────────────────────────────────────────
+            if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.sculpt", 2)) return;
+
+            // ── 3. Parse & validate params ────────────────────────────────────
+            int radius = Math.clamp(payload.radius(), 1, 64);
+            double strength = Math.clamp(payload.strength(), 0.1, 50.0);
+
+            MeshDeformEngine.Op op;
+            try {
+                op = MeshDeformEngine.Op.valueOf(payload.op().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                op = MeshDeformEngine.Op.RAISE;
+            }
+
+            MeshDeformEngine.Falloff falloff;
+            try {
+                falloff = MeshDeformEngine.Falloff.valueOf(payload.falloff().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                falloff = MeshDeformEngine.Falloff.COSINE;
+            }
+
+            String material = (payload.material() == null || payload.material().isBlank())
+                ? "minecraft:grass_block" : payload.material();
+
+            ServerWorld world = player.getServerWorld();
+            BlockPos centre = payload.center();
+            BlockPos3i centerBp = new BlockPos3i(centre.getX(), centre.getY(), centre.getZ());
+
+            // ── 4. Surface finder ─────────────────────────────────────────────
+            BiFunction<Integer, Integer, Integer> surfaceFinder = (bx, bz) -> {
+                for (int y = world.getTopY() - 1; y >= world.getBottomY(); y--) {
+                    if (!world.getBlockState(new BlockPos(bx, y, bz)).isAir())
+                        return y;
+                }
+                return -1;
+            };
+
+            // ── 5. World accessor ─────────────────────────────────────────────
+            BiFunction<BlockPos3i, String, String> accessor =
+                (pos, ignored) -> Registries.BLOCK
+                    .getId(world.getBlockState(new BlockPos(
+                        pos.getX(), pos.getY(), pos.getZ())).getBlock()).toString();
+
+            // ── 6. Compute deformation ────────────────────────────────────────
+            List<MeshDeformEngine.BlockChange> changes =
+                MeshDeformEngine.compute(
+                    surfaceFinder, accessor, centerBp,
+                    radius, strength, op, falloff, material, centre.getY());
+
+            // ── 7. Apply changes (fast mode aware) ───────────────────────────
+            boolean fastMode = UtilCommands.isFastMode(player.getUuidAsString());
+            int flags = fastMode
+                ? (net.minecraft.block.Block.NOTIFY_LISTENERS | net.minecraft.block.Block.FORCE_STATE)
+                : net.minecraft.block.Block.NOTIFY_ALL;
+
+            for (MeshDeformEngine.BlockChange c : changes) {
+                BlockPos3i p = c.pos();
+                BlockPos mcPos = new BlockPos(p.getX(), p.getY(), p.getZ());
+                if (!world.isInBuildLimit(mcPos)) continue;
+                try {
+                    String id = c.blockId().contains(":") ? c.blockId() : "minecraft:" + c.blockId();
+                    net.minecraft.block.Block block = Registries.BLOCK
+                        .getOrEmpty(Identifier.of(id)).orElse(null);
+                    if (block != null) world.setBlockState(mcPos, block.getDefaultState(), flags);
+                } catch (Exception ignored) {}
+            }
+
+        } catch (Exception e) {
+            LOGGER.warn("handleSculptAction error for {}: {}", player.getName().getString(), e.getMessage());
+        }
+    }
+}

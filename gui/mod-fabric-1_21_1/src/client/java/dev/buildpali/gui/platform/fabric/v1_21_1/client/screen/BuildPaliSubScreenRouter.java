@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ModuleAvailabilityRegistry;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.ModuleAvailabilityRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen.LeftToolMenu;
 import net.minecraft.client.MinecraftClient;

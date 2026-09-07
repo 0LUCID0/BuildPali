@@ -40,6 +40,11 @@ public class BuildPaliModalCoordinator {
             settingsModalOverlay.parent().removeChild(settingsModalOverlay);
         }
         settingsModalOverlay = null;
+
+        // 모달 닫힘 시 OpenGL 상태 확실히 복원
+        com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
     }
 
     public void openCommandPaletteModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent, String initialQuery) {

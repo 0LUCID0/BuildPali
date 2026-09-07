@@ -1,4 +1,6 @@
-package dev.buildpali.core.logic.shape;
+package dev.buildpali.core.logic.examples.shape;
+
+import dev.buildpali.core.logic.shape.*;
 
 import dev.buildpali.api.edit.operation.BatchQueue;
 import dev.buildpali.api.shape.Shape;
@@ -7,7 +9,7 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 import dev.buildpali.core.logic.edit.operation.SimpleBatchOperation;
-import dev.buildpali.core.logic.util.ExampleLogger;
+import dev.buildpali.core.logic.examples.util.ExampleLogger;
 
 import java.util.concurrent.CompletableFuture;
 

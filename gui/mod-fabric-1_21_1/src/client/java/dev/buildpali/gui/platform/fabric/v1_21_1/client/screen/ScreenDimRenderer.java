@@ -1,0 +1,171 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
+
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.inventory.InventorySyncManager;
+
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GuiRenderDispatcher;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
+import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.core.OwoUIDrawContext;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.gl.SimpleFramebuffer;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
+import org.joml.Matrix4f;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * 모달 표시 시 에디터 배경을 오프스크린 FBO에 렌더링하고,
+ * 텍스트 배칭 번짐을 차단하기 위해 화면 전체에 밝기 배수 tint를 합성하는 전담 렌더러.
+ */
+@Environment(EnvType.CLIENT)
+public class ScreenDimRenderer {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-screen-dim");
+    private Framebuffer settingsBgFbo;
+
+    /**
+     * 에디터를 오프스크린 FBO에 렌더한 뒤 텍스처로 어둡게 합성하고, 그 위에 모달만 선명히 그립니다.
+     */
+    public void renderEditorDimmedThenModal(
+            BuildPaliOwoMainScreen screen,
+            DrawContext context,
+            int mouseX,
+            int mouseY,
+            float delta,
+            BuildPaliModalCoordinator modalCoordinator,
+            GuiRenderDispatcher renderDispatcher,
+            GuiStateManager guiStateManager,
+            TabManager[] allTabManagers,
+            DockablePanel inventoryPanel,
+            BuildPaliActivitySidebar activitySidebarManager) {
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null) return;
+
+        var window = mc.getWindow();
+        int fbw = window.getFramebufferWidth();
+        int fbh = window.getFramebufferHeight();
+        var overlay = modalCoordinator != null ? modalCoordinator.getSettingsOverlay() : null;
+
+        try {
+            if (settingsBgFbo == null) {
+                settingsBgFbo = new SimpleFramebuffer(fbw, fbh, true, MinecraftClient.IS_SYSTEM_MAC);
+            } else if (settingsBgFbo.textureWidth != fbw || settingsBgFbo.textureHeight != fbh) {
+                settingsBgFbo.resize(fbw, fbh, MinecraftClient.IS_SYSTEM_MAC);
+            }
+
+            // 1) 에디터를 FBO에 렌더
+            // overlay(모달)가 포함되어 있으면 모달까지 FBO에 구워져 잔상이 남으므로 임시 분리
+            boolean overlayAttached = overlay != null && overlay.parent() != null;
+            var overlayParent = overlayAttached ? overlay.parent() : null;
+            if (overlayAttached) {
+                overlayParent.removeChild(overlay);
+            }
+
+            try {
+                settingsBgFbo.setClearColor(0.03f, 0.03f, 0.04f, 1.0f);
+                settingsBgFbo.clear(MinecraftClient.IS_SYSTEM_MAC);
+                settingsBgFbo.beginWrite(true);
+
+                if (renderDispatcher != null && activitySidebarManager != null) {
+                    if (mc.player != null) {
+                        InventorySyncManager.checkForExternalChanges(mc.player);
+                    }
+                    renderDispatcher.dispatch(context, mouseX, mouseY, delta,
+                            guiStateManager, allTabManagers, inventoryPanel,
+                            activitySidebarManager.getLeftActivityWidth(),
+                            activitySidebarManager.getLeftDockWidth(),
+                            activitySidebarManager.getRightDockWidth(),
+                            activitySidebarManager.getRightActivityWidth());
+                }
+
+                try {
+                    context.disableScissor();
+                } catch (Exception ignored) {}
+
+                screen.renderRootComponentDirect(context, mouseX, mouseY, delta);
+                context.draw(); // 배칭된 에디터 텍스트/버텍스를 FBO에 flush(텍스처로 구움)
+            } finally {
+                // FBO 렌더 직후 overlay 즉시 재부착 (입력 이벤트 수신 보장)
+                if (overlayAttached && overlay.parent() == null) {
+                    if (overlayParent instanceof FlowLayout flowParent) {
+                        flowParent.child(overlay);
+                    } else if (screen.getRootComponent() != null) {
+                        screen.getRootComponent().child(overlay);
+                    }
+                }
+            }
+
+            // 2) 메인 프레임버퍼 복귀
+            mc.getFramebuffer().beginWrite(true);
+
+            // 3) FBO 텍스처를 어둡게 틴트해 전체 화면 합성(텍스트도 함께 균일 디밍)
+            drawDimmedTexture(context, settingsBgFbo.getColorAttachment(), 0.30f, screen.width, screen.height);
+        } catch (Throwable e) {
+            LOGGER.error("settings bg fbo render failed, fallback to flat dim", e);
+            RenderSystem.disableDepthTest();
+            context.fill(0, 0, screen.width, screen.height, 0xE60A0A0F);
+        }
+
+        // 4) 모달만 선명히 위에 그린다.
+        try {
+            RenderSystem.disableDepthTest();
+            if (overlay != null) {
+                GlStateManager._enableScissorTest();
+                GlStateManager._scissorBox(0, 0, window.getFramebufferWidth(), window.getFramebufferHeight());
+                var owoCtx = OwoUIDrawContext.of(context);
+                overlay.draw(owoCtx, mouseX, mouseY, delta, delta);
+                context.draw();
+                GlStateManager._disableScissorTest();
+            } else {
+                context.draw();
+            }
+        } finally {
+            RenderSystem.enableDepthTest();
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+        }
+    }
+
+    /**
+     * 주어진 GL 텍스처(FBO 컬러)를 화면 전체에 밝기 배수 tint로 그립니다.
+     */
+    private void drawDimmedTexture(DrawContext context, int glTexId, float brightness, int width, int height) {
+        RenderSystem.setShader(GameRenderer::getPositionTexColorProgram);
+        RenderSystem.setShaderTexture(0, glTexId);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableDepthTest();
+
+        int c = Math.max(0, Math.min(255, (int) (brightness * 255)));
+        Matrix4f mat = context.getMatrices().peek().getPositionMatrix();
+        var tess = Tessellator.getInstance();
+        var bb = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+        bb.vertex(mat, 0, 0, 0).texture(0f, 1f).color(c, c, c, 255);
+        bb.vertex(mat, 0, height, 0).texture(0f, 0f).color(c, c, c, 255);
+        bb.vertex(mat, width, height, 0).texture(1f, 0f).color(c, c, c, 255);
+        bb.vertex(mat, width, 0, 0).texture(1f, 1f).color(c, c, c, 255);
+        BufferRenderer.drawWithGlobalProgram(bb.end());
+    }
+
+    public void dispose() {
+        if (settingsBgFbo != null) {
+            try {
+                settingsBgFbo.delete();
+            } catch (Exception ignored) {}
+            settingsBgFbo = null;
+        }
+    }
+}

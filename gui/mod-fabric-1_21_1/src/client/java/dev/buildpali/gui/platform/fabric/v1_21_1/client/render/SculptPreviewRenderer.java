@@ -1,4 +1,6 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
 
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.shape.MeshDeformEngine;
@@ -166,4 +168,5 @@ public final class SculptPreviewRenderer {
         return null;
     }
 }
+
 

@@ -1,4 +1,5 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
@@ -186,4 +187,5 @@ public final class GhostPreviewRenderer {
     /** 마지막으로 계산에 사용된 도형 타입 */
     public static String getCachedType() { return cachedType; }
 }
+
 

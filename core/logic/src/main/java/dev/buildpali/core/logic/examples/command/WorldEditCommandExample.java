@@ -1,11 +1,14 @@
-package dev.buildpali.core.logic.command.worldedit;
+package dev.buildpali.core.logic.examples.command;
+
+import dev.buildpali.core.logic.command.worldedit.WorldEditCommands;
+import dev.buildpali.core.logic.command.worldedit.BlockProvider;
 
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.impl.SimpleBlock;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
-import dev.buildpali.core.logic.util.ExampleLogger;
+import dev.buildpali.core.logic.examples.util.ExampleLogger;
 
 import java.util.HashMap;
 import java.util.Map;

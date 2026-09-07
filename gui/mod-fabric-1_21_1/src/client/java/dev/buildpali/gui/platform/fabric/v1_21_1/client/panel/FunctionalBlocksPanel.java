@@ -1,4 +1,4 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.inventory.CustomEnchantmentScreenHandler;
 import net.fabricmc.api.EnvType;

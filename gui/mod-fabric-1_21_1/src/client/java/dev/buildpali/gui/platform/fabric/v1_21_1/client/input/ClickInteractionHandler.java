@@ -1,7 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BrushCircleRenderer;
 
 import dev.buildpali.gui.integration.CommandBuilder;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -150,4 +151,5 @@ public final class ClickInteractionHandler {
         return null;
     }
 }
+
 

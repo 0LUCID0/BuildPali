@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.BPUI;
 import io.wispforest.owo.ui.component.ButtonComponent;

@@ -1,0 +1,71 @@
+package dev.buildpali.gui.integration;
+
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MacroManager;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayNetworkHandler;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
+
+/**
+ * Shared context and transport utility for client-side command dispatching.
+ */
+public final class CommandContextHelper {
+
+    public static final String COMMAND_PREFIX = "/bp ";
+
+    private CommandContextHelper() {}
+
+    /**
+     * Returns the BlockPos the player is currently aiming at via crosshair raytrace.
+     * Returns null if no block is targeted.
+     */
+    public static BlockPos getCrosshairTarget() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null) return null;
+        HitResult hit = client.crosshairTarget;
+        if (hit instanceof BlockHitResult bhr && bhr.getType() != HitResult.Type.MISS) {
+            return bhr.getBlockPos();
+        }
+        return null;
+    }
+
+    /**
+     * Formats the crosshair target coordinates as "x y z".
+     * Returns an empty string if no block is targeted.
+     */
+    public static String crosshairCoords() {
+        BlockPos pos = getCrosshairTarget();
+        if (pos != null) return pos.getX() + " " + pos.getY() + " " + pos.getZ();
+        return "";
+    }
+
+    /**
+     * Sanitizes input token to prevent command injection or malformed parameters.
+     */
+    public static String sanitizeCommandToken(String input) {
+        return input == null ? "" : input.trim().replaceAll("[^a-zA-Z0-9_\\-.:/%]", "_");
+    }
+
+    /**
+     * Sends a raw BuildPali command to the connected server.
+     */
+    public static void sendCommand(String command) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client == null || client.player == null) {
+            System.err.println("Cannot send command: no player connected");
+            return;
+        }
+
+        ClientPlayNetworkHandler networkHandler = client.getNetworkHandler();
+        if (networkHandler == null) {
+            System.err.println("Cannot send command: not connected to server");
+            return;
+        }
+
+        String fullCommand = COMMAND_PREFIX + command;
+        networkHandler.sendChatMessage(fullCommand);
+
+        MacroManager.onCommandSent(command);
+    }
+}

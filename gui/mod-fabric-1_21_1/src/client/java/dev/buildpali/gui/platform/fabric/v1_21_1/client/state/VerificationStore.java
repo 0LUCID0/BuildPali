@@ -1,4 +1,5 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.VerificationRenderer;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -115,5 +116,6 @@ public final class VerificationStore {
         return MatchResult.WRONG;
     }
 }
+
 
 

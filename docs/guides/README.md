@@ -41,6 +41,10 @@ BuildPali 가이드를 목적별로 빠르게 찾기 위한 인덱스입니다.
 - `docs/guides/gui-development/README.md`
 - 렌더링/도킹/패널 최적화 관련 문서 모음
 
+### 네트워킹 & 프로토콜
+- `docs/guides/networking/README.md`
+- 주요 문서: `PACKET_SPECIFICATION.md` (1.21.1 패킷 카탈로그 및 안전망)
+
 ## 문서 정책
 
 - 사용자 가이드: `docs/guides/`

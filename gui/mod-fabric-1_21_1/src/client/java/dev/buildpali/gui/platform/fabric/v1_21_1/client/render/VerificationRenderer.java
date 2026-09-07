@@ -1,4 +1,5 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.VerificationStore;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -203,4 +204,5 @@ public final class VerificationRenderer {
              + "  §a✓ " + correctPositions.size();
     }
 }
+
 

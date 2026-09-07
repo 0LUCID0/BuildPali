@@ -1,4 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.contextmenu;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InventoryClickHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.contextmenu.ContextMenuRenderer;
@@ -59,7 +60,7 @@ public class ContextMenuClickHandler {
 
                 case 7:
                     // VoxelObject로 추출 (선택 영역이 있을 때)
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState f = dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState.get();
+                    EditorState f = EditorState.get();
                     if (f.hasSelection && f.selectionPos1 != null && f.selectionPos2 != null) {
                         dev.buildpali.api.world.BlockPos3i p1 = new dev.buildpali.api.world.BlockPos3i(f.selectionPos1.getX(), f.selectionPos1.getY(), f.selectionPos1.getZ());
                         dev.buildpali.api.world.BlockPos3i p2 = new dev.buildpali.api.world.BlockPos3i(f.selectionPos2.getX(), f.selectionPos2.getY(), f.selectionPos2.getZ());
@@ -80,4 +81,5 @@ public class ContextMenuClickHandler {
         void accept(ItemStack stack, int slot);
     }
 }
+
 

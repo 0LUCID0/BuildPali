@@ -1,10 +1,10 @@
 package dev.buildpali.gui.fabric;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.EditorRadialScreen;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.MirrorModeManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.SculptModeHandler;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ToolPresetManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.ToolPresetManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.BlockEyedropper;
 import net.fabricmc.api.EnvType;

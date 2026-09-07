@@ -1,7 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.hud;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.VerificationStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.VerificationStore;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;

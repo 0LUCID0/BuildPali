@@ -1,0 +1,130 @@
+package dev.buildpali.ai.platform.fabric.v1_21_1.command.handlers.plan;
+
+import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiConfig;
+import dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiRuntime;
+import dev.buildpali.ai.platform.fabric.v1_21_1.ai.PlanState;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.Text;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Helper for formatting and displaying plan messages, summaries, and step parsing.
+ */
+public final class AiPlanPresentationHelper {
+    private AiPlanPresentationHelper() {}
+
+    public static MutableText apiMissing(AiConfig cfg, AiRuntime r) {
+        return Text.translatable(
+                cfg.isUseLocalLlm() ? "ai.common.api_local_missing" : "ai.common.api_openai_missing",
+                r.getLoader().getConfigPath().toString());
+    }
+
+    public static String extractGoalFromPrompt(String prompt) {
+        String cleaned = prompt.replace("[대규모 계획]", "").trim();
+        cleaned = cleaned.replaceAll(",\\s*\\d+-\\d+\\s*단계\\s*계획", "");
+        cleaned = cleaned.replaceAll(",\\s*\\d+-\\d+\\s*step\\s*plan", "");
+
+        if (cleaned.contains(" - ")) {
+            String[] parts = cleaned.split(" - ");
+            if (parts.length > 0) {
+                return parts[0].trim();
+            }
+        }
+        return cleaned.trim();
+    }
+
+    public static List<String> parsePlanIntoSteps(String planText) {
+        List<String> steps = new ArrayList<>();
+        if (planText == null || planText.isBlank()) {
+            return steps;
+        }
+
+        String[] lines = planText.split("\\r?\\n");
+        StringBuilder currentStep = new StringBuilder();
+
+        for (String line : lines) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty()) continue;
+
+            if (trimmed.matches("^(PHASE|단계|Step)\\s*\\d+.*") ||
+                trimmed.matches("^\\d+[\\.\\)].*")) {
+
+                if (currentStep.length() > 0) {
+                    steps.add(currentStep.toString().trim());
+                    currentStep = new StringBuilder();
+                }
+
+                currentStep.append(trimmed.replaceFirst("^(PHASE|단계|Step)\\s*\\d+[:\\-\\.]?\\s*", ""));
+            } else if (trimmed.startsWith("MATERIALS") || trimmed.startsWith("재료")) {
+                break;
+            } else if (currentStep.length() > 0 && trimmed.startsWith("-")) {
+                currentStep.append(" ").append(trimmed.substring(1).trim());
+            }
+        }
+
+        if (currentStep.length() > 0) {
+            steps.add(currentStep.toString().trim());
+        }
+
+        return steps;
+    }
+
+    public static String buildPlanStartPrompt(String goal, String localeCode) {
+        String language = localeCode != null && localeCode.toLowerCase().startsWith("ko") ? "Korean" : "English";
+        return "Create a detailed Minecraft build plan for the goal below. "
+                + "Return a numbered list of 10-100 steps depending on complexity. "
+                + "For simple structures use 10-30 steps, for complex structures use 30-100 steps. "
+                + "End with a short materials list. "
+                + "Output plain text only and respond in " + language + ".\n"
+                + "Goal: " + goal;
+    }
+
+    public static void sendPlanSummary(ServerCommandSource source, PlanState state, Text header) {
+        ServerPlayerEntity player = source.getPlayer();
+        if (player == null) return;
+
+        player.sendMessage(Text.translatable("ai.plan.summary.header", header), false);
+        player.sendMessage(Text.translatable("ai.plan.summary.goal", state.getGoal()), false);
+        player.sendMessage(Text.translatable("ai.plan.summary.status",
+                state.getStatus(), state.getRevision(), state.getLastEditedByName()), false);
+        String planText = state.getPlanText();
+        if (planText == null || planText.isBlank()) {
+            player.sendMessage(Text.translatable("ai.plan.summary.empty"), false);
+            return;
+        }
+        for (String line : planText.split("\\r?\\n")) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty()) continue;
+            player.sendMessage(Text.translatable("ai.plan.summary.line", trimmed), false);
+        }
+    }
+
+    public static void sendLargePlanIntro(ServerPlayerEntity player, String goal, List<String> steps) {
+        player.sendMessage(Text.translatable("ai.plan.next.divider"), false);
+        player.sendMessage(Text.translatable("ai.plan.large.intro.header"), false);
+        player.sendMessage(Text.translatable("ai.plan.next.divider"), false);
+        player.sendMessage(Text.translatable("ai.plan.large.intro.goal", goal), false);
+        player.sendMessage(Text.translatable("ai.plan.large.intro.total", steps.size()), false);
+        player.sendMessage(Text.literal(""), false);
+
+        for (int i = 0; i < Math.min(steps.size(), 3); i++) {
+            String s = steps.get(i);
+            String shortened = s.length() > 60 ? s.substring(0, 57) + "..." : s;
+            player.sendMessage(Text.translatable("ai.plan.large.intro.step", (i + 1), shortened), false);
+        }
+        if (steps.size() > 3) {
+            player.sendMessage(Text.translatable("ai.plan.large.intro.more", steps.size() - 3), false);
+        }
+
+        player.sendMessage(Text.literal(""), false);
+        player.sendMessage(Text.translatable("ai.plan.large.intro.next_cmds"), false);
+        player.sendMessage(Text.translatable("ai.plan.large.intro.cmd_exec"), false);
+        player.sendMessage(Text.translatable("ai.plan.large.intro.cmd_next"), false);
+        player.sendMessage(Text.translatable("ai.plan.large.intro.cmd_status"), false);
+        player.sendMessage(Text.translatable("ai.plan.next.divider"), false);
+    }
+}

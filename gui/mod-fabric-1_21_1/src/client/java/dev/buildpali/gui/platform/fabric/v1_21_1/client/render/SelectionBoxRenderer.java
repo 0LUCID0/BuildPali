@@ -1,4 +1,5 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
@@ -231,3 +232,4 @@ public final class SelectionBoxRenderer {
         return mc.crosshairTarget instanceof BlockHitResult h ? h.getBlockPos() : null;
     }
 }
+

@@ -1,4 +1,4 @@
-package dev.buildpali.core.logic.util;
+package dev.buildpali.core.logic.examples.util;
 
 /**
  * Lightweight logger for example/demo classes.

@@ -1,0 +1,87 @@
+package dev.buildpali.gui.integration;
+
+/**
+ * Handles procedural generation commands (trees, ores, noise, heightmaps, caves, mazes, biomes).
+ */
+public final class GenCommandHelper {
+
+    private GenCommandHelper() {}
+
+    public static void sendGenTreeCommand(String type) {
+        sendGenTreeCommand(type, 0L);
+    }
+
+    public static void sendGenTreeCommand(String type, long salt) {
+        String coords = CommandContextHelper.crosshairCoords();
+        String cmd = "gen tree " + type;
+        if (!coords.isEmpty()) {
+            cmd += " " + coords;
+            if (salt != 0L) cmd += " " + salt;
+        }
+        CommandContextHelper.sendCommand(cmd);
+    }
+
+    public static void sendGenOreCommand(String block, int size, int count) {
+        String coords = CommandContextHelper.crosshairCoords();
+        String cmd = String.format("gen ore %s %d %d", CommandContextHelper.sanitizeCommandToken(block), size, count);
+        if (!coords.isEmpty()) cmd += " " + coords;
+        CommandContextHelper.sendCommand(cmd);
+    }
+
+    public static void sendGenNoiseCommand(String type, double scale) {
+        String coords = CommandContextHelper.crosshairCoords();
+        String cmd = String.format("gen noise %s %.2f", type, scale);
+        if (!coords.isEmpty()) cmd += " " + coords;
+        CommandContextHelper.sendCommand(cmd);
+    }
+
+    public static void sendGenHeightmapCommand(String expr) {
+        CommandContextHelper.sendCommand(String.format("gen generate stone \"%s\"", expr));
+    }
+
+    public static void sendGenVoronoiCommand(double scale) {
+        CommandContextHelper.sendCommand(String.format("gen noise voronoi %.2f", scale));
+    }
+
+    public static void sendGenCavesCommand(double density) {
+        String coords = CommandContextHelper.crosshairCoords();
+        String cmd = String.format("gen caves %.2f", density);
+        if (!coords.isEmpty()) cmd += " " + coords;
+        CommandContextHelper.sendCommand(cmd);
+    }
+
+    public static void sendBiomeSetCommand(String biome) {
+        String coords = CommandContextHelper.crosshairCoords();
+        String cmd = String.format("gen generatebiome %s", CommandContextHelper.sanitizeCommandToken(biome));
+        if (!coords.isEmpty()) cmd += " " + coords;
+        CommandContextHelper.sendCommand(cmd);
+    }
+
+    public static void sendBiomeFillCommand(String biome) {
+        sendBiomeSetCommand(biome);
+    }
+
+    public static void sendBiomeListCommand() {
+        CommandContextHelper.sendCommand("gen generatebiome list");
+    }
+
+    public static void sendGenMazeCommand(String wallBlock, int roomSize, int wallThickness, String algorithm) {
+        String coords = CommandContextHelper.crosshairCoords();
+        String cmd = String.format("gen maze %s %d %d -a %s",
+            CommandContextHelper.sanitizeCommandToken(wallBlock), roomSize, wallThickness, algorithm);
+        if (!coords.isEmpty()) cmd += " " + coords;
+        CommandContextHelper.sendCommand(cmd);
+    }
+
+    public static void sendGenHeightmapFileCommand(String file, String pattern, int maxHeight) {
+        String coords = CommandContextHelper.crosshairCoords();
+        String cmd = String.format("gen heightmap %s %s %d",
+            CommandContextHelper.sanitizeCommandToken(file), CommandContextHelper.sanitizeCommandToken(pattern), maxHeight);
+        if (!coords.isEmpty()) cmd += " " + coords;
+        CommandContextHelper.sendCommand(cmd);
+    }
+
+    public static void sendGenLayersCommand(String layers) {
+        CommandContextHelper.sendCommand("gen layers " + layers);
+    }
+}

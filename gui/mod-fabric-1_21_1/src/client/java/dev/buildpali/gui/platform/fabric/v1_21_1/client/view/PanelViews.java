@@ -1,8 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view;
 
 import dev.buildpali.gui.integration.CommandBuilder;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.GhostPreviewRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.Components;

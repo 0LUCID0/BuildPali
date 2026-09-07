@@ -1,61 +1,24 @@
 /**
- * {{dev.buildpali.gui}}
+ * Package <code>dev.buildpali.gui</code>.
  *
- * <h2>GUI Module (Client-side UI)</h2>
- * <p><strong>Minecraft Fabric client-side GUI framework</strong> | Java 21 | Render thread
  *
- * <h3>Sub-packages</h3>
+ * <h2>🧭 Information Hierarchy</h2>
  * <ul>
- * <li><strong>editor/</strong> - Editor tools & toolbox panels
- *   <ul>
- *   <li>Tool selection, hotkeys, inspector
- *   </ul>
- * <li><strong>fabric/</strong> - Fabric mod integration (event handlers, initialization)
- * <li><strong>integration/</strong> - Cross-module integration (command builders, event routing)
- * <li><strong>panels/</strong> - Feature panels (Ai, Clipboard, History, I/O, Selection, Settings, Shape, Terrain)
- * <li><strong>platform/</strong> - Fabric platform-specific implementations
- *   <ul>
- *   <li>client/ - Client rendering, screen management
- *   <li>client/camera/ - Camera position & orientation control
- *   <li>client/contextmenu/ - Right-click context menu system
- *   <li>client/creative/ - Creative mode inventory integration
- *   <li>client/docking/ - Dockable panel manager (drag, resize, float)
- *   <li>client/i18n/ - Localization & translations
- *   <li>client/input/ - Keyboard & mouse input handling
- *   <li>client/inventory/ - Inventory UI overlay
- *   <li>client/layout/ - Layout engine (panels, rows, columns)
- *   <li>client/lifecycle/ - Screen open/close lifecycle
- *   <li>client/menu/ - Menu bar & menus
- *   <li>client/mixin/ - Fabric mixins for Minecraft classes
- *   <li>client/render/ - Rendering utilities & mesh builders
- *   <li>client/screen/ - Main screen & subscreens
- *   <li>client/state/ - GUI state management
- *   <li>client/tab/ - Tab system for multi-panel views
- *   <li>client/ui/ - UI theme, colors, animations
- *   </ul>
- * <li><strong>widgets/</strong> - Reusable UI widgets (Button, Dropdown, TextInput, Slider, etc.)
+ *   <li><strong>Level 1 (Markdown):</strong> Refer to {@code docs/STRUCTURE.md} and module {@code README.md} for macro architecture.</li>
+ *   <li><strong>Level 2 (Package-Info):</strong> High-level role, key components, state, and methods listed below.</li>
+ *   <li><strong>Level 3 (Comments/Javadoc):</strong> Navigate into individual {@link ...} components for micro implementation details.</li>
  * </ul>
  *
- * <h3>Purpose</h3>
- * <p>Complete client-side GUI system for BuildPali:
- * - Dockable panel interface (like professional editors)
- * - Feature-specific panels (shape, selection, clipboard, etc.)
- * - Real-time rendering & camera control
- * - Input handling & hotkey system
- * - Theme customization & internationalization</p>
+ * <h2>📦 Responsibilities</h2>
+ * <p>Provides core components, state managers, and service contracts for dev.buildpali.gui.</p>
  *
- * <h3>⚙ Key Classes</h3>
+ * <h2>📋 Components, Key State & Methods</h2>
  * <ul>
- * <li><code>GuiManager</code> — Main GUI toggle facade ({@link dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen} opener)
- * <li><code>UIThemeManager</code> — Color scheme &amp; theme system
+ *   <li><strong>{@link GuiManager}</strong> - Central manager for BuildPali GUI system.  메인 화면을 BuildPaliOwoMainScreen (BaseOwoScreen 기반)으로 교체. 기존 BuildPaliCommandScreen 은 하위 호환성 유지를 위해 보존. 레거시 BuildPali...
+ *     <ul>
+ *       <li><strong>Key Methods:</strong> <code>initialize()</code>, <code>getInstance()</code>, <code>openMainGui()</code>, <code>closeGui()</code></li>
+ *     </ul>
+ *   </li>
  * </ul>
- *
- * <p>See {@code docs/guides/gui-development/AXIOM_UNIFICATION_PLAN.md} for the
- * migration roadmap. The legacy {@code MainGuiScreen}/{@code BasePanel} and
- * the vanilla {@code BuildPaliGuiScreen} entry screen have been removed;
- * {@code BuildPaliOwoMainScreen} is now the single top-level screen and
- * internally reuses the {@code DockablePanel} docking infrastructure for the
- * remaining hosted panels.</p>
- *
  */
 package dev.buildpali.gui;

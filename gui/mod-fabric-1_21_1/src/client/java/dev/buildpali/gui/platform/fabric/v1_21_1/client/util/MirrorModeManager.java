@@ -1,4 +1,5 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 
 import dev.buildpali.gui.integration.CommandBuilder;
 import net.minecraft.client.MinecraftClient;
@@ -95,6 +96,7 @@ public final class MirrorModeManager {
                 net.minecraft.text.Text.translatable("gui.mirror.notify", msg), true);
     }
 }
+
 
 
 

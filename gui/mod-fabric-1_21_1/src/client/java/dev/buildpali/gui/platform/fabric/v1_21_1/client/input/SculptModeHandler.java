@@ -1,4 +1,5 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -202,6 +203,7 @@ public final class SculptModeHandler {
         return sculptMaterial;
     }
 }
+
 
 
 

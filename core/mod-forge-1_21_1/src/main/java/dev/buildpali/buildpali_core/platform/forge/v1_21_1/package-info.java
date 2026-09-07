@@ -1,5 +1,4 @@
 /**
- * {{unknown}}
  *
  * <h2>📦 Package Structure</h2>
  * <p><strong>2 files</strong> | <strong>2 classes</strong>

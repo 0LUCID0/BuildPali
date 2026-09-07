@@ -2,7 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.docking.DockingSystem;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.EventBatcher;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.performance.EventBatcher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;

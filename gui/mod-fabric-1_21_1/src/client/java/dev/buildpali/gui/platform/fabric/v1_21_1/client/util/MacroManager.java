@@ -1,4 +1,5 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 
 import net.minecraft.client.MinecraftClient;
 
@@ -139,4 +140,5 @@ public final class MacroManager {
             client.player.sendMessage(net.minecraft.text.Text.literal(msg), true);
     }
 }
+
 

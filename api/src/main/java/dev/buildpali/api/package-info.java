@@ -1,5 +1,4 @@
 /**
- * {{dev.buildpali.api}}
  *
  * <h2>📦 Central API Module</h2>
  * <p><strong>Root package for all shared API contracts</strong> | Java 8+ | Platform-agnostic

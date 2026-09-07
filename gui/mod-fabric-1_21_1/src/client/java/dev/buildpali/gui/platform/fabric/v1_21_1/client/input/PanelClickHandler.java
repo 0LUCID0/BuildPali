@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.FunctionalBlocksPanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.FunctionalBlocksPanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.PanelContentRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;

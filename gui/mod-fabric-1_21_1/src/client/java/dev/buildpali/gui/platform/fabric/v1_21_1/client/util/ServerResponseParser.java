@@ -1,4 +1,5 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 
@@ -150,4 +151,5 @@ public final class ServerResponseParser {
         }
     }
 }
+
 

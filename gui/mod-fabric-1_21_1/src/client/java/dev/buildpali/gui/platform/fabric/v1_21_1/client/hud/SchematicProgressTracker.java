@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.hud;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.VerificationStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.VerificationStore;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;

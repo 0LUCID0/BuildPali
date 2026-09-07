@@ -1,7 +1,9 @@
-package dev.buildpali.core.logic.command.alias;
+package dev.buildpali.core.logic.examples.command;
+
+import dev.buildpali.core.logic.command.alias.CommandAliasRegistry;
 
 import dev.buildpali.core.logic.command.worldedit.WorldEditCommands;
-import dev.buildpali.core.logic.util.ExampleLogger;
+import dev.buildpali.core.logic.examples.util.ExampleLogger;
 import java.util.Map;
 
 /**

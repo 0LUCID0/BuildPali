@@ -1,10 +1,10 @@
 package dev.buildpali.gui.fabric;
 
 import dev.buildpali.gui.GuiManager;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.BrushCircleRenderer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.GhostBlockRenderer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.SelectionBoxRenderer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ServerResponseParser;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BrushCircleRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.SelectionBoxRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.ServerResponseParser;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;

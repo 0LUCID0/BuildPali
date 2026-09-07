@@ -1,0 +1,234 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
+
+import dev.buildpali.api.concurrency.Scheduler;
+import dev.buildpali.api.edit.operation.BatchQueue;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.SpeedEstimator;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
+
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+/**
+ * Coordinates asynchronous job progress, rate-limiting adaptation, actionbar updates, and completion/cancellation lifecycle.
+ */
+public final class ShapeProgressCoordinator {
+    private static final Logger LOGGER = Logger.getLogger(ShapeProgressCoordinator.class.getName());
+
+    private ShapeProgressCoordinator() {}
+
+    public static ScheduledFuture<?> scheduleSpeedFuture(ScheduledExecutorService sharedScheduler,
+                                                          BatchQueue batchQueue,
+                                                          AtomicBoolean isRunning,
+                                                          AtomicBoolean isCancelled,
+                                                          AtomicBoolean isPaused,
+                                                          AtomicInteger lastCompletedRef,
+                                                          AtomicBoolean wasPausedRef,
+                                                          SpeedEstimator jobEstimator,
+                                                          int tickBudgetInitial,
+                                                          int fallbackBpsInit,
+                                                          Scheduler scheduler,
+                                                          ServerPlayerEntity player,
+                                                          String playerId,
+                                                          PlayerWorkQueue workQueue,
+                                                          String sessionId,
+                                                          String jobName,
+                                                          AtomicInteger totalBlocksRef) {
+        try {
+            return sharedScheduler.scheduleAtFixedRate(() -> {
+                try {
+                    if (!isRunning.get() || isCancelled.get() || Thread.currentThread().isInterrupted()) return;
+
+                    if (isPaused.get()) {
+                        batchQueue.setRateLimit(0);
+                        if (!wasPausedRef.get()) {
+                            wasPausedRef.set(true);
+                            int pausedAt = lastCompletedRef.get();
+                            int pausedTotal = totalBlocksRef.get();
+                            scheduler.runSync(() -> player.sendMessage(
+                                BuildPaliCoreFabricMod.msg("actionbar.paused", "job", jobName,
+                                    "completed", String.valueOf(Math.max(0, pausedAt)),
+                                    "total", String.valueOf(pausedTotal)), true));
+                        }
+                        return;
+                    } else if (wasPausedRef.getAndSet(false)) {
+                        scheduler.runSync(() -> player.sendMessage(
+                            BuildPaliCoreFabricMod.msg("actionbar.resumed", "job", jobName), true));
+                    }
+
+                    BatchQueue.BatchStats stats = batchQueue.getStatsForSource(playerId);
+                    int completed = stats.getCompletedBlocks();
+                    double ema = jobEstimator.updateAndGet(completed);
+                    double desiredBpsNow = SpeedEstimator.computeDesiredBps(ema, tickBudgetInitial, fallbackBpsInit);
+                    try { batchQueue.setRateLimit((int) Math.max(1, Math.round(desiredBpsNow))); } catch (Exception ignored) {}
+
+                    int total = totalBlocksRef.get();
+                    int last = lastCompletedRef.get();
+
+                    if (total > 0 && isRunning.get() && completed != last) {
+                        lastCompletedRef.set(completed);
+                        double progress = Math.min(100.0, (completed * 100.0) / total);
+                        final int finalCompleted = Math.min(completed, total);
+                        final int finalTotal = total;
+                        final double finalProgress = progress;
+                        final String eta = SpeedEstimator.formatEta(total - completed, ema);
+                        scheduler.runSync(() -> {
+                            workQueue.updateJobProgress(sessionId, finalProgress, finalCompleted, finalTotal);
+                            if (isRunning.get()) {
+                                player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.progress",
+                                    "job", jobName,
+                                    "progress", String.format("%.0f", finalProgress),
+                                    "completed", String.valueOf(finalCompleted),
+                                    "total", String.valueOf(finalTotal))
+                                    .append(BuildPaliCoreFabricMod.msg("msg.shape.eta", "eta", eta)), true);
+                            }
+                        });
+                    }
+                } catch (Exception ignored) {}
+            }, 100, 100, TimeUnit.MILLISECONDS);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public static void handleSuccess(
+            ServerCommandSource source,
+            ServerPlayerEntity player,
+            PlayerWorkQueue workQueue,
+            String sessionId,
+            AtomicBoolean isRunning,
+            AtomicBoolean isCancelled,
+            AtomicReference<ScheduledFuture<?>> speedFutureRef,
+            Scheduler scheduler,
+            String jobName,
+            AtomicInteger totalBlocksRef,
+            long startTime) {
+
+        LOGGER.log(Level.INFO, "[IDLE] ========== COMPLETION START ==========");
+        LOGGER.log(Level.INFO, "[IDLE] Job: " + jobName);
+        LOGGER.log(Level.INFO, "[IDLE] isRunning.set(false)");
+        isRunning.set(false);
+        cancelSpeedFuture(speedFutureRef);
+        workQueue.unregisterCancellationFlag(sessionId);
+
+        if (isCancelled.get()) {
+            LOGGER.log(Level.INFO, "[IDLE] Job was cancelled");
+            scheduler.runSync(() -> {
+                workQueue.removeJob(sessionId);
+                player.sendMessage(BuildPaliCoreFabricMod.msg("job.cancelled"), true);
+            });
+            scheduler.runLater(() -> {
+                if (workQueue.getActiveCount() == 0) {
+                    player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.clear"), true);
+                }
+            }, 40);
+            LOGGER.log(Level.INFO, "[IDLE] Calling workQueue.finishJob() for cancelled job");
+            workQueue.finishJob();
+            LOGGER.log(Level.INFO, "[IDLE] ========== COMPLETION END (CANCELLED) ==========");
+            return;
+        }
+
+        int finalTotal = totalBlocksRef.get();
+        LOGGER.log(Level.INFO, "[IDLE] Total blocks placed: " + finalTotal);
+        if (finalTotal > 0) {
+            scheduler.runSync(() -> player.sendMessage(
+                BuildPaliCoreFabricMod.msg("actionbar.complete", "job", jobName,
+                    "completed", String.valueOf(finalTotal),
+                    "total", String.valueOf(finalTotal)), true));
+        }
+
+        scheduler.runSync(() -> {
+            try {
+                LOGGER.log(Level.INFO, "[IDLE] Removing job from work queue: " + sessionId);
+                workQueue.removeJob(sessionId);
+            } catch (Exception e) {
+                LOGGER.log(Level.WARNING, "Scoreboard error (ignored): " + e.getMessage(), e);
+            }
+        });
+
+        scheduler.runLater(() -> {
+            int activeCount = workQueue.getActiveCount();
+            LOGGER.log(Level.INFO, "[IDLE] Active jobs remaining: " + activeCount);
+            if (activeCount == 0) {
+                LOGGER.log(Level.INFO, "[IDLE] Clearing action bar - SYSTEM IDLE");
+                player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.clear"), true);
+            }
+        }, 40);
+
+        long elapsedMs = System.currentTimeMillis() - startTime;
+        double elapsedSeconds = elapsedMs / 1000.0;
+        int totalBlocks = totalBlocksRef.get();
+        LOGGER.log(Level.INFO, "[IDLE] Elapsed time: " + String.format("%.2f", elapsedSeconds) + "s");
+
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.set.complete",
+            "count", String.valueOf(totalBlocks),
+            "time", String.format("%.2f", elapsedSeconds)), false);
+
+        LOGGER.log(Level.INFO, "[IDLE] Calling workQueue.finishJob()");
+        workQueue.finishJob();
+        LOGGER.log(Level.INFO, "[IDLE] workQueue.finishJob() completed - JOB MARKED AS FINISHED");
+
+        int remainingQueued = workQueue.getQueuedCount();
+        LOGGER.log(Level.INFO, "[IDLE] Queued jobs remaining: " + remainingQueued);
+        if (remainingQueued > 0) {
+            LOGGER.log(Level.INFO, "[IDLE] Processing next queued job");
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.next_from_queue",
+                "remaining", String.valueOf(remainingQueued)), false);
+        } else {
+            LOGGER.log(Level.INFO, "[IDLE] ========== COMPLETION END - SYSTEM IDLE ==========");
+        }
+    }
+
+    public static void handleError(
+            ServerCommandSource source,
+            ServerPlayerEntity player,
+            PlayerWorkQueue workQueue,
+            String sessionId,
+            AtomicBoolean isRunning,
+            AtomicBoolean isCancelled,
+            AtomicReference<ScheduledFuture<?>> speedFutureRef,
+            Scheduler scheduler,
+            Throwable ex) {
+
+        LOGGER.log(Level.INFO, "[IDLE] ========== ERROR HANDLING START ==========");
+        LOGGER.log(Level.INFO, "[IDLE] Error: " + ex.getMessage());
+        isRunning.set(false);
+        cancelSpeedFuture(speedFutureRef);
+        workQueue.unregisterCancellationFlag(sessionId);
+
+        scheduler.runSync(() -> {
+            LOGGER.log(Level.INFO, "[IDLE] Removing job from work queue due to error");
+            workQueue.removeJob(sessionId);
+            int activeCount = workQueue.getActiveCount();
+            LOGGER.log(Level.INFO, "[IDLE] Active jobs remaining: " + activeCount);
+            if (activeCount == 0) {
+                LOGGER.log(Level.INFO, "[IDLE] Clearing action bar - SYSTEM IDLE (ERROR)");
+                player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.clear"), true);
+            }
+        });
+
+        if (!isCancelled.get()) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", ex.getMessage()));
+            LOGGER.log(Level.SEVERE, "Error during command execution (async)", ex);
+        }
+
+        LOGGER.log(Level.INFO, "[IDLE] Calling workQueue.finishJob() for error");
+        workQueue.finishJob();
+        LOGGER.log(Level.INFO, "[IDLE] ========== ERROR HANDLING END - SYSTEM IDLE ==========");
+    }
+
+    public static void cancelSpeedFuture(AtomicReference<ScheduledFuture<?>> speedFutureRef) {
+        try {
+            ScheduledFuture<?> ref = speedFutureRef.getAndSet(null);
+            if (ref != null) ref.cancel(true);
+        } catch (Exception ignored) {}
+    }
+}

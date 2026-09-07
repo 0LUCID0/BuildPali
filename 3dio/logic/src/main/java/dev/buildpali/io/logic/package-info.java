@@ -1,36 +1,24 @@
 /**
- * {{dev.buildpali.io.logic}}
+ * Package <code>dev.buildpali.io.logic</code>.
  *
- * <h2>📦 3D I/O Module (Schematic Handler)</h2>
- * <p><strong>Pure 3D file I/O logic (no Minecraft deps)</strong> | Java 8+ | Schematic format layer
  *
- * <h3>📁 Sub-packages</h3>
+ * <h2>🧭 Information Hierarchy</h2>
  * <ul>
- * <li><strong>schematic/</strong> - Schematic format parsing & serialization
- *   <ul>
- *   <li>NBT tag reading/writing
- *   <li>Block state palette compression
- *   <li>Dimension scaling & rotation
- *   <li>Legacy format compatibility (WorldEdit, MCEdit)
- *   </ul>
+ *   <li><strong>Level 1 (Markdown):</strong> Refer to {@code docs/STRUCTURE.md} and module {@code README.md} for macro architecture.</li>
+ *   <li><strong>Level 2 (Package-Info):</strong> High-level role, key components, state, and methods listed below.</li>
+ *   <li><strong>Level 3 (Comments/Javadoc):</strong> Navigate into individual {@link ...} components for micro implementation details.</li>
  * </ul>
  *
- * <h3>🎯 Purpose</h3>
- * <p>Handles all schematic file I/O operations:
- * - Save world selections to .schematic files
- * - Load & paste schematics with rotation/scale
- * - Convert between schematic formats
- * - Block state palette compression/decompression</p>
+ * <h2>📦 Responsibilities</h2>
+ * <p>Provides core components, state managers, and service contracts for dev.buildpali.io.logic.</p>
  *
- * <h3>⚙️ Key Classes</h3>
+ * <h2>📋 Components, Key State & Methods</h2>
  * <ul>
- * <li><code>SchematicLoader</code> — Load .schematic files into memory
- * <li><code>SchematicSaver</code> — Save selections as .schematic
- * <li><code>BlockStatePalette</code> — Compress block data with dict encoding
- * <li><code>SchematicTransformer</code> — Rotate, scale, flip schematics
- * <li><code>BuildPali3dioExtension</code> — Module entry point
+ *   <li><strong>{@link BuildPali3dioExtension}</strong> - BuildPali 3D I/O 확장 모듈.  Schematic 파일 입출력 기능을 Core에 등록한다.
+ *     <ul>
+ *       <li><strong>Key Methods:</strong> <code>getModuleId()</code>, <code>getDisplayName()</code>, <code>getVersion()</code>, <code>onEnable()</code></li>
+ *     </ul>
+ *   </li>
  * </ul>
- *
  */
 package dev.buildpali.io.logic;
-

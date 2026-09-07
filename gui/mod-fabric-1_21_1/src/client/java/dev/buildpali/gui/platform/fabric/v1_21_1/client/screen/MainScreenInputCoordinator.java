@@ -1,0 +1,193 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
+
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.GuiInputDispatcher;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.ItemPropertiesPanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.KeybindingsSettingsPanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
+
+import java.util.Arrays;
+import java.util.function.Supplier;
+
+/**
+ * 메인 화면 입력 이벤트 코디네이터.
+ * 단일 책임 원칙(SRP)에 따라 BaseOwoScreen의 입력 이벤트(마우스, 키보드)를
+ * 전용 서브시스템(모달, 스플리터, 드롭다운, 인풋 디스패처)으로 분기 및 라우팅합니다.
+ */
+public final class MainScreenInputCoordinator {
+
+    private final BuildPaliOwoMainScreen screen;
+    private final BuildPaliModalCoordinator modalCoordinator;
+    private final DockSplitterHandler splitterHandler;
+    private final BuildPaliCommandDropdownManager dropdownManager;
+    private final Supplier<BuildPaliHeaderBar> headerBarSupplier;
+    private final Supplier<BuildPaliActivitySidebar> sidebarSupplier;
+    private final Supplier<GuiInputDispatcher> inputDispatcherSupplier;
+    private final Supplier<TabManager[]> tabManagersSupplier;
+
+    public MainScreenInputCoordinator(BuildPaliOwoMainScreen screen,
+                                      BuildPaliModalCoordinator modalCoordinator,
+                                      DockSplitterHandler splitterHandler,
+                                      BuildPaliCommandDropdownManager dropdownManager,
+                                      Supplier<BuildPaliHeaderBar> headerBarSupplier,
+                                      Supplier<BuildPaliActivitySidebar> sidebarSupplier,
+                                      Supplier<GuiInputDispatcher> inputDispatcherSupplier,
+                                      Supplier<TabManager[]> tabManagersSupplier) {
+        this.screen = screen;
+        this.modalCoordinator = modalCoordinator;
+        this.splitterHandler = splitterHandler;
+        this.dropdownManager = dropdownManager;
+        this.headerBarSupplier = headerBarSupplier;
+        this.sidebarSupplier = sidebarSupplier;
+        this.inputDispatcherSupplier = inputDispatcherSupplier;
+        this.tabManagersSupplier = tabManagersSupplier;
+    }
+
+    public boolean handleMouseClicked(double mouseX, double mouseY, int button, int screenWidth, boolean superResult) {
+        if (modalCoordinator.isAnyModalOpen()) {
+            return superResult;
+        }
+
+        if (splitterHandler.handleMouseClick(mouseX, mouseY, button, screenWidth, sidebarSupplier.get())) {
+            return true;
+        }
+
+        GuiInputDispatcher inputDispatcher = inputDispatcherSupplier.get();
+        TabManager[] tabManagers = tabManagersSupplier.get();
+        var tabList = tabManagers != null ? Arrays.asList(tabManagers) : null;
+
+        return superResult || (inputDispatcher != null && inputDispatcher.handleMouseClick(mouseX, mouseY, button, tabList));
+    }
+
+    public boolean handleMouseDragged(double mouseX, double mouseY, int button, double dx, double dy, int screenWidth, boolean superResult) {
+        if (modalCoordinator.isAnyModalOpen()) {
+            return superResult;
+        }
+
+        if (splitterHandler.handleMouseDrag(mouseX, mouseY, button, screenWidth, sidebarSupplier.get())) {
+            return true;
+        }
+
+        if (ItemPropertiesPanel.handleMouseDrag(mouseX, mouseY)) return true;
+
+        GuiInputDispatcher inputDispatcher = inputDispatcherSupplier.get();
+        TabManager[] tabManagers = tabManagersSupplier.get();
+        var tabList = tabManagers != null ? Arrays.asList(tabManagers) : null;
+
+        return superResult || (inputDispatcher != null && inputDispatcher.handleMouseDrag(mouseX, mouseY, button, tabList));
+    }
+
+    public boolean handleMouseReleased(double mouseX, double mouseY, int button, boolean superResult) {
+        if (splitterHandler.handleMouseRelease(button)) {
+            return true;
+        }
+
+        if (modalCoordinator.isAnyModalOpen()) {
+            return superResult;
+        }
+
+        if (ItemPropertiesPanel.handleMouseRelease(mouseX, mouseY, button)) return true;
+
+        GuiInputDispatcher inputDispatcher = inputDispatcherSupplier.get();
+        TabManager[] tabManagers = tabManagersSupplier.get();
+        var tabList = tabManagers != null ? Arrays.asList(tabManagers) : null;
+
+        return superResult || (inputDispatcher != null && inputDispatcher.handleMouseRelease(mouseX, mouseY, button, tabList));
+    }
+
+    public boolean handleMouseScrolled(double mx, double my, double h, double v, boolean superResult) {
+        if (modalCoordinator.isAnyModalOpen()) {
+            return superResult;
+        }
+
+        if (dropdownManager.isOpen()) {
+            if (v < 0) {
+                dropdownManager.navigate(1);
+                return true;
+            } else if (v > 0) {
+                dropdownManager.navigate(-1);
+                return true;
+            }
+        }
+
+        GuiInputDispatcher inputDispatcher = inputDispatcherSupplier.get();
+        TabManager[] tabManagers = tabManagersSupplier.get();
+        var tabList = tabManagers != null ? Arrays.asList(tabManagers) : null;
+
+        return superResult || (inputDispatcher != null && inputDispatcher.handleMouseScroll(mx, my, v, tabList));
+    }
+
+    public boolean handleKeyPressed(int keyCode, int scanCode, int modifiers, boolean superResult) {
+        if (modalCoordinator.isSettingsOpen() && KeybindingsSettingsPanel.isListening()) {
+            if (KeybindingsSettingsPanel.handleRebindKey(keyCode, modifiers)) {
+                return true;
+            }
+        }
+
+        if (keyCode == 256) { // ESC
+            if (closeTransientModals()) return true;
+        }
+
+        if (keyCode == 264 && dropdownManager.isOpen()) { // DOWN
+            dropdownManager.navigate(1);
+            return true;
+        }
+
+        if (keyCode == 265 && dropdownManager.isOpen()) { // UP
+            dropdownManager.navigate(-1);
+            return true;
+        }
+
+        BuildPaliHeaderBar headerBar = headerBarSupplier.get();
+        if (dropdownManager.isOpen() && dropdownManager.getSelectedItem() != null && (keyCode == 257 || keyCode == 335)) {
+            var selected = dropdownManager.getSelectedItem();
+            dropdownManager.closeDropdown();
+            if (headerBar != null) {
+                headerBar.executeCommand(selected.command());
+            }
+            return true;
+        }
+
+        if (headerBar != null && headerBar.isInputFocused() && (keyCode == 257 || keyCode == 335)) {
+            headerBar.executeCurrentInput();
+            return true;
+        }
+        if (modalCoordinator.isCommandPaletteOpen() && (keyCode == 257 || keyCode == 335)) {
+            modalCoordinator.runCommandPaletteQuery();
+            return true;
+        }
+
+        if (keyCode == 80 && (modifiers & 0x2) != 0) { // Ctrl+P
+            screen.openCommandPalette();
+            return true;
+        }
+
+        if (keyCode == 75 && (modifiers & 0x2) != 0) { // Ctrl+K
+            if (headerBar != null) {
+                headerBar.focusInput();
+                return true;
+            }
+        }
+
+        if (keyCode == 47 && modifiers == 0 && (headerBar != null && !headerBar.isInputFocused())
+                && !modalCoordinator.isAnyModalOpen()) { // Slash (/)
+            headerBar.focusInput();
+            return true;
+        }
+
+        GuiInputDispatcher inputDispatcher = inputDispatcherSupplier.get();
+        return superResult || (inputDispatcher != null && inputDispatcher.handleKeyPress(keyCode, scanCode, modifiers));
+    }
+
+    public boolean handleCharTyped(char chr, int modifiers, boolean superResult) {
+        GuiInputDispatcher inputDispatcher = inputDispatcherSupplier.get();
+        return superResult || (inputDispatcher != null && inputDispatcher.handleCharType(chr, modifiers));
+    }
+
+    public boolean closeTransientModals() {
+        if (dropdownManager.isOpen()) {
+            dropdownManager.closeDropdown();
+            return true;
+        }
+        return modalCoordinator.closeTransientModals();
+    }
+}

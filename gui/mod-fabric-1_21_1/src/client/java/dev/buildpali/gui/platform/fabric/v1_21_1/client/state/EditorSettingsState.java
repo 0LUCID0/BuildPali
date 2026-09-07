@@ -1,0 +1,126 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
+
+/**
+ * 에디터 모달 설정 및 전역 환경설정 상태.
+ * 단일 책임 원칙(SRP)에 따라 모달 설정 상태와 기본값 복원 책임을 전담합니다.
+ */
+public class EditorSettingsState {
+
+    public enum GizmoRenderStyle {
+        ARROW,
+        VOXEL
+    }
+
+    public enum OverlapResolutionPolicy {
+        ASK,
+        ALWAYS_ALLOW,
+        ALWAYS_CANCEL
+    }
+
+    public enum CameraControlMode { SCROLL_SPEED, ORBIT, STANDARD }
+    public enum BlockPlaceMode { STANDARD, DISTANCE_LOCKED, DRAG_LINE }
+
+    public GizmoRenderStyle gizmoRenderStyle = GizmoRenderStyle.ARROW;
+    public OverlapResolutionPolicy overlapResolutionPolicy = OverlapResolutionPolicy.ASK;
+
+    public CameraControlMode activeCameraMode = CameraControlMode.STANDARD;
+    public BlockPlaceMode activePlaceMode = BlockPlaceMode.STANDARD;
+    public boolean isControlConfigured = false;
+    public double flightSpeed = 1.0;
+    public double fixedPlaceDistance = 5.0;
+
+    // 지형 & 노이즈
+    public double hydraulicErosionIntensity = 0.65; // 0.0 ~ 1.0 (65%)
+    public int    seaLevelY                 = 63;   // Y=63 (Minecraft Datum Sea Level)
+
+    // ⚙ 모달 설정창 전역 상태 (Global Settings State)
+    // Camera
+    public boolean noclipActive = true;
+    public int selectedCamMode = 0;
+    public int selectedPivotAlgo = 0;
+    public int selectedLens = 1;
+
+    // Building
+    public int selectedBuildMode = 0;
+    public int selectedGridSnap = 0;
+    public int selectedPattern = 0;
+    public boolean ghostPreview = true;
+
+    // Terrain
+    public int selectedNoiseAlgo = 0;
+    public boolean isFixedSeed = false;
+    public String fixedSeedValue = "12345";
+
+    // 3D Models & Schematics
+    public int selectedSchemFormat = 0;
+    public boolean includeAir = true;
+    public boolean includeEntities = true;
+    public int selectedVoxelAlgo = 0;
+    public boolean asyncIo = true;
+
+    // AI Agent
+    public int selectedAiModel = 0;
+    public int selectedAgentRole = 0;
+    public String aiApiKey = "sk-...";
+    public String localLlmUrl = "http://localhost:11434";
+    public String localLlmModel = "qwen2.5-coder:7b";
+    public boolean requirePreviewApproval = true;
+    public boolean autoSnapshotUndo = true;
+    public boolean autoScanBiome = true;
+
+    // Performance & System
+    public int selectedGpuAccel = 0;
+    public int selectedFpsLimit = 0;
+    public int selectedThreads = 0;
+    public boolean occlusionCulling = true;
+    public int memoryLockMb = 1024;
+    public boolean autoGcCleanup = true;
+    public boolean verboseLogging = false;
+
+    /** 모든 모달 설정 카테고리 상태를 표준 디폴트로 초기화 */
+    public void resetDefaults() {
+        flightSpeed = 1.0;
+        fixedPlaceDistance = 10.0;
+        hydraulicErosionIntensity = 0.65;
+        seaLevelY = 63;
+
+        noclipActive = true;
+        selectedCamMode = 0;
+        selectedPivotAlgo = 0;
+        selectedLens = 1;
+
+        selectedBuildMode = 0;
+        selectedGridSnap = 0;
+        selectedPattern = 0;
+        ghostPreview = true;
+        gizmoRenderStyle = GizmoRenderStyle.ARROW;
+        overlapResolutionPolicy = OverlapResolutionPolicy.ASK;
+
+        selectedNoiseAlgo = 0;
+        isFixedSeed = false;
+        fixedSeedValue = "12345";
+
+        selectedSchemFormat = 0;
+        includeAir = true;
+        includeEntities = true;
+        selectedVoxelAlgo = 0;
+        asyncIo = true;
+
+        selectedAiModel = 0;
+        selectedAgentRole = 0;
+        aiApiKey = "sk-...";
+        localLlmUrl = "http://localhost:11434";
+        localLlmModel = "qwen2.5-coder:7b";
+        requirePreviewApproval = true;
+        autoSnapshotUndo = true;
+        autoScanBiome = true;
+
+        selectedGpuAccel = 0;
+        selectedFpsLimit = 0;
+        selectedThreads = 0;
+        occlusionCulling = true;
+        memoryLockMb = 1024;
+        autoGcCleanup = true;
+        verboseLogging = false;
+    }
+}

@@ -1,4 +1,4 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.performance;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

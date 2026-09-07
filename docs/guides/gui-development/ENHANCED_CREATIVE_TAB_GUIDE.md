@@ -330,8 +330,8 @@ BlockState customState = inspector.getCurrentState();
 
 ## 🔗 관련 문서
 
-- [STRUCTURE.md](../../../../../../docs/STRUCTURE.md) - 전체 프로젝트 구조
-- [GUI 시스템 가이드](../../../../../../docs/guides/) - 기타 GUI 기능
+- [STRUCTURE.md](../../STRUCTURE.md) - 전체 프로젝트 구조
+- [GUI 시스템 가이드](README.md) - 기타 GUI 개발 가이드
 
 ---
 

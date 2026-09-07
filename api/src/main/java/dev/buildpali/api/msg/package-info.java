@@ -1,19 +1,21 @@
 /**
- * {{dev.buildpali.api.msg}}
+ * Package <code>dev.buildpali.api.msg</code>.
  *
- * <h2>📦 Package Structure</h2>
- * <p><strong>1 files</strong> | <strong>1 interfaces</strong> | <strong>1 sub-packages</strong>
  *
- * <h3>📋 Core Types</h3>
+ * <h2>🧭 Information Hierarchy</h2>
  * <ul>
- * <li><strong>Contracts:</strong> <code>MessageCatalog</code>
+ *   <li><strong>Level 1 (Markdown):</strong> Refer to {@code docs/STRUCTURE.md} and module {@code README.md} for macro architecture.</li>
+ *   <li><strong>Level 2 (Package-Info):</strong> High-level role, key components, state, and methods listed below.</li>
+ *   <li><strong>Level 3 (Comments/Javadoc):</strong> Navigate into individual {@link ...} components for micro implementation details.</li>
  * </ul>
  *
- * <h3>📁 Sub-packages</h3>
- * <ul>
- * <li><code>message</code>
- * </ul>
+ * <h2>📦 Responsibilities</h2>
+ * <p>Provides core components, state managers, and service contracts for dev.buildpali.api.msg.</p>
  *
+ * <h2>📋 Components, Key State & Methods</h2>
+ * <ul>
+ *   <li><strong>{@link MessageCatalog}</strong> - Service Provider Interface for message template lookup. A MessageCatalog provides raw templates (not yet rendered). Example template: "Pasted {count} blocks ...
+ *   </li>
+ * </ul>
  */
 package dev.buildpali.api.msg;
-

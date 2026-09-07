@@ -1,0 +1,120 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util;
+
+import com.mojang.brigadier.context.CommandContext;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
+import net.minecraft.registry.Registries;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.BlockPos;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Handles count and distribution analysis within selections.
+ */
+public final class UtilAnalysisHandler {
+    private UtilAnalysisHandler() {}
+
+    public static int executeCount(CommandContext<ServerCommandSource> ctx) {
+        ServerCommandSource source = ctx.getSource();
+        String playerId = CommandUtils.getPlayerId(source);
+        if (playerId == null) return 0;
+
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (!CommandUtils.requireCompleteSelection(source, sel)) return 0;
+
+        String pattern = PatternArgumentType.getPattern(ctx, "pattern");
+        Block targetBlock = CommandUtils.parseBlockPatternOrSendError(source, pattern);
+        if (targetBlock == null) return 0;
+
+        BlockPos3i p1 = sel.getPos1();
+        BlockPos3i p2 = sel.getPos2();
+
+        int minX = Math.min(p1.getX(), p2.getX());
+        int minY = Math.min(p1.getY(), p2.getY());
+        int minZ = Math.min(p1.getZ(), p2.getZ());
+        int maxX = Math.max(p1.getX(), p2.getX());
+        int maxY = Math.max(p1.getY(), p2.getY());
+        int maxZ = Math.max(p1.getZ(), p2.getZ());
+
+        int count = 0;
+        var world = source.getWorld();
+        String targetId = targetBlock.getId();
+
+        for (int x = minX; x <= maxX; x++) {
+            for (int y = minY; y <= maxY; y++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    var blockState = world.getBlockState(new BlockPos(x, y, z));
+                    String blockId = Registries.BLOCK.getId(blockState.getBlock()).toString();
+                    if (blockId.equals(targetId) || blockId.equals("minecraft:" + targetId)) {
+                        count++;
+                    }
+                }
+            }
+        }
+
+        final int finalCount = count;
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.count.result",
+            "count", String.valueOf(finalCount), "block", pattern), false);
+        return 1;
+    }
+
+    public static int executeDistr(CommandContext<ServerCommandSource> ctx, boolean clipboard) {
+        ServerCommandSource source = ctx.getSource();
+        String playerId = CommandUtils.getPlayerId(source);
+        if (playerId == null) return 0;
+
+        if (clipboard) {
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.distr.clipboard.notimpl"), false);
+            return 1;
+        }
+
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (!CommandUtils.requireCompleteSelection(source, sel)) return 0;
+
+        BlockPos3i p1 = sel.getPos1();
+        BlockPos3i p2 = sel.getPos2();
+
+        int minX = Math.min(p1.getX(), p2.getX());
+        int minY = Math.min(p1.getY(), p2.getY());
+        int minZ = Math.min(p1.getZ(), p2.getZ());
+        int maxX = Math.max(p1.getX(), p2.getX());
+        int maxY = Math.max(p1.getY(), p2.getY());
+        int maxZ = Math.max(p1.getZ(), p2.getZ());
+
+        Map<String, Integer> distribution = new HashMap<>();
+        var world = source.getWorld();
+        int total = 0;
+
+        for (int x = minX; x <= maxX; x++) {
+            for (int y = minY; y <= maxY; y++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    var blockState = world.getBlockState(new BlockPos(x, y, z));
+                    String blockId = Registries.BLOCK.getId(blockState.getBlock()).toString();
+                    distribution.merge(blockId, 1, Integer::sum);
+                    total++;
+                }
+            }
+        }
+
+        final int finalTotal = total;
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.distr.header", "total", String.valueOf(finalTotal)), false);
+
+        distribution.entrySet().stream()
+            .sorted((a, b) -> b.getValue().compareTo(a.getValue()))
+            .limit(10)
+            .forEach(entry -> {
+                double percent = (entry.getValue() * 100.0) / finalTotal;
+                source.sendFeedback(() -> Text.literal(
+                    String.format("  %s: %d (%.1f%%)", entry.getKey(), entry.getValue(), percent)), false);
+            });
+
+        return 1;
+    }
+}

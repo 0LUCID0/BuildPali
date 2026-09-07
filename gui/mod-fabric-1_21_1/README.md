@@ -1,86 +1,65 @@
 # BuildPali GUI (Fabric 1.21.1)
 
-This module now uses an external GUI library (`owo-lib`) for the editor entry screen.
+This module provides the integrated IDE-style editor client for BuildPali, built on top of `owo-lib` UI primitives.
 
-## What changed
+## Architecture & Design Principles
 
-- GUI entry switched from vanilla-style `MainGuiScreen` to `AxiomOwoScreen`
-- Added dependency:
-  - `io.wispforest:owo-lib:0.12.15+1.21`
-- Added mod dependency in `fabric.mod.json`:
-  - `"owo": ">=0.12.15"`
+Following the project-wide **SOLID / Single Responsibility Principle (SRP)** refactoring:
+- Every class is kept under **500 lines**.
+- The main window (`BuildPaliOwoMainScreen`) delegates rendering, input routing, modal management, and lifecycle teardown to dedicated sub-managers.
+- Every Java file's declared package strictly matches its directory location on disk.
+
+## Key Subsystems & Package Structure
+
+```text
+dev.buildpali.gui.platform.fabric.v1_21_1.client
+├── screen/                 # Main screen & modal dialogs
+│   ├── BuildPaliOwoMainScreen        # Main IDE container screen (413 lines)
+│   ├── MainScreenInputCoordinator    # Mouse & keyboard event dispatching
+│   ├── MainScreenLifecycleCoordinator# Screen shutdown, perspective restore, state flush
+│   ├── DockSplitterHandler           # Left/Right docking width dragging
+│   ├── DockNavigationCoordinator     # Left/Right tool/panel context switching
+│   ├── ScreenDimRenderer             # Dimming overlay & modal window renderer
+│   ├── modal/                        # Decision & prompt modal screens
+│   └── settings/                     # Multi-category modal settings panels
+├── input/                  # Input routing & gestures
+│   ├── GuiInputDispatcher            # Top-level input facade (88 lines)
+│   ├── MouseInputRouter              # Pure mouse click, drag, scroll, dolly, orbit
+│   ├── KeyboardInputRouter           # Hotkey dispatching & search typing
+│   ├── SculptModeHandler             # Real-time world sculpting brush gestures
+│   └── inventory/                    # Inventory drag, drop, split handlers
+├── state/                  # Shared editor singleton & state hierarchy
+│   ├── EditorState                   # Job queue, server execution history, singleton entry (65 lines)
+│   ├── EditorToolState               # Active tool, brush parameters, mesh deform, biome paint
+│   ├── EditorSelectionState          # Primary selection (Pos1/Pos2), multi-region bounds
+│   ├── EditorSettingsState           # Persistent modal settings & resetDefaults()
+│   ├── GuiStateManager               # Camera perspective & HUD states
+│   └── TabStateManager               # Dock tab configurations & persistence
+├── render/                 # Custom world & HUD renderers
+│   ├── GuiRenderDispatcher           # Master client render loop
+│   ├── GhostBlockRenderer            # Translucent placement ghost preview
+│   ├── SelectionBoxRenderer          # Primary & multi-selection wireframes
+│   ├── BrushCircleRenderer           # Ground-projected brush radius circle
+│   └── creative/                     # Feature & palette widget renderers
+├── panel/                  # Dockable workspace panels
+│   ├── DockablePanel                 # Abstract dockable panel base
+│   ├── DockablePanelContentRenderer  # Content dispatching (Creative, Monitoring, WorldEditor)
+│   └── FunctionalBlocksPanel         # Enchanting, crafting, stonecutting quick panels
+└── util/                   # Client utilities
+    ├── MacroManager                  # Command macro recording & replay
+    ├── MirrorModeManager             # Multi-axis reflection operations
+    ├── ModuleAvailabilityRegistry    # Optional module discovery (AI, Terrain, 3D-IO)
+    └── ToolPresetManager             # Numeric preset slots (1-9 hotkeys)
+```
 
 ## Entry points
 
-- Keybind flow: `B` key (registered in `GuiEventHandler`)
-- Manager: `GuiManager.openMainGui()`
-- Current default screen: `AxiomOwoScreen`
-
-## AXIOM-style command deck
-
-`AxiomOwoScreen` exposes module/category actions from one place.
-
-Core `/bp` category coverage:
-
-- `sel`
-- `edit`
-- `shape`
-- `brush`
-- `gen`
-- `clip`
-- `history`
-- `tool`
-- `schem`
-- `util`
-- `macro`
-- `args`
-- `nav`
-- `sys`
-- `job`
-
-Module palettes:
-
-- `bp terrain ...`
-- `bp ai ...`
-- `bp 3dio ...`
-
-It includes:
-
-- category palette buttons (prefilled chat command prefixes)
-- one-click quick actions for common workflows
-- AXIOM workflow rows (operations/pattern/brush/generate/mask/region/biome)
-- AI workflow row (`ai status`, `ai chat ...`, `ai history list`)
-- scenario presets row (multi-command starter packs)
-- searchable palette row (filter chips + matching command buttons)
-- live search box (`TextBoxComponent`) for real-time command filtering
-- favorites row (pinned frequent commands)
-- recent command strip (last executed commands for fast replay)
-- parameter-form rows (block/radius/biome selectors + generated actions)
-- parameter form uses `TextBoxComponent` (`block`, `biome`) and `DiscreteSliderComponent` (`radius`)
-- generated workflow row (Terraform/Builder/Biome batch from current form values)
-- fallback button to open legacy workspace (`MainGuiScreen`)
-- execution status row with `Retry Last` and `Retry Failed` actions
-
-Quick actions are mapped to currently registered core command categories to reduce dead-button cases.
-
-## User presets
-
-- `My Presets` row provides 3 user slots.
-- `Set1/Set2/Set3` saves the top result of the current filter into that slot.
-- Form selections (`block`, `radius`, `biome`) are also persisted.
-- Presets are persisted to:
-  - `<minecraft-run-dir>/config/buildpali-axiom-presets.json`
+- **Keybind flow**: `B` key opens the IDE (`GuiEventHandler`)
+- **Main Screen**: `BuildPaliOwoMainScreen` (accessed via `GuiManager.openMainGui()`)
 
 ## Quick verify
 
 ```powershell
-cd "C:\Users\kjm28\아무거나\Workspace\projects\buildpali"
-$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.11.10-hotspot"
 .\gradlew.bat :gui:mod-fabric-1_21_1:compileClientJava
+.\gradlew.bat test
 ```
-
-## Notes
-
-- Some command categories depend on server-side command registration in `core` module.
-- This module now uses external UI primitives through `owo-lib`, not vanilla-only widgets, for the main editor launcher screen.
-

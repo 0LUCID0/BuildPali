@@ -1,11 +1,11 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.init;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.BrushCircleRenderer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.GhostBlockRenderer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.SculptModeHandler;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.SculptPreviewRenderer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.SelectionBoxRenderer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.VerificationRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BrushCircleRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.SculptPreviewRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.SelectionBoxRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.VerificationRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGizmoRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressTracker;

@@ -24,7 +24,11 @@ public final class BuildPaliSubModal {
     private FlowLayout subModalOverlay;
 
     public FlowLayout createSubModal(String titleText, FlowLayout content, Runnable onClose) {
-        subModalOverlay = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
+        int sw = 854, sh = 480;
+        var win = net.minecraft.client.MinecraftClient.getInstance().getWindow();
+        if (win != null) { sw = win.getScaledWidth(); sh = win.getScaledHeight(); }
+        subModalOverlay = Containers.verticalFlow(Sizing.fixed(sw), Sizing.fixed(sh));
+        subModalOverlay.positioning(io.wispforest.owo.ui.core.Positioning.absolute(0, 0));
         subModalOverlay.surface(Surface.flat(0x99000000)); // 2차 서브 모달 75% 어두운 백드롭
         subModalOverlay.horizontalAlignment(HorizontalAlignment.CENTER);
         subModalOverlay.verticalAlignment(VerticalAlignment.CENTER);

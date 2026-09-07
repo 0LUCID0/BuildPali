@@ -1,4 +1,4 @@
-package dev.buildpali.gui.platform.fabric.v1_21_1.client;
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import net.fabricmc.loader.api.FabricLoader;

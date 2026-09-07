@@ -1,4 +1,6 @@
-package dev.buildpali.core.logic.edit.operation;
+package dev.buildpali.core.logic.examples.edit;
+
+import dev.buildpali.core.logic.edit.operation.*;
 import dev.buildpali.api.edit.operation.BatchOperation;
 import java.util.List;
 
@@ -8,7 +10,7 @@ import dev.buildpali.api.edit.operation.BatchQueue;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
-import dev.buildpali.core.logic.util.ExampleLogger;
+import dev.buildpali.core.logic.examples.util.ExampleLogger;
 
 import java.util.concurrent.CompletableFuture;
 

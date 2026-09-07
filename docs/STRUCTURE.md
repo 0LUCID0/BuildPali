@@ -1,70 +1,126 @@
 # 📁 BuildPali 구조 안내
 
-> 최종 업데이트: 2026-08-02  
-> 원칙: **계약은 `api`**, **순수 로직은 `*/logic`**, **MC 런타임 통합은 `*/mod-*`**
+> 최종 업데이트: 2026-09-07  
+> 원칙: **계약은 `api`**, **순수 로직은 `*/logic`**, **MC 런타임 통합은 `*/mod-*`**  
+> 설계 표준: **SOLID 원칙 준수**, **단일 책임 원칙(SRP)**, **고응집/저결합(High Cohesion / Low Coupling)**, **전체 파일 500줄 이하 엄수**
+
+---
 
 ## 루트 모듈 맵
 
 ```text
 buildpali/
-├── api/      # 공통 API 계약 (플랫폼 비종속)
-├── core/     # 편집 엔진 (logic + fabric)
-├── 3dio/     # 스키매틱/입출력 (logic + fabric/forge)
-├── terrain/  # 지형 생성 (logic + fabric/forge)
-├── ai/       # AI 파이프라인 (logic + fabric/forge)
-├── gui/      # 클라이언트 GUI (fabric/forge)
-├── ml/       # 오프라인 학습 파이프라인 (Python)
-├── docs/     # 사용자/개발 문서
-└── tools/    # 자동화 스크립트
+├── api/      # 공통 API 계약 (플랫폼 비종속, Java 8 타겟)
+├── core/     # 편집 엔진 (logic: 순수 연산 / mod-fabric: MC 런타임 통합)
+├── 3dio/     # 스키매틱/입출력 (logic: 포맷 파서 / mod-fabric: 월드 I/O)
+├── terrain/  # 지형/노이즈 생성 (logic: 침식/노이즈 / mod-fabric: 런타임 제너레이터)
+├── ai/       # AI 플래너 및 LLM 연동 (logic: 파이프라인 / mod-fabric: 게임 내 빌드 실행기)
+├── gui/      # 클라이언트 에디터 GUI (owo-lib 기반 Dockable IDE 화면)
+├── ml/       # 오프라인 학습 파이프라인 (Python/PyTorch)
+├── docs/     # 아키텍처 및 사용자/개발자 가이드
+└── tools/    # 빌드/검증 스크립트
 ```
 
-## Gradle 포함 프로젝트 (`settings.gradle.kts`)
+---
 
-- `:api`
-- `:core:logic`, `:core:mod-fabric-1_21_1`, `:core:mod-forge-1_21_1` *(현재 디렉터리 미구현 상태)*
-- `:3dio:logic`, `:3dio:mod-fabric-1_21_1`, `:3dio:mod-forge-1_21_1`
-- `:terrain:logic`, `:terrain:mod-fabric-1_21_1`, `:terrain:mod-forge-1_21_1`
-- `:gui:mod-fabric-1_21_1`, `:gui:mod-forge-1_21_1`
-- `:ai:logic`, `:ai:mod-fabric-1_21_1`, `:ai:mod-forge-1_21_1`
-
-## 의존성 레이어
+## Gradle 모듈 의존성 레이어 (`settings.gradle.kts`)
 
 ```text
-api
- ├─ core:logic
- │   └─ core:mod-fabric
- ├─ 3dio:logic ──┐
- ├─ terrain:logic├─> 각 mod-fabric (core:logic 참조)
- └─ ai:logic     ┘
-
-gui:mod-fabric -> api + core:logic (+ 외부 GUI 라이브러리)
-ml             -> 독립 Python 워크스페이스 (Gradle 모듈 아님)
+                  ┌────────────────┐
+                  │     :api       │ (Java 8, 플랫폼 독립 인터페이스)
+                  └───────┬────────┘
+                          │
+          ┌───────────────┼───────────────┬───────────────┐
+          ▼               ▼               ▼               ▼
+   ┌─────────────┐ ┌─────────────┐ ┌─────────────┐ ┌─────────────┐
+   │ :core:logic │ │ :3dio:logic │ │:terrain:logic│ │  :ai:logic  │ (순수 알고리즘/비즈니스 로직)
+   └──────┬──────┘ └──────┬──────┘ └──────┬──────┘ └──────┬──────┘
+          │               │               │               │
+          ▼               ▼               ▼               ▼
+┌──────────────────┐┌──────────────────┐┌──────────────────┐┌──────────────────┐
+│:core:mod-fabric  ││:3dio:mod-fabric  ││:terrain:mod-fab  ││ :ai:mod-fabric   │ (MC 1.21.1 패브릭 모드)
+└─────────┬────────┘└──────────────────┘└──────────────────┘└──────────────────┘
+          │
+          ▼
+┌──────────────────┐
+│ :gui:mod-fabric  │ (owo-lib 기반 AXIOM 스타일 통합 IDE 클라이언트 GUI)
+└──────────────────┘
 ```
 
-### 규칙
+### 아키텍처 규칙
 
-1. `api`, `*/logic`는 Minecraft 클래스에 의존하지 않는다.
-2. `core`는 상위 기능 모듈(3dio/terrain/ai/gui)에 역의존하지 않는다.
-3. 플랫폼 코드(`mod-fabric`, `mod-forge`)만 Minecraft/Fabric/Forge 런타임을 사용한다.
+1. **플랫폼 독립성**: `api`, `*/logic`는 Minecraft/Fabric/Forge 클래스에 절대 의존하지 않으며, 구버전 호환성을 위해 **Java 8**을 타겟팅합니다.
+2. **단방향 의존성**: `core`는 상위 기능 모듈(`3dio`, `terrain`, `ai`, `gui`)에 역의존하지 않습니다.
+3. **디렉터리-패키지 100% 일치**: 모든 `.java` 파일의 `package` 선언은 실제 파일시스템 디렉터리 경로와 엄격히 일치하며, 모든 패키지는 표준 `package-info.java`를 보유합니다.
+4. **SRP 및 모듈 크기 제약**: 단일 클래스가 비대해지는 God Class 안티패턴을 배제하며, 모든 클래스는 단일 책임을 전담하는 서브 핸들러/코디네이터로 분리되어 500줄 이하를 유지합니다.
 
-## 엔트리 포인트
+---
 
-- **통합 실행 기준**: `:core:mod-fabric-1_21_1:runAllModsClient`
-- **개별 실행 기준**: 각 `mod-fabric-1_21_1`의 `runClient`/`runServer`
-- **네트워크 안정화 문서**: `docs/networking_framing_fix.md`
+## 🧭 3단계 계층적 정보 탐색 표준 (Progressive Information Architecture)
 
-## 모듈별 상세 아키텍처 위치
+BuildPali는 사용자, 신규 기여자, LLM이 시스템을 점진적으로 탐색할 수 있도록 3단계 계층형 정보 표준을 준수합니다:
 
-- `api/src/main/java/dev/buildpali/api/package-info.java`
-- `core/logic/src/main/java/dev/buildpali/core/logic/package-info.java`
-- `3dio/logic/src/main/java/dev/buildpali/io/logic/package-info.java`
-- `terrain/logic/src/main/java/dev/buildpali/terrain/logic/package-info.java`
-- `ai/logic/src/main/java/dev/buildpali/ai/logic/package-info.java`
-- `gui/mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/package-info.java`
-- `ml/README.md`
+```text
+Level 1: Markdown (전체 조감도 & 도메인 경계)
+  └── docs/STRUCTURE.md, 각 모듈 README.md
+Level 2: Package-Info (패키지 책임, 컴포넌트 맵, 핵심 상태/메서드)
+  └── 각 디렉터리의 package-info.java (Responsibilities, Key State, Key Methods)
+Level 3: Class & Method Javadoc/주석 (미시적 구현 알고리즘, 계약)
+  └── 개별 .java 파일 (@param, @return, @throws, 불변식, 동시성 락)
+```
 
-## 문서 기준
+---
 
-- 사용자 가이드: `docs/guides/user-guides/`
-- 개발 가이드 인덱스: `docs/guides/README.md`
-- 스크립트 사용법: `tools/scripts/README.md`
+## 주요 모듈별 SRP 세부 아키텍처 및 2단계 연계
+
+### 1. GUI 클라이언트 (`:gui:mod-fabric-1_21_1`)
+- **진입 화면**: `BuildPaliOwoMainScreen` (413줄)
+  - `MainScreenInputCoordinator`: 모달, 스플리터, 드롭다운, 인풋 디스패처로의 입력 라우팅 전담.
+  - `MainScreenLifecycleCoordinator`: 종료 시점 복원, 탭/패널 상태 영속화, Framebuffer 해제 전담.
+  - `DockSplitterHandler` & `DockNavigationCoordinator`: 좌우 독 크기 조정 및 컨텍스트 패널 네비게이션 전담.
+  - `ScreenDimRenderer`: 백그라운드 딤(Dim) 및 모달 다이얼로그 오버레이 렌더링 전담.
+- **입력 시스템 (`client.input`)**:
+  - `GuiInputDispatcher`: 최상위 디스패처 (88줄).
+  - `MouseInputRouter`: 마우스 클릭/드래그/스크롤/해제 및 카메라 제스처 전담 (450줄).
+  - `KeyboardInputRouter`: 단축키, 검색창 입력 버퍼 처리 전담 (99줄).
+- **에디터 상태 계층 (`client.state`)**:
+  - `EditorState`: 작업 큐(Job Queue), 실행 히스토리, 싱글톤 진입점 (65줄).
+  - ↳ `EditorToolState`: 브러시, 도형, 메시 변형, 바이옴, 트리 식재 도구 파라미터.
+  - ↳ `EditorSelectionState`: 주 선택 영역(Pos1/Pos2), 다중 선택(Multi-Region), VoxelObject 바인딩.
+  - ↳ `EditorSettingsState`: 모달 설정창 전역 상태 및 표준 기본값 복원(`resetDefaults()`).
+- **도킹 패널 렌더러 (`client.panel`, `client.render.creative`)**:
+  - `DockablePanelContentRenderer`: 패널별 컨텐츠 조율 (204줄).
+  - `PanelMonitoringRenderer`, `PanelCreativeToolRenderer`, `PanelWorldEditorRenderer`.
+  - `EnhancedFeaturePanelRenderer`: 위젯 렌더러 분리 (`FeatureWidgetRenderer`, `FilterPanelsRenderer`, `PalettePanelsRenderer`, `InteractivePanelsRenderer`).
+
+### 2. 코어 명령어 및 엔진 (`:core:mod-fabric-1_21_1`)
+- **히스토리 명령어 (`command.categories.history`)**:
+  - `HistoryCommands` (143줄)
+  - 서브 핸들러: `HistorySnapshotHandler`, `HistoryBranchHandler`, `SelectionHistoryHandler`, `BrushHistoryHandler`, `UnifiedHistoryHandler`.
+- **생성 명령어 (`command.categories.gen`)**:
+  - `GenCommands` (233줄)
+  - 서브 핸들러: `CurveCommandHandler`, `MeshDeformCommandHandler`, `GenExecutionHelper`.
+- **클립보드 명령어 (`command.categories.clip`)**:
+  - `ClipCommands` (208줄)
+  - 서브 핸들러: `EntityClipboardHandler`, `NamedSlotClipboardHandler`, `ShareClipboardHandler`, `BasicClipboardActionHandler`.
+- **유틸리티 명령어 (`command.executor.util`)**:
+  - `UtilCommandExecutor` (204줄)
+  - 서브 핸들러: `UtilEntityCleanupHandler`, `UtilBiomeHandler`, `UtilAnalysisHandler`, `UtilPlayerConfigHandler`.
+- **스코어보드 진행률 (`ui.scoreboard`)**:
+  - `ScoreboardProgressDisplay` (143줄)
+  - 서브 핸들러: `ScoreboardProgressFormatter`, `ScoreboardOperationQueue`, `ScoreboardObjectiveRenderer`.
+
+### 3. AI 파이프라인 (`:ai:mod-fabric-1_21_1`)
+- **AI 계획 및 다단계 빌딩 (`command.handlers.plan`)**:
+  - `AiPlanHandler` (192줄)
+  - 서브 핸들러: `AiPlanPresentationHelper`, `AiPlanMultiStepHandler`.
+- **AI 공간 앵커 및 팩토리 (`command.support`)**:
+  - `AiSpatialAnchorHelper`, `AiBuildingRequestFactory`.
+
+---
+
+## 엔트리 포인트 & 실행 기준
+
+- **통합 개발 클라이언트 실행**: `.\gradlew.bat :core:mod-fabric-1_21_1:runAllModsClient`
+- **단일 모듈 컴파일 검증**: `.\gradlew.bat compileJava compileClientJava`
+- **전체 단위 테스트 실행**: `.\gradlew.bat test`

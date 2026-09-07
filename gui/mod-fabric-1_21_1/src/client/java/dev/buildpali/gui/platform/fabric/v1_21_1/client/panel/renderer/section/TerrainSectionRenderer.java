@@ -1,8 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.section;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BrushCircleRenderer;
 
 import dev.buildpali.gui.integration.CommandBuilder;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.SculptModeHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.WorldEditorSectionRenderer;
 import net.minecraft.client.font.TextRenderer;
@@ -211,4 +212,5 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
         return false;
     }
 }
+
 

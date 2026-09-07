@@ -1,0 +1,127 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen;
+
+import com.mojang.brigadier.context.CommandContext;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.shape.MeshDeformEngine;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.UtilCommands;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.registry.Registries;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult.Type;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
+import net.minecraft.world.RaycastContext.FluidHandling;
+import net.minecraft.world.RaycastContext.ShapeType;
+
+import java.util.List;
+import java.util.function.BiFunction;
+
+/**
+ * Handles smooth falloff-weighted mesh deformation commands.
+ */
+public final class MeshDeformCommandHandler {
+    private MeshDeformCommandHandler() {}
+
+    public static int executeDeform(
+            CommandContext<ServerCommandSource> ctx,
+            String opName, int radius, double strength,
+            String falloffName, int[] coords, String material) {
+
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+
+        BlockPos centre;
+        if (coords != null) {
+            centre = new BlockPos(coords[0], coords[1], coords[2]);
+        } else {
+            ServerWorld world = player.getServerWorld();
+            Vec3d eye = player.getEyePos();
+            Vec3d look = player.getRotationVec(1.0f);
+            Vec3d end = eye.add(look.multiply(16.0));
+            BlockHitResult hit = world.raycast(
+                new RaycastContext(eye, end,
+                    ShapeType.COLLIDER,
+                    FluidHandling.NONE, player));
+            centre = (hit != null && hit.getType() != Type.MISS)
+                ? hit.getBlockPos() : player.getBlockPos();
+        }
+
+        MeshDeformEngine.Op op;
+        try {
+            op = MeshDeformEngine.Op.valueOf(opName.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            op = MeshDeformEngine.Op.RAISE;
+        }
+
+        MeshDeformEngine.Falloff falloff;
+        try {
+            falloff = MeshDeformEngine.Falloff.valueOf(
+                    (falloffName != null ? falloffName : "cosine").toUpperCase());
+        } catch (IllegalArgumentException e) {
+            falloff = MeshDeformEngine.Falloff.COSINE;
+        }
+
+        String mat = (material != null && !material.isBlank()) ? material : "grass_block";
+        ServerWorld world = player.getServerWorld();
+
+        BlockPos3i centerBp = new BlockPos3i(
+            centre.getX(), centre.getY(), centre.getZ());
+
+        BiFunction<Integer, Integer, Integer> surfaceFinder = (bx, bz) -> {
+            int topY = world.getTopY() - 1;
+            for (int y = topY; y >= world.getBottomY(); y--) {
+                BlockState bs = world.getBlockState(new BlockPos(bx, y, bz));
+                if (!bs.isAir()) return y;
+            }
+            return -1;
+        };
+
+        BiFunction<BlockPos3i, String, String> accessor = (pos, ignored) -> {
+            BlockState bs = world.getBlockState(new BlockPos(pos.getX(), pos.getY(), pos.getZ()));
+            return Registries.BLOCK.getId(bs.getBlock()).toString();
+        };
+
+        List<MeshDeformEngine.BlockChange> changes = MeshDeformEngine.compute(
+            surfaceFinder, accessor, centerBp,
+            radius, strength, op, falloff, mat,
+            centre.getY());
+
+        boolean fastMode = UtilCommands.isFastMode(player.getUuidAsString());
+        int notifyFlags = fastMode
+            ? (Block.NOTIFY_LISTENERS | Block.FORCE_STATE)
+            : (Block.NOTIFY_ALL);
+
+        int applied = 0;
+        for (MeshDeformEngine.BlockChange c : changes) {
+            BlockPos3i p = c.pos();
+            BlockPos mcPos = new BlockPos(p.getX(), p.getY(), p.getZ());
+            if (!world.isInBuildLimit(mcPos)) continue;
+            try {
+                String id = c.blockId().contains(":") ? c.blockId() : "minecraft:" + c.blockId();
+                Identifier ident = Identifier.of(id);
+                Block block = Registries.BLOCK.getOrEmpty(ident).orElse(null);
+                if (block == null) continue;
+                world.setBlockState(mcPos, block.getDefaultState(), notifyFlags);
+                applied++;
+            } catch (Exception ignored) {}
+        }
+
+        final int a = applied;
+        final String opStr = opName;
+        player.sendMessage(Text.literal(
+            "§a[BuildPali] §r메시 변형 §e" + opStr + "§r: §b" + a + "§r 블록 변경\n"
+            + "  §7반경 §e" + radius + "§r 강도 §e" + strength + "§r 감쇠 §e" + falloffName), false);
+        return a > 0 ? 1 : 0;
+    }
+}
