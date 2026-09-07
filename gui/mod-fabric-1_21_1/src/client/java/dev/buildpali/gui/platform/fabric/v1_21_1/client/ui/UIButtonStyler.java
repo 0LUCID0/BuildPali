@@ -17,8 +17,15 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.too
 public final class UIButtonStyler {
 
     private static final Map<ButtonComponent, String> ORIGINAL_LABELS = new WeakHashMap<ButtonComponent, String>();
+    private static final java.util.Set<ButtonComponent> CUSTOM_RENDERER_BUTTONS = java.util.Collections.newSetFromMap(new WeakHashMap<>());
 
     private UIButtonStyler() {}
+
+    public static void markCustomRenderer(ButtonComponent button) {
+        if (button != null) {
+            CUSTOM_RENDERER_BUTTONS.add(button);
+        }
+    }
 
     public static void apply(FlowLayout root) {
         if (root == null) return;
@@ -44,19 +51,16 @@ public final class UIButtonStyler {
     }
 
     private static void styleButton(ButtonComponent button) {
+        if (CUSTOM_RENDERER_BUTTONS.contains(button)) {
+            return; // 전용 커스텀 렌더러가 설정된 버튼은 스타일러 덮어쓰기 건너뜀
+        }
         if (button.getMessage() == null || button.getMessage().getString().isEmpty()) {
             return; // keep custom icon renderers for image buttons
         }
         String original = ORIGINAL_LABELS.computeIfAbsent(button, b -> b.getMessage().getString());
         
-        // 텍스트가 이미 상세한 액션 레이블(2글자 초과)인 경우 텍스트를 보존하고 툴팁만 부가
-        // 단축 버튼(1~2자 심볼/글리프)인 경우에만 정규화
-        if (original.length() <= 2 || isSymbolLike(original.trim())) {
-            String iconGlyph = iconForLabel(original);
-            button.setMessage(Text.literal(iconGlyph));
-        } else {
-            button.setMessage(Text.literal(original));
-        }
+        // 개발자가 지정한 고유 라벨(단어/기호)을 100% 훼손 없이 보존
+        button.setMessage(Text.literal(original));
         tooltip(button, Text.literal(original));
 
         int idle = UIThemeManager.getColor("surface_variant");
@@ -70,45 +74,5 @@ public final class UIButtonStyler {
     private static void styleTextBox(TextBoxComponent textBox) {
         textBox.setEditableColor(UIThemeManager.getColor("text_primary"));
         textBox.setUneditableColor(UIThemeManager.getColor("text_tertiary"));
-    }
-
-    private static String iconForLabel(String label) {
-        if (label == null || label.isBlank()) return "•";
-        String trimmed = label.trim();
-        if (isSymbolLike(trimmed)) return trimmed;
-        String lower = trimmed.toLowerCase();
-
-        if (containsAny(lower, "save", "저장")) return "";
-        if (containsAny(lower, "close", "닫기", "취소")) return "✖";
-        if (containsAny(lower, "settings", "설정")) return "⚙";
-        if (containsAny(lower, "search", "검색", "palette")) return "";
-        if (containsAny(lower, "apply", "실행", "run", "exec")) return "▶";
-        if (containsAny(lower, "reset", "restore", "복원")) return "↺";
-        if (containsAny(lower, "history", "undo", "redo", "히스토리")) return "";
-        if (containsAny(lower, "ai")) return "";
-        if (containsAny(lower, "terrain", "지형")) return "⛰";
-        if (containsAny(lower, "shape", "palette", "브러시", "brush")) return "";
-        if (containsAny(lower, "module", "모듈", "info", "정보")) return "ℹ";
-        if (containsAny(lower, "theme", "테마", "color", "색상")) return "";
-        if (containsAny(lower, "key", "shortcut", "단축키")) return "⌨";
-        if (containsAny(lower, "copy", "paste", "clipboard", "클립")) return "";
-        if (containsAny(lower, "list", "show")) return "☰";
-        if (containsAny(lower, "add", "new", "생성")) return "＋";
-        if (containsAny(lower, "delete", "remove", "clear", "삭제")) return "";
-
-        return "•";
-    }
-
-    private static boolean containsAny(String text, String... tokens) {
-        for (String token : tokens) {
-            if (text.contains(token)) return true;
-        }
-        return false;
-    }
-
-    private static boolean isSymbolLike(String value) {
-        if (value.length() == 1) return true;
-        int cp = value.codePointAt(0);
-        return Character.getType(cp) == Character.OTHER_SYMBOL;
     }
 }
