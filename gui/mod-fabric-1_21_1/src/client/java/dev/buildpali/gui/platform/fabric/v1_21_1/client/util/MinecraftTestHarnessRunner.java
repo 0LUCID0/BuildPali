@@ -36,29 +36,42 @@ public final class MinecraftTestHarnessRunner {
 
             tickCount++;
 
-            // 월드가 로드되었거나, 250틱 이상 경과 시(타이틀 화면 폴백)
-            boolean readyForModal = (client.world != null && client.player != null) || tickCount >= 250;
+            // 월드가 로드되었거나, 250틱 이상 경과 시
+            boolean worldReady = (client.world != null && client.player != null) || tickCount >= 250;
 
-            if (readyForModal && !captureStarted) {
-                LOGGER.info("[TestHarness] Step 1: Opening BuildPali Settings Modal (world: {}, tick: {})",
-                        client.world != null ? "loaded" : "null", tickCount);
-                BuildPaliOwoMainScreen.openWithSettingsModal(client);
+            if (worldReady && !captureStarted) {
+                LOGGER.info("[TestHarness] Step 0: Capturing raw 3D world frame...");
+                captureFrame(client, "raw_world_live.png");
+                
+                LOGGER.info("[TestHarness] Step 1: Opening BuildPali Editor Main Screen");
+                client.setScreen(new BuildPaliOwoMainScreen());
                 captureStarted = true;
-                tickCount = 0; // 모달 렌더링 타이머로 리셋
+                tickCount = 0;
                 return;
             }
 
             if (captureStarted) {
-                // 모달 열린 후 40틱(약 2초) 대기하여 3D 월드 및 UI가 완벽히 렌더링된 프레임 캡처
-                if (tickCount == 40) {
-                    LOGGER.info("[TestHarness] Step 2: Capturing live 3D world + Settings Modal frame...");
+                // 에디터 메인 화면이 렌더링된 후 캡처 (중앙 뷰포트 레거시 검은 화면 여부 검증)
+                if (tickCount == 30) {
+                    LOGGER.info("[TestHarness] Step 2: Capturing Editor Main Screen (central viewport test)...");
+                    captureFrame(client, "editor_main_screen_live.png");
+
+                    LOGGER.info("[TestHarness] Step 3: Opening Settings Modal on top of editor...");
+                    if (client.currentScreen instanceof BuildPaliOwoMainScreen mainScreen) {
+                        mainScreen.openSettingsModal();
+                    }
+                }
+
+                // 모달 렌더링 후 캡처
+                if (tickCount == 60) {
+                    LOGGER.info("[TestHarness] Step 4: Capturing Settings Modal on live world...");
                     captureFrame(client, "settings_modal_live_capture.png");
                 }
 
-                // 60틱 시점에 테스트 완료 및 클라이언트 정상 종료
-                if (tickCount >= 60) {
+                // 80틱 시점에 테스트 완료 및 클라이언트 정상 종료
+                if (tickCount >= 80) {
                     captureDone = true;
-                    LOGGER.info("[TestHarness] Step 3: All captures completed successfully! Shutting down client...");
+                    LOGGER.info("[TestHarness] All captures completed successfully! Shutting down client...");
                     client.scheduleStop();
                 }
             }

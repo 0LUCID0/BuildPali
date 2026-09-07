@@ -124,9 +124,11 @@ public class GuiRenderDispatcher {
         PanelContentRenderer.setStateManager(stateManager);
 
         // === Z-order Layer 4: 도킹된 패널 (Scissor로 메뉴 바 침범 방지) ===
-        renderDockedPanels(context, mouseX, mouseY, delta, stateManager, tabManagers,
-                          left, right,
-                          leftActivityWidth, leftDockWidth, rightDockWidth, rightActivityWidth);
+        if (!skipChrome) {
+            renderDockedPanels(context, mouseX, mouseY, delta, stateManager, tabManagers,
+                              left, right,
+                              leftActivityWidth, leftDockWidth, rightDockWidth, rightActivityWidth);
+        }
 
         // === Z-order Layer 5: 플로팅 패널 ===
         renderFloatingPanels(context, mouseX, mouseY, delta, stateManager);
