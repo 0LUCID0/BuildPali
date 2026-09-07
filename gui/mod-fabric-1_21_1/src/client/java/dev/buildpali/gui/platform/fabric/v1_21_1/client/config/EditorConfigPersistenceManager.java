@@ -136,6 +136,13 @@ public final class EditorConfigPersistenceManager {
     }
 
     /**
+     * 일반 환경설정(슬라이더, 체크박스 등) 변경 시 호출되어 디스크에 즉시 자동 저장합니다.
+     */
+    public static synchronized void autoSaveSettings() {
+        saveSettings();
+    }
+
+    /**
      * 기본값 복원 후 즉시 디스크에 저장합니다.
      */
     public static synchronized void resetSettings() {

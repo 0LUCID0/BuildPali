@@ -20,7 +20,9 @@ import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
@@ -39,6 +41,7 @@ public final class BuildPaliSettingsModal {
     private boolean ignoreFirstBackdropClick;
     private int selectedCategory = 0;
     private String searchFilter = "";
+    private Map<String, BuildPaliKeybindingManager.KeySnapshot> originalKeySnapshot;
     private final java.util.List<ButtonComponent> catButtons = new java.util.ArrayList<>();
 
     private static final String[][] CATEGORY_KEYWORDS = {
@@ -73,6 +76,8 @@ public final class BuildPaliSettingsModal {
     }
 
     public FlowLayout buildModal() {
+        originalKeySnapshot = BuildPaliKeybindingManager.get().takeSnapshot();
+
         int sw = 854, sh = 480;
         var win = MinecraftClient.getInstance().getWindow();
         if (win != null) { sw = win.getScaledWidth(); sh = win.getScaledHeight(); }
@@ -88,7 +93,7 @@ public final class BuildPaliSettingsModal {
                 ignoreFirstBackdropClick = false;
                 return true;
             }
-            closeModal();
+            requestCloseModal();
             return true;
         });
 
@@ -115,7 +120,7 @@ public final class BuildPaliSettingsModal {
         tooltip(searchBox, Text.literal("설정 카테고리 실시간 검색 (키, 테마, 카메라, AI 등)"));
         header.child(w(searchBox));
 
-        var closeBtn = Components.button(Text.literal("✖"), b -> closeModal());
+        var closeBtn = Components.button(Text.literal("✖"), b -> requestCloseModal());
         size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
         closeBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
         tooltip(closeBtn, Text.literal("설정 창 닫기"));
@@ -181,6 +186,7 @@ public final class BuildPaliSettingsModal {
 
             var doResetBtn = Components.button(Text.literal("복원 실행"), subB -> {
                 EditorConfigPersistenceManager.resetSettings();
+                originalKeySnapshot = BuildPaliKeybindingManager.get().takeSnapshot();
                 MinecraftClient.getInstance().getSoundManager().play(
                         PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
                 EditorState.get().showToast("§e⚙ BuildPali 환경설정이 기본값으로 복원되었습니다.", false);
@@ -201,16 +207,16 @@ public final class BuildPaliSettingsModal {
 
         footer.child(Components.label(Text.literal(" ")).sizing(Sizing.expand(), Sizing.content()));
 
-        var okBtn = Components.button(Text.literal("저장 및 완료"), b -> {
-            EditorConfigPersistenceManager.saveSettings();
-            MinecraftClient.getInstance().getSoundManager().play(
-                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            EditorState.get().showToast("§a⚙ BuildPali 환경설정이 저장되었습니다.", false);
-            closeModal();
-        });
+        var closeBtnFooter = Components.button(Text.literal("닫기"), b -> requestCloseModal());
+        size(closeBtnFooter, Sizing.fixed(55), Sizing.fixed(20));
+        closeBtnFooter.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
+        tooltip(closeBtnFooter, Text.literal("설정 창을 닫습니다. (단축키 변경사항이 있을 시 확인 창 표시)"));
+        footer.child(w(closeBtnFooter));
+
+        var okBtn = Components.button(Text.literal("저장 및 완료"), b -> saveAndComplete());
         size(okBtn, Sizing.fixed(85), Sizing.fixed(20));
         okBtn.renderer(ButtonComponent.Renderer.flat(0xFF4A9EFF, 0xFF357ABD, 0xFF222224));
-        tooltip(okBtn, Text.literal("설정값을 디스크(config/buildpali-editor-settings.json)에 저장하고 모달을 닫습니다."));
+        tooltip(okBtn, Text.literal("단축키 및 설정을 디스크(config/buildpali-editor-settings.json)에 저장하고 모달을 닫습니다."));
         footer.child(w(okBtn));
 
         card.child(footer);
@@ -320,6 +326,102 @@ public final class BuildPaliSettingsModal {
             case 7 -> detailPanel.child(performancePanel.buildPanel(mainScreen));
             case 8 -> detailPanel.child(moduleInfoPanel.buildPanel(mainScreen));
         }
+    }
+
+    public void requestCloseModal() {
+        boolean isDirty = BuildPaliKeybindingManager.get().isDirty(originalKeySnapshot);
+        if (!isDirty) {
+            EditorConfigPersistenceManager.autoSaveSettings();
+            closeModal();
+            return;
+        }
+
+        FlowLayout content = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        content.gap(8);
+        content.child(Components.label(Text.literal("⚠ 단축키 설정에 저장되지 않은 변경사항이 있습니다.")).color(Color.ofArgb(0xFFFFAA00)));
+        content.child(Components.label(Text.literal("단축키 변경사항을 저장하고 창을 닫으시겠습니까?")).color(Color.ofArgb(0xFFCCCCCC)));
+
+        FlowLayout btnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        btnRow.horizontalAlignment(HorizontalAlignment.RIGHT);
+        btnRow.gap(6);
+
+        var cancelBtn = Components.button(Text.literal("계속 편집"), b -> subModalHelper.closeSubModal());
+        size(cancelBtn, Sizing.fixed(65), Sizing.fixed(18));
+        cancelBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
+        btnRow.child(w(cancelBtn));
+
+        var discardBtn = Components.button(Text.literal("변경 취소"), b -> {
+            BuildPaliKeybindingManager.get().restoreSnapshot(originalKeySnapshot);
+            EditorConfigPersistenceManager.autoSaveSettings();
+            subModalHelper.closeSubModal();
+            closeModal();
+        });
+        size(discardBtn, Sizing.fixed(65), Sizing.fixed(18));
+        discardBtn.renderer(ButtonComponent.Renderer.flat(0xFFFF5555, 0xFFCC3333, 0xFF141416));
+        btnRow.child(w(discardBtn));
+
+        var saveBtn = Components.button(Text.literal("저장 후 닫기"), b -> {
+            subModalHelper.closeSubModal();
+            saveAndComplete();
+        });
+        size(saveBtn, Sizing.fixed(75), Sizing.fixed(18));
+        saveBtn.renderer(ButtonComponent.Renderer.flat(0xFF4A9EFF, 0xFF357ABD, 0xFF222224));
+        btnRow.child(w(saveBtn));
+
+        content.child(btnRow);
+        openSubModal("저장되지 않은 변경사항", content);
+    }
+
+    private void saveAndComplete() {
+        BuildPaliKeybindingManager keyManager = BuildPaliKeybindingManager.get();
+        if (keyManager.hasAnyConflict()) {
+            List<String> conflicts = keyManager.getConflictDescriptions();
+            FlowLayout content = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+            content.gap(6);
+            content.child(Components.label(Text.literal("⚠ 동일한 단축키 충돌이 감지되었습니다:")).color(Color.ofArgb(0xFFFF5555)));
+            for (int i = 0; i < Math.min(conflicts.size(), 4); i++) {
+                content.child(Components.label(Text.literal(" • " + conflicts.get(i))).color(Color.ofArgb(0xFFFFAA00)));
+            }
+            if (conflicts.size() > 4) {
+                content.child(Components.label(Text.literal(" • 외 " + (conflicts.size() - 4) + "건...")).color(Color.ofArgb(0xFF888888)));
+            }
+            content.child(Components.label(Text.literal("충돌 상태의 단축키가 있으면 정상 동작하지 않을 수 있습니다.\n그래도 저장하시겠습니까?")).color(Color.ofArgb(0xFFCCCCCC)));
+
+            FlowLayout btnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+            btnRow.horizontalAlignment(HorizontalAlignment.RIGHT);
+            btnRow.gap(6);
+
+            var fixBtn = Components.button(Text.literal("취소하고 수정"), b -> {
+                subModalHelper.closeSubModal();
+                setCategory(0);
+            });
+            size(fixBtn, Sizing.fixed(80), Sizing.fixed(18));
+            fixBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
+            btnRow.child(w(fixBtn));
+
+            var forceSaveBtn = Components.button(Text.literal("강제 저장"), b -> {
+                subModalHelper.closeSubModal();
+                executeFinalSave();
+            });
+            size(forceSaveBtn, Sizing.fixed(70), Sizing.fixed(18));
+            forceSaveBtn.renderer(ButtonComponent.Renderer.flat(0xFFFF5555, 0xFFCC3333, 0xFF141416));
+            btnRow.child(w(forceSaveBtn));
+
+            content.child(btnRow);
+            openSubModal("단축키 충돌 경고", content);
+            return;
+        }
+
+        executeFinalSave();
+    }
+
+    private void executeFinalSave() {
+        EditorConfigPersistenceManager.saveSettings();
+        originalKeySnapshot = BuildPaliKeybindingManager.get().takeSnapshot();
+        MinecraftClient.getInstance().getSoundManager().play(
+                PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+        EditorState.get().showToast("§a⚙ BuildPali 환경설정이 저장되었습니다.", false);
+        closeModal();
     }
 
     public void closeModal() {

@@ -17,7 +17,7 @@
  *   <li><strong>{@link BuildPaliKeybindingManager}</strong> - BuildPali 실시간 전역 단축키 매니저 (Ctrl / Shift / Alt 조합키 지원). 각 키는 스코프(전역 / 특정 창)를 가지며, 충돌 감지는 같은 스코프 안에서만 이뤄진다.
  *     <ul>
  *       <li><strong>Key State / Fields:</strong> <code>display</code>, <code>id</code>, <code>name</code>, <code>scope</code></li>
- *       <li><strong>Key Methods:</strong> <code>get()</code>, <code>getKeyDisplay()</code>, <code>sameCombo()</code>, <code>getKeybindings()</code></li>
+ *       <li><strong>Key Methods:</strong> <code>get()</code>, <code>getKeyDisplay()</code>, <code>sameCombo()</code>, <code>hasConflict()</code>, <code>hasAnyConflict()</code>, <code>takeSnapshot()</code>, <code>restoreSnapshot()</code>, <code>isDirty()</code></li>
  *     </ul>
  *   </li>
  *   <li><strong>{@link KeymapPresetManager}</strong> - Blender / WorldEdit & Axiom / VS Code / BuildPali 키셋 프리셋 매니저

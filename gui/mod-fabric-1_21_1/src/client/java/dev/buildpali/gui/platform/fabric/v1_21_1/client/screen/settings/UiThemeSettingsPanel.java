@@ -79,6 +79,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         // 1-3. 2D GUI 액센트 색상 커스텀 Hex 피커
         CustomColorPicker guiAccentPicker = new CustomColorPicker("2D UI 하이라이트 Hex 색상", state.uiAccentColor, color -> {
             state.uiAccentColor = color;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.autoSaveSettings();
         });
         tooltip(guiAccentPicker.getLayout(), Text.literal("버튼, 선택 탭 테두리 등에 적용되는 포인트 액센트 색상"));
         body2D.child(guiAccentPicker.getLayout());
@@ -92,6 +93,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         // 2-1. 3D 선택 바운딩 박스 색상 피커
         CustomColorPicker boxColorPicker = new CustomColorPicker("3D 선택 영역 바운딩 박스 Hex", state.selectionBoxColor, color -> {
             state.selectionBoxColor = color;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.autoSaveSettings();
         });
         tooltip(boxColorPicker.getLayout(), Text.literal("3D 뷰포트에서 블록 영역 선택 시 표시되는 박스 와이어프레임 색상"));
         body3D.child(boxColorPicker.getLayout());
@@ -99,6 +101,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         // 2-2. 3D 가상 청사진 홀로그램 색상 피커
         CustomColorPicker hologramColorPicker = new CustomColorPicker("3D 홀로그램 가상 청사진 Hex", state.hologramColor, color -> {
             state.hologramColor = color;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.autoSaveSettings();
         });
         tooltip(hologramColorPicker.getLayout(), Text.literal("스키매틱 붙여넣기 및 브러시 도구의 가상 홀로그램 프리뷰 색상"));
         body3D.child(hologramColorPicker.getLayout());
@@ -123,6 +126,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
             state.selectedThemePreset = index;
             refreshPresetHighlights(state);
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.autoSaveSettings();
         });
         size(btn, Sizing.fill(50), Sizing.fixed(18));
         btn.renderer(ButtonComponent.Renderer.flat(active ? 0xFF4A9EFF : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));

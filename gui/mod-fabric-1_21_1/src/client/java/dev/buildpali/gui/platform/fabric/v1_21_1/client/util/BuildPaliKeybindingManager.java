@@ -125,6 +125,84 @@ public final class BuildPaliKeybindingManager {
         return false;
     }
 
+    public static class KeySnapshot {
+        public final boolean useCtrl;
+        public final boolean useShift;
+        public final boolean useAlt;
+        public final int keyCode;
+
+        public KeySnapshot(boolean useCtrl, boolean useShift, boolean useAlt, int keyCode) {
+            this.useCtrl = useCtrl;
+            this.useShift = useShift;
+            this.useAlt = useAlt;
+            this.keyCode = keyCode;
+        }
+
+        public boolean matches(KeyEntry entry) {
+            if (entry == null) return false;
+            return this.useCtrl == entry.useCtrl
+                    && this.useShift == entry.useShift
+                    && this.useAlt == entry.useAlt
+                    && this.keyCode == entry.keyCode;
+        }
+    }
+
+    public Map<String, KeySnapshot> takeSnapshot() {
+        Map<String, KeySnapshot> map = new LinkedHashMap<>();
+        for (Map.Entry<String, KeyEntry> e : keybindings.entrySet()) {
+            KeyEntry k = e.getValue();
+            map.put(e.getKey(), new KeySnapshot(k.useCtrl, k.useShift, k.useAlt, k.keyCode));
+        }
+        return map;
+    }
+
+    public void restoreSnapshot(Map<String, KeySnapshot> snapshot) {
+        if (snapshot == null) return;
+        for (Map.Entry<String, KeySnapshot> e : snapshot.entrySet()) {
+            KeyEntry entry = keybindings.get(e.getKey());
+            if (entry != null) {
+                KeySnapshot s = e.getValue();
+                entry.useCtrl = s.useCtrl;
+                entry.useShift = s.useShift;
+                entry.useAlt = s.useAlt;
+                entry.keyCode = s.keyCode;
+            }
+        }
+    }
+
+    public boolean isDirty(Map<String, KeySnapshot> snapshot) {
+        if (snapshot == null) return false;
+        if (snapshot.size() != keybindings.size()) return true;
+        for (Map.Entry<String, KeySnapshot> e : snapshot.entrySet()) {
+            KeyEntry entry = keybindings.get(e.getKey());
+            if (entry == null || !e.getValue().matches(entry)) return true;
+        }
+        return false;
+    }
+
+    public boolean hasAnyConflict() {
+        for (KeyEntry entry : keybindings.values()) {
+            if (hasConflict(entry)) return true;
+        }
+        return false;
+    }
+
+    public List<String> getConflictDescriptions() {
+        List<String> list = new ArrayList<>();
+        List<KeyEntry> entries = new ArrayList<>(keybindings.values());
+        for (int i = 0; i < entries.size(); i++) {
+            KeyEntry a = entries.get(i);
+            if (a.keyCode == GLFW.GLFW_KEY_UNKNOWN) continue;
+            for (int j = i + 1; j < entries.size(); j++) {
+                KeyEntry b = entries.get(j);
+                if (a.scope == b.scope && a.sameCombo(b)) {
+                    list.add(a.name + " ↔ " + b.name + " (" + a.getKeyDisplay() + ")");
+                }
+            }
+        }
+        return list;
+    }
+
     public void rebind(String id, boolean ctrl, boolean shift, boolean alt, int newKeyCode) {
         KeyEntry entry = keybindings.get(id);
         if (entry != null) {

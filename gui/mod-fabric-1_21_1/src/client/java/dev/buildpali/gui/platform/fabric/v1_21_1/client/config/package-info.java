@@ -15,7 +15,7 @@
  * <ul>
  *   <li><strong>{@link EditorConfigPersistenceManager}</strong> - Manages JSON serialization/deserialization for EditorSettingsState and keybindings.
  *     <ul>
- *       <li><strong>Key Methods:</strong> <code>saveSettings()</code>, <code>loadSettings()</code>, <code>resetSettings()</code></li>
+ *       <li><strong>Key Methods:</strong> <code>saveSettings()</code>, <code>autoSaveSettings()</code>, <code>loadSettings()</code>, <code>resetSettings()</code></li>
  *     </ul>
  *   </li>
  * </ul>
