@@ -182,43 +182,7 @@ public class PanelViews {
     }
 
     public static void buildAiView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        var sessionMgr = dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager.getInstance();
-
-        content.child(sectionHeader(net.minecraft.text.Text.translatable("gui.panel.ai.header").getString()));
-
-        FlowLayout chatLog = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        chatLog.surface(io.wispforest.owo.ui.core.Surface.flat(0xEE16161A));
-        chatLog.padding(io.wispforest.owo.ui.core.Insets.of(4));
-        chatLog.gap(2);
-        var messages = sessionMgr.getMessages();
-        int startIdx = Math.max(0, messages.size() - 3);
-        for (int i = startIdx; i < messages.size(); i++) {
-            var msg = messages.get(i);
-            String prefix = switch (msg.role) {
-                case USER -> "§b[You] ";
-                case ASSISTANT -> "§a[AI] ";
-                case SYSTEM -> "§8[System] ";
-            };
-            chatLog.child(infoLabel(prefix + "§f" + msg.content));
-        }
-        content.child(chatLog);
-
-        var promptBox = Components.textBox(Sizing.fill(100), "");
-        content.child(w(promptBox));
-        content.child(halfBtnRow(
-            net.minecraft.text.Text.translatable("gui.panel.ai.btn_autonomous").getString(), b -> {
-                String p = promptBox.getText();
-                if (!p.isBlank()) {
-                    sessionMgr.submitPrompt(p);
-                    promptBox.setText("");
-                    if (onRebuild != null) onRebuild.run();
-                }
-            },
-            net.minecraft.text.Text.translatable("gui.panel.ai.btn_reset_session").getString(), b -> {
-                sessionMgr.clearHistory();
-                if (onRebuild != null) onRebuild.run();
-            }
-        ));
+        AiChatView.build(content, mainScreen, onRebuild);
     }
 
     // ── 도구 옵션: 파라미터 중심(세부 옵션만) ──────────────

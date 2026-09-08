@@ -117,6 +117,10 @@ public final class MainScreenInputCoordinator {
     }
 
     public boolean handleKeyPressed(int keyCode, int scanCode, int modifiers, boolean superResult) {
+        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.view.AiChatView.handleChatInputKey(keyCode, scanCode, modifiers)) {
+            return true;
+        }
+
         if (modalCoordinator.isSettingsOpen() && KeybindingsSettingsPanel.isListening()) {
             if (KeybindingsSettingsPanel.handleRebindKey(keyCode, modifiers)) {
                 return true;
@@ -168,11 +172,20 @@ public final class MainScreenInputCoordinator {
             }
         }
 
-        if (keyCode == 47 && modifiers == 0 && (headerBar != null && !headerBar.isInputFocused())
-                && !modalCoordinator.isAnyModalOpen()) { // Slash (/)
-            headerBar.focusInput();
-            return true;
+        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        if (mc != null && mc.options != null && (headerBar == null || !headerBar.isInputFocused()) && !modalCoordinator.isAnyModalOpen()) {
+            if (mc.options.chatKey.matchesKey(keyCode, scanCode)) {
+                screen.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.AI);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager.getInstance().requestFocus();
+                return true;
+            }
+            if (mc.options.commandKey.matchesKey(keyCode, scanCode)) {
+                screen.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.AI);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager.getInstance().setPrefilledText("/");
+                return true;
+            }
         }
+
 
         GuiInputDispatcher inputDispatcher = inputDispatcherSupplier.get();
         return superResult || (inputDispatcher != null && inputDispatcher.handleKeyPress(keyCode, scanCode, modifiers));

@@ -66,7 +66,11 @@ public final class ServerResponseParser {
         // 채팅 메시지
         try {
             ClientReceiveMessageEvents.ALLOW_CHAT.register((message, signedMessage, sender, params, ts) -> {
-                parseMessage(message.getString());
+                String senderName = (sender != null) ? sender.getName() : null;
+                try {
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager.getInstance().onReceivePlayerChat(message.getString(), senderName);
+                } catch (Exception ignored) {}
+                parseEditorStats(message.getString());
                 return true;
             });
         } catch (Exception ignored) {}
@@ -74,7 +78,7 @@ public final class ServerResponseParser {
         // 시스템 메시지 (ALLOW_GAME — Fabric API 버전별로 존재 여부 다름)
         try {
             ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
-                parseMessage(message.getString());
+                parseMessage(message.getString(), !overlay);
                 return true;
             });
         } catch (Exception ignored) {}
@@ -82,12 +86,24 @@ public final class ServerResponseParser {
 
     /** InGameHudMixin / ActionBar 등에서 직접 호출 */
     public static void parseOverlayMessage(String raw) {
-        parseMessage(raw);
+        parseMessage(raw, false);
     }
 
     // ── 파싱 로직 ─────────────────────────────────────────
 
     static void parseMessage(String raw) {
+        parseMessage(raw, false);
+    }
+
+    static void parseMessage(String raw, boolean isGameMessage) {
+        if (raw == null || raw.isBlank()) return;
+        try {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager.getInstance().onReceiveGameMessage(raw, isGameMessage);
+        } catch (Exception ignored) {}
+        parseEditorStats(raw);
+    }
+
+    private static void parseEditorStats(String raw) {
         if (raw == null || raw.isBlank()) return;
         // 색상 코드 제거
         String text = raw.replaceAll("§[0-9a-fklmnorA-FK-NOR]", "").trim();
@@ -148,7 +164,17 @@ public final class ServerResponseParser {
         // 6. BuildPali 전용 응답
         m = BP_RESULT.matcher(text);
         if (m.find()) {
-            f.showToast("§7" + m.group(1), false);
+            String content = m.group(1).trim();
+            f.showToast("§7" + content, false);
+            if (content.startsWith("[AI]") || content.startsWith("AI") || content.startsWith("ai")) {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager.getInstance().appendServerResponse(content);
+            }
+            return;
+        }
+
+        // 7. [AI] 직렬 응답
+        if (text.startsWith("[AI]") || text.startsWith("§6[AI]") || text.startsWith("§e[AI]") || text.startsWith("§b[AI]")) {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager.getInstance().appendServerResponse(text);
         }
     }
 }

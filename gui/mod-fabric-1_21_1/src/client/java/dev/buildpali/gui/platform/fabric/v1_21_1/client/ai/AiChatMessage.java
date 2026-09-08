@@ -2,9 +2,13 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.ai;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * AI 코파일럿 대화 메시지 모델 (AiChatMessage)
+ * 역할(User, Assistant, System), 텍스트 내용, 명령어 코드블록(Commands), 상태 플래그를 포함합니다.
  */
 public class AiChatMessage {
 
@@ -18,23 +22,47 @@ public class AiChatMessage {
     public final String content;
     public final String timestamp;
     public final String styleTag;
+    public final List<String> commands;
+    public final boolean isThinking;
 
-    public AiChatMessage(Role role, String content, String styleTag) {
+    public AiChatMessage(Role role, String content, String styleTag, List<String> commands, boolean isThinking) {
         this.role = role;
         this.content = content;
         this.styleTag = styleTag;
+        this.commands = commands != null ? Collections.unmodifiableList(new ArrayList<>(commands)) : Collections.emptyList();
+        this.isThinking = isThinking;
         this.timestamp = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
     }
 
+    public AiChatMessage(Role role, String content, String styleTag) {
+        this(role, content, styleTag, Collections.emptyList(), false);
+    }
+
+    public static AiChatMessage user(String text) {
+        return new AiChatMessage(Role.USER, text, null, Collections.emptyList(), false);
+    }
+
     public static AiChatMessage user(String text, String styleTag) {
-        return new AiChatMessage(Role.USER, text, styleTag);
+        return new AiChatMessage(Role.USER, text, styleTag, Collections.emptyList(), false);
     }
 
     public static AiChatMessage assistant(String text) {
-        return new AiChatMessage(Role.ASSISTANT, text, null);
+        return new AiChatMessage(Role.ASSISTANT, text, null, Collections.emptyList(), false);
+    }
+
+    public static AiChatMessage assistant(String text, List<String> commands) {
+        return new AiChatMessage(Role.ASSISTANT, text, null, commands, false);
+    }
+
+    public static AiChatMessage thinking(String text) {
+        return new AiChatMessage(Role.ASSISTANT, text, null, Collections.emptyList(), true);
     }
 
     public static AiChatMessage system(String text) {
-        return new AiChatMessage(Role.SYSTEM, text, null);
+        return new AiChatMessage(Role.SYSTEM, text, null, Collections.emptyList(), false);
+    }
+
+    public boolean hasCommands() {
+        return commands != null && !commands.isEmpty();
     }
 }

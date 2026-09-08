@@ -5,36 +5,31 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * AI 코파일럿 멀티턴 대화 세션 매니저 (AiSessionManager)
- * 사용자의 자유로운 프롬프트 입력을 위해 고정된 스타일 프리셋을 강제하지 않습니다.
+ * 사용자의 자유로운 프롬프트 입력을 지원하며, 실시간 메시지 이벤트 콜백 및 thinking 상태를 관리합니다.
  */
 public final class AiSessionManager {
 
     private static final AiSessionManager INSTANCE = new AiSessionManager();
-    private static final int MAX_HISTORY_TURNS = 10;
-
-    public static class StylePreset {
-        public final String id;
-        public final String name;
-        public final String promptAugmentation;
-
-        public StylePreset(String id, String name, String promptAugmentation) {
-            this.id = id;
-            this.name = name;
-            this.promptAugmentation = promptAugmentation;
-        }
-    }
-
-    public static final List<StylePreset> PRESETS = List.of();
+    private static final int MAX_HISTORY_TURNS = 20;
 
     private final List<AiChatMessage> messages = new ArrayList<>();
+    private final List<Runnable> changeListeners = new CopyOnWriteArrayList<>();
     private String selectedStyleId = "";
     private String lastGeneratedContext = null;
+    private boolean isProcessing = false;
 
     private AiSessionManager() {
+        initWelcomeMessage();
+    }
+
+    private void initWelcomeMessage() {
+        messages.clear();
         messages.add(AiChatMessage.system(Text.translatable("gui.panel.ai.welcome").getString()));
     }
 
@@ -42,8 +37,12 @@ public final class AiSessionManager {
         return INSTANCE;
     }
 
-    public List<AiChatMessage> getMessages() {
-        return messages;
+    public synchronized List<AiChatMessage> getMessages() {
+        return Collections.unmodifiableList(new ArrayList<>(messages));
+    }
+
+    public boolean isProcessing() {
+        return isProcessing;
     }
 
     public String getSelectedStyleId() {
@@ -52,28 +51,51 @@ public final class AiSessionManager {
 
     public void setSelectedStyleId(String styleId) {
         this.selectedStyleId = styleId != null ? styleId : "";
+        notifyChanged();
     }
 
-    public void submitPrompt(String userPrompt) {
+    public void addChangeListener(Runnable listener) {
+        if (listener != null && !changeListeners.contains(listener)) {
+            changeListeners.add(listener);
+        }
+    }
+
+    public void removeChangeListener(Runnable listener) {
+        changeListeners.remove(listener);
+    }
+
+    private void notifyChanged() {
+        for (Runnable r : changeListeners) {
+            try {
+                r.run();
+            } catch (Exception ignored) {}
+        }
+    }
+
+    public synchronized void submitPrompt(String userPrompt) {
         if (userPrompt == null || userPrompt.isBlank()) return;
 
-        messages.add(AiChatMessage.user(userPrompt, ""));
+        // 1. 사용자 메시지 등록
+        messages.add(AiChatMessage.user(userPrompt, selectedStyleId));
 
-        // 연속 대화 컨텍스트 구성
+        // 2. Thinking 임시 메시지 추가
+        messages.add(AiChatMessage.thinking(Text.translatable("gui.ai.chat.thinking").getString()));
+        isProcessing = true;
+        notifyChanged();
+
+        // 3. 연속 대화 컨텍스트 구성
         StringBuilder fullPrompt = new StringBuilder();
-
-        // 이전 결과가 있으면 연속 수정 문맥 주입
         if (lastGeneratedContext != null && !lastGeneratedContext.isBlank()) {
             fullPrompt.append("(context: ").append(lastGeneratedContext).append(") ");
         }
         fullPrompt.append(userPrompt);
 
-        // 명령 전송 (강제 스타일 없이 순수 프롬프트 전송)
-        CommandBuilder.sendAiCommand("", fullPrompt.toString());
-
-        // 어시스턴트 응답 기록
-        messages.add(AiChatMessage.assistant("'" + userPrompt + "'"));
+        // 4. 실제 명령어 전송
+        CommandBuilder.sendAiCommand(selectedStyleId, fullPrompt.toString());
         lastGeneratedContext = userPrompt;
+
+        // 5. 완료 처리 및 응답 메시지 치환 (시뮬레이션/완료)
+        completeProcessing(Text.translatable("gui.ai.section.request_fmt", userPrompt).getString(), Collections.emptyList());
 
         // 히스토리 크기 제한
         while (messages.size() > MAX_HISTORY_TURNS * 2 + 1) {
@@ -83,20 +105,29 @@ public final class AiSessionManager {
         EditorState.get().showToast(Text.translatable("gui.panel.ai.started", userPrompt).getString(), false);
     }
 
-    public void clearHistory() {
+    public synchronized void completeProcessing(String responseText, List<String> commands) {
+        // 마지막 Thinking 메시지가 있으면 그것을 실제 Assistant 응답으로 치환
+        int lastIdx = messages.size() - 1;
+        if (lastIdx >= 0 && messages.get(lastIdx).isThinking) {
+            messages.set(lastIdx, AiChatMessage.assistant(responseText, commands));
+        } else {
+            messages.add(AiChatMessage.assistant(responseText, commands));
+        }
+        isProcessing = false;
+        notifyChanged();
+    }
+
+    public synchronized void appendServerResponse(String serverMessage) {
+        if (serverMessage == null || serverMessage.isBlank()) return;
+        messages.add(AiChatMessage.assistant(serverMessage));
+        notifyChanged();
+    }
+
+    public synchronized void clearHistory() {
         messages.clear();
         lastGeneratedContext = null;
+        isProcessing = false;
         messages.add(AiChatMessage.system(Text.translatable("gui.panel.ai.cleared").getString()));
-    }
-
-    private StylePreset getPreset(String id) {
-        for (StylePreset p : PRESETS) {
-            if (p.id.equalsIgnoreCase(id)) return p;
-        }
-        return null;
-    }
-
-    private String getStyleName(String id) {
-        return "";
+        notifyChanged();
     }
 }
