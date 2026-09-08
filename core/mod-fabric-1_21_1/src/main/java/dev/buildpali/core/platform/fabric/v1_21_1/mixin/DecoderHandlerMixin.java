@@ -21,8 +21,8 @@ import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
  * {@code docs/packet_networking_documentation.md} §5 and
  * {@code docs/minecraft_1_21_1_full_packet_catalog.md}.
  *
- * <p>External mods (owo-lib, Axiom, ...) append trailing bytes to otherwise standard
- * packets (owo brand/registry remainders, Axiom hello/abilities, etc.). Vanilla's
+ * <p>Certain third-party mods or extended client protocols append trailing metadata/bytes to standard
+ * packets (e.g. extended capabilities, registry remainders, or custom protocol headers). Vanilla's
  * {@code DecoderHandler.decode} fully decodes the packet, then — because unread bytes
  * remain — throws {@code "Packet ... was larger than I expected, found N bytes extra"}
  * and drops the connection.

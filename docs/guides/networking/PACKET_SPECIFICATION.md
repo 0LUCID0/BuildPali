@@ -23,7 +23,7 @@ Minecraft 1.21.1 network communication operates over a Netty-based TCP protocol 
 ### 2.3 State 3: Configuration (1.20.2+ Architecture)
 * **`DynamicRegistriesS2CPacket` / `RegistryDataS2CPacket`**: Synchronizes biomes, dimensions, damage types, and custom registries.
   > [!NOTE]
-  > External mods (`owo-lib`, `axiom`) append up to **184 bytes** of custom registry data here. Handled safely by `DecoderHandlerMixin`.
+  > Third-party external mods and custom protocol extensions may append metadata/registry bytes here. Handled safely and universally by `DecoderHandlerMixin`.
 * **`CustomPayloadS2CPacket` / `CustomPayloadC2SPacket`**: Transmits mod version handshake.
 * **`FinishConfigurationS2CPacket`**: Signals transition to Play phase.
 
@@ -46,7 +46,7 @@ Minecraft 1.21.1 network communication operates over a Netty-based TCP protocol 
 #### C. Player Abilities & Info
 * **`PlayerAbilitiesS2CPacket`**: Invulnerability, flying speed, walk speed, field-of-view modifier.
   > [!NOTE]
-  > External mods (`Axiom`) append **2 bytes** of custom flight/capability data here. Handled safely by `DecoderHandlerMixin`.
+  > Extended builder clients may append custom capability data here. Handled safely by `DecoderHandlerMixin`.
 * **`PlayerListS2CPacket`**: Tab list entries and ping updates.
 
 #### D. Entities & Mobs
@@ -62,15 +62,10 @@ Minecraft 1.21.1 network communication operates over a Netty-based TCP protocol 
 
 ---
 
-## 3. External Mod Custom Payload Registry
+## 3. Third-Party External Mod Custom Payload Tolerance
 
-| Mod | Payload Channel ID | Normal Extra Bytes | Purpose |
-| :--- | :--- | :--- | :--- |
-| **owo-lib** | `owo:remainders` | 14 Bytes | Crafting recipe remainder serialization |
-| **Axiom** | `axiom:hello` | 79 Bytes | Editor version metadata & client features |
-| **Axiom** | `axiom:buffer` | Dynamic | Voxel region streaming & undo history |
-| **Axiom** | `axiom:keybind` | Dynamic | Editor hotkey synchronization |
-| **ModMenu** | `modmenu:*` | Dynamic | Client mod list & configuration sync |
+BuildPali's networking architecture is designed to be fully non-interfering and agnostic to third-party mods.
+External mods operating custom payload channels (e.g. `owo:*`, `axiom:*`, `worldedit:*`, `modmenu:*`, `litematica:*`, etc.) are routed directly through standard Fabric networking without collision, while `DecoderHandlerMixin` and `ClientConnectionFramingMixin` ensure that any non-standard packet framing or trailing metadata from third-party clients does not trigger vanilla packet-size disconnects or stream desync.
 
 ---
 
