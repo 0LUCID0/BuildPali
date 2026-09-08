@@ -643,5 +643,57 @@
     "help.cmd.ai.plan.next": "AI 계획 다음 단계 진행",
     "help.cmd.ai.plan.status": "AI 계획 상태 표시",
     "help.cmd.ai.plan.feedback": "AI 플래닝 피드백 제출",
-    "help.cmd.ai.plan.auto": "AI 자동 진행 여부 설정"
+    "help.cmd.ai.plan.auto": "AI 자동 진행 여부 설정",
+
+    "msg.clip.slot.saved": "{prefix} §r클립보드 슬롯 §e'{name}'§r에 §b{count}§r개 블록 저장 완료.",
+    "msg.clip.slot.not_found": "{prefix} §r슬롯 §e'{name}'§r이 존재하지 않습니다. §7/bp clip slots§r 으로 목록을 확인하세요.",
+    "msg.clip.slot.not_found_short": "{prefix} §r슬롯 §e'{name}'§r이 존재하지 않습니다.",
+    "msg.clip.slot.loaded": "{prefix} §r슬롯 §e'{name}'§r에서 §b{count}§r개 블록 로드 완료.",
+    "msg.clip.slot.empty": "{prefix} §r저장된 클립보드 슬롯이 없습니다. §7/bp clip save <이름>§r 으로 저장하세요.",
+    "msg.clip.slot.list_header": "{prefix} §r클립보드 슬롯 목록 ({count}개):",
+    "msg.clip.slot.list_entry": "  §e{slot} §7— §b{size}§7 블록",
+    "msg.clip.slot.deleted": "{prefix} §r슬롯 §e'{name}'§r 삭제 완료.",
+
+    "msg.clip.share.empty": "{prefix} §r공유할 클립보드가 비어있습니다.",
+    "msg.clip.share.not_found": "{prefix} §r플레이어 §e'{target}'§r 를 찾을 수 없습니다.",
+    "msg.clip.share.self": "{prefix} §r자기 자신에게는 공유할 수 없습니다.",
+    "msg.clip.share.failed": "{prefix} §r클립보드 읽기 실패.",
+    "msg.clip.share.limit": "{prefix} §r클립보드 크기가 대상 플레이어 한도를 초과합니다.",
+    "msg.clip.share.sent": "{prefix} §r§e{target}§r 에게 클립보드 공유 완료 (§b{count}§r 블록).",
+    "msg.clip.share.received": "{prefix} §r§e{sender}§r 이(가) 클립보드를 공유했습니다 (§b{count}§r 블록). §7/bp clip paste§r 로 붙여넣기.",
+
+    "msg.curve.waypoint_added": "{prefix} §r웨이포인트 §e{count}§r 추가: §b({x}, {y}, {z})§r{hint}",
+    "msg.curve.waypoint_hint": "  §7— /bp gen curve run <패턴> 으로 생성",
+    "msg.curve.min_waypoints": "{prefix} §r최소 2개의 웨이포인트가 필요합니다. 현재: §e{count}§r개. /bp gen curve waypoint 로 추가하세요.",
+    "msg.curve.completed": "{prefix} §r곡선 생성 완료: §b{count}§r개 블록 (웨이포인트 §e{waypoints}§r개, 텐션 §e{tension}§r, 두께 §e{thickness}§r)",
+    "msg.curve.empty": "{prefix} §r저장된 웨이포인트가 없습니다. /bp gen curve waypoint 로 추가하세요.",
+    "msg.curve.list_header": "{prefix} §r웨이포인트 목록 ({count}개):",
+
+    "msg.mesh.deform_done": "{prefix} §r메시 변형 §e{op}§r: §b{count}§r 블록 변경\n  §7반경 §e{radius}§r 강도 §e{strength}§r 감쇠 §e{falloff}",
+    "msg.preflight.limit_warning": "§e⚠ [BuildPali] §r선택 영역 §b{volume}§r 블록 > 제한 §b{limit}§r 블록. §7/bp util limit unlimited§r 으로 해제 가능.",
+
+    "msg.history.snap.no_selection": "{prefix} §r선택 영역이 없습니다. /bp sel wand 로 선택 후 사용하세요.",
+    "msg.history.snap.saved": "{prefix} §r스냅샷 §e'{name}'§r 저장 완료: §b{count}§r 블록.",
+    "msg.history.snap.empty": "{prefix} §r저장된 스냅샷이 없습니다.",
+    "msg.history.snap.not_found": "{prefix} §r스냅샷 §e'{name}'§r 을 찾을 수 없습니다.",
+    "msg.history.snap.restored": "{prefix} §r스냅샷 §e'{name}'§r 복원 완료: §b{count}§r 블록 §7(저장 시각: {time})",
+    "msg.history.snap.list_header": "{prefix} §r스냅샷 목록 ({count}개):",
+    "msg.history.snap.list_entry": "  §e{name} §7— §b{count}§7 블록",
+    "msg.history.snap.deleted": "{prefix} §r스냅샷 §e'{name}'§r 삭제 완료.",
+
+    "msg.schem.matlist.empty": "{prefix} §r클립보드가 비어있습니다.",
+    "msg.schem.matlist.no_data": "{prefix} §r클립보드 데이터 없음.",
+    "msg.schem.matlist.header": "{prefix} §r재료 목록 (§b{total}§r 블록 총계):",
+    "msg.schem.matlist.more": "  §7... 외 §e{count}§7 종 더",
+
+    "msg.sel.geom.center_set": "{prefix} §r중심 §e({x},{y},{z})§r 설정.\n  §7두 번째 클릭으로 반지름/크기를 결정하세요.",
+    "msg.sel.geom.sphere_set": "{prefix} §r구형 선택: 중심 §e({x},{y},{z})§r 반지름 §e{radius}",
+    "msg.sel.geom.cylinder_set": "{prefix} §r원통 선택: 중심 §e({x},{y},{z})§r 반지름 §e{radius}§r 높이 §e{height}",
+    "msg.sel.geom.ellipsoid_set": "{prefix} §r타원체 선택: 중심 §e({x},{y},{z})§r 반축 §e({rx},{ry},{rz})",
+    "msg.sel.geom.mode_cuboid": "{prefix} §r선택 모드: §b직육면체 (기본)§r 으로 변경.",
+    "msg.sel.geom.mode_set": "{prefix} §r선택 모드: §b{mode}§r\n  §7첫 번째 Wand 클릭 = 중심, 두 번째 클릭 = 반지름/크기",
+    "msg.sel.geom.unknown_mode": "{prefix} §r알 수 없는 모드: §e{mode}§r. 사용 가능: §7cuboid, sphere, cylinder, ellipsoid",
+    "msg.sel.geom.sphere_done": "{prefix} §r구형 선택 완료: 중심 §e({x}, {y}, {z})§r 반지름 §e{radius}§r (~§b{vol}§r 블록)",
+    "msg.sel.geom.cylinder_done": "{prefix} §r원통 선택 완료: 중심 §e({x}, {y}, {z})§r 반지름 §e{radius}§r 높이 §e{height}§r (~§b{vol}§r 블록)",
+    "msg.sel.geom.ellipsoid_done": "{prefix} §r타원체 선택 완료: 중심 §e({x}, {y}, {z})§r 반축 §e({rx}, {ry}, {rz})§r (~§b{vol}§r 블록)"
 }

@@ -124,6 +124,10 @@ public final class AiHistoryHandler {
         return Command.SINGLE_SUCCESS;
     }
 
+    public static int list(CommandContext<ServerCommandSource> ctx) {
+        return list(ctx, 10);
+    }
+
     public static int list(CommandContext<ServerCommandSource> ctx, int limit) {
         ServerCommandSource source = ctx.getSource();
         ServerPlayerEntity player = source.getPlayer();

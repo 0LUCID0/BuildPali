@@ -643,5 +643,57 @@
     "help.cmd.ai.plan.next": "Proceed to next AI plan step",
     "help.cmd.ai.plan.status": "Show AI planning status",
     "help.cmd.ai.plan.feedback": "Submit feedback to AI planning",
-    "help.cmd.ai.plan.auto": "Set AI automatic execution mode"
+    "help.cmd.ai.plan.auto": "Set AI automatic execution mode",
+
+    "msg.clip.slot.saved": "{prefix} §rSaved §b{count}§r blocks to clipboard slot §e'{name}'§r.",
+    "msg.clip.slot.not_found": "{prefix} §rSlot §e'{name}'§r does not exist. Use §7/bp clip slots§r to check list.",
+    "msg.clip.slot.not_found_short": "{prefix} §rSlot §e'{name}'§r does not exist.",
+    "msg.clip.slot.loaded": "{prefix} §rLoaded §b{count}§r blocks from slot §e'{name}'§r.",
+    "msg.clip.slot.empty": "{prefix} §rNo saved clipboard slots. Save with §7/bp clip save <name>§r.",
+    "msg.clip.slot.list_header": "{prefix} §rClipboard slot list ({count}):",
+    "msg.clip.slot.list_entry": "  §e{slot} §7— §b{size}§7 blocks",
+    "msg.clip.slot.deleted": "{prefix} §rDeleted slot §e'{name}'§r.",
+
+    "msg.clip.share.empty": "{prefix} §rClipboard to share is empty.",
+    "msg.clip.share.not_found": "{prefix} §rPlayer §e'{target}'§r not found.",
+    "msg.clip.share.self": "{prefix} §rCannot share clipboard with yourself.",
+    "msg.clip.share.failed": "{prefix} §rFailed to read clipboard.",
+    "msg.clip.share.limit": "{prefix} §rClipboard size exceeds target player limit.",
+    "msg.clip.share.sent": "{prefix} §rShared clipboard with §e{target}§r (§b{count}§r blocks).",
+    "msg.clip.share.received": "{prefix} §r§e{sender}§r shared a clipboard (§b{count}§r blocks). Paste with §7/bp clip paste§r.",
+
+    "msg.curve.waypoint_added": "{prefix} §rAdded waypoint §e{count}§r: §b({x}, {y}, {z})§r{hint}",
+    "msg.curve.waypoint_hint": "  §7— Run with /bp gen curve run <pattern>",
+    "msg.curve.min_waypoints": "{prefix} §rAt least 2 waypoints are required. Current: §e{count}§r. Add with /bp gen curve waypoint.",
+    "msg.curve.completed": "{prefix} §rCurve generation complete: §b{count}§r blocks (waypoints §e{waypoints}§r, tension §e{tension}§r, thickness §e{thickness}§r)",
+    "msg.curve.empty": "{prefix} §rNo waypoints saved. Add with /bp gen curve waypoint.",
+    "msg.curve.list_header": "{prefix} §rWaypoint list ({count}):",
+
+    "msg.mesh.deform_done": "{prefix} §rMesh deform §e{op}§r: §b{count}§r blocks modified\n  §7Radius §e{radius}§r Strength §e{strength}§r Falloff §e{falloff}",
+    "msg.preflight.limit_warning": "§e⚠ [BuildPali] §rSelection §b{volume}§r blocks > limit §b{limit}§r blocks. Unlock with §7/bp util limit unlimited§r.",
+
+    "msg.history.snap.no_selection": "{prefix} §rNo selection. Select an area with /bp sel wand first.",
+    "msg.history.snap.saved": "{prefix} §rSaved snapshot §e'{name}'§r: §b{count}§r blocks.",
+    "msg.history.snap.empty": "{prefix} §rNo snapshots saved.",
+    "msg.history.snap.not_found": "{prefix} §rSnapshot §e'{name}'§r not found.",
+    "msg.history.snap.restored": "{prefix} §rRestored snapshot §e'{name}'§r: §b{count}§r blocks §7(saved at: {time})",
+    "msg.history.snap.list_header": "{prefix} §rSnapshot list ({count}):",
+    "msg.history.snap.list_entry": "  §e{name} §7— §b{count}§7 blocks",
+    "msg.history.snap.deleted": "{prefix} §rDeleted snapshot §e'{name}'§r.",
+
+    "msg.schem.matlist.empty": "{prefix} §rClipboard is empty.",
+    "msg.schem.matlist.no_data": "{prefix} §rNo clipboard data.",
+    "msg.schem.matlist.header": "{prefix} §rMaterial list (§b{total}§r total blocks):",
+    "msg.schem.matlist.more": "  §7... and §e{count}§7 more types",
+
+    "msg.sel.geom.center_set": "{prefix} §rCenter §e({x},{y},{z})§r set.\n  §7Click second point to define radius/size.",
+    "msg.sel.geom.sphere_set": "{prefix} §rSphere selection: center §e({x},{y},{z})§r radius §e{radius}",
+    "msg.sel.geom.cylinder_set": "{prefix} §rCylinder selection: center §e({x},{y},{z})§r radius §e{radius}§r height §e{height}",
+    "msg.sel.geom.ellipsoid_set": "{prefix} §rEllipsoid selection: center §e({x},{y},{z})§r semi-axes §e({rx},{ry},{rz})",
+    "msg.sel.geom.mode_cuboid": "{prefix} §rSelection mode changed to: §bCuboid (Default)§r.",
+    "msg.sel.geom.mode_set": "{prefix} §rSelection mode: §b{mode}§r\n  §7First wand click = center, second click = radius/size",
+    "msg.sel.geom.unknown_mode": "{prefix} §rUnknown mode: §e{mode}§r. Available: §7cuboid, sphere, cylinder, ellipsoid",
+    "msg.sel.geom.sphere_done": "{prefix} §rSphere selection complete: center §e({x}, {y}, {z})§r radius §e{radius}§r (~§b{vol}§r blocks)",
+    "msg.sel.geom.cylinder_done": "{prefix} §rCylinder selection complete: center §e({x}, {y}, {z})§r radius §e{radius}§r height §e{height}§r (~§b{vol}§r blocks)",
+    "msg.sel.geom.ellipsoid_done": "{prefix} §rEllipsoid selection complete: center §e({x}, {y}, {z})§r semi-axes §e({rx}, {ry}, {rz})§r (~§b{vol}§r blocks)"
 }

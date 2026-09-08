@@ -119,9 +119,8 @@ public final class MeshDeformCommandHandler {
 
         final int a = applied;
         final String opStr = opName;
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §r메시 변형 §e" + opStr + "§r: §b" + a + "§r 블록 변경\n"
-            + "  §7반경 §e" + radius + "§r 강도 §e" + strength + "§r 감쇠 §e" + falloffName), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.mesh.deform_done",
+            "op", opStr, "count", a, "radius", radius, "strength", strength, "falloff", falloffName), false);
         return a > 0 ? 1 : 0;
     }
 }

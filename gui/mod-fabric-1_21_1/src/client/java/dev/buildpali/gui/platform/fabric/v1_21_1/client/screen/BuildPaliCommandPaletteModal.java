@@ -77,7 +77,7 @@ public final class BuildPaliCommandPaletteModal {
         queryBox.onChanged().subscribe(value -> this.query = value == null ? "" : value.trim());
         inputRow.child(w(queryBox));
 
-        var runBtn = Components.button(Text.literal("실행 ↵"), b -> runQuery());
+        var runBtn = Components.button(Text.translatable("gui.palette.run_btn"), b -> runQuery());
         size(runBtn, Sizing.fixed(56), Sizing.fixed(20));
         runBtn.renderer(ButtonComponent.Renderer.flat(0xFF2E7D32, 0xFF388E3C, 0xFF1B5E20));
         inputRow.child(w(runBtn));
@@ -93,10 +93,10 @@ public final class BuildPaliCommandPaletteModal {
         // 2. 접두사 모드 안내 행
         FlowLayout modeRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         modeRow.gap(6);
-        modeRow.child(modeChip(">", "명령 실행", 0xFF4CAF50));
-        modeRow.child(modeChip("@", "패널 이동", 0xFF4A9EFF));
-        modeRow.child(modeChip(":", "좌표 이동", 0xFFFFD700));
-        modeRow.child(modeChip("#", "스키매틱", 0xFFFF9800));
+        modeRow.child(modeChip(">", Text.translatable("gui.palette.mode.command").getString(), 0xFF4CAF50));
+        modeRow.child(modeChip("@", Text.translatable("gui.palette.mode.panel").getString(), 0xFF4A9EFF));
+        modeRow.child(modeChip(":", Text.translatable("gui.palette.mode.coords").getString(), 0xFFFFD700));
+        modeRow.child(modeChip("#", Text.translatable("gui.palette.mode.schematic").getString(), 0xFFFF9800));
         card.child(modeRow);
 
         card.child(BPUI.separator(0xFF333338));
@@ -104,19 +104,19 @@ public final class BuildPaliCommandPaletteModal {
         // 3. 퀵 네비게이터 액션 행 1 (패널 점프)
         FlowLayout panelRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         panelRow.gap(4);
-        panelRow.child(w(quickAction("jump:ai", "AI 어시스턴트")));
-        panelRow.child(w(quickAction("jump:terrain", "⛰ 지형 스튜디오")));
-        panelRow.child(w(quickAction("jump:io", "스키매틱 IO")));
-        panelRow.child(w(quickAction("jump:shape", "3D 도형 생성")));
+        panelRow.child(w(quickAction("jump:ai", Text.translatable("gui.palette.action.ai").getString())));
+        panelRow.child(w(quickAction("jump:terrain", Text.translatable("gui.palette.action.terrain").getString())));
+        panelRow.child(w(quickAction("jump:io", Text.translatable("gui.palette.action.io").getString())));
+        panelRow.child(w(quickAction("jump:shape", Text.translatable("gui.palette.action.shape").getString())));
         card.child(panelRow);
 
         // 4. 퀵 네비게이터 액션 행 2 (도구 및 기타)
         FlowLayout toolRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         toolRow.gap(4);
-        toolRow.child(w(quickAction("jump:brush", "브러시 도구")));
-        toolRow.child(w(quickAction("jump:nbt", "NBT 에디터")));
-        toolRow.child(w(quickAction("jump:settings", "⚙ 환경 설정")));
-        toolRow.child(w(quickAction("tool:sculpt", "⚡ 스컬프트 모드")));
+        toolRow.child(w(quickAction("jump:brush", Text.translatable("gui.palette.action.brush").getString())));
+        toolRow.child(w(quickAction("jump:nbt", Text.translatable("gui.palette.action.nbt").getString())));
+        toolRow.child(w(quickAction("jump:settings", Text.translatable("gui.palette.action.settings").getString())));
+        toolRow.child(w(quickAction("tool:sculpt", Text.translatable("gui.palette.action.sculpt").getString())));
         card.child(toolRow);
 
         overlay.child(card);

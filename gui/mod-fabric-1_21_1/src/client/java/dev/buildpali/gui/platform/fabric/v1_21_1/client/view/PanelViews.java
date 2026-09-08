@@ -26,7 +26,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilde
 public class PanelViews {
 
     public static BPPanelView getPanelView(DockablePanel.PanelType type) {
-        if (type == null) return (c, m, r) -> c.child(infoLabel("패널이 선택되지 않았습니다."));
+        if (type == null) return (c, m, r) -> c.child(infoLabel(net.minecraft.text.Text.translatable("gui.panel.no_panel").getString()));
         return switch (type) {
             case AI          -> PanelViews::buildAiView;
             case TERRAIN     -> PanelViews::buildTerrainView;
@@ -42,7 +42,7 @@ public class PanelViews {
             case MASK        -> PanelViews::buildMaskView;
             case REGION_INFO -> PanelViews::buildRegionInfoView;
             case CREATIVE, INVENTORY -> PanelViews::buildCreativeView;
-            default          -> (c, m, r) -> c.child(infoLabel("§8" + type.displayName + " 뷰 로드됨"));
+            default          -> (c, m, r) -> c.child(infoLabel(net.minecraft.text.Text.translatable("gui.panel.loaded", type.displayName).getString()));
         };
     }
 
@@ -50,47 +50,47 @@ public class PanelViews {
     public static void buildLeftToolView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         BuildPaliOwoMainScreen.LeftToolMenu menu = mainScreen != null ? mainScreen.getLeftToolMenu() : BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE;
 
-        content.child(sectionHeader("▶ 도구 팔레트 (Tools)"));
+        content.child(sectionHeader(net.minecraft.text.Text.translatable("gui.panel.tool_palette_header").getString()));
 
         // 4x2 정사각형 아이콘 그리드 (AXIOM 스타일 도구 팔레트)
         FlowLayout row1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
         row1.gap(2);
         row1.padding(io.wispforest.owo.ui.core.Insets.of(1, 1, 1, 1));
         row1.child(w(squareToolButton(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, "편집", GuiIconResources.SETBLOCK,
-                "§e[편집 (Edit)]§r\n블록 채우기, 교체 및 기본 명령")));
+                BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, net.minecraft.text.Text.translatable("gui.panel.tool.edit").getString(), GuiIconResources.SETBLOCK,
+                net.minecraft.text.Text.translatable("gui.panel.tool.edit.tip").getString())));
         row1.child(w(squareToolButton(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT, "브러시", GuiIconResources.BRUSH,
-                "§e[브러시 (Brush)]§r\n구형/원형 3D 브러시 페인팅 및 지형 조각")));
+                BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT, net.minecraft.text.Text.translatable("gui.panel.tool.brush").getString(), GuiIconResources.BRUSH,
+                net.minecraft.text.Text.translatable("gui.panel.tool.brush.tip").getString())));
         row1.child(w(squareToolButton(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP, "도형", GuiIconResources.icon("cube"),
-                "§e[도형 (Shape)]§r\n육면체, 구, 원기둥 3D 프리미티브 생성")));
+                BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP, net.minecraft.text.Text.translatable("gui.panel.tool.shape").getString(), GuiIconResources.icon("cube"),
+                net.minecraft.text.Text.translatable("gui.panel.tool.shape.tip").getString())));
         row1.child(w(squareToolButton(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.GENERATE, "생성", GuiIconResources.icon("action_generated"),
-                "§e[생성 (Generate)]§r\n벽체, 지붕 및 식생 자율 절차 생성")));
+                BuildPaliOwoMainScreen.LeftToolMenu.GENERATE, net.minecraft.text.Text.translatable("gui.panel.tool.generate").getString(), GuiIconResources.icon("action_generated"),
+                net.minecraft.text.Text.translatable("gui.panel.tool.generate.tip").getString())));
         content.child(row1);
 
         FlowLayout row2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
         row2.gap(2);
         row2.padding(io.wispforest.owo.ui.core.Insets.of(1, 1, 1, 1));
         row2.child(w(squareToolButton(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, "선택", GuiIconResources.icon("selection_box"),
-                "§e[선택 (Selection)]§r\n영역 3D 박스 선택 및 바운딩 조작")));
+                BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, net.minecraft.text.Text.translatable("gui.panel.tool.selection").getString(), GuiIconResources.icon("selection_box"),
+                net.minecraft.text.Text.translatable("gui.panel.tool.selection.tip").getString())));
         row2.child(w(squareToolButton(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.MATERIAL_PAINT, "패턴", GuiIconResources.MATERIAL,
-                "§e[패턴 (Pattern)]§r\n블록 비율 팔레트 및 재질 페인팅")));
+                BuildPaliOwoMainScreen.LeftToolMenu.MATERIAL_PAINT, net.minecraft.text.Text.translatable("gui.panel.tool.pattern").getString(), GuiIconResources.MATERIAL,
+                net.minecraft.text.Text.translatable("gui.panel.tool.pattern.tip").getString())));
         row2.child(w(squareToolButton(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.MASK, "마스크", GuiIconResources.icon("air_mask"),
-                "§e[마스크 (Mask)]§r\n특정 블록 대상 필터링 및 조건부 마스킹")));
+                BuildPaliOwoMainScreen.LeftToolMenu.MASK, net.minecraft.text.Text.translatable("gui.panel.tool.mask").getString(), GuiIconResources.icon("air_mask"),
+                net.minecraft.text.Text.translatable("gui.panel.tool.mask.tip").getString())));
         row2.child(w(squareToolButton(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.TERRAIN, "지형", GuiIconResources.WORLD,
-                "§e[지형 (Terrain)]§r\n지형 융기, 침식, 평탄화 및 바이옴 편집")));
+                BuildPaliOwoMainScreen.LeftToolMenu.TERRAIN, net.minecraft.text.Text.translatable("gui.panel.tool.terrain").getString(), GuiIconResources.WORLD,
+                net.minecraft.text.Text.translatable("gui.panel.tool.terrain.tip").getString())));
         content.child(row2);
 
         // 현재 활성 도구 설명 바
         content.child(activeToolBadge(menu));
 
-        content.child(sectionHeader("▶ 도구 옵션 (Options)"));
+        content.child(sectionHeader(net.minecraft.text.Text.translatable("gui.panel.tool_options_header").getString()));
         switch (menu) {
             case BRUSH_SCULPT -> buildBrushView(content, mainScreen, onRebuild);
             case SHAPE_STAMP -> buildShapeView(content, mainScreen, onRebuild);
@@ -107,17 +107,17 @@ public class PanelViews {
     private static FlowLayout activeToolBadge(BuildPaliOwoMainScreen.LeftToolMenu menu) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.padding(io.wispforest.owo.ui.core.Insets.of(2, 4, 3, 4));
-        String text = switch (menu) {
-            case EDIT_CORE -> "§b[편집] §7채우기/교체/기본조작";
-            case BRUSH_SCULPT -> "§b[브러시] §73D 조각 및 페인팅";
-            case SHAPE_STAMP -> "§b[도형] §73D 프리미티브 생성";
-            case GENERATE -> "§b[생성] §7절차적 구조물 생성";
-            case SELECTION -> "§b[선택] §73D 바운딩 박스 조작";
-            case MATERIAL_PAINT -> "§b[패턴] §7재질 비율 팔레트";
-            case MASK -> "§b[마스크] §7조건부 블록 필터링";
-            case TERRAIN -> "§b[지형] §7지형 융기/침식/바이옴";
+        net.minecraft.text.Text text = switch (menu) {
+            case EDIT_CORE -> net.minecraft.text.Text.translatable("gui.panel.badge.edit");
+            case BRUSH_SCULPT -> net.minecraft.text.Text.translatable("gui.panel.badge.brush");
+            case SHAPE_STAMP -> net.minecraft.text.Text.translatable("gui.panel.badge.shape");
+            case GENERATE -> net.minecraft.text.Text.translatable("gui.panel.badge.generate");
+            case SELECTION -> net.minecraft.text.Text.translatable("gui.panel.badge.selection");
+            case MATERIAL_PAINT -> net.minecraft.text.Text.translatable("gui.panel.badge.pattern");
+            case MASK -> net.minecraft.text.Text.translatable("gui.panel.badge.mask");
+            case TERRAIN -> net.minecraft.text.Text.translatable("gui.panel.badge.terrain");
         };
-        var label = Components.label(net.minecraft.text.Text.literal(text));
+        var label = Components.label(text);
         label.shadow(false);
         row.child(w(label));
         return row;
@@ -184,9 +184,9 @@ public class PanelViews {
     public static void buildAiView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         var sessionMgr = dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager.getInstance();
 
-        content.child(sectionHeader("▶ AI 건축 코파일럿 (Multi-turn)"));
+        content.child(sectionHeader(net.minecraft.text.Text.translatable("gui.panel.ai.header").getString()));
 
-        content.child(infoLabel("§7건축 스타일 프리셋:"));
+        content.child(infoLabel(net.minecraft.text.Text.translatable("gui.panel.ai.style_presets").getString()));
         FlowLayout chipsRow1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         chipsRow1.gap(2);
         FlowLayout chipsRow2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -231,7 +231,7 @@ public class PanelViews {
         var promptBox = Components.textBox(Sizing.fill(100), "");
         content.child(w(promptBox));
         content.child(halfBtnRow(
-            "자율 건축 생성", b -> {
+            net.minecraft.text.Text.translatable("gui.panel.ai.btn_autonomous").getString(), b -> {
                 String p = promptBox.getText();
                 if (!p.isBlank()) {
                     sessionMgr.submitPrompt(p);
@@ -239,7 +239,7 @@ public class PanelViews {
                     if (onRebuild != null) onRebuild.run();
                 }
             },
-            "세션 초기화", b -> {
+            net.minecraft.text.Text.translatable("gui.panel.ai.btn_reset_session").getString(), b -> {
                 sessionMgr.clearHistory();
                 if (onRebuild != null) onRebuild.run();
             }
@@ -250,7 +250,7 @@ public class PanelViews {
 
     public static void buildOperationsView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         // 편집 도구: 대상 패턴만 정하고 채우기/비우기.
-        content.child(infoLabel("§7채울 패턴 (Pattern):"));
+        content.child(infoLabel(net.minecraft.text.Text.translatable("gui.panel.edit.fill_pattern").getString()));
         var state = dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState.get();
         String initialPat = (state != null) ? state.buildPatternExpr() : "stone";
         var patBox = Components.textBox(Sizing.fill(100), initialPat);
@@ -259,24 +259,28 @@ public class PanelViews {
             if (mainScreen != null) mainScreen.openPatternModal();
         }));
         content.child(halfBtnRow(
-            "채우기 (Set)", b -> CommandBuilder.sendSetCommand(patBox.getText()),
-            "비우기 (Air)", b -> CommandBuilder.sendSetCommand("air")
+            net.minecraft.text.Text.translatable("gui.panel.edit.btn_fill").getString(), b -> CommandBuilder.sendSetCommand(patBox.getText()),
+            net.minecraft.text.Text.translatable("gui.panel.edit.btn_air").getString(), b -> CommandBuilder.sendSetCommand("air")
         ));
     }
 
     public static void buildBrushView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         // 브러시 도구: 종류 + 반경 + 재료.
-        content.child(infoLabel("§7브러시 종류:"));
+        content.child(infoLabel(net.minecraft.text.Text.translatable("gui.panel.brush.type").getString()));
         final String[] mode = { "sphere" };
-        content.child(optionChips(new String[]{"구", "평탄화", "중력"}, i -> {
+        content.child(optionChips(new String[]{
+            net.minecraft.text.Text.translatable("gui.panel.brush.mode.sphere").getString(),
+            net.minecraft.text.Text.translatable("gui.panel.brush.mode.flatten").getString(),
+            net.minecraft.text.Text.translatable("gui.panel.brush.mode.gravity").getString()
+        }, i -> {
             mode[0] = switch (i) { case 1 -> "flatten"; case 2 -> "gravity"; default -> "sphere"; };
-            EditorState.get().showToast("브러시: " + mode[0], false);
+            EditorState.get().showToast(net.minecraft.text.Text.translatable("gui.panel.brush.toast", mode[0]).getString(), false);
         }));
-        content.child(buildSliderRow("반경 (Radius):", 1, 30, 5, v -> {}));
-        content.child(infoLabel("§7재료 (Material):"));
+        content.child(buildSliderRow(net.minecraft.text.Text.translatable("gui.panel.brush.radius").getString(), 1, 30, 5, v -> {}));
+        content.child(infoLabel(net.minecraft.text.Text.translatable("gui.panel.brush.material").getString()));
         var matBox = Components.textBox(Sizing.fill(100), "stone");
         content.child(w(matBox));
-        content.child(fullWidthBtn("브러시 장착 (Bind)", b -> {
+        content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.panel.brush.bind").getString(), b -> {
             switch (mode[0]) {
                 case "flatten" -> CommandBuilder.sendFlattenBrushCommand(5, 1.0);
                 case "gravity" -> CommandBuilder.sendGravityBrushCommand(matBox.getText(), 5);
@@ -287,37 +291,51 @@ public class PanelViews {
 
     public static void buildShapeView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         // 도형 도구: 종류 + 반경 + 솔리드/할로우.
-        content.child(infoLabel("§7도형 종류:"));
+        content.child(infoLabel(net.minecraft.text.Text.translatable("gui.panel.shape.type").getString()));
         final String[] shape = { "sphere" };
-        String[] names1 = { "구", "돔", "원기둥" };
+        String[] names1 = {
+            net.minecraft.text.Text.translatable("gui.panel.shape.sphere").getString(),
+            net.minecraft.text.Text.translatable("gui.panel.shape.dome").getString(),
+            net.minecraft.text.Text.translatable("gui.panel.shape.cylinder").getString()
+        };
         String[] keys1 = { "sphere", "dome", "cylinder" };
         content.child(optionChips(names1, i -> {
             shape[0] = keys1[i];
             EditorState.get().shapePreviewActive = true;
             GhostPreviewRenderer.invalidateCache();
         }));
-        String[] names2 = { "원뿔", "피라미드", "타원체" };
+        String[] names2 = {
+            net.minecraft.text.Text.translatable("gui.panel.shape.cone").getString(),
+            net.minecraft.text.Text.translatable("gui.panel.shape.pyramid").getString(),
+            net.minecraft.text.Text.translatable("gui.panel.shape.ellipsoid").getString()
+        };
         String[] keys2 = { "cone", "pyramid", "ellipsoid" };
         content.child(optionChips(names2, i -> {
             shape[0] = keys2[i];
             EditorState.get().shapePreviewActive = true;
             GhostPreviewRenderer.invalidateCache();
         }));
-        content.child(buildSliderRow("반경 (Radius):", 1, 50, 8, v -> {
+        content.child(buildSliderRow(net.minecraft.text.Text.translatable("gui.panel.shape.radius").getString(), 1, 50, 8, v -> {
             EditorState.get().shapePreviewActive = true;
             EditorState.get().shapePreviewRadius = v;
             GhostPreviewRenderer.invalidateCache();
         }));
         content.child(halfBtnRow(
-            "솔리드 (Solid)", b -> CommandBuilder.sendShapeCommand(shape[0], "stone", 8, 0),
-            "속 비우기 (Hollow)", b -> CommandBuilder.sendHollowShapeCommand(shape[0], "stone", 8, 1)
+            net.minecraft.text.Text.translatable("gui.panel.shape.solid").getString(), b -> CommandBuilder.sendShapeCommand(shape[0], "stone", 8, 0),
+            net.minecraft.text.Text.translatable("gui.panel.shape.hollow").getString(), b -> CommandBuilder.sendHollowShapeCommand(shape[0], "stone", 8, 1)
         ));
     }
 
     public static void buildGenerateView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         // 생성 도구: 생성 종류만 고르면 즉시 실행.
-        content.child(infoLabel("§7생성 종류:"));
-        content.child(optionChips(new String[]{"나무", "광맥", "노이즈", "동굴", "미로"}, i -> {
+        content.child(infoLabel(net.minecraft.text.Text.translatable("gui.panel.gen.type").getString()));
+        content.child(optionChips(new String[]{
+            net.minecraft.text.Text.translatable("gui.panel.gen.tree").getString(),
+            net.minecraft.text.Text.translatable("gui.panel.gen.ore").getString(),
+            net.minecraft.text.Text.translatable("gui.panel.gen.noise").getString(),
+            net.minecraft.text.Text.translatable("gui.panel.gen.caves").getString(),
+            net.minecraft.text.Text.translatable("gui.panel.gen.maze").getString()
+        }, i -> {
             switch (i) {
                 case 0 -> CommandBuilder.sendGenTreeCommand("oak");
                 case 1 -> CommandBuilder.sendGenOreCommand("iron_ore", 8, 16);
@@ -330,18 +348,22 @@ public class PanelViews {
 
     public static void buildSelectionView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         // 선택 도구: GUI는 플레이어 좌표/시선이 아니라 3D 기즈모·선택 영역이 기준이다.
-        content.child(infoLabel("§83D 기즈모로 선택 영역을 조정합니다 (플레이어 위치 무관)."));
-        content.child(infoLabel("§7선택 모드:"));
-        content.child(optionChips(new String[]{"직육면체", "확장", "폴리곤"}, i -> {
+        content.child(infoLabel(net.minecraft.text.Text.translatable("gui.panel.sel.gizmo_hint").getString()));
+        content.child(infoLabel(net.minecraft.text.Text.translatable("gui.panel.sel.mode").getString()));
+        content.child(optionChips(new String[]{
+            net.minecraft.text.Text.translatable("gui.panel.sel.mode.cuboid").getString(),
+            net.minecraft.text.Text.translatable("gui.panel.sel.mode.extend").getString(),
+            net.minecraft.text.Text.translatable("gui.panel.sel.mode.poly").getString()
+        }, i -> {
             String m = switch (i) { case 1 -> "extend"; case 2 -> "poly"; default -> "cuboid"; };
             CommandBuilder.sendSelModeCommand(m);
         }));
-        content.child(buildSliderRow("확장/축소 량:", 1, 16, 1, v -> {}));
+        content.child(buildSliderRow(net.minecraft.text.Text.translatable("gui.panel.sel.amount").getString(), 1, 16, 1, v -> {}));
         content.child(halfBtnRow(
-            "Expand", b -> CommandBuilder.sendExpandCommand(1),
-            "Contract", b -> CommandBuilder.sendContractCommand(1)
+            net.minecraft.text.Text.translatable("gui.panel.sel.expand").getString(), b -> CommandBuilder.sendExpandCommand(1),
+            net.minecraft.text.Text.translatable("gui.panel.sel.contract").getString(), b -> CommandBuilder.sendContractCommand(1)
         ));
-        content.child(fullWidthBtn("선택 해제 (Clear)", b -> CommandBuilder.sendClearSelectionCommand()));
+        content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.panel.sel.clear").getString(), b -> CommandBuilder.sendClearSelectionCommand()));
     }
     public static void buildPatternView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(infoLabel(net.minecraft.text.Text.translatable("gui.pattern.panel_header").getString()));
@@ -371,26 +393,31 @@ public class PanelViews {
 
     public static void buildMaskView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         // 마스크 도구: 필터 식만 정함.
-        content.child(infoLabel("§7마스크 식 (mask):"));
+        content.child(infoLabel(net.minecraft.text.Text.translatable("gui.panel.mask.expr").getString()));
         var maskBox = Components.textBox(Sizing.fill(100), "#solid");
         content.child(w(maskBox));
         content.child(halfBtnRow(
-            "적용 (Set)", b -> CommandBuilder.sendMaskCommand(maskBox.getText()),
-            "해제 (Clear)", b -> CommandBuilder.sendMaskClearCommand()
+            net.minecraft.text.Text.translatable("gui.panel.mask.btn_set").getString(), b -> CommandBuilder.sendMaskCommand(maskBox.getText()),
+            net.minecraft.text.Text.translatable("gui.panel.mask.btn_clear").getString(), b -> CommandBuilder.sendMaskClearCommand()
         ));
     }
 
     public static void buildTerrainView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         // 지형 도구: 모드 + 반경/강도.
-        content.child(infoLabel("§7지형 모드:"));
+        content.child(infoLabel(net.minecraft.text.Text.translatable("gui.panel.terrain.mode").getString()));
         final String[] mode = { "smooth" };
-        content.child(optionChips(new String[]{"스무딩", "올리기", "내리기", "평탄화"}, i -> {
+        content.child(optionChips(new String[]{
+            net.minecraft.text.Text.translatable("gui.panel.terrain.mode.smooth").getString(),
+            net.minecraft.text.Text.translatable("gui.panel.terrain.mode.raise").getString(),
+            net.minecraft.text.Text.translatable("gui.panel.terrain.mode.lower").getString(),
+            net.minecraft.text.Text.translatable("gui.panel.terrain.mode.flatten").getString()
+        }, i -> {
             mode[0] = switch (i) { case 1 -> "raise"; case 2 -> "lower"; case 3 -> "flatten"; default -> "smooth"; };
-            EditorState.get().showToast("지형 모드: " + mode[0], false);
+            EditorState.get().showToast(net.minecraft.text.Text.translatable("gui.panel.terrain.toast", mode[0]).getString(), false);
         }));
-        content.child(buildSliderRow("반경 (Radius):", 1, 50, 8, v -> {}));
-        content.child(buildSliderRow("강도 (Strength):", 1, 10, 5, v -> {}));
-        content.child(fullWidthBtn("지형 적용 (Apply)", b -> {
+        content.child(buildSliderRow(net.minecraft.text.Text.translatable("gui.panel.terrain.radius").getString(), 1, 50, 8, v -> {}));
+        content.child(buildSliderRow(net.minecraft.text.Text.translatable("gui.panel.terrain.strength").getString(), 1, 10, 5, v -> {}));
+        content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.panel.terrain.apply").getString(), b -> {
             if ("flatten".equals(mode[0])) CommandBuilder.sendTerrainGenerateCommand("flat", 16);
             else CommandBuilder.sendTerrainBrushCommand(mode[0], 8, 0.5);
         }));
@@ -399,74 +426,74 @@ public class PanelViews {
     // ── 우측 도크 패널(정보/보조 뷰) ──────────────────────
 
     public static void buildIoView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        content.child(sectionHeader("▶ 스키매틱 I/O (Schem)"));
+        content.child(sectionHeader(net.minecraft.text.Text.translatable("gui.panel.io.header").getString()));
         var nameBox = Components.textBox(Sizing.fill(100), "my_structure");
         content.child(w(nameBox));
         content.child(halfBtnRow(
-            "저장 (Save)", b -> CommandBuilder.sendSchematicSaveCommand(nameBox.getText()),
-            "불러오기 (Load)", b -> CommandBuilder.sendSchematicLoadCommand(nameBox.getText())
+            net.minecraft.text.Text.translatable("gui.panel.io.save").getString(), b -> CommandBuilder.sendSchematicSaveCommand(nameBox.getText()),
+            net.minecraft.text.Text.translatable("gui.panel.io.load").getString(), b -> CommandBuilder.sendSchematicLoadCommand(nameBox.getText())
         ));
         content.child(halfBtnRow(
-            "목록 (List)", b -> CommandBuilder.sendSchematicListCommand(),
-            "삭제 (Delete)", b -> CommandBuilder.sendSchematicDeleteCommand(nameBox.getText())
+            net.minecraft.text.Text.translatable("gui.panel.io.list").getString(), b -> CommandBuilder.sendSchematicListCommand(),
+            net.minecraft.text.Text.translatable("gui.panel.io.delete").getString(), b -> CommandBuilder.sendSchematicDeleteCommand(nameBox.getText())
         ));
     }
 
     public static void buildNbtView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        content.child(sectionHeader("▶ NBT & 속성 인스펙터"));
+        content.child(sectionHeader(net.minecraft.text.Text.translatable("gui.panel.nbt.header").getString()));
         content.child(halfBtnRow(
-            "상/하 반전 (half)", b -> CommandBuilder.sendQuickStateFlipCommand("half"),
-            "90도 회전 (facing)", b -> CommandBuilder.sendQuickStateFlipCommand("facing")
+            net.minecraft.text.Text.translatable("gui.panel.nbt.flip_half").getString(), b -> CommandBuilder.sendQuickStateFlipCommand("half"),
+            net.minecraft.text.Text.translatable("gui.panel.nbt.rotate_facing").getString(), b -> CommandBuilder.sendQuickStateFlipCommand("facing")
         ));
-        content.child(infoLabel("§7표지판 인라인 편집기:"));
+        content.child(infoLabel(net.minecraft.text.Text.translatable("gui.panel.nbt.sign_editor").getString()));
         var l1 = Components.textBox(Sizing.fill(100), "BuildPali");
         var l2 = Components.textBox(Sizing.fill(100), "Studio 2.0");
         content.child(w(l1));
         content.child(w(l2));
-        content.child(fullWidthBtn("표지판 동기화 (Apply Sign)", b -> CommandBuilder.sendSignTextUpdateCommand(l1.getText(), l2.getText(), "", "")));
+        content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.panel.nbt.apply_sign").getString(), b -> CommandBuilder.sendSignTextUpdateCommand(l1.getText(), l2.getText(), "", "")));
     }
 
     public static void buildHistoryView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        content.child(sectionHeader("▶ 히스토리 타임라인 (History)"));
+        content.child(sectionHeader(net.minecraft.text.Text.translatable("gui.panel.hist.header").getString()));
         content.child(halfBtnRow(
-            "실행 취소 (Undo)", b -> CommandBuilder.sendUndoCommand(),
-            "다시 실행 (Redo)", b -> CommandBuilder.sendRedoCommand()
+            net.minecraft.text.Text.translatable("gui.panel.hist.undo").getString(), b -> CommandBuilder.sendUndoCommand(),
+            net.minecraft.text.Text.translatable("gui.panel.hist.redo").getString(), b -> CommandBuilder.sendRedoCommand()
         ));
         var snapBox = Components.textBox(Sizing.fill(100), "snapshot1");
         content.child(w(snapBox));
         content.child(halfBtnRow(
-            "스냅샷 (Snapshot)", b -> CommandBuilder.sendSnapshotCommand(snapBox.getText()),
-            "복원 (Restore)", b -> CommandBuilder.sendRestoreCommand(snapBox.getText())
+            net.minecraft.text.Text.translatable("gui.panel.hist.snapshot").getString(), b -> CommandBuilder.sendSnapshotCommand(snapBox.getText()),
+            net.minecraft.text.Text.translatable("gui.panel.hist.restore").getString(), b -> CommandBuilder.sendRestoreCommand(snapBox.getText())
         ));
     }
 
     public static void buildClipboardView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        content.child(sectionHeader("▶ 클립보드 (Clipboard)"));
+        content.child(sectionHeader(net.minecraft.text.Text.translatable("gui.panel.clip.header").getString()));
         content.child(halfBtnRow(
-            "복사 (Copy)", b -> CommandBuilder.sendCopyCommand(),
-            "잘라내기 (Cut)", b -> CommandBuilder.sendCommand("cut")
+            net.minecraft.text.Text.translatable("gui.panel.clip.copy").getString(), b -> CommandBuilder.sendCopyCommand(),
+            net.minecraft.text.Text.translatable("gui.panel.clip.cut").getString(), b -> CommandBuilder.sendCommand("cut")
         ));
         content.child(halfBtnRow(
-            "회전 (Rotate)", b -> CommandBuilder.sendRotateCommand(90),
-            "뒤집기 (Flip)", b -> CommandBuilder.sendFlipCommand("x")
+            net.minecraft.text.Text.translatable("gui.panel.clip.rotate").getString(), b -> CommandBuilder.sendRotateCommand(90),
+            net.minecraft.text.Text.translatable("gui.panel.clip.flip").getString(), b -> CommandBuilder.sendFlipCommand("x")
         ));
-        content.child(fullWidthBtn("붙여넣기 (Paste)", b -> CommandBuilder.sendPasteCommand()));
+        content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.panel.clip.paste").getString(), b -> CommandBuilder.sendPasteCommand()));
     }
 
     public static void buildRegionInfoView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        content.child(sectionHeader("▶ 영역 정보 (Region Info)"));
+        content.child(sectionHeader(net.minecraft.text.Text.translatable("gui.panel.region.header").getString()));
         content.child(halfBtnRow(
-            "크기 (Size)", b -> CommandBuilder.sendRegionSizeCommand(),
-            "중심 (Center)", b -> CommandBuilder.sendRegionCenterCommand()
+            net.minecraft.text.Text.translatable("gui.panel.region.size").getString(), b -> CommandBuilder.sendRegionSizeCommand(),
+            net.minecraft.text.Text.translatable("gui.panel.region.center").getString(), b -> CommandBuilder.sendRegionCenterCommand()
         ));
         content.child(halfBtnRow(
-            "블록 분포 (Distr)", b -> CommandBuilder.sendRegionDistrCommand(),
-            "상세 분포 (Detail)", b -> CommandBuilder.sendRegionDistrDetailedCommand()
+            net.minecraft.text.Text.translatable("gui.panel.region.distr").getString(), b -> CommandBuilder.sendRegionDistrCommand(),
+            net.minecraft.text.Text.translatable("gui.panel.region.distr_detail").getString(), b -> CommandBuilder.sendRegionDistrDetailedCommand()
         ));
     }
 
     public static void buildCreativeView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        content.child(sectionHeader("▶ 크리에이티브 팔레트"));
-        content.child(infoLabel("§8블록 및 그라디언트 탐색"));
+        content.child(sectionHeader(net.minecraft.text.Text.translatable("gui.panel.creative.header").getString()));
+        content.child(infoLabel(net.minecraft.text.Text.translatable("gui.panel.creative.desc").getString()));
     }
 }

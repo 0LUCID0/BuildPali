@@ -108,7 +108,7 @@ public final class BuildPaliSettingsModal {
         header.verticalAlignment(VerticalAlignment.CENTER);
         header.gap(8);
 
-        var titleLabel = Components.label(Text.literal("⚙ BuildPali 환경 설정"));
+        var titleLabel = Components.label(Text.translatable("gui.settings.title"));
         titleLabel.color(Color.ofArgb(0xFF4A9EFF));
         header.child(titleLabel);
 
@@ -117,13 +117,13 @@ public final class BuildPaliSettingsModal {
         var searchBox = Components.textBox(Sizing.fixed(130), "");
         searchBox.setMaxLength(30);
         searchBox.onChanged().subscribe(this::filterCategories);
-        tooltip(searchBox, Text.literal("설정 카테고리 실시간 검색 (키, 테마, 카메라, AI 등)"));
+        tooltip(searchBox, Text.translatable("gui.settings.search_tooltip"));
         header.child(w(searchBox));
 
         var closeBtn = Components.button(Text.literal("✖"), b -> requestCloseModal());
         size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
         closeBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
-        tooltip(closeBtn, Text.literal("설정 창 닫기"));
+        tooltip(closeBtn, Text.translatable("gui.settings.close_tooltip"));
         header.child(w(closeBtn));
 
         card.child(header);
@@ -140,15 +140,15 @@ public final class BuildPaliSettingsModal {
         catPanel.gap(1);
         catButtons.clear();
 
-        catPanel.child(w(catBtn("⌨ 단축키 설정", 0)));
-        catPanel.child(w(catBtn("UI & 테마", 1)));
-        catPanel.child(w(catBtn("카메라 & 뷰포트", 2)));
-        catPanel.child(w(catBtn("건축 & 브러시", 3)));
-        catPanel.child(w(catBtn("⛰ 지형 & 노이즈", 4)));
-        catPanel.child(w(catBtn("3D 모델 & 스키매틱", 5)));
-        catPanel.child(w(catBtn("AI 에이전트", 6)));
-        catPanel.child(w(catBtn("⚡ 시스템 & 성능", 7)));
-        catPanel.child(w(catBtn("ℹ 모듈 정보 & 버전", 8)));
+        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.keys").getString(), 0)));
+        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.theme").getString(), 1)));
+        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.camera").getString(), 2)));
+        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.build").getString(), 3)));
+        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.terrain").getString(), 4)));
+        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.schematic").getString(), 5)));
+        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.ai").getString(), 6)));
+        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.perf").getString(), 7)));
+        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.about").getString(), 8)));
 
         var catScroll = Containers.verticalScroll(Sizing.fixed(130), Sizing.fill(100), catPanel);
         catScroll.scrollStep(24);
@@ -170,26 +170,26 @@ public final class BuildPaliSettingsModal {
         FlowLayout footer = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         footer.verticalAlignment(VerticalAlignment.CENTER);
 
-        var resetBtn = Components.button(Text.literal("기본값 복원"), b -> {
+        var resetBtn = Components.button(Text.translatable("gui.settings.reset_btn"), b -> {
             FlowLayout confirmContent = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
             confirmContent.gap(8);
-            confirmContent.child(Components.label(Text.literal("⚠ 정말로 모든 설정과 단축키를 초기 기본값으로 복원하시겠습니까?")).color(Color.ofArgb(0xFFCCCCCC)));
+            confirmContent.child(Components.label(Text.translatable("gui.settings.reset_confirm_msg")).color(Color.ofArgb(0xFFCCCCCC)));
 
             FlowLayout btnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
             btnRow.horizontalAlignment(HorizontalAlignment.RIGHT);
             btnRow.gap(6);
 
-            var cancelBtn = Components.button(Text.literal("취소"), subB -> subModalHelper.closeSubModal());
+            var cancelBtn = Components.button(Text.translatable("gui.button.cancel"), subB -> subModalHelper.closeSubModal());
             size(cancelBtn, Sizing.fixed(60), Sizing.fixed(18));
             cancelBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
             btnRow.child(w(cancelBtn));
 
-            var doResetBtn = Components.button(Text.literal("복원 실행"), subB -> {
+            var doResetBtn = Components.button(Text.translatable("gui.settings.btn_do_reset"), subB -> {
                 EditorConfigPersistenceManager.resetSettings();
                 originalKeySnapshot = BuildPaliKeybindingManager.get().takeSnapshot();
                 MinecraftClient.getInstance().getSoundManager().play(
                         PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-                EditorState.get().showToast("§e⚙ BuildPali 환경설정이 기본값으로 복원되었습니다.", false);
+                EditorState.get().showToast(Text.translatable("gui.settings.toast_reset").getString(), false);
                 rebuildDetailPanel();
                 subModalHelper.closeSubModal();
             });
@@ -198,25 +198,25 @@ public final class BuildPaliSettingsModal {
             btnRow.child(w(doResetBtn));
 
             confirmContent.child(btnRow);
-            openSubModal("기본값 복원 확인", confirmContent);
+            openSubModal(Text.translatable("gui.settings.confirm_reset_title").getString(), confirmContent);
         });
         size(resetBtn, Sizing.fixed(90), Sizing.fixed(20));
         resetBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
-        tooltip(resetBtn, Text.literal("모든 설정과 단축키를 초기 기본값으로 복원합니다."));
+        tooltip(resetBtn, Text.translatable("gui.settings.tip_reset"));
         footer.child(w(resetBtn));
 
         footer.child(Components.label(Text.literal(" ")).sizing(Sizing.expand(), Sizing.content()));
 
-        var closeBtnFooter = Components.button(Text.literal("닫기"), b -> requestCloseModal());
+        var closeBtnFooter = Components.button(Text.translatable("gui.settings.btn_close"), b -> requestCloseModal());
         size(closeBtnFooter, Sizing.fixed(55), Sizing.fixed(20));
         closeBtnFooter.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));
-        tooltip(closeBtnFooter, Text.literal("설정 창을 닫습니다. (단축키 변경사항이 있을 시 확인 창 표시)"));
+        tooltip(closeBtnFooter, Text.translatable("gui.settings.tip_close"));
         footer.child(w(closeBtnFooter));
 
-        var okBtn = Components.button(Text.literal("저장 및 완료"), b -> saveAndComplete());
+        var okBtn = Components.button(Text.translatable("gui.settings.btn_save"), b -> saveAndComplete());
         size(okBtn, Sizing.fixed(85), Sizing.fixed(20));
         okBtn.renderer(ButtonComponent.Renderer.flat(0xFF4A9EFF, 0xFF357ABD, 0xFF222224));
-        tooltip(okBtn, Text.literal("단축키 및 설정을 디스크(config/buildpali-editor-settings.json)에 저장하고 모달을 닫습니다."));
+        tooltip(okBtn, Text.translatable("gui.settings.tip_save"));
         footer.child(w(okBtn));
 
         FlowLayout sepFooter = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));

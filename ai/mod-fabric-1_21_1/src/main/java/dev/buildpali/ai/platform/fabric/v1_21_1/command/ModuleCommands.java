@@ -115,30 +115,33 @@ public final class ModuleCommands {
     // ------------------------------------------------------------------
     // help
 
+    // ------------------------------------------------------------------
+    // help
+
     private static void sendModuleHelp(ServerCommandSource src) {
-        src.sendFeedback(() -> Text.literal("§6[AI] /bp ai module <list|info|run>"), false);
-        src.sendFeedback(() -> Text.literal("  list           - 사용 가능한 모듈 목록"), false);
-        src.sendFeedback(() -> Text.literal("  info <id>      - 모듈 상세 정보"), false);
-        src.sendFeedback(() -> Text.literal("  run <id> <goal>- 단일 모듈 실행"), false);
-        src.sendFeedback(() -> Text.literal("  run-until <id> [maxCycles] <goal> - 목표 달성까지 반복 실행"), false);
+        src.sendFeedback(() -> Text.translatable("ai.module.usage.header"), false);
+        src.sendFeedback(() -> Text.translatable("ai.module.usage.list"), false);
+        src.sendFeedback(() -> Text.translatable("ai.module.usage.info"), false);
+        src.sendFeedback(() -> Text.translatable("ai.module.usage.run"), false);
+        src.sendFeedback(() -> Text.translatable("ai.module.usage.run_until"), false);
     }
 
     private static void sendPipelineHelp(ServerCommandSource src) {
-        src.sendFeedback(() -> Text.literal("§6[AI] /bp ai pipeline <list|run|define>"), false);
-        src.sendFeedback(() -> Text.literal("  list                   - 프리셋 목록"), false);
-        src.sendFeedback(() -> Text.literal("  run <preset> <goal>    - 프리셋 실행"), false);
-        src.sendFeedback(() -> Text.literal("  run-until <preset> [maxCycles] <goal> - 목표 달성까지 반복 실행"), false);
-        src.sendFeedback(() -> Text.literal("  define <name> <csv>    - 새 프리셋 등록 (예: my=terrain,building,decoration)"), false);
+        src.sendFeedback(() -> Text.translatable("ai.pipeline.usage.header"), false);
+        src.sendFeedback(() -> Text.translatable("ai.pipeline.usage.list"), false);
+        src.sendFeedback(() -> Text.translatable("ai.pipeline.usage.run"), false);
+        src.sendFeedback(() -> Text.translatable("ai.pipeline.usage.run_until"), false);
+        src.sendFeedback(() -> Text.translatable("ai.pipeline.usage.define"), false);
     }
 
     private static void sendPromptsHelp(ServerCommandSource src) {
-        src.sendFeedback(() -> Text.literal("§6[AI] /bp ai prompts <list|reload|show|reset>"), false);
-        src.sendFeedback(() -> Text.literal("  list           - 사용자 오버라이드 파일 목록"), false);
-        src.sendFeedback(() -> Text.literal("  reload         - 프롬프트 캐시 비우기 (핫리로드)"), false);
-        src.sendFeedback(() -> Text.literal("  show <id>      - 모듈에 적용 중인 프롬프트 출력"), false);
-        src.sendFeedback(() -> Text.literal("  reset <id>     - 인메모리 오버라이드 제거"), false);
+        src.sendFeedback(() -> Text.translatable("ai.prompts.usage.header"), false);
+        src.sendFeedback(() -> Text.translatable("ai.prompts.usage.list"), false);
+        src.sendFeedback(() -> Text.translatable("ai.prompts.usage.reload"), false);
+        src.sendFeedback(() -> Text.translatable("ai.prompts.usage.show"), false);
+        src.sendFeedback(() -> Text.translatable("ai.prompts.usage.reset"), false);
         Path dir = PromptLoader.getOverrideDir();
-        src.sendFeedback(() -> Text.literal("  §7오버라이드 폴더: " + (dir == null ? "(미설정)" : dir.toString())), false);
+        src.sendFeedback(() -> Text.translatable("ai.prompts.usage.folder", dir == null ? "(미설정)" : dir.toString()), false);
     }
 
     // ------------------------------------------------------------------
@@ -148,12 +151,12 @@ public final class ModuleCommands {
         ServerCommandSource src = ctx.getSource();
         List<String> ids = PromptLoader.listOverrides();
         Path dir = PromptLoader.getOverrideDir();
-        src.sendFeedback(() -> Text.literal("§6[AI] 오버라이드 폴더: §f" + (dir == null ? "(미설정)" : dir.toString())), false);
+        src.sendFeedback(() -> Text.translatable("ai.prompts.folder_header", dir == null ? "(미설정)" : dir.toString()), false);
         if (ids.isEmpty()) {
-            src.sendFeedback(() -> Text.literal("§7  (오버라이드 .md 파일 없음)"), false);
+            src.sendFeedback(() -> Text.translatable("ai.prompts.no_files"), false);
         } else {
             for (String id : ids) {
-                src.sendFeedback(() -> Text.literal("  §a✓ " + id + ".md"), false);
+                src.sendFeedback(() -> Text.translatable("ai.prompts.file_entry", id), false);
             }
         }
         return Command.SINGLE_SUCCESS;
@@ -161,7 +164,7 @@ public final class ModuleCommands {
 
     private static int executePromptsReload(CommandContext<ServerCommandSource> ctx) {
         PromptLoader.reload();
-        ctx.getSource().sendFeedback(() -> Text.literal("§a[AI] 프롬프트 캐시를 비웠습니다. (다음 호출부터 재로드됨)"), false);
+        ctx.getSource().sendFeedback(() -> Text.translatable("ai.prompts.cache_cleared"), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -169,21 +172,21 @@ public final class ModuleCommands {
         ServerCommandSource src = ctx.getSource();
         BuildModule m = ModuleRegistry.get(id);
         if (m == null) {
-            src.sendError(Text.literal("[AI] 알 수 없는 모듈: " + id));
+            src.sendError(Text.translatable("ai.prompts.unknown_module", id));
             return 0;
         }
         // 빈 컨텍스트로 시스템 프롬프트만 조회
         String text = m.buildSystemPrompt(BuildContext.builder().build());
-        src.sendFeedback(() -> Text.literal("§6[AI] 모듈 " + id + " 프롬프트 (" + text.length() + "자)"), false);
+        src.sendFeedback(() -> Text.translatable("ai.prompts.module_prompt_header", id, text.length()), false);
         for (String line : text.split("\\r?\\n")) {
-            src.sendFeedback(() -> Text.literal("  §7" + line), false);
+            src.sendFeedback(() -> Text.translatable("ai.prompts.prompt_line", line), false);
         }
         return Command.SINGLE_SUCCESS;
     }
 
     private static int executePromptsReset(CommandContext<ServerCommandSource> ctx, String id) {
         PromptLoader.overridePrompt(id, null);
-        ctx.getSource().sendFeedback(() -> Text.literal("§a[AI] 인메모리 오버라이드 제거됨: " + id), false);
+        ctx.getSource().sendFeedback(() -> Text.translatable("ai.prompts.override_cleared", id), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -192,10 +195,9 @@ public final class ModuleCommands {
 
     private static int executeModuleList(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource src = ctx.getSource();
-        src.sendFeedback(() -> Text.literal("§6[AI] 등록된 모듈 (" + ModuleRegistry.all().size() + ")"), false);
+        src.sendFeedback(() -> Text.translatable("ai.module.list_header", ModuleRegistry.all().size()), false);
         for (BuildModule m : ModuleRegistry.all()) {
-            src.sendFeedback(() -> Text.literal("  §e" + m.id() + "§7 - " + m.displayName()
-                    + (m.description().isEmpty() ? "" : " §8(" + m.description() + ")")), false);
+            src.sendFeedback(() -> Text.translatable("ai.module.list_entry", m.id(), m.displayName(), m.description()), false);
         }
         return Command.SINGLE_SUCCESS;
     }
@@ -204,15 +206,15 @@ public final class ModuleCommands {
         ServerCommandSource src = ctx.getSource();
         BuildModule m = ModuleRegistry.get(id);
         if (m == null) {
-            src.sendError(Text.literal("[AI] 알 수 없는 모듈: " + id));
+            src.sendError(Text.translatable("ai.prompts.unknown_module", id));
             return 0;
         }
-        src.sendFeedback(() -> Text.literal("§6[AI] 모듈: " + m.id() + " (" + m.displayName() + ")"), false);
+        src.sendFeedback(() -> Text.translatable("ai.module.detail_header", m.id(), m.displayName()), false);
         if (!m.description().isEmpty()) {
-            src.sendFeedback(() -> Text.literal("  설명: " + m.description()), false);
+            src.sendFeedback(() -> Text.translatable("ai.module.detail_desc", m.description()), false);
         }
-        src.sendFeedback(() -> Text.literal("  필요 입력: " + m.requiredArtifacts()), false);
-        src.sendFeedback(() -> Text.literal("  산출 아티팩트: " + m.producedArtifacts()), false);
+        src.sendFeedback(() -> Text.translatable("ai.module.detail_inputs", m.requiredArtifacts()), false);
+        src.sendFeedback(() -> Text.translatable("ai.module.detail_outputs", m.producedArtifacts()), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -220,7 +222,7 @@ public final class ModuleCommands {
         ServerCommandSource src = ctx.getSource();
         BuildModule m = ModuleRegistry.get(id);
         if (m == null) {
-            src.sendError(Text.literal("[AI] 알 수 없는 모듈: " + id));
+            src.sendError(Text.translatable("ai.prompts.unknown_module", id));
             return 0;
         }
         executePipelineCore(src, Collections.singletonList(m), goal, "module:" + id, 1);
@@ -234,7 +236,7 @@ public final class ModuleCommands {
         ServerCommandSource src = ctx.getSource();
         BuildModule m = ModuleRegistry.get(id);
         if (m == null) {
-            src.sendError(Text.literal("[AI] 알 수 없는 모듈: " + id));
+            src.sendError(Text.translatable("ai.prompts.unknown_module", id));
             return 0;
         }
         executePipelineCore(src, Collections.singletonList(m), goal,
@@ -247,9 +249,9 @@ public final class ModuleCommands {
 
     private static int executePipelineList(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource src = ctx.getSource();
-        src.sendFeedback(() -> Text.literal("§6[AI] 파이프라인 프리셋 (" + PipelinePresets.names().size() + ")"), false);
+        src.sendFeedback(() -> Text.translatable("ai.pipeline.list_header", PipelinePresets.names().size()), false);
         for (String name : PipelinePresets.names()) {
-            src.sendFeedback(() -> Text.literal("  §e" + name + "§7 - " + PipelinePresets.get(name)), false);
+            src.sendFeedback(() -> Text.translatable("ai.pipeline.list_entry", name, PipelinePresets.get(name)), false);
         }
         return Command.SINGLE_SUCCESS;
     }
@@ -258,7 +260,7 @@ public final class ModuleCommands {
         ServerCommandSource src = ctx.getSource();
         List<BuildModule> modules = PipelinePresets.resolve(preset);
         if (modules.isEmpty()) {
-            src.sendError(Text.literal("[AI] 알 수 없는 프리셋: " + preset));
+            src.sendError(Text.translatable("ai.pipeline.unknown_preset", preset));
             return 0;
         }
         executePipelineCore(src, modules, goal, "pipeline:" + preset, 1);
@@ -272,7 +274,7 @@ public final class ModuleCommands {
         ServerCommandSource src = ctx.getSource();
         List<BuildModule> modules = PipelinePresets.resolve(preset);
         if (modules.isEmpty()) {
-            src.sendError(Text.literal("[AI] 알 수 없는 프리셋: " + preset));
+            src.sendError(Text.translatable("ai.pipeline.unknown_preset", preset));
             return 0;
         }
         executePipelineCore(src, modules, goal,
@@ -287,7 +289,7 @@ public final class ModuleCommands {
             if (!trimmed.isEmpty()) ids.add(trimmed);
         }
         PipelinePresets.define(name, ids);
-        ctx.getSource().sendFeedback(() -> Text.literal("§a[AI] 프리셋 '" + name + "' 등록됨: " + ids), false);
+        ctx.getSource().sendFeedback(() -> Text.translatable("ai.pipeline.registered", name, ids), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -301,7 +303,7 @@ public final class ModuleCommands {
                                             int maxCycles) {
         ServerPlayerEntity player = src.getPlayer();
         if (player == null) {
-            src.sendError(Text.literal("[AI] 플레이어만 실행할 수 있습니다."));
+            src.sendError(Text.translatable("ai.pipeline.player_only"));
             return;
         }
         final String playerId = player.getUuidAsString();

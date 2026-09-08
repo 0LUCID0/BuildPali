@@ -56,8 +56,7 @@ public final class NamedSlotClipboardHandler {
             player.sendMessage(BuildPaliCoreFabricMod.msg("error.clipboard_empty"), false);
             return 0;
         }
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §r클립보드 슬롯 §e'" + name + "'§r에 §b" + count + "§r개 블록 저장 완료."), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.slot.saved", "name", name, "count", count), false);
         return 1;
     }
 
@@ -77,12 +76,10 @@ public final class NamedSlotClipboardHandler {
         }
         int count = cm.loadNamedClipboard(player.getUuidAsString(), name);
         if (count < 0) {
-            player.sendMessage(Text.literal(
-                "§c[BuildPali] §r슬롯 §e'" + name + "'§r이 존재하지 않습니다. §7/bp clip slots§r 으로 목록을 확인하세요."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.slot.not_found", "name", name), false);
             return 0;
         }
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §r슬롯 §e'" + name + "'§r에서 §b" + count + "§r개 블록 로드 완료."), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.slot.loaded", "name", name, "count", count), false);
         return 1;
     }
 
@@ -102,16 +99,13 @@ public final class NamedSlotClipboardHandler {
         }
         List<String> slots = cm.listNamedClipboards(player.getUuidAsString());
         if (slots.isEmpty()) {
-            player.sendMessage(Text.literal(
-                "§e[BuildPali] §r저장된 클립보드 슬롯이 없습니다. §7/bp clip save <이름>§r 으로 저장하세요."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.slot.empty"), false);
             return 1;
         }
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §r클립보드 슬롯 목록 (" + slots.size() + "개):"), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.slot.list_header", "count", slots.size()), false);
         for (String slot : slots) {
             int size = cm.getNamedClipboardSize(player.getUuidAsString(), slot);
-            player.sendMessage(Text.literal(
-                "  §e" + slot + " §7— §b" + size + "§7 블록"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.slot.list_entry", "slot", slot, "size", size), false);
         }
         return 1;
     }
@@ -132,12 +126,10 @@ public final class NamedSlotClipboardHandler {
         }
         boolean removed = cm.deleteNamedClipboard(player.getUuidAsString(), name);
         if (!removed) {
-            player.sendMessage(Text.literal(
-                "§c[BuildPali] §r슬롯 §e'" + name + "'§r이 존재하지 않습니다."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.slot.not_found_short", "name", name), false);
             return 0;
         }
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §r슬롯 §e'" + name + "'§r 삭제 완료."), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clip.slot.deleted", "name", name), false);
         return 1;
     }
 }

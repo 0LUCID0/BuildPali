@@ -40,8 +40,7 @@ public final class HistorySnapshotHandler {
 
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel == null || !sel.isComplete()) {
-            player.sendMessage(Text.literal(
-                "§c[BuildPali] §r선택 영역이 없습니다. /bp sel wand 로 선택 후 사용하세요."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.no_selection"), false);
             return 0;
         }
 
@@ -62,8 +61,7 @@ public final class HistorySnapshotHandler {
         }
 
         int count = SnapshotManager.save(playerId, name, blocks);
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §r스냅샷 §e'" + name + "'§r 저장 완료: §b" + count + "§r 블록."), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.saved", "name", name, "count", count), false);
         return 1;
     }
 
@@ -81,15 +79,13 @@ public final class HistorySnapshotHandler {
 
         String resolvedName = name != null ? name : SnapshotManager.latestName(playerId);
         if (resolvedName == null) {
-            player.sendMessage(Text.literal(
-                "§c[BuildPali] §r저장된 스냅샷이 없습니다."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.empty"), false);
             return 0;
         }
 
         SnapshotManager.SnapshotData snap = SnapshotManager.get(playerId, resolvedName);
         if (snap == null) {
-            player.sendMessage(Text.literal(
-                "§c[BuildPali] §r스냅샷 §e'" + resolvedName + "'§r 을 찾을 수 없습니다."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.not_found", "name", resolvedName), false);
             return 0;
         }
 
@@ -111,9 +107,8 @@ public final class HistorySnapshotHandler {
         }
 
         final int r = restored;
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §r스냅샷 §e'" + resolvedName + "'§r 복원 완료: §b" + r + "§r 블록"
-            + " §7(저장 시각: " + snap.formattedTime() + ")"), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.restored",
+            "name", resolvedName, "count", r, "time", snap.formattedTime()), false);
         return 1;
     }
 
@@ -123,17 +118,14 @@ public final class HistorySnapshotHandler {
         if (player == null) return 0;
         List<String> snaps = SnapshotManager.list(player.getUuidAsString());
         if (snaps.isEmpty()) {
-            player.sendMessage(Text.literal(
-                "§e[BuildPali] §r저장된 스냅샷이 없습니다."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.empty"), false);
             return 1;
         }
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §r스냅샷 목록 (" + snaps.size() + "개):"), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.list_header", "count", snaps.size()), false);
         for (String s : snaps) {
             SnapshotManager.SnapshotData sd = SnapshotManager.get(player.getUuidAsString(), s);
             String size = sd != null ? String.valueOf(sd.size()) : "?";
-            player.sendMessage(Text.literal(
-                "  §e" + s + " §7— §b" + size + "§7 블록"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.list_entry", "name", s, "count", size), false);
         }
         return 1;
     }
@@ -144,12 +136,10 @@ public final class HistorySnapshotHandler {
         if (player == null) return 0;
         boolean removed = SnapshotManager.delete(player.getUuidAsString(), name);
         if (!removed) {
-            player.sendMessage(Text.literal(
-                "§c[BuildPali] §r스냅샷 §e'" + name + "'§r 을 찾을 수 없습니다."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.not_found", "name", name), false);
             return 0;
         }
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §r스냅샷 §e'" + name + "'§r 삭제 완료."), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.deleted", "name", name), false);
         return 1;
     }
 }

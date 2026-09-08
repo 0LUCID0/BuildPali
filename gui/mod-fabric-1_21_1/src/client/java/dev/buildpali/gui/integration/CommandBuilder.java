@@ -2,6 +2,7 @@ package dev.buildpali.gui.integration;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
+import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 
 /**
@@ -114,25 +115,25 @@ public class CommandBuilder {
             int h = Math.abs(f.selectionPos2.getY() - f.selectionPos1.getY()) + 1;
             int d = Math.abs(f.selectionPos2.getZ() - f.selectionPos1.getZ()) + 1;
             f.setClipboard(w, h, d);
-            f.showToast("§f클립보드 복사: §b" + w + "×" + h + "×" + d, false);
+            f.showToast(Text.translatable("gui.toast.clip_copy_dim", w, h, d).getString(), false);
         } else {
-            f.showToast("§f클립보드 복사", false);
+            f.showToast(Text.translatable("gui.toast.clip_copy").getString(), false);
         }
     }
 
     public static void sendPasteCommand() {
         sendCommand("clip paste");
-        EditorState.get().showToast("§f클립보드 붙여넣기", false);
+        EditorState.get().showToast(Text.translatable("gui.toast.clip_paste").getString(), false);
     }
 
     public static void sendRotateCommand(int degrees) {
         sendCommand(String.format("clip rotate %d", degrees));
-        EditorState.get().showToast("§f회전: §b" + degrees + "°", false);
+        EditorState.get().showToast(Text.translatable("gui.toast.rotate", degrees).getString(), false);
     }
 
     public static void sendFlipCommand(String axis) {
         sendCommand(String.format("clip flip %s", axis));
-        EditorState.get().showToast("§f뒤집기: §b" + axis.toUpperCase() + "축", false);
+        EditorState.get().showToast(Text.translatable("gui.toast.flip", axis.toUpperCase()).getString(), false);
     }
 
     public static void sendUndoCommand() {
@@ -147,14 +148,14 @@ public class CommandBuilder {
         String cmd = name == null || name.isBlank()
             ? "history snapshot" : "history snapshot " + CommandContextHelper.sanitizeCommandToken(name);
         sendCommand(cmd);
-        EditorState.get().showToast("§a스냅샷 저장: " + (name == null ? "default" : name), false);
+        EditorState.get().showToast(Text.translatable("gui.toast.snap_save", name == null ? "default" : name).getString(), false);
     }
 
     public static void sendRestoreCommand(String name) {
         String cmd = name == null || name.isBlank()
             ? "history restore" : "history restore " + CommandContextHelper.sanitizeCommandToken(name);
         sendCommand(cmd);
-        EditorState.get().showToast("§a스냅샷 복원: " + (name == null ? "latest" : name), false);
+        EditorState.get().showToast(Text.translatable("gui.toast.snap_restore", name == null ? "latest" : name).getString(), false);
     }
 
     // ═══════════════ AI COMMANDS ═══════════════
@@ -373,7 +374,7 @@ public class CommandBuilder {
     public static void sendFastModeCommand(boolean on) {
         sendCommand("util fast " + (on ? "on" : "off"));
         EditorState.get().fastMode = on;
-        EditorState.get().showToast(on ? "§aFast 모드 ON" : "§cFast 모드 OFF", false);
+        EditorState.get().showToast(Text.translatable(on ? "gui.toast.fast_on" : "gui.toast.fast_off").getString(), false);
     }
 
     public static void sendFastModeToggle() {
@@ -383,10 +384,10 @@ public class CommandBuilder {
     public static void sendLimitCommand(int limit) {
         if (limit <= 0) {
             sendCommand("util limit unlimited");
-            EditorState.get().showToast("§b블록 제한 해제", false);
+            EditorState.get().showToast(Text.translatable("gui.toast.limit_unlimited").getString(), false);
         } else {
             sendCommand("util limit " + limit);
-            EditorState.get().showToast("§b블록 제한: " + limit, false);
+            EditorState.get().showToast(Text.translatable("gui.toast.limit", limit).getString(), false);
         }
     }
 
@@ -395,14 +396,14 @@ public class CommandBuilder {
         sendCommand("schem verify start " + CommandContextHelper.sanitizeCommandToken(fileName));
         EditorState.get().verifyActive = true;
         EditorState.get().verifyFileName = fileName;
-        EditorState.get().showToast("§a검증 시작: " + fileName, false);
+        EditorState.get().showToast(Text.translatable("gui.toast.verify_start", fileName).getString(), false);
     }
 
     public static void sendVerifyStopCommand() {
         sendCommand("schem verify stop");
         EditorState.get().verifyActive = false;
         EditorState.get().verifyFileName = "";
-        EditorState.get().showToast("§7검증 종료", false);
+        EditorState.get().showToast(Text.translatable("gui.toast.verify_stop").getString(), false);
     }
 
     public static void sendSculptToggle() {

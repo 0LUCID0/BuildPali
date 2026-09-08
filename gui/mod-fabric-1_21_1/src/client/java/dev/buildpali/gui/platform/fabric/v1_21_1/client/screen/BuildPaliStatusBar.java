@@ -69,17 +69,17 @@ public class BuildPaliStatusBar {
         String volumeText = state.hasSelection && !state.selectionSize.isBlank() ? state.selectionSize : "-";
         var selLabel = Components.label(Text.literal("📐 " + shortText(volumeText, 14)));
         selLabel.color(Color.ofArgb(state.hasSelection ? 0xFFA5B4FC : 0xFF71717A));
-        tooltip(selLabel, Text.literal("§e현재 선택 영역 바운딩 박스 크기§r\n" + (state.hasSelection ? volumeText : "선택된 영역 없음")));
+        tooltip(selLabel, Text.translatable("gui.status.selection_tooltip", state.hasSelection ? volumeText : Text.translatable("gui.status.no_selection").getString()));
         leftGroup.child(w(selLabel));
 
         var matLabel = Components.label(Text.literal("🧱 " + shortText(materialSummary(state), 12)));
         matLabel.color(Color.ofArgb(0xFFE2E8F0));
-        tooltip(matLabel, Text.literal("§e현재 활성 블록 재질 (Pattern)§r\n" + materialSummary(state)));
+        tooltip(matLabel, Text.translatable("gui.status.material_tooltip", materialSummary(state)));
         leftGroup.child(w(matLabel));
 
         var transLabel = Components.label(Text.literal("↔ " + transformSummary(state)));
         transLabel.color(Color.ofArgb(0xFF86EFAC));
-        tooltip(transLabel, Text.literal("§e그리드 스냅 및 미러 대칭 상태"));
+        tooltip(transLabel, Text.translatable("gui.status.transform_tooltip"));
         leftGroup.child(w(transLabel));
 
         statusBar.child(leftGroup);
@@ -89,8 +89,8 @@ public class BuildPaliStatusBar {
         centerGroup.verticalAlignment(VerticalAlignment.CENTER);
         centerGroup.horizontalAlignment(HorizontalAlignment.CENTER);
 
-        var hintLabel = Components.label(Text.literal("§7[L] §f배치  §7[R] §f제거  §7[휠] §f반경"));
-        tooltip(hintLabel, Text.literal("§e기본 에디터 조작 가이드§r\n좌클릭: 블록 배치/채우기\n우클릭: 선택 또는 제거\n휠 스크롤: 브러시 반경 조절\nCtrl+Z / Ctrl+Y: 실행 취소 / 다시 실행"));
+        var hintLabel = Components.label(Text.translatable("gui.status.mouse_guide_label"));
+        tooltip(hintLabel, Text.translatable("gui.status.mouse_guide_tooltip"));
         centerGroup.child(w(hintLabel));
 
         statusBar.child(centerGroup);

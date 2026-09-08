@@ -37,9 +37,9 @@ public final class CurveCommandHandler {
             pos = new BlockPos3i(bp.getX(), bp.getY(), bp.getZ());
         }
         int count = CurveGenerator.addWaypoint(playerId, pos);
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §r웨이포인트 §e" + count + "§r 추가: §b(" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")§r"
-            + (count >= 2 ? "  §7— /bp gen curve run <패턴> 으로 생성" : "")), false);
+        String hint = count >= 2 ? BuildPaliCoreFabricMod.getLocalizedString("msg.curve.waypoint_hint") : "";
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.curve.waypoint_added",
+            "count", count, "x", pos.getX(), "y", pos.getY(), "z", pos.getZ(), "hint", hint), false);
         return 1;
     }
 
@@ -53,9 +53,7 @@ public final class CurveCommandHandler {
         List<BlockPos3i> waypoints = CurveGenerator.getWaypoints(playerId);
 
         if (waypoints.size() < 2) {
-            player.sendMessage(Text.literal(
-                "§c[BuildPali] §r최소 2개의 웨이포인트가 필요합니다. "
-                + "현재: §e" + waypoints.size() + "§r개. /bp gen curve waypoint 로 추가하세요."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.curve.min_waypoints", "count", waypoints.size()), false);
             return 0;
         }
 
@@ -74,9 +72,8 @@ public final class CurveCommandHandler {
             }
         }
 
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §r곡선 생성 완료: §b" + placed + "§r개 블록"
-            + " (웨이포인트 §e" + waypoints.size() + "§r개, 텐션 §e" + tension + "§r, 두께 §e" + thickness + "§r)"), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.curve.completed",
+            "count", placed, "waypoints", waypoints.size(), "tension", tension, "thickness", thickness), false);
         return 1;
     }
 
@@ -99,12 +96,10 @@ public final class CurveCommandHandler {
         }
         List<BlockPos3i> pts = CurveGenerator.getWaypoints(player.getUuidAsString());
         if (pts.isEmpty()) {
-            player.sendMessage(Text.literal(
-                "§e[BuildPali] §r저장된 웨이포인트가 없습니다. /bp gen curve waypoint 로 추가하세요."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.curve.empty"), false);
             return 1;
         }
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §r웨이포인트 목록 (" + pts.size() + "개):"), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.curve.list_header", "count", pts.size()), false);
         for (int i = 0; i < pts.size(); i++) {
             BlockPos3i p = pts.get(i);
             player.sendMessage(Text.literal(

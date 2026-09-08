@@ -58,12 +58,12 @@ public class BuildPaliHeaderBar {
         leftGroup.verticalAlignment(VerticalAlignment.CENTER);
         leftGroup.gap(6);
         leftGroup.child(glyphBtn(mainScreen != null && mainScreen.isLeftSidebarCollapsed() ? "\u00bb" : "\u00ab",
-                "좌측 사이드바(아이콘+독) 접기/펼치기",
+                Text.translatable("gui.header.toggle_left_sidebar"),
                 b -> { if (mainScreen != null) mainScreen.toggleLeftSidebarCollapse(); }));
 
         var logoLabel = Components.label(Text.literal("§9§lBP §fBuildPali"));
         logoLabel.color(Color.ofArgb(0xFFB0B0B8));
-        tooltip(logoLabel, Text.literal("§9BuildPali §7Next-Gen In-Game Editor"));
+        tooltip(logoLabel, Text.translatable("gui.header.logo_tooltip"));
         leftGroup.child(w(logoLabel));
         container.child(leftGroup);
 
@@ -79,13 +79,13 @@ public class BuildPaliHeaderBar {
         commandCenterPill.gap(4);
 
         // 돋보기 아이콘
-        var searchIcon = UIImageButtonFactory.create(GuiIconResources.SEARCH, 16, "명령어 검색 포커스", b -> focusInput());
+        var searchIcon = UIImageButtonFactory.create(GuiIconResources.SEARCH, 16, Text.translatable("gui.header.search_icon_tooltip").getString(), b -> focusInput());
         commandCenterPill.child(searchIcon);
 
         // 인라인 텍스트박스 (투명 배경으로 커맨드 센터에 자연스럽게 흡수)
         paletteInputBox = Components.textBox(Sizing.expand(), this.paletteInput);
         paletteInputBox.setDrawsBackground(false);
-        paletteInputBox.setPlaceholder(Text.literal("명령어 또는 도구 검색..."));
+        paletteInputBox.setPlaceholder(Text.translatable("gui.header.search_placeholder"));
         paletteInputBox.setMaxLength(128);
         paletteInputBox.onChanged().subscribe(value -> {
             this.paletteInput = value == null ? "" : value;
@@ -105,7 +105,7 @@ public class BuildPaliHeaderBar {
         runButton.renderer(io.wispforest.owo.ui.component.ButtonComponent.Renderer.flat(
                 0xFF1D4ED8, 0xFF2563EB, 0xFF1E3A8A));
         runButton.textShadow(false);
-        tooltip(runButton, Text.literal("입력한 명령어/패널 즉시 실행 (Enter)"));
+        tooltip(runButton, Text.translatable("gui.header.run_btn_tooltip"));
         commandCenterPill.child(w(runButton));
 
         center.child(commandCenterPill);
@@ -121,15 +121,15 @@ public class BuildPaliHeaderBar {
         openModalBtn.renderer(io.wispforest.owo.ui.component.ButtonComponent.Renderer.flat(
                 0xFF2A2A2E, 0xFF3D3D44, 0xFF1E1E22));
         openModalBtn.textShadow(false);
-        tooltip(openModalBtn, Text.literal("스포트라이트 커맨드 팔레트 모달 열기 (Ctrl+P)"));
+        tooltip(openModalBtn, Text.translatable("gui.header.palette_modal_tooltip"));
         rightGroup.child(w(openModalBtn));
 
-        rightGroup.child(w(UIImageButtonFactory.create(GuiIconResources.SETTINGS, 20, "설정 모달 열기 (Settings)", b -> {
+        rightGroup.child(w(UIImageButtonFactory.create(GuiIconResources.SETTINGS, 20, Text.translatable("gui.header.settings_tooltip").getString(), b -> {
             if (mainScreen != null) mainScreen.openSettingsModal();
         })));
 
         rightGroup.child(glyphBtn(mainScreen != null && mainScreen.isRightSidebarCollapsed() ? "\u00ab" : "\u00bb",
-                "우측 사이드바(아이콘+패널) 접기/펼치기",
+                Text.translatable("gui.header.toggle_right_sidebar"),
                 b -> { if (mainScreen != null) mainScreen.toggleRightSidebarCollapse(); }));
 
         container.child(rightGroup);
@@ -198,7 +198,7 @@ public class BuildPaliHeaderBar {
                 case "region" -> mainScreen.openOwoPanelScreen("region");
                 case "preset" -> mainScreen.openOwoPanelScreen("preset");
                 case "multisel" -> mainScreen.openOwoPanelScreen("multisel");
-                default -> EditorState.get().showToast("알 수 없는 패널: " + target, true);
+                default -> EditorState.get().showToast(Text.translatable("gui.toast.unknown_panel", target).getString(), true);
             }
             return;
         }
@@ -206,7 +206,7 @@ public class BuildPaliHeaderBar {
         if (input.startsWith("tool:")) {
             String toolName = input.substring(5).trim().toLowerCase();
             mainScreen.sendPaletteCommand("bp " + toolName);
-            EditorState.get().showToast("도구 실행: " + toolName, false);
+            EditorState.get().showToast(Text.translatable("gui.toast.tool_run", toolName).getString(), false);
             return;
         }
 
@@ -219,12 +219,12 @@ public class BuildPaliHeaderBar {
         }
     }
 
-    private Component glyphBtn(String glyph, String tipText, java.util.function.Consumer<io.wispforest.owo.ui.component.ButtonComponent> onPress) {
+    private Component glyphBtn(String glyph, Text tipText, java.util.function.Consumer<io.wispforest.owo.ui.component.ButtonComponent> onPress) {
         var btn = Components.button(Text.literal(glyph), onPress::accept);
         int dim = TOOLBAR_H - 8;
         size(btn, Sizing.fixed(dim), Sizing.fixed(dim));
         btn.textShadow(false);
-        tooltip(btn, Text.literal(tipText));
+        tooltip(btn, tipText);
         return w(btn);
     }
 }

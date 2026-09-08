@@ -61,9 +61,8 @@ public final class ServerPreflightManager {
             if (vol > limit) {
                 final long v = vol;
                 final int l = limit;
-                player.sendMessage(Text.literal(
-                    "§e⚠ [BuildPali] §r선택 영역 §b" + v + "§r 블록 > 제한 §b" + l
-                    + "§r 블록. §7/bp util limit unlimited§r 으로 해제 가능."), false);
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.preflight.limit_warning",
+                    "volume", v, "limit", l), false);
             }
         } catch (Exception ignored) {}
     }

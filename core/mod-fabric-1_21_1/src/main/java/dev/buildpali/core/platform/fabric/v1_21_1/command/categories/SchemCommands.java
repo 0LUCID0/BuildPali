@@ -132,16 +132,14 @@ public final class SchemCommands {
         ClipboardManager cm =
             BuildPaliCoreFabricMod.getClipboardManager();
         if (cm == null || cm.isEmpty(player.getUuidAsString())) {
-            player.sendMessage(Text.literal(
-                "§c[BuildPali] §r클립보드가 비어있습니다."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.schem.matlist.empty"), false);
             return 0;
         }
 
         Map<BlockPos3i, String> data =
             cm.getClipboard(player.getUuidAsString());
         if (data == null || data.isEmpty()) {
-            player.sendMessage(Text.literal(
-                "§c[BuildPali] §r클립보드 데이터 없음."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.schem.matlist.no_data"), false);
             return 0;
         }
 
@@ -158,8 +156,7 @@ public final class SchemCommands {
         sorted.sort((a, b) -> b.getValue() - a.getValue());
 
         int total = data.size();
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §r재료 목록 (§b" + total + "§r 블록 총계):"), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.schem.matlist.header", "total", total), false);
 
         int shown = 0;
         for (Entry<String, Integer> e : sorted) {
@@ -174,8 +171,7 @@ public final class SchemCommands {
                 + " §7(" + String.format("%.1f", pct) + "%)"), false);
         }
         if (sorted.size() > 30) {
-            player.sendMessage(Text.literal(
-                "  §7... 외 §e" + (sorted.size()-30) + "§7 종 더"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.schem.matlist.more", "count", sorted.size() - 30), false);
         }
         return 1;
     }

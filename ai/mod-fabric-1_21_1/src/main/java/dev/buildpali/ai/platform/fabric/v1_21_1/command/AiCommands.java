@@ -40,7 +40,7 @@ public final class AiCommands {
         LiteralArgumentBuilder<ServerCommandSource> ai = CommandManager.literal("ai")
                 .requires(source -> PermissionUtil.hasPermission(source, "buildpali.ai", 2))
                 .executes(ctx -> {
-                    ctx.getSource().sendFeedback(() -> Text.literal("[AI] /bp ai <chat|agent|approve|reject|history|reset|status|reload|config|plan>"), false);
+                    ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.root_usage"), false);
                     return Command.SINGLE_SUCCESS;
                 });
 
@@ -50,7 +50,7 @@ public final class AiCommands {
         ai.then(CommandManager.literal("reload")
                 .executes(ctx -> {
                     getRuntime().reload();
-                    ctx.getSource().sendFeedback(() -> Text.literal("[AI] Reloaded config."), false);
+                    ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.reloaded"), false);
                     return Command.SINGLE_SUCCESS;
                 }));
 
@@ -58,7 +58,7 @@ public final class AiCommands {
                 .executes(ctx -> {
                     ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
                     getRuntime().resetSession(player.getUuidAsString());
-                    ctx.getSource().sendFeedback(() -> Text.literal("[AI] Session cleared."), false);
+                    ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.cleared"), false);
                     return Command.SINGLE_SUCCESS;
                 }));
 
@@ -69,7 +69,7 @@ public final class AiCommands {
                 .executes(ctx -> {
                     ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
                     getRuntime().setPending(player.getUuidAsString(), List.of());
-                    ctx.getSource().sendFeedback(() -> Text.literal("[AI] Pending commands discarded."), false);
+                    ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.pending_discarded"), false);
                     return Command.SINGLE_SUCCESS;
                 }));
 
@@ -84,7 +84,7 @@ public final class AiCommands {
 
         ai.then(CommandManager.literal("history")
                 .executes(ctx -> {
-                    ctx.getSource().sendFeedback(() -> Text.literal("[AI] /bp ai history <undo|redo|list|clear> [횟수]"), false);
+                    ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.history_usage"), false);
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(CommandManager.literal("undo")
@@ -96,7 +96,7 @@ public final class AiCommands {
                         .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 50))
                                 .executes(ctx -> AiHistoryHandler.redoMultiple(ctx, IntegerArgumentType.getInteger(ctx, "count")))))
                 .then(CommandManager.literal("list")
-                        .executes(ctx -> AiHistoryHandler.list(ctx, 10)))
+                        .executes(AiHistoryHandler::list))
                 .then(CommandManager.literal("clear")
                         .executes(AiHistoryHandler::clear)));
 
@@ -127,18 +127,25 @@ public final class AiCommands {
                                 })
                                 .executes(ctx -> AiConfigHandler.setUseLocal(ctx, StringArgumentType.getString(ctx, "enabled")))))
                 .then(CommandManager.literal("model")
-                        .then(CommandManager.argument("name", StringArgumentType.greedyString())
-                                .executes(ctx -> AiConfigHandler.setModel(ctx, StringArgumentType.getString(ctx, "name")))))
+                        .then(CommandManager.argument("model", StringArgumentType.word())
+                                .suggests((ctx, builder) -> {
+                                    builder.suggest("gpt-4o");
+                                    builder.suggest("o1-preview");
+                                    builder.suggest("o1-mini");
+                                    builder.suggest("gpt-4");
+                                    builder.suggest("gpt-3.5-turbo");
+                                    return builder.buildFuture();
+                                })
+                                .executes(ctx -> AiConfigHandler.setModel(ctx, StringArgumentType.getString(ctx, "model")))))
                 .then(CommandManager.literal("localModel")
-                        .then(CommandManager.argument("name", StringArgumentType.greedyString())
-                                .suggests((ctx, builder) -> LocalModelCache.suggestLocalModels(builder))
-                                .executes(ctx -> AiConfigHandler.setLocalModel(ctx, StringArgumentType.getString(ctx, "name")))))
+                        .then(CommandManager.argument("model", StringArgumentType.greedyString())
+                                .executes(ctx -> AiConfigHandler.setLocalModel(ctx, StringArgumentType.getString(ctx, "model")))))
                 .then(CommandManager.literal("apiKey")
                         .then(CommandManager.argument("key", StringArgumentType.greedyString())
                                 .executes(ctx -> AiConfigHandler.setApiKey(ctx, StringArgumentType.getString(ctx, "key")))))
                 .then(CommandManager.literal("temperature")
-                        .then(CommandManager.argument("value", StringArgumentType.word())
-                                .executes(ctx -> AiConfigHandler.setTemperature(ctx, StringArgumentType.getString(ctx, "value")))))
+                        .then(CommandManager.argument("temp", StringArgumentType.word())
+                                .executes(ctx -> AiConfigHandler.setTemperature(ctx, StringArgumentType.getString(ctx, "temp")))))
                 .then(CommandManager.literal("autoExecute")
                         .then(CommandManager.argument("enabled", StringArgumentType.word())
                                 .suggests((ctx, builder) -> {
@@ -164,15 +171,15 @@ public final class AiCommands {
                                 })
                                 .executes(ctx -> AiConfigHandler.setFewShot(ctx, StringArgumentType.getString(ctx, "enabled")))))
                 .then(CommandManager.literal("maxTokens")
-                        .then(CommandManager.argument("value", StringArgumentType.word())
-                                .executes(ctx -> AiConfigHandler.setMaxTokens(ctx, StringArgumentType.getString(ctx, "value")))))
+                        .then(CommandManager.argument("tokens", StringArgumentType.word())
+                                .executes(ctx -> AiConfigHandler.setMaxTokens(ctx, StringArgumentType.getString(ctx, "tokens")))))
                 .then(CommandManager.literal("localCacheTtl")
                         .then(CommandManager.argument("seconds", StringArgumentType.word())
                                 .executes(ctx -> AiConfigHandler.setLocalCacheTtl(ctx, StringArgumentType.getString(ctx, "seconds"))))));
 
         ai.then(CommandManager.literal("plan")
                 .executes(ctx -> {
-                    ctx.getSource().sendFeedback(() -> Text.literal("[AI] /bp ai plan <start|refine|finalize|execute|next|status|large|feedback|auto>"), false);
+                    ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.plan_usage"), false);
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(CommandManager.literal("start")
@@ -213,7 +220,7 @@ public final class AiCommands {
         // Phase 10: Strategy performance monitoring
         ai.then(CommandManager.literal("strategy")
                 .executes(ctx -> {
-                    ctx.getSource().sendFeedback(() -> Text.literal("[AI] /bp ai strategy <status|weights|preset|compare|circuit|reset>"), false);
+                    ctx.getSource().sendFeedback(() -> Text.translatable("ai.cmd.strategy_usage"), false);
                     return Command.SINGLE_SUCCESS;
                 })
                 .then(CommandManager.literal("status")
@@ -258,13 +265,13 @@ public final class AiCommands {
         AiRuntime rt = getRuntime();
         AiConfig cfg = rt.getConfig();
 
-        src.sendFeedback(() -> Text.literal("[AI] 명령어 안내: /bp ai <chat|agent|history|status|config|localModels|plan>"), false);
-        src.sendFeedback(() -> Text.literal("[AI] 설정 변경: /bp ai config"), false);
+        src.sendFeedback(() -> Text.translatable("ai.cmd.guide"), false);
+        src.sendFeedback(() -> Text.translatable("ai.cmd.config_guide"), false);
 
         if (cfg.isUseLocalLlm()) {
             AiConfigHandler.listLocalModelsAsync(src, true);
         } else if (!cfg.hasApiKey()) {
-            src.sendFeedback(() -> Text.literal("[AI] OpenAI API 키가 비어있습니다. /bp ai config apiKey <키>"), false);
+            src.sendFeedback(() -> Text.translatable("ai.cmd.apikey_missing_guide"), false);
         }
     }
 

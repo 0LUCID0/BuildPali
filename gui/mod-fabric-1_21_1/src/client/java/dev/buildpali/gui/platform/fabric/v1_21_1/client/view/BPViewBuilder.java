@@ -180,7 +180,7 @@ public class BPViewBuilder {
         });
         size(resetBtn, Sizing.fixed(16), Sizing.fixed(16));
         resetBtn.renderer(ButtonComponent.Renderer.flat(0xFF252528, 0xFF3D3D42, 0xFF18181A));
-        tooltip(resetBtn, Text.literal("초기 기본값(" + disp.apply(current) + (unit != null && !unit.isEmpty() ? " " + unit : "") + ")으로 리셋"));
+        tooltip(resetBtn, Text.translatable("gui.builder.reset_tooltip", disp.apply(current) + (unit != null && !unit.isEmpty() ? " " + unit : "")));
         row.child(w(resetBtn));
 
         col.child(row);
@@ -286,7 +286,7 @@ public class BPViewBuilder {
         });
         size(resetBtn, Sizing.fixed(16), Sizing.fixed(16));
         resetBtn.renderer(ButtonComponent.Renderer.flat(0xFF252528, 0xFF3D3D42, 0xFF18181A));
-        tooltip(resetBtn, Text.literal("초기 기본값(" + current + (unit != null && !unit.isEmpty() ? " " + unit : "") + ")으로 리셋"));
+        tooltip(resetBtn, Text.translatable("gui.builder.reset_tooltip", current + (unit != null && !unit.isEmpty() ? " " + unit : "")));
         row.child(w(resetBtn));
 
         col.child(row);

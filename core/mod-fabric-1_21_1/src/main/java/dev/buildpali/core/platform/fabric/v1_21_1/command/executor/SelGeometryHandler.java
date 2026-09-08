@@ -38,10 +38,8 @@ public final class SelGeometryHandler {
 
         if (pending == null) {
             PENDING_CENTER.put(playerId, clickedPos);
-            player.sendMessage(Text.literal(
-                "§a[BuildPali] §r중심 §e(" + clickedPos.getX() + ","
-                + clickedPos.getY() + "," + clickedPos.getZ() + ")§r 설정.\n"
-                + "  §7두 번째 클릭으로 반지름/크기를 결정하세요."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.geom.center_set",
+                "x", clickedPos.getX(), "y", clickedPos.getY(), "z", clickedPos.getZ()), false);
             return true;
         }
 
@@ -60,9 +58,8 @@ public final class SelGeometryHandler {
                 BuildPaliCoreFabricMod.setPlayerPos2(playerId, p2);
                 SelectionService selSvc = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
                 if (selSvc != null) selSvc.setActiveRegion(new SphereRegion(pending, r));
-                player.sendMessage(Text.literal(
-                    "§a[BuildPali] §r구형 선택: 중심 §e(" + cx + "," + cy + "," + cz
-                    + ")§r 반지름 §e" + r), false);
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.geom.sphere_set",
+                    "x", cx, "y", cy, "z", cz, "radius", r), false);
             }
             case "cylinder" -> {
                 int r = (int) Math.round(Math.sqrt(
@@ -76,9 +73,8 @@ public final class SelGeometryHandler {
                 BuildPaliCoreFabricMod.setPlayerPos2(playerId, p2);
                 SelectionService selSvc = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
                 if (selSvc != null) selSvc.setActiveRegion(new CylinderRegion(new BlockPos3i(cx, baseY, cz), r, h));
-                player.sendMessage(Text.literal(
-                    "§a[BuildPali] §r원통 선택: 중심 §e(" + cx + "," + cy + "," + cz
-                    + ")§r 반지름 §e" + r + "§r 높이 §e" + h), false);
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.geom.cylinder_set",
+                    "x", cx, "y", cy, "z", cz, "radius", r, "height", h), false);
             }
             case "ellipsoid" -> {
                 int rx = Math.max(1, Math.abs(tx - cx));
@@ -90,9 +86,8 @@ public final class SelGeometryHandler {
                 BuildPaliCoreFabricMod.setPlayerPos2(playerId, p2);
                 SelectionService selSvc = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
                 if (selSvc != null) selSvc.setActiveRegion(new EllipsoidRegion(pending, rx, ry, rz));
-                player.sendMessage(Text.literal(
-                    "§a[BuildPali] §r타원체 선택: 중심 §e(" + cx + "," + cy + "," + cz
-                    + ")§r 반축 §e(" + rx + "," + ry + "," + rz + ")"), false);
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.geom.ellipsoid_set",
+                    "x", cx, "y", cy, "z", cz, "rx", rx, "ry", ry, "rz", rz), false);
             }
         }
         return true;
@@ -106,7 +101,7 @@ public final class SelGeometryHandler {
         if (type == null || type.equalsIgnoreCase("off") || type.equalsIgnoreCase("cuboid")) {
             PLAYER_SEL_MODE.remove(playerId);
             PENDING_CENTER.remove(playerId);
-            player.sendMessage(Text.literal("§a[BuildPali] §r선택 모드: §b직육면체 (기본)§r 으로 변경."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.geom.mode_cuboid"), false);
             return 1;
         }
 
@@ -115,14 +110,10 @@ public final class SelGeometryHandler {
             case "sphere", "cylinder", "ellipsoid" -> {
                 PLAYER_SEL_MODE.put(playerId, normalized);
                 PENDING_CENTER.remove(playerId);
-                player.sendMessage(Text.literal(
-                    "§a[BuildPali] §r선택 모드: §b" + normalized + "§r\n"
-                    + "  §7첫 번째 Wand 클릭 = 중심, 두 번째 클릭 = 반지름/크기"), false);
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.geom.mode_set", "mode", normalized), false);
             }
             default -> {
-                player.sendMessage(Text.literal(
-                    "§c[BuildPali] §r알 수 없는 모드: §e" + type
-                    + "§r. 사용 가능: §7cuboid, sphere, cylinder, ellipsoid"), false);
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.geom.unknown_mode", "mode", type), false);
                 return 0;
             }
         }
@@ -145,9 +136,8 @@ public final class SelGeometryHandler {
         }
 
         long vol = Math.round((4.0 / 3.0) * Math.PI * radius * radius * radius);
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §r구형 선택 완료: 중심 §e(" + cx + ", " + cy + ", " + cz + ")§r"
-            + " 반지름 §e" + radius + "§r (~§b" + vol + "§r 블록)"), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.geom.sphere_done",
+            "x", cx, "y", cy, "z", cz, "radius", radius, "vol", vol), false);
         return 1;
     }
 
@@ -167,9 +157,8 @@ public final class SelGeometryHandler {
         }
 
         long vol = Math.round(MathHelper.PI * radius * radius * height);
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §r원통 선택 완료: 중심 §e(" + cx + ", " + cy + ", " + cz + ")§r"
-            + " 반지름 §e" + radius + "§r 높이 §e" + height + "§r (~§b" + vol + "§r 블록)"), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.geom.cylinder_done",
+            "x", cx, "y", cy, "z", cz, "radius", radius, "height", height, "vol", vol), false);
         return 1;
     }
 
@@ -189,9 +178,8 @@ public final class SelGeometryHandler {
         }
 
         EllipsoidRegion rgn = new EllipsoidRegion(new BlockPos3i(cx, cy, cz), rx, ry, rz);
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §r타원체 선택: 중심 §e(" + cx + "," + cy + "," + cz
-            + ")§r 반축 §e(" + rx + "," + ry + "," + rz + ")§r (~§b" + rgn.getVolume() + "§r 블록)"), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.geom.ellipsoid_done",
+            "x", cx, "y", cy, "z", cz, "rx", rx, "ry", ry, "rz", rz, "vol", rgn.getVolume()), false);
         return 1;
     }
 }
