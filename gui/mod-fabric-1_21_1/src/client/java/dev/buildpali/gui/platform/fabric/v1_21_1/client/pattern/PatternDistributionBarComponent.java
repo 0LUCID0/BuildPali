@@ -76,9 +76,9 @@ public class PatternDistributionBarComponent {
             drawBorder(context, x, y, w, h, 0xFF45454E);
         });
 
-        // 툴팁 갱신 리스너
         Runnable updateTooltip = () -> {
-            StringBuilder sb = new StringBuilder("§e[블록 비율 분포]§r\n");
+            String title = Text.translatable("gui.pattern.distribution_title").getString();
+            StringBuilder sb = new StringBuilder(title).append("\n");
             double total = model.getTotalWeight();
             for (BlockPatternModel.PatternEntry entry : model.getEntries()) {
                 double pct = total > 0 ? (entry.getWeight() / total) * 100.0 : 0;

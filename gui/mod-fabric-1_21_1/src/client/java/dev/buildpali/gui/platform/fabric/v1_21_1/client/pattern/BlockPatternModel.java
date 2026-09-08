@@ -17,16 +17,24 @@ public class BlockPatternModel {
     private static final Pattern PATTERN_TOKEN = Pattern.compile("(?:([0-9]+(?:\\.[0-9]+)?)%)?([a-zA-Z0-9_:#\\[\\]=,]+)");
 
     public enum DistributionMode {
-        RANDOM_NOISE("랜덤 노이즈", "가중치 기반 무작위 자연 혼합 (바닥, 길거리, 자연 벽면)"),
-        VERTICAL_GRADIENT("수직 그라디언트", "Y축 높이에 따른 점진적 그라디언트 변화 (성벽 하단 풍화 등)"),
-        LAYERED("레이어 타일링", "블록을 일정 높이/간격 단위로 층층이 교차 배치");
+        RANDOM_NOISE("gui.pattern.mode.random", "gui.pattern.mode.random.desc"),
+        VERTICAL_GRADIENT("gui.pattern.mode.gradient", "gui.pattern.mode.gradient.desc"),
+        LAYERED("gui.pattern.mode.layered", "gui.pattern.mode.layered.desc");
 
-        public final String label;
-        public final String description;
+        public final String labelKey;
+        public final String descKey;
 
-        DistributionMode(String label, String description) {
-            this.label = label;
-            this.description = description;
+        DistributionMode(String labelKey, String descKey) {
+            this.labelKey = labelKey;
+            this.descKey = descKey;
+        }
+
+        public net.minecraft.text.Text getLabel() {
+            return net.minecraft.text.Text.translatable(labelKey);
+        }
+
+        public net.minecraft.text.Text getDescription() {
+            return net.minecraft.text.Text.translatable(descKey);
         }
     }
 

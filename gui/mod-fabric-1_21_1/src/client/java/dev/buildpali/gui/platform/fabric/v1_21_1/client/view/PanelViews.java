@@ -255,7 +255,7 @@ public class PanelViews {
         String initialPat = (state != null) ? state.buildPatternExpr() : "stone";
         var patBox = Components.textBox(Sizing.fill(100), initialPat);
         content.child(w(patBox));
-        content.child(fullWidthBtn("§6🧱 패턴 팔레트 편집기 (Bedrock)", b -> {
+        content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.pattern.btn.open_editor").getString(), b -> {
             if (mainScreen != null) mainScreen.openPatternModal();
         }));
         content.child(halfBtnRow(
@@ -344,7 +344,7 @@ public class PanelViews {
         content.child(fullWidthBtn("선택 해제 (Clear)", b -> CommandBuilder.sendClearSelectionCommand()));
     }
     public static void buildPatternView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        content.child(infoLabel("§7블록 패턴 & 팔레트 (Bedrock 스타일):"));
+        content.child(infoLabel(net.minecraft.text.Text.translatable("gui.pattern.panel_header").getString()));
 
         var model = new dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel();
         var state = dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState.get();
@@ -359,15 +359,14 @@ public class PanelViews {
         content.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternDistributionBarComponent.create(model, 14));
 
         // 전체 화면 BE 에디터 모달 열기 버튼
-        content.child(fullWidthBtn("§6🧱 패턴 편집기 열기 (Bedrock)", b -> {
+        content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.pattern.btn.open_editor").getString(), b -> {
             if (mainScreen != null) mainScreen.openPatternModal();
         }));
 
         var patBox = Components.textBox(Sizing.fill(100), model.toPatternString());
         content.child(w(patBox));
 
-
-        content.child(fullWidthBtn("패턴 적용 (Set)", b -> CommandBuilder.sendPatternSetCommand(patBox.getText())));
+        content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.pattern.btn.set_pattern").getString(), b -> CommandBuilder.sendPatternSetCommand(patBox.getText())));
     }
 
     public static void buildMaskView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {

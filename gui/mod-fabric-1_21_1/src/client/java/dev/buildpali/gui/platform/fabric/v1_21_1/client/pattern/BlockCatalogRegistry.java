@@ -18,18 +18,26 @@ import java.util.*;
 public final class BlockCatalogRegistry {
 
     public enum Category {
-        BUILDING("🏛 건축", "석재, 목재, 벽돌, 콘크리트 등 건축용 블록"),
-        NATURAL("🌿 자연", "흙, 잔디, 원목, 광석, 잎, 식물 등 자연 블록"),
-        COLORED("🎨 색상", "양모, 테라코타, 콘크리트, 색유리 등 색상 블록"),
-        FUNCTIONAL("⚙ 기능", "제작대, 상자, 조명, 레드스톤 등 기능 블록"),
-        ALL("🔍 전체", "게임에 등록된 모든 블록");
+        BUILDING("gui.pattern.cat.building", "gui.pattern.cat.building.desc"),
+        NATURAL("gui.pattern.cat.natural", "gui.pattern.cat.natural.desc"),
+        COLORED("gui.pattern.cat.colored", "gui.pattern.cat.colored.desc"),
+        FUNCTIONAL("gui.pattern.cat.functional", "gui.pattern.cat.functional.desc"),
+        ALL("gui.pattern.cat.all", "gui.pattern.cat.all.desc");
 
-        public final String label;
-        public final String description;
+        public final String labelKey;
+        public final String descKey;
 
-        Category(String label, String description) {
-            this.label = label;
-            this.description = description;
+        Category(String labelKey, String descKey) {
+            this.labelKey = labelKey;
+            this.descKey = descKey;
+        }
+
+        public net.minecraft.text.Text getLabel() {
+            return net.minecraft.text.Text.translatable(labelKey);
+        }
+
+        public net.minecraft.text.Text getDescription() {
+            return net.minecraft.text.Text.translatable(descKey);
         }
     }
 

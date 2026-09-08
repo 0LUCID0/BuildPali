@@ -93,7 +93,7 @@ public final class BuildPaliBlockPatternModal {
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         header.verticalAlignment(VerticalAlignment.CENTER);
 
-        var titleLabel = Components.label(Text.literal("§6🧱 블록 패턴 스튜디오 §7(크리에이티브 인벤토리 블록 편집기)"));
+        var titleLabel = Components.label(Text.translatable("gui.pattern.modal_title"));
         header.child(w(titleLabel));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fixed(1));
@@ -122,7 +122,7 @@ public final class BuildPaliBlockPatternModal {
         catRow.gap(3);
         for (BlockCatalogRegistry.Category cat : BlockCatalogRegistry.Category.values()) {
             boolean isSel = cat == selectedCategory;
-            var catBtn = Components.button(Text.literal(cat.label), b -> {
+            var catBtn = Components.button(cat.getLabel(), b -> {
                 selectedCategory = cat;
                 playClickSound();
                 rebuildCatalogGrid();
@@ -134,7 +134,7 @@ public final class BuildPaliBlockPatternModal {
                     isSel ? 0xFF2563EB : 0xFF383842,
                     0xFF1A1A1E
             ));
-            tooltip(catBtn, Text.literal("§e" + cat.label + "§r\n§7" + cat.description));
+            tooltip(catBtn, Text.empty().append("§e").append(cat.getLabel()).append("§r\n§7").append(cat.getDescription()));
             catRow.child(w(catBtn));
         }
         leftCol.child(catRow);
@@ -145,14 +145,14 @@ public final class BuildPaliBlockPatternModal {
         searchRow.gap(4);
 
         searchBox = Components.textBox(Sizing.expand(), searchQuery);
-        searchBox.setSuggestion("블록 검색 (예: stone, 벽돌, 유리...)");
+        searchBox.setSuggestion(Text.translatable("gui.pattern.search_placeholder").getString());
         searchBox.onChanged().subscribe(val -> {
             this.searchQuery = val == null ? "" : val.trim();
             rebuildCatalogGrid();
         });
         searchRow.child(w(searchBox));
 
-        var clearSearchBtn = Components.button(Text.literal("지우기"), b -> {
+        var clearSearchBtn = Components.button(Text.translatable("gui.button.clear"), b -> {
             searchBox.setText("");
             this.searchQuery = "";
             rebuildCatalogGrid();
@@ -162,7 +162,7 @@ public final class BuildPaliBlockPatternModal {
         searchRow.child(w(clearSearchBtn));
         leftCol.child(searchRow);
 
-        leftCol.child(w(Components.label(Text.literal("§8클릭 시 우측 패턴 목록에 즉시 추가됩니다."))));
+        leftCol.child(w(Components.label(Text.translatable("gui.pattern.click_hint"))));
 
         // 크리에이티브 블록 그리드 (스크롤 가능)
         catalogGridContainer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -182,18 +182,18 @@ public final class BuildPaliBlockPatternModal {
         rightCol.gap(6);
 
         // 1. 시각적 세그먼트 가중치 비율 분포 바
-        rightCol.child(w(Components.label(Text.literal("§7비율 분포 시각화 (Distribution Breakdown):"))));
+        rightCol.child(w(Components.label(Text.translatable("gui.pattern.distribution_breakdown"))));
         rightCol.child(PatternDistributionBarComponent.create(model, 16));
 
         // 2. 분배 방식 칩
         FlowLayout modeRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         modeRow.verticalAlignment(VerticalAlignment.CENTER);
         modeRow.gap(4);
-        modeRow.child(w(Components.label(Text.literal("§7분배:§r"))));
+        modeRow.child(w(Components.label(Text.translatable("gui.pattern.distribution_label"))));
 
         for (BlockPatternModel.DistributionMode mode : BlockPatternModel.DistributionMode.values()) {
             boolean isSelected = model.getDistributionMode() == mode;
-            var modeBtn = Components.button(Text.literal(mode.label), b -> {
+            var modeBtn = Components.button(mode.getLabel(), b -> {
                 model.setDistributionMode(mode);
                 playClickSound();
                 if (mainScreen != null) mainScreen.rebuildAllDockTabs();
@@ -204,7 +204,7 @@ public final class BuildPaliBlockPatternModal {
                     isSelected ? 0xFF2563EB : 0xFF3A3A42,
                     0xFF1A1A1E
             ));
-            tooltip(modeBtn, Text.literal("§e" + mode.label + "§r\n§7" + mode.description));
+            tooltip(modeBtn, Text.empty().append("§e").append(mode.getLabel()).append("§r\n§7").append(mode.getDescription()));
             modeRow.child(w(modeBtn));
         }
         rightCol.child(modeRow);
@@ -222,34 +222,34 @@ public final class BuildPaliBlockPatternModal {
         FlowLayout toolRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         toolRow.gap(4);
 
-        var normBtn = Components.button(Text.literal("100% 정규화"), b -> {
+        var normBtn = Components.button(Text.translatable("gui.pattern.btn.normalize"), b -> {
             model.normalize();
             playClickSound();
             rebuildEntriesList();
         });
         size(normBtn, Sizing.content(), Sizing.fixed(18));
         normBtn.renderer(ButtonComponent.Renderer.flat(0xFF282830, 0xFF3A3A42, 0xFF1A1A1E));
-        tooltip(normBtn, Text.literal("모든 블록의 합이 100%가 되도록 비례 스케일링"));
+        tooltip(normBtn, Text.translatable("gui.pattern.tip.normalize"));
         toolRow.child(w(normBtn));
 
-        var eqBtn = Components.button(Text.literal("균등 분배"), b -> {
+        var eqBtn = Components.button(Text.translatable("gui.pattern.btn.equalize"), b -> {
             model.equalize();
             playClickSound();
             rebuildEntriesList();
         });
         size(eqBtn, Sizing.content(), Sizing.fixed(18));
         eqBtn.renderer(ButtonComponent.Renderer.flat(0xFF282830, 0xFF3A3A42, 0xFF1A1A1E));
-        tooltip(eqBtn, Text.literal("등록된 모든 블록에 100%를 N등분하여 동일 비율 할당"));
+        tooltip(eqBtn, Text.translatable("gui.pattern.tip.equalize"));
         toolRow.child(w(eqBtn));
 
-        var clearBtn = Components.button(Text.literal("초기화"), b -> {
+        var clearBtn = Components.button(Text.translatable("gui.pattern.btn.reset"), b -> {
             model.clear();
             playClickSound();
             rebuildEntriesList();
         });
         size(clearBtn, Sizing.content(), Sizing.fixed(18));
         clearBtn.renderer(ButtonComponent.Renderer.flat(0xFF382020, 0xFF4A2A2A, 0xFF1E1414));
-        tooltip(clearBtn, Text.literal("패턴 목록을 기본 돌(stone) 1개로 초기화"));
+        tooltip(clearBtn, Text.translatable("gui.pattern.tip.reset"));
         toolRow.child(w(clearBtn));
 
         rightCol.child(toolRow);
@@ -259,18 +259,18 @@ public final class BuildPaliBlockPatternModal {
         exprRow.verticalAlignment(VerticalAlignment.CENTER);
         exprRow.gap(3);
 
-        exprRow.child(w(Components.label(Text.literal("§7수식:§r"))));
+        exprRow.child(w(Components.label(Text.translatable("gui.pattern.expr_label"))));
         exprBox = Components.textBox(Sizing.expand(), model.toPatternString());
         exprRow.child(w(exprBox));
 
-        var parseBtn = Components.button(Text.literal("로드"), b -> {
+        var parseBtn = Components.button(Text.translatable("gui.pattern.btn.load"), b -> {
             String text = exprBox.getText();
             if (model.loadFromPatternString(text)) {
                 playClickSound();
                 rebuildEntriesList();
-                EditorState.get().showToast("패턴 수식이 로드되었습니다.", false);
+                EditorState.get().showToast(Text.translatable("gui.pattern.toast.loaded").getString(), false);
             } else {
-                EditorState.get().showToast("유효하지 않은 패턴 수식입니다.", true);
+                EditorState.get().showToast(Text.translatable("gui.pattern.toast.invalid").getString(), true);
             }
         });
         size(parseBtn, Sizing.content(), Sizing.fixed(18));
@@ -287,12 +287,12 @@ public final class BuildPaliBlockPatternModal {
         actions.gap(8);
         actions.horizontalAlignment(HorizontalAlignment.RIGHT);
 
-        var cancelBtn = Components.button(Text.literal("취소"), b -> closeModal());
+        var cancelBtn = Components.button(Text.translatable("gui.button.cancel"), b -> closeModal());
         size(cancelBtn, Sizing.fixed(70), Sizing.fixed(20));
         cancelBtn.renderer(ButtonComponent.Renderer.flat(0xFF282830, 0xFF3A3A42, 0xFF1A1A1E));
         actions.child(w(cancelBtn));
 
-        var applyBtn = Components.button(Text.literal("§a패턴 적용하기 (Apply)"), b -> applyPattern());
+        var applyBtn = Components.button(Text.translatable("gui.pattern.btn.apply"), b -> applyPattern());
         size(applyBtn, Sizing.fixed(160), Sizing.fixed(20));
         applyBtn.renderer(ButtonComponent.Renderer.flat(0xFF1E3A20, 0xFF2D5A30, 0xFF122014));
         actions.child(w(applyBtn));
@@ -328,7 +328,7 @@ public final class BuildPaliBlockPatternModal {
                 BlockCatalogRegistry.query(selectedCategory, searchQuery);
 
         if (entries.isEmpty()) {
-            catalogGridContainer.child(w(Components.label(Text.literal("§8일치하는 블록이 없습니다."))));
+            catalogGridContainer.child(w(Components.label(Text.translatable("gui.pattern.no_match"))));
             return;
         }
 
@@ -350,12 +350,12 @@ public final class BuildPaliBlockPatternModal {
                 model.normalize();
                 playClickSound();
                 rebuildEntriesList();
-                EditorState.get().showToast("패턴 추가: " + entry.displayName(), false);
+                EditorState.get().showToast(Text.translatable("gui.pattern.toast.added", entry.displayName()).getString(), false);
             });
             int blockColor = entry.color();
             size(itemBtn, Sizing.fill(18), Sizing.fixed(20));
             itemBtn.renderer(ButtonComponent.Renderer.flat(blockColor, 0xFF4A9EFF, 0xFF16161A));
-            tooltip(itemBtn, Text.literal("§e" + entry.displayName() + "§r\n§7minecraft:" + entry.id() + "\n§b[클릭하여 패턴에 추가]"));
+            tooltip(itemBtn, Text.empty().append("§e").append(entry.displayName()).append("§r\n§7minecraft:").append(entry.id()).append("\n").append(Text.translatable("gui.pattern.tip.click_to_add")));
 
             if (currentRow != null) {
                 currentRow.child(w(itemBtn));
@@ -415,10 +415,10 @@ public final class BuildPaliBlockPatternModal {
             try {
                 Block block = Registries.BLOCK.get(net.minecraft.util.Identifier.of("minecraft", cleanId));
                 if (block != null && !block.getDefaultState().getProperties().isEmpty()) {
-                    var propBtn = Components.button(Text.literal("속성"), b -> cycleBlockProperty(entry, block));
+                    var propBtn = Components.button(Text.translatable("gui.pattern.btn.properties"), b -> cycleBlockProperty(entry, block));
                     size(propBtn, Sizing.content(), Sizing.fixed(16));
                     propBtn.renderer(ButtonComponent.Renderer.flat(0xFF2C3E50, 0xFF34495E, 0xFF1A252F));
-                    tooltip(propBtn, Text.literal("§e[BlockState 프로퍼티]§r\n블록의 방향/축/형태 속성을 순환 변경합니다."));
+                    tooltip(propBtn, Text.translatable("gui.pattern.tip.properties"));
                     row.child(w(propBtn));
                 }
             } catch (Exception ignored) {}
@@ -432,7 +432,7 @@ public final class BuildPaliBlockPatternModal {
                 });
                 size(delBtn, Sizing.fixed(16), Sizing.fixed(16));
                 delBtn.renderer(ButtonComponent.Renderer.flat(0xFF402020, 0xFF602828, 0xFF281414));
-                tooltip(delBtn, Text.literal("이 블록을 패턴에서 제거합니다."));
+                tooltip(delBtn, Text.translatable("gui.pattern.tip.remove"));
                 row.child(w(delBtn));
             }
 
@@ -490,7 +490,7 @@ public final class BuildPaliBlockPatternModal {
         }
 
         // 2. 토스트 피드백 표시
-        EditorState.get().showToast("패턴 적용 완료: " + patternStr, false);
+        EditorState.get().showToast(Text.translatable("gui.pattern.toast.applied", patternStr).getString(), false);
 
         // 3. 모달 닫기
         closeModal();
