@@ -64,7 +64,7 @@
  *       <li><strong>Key Methods:</strong> <code>register()</code>, <code>handleStatus()</code>, <code>handleList()</code>, <code>handleStopAll()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link LegacyAliasCommands}</strong> - WorldEdit/FAWE style compatibility aliases using leading "//" commands. These forward to the existing /bp implementations while keeping familiar syntax.
+ *   <li><strong>{@link RootAliasCommands}</strong> - Root-level aliases dynamically mounted on the dispatcher.</li>
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>register()</code></li>
  *     </ul>

@@ -139,7 +139,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         root.child(headerBarManager.createHeaderBar());
 
         // 2. 바디 (좌측 묶음 + 센터뷰포트 + 우측 묶음)
-        bodyContainer = Containers.horizontalFlow(Sizing.fill(), Sizing.fill());
+        bodyContainer = Containers.horizontalFlow(Sizing.fill(), Sizing.expand());
         bodyContainer.surface(Surface.BLANK).padding(Insets.of(0));
 
         FlowLayout leftSidebar = Containers.horizontalFlow(Sizing.content(), Sizing.fill());

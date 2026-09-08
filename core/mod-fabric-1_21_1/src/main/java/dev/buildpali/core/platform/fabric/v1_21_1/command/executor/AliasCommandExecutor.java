@@ -1,12 +1,12 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 import java.util.Locale;
-
-
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.logic.command.alias.CommandAliasRegistry;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.DynamicRootCommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 
@@ -41,12 +41,17 @@ public final class AliasCommandExecutor {
 
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
+            if (CommandUtils.isReservedCommandName(name)) {
+                source.sendError(BuildPaliCoreFabricMod.msg("alias.reserved_name", "name", name));
+                return 0;
+            }
             String playerId = player.getUuidAsString();
             String playerName = player.getName().getString();
             var registry = getRegistry();
             boolean registered = registry.registerAlias(playerId, playerName, name, command);
             if (registered) {
                 saveAliases();
+                DynamicRootCommandManager.mountAlias(source.getServer(), name, command, playerId);
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.registered", "alias", name, "command", command), false);
             } else {
                 source.sendError(BuildPaliCoreFabricMod.msg("alias.register.failed"));
@@ -140,6 +145,7 @@ public final class AliasCommandExecutor {
 
             if (removed) {
                 saveAliases();
+                DynamicRootCommandManager.unmountAlias(source.getServer(), name);
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.removed", "alias", name), false);
             } else {
                 source.sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", name));
@@ -235,6 +241,7 @@ public final class AliasCommandExecutor {
 
             if (published) {
                 saveAliases();
+                CommandUtils.syncCommandTreeAll(source.getServer());
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.global.published", "name", name), false);
             } else {
                 source.sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", name));
@@ -258,6 +265,7 @@ public final class AliasCommandExecutor {
 
             if (unpublished) {
                 saveAliases();
+                CommandUtils.syncCommandTreeAll(source.getServer());
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.global.unpublished", "name", name), false);
             } else {
                 source.sendError(BuildPaliCoreFabricMod.msg("alias.not_global", "name", name));
@@ -277,7 +285,12 @@ public final class AliasCommandExecutor {
         ServerCommandSource source = ctx.getSource();
 
         try {
-            String playerId = source.getPlayerOrThrow().getUuidAsString();
+            ServerPlayerEntity player = source.getPlayerOrThrow();
+            if (CommandUtils.isReservedCommandName(newName)) {
+                source.sendError(BuildPaliCoreFabricMod.msg("alias.reserved_name", "name", newName));
+                return 0;
+            }
+            String playerId = player.getUuidAsString();
             var registry = getRegistry();
             var aliases = registry.getAliasesForOwner(playerId);
 
@@ -292,10 +305,11 @@ public final class AliasCommandExecutor {
             }
 
             String command = aliases.get(oldName);
-            // remove alias: use non-deprecated 3-arg API (ownerId, aliasName, isAdmin=false)
             registry.removeAlias(playerId, oldName, false);
             registry.registerAlias(playerId, newName, command);
             saveAliases();
+            DynamicRootCommandManager.unmountAlias(source.getServer(), oldName);
+            DynamicRootCommandManager.mountAlias(source.getServer(), newName, command, playerId);
 
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.renamed", "old", oldName, "new", newName), false);
             return Command.SINGLE_SUCCESS;
@@ -351,7 +365,8 @@ public final class AliasCommandExecutor {
         ServerCommandSource source = ctx.getSource();
 
         try {
-            String playerId = source.getPlayerOrThrow().getUuidAsString();
+            ServerPlayerEntity player = source.getPlayerOrThrow();
+            String playerId = player.getUuidAsString();
             var registry = getRegistry();
             var aliases = registry.getAliasesForOwner(playerId);
             int count = aliases.size();
@@ -362,8 +377,8 @@ public final class AliasCommandExecutor {
             }
 
             for (String name : new ArrayList<>(aliases.keySet())) {
-                // removeAlias expects ownerId then aliasName - use 3-arg variant
                 registry.removeAlias(playerId, name, false);
+                DynamicRootCommandManager.unmountAlias(source.getServer(), name);
             }
             saveAliases();
 
@@ -382,20 +397,15 @@ public final class AliasCommandExecutor {
         try {
             var registry = getRegistry();
             var globalAliases = registry.getGlobalAliases();
-
             if (globalAliases.isEmpty()) {
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.listglobal.empty"), false);
                 return Command.SINGLE_SUCCESS;
             }
 
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.listglobal.header", "count", String.valueOf(globalAliases.size())), false);
-
             for (var entry : globalAliases.entrySet()) {
-                String name = entry.getKey();
-                String command = entry.getValue();
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.list.entry", "name", name, "command", command), false);
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.list.entry", "name", entry.getKey(), "command", entry.getValue()), false);
             }
-
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Error in executeAliasListGlobal", e);
@@ -404,41 +414,24 @@ public final class AliasCommandExecutor {
         }
     }
 
-    /**
-     * Helper to resolve player name to UUID
-     */
     private static String resolvePlayerId(ServerCommandSource source, String playerName) {
         var server = source.getServer();
-
-        // Try online players first
         var targetPlayer = server.getPlayerManager().getPlayer(playerName);
-        if (targetPlayer != null) {
-            return targetPlayer.getUuidAsString();
-        }
-
-        // Try offline cache
+        if (targetPlayer != null) return targetPlayer.getUuidAsString();
         try {
             var cache = server.getUserCache();
             if (cache != null) {
                 var profile = cache.findByName(playerName);
-                if (profile != null && profile.isPresent()) {
-                    return profile.get().getId().toString();
-                }
+                if (profile != null && profile.isPresent()) return profile.get().getId().toString();
             }
         } catch (Exception ignored) {}
-
         return null;
     }
 
-    /**
-     * Execute an alias via /run command
-     */
-    @SuppressWarnings("unused") // kept for possible reflective/registered use outside static analysis
     public static int executeRunAlias(CommandContext<ServerCommandSource> ctx, String argsString) {
         String aliasName = StringArgumentType.getString(ctx, "alias");
         String[] args = argsString != null ? argsString.split("\\s+") : new String[0];
         ServerCommandSource source = ctx.getSource();
-
         var registry = getRegistry();
         if (registry == null || !registry.hasAlias(aliasName)) {
             source.sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", aliasName));
@@ -449,36 +442,16 @@ public final class AliasCommandExecutor {
             ServerPlayerEntity player = source.getPlayerOrThrow();
             String playerId = player.getUuidAsString();
             boolean isAdmin = BuildPaliCoreFabricMod.hasPermission(source, "buildpali.alias.admin", 2);
-
-            // Resolve the alias with arguments
-            String resolvedCommand = registry.resolveAliasForAdmin(aliasName, isAdmin, playerId, args);
-            if (resolvedCommand == null) {
-                resolvedCommand = registry.resolveAlias(aliasName, args);
-            }
-
-            if (resolvedCommand == null) {
+            String resolved = registry.resolveAliasForAdmin(aliasName, isAdmin, playerId, args);
+            if (resolved == null) resolved = registry.resolveAlias(aliasName, args);
+            if (resolved == null) {
                 source.sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", aliasName));
                 return 0;
             }
 
-            final String finalCommand = resolvedCommand;
+            final String finalCommand = resolved;
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.executing", "alias", aliasName, "command", "/bp " + finalCommand), false);
-
-            // Execute the command through server dispatcher
-            var server = source.getServer();
-            var dispatcher = server.getCommandManager().getDispatcher();
-
-            // Execute as /bp <resolved_command>
-            String fullCommand = "bp " + finalCommand;
-            try {
-                dispatcher.execute(fullCommand, source);
-            } catch (Exception e) {
-                LOGGER.log(Level.WARNING, "Failed to execute alias command: " + fullCommand, e);
-                source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
-                return 0;
-            }
-
-            return Command.SINGLE_SUCCESS;
+            return source.getServer().getCommandManager().getDispatcher().execute("bp " + finalCommand, source);
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Error in executeRunAlias", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));

@@ -45,6 +45,29 @@ public class BuildPaliDockManager {
 
         // right dock
         rightDockContainer.clearChildren();
+
+        DockablePanel.PanelType currentRightType = DockablePanel.PanelType.AI;
+        if (right != null) {
+            int rIdx = right.getActiveTabIndex();
+            if (rIdx >= 0 && rIdx < right.getTabs().size()) {
+                TabManager.Tab rTab = right.getTabs().get(rIdx);
+                if (rTab != null && rTab.panel != null) {
+                    currentRightType = rTab.panel.panelType;
+                }
+            }
+        }
+
+        Runnable onRebuild = () -> rebuildAllDockTabs(tabStateManager, leftDockContainer, rightDockContainer);
+        FlowLayout dropdownHeader = BuildPaliPanelDropdownHeader.create(
+                mainScreen,
+                currentRightType,
+                () -> {
+                    if (mainScreen != null) mainScreen.toggleRightSidebarCollapse();
+                },
+                onRebuild
+        );
+        rightDockContainer.child(dropdownHeader);
+
         FlowLayout rightContentArea = Containers.verticalFlow(Sizing.fill(), Sizing.fill());
         rightContentArea.surface(Surface.BLANK);
         rightContentArea.padding(Insets.of(4));

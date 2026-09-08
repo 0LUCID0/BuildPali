@@ -101,4 +101,39 @@ public interface HistoryService {
     default void pushToUndo(String sourceId, ChangeSet changeSet) {
         // Default implementation does nothing
     }
+
+    /**
+     * Starts a compound transaction for the given source.
+     * Subsequent record() calls for this source will be grouped into a single atomic transaction
+     * until endCompound() is called.
+     *
+     * @param sourceId owner of the history stack
+     * @param description human-readable label for this compound operation
+     */
+    default void startCompound(String sourceId, String description) {}
+
+    /**
+     * Ends the current compound transaction for the given source and commits
+     * all recorded changes as a single compound undo entry.
+     *
+     * @param sourceId owner of the history stack
+     */
+    default void endCompound(String sourceId) {}
+
+    /**
+     * Cancels the active compound transaction and discards any recorded changes in this compound block.
+     *
+     * @param sourceId owner of the history stack
+     */
+    default void cancelCompound(String sourceId) {}
+
+    /**
+     * Returns true if a compound transaction is currently active for the given source.
+     *
+     * @param sourceId owner of the history stack
+     * @return true if inside an active compound transaction
+     */
+    default boolean isCompoundActive(String sourceId) {
+        return false;
+    }
 }

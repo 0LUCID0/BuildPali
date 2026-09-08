@@ -53,11 +53,21 @@ public class HistoryServiceImpl implements BranchHistoryService {
     }
 
     // ── Per-source tree state ──────────────────────────────────────────────
+    private static final class CompoundSession {
+        final String description;
+        final List<ChangeSet> items = new ArrayList<>();
+
+        CompoundSession(String description) {
+            this.description = description;
+        }
+    }
+
     private static final class SourceHistory {
         final Node root = new Node(null, null);   // virtual root
         Node cursor = root;                       // current position
         /** Among cursor's children, which one will redo() follow? */
         int redoBranchIndex = -1;                 // -1 = follow last-added child
+        final Deque<CompoundSession> activeCompounds = new ArrayDeque<>();
         final Object lock = new Object();
     }
 
@@ -86,12 +96,77 @@ public class HistoryServiceImpl implements BranchHistoryService {
         Objects.requireNonNull(changeSet);
         SourceHistory h = historyFor(sourceId);
         synchronized (h.lock) {
+            if (!h.activeCompounds.isEmpty()) {
+                h.activeCompounds.peek().items.add(changeSet);
+                return;
+            }
             Node newNode = new Node(changeSet, h.cursor);
             h.cursor.children.add(newNode);
             h.cursor = newNode;
             h.redoBranchIndex = -1;
             pruneOldBranches(h);
             if (DEBUG) LOGGER.log(Level.FINE, "record: depth=" + currentDepth(h));
+        }
+    }
+
+    @Override
+    public void startCompound(String sourceId, String description) {
+        Objects.requireNonNull(sourceId);
+        SourceHistory h = historyFor(sourceId);
+        synchronized (h.lock) {
+            h.activeCompounds.push(new CompoundSession(description != null ? description : "Compound"));
+        }
+    }
+
+    @Override
+    public void endCompound(String sourceId) {
+        Objects.requireNonNull(sourceId);
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return;
+        synchronized (h.lock) {
+            if (h.activeCompounds.isEmpty()) return;
+            CompoundSession session = h.activeCompounds.pop();
+            if (session.items.isEmpty()) return;
+
+            ChangeSet toCommit;
+            if (session.items.size() == 1) {
+                toCommit = session.items.get(0);
+            } else {
+                toCommit = new CompoundChangeSet(session.description, sourceId, session.items);
+            }
+
+            if (!h.activeCompounds.isEmpty()) {
+                h.activeCompounds.peek().items.add(toCommit);
+            } else {
+                Node newNode = new Node(toCommit, h.cursor);
+                h.cursor.children.add(newNode);
+                h.cursor = newNode;
+                h.redoBranchIndex = -1;
+                pruneOldBranches(h);
+                if (DEBUG) LOGGER.log(Level.FINE, "endCompound: depth=" + currentDepth(h) + ", items=" + session.items.size());
+            }
+        }
+    }
+
+    @Override
+    public void cancelCompound(String sourceId) {
+        Objects.requireNonNull(sourceId);
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return;
+        synchronized (h.lock) {
+            if (!h.activeCompounds.isEmpty()) {
+                h.activeCompounds.pop();
+            }
+        }
+    }
+
+    @Override
+    public boolean isCompoundActive(String sourceId) {
+        if (sourceId == null) return false;
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return false;
+        synchronized (h.lock) {
+            return !h.activeCompounds.isEmpty();
         }
     }
 

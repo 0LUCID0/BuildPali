@@ -24,10 +24,11 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
  */
 public class BuildPaliActivitySidebar {
 
-    private static final int ACTIVITY_W = 30;
+    private static final int LEFT_ACTIVITY_W = 26; // 26px 슬림 액티비티 레일
+    private static final int RIGHT_ACTIVITY_W = 0; // Replaced by panel header dropdown
     private static final int COLLAPSED_ACTIVITY_W = 0;
-    public static final int MIN_DOCK_WIDTH = 180;
-    public static final int MAX_DOCK_WIDTH = 480;
+    public static final int MIN_DOCK_WIDTH = 80;
+    public static final int MAX_DOCK_WIDTH = 360;
 
     // 사용자가 선호하는(리사이즈로 지정한) 독 폭. 창이 다시 넓어지면 이 값으로 복원된다.
     private int currentLeftWidth = GuiLayoutConstants.LEFT_PANEL_WIDTH;
@@ -36,7 +37,8 @@ public class BuildPaliActivitySidebar {
     // 반응형: 화면 폭에 맞춰 실제로 렌더링되는 독 폭. fitToScreenWidth()가 갱신한다.
     private int effectiveLeftWidth = GuiLayoutConstants.LEFT_PANEL_WIDTH;
     private int effectiveRightWidth = GuiLayoutConstants.RIGHT_PANEL_WIDTH;
-    // 좁은 화면에서도 중앙 뷰포트를 최소한 이만큼은 확보한다.
+    // 3D 뷰포트 최소 보장 비율 (어떤 해상도에서도 중앙 뷰포트 65% 이상 사수)
+    private static final float MIN_CENTER_RATIO = 0.65f;
     private static final int MIN_CENTER_WIDTH = 120;
     private int lastScreenWidth = 0;
 
@@ -58,7 +60,7 @@ public class BuildPaliActivitySidebar {
     }
 
     public FlowLayout createLeftActivityBar() {
-        int initialWidth = isLeftSidebarCollapsed ? COLLAPSED_ACTIVITY_W : ACTIVITY_W;
+        int initialWidth = isLeftSidebarCollapsed ? COLLAPSED_ACTIVITY_W : LEFT_ACTIVITY_W;
         leftActivityBar = Containers.verticalFlow(Sizing.fixed(initialWidth), Sizing.fill());
         leftActivityBar.surface(Surface.flat(C_TAB_BAR));
         rebuildLeftActivityBar();
@@ -66,10 +68,8 @@ public class BuildPaliActivitySidebar {
     }
 
     public FlowLayout createRightActivityBar() {
-        int initialWidth = isRightSidebarCollapsed ? COLLAPSED_ACTIVITY_W : ACTIVITY_W;
-        rightActivityBar = Containers.verticalFlow(Sizing.fixed(initialWidth), Sizing.fill());
-        rightActivityBar.surface(Surface.flat(C_TAB_BAR));
-        rebuildRightActivityBar();
+        rightActivityBar = Containers.verticalFlow(Sizing.fixed(0), Sizing.fill());
+        rightActivityBar.surface(Surface.BLANK);
         return rightActivityBar;
     }
 
@@ -178,23 +178,21 @@ public class BuildPaliActivitySidebar {
      * (액티비티 바 + 독 패널)
      */
     public int getLeftReservedWidth() {
-        int actW = isLeftSidebarCollapsed ? COLLAPSED_ACTIVITY_W : ACTIVITY_W;
+        int actW = isLeftSidebarCollapsed ? COLLAPSED_ACTIVITY_W : LEFT_ACTIVITY_W;
         int dockW = (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : effectiveLeftWidth;
         return actW + dockW;
     }
 
     public int getRightReservedWidth() {
-        int actW = isRightSidebarCollapsed ? COLLAPSED_ACTIVITY_W : ACTIVITY_W;
-        int dockW = (isRightSidebarCollapsed || isRightDockCollapsed) ? 0 : effectiveRightWidth;
-        return actW + dockW;
+        return (isRightSidebarCollapsed || isRightDockCollapsed) ? 0 : effectiveRightWidth;
     }
 
     public int getLeftActivityWidth() {
-        return isLeftSidebarCollapsed ? COLLAPSED_ACTIVITY_W : ACTIVITY_W;
+        return isLeftSidebarCollapsed ? COLLAPSED_ACTIVITY_W : LEFT_ACTIVITY_W;
     }
 
     public int getRightActivityWidth() {
-        return isRightSidebarCollapsed ? COLLAPSED_ACTIVITY_W : ACTIVITY_W;
+        return 0;
     }
 
     public int getLeftDockWidth() {
@@ -230,13 +228,29 @@ public class BuildPaliActivitySidebar {
         float uiScale = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.effective();
         boolean leftOn  = !(isLeftSidebarCollapsed || isLeftDockCollapsed);
         boolean rightOn = !(isRightSidebarCollapsed || isRightDockCollapsed);
-        int leftAct  = isLeftSidebarCollapsed  ? COLLAPSED_ACTIVITY_W : ACTIVITY_W;
-        int rightAct = isRightSidebarCollapsed ? COLLAPSED_ACTIVITY_W : ACTIVITY_W;
+        int leftAct  = isLeftSidebarCollapsed  ? COLLAPSED_ACTIVITY_W : LEFT_ACTIVITY_W;
+        int rightAct = 0;
+
+        // 초소형 화면 (가상 너비 460 미만)인 경우 기본 접힘 처리하여 100% 뷰포트 확보
+        if (screenWidth < 460 && !isLeftSidebarCollapsed && !isRightSidebarCollapsed) {
+            this.isLeftSidebarCollapsed = true;
+            this.isLeftDockCollapsed = true;
+            this.isRightSidebarCollapsed = true;
+            this.isRightDockCollapsed = true;
+            leftOn = false;
+            rightOn = false;
+            leftAct = COLLAPSED_ACTIVITY_W;
+        }
+
+        // 반응형 상한선: 단일 패널이 화면 폭의 18%를 넘지 못하도록 캡(Cap) 적용
+        int maxPanelCap = Math.max(80, (int) Math.floor(screenWidth * 0.18f));
+        int prefLeftDock = Math.min(currentLeftWidth, Math.max(60, maxPanelCap - leftAct));
+        int prefRightDock = Math.min(currentRightWidth, maxPanelCap);
 
         // 사용자 UI 배율(Axiom globalScale 대응)을 선호폭에 곱해 에디터 크롬을 스케일링한다.
-        int prefLeft  = leftOn  ? Math.round(currentLeftWidth  * uiScale) : 0;
-        int prefRight = rightOn ? Math.round(currentRightWidth * uiScale) : 0;
-        int minCenter = Math.round(MIN_CENTER_WIDTH * uiScale);
+        int prefLeft  = leftOn  ? Math.round(prefLeftDock  * uiScale) : 0;
+        int prefRight = rightOn ? Math.round(prefRightDock * uiScale) : 0;
+        int minCenter = Math.max(MIN_CENTER_WIDTH, Math.round(screenWidth * MIN_CENTER_RATIO * uiScale));
 
         int budget = screenWidth - leftAct - rightAct - minCenter;
         int effLeft = prefLeft;
@@ -252,8 +266,8 @@ public class BuildPaliActivitySidebar {
                 effRight = (int) Math.floor(prefRight * scale);
             }
         }
-        this.effectiveLeftWidth = effLeft;
-        this.effectiveRightWidth = effRight;
+        this.effectiveLeftWidth = Math.max(0, effLeft);
+        this.effectiveRightWidth = Math.max(0, effRight);
         updateLeftDockSize();
         updateRightDockSize();
     }
@@ -264,7 +278,7 @@ public class BuildPaliActivitySidebar {
             leftDockContainer.sizing(Sizing.fixed(newWidth), Sizing.fill());
         }
         if (leftActivityBar != null) {
-            int newWidth = isLeftSidebarCollapsed ? COLLAPSED_ACTIVITY_W : ACTIVITY_W;
+            int newWidth = isLeftSidebarCollapsed ? COLLAPSED_ACTIVITY_W : LEFT_ACTIVITY_W;
             leftActivityBar.sizing(Sizing.fixed(newWidth), Sizing.fill());
         }
     }
@@ -275,15 +289,14 @@ public class BuildPaliActivitySidebar {
             rightDockContainer.sizing(Sizing.fixed(newWidth), Sizing.fill());
         }
         if (rightActivityBar != null) {
-            int newWidth = isRightSidebarCollapsed ? COLLAPSED_ACTIVITY_W : ACTIVITY_W;
-            rightActivityBar.sizing(Sizing.fixed(newWidth), Sizing.fill());
+            rightActivityBar.sizing(Sizing.fixed(0), Sizing.fill());
         }
     }
 
     private void rebuildLeftActivityBar() {
         if (leftActivityBar == null) return;
         leftActivityBar.clearChildren();
-        leftActivityBar.padding(isLeftSidebarCollapsed ? Insets.of(2) : Insets.of(4, 3, 4, 3));
+        leftActivityBar.padding(isLeftSidebarCollapsed ? Insets.of(2) : Insets.of(4, 1, 4, 1));
         leftActivityBar.gap(isLeftSidebarCollapsed ? 2 : 4);
 
         if (isLeftSidebarCollapsed) {

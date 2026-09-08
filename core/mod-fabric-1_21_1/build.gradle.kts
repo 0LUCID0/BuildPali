@@ -45,11 +45,20 @@ loom {
         runDir = gameDir
         vmArg("-Dfile.encoding=UTF-8")
         vmArg("-Dstdout.encoding=UTF-8")
+        vmArg("-Djava.awt.headless=false")
         mainClass.set("dev.buildpali.core.platform.fabric.LauncherWrapper")
         if (System.getProperty("buildpali.testHarness") == "true" || project.hasProperty("testHarness")) {
             vmArg("-Dbuildpali.testHarness=true")
             programArg("--quickPlaySingleplayer")
             programArg("새로운 세계")
+        }
+        val w = if (project.hasProperty("mcWidth")) project.property("mcWidth").toString() else (if (project.hasProperty("largeScreen")) "1920" else null)
+        val h = if (project.hasProperty("mcHeight")) project.property("mcHeight").toString() else (if (project.hasProperty("largeScreen")) "1080" else null)
+        if (w != null && h != null) {
+            programArg("--width")
+            programArg(w)
+            programArg("--height")
+            programArg(h)
         }
     }
 
@@ -170,6 +179,11 @@ tasks.withType<JavaExec>().configureEach {
         "devlaunchinjector" in name.lowercase()
     if (isRunTask) {
         jvmArgs("-Dfile.encoding=UTF-8")
+        val w = if (project.hasProperty("mcWidth")) project.property("mcWidth").toString() else (if (project.hasProperty("largeScreen")) "1920" else null)
+        val h = if (project.hasProperty("mcHeight")) project.property("mcHeight").toString() else (if (project.hasProperty("largeScreen")) "1080" else null)
+        if (w != null && h != null) {
+            args("--width", w, "--height", h)
+        }
         javaLauncher.set(
             javaToolchains.launcherFor {
                 languageVersion.set(JavaLanguageVersion.of(mcJavaVersion))

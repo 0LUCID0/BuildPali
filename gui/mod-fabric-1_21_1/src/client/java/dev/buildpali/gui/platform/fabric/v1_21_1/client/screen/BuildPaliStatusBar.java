@@ -8,20 +8,23 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.VerticalAlignment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+
 /**
- * 하단 전용 상태 표시줄 관리자 (Bottom Status Bar Manager)
- * 3D 뷰포트 캔버스 위를 더럽히지 않고, 모든 정보(선택영역, P1/P2 좌표, 렌즈/스케일, FPS)를 
- * 오직 하단바 영역으로만 통합하여 깔끔하게 렌더링한다.
+ * 하단 전용 상태 표시줄 관리자 (Bottom Status Bar Manager).
+ *
+ * <p>VS Code 및 DCC(Blender, Unreal) 스타일의 3단 분할 하단바를 제공하여
+ * 뷰포트 화면을 가리지 않고 현재 선택영역, 블록 재질, 플레이어 좌표,
+ * 마우스 조작 단축키 가이드, FPS 및 AI 코파일럿 상태를 상시 제공한다.</p>
  */
 public class BuildPaliStatusBar {
 
-    private static final int STATUS_H = 22;
-    private static final int C_STATUS_BG = 0xFF141416;
+    private static final int STATUS_H = 20;
     private static final int REFRESH_MS = 250;
 
     private FlowLayout statusBar;
@@ -29,8 +32,17 @@ public class BuildPaliStatusBar {
 
     public FlowLayout createStatusBar() {
         statusBar = Containers.horizontalFlow(Sizing.fill(), Sizing.fixed(STATUS_H));
-        statusBar.surface(Surface.flat(C_STATUS_BG));
-        statusBar.padding(Insets.of(2, 8, 2, 8));
+        statusBar.surface((context, component) -> {
+            int x = component.x();
+            int y = component.y();
+            int w = component.width();
+            int h = component.height();
+            // 1px 상단 경계선
+            context.fill(x, y, x + w, y + 1, 0xFF27272A);
+            // 메인 배경 (#141416)
+            context.fill(x, y + 1, x + w, y + h, 0xFF141416);
+        });
+        statusBar.padding(Insets.of(1, 1, 6, 6));
         statusBar.verticalAlignment(VerticalAlignment.CENTER);
         rebuild();
         return statusBar;
@@ -49,38 +61,68 @@ public class BuildPaliStatusBar {
         statusBar.clearChildren();
         EditorState state = EditorState.get();
 
+        // 1. 좌측 영역: 선택영역, 블록 재질, 스냅/대칭
         FlowLayout leftGroup = Containers.horizontalFlow(Sizing.content(), Sizing.fill());
         leftGroup.verticalAlignment(VerticalAlignment.CENTER);
         leftGroup.gap(8);
 
-        String volume = state.hasSelection && !state.selectionSize.isBlank() ? state.selectionSize : "-";
-        leftGroup.child(Components.label(Text.literal("" + shortText(volume, 20))).color(Color.ofArgb(0xFFCCCCCC)));
+        String volumeText = state.hasSelection && !state.selectionSize.isBlank() ? state.selectionSize : "-";
+        var selLabel = Components.label(Text.literal("📐 " + shortText(volumeText, 14)));
+        selLabel.color(Color.ofArgb(state.hasSelection ? 0xFFA5B4FC : 0xFF71717A));
+        tooltip(selLabel, Text.literal("§e현재 선택 영역 바운딩 박스 크기§r\n" + (state.hasSelection ? volumeText : "선택된 영역 없음")));
+        leftGroup.child(w(selLabel));
 
-        leftGroup.child(Components.label(Text.literal("" + targetSummary(state))).color(Color.ofArgb(0xFF9BD4FF)));
-        leftGroup.child(Components.label(Text.literal("" + shortText(materialSummary(state), 12))).color(Color.ofArgb(0xFFE5E5E5)));
-        leftGroup.child(Components.label(Text.literal("↔ " + transformSummary(state))).color(Color.ofArgb(0xFF8ED58E)));
+        var matLabel = Components.label(Text.literal("🧱 " + shortText(materialSummary(state), 12)));
+        matLabel.color(Color.ofArgb(0xFFE2E8F0));
+        tooltip(matLabel, Text.literal("§e현재 활성 블록 재질 (Pattern)§r\n" + materialSummary(state)));
+        leftGroup.child(w(matLabel));
+
+        var transLabel = Components.label(Text.literal("↔ " + transformSummary(state)));
+        transLabel.color(Color.ofArgb(0xFF86EFAC));
+        tooltip(transLabel, Text.literal("§e그리드 스냅 및 미러 대칭 상태"));
+        leftGroup.child(w(transLabel));
+
         statusBar.child(leftGroup);
 
-        FlowLayout spacer = Containers.horizontalFlow(Sizing.fill(), Sizing.fill());
-        statusBar.child(spacer);
+        // 2. 중앙 영역: 핵심 마우스/키 조작 가이드 (DCC/AXIOM 스타일)
+        FlowLayout centerGroup = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
+        centerGroup.verticalAlignment(VerticalAlignment.CENTER);
+        centerGroup.horizontalAlignment(HorizontalAlignment.CENTER);
 
+        var hintLabel = Components.label(Text.literal("§7[L] §f배치  §7[R] §f제거  §7[휠] §f반경"));
+        tooltip(hintLabel, Text.literal("§e기본 에디터 조작 가이드§r\n좌클릭: 블록 배치/채우기\n우클릭: 선택 또는 제거\n휠 스크롤: 브러시 반경 조절\nCtrl+Z / Ctrl+Y: 실행 취소 / 다시 실행"));
+        centerGroup.child(w(hintLabel));
+
+        statusBar.child(centerGroup);
+
+        // 3. 우측 영역: 플레이어 좌표, FPS, AI 코파일럿 상태
         FlowLayout rightGroup = Containers.horizontalFlow(Sizing.content(), Sizing.fill());
         rightGroup.horizontalAlignment(HorizontalAlignment.RIGHT);
         rightGroup.verticalAlignment(VerticalAlignment.CENTER);
         rightGroup.gap(8);
 
-        String clip = state.clipboardPreviewActive
-                ? (state.clipboardW + "×" + state.clipboardH + "×" + state.clipboardD)
-                : "-";
-        rightGroup.child(Components.label(Text.literal("" + clip)).color(Color.ofArgb(0xFFB4E6B4)));
-
-        int pendingJobs = state.getPendingJobs().size() + (state.hasActiveJob() ? 1 : 0);
-        rightGroup.child(Components.label(Text.literal("⏱ " + pendingJobs)).color(Color.ofArgb(0xFFFFD38A)));
-
         MinecraftClient client = MinecraftClient.getInstance();
+        if (client != null && client.player != null) {
+            int px = (int) Math.floor(client.player.getX());
+            int py = (int) Math.floor(client.player.getY());
+            int pz = (int) Math.floor(client.player.getZ());
+            var coordLabel = Components.label(Text.literal(String.format("📍 %d,%d,%d", px, py, pz)));
+            coordLabel.color(Color.ofArgb(0xFFCBD5E1));
+            tooltip(coordLabel, Text.literal(String.format("§e플레이어 현재 월드 좌표§r\nX: %d, Y: %d, Z: %d", px, py, pz)));
+            rightGroup.child(w(coordLabel));
+        }
+
         int fps = client != null ? client.getCurrentFps() : 60;
-        rightGroup.child(Components.label(Text.literal("⚡ " + fps)).color(Color.ofArgb(0xFFA6A6A6)));
-        rightGroup.child(Components.label(Text.literal("" + aiSummary(state))).color(Color.ofArgb(0xFFB997FF)));
+        var fpsLabel = Components.label(Text.literal("⚡ " + fps + " FPS"));
+        fpsLabel.color(Color.ofArgb(fps >= 45 ? 0xFF86EFAC : 0xFFF87171));
+        rightGroup.child(w(fpsLabel));
+
+        boolean aiBusy = state.hasActiveJob() && state.activeJob.toLowerCase().contains("ai");
+        var aiLabel = Components.label(Text.literal(aiBusy ? "✦ AI 작업중" : "✦ AI 대기"));
+        aiLabel.color(Color.ofArgb(aiBusy ? 0xFFF472B6 : 0xFFC084FC));
+        tooltip(aiLabel, Text.literal("§eBuildPali AI 건축 코파일럿 상태§r\n" + (aiBusy ? "AI가 현재 건축 명령을 실행 중입니다." : "유휴 상태")));
+        rightGroup.child(w(aiLabel));
+
         statusBar.child(rightGroup);
     }
 
@@ -99,14 +141,11 @@ public class BuildPaliStatusBar {
     }
 
     private static String transformSummary(EditorState state) {
-        String mirror = state.anyMirror() ? state.mirrorSummary() : "-";
         String snap = state.selectedGridSnap > 0 ? ("S" + state.selectedGridSnap) : "S0";
-        return mirror + " " + snap;
-    }
-
-    private static String aiSummary(EditorState state) {
-        if (state.hasActiveJob() && state.activeJob.toLowerCase().contains("ai")) return "run";
-        return "idle";
+        if (state.anyMirror()) {
+            return state.mirrorSummary() + " " + snap;
+        }
+        return snap;
     }
 
     private static String shortText(String text, int maxLen) {

@@ -6,6 +6,7 @@ import dev.buildpali.core.logic.command.alias.CommandAliasRegistry;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Supplier;
@@ -57,9 +58,40 @@ public final class CommandRegistryState {
         CommandServices.init(configSup, history, aliasRegistry);
     }
 
+    private static Path presetStorageDir = null;
+
     public static void initAliasStorage(Path serverConfigDir) {
         aliasStoragePath = serverConfigDir.resolve("buildpali_aliases.json");
         loadAliases();
+        initPresetStorage(serverConfigDir);
+        initMacroStorage(serverConfigDir);
+    }
+
+    public static void initPresetStorage(Path serverConfigDir) {
+        presetStorageDir = serverConfigDir.resolve("buildpali").resolve("presets");
+        loadPresets();
+    }
+
+    public static void loadPresets() {
+        if (presetStorageDir != null) {
+            Map<String, String> presets = dev.buildpali.core.logic.command.alias.PresetAliasLoader.loadPresetsFromDirectory(
+                presetStorageDir,
+                CommandRegistryState.class.getClassLoader(),
+                "presets/we_compat.json",
+                "we_compat.json"
+            );
+            dev.buildpali.core.logic.command.alias.PresetAliasLoader.registerIntoRegistry(
+                presets,
+                dev.buildpali.core.logic.command.alias.PresetAliasLoader.DEFAULT_PRESET_OWNER,
+                "Presets",
+                aliasRegistry
+            );
+        }
+    }
+
+    public static void initMacroStorage(Path serverConfigDir) {
+        Path macroPath = serverConfigDir.resolve("buildpali_macros.json");
+        dev.buildpali.core.platform.fabric.v1_21_1.service.MacroService.getInstance().initStorage(macroPath);
     }
 
     public static void saveAliases() {
@@ -77,6 +109,7 @@ public final class CommandRegistryState {
     public static void reloadAliases() {
         if (aliasStoragePath != null) {
             aliasRegistry.clearAllAliases();
+            loadPresets();
             AliasStorage.load(aliasStoragePath, aliasRegistry);
         }
     }

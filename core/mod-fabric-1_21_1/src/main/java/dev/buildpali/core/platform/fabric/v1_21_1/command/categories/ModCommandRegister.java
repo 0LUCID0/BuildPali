@@ -50,12 +50,14 @@ public final class ModCommandRegister {
         UtilCommands.register(bp, dispatcher);
         NavCommands.register(bp, dispatcher);
 
+        // Dynamic Fallback Router for user/global aliases: /bp <alias> [args...]
+        AliasCommands.registerDynamicAliasRouter(bp);
+
         // Finally attach /bp to dispatcher
         dispatcher.register(bp);
 
-        // WorldEdit/FAWE-style compatibility aliases (//set, //sphere, ...)
-        // Must run after /bp is attached so redirects can find the target nodes.
-        LegacyAliasCommands.register(dispatcher);
+        // Root-level aliases dynamically mounted (/alias and //alias)
+        RootAliasCommands.register(dispatcher);
 
         // Log the bp command tree for debugging tab-completion / suggestion issues
         try {

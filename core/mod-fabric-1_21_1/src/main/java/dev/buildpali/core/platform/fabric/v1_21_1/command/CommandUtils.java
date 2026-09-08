@@ -46,6 +46,49 @@ public final class CommandUtils {
         return true;
     }
 
+    public static final java.util.Set<String> RESERVED_COMMAND_NAMES = java.util.Set.of(
+        "bp", "sel", "edit", "shape", "clip", "history", "gen", "schem",
+        "tool", "brush", "sys", "nav", "util", "help", "alias", "args",
+        "macro", "jobs", "set", "replace", "undo", "redo", "copy", "paste"
+    );
+
+    /**
+     * Checks if a command name is a reserved system keyword.
+     */
+    public static boolean isReservedCommandName(String name) {
+        if (name == null || name.isBlank()) return true;
+        return RESERVED_COMMAND_NAMES.contains(name.toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /**
+     * Resends command tree packet to the player.
+     * Updates client Brigadier tree and suggestions immediately in real-time without /reload.
+     */
+    public static void syncCommandTree(ServerPlayerEntity player) {
+        if (player != null && player.getServer() != null) {
+            try {
+                player.getServer().getPlayerManager().sendCommandTree(player);
+            } catch (Throwable t) {
+                // Ignore if called before player is fully connected
+            }
+        }
+    }
+
+    /**
+     * Resends command tree packet to all online players.
+     */
+    public static void syncCommandTreeAll(net.minecraft.server.MinecraftServer server) {
+        if (server != null && server.getPlayerManager() != null) {
+            try {
+                for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
+                    server.getPlayerManager().sendCommandTree(p);
+                }
+            } catch (Throwable t) {
+                // Ignore
+            }
+        }
+    }
+
     /**
      * Gets player from source or sends error.
      * @return Optional containing player, or empty if not a player

@@ -54,8 +54,8 @@ public class PanelViews {
 
         // 4x2 정사각형 아이콘 그리드 (AXIOM 스타일 도구 팔레트)
         FlowLayout row1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
-        row1.gap(4);
-        row1.padding(io.wispforest.owo.ui.core.Insets.of(1, 2, 1, 2));
+        row1.gap(2);
+        row1.padding(io.wispforest.owo.ui.core.Insets.of(1, 1, 1, 1));
         row1.child(w(squareToolButton(mainScreen, menu, onRebuild,
                 BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, "편집", GuiIconResources.SETBLOCK,
                 "§e[편집 (Edit)]§r\n블록 채우기, 교체 및 기본 명령")));
@@ -71,8 +71,8 @@ public class PanelViews {
         content.child(row1);
 
         FlowLayout row2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
-        row2.gap(4);
-        row2.padding(io.wispforest.owo.ui.core.Insets.of(1, 2, 1, 2));
+        row2.gap(2);
+        row2.padding(io.wispforest.owo.ui.core.Insets.of(1, 1, 1, 1));
         row2.child(w(squareToolButton(mainScreen, menu, onRebuild,
                 BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, "선택", GuiIconResources.icon("selection_box"),
                 "§e[선택 (Selection)]§r\n영역 3D 박스 선택 및 바운딩 조작")));
@@ -187,23 +187,29 @@ public class PanelViews {
         content.child(sectionHeader("▶ AI 건축 코파일럿 (Multi-turn)"));
 
         content.child(infoLabel("§7건축 스타일 프리셋:"));
-        FlowLayout chipsRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        chipsRow.gap(3);
+        FlowLayout chipsRow1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        chipsRow1.gap(2);
+        FlowLayout chipsRow2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        chipsRow2.gap(2);
+        int presetIdx = 0;
         for (var preset : dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager.PRESETS) {
             boolean isSelected = preset.id.equals(sessionMgr.getSelectedStyleId());
             var chip = Components.button(net.minecraft.text.Text.literal(preset.name), b -> {
                 sessionMgr.setSelectedStyleId(preset.id);
                 if (onRebuild != null) onRebuild.run();
             });
-            size(chip, Sizing.content(), Sizing.fixed(16));
+            size(chip, Sizing.content(), Sizing.fixed(15));
             chip.renderer(io.wispforest.owo.ui.component.ButtonComponent.Renderer.flat(
                 isSelected ? 0xFF1D4ED8 : 0xFF2A2A2E,
                 isSelected ? 0xFF2563EB : 0xFF3D3D44,
                 0xFF1A1A1C));
             tooltip(chip, net.minecraft.text.Text.literal(preset.promptAugmentation));
-            chipsRow.child(w(chip));
+            if (presetIdx < 3) chipsRow1.child(w(chip));
+            else chipsRow2.child(w(chip));
+            presetIdx++;
         }
-        content.child(chipsRow);
+        content.child(chipsRow1);
+        content.child(chipsRow2);
 
         FlowLayout chatLog = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         chatLog.surface(io.wispforest.owo.ui.core.Surface.flat(0xEE16161A));
@@ -278,10 +284,17 @@ public class PanelViews {
         // 도형 도구: 종류 + 반경 + 솔리드/할로우.
         content.child(infoLabel("§7도형 종류:"));
         final String[] shape = { "sphere" };
-        String[] names = { "구", "돔", "원기둥", "원뿔", "피라미드", "타원체" };
-        String[] keys = { "sphere", "dome", "cylinder", "cone", "pyramid", "ellipsoid" };
-        content.child(optionChips(names, i -> {
-            shape[0] = keys[i];
+        String[] names1 = { "구", "돔", "원기둥" };
+        String[] keys1 = { "sphere", "dome", "cylinder" };
+        content.child(optionChips(names1, i -> {
+            shape[0] = keys1[i];
+            EditorState.get().shapePreviewActive = true;
+            GhostPreviewRenderer.invalidateCache();
+        }));
+        String[] names2 = { "원뿔", "피라미드", "타원체" };
+        String[] keys2 = { "cone", "pyramid", "ellipsoid" };
+        content.child(optionChips(names2, i -> {
+            shape[0] = keys2[i];
             EditorState.get().shapePreviewActive = true;
             GhostPreviewRenderer.invalidateCache();
         }));

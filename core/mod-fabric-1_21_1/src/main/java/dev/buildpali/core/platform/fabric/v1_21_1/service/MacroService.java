@@ -22,10 +22,23 @@ public class MacroService {
     // 전역 매크로 (admin 전용)
     private final Map<String, List<String>> globalMacros = new ConcurrentHashMap<>();
 
+    private java.nio.file.Path storagePath = null;
+
     private MacroService() {}
 
     public static MacroService getInstance() {
         return INSTANCE;
+    }
+
+    public void initStorage(java.nio.file.Path file) {
+        this.storagePath = file;
+        MacroStorage.load(this.storagePath, this);
+    }
+
+    public void save() {
+        if (this.storagePath != null) {
+            MacroStorage.save(this.storagePath, this);
+        }
     }
 
     /**
@@ -60,8 +73,10 @@ public class MacroService {
     public void recordCommand(String playerId, String command) {
         List<String> buffer = recordingBuffers.get(playerId);
         if (buffer != null) {
-            // 매크로 관련 명령어는 녹화하지 않음
-            if (!command.startsWith("macro ") && !command.startsWith("bp macro")) {
+            String lower = command.toLowerCase(Locale.ROOT).trim();
+            // Do not record macro management commands
+            if (!lower.contains("macro stop") && !lower.contains("macro cancel") &&
+                !lower.contains("macro record") && !lower.contains("macro play")) {
                 buffer.add(command);
             }
         }
@@ -82,6 +97,7 @@ public class MacroService {
         playerMacros.computeIfAbsent(playerId, k -> new ConcurrentHashMap<>())
             .put(macroName, new ArrayList<>(commands));
 
+        save();
         return commands.size();
     }
 
@@ -132,7 +148,9 @@ public class MacroService {
     public boolean deleteMacro(String playerId, String macroName) {
         Map<String, List<String>> playerMacro = playerMacros.get(playerId);
         if (playerMacro != null) {
-            return playerMacro.remove(macroName) != null;
+            boolean removed = playerMacro.remove(macroName) != null;
+            if (removed) save();
+            return removed;
         }
         return false;
     }
@@ -153,13 +171,37 @@ public class MacroService {
      */
     public void setGlobal(String macroName, List<String> commands) {
         globalMacros.put(macroName, new ArrayList<>(commands));
+        save();
     }
 
     /**
      * 전역 매크로 해제
      */
     public boolean removeGlobal(String macroName) {
-        return globalMacros.remove(macroName) != null;
+        boolean removed = globalMacros.remove(macroName) != null;
+        if (removed) save();
+        return removed;
+    }
+
+    public Map<String, Map<String, List<String>>> getAllPlayerMacros() {
+        return Collections.unmodifiableMap(playerMacros);
+    }
+
+    public Map<String, List<String>> getAllGlobalMacros() {
+        return Collections.unmodifiableMap(globalMacros);
+    }
+
+    public void loadPlayerMacros(Map<String, Map<String, List<String>>> loaded) {
+        if (loaded == null) return;
+        loaded.forEach((pid, map) -> {
+            var inner = playerMacros.computeIfAbsent(pid, k -> new ConcurrentHashMap<>());
+            map.forEach((name, cmds) -> inner.put(name, new ArrayList<>(cmds)));
+        });
+    }
+
+    public void loadGlobalMacros(Map<String, List<String>> loaded) {
+        if (loaded == null) return;
+        loaded.forEach((name, cmds) -> globalMacros.put(name, new ArrayList<>(cmds)));
     }
 
     public record MacroInfo(String name, int commandCount, boolean isGlobal, List<String> commands) {}

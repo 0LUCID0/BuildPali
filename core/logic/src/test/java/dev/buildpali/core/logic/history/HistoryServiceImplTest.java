@@ -46,6 +46,32 @@ class HistoryServiceImplTest {
         assertEquals(0, historyService.undo("player", 1, world));
     }
 
+    @Test
+    void testCompoundUndoRedo() {
+        historyService.startCompound("player", "MacroTest");
+        assertTrue(historyService.isCompoundActive("player"));
+
+        historyService.record("player", changeSet("step1"));
+        historyService.record("player", changeSet("step2"));
+        historyService.record("player", changeSet("step3"));
+
+        // While compound is active, undo should have 0 items on main stack
+        assertEquals(0, historyService.undo("player", 1, world));
+
+        historyService.endCompound("player");
+        assertFalse(historyService.isCompoundActive("player"));
+
+        // All 3 operations were collapsed into 1 atomic compound node!
+        // 1 undo will undo all 3 steps
+        assertEquals(1, historyService.undo("player", 1, world));
+        // And now stack has 0 left to undo
+        assertEquals(0, historyService.undo("player", 1, world));
+
+        // 1 redo will redo all 3 steps atomically
+        assertEquals(1, historyService.redo("player", 1, world));
+        assertEquals(0, historyService.redo("player", 1, world));
+    }
+
     private static ChangeSet changeSet(String description) {
         ChangeSetImpl cs = new ChangeSetImpl(description, "src");
         cs.recordBlockChange(new BlockPos3i(0,0,0), block("before"), block("after"));

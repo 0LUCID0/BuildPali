@@ -49,64 +49,90 @@ public class BuildPaliHeaderBar {
     }
 
     private void buildContent() {
-        // ?? ??? ??? ??(??? ?/? ?)? ????, ?? ??? ?? ?? ?? ????.
         container.horizontalAlignment(HorizontalAlignment.LEFT);
+        container.verticalAlignment(VerticalAlignment.CENTER);
         container.gap(4);
 
-        // ?? [?? ?] ?? ???? ??/??? ??
-        container.child(glyphBtn(mainScreen != null && mainScreen.isLeftSidebarCollapsed() ? "\u00bb" : "\u00ab",
-                "\uc88c\uce21 \uc0ac\uc774\ub4dc\ubc14(\uc544\uc774\ucf58+\ub3c5) \uc811\uae30/\ud3bc\uce58\uae30",
+        // 1. 좌측 영역: 사이드바 접기 버튼 + [BP] 로고 뱃지
+        FlowLayout leftGroup = Containers.horizontalFlow(Sizing.content(), Sizing.fill());
+        leftGroup.verticalAlignment(VerticalAlignment.CENTER);
+        leftGroup.gap(6);
+        leftGroup.child(glyphBtn(mainScreen != null && mainScreen.isLeftSidebarCollapsed() ? "\u00bb" : "\u00ab",
+                "좌측 사이드바(아이콘+독) 접기/펼치기",
                 b -> { if (mainScreen != null) mainScreen.toggleLeftSidebarCollapse(); }));
 
-        // ?? [??] ???? ?? + ??? ??? + ??/?? + ?? (?? ? ?? ??) ??
+        var logoLabel = Components.label(Text.literal("§9§lBP §fBuildPali"));
+        logoLabel.color(Color.ofArgb(0xFFB0B0B8));
+        tooltip(logoLabel, Text.literal("§9BuildPali §7Next-Gen In-Game Editor"));
+        leftGroup.child(w(logoLabel));
+        container.child(leftGroup);
+
+        // 2. 중앙 영역: VS Code 스타일 Command Center (완전 중앙 정렬)
         FlowLayout center = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
         center.verticalAlignment(VerticalAlignment.CENTER);
-        center.gap(6);
-        center.padding(Insets.horizontal(4));
+        center.horizontalAlignment(HorizontalAlignment.CENTER);
 
-        String contextText = mainScreen != null ? mainScreen.getTopbarContextText() : "BuildPali";
-        if (contextText.length() > 20) contextText = contextText.substring(0, 19) + "\u2026";
-        var contextLabel = Components.label(Text.literal(contextText));
-        contextLabel.color(Color.ofArgb(0xFFB0B0B0));
-        contextLabel.maxWidth(160);
-        center.child(w(contextLabel));
+        FlowLayout commandCenterPill = Containers.horizontalFlow(Sizing.fixed(300), Sizing.fixed(20));
+        commandCenterPill.surface(Surface.flat(0xFF252529));
+        commandCenterPill.padding(Insets.of(1, 1, 6, 6));
+        commandCenterPill.verticalAlignment(VerticalAlignment.CENTER);
+        commandCenterPill.gap(4);
 
-        // ??? ??? (??? ? ?? ??? ????)
+        // 돋보기 아이콘
+        var searchIcon = UIImageButtonFactory.create(GuiIconResources.SEARCH, 16, "명령어 검색 포커스", b -> focusInput());
+        commandCenterPill.child(searchIcon);
+
+        // 인라인 텍스트박스 (투명 배경으로 커맨드 센터에 자연스럽게 흡수)
         paletteInputBox = Components.textBox(Sizing.expand(), this.paletteInput);
+        paletteInputBox.setDrawsBackground(false);
+        paletteInputBox.setPlaceholder(Text.literal("명령어 또는 도구 검색..."));
+        paletteInputBox.setMaxLength(128);
         paletteInputBox.onChanged().subscribe(value -> {
             this.paletteInput = value == null ? "" : value;
             if (mainScreen != null) {
                 mainScreen.updateCommandDropdown(this.paletteInput);
             }
         });
-        center.child(w(paletteInputBox));
+        commandCenterPill.child(w(paletteInputBox));
 
-        var runButton = Components.button(Text.literal("\u21b5"), b -> executeCurrentInput());
-        size(runButton, Sizing.fixed(32), Sizing.fixed(TOOLBAR_H - 8));
+        // 단축키 힌트 라벨
+        var shortcutHint = Components.label(Text.literal("§8Ctrl+P"));
+        commandCenterPill.child(w(shortcutHint));
+
+        // 실행 버튼 (↵)
+        var runButton = Components.button(Text.literal("↵"), b -> executeCurrentInput());
+        size(runButton, Sizing.fixed(16), Sizing.fixed(16));
         runButton.renderer(io.wispforest.owo.ui.component.ButtonComponent.Renderer.flat(
-                0xFF2E7D32, 0xFF388E3C, 0xFF1B5E20));
+                0xFF1D4ED8, 0xFF2563EB, 0xFF1E3A8A));
         runButton.textShadow(false);
-        tooltip(runButton, Text.literal("\uc785\ub825\ud55c \uba85\ub839\uc5b4/\ud328\ub110 \uc989\uc2dc \uc2e4\ud589 (Enter)"));
-        center.child(w(runButton));
+        tooltip(runButton, Text.literal("입력한 명령어/패널 즉시 실행 (Enter)"));
+        commandCenterPill.child(w(runButton));
 
-        var openModalBtn = Components.button(Text.literal("\uD83D\uDD0D"), b -> openCommandPalette(this.paletteInput));
-        size(openModalBtn, Sizing.fixed(32), Sizing.fixed(TOOLBAR_H - 8));
+        center.child(commandCenterPill);
+        container.child(center);
+
+        // 3. 우측 영역: 커맨드 팔레트 모달(⌘), 환경설정(⚙), 우측 접기(») 버튼
+        FlowLayout rightGroup = Containers.horizontalFlow(Sizing.content(), Sizing.fill());
+        rightGroup.verticalAlignment(VerticalAlignment.CENTER);
+        rightGroup.gap(4);
+
+        var openModalBtn = Components.button(Text.literal("⌘"), b -> openCommandPalette(this.paletteInput));
+        size(openModalBtn, Sizing.fixed(20), Sizing.fixed(20));
         openModalBtn.renderer(io.wispforest.owo.ui.component.ButtonComponent.Renderer.flat(
                 0xFF2A2A2E, 0xFF3D3D44, 0xFF1E1E22));
         openModalBtn.textShadow(false);
-        tooltip(openModalBtn, Text.literal("\uc2a4\ud3ec\ud2b8\ub77c\uc774\ud2b8 \ucee4\ub9e8\ub4dc \ud314\ub808\ud2b8 \ubaa8\ub2ec \uc5f4\uae30 (Ctrl+P)"));
-        center.child(w(openModalBtn));
+        tooltip(openModalBtn, Text.literal("스포트라이트 커맨드 팔레트 모달 열기 (Ctrl+P)"));
+        rightGroup.child(w(openModalBtn));
 
-        center.child(w(UIImageButtonFactory.create(GuiIconResources.SETTINGS, TOOLBAR_H - 8, "\uc124\uc815 \ubaa8\ub2ec \uc5f4\uae30 (Settings)", b -> {
+        rightGroup.child(w(UIImageButtonFactory.create(GuiIconResources.SETTINGS, 20, "설정 모달 열기 (Settings)", b -> {
             if (mainScreen != null) mainScreen.openSettingsModal();
         })));
 
-        container.child(center);
-
-        // ?? [?? ?] ?? ???? ??/??? ??
-        container.child(glyphBtn(mainScreen != null && mainScreen.isRightSidebarCollapsed() ? "\u00ab" : "\u00bb",
-                "\uc6b0\uce21 \uc0ac\uc774\ub4dc\ubc14(\uc544\uc774\ucf58+\ud328\ub110) \uc811\uae30/\ud3bc\uce58\uae30",
+        rightGroup.child(glyphBtn(mainScreen != null && mainScreen.isRightSidebarCollapsed() ? "\u00ab" : "\u00bb",
+                "우측 사이드바(아이콘+패널) 접기/펼치기",
                 b -> { if (mainScreen != null) mainScreen.toggleRightSidebarCollapse(); }));
+
+        container.child(rightGroup);
     }
 
     public boolean isInputFocused() {
