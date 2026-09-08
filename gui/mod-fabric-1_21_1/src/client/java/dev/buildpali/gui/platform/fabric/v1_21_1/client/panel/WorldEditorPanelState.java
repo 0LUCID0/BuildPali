@@ -50,12 +50,11 @@ public class WorldEditorPanelState {
     // ═══════════════════════════════════════════════════
     //  IO 패널 상태
     // ═══════════════════════════════════════════════════
-    public static final String[] FORMAT_LABELS = {".nbt", ".schematic", "구조물(.nbt)"};
+    public static final String[] FORMAT_LABELS = {".nbt", ".schematic"};
 
     public int          ioFormatIndex  = 0;
     public String       ioFileName     = "new_structure";
-    public List<String> ioFileList     = new ArrayList<>(List.of(
-            "structure_01.nbt", "castle_template.schematic", "bridge_design.nbt"));
+    public List<String> ioFileList     = new ArrayList<>();
     public int          ioSelectedFile = -1;
     public boolean      ioFileNameFocused = false;
     public int          ioCursorPos = ioFileName.length();
@@ -66,10 +65,6 @@ public class WorldEditorPanelState {
     // ═══════════════════════════════════════════════════
     //  AI 패널 상태
     // ═══════════════════════════════════════════════════
-    public static final String[] STYLE_LABELS = {"현대식", "중세식", "동양식", "판타지", "미니멀", "산업식", "자연친화"};
-    public static final String[] STYLE_IDS    = {"modern", "medieval", "asian", "fantasy", "minimalist", "industrial", "organic"};
-
-    public int    aiStyleIndex = 0;
     public String aiPrompt     = "";
     public String aiStatus     = "대기 중";
     public boolean aiPromptFocused = false;
@@ -79,9 +74,7 @@ public class WorldEditorPanelState {
     public int    aiSelectionEnd = -1;
 
     // AI 채팅 히스토리
-    public List<AiChatMessage> aiChatHistory = new ArrayList<>(List.of(
-        new AiChatMessage("ai", "안녕하세요! BuildPali AI 어시스턴트입니다. 무엇을 도와드릴까요?")
-    ));
+    public List<AiChatMessage> aiChatHistory = new ArrayList<>();
     public int aiChatScrollOffset = 0;
 
     public static class AiChatMessage {
@@ -99,12 +92,7 @@ public class WorldEditorPanelState {
     // ═══════════════════════════════════════════════════
     //  HISTORY 패널 상태
     // ═══════════════════════════════════════════════════
-    public List<String> historyItems = new ArrayList<>(List.of(
-            "도형 생성: 구 (radius=10)",
-            "선택 영역 확대: 5칸",
-            "복사 작업: 50개 블록",
-            "붙여넣기",
-            "회전: 90도"));
+    public List<String> historyItems = new ArrayList<>();
 
     // ═══════════════════════════════════════════════════
     //  SETTINGS 패널 상태

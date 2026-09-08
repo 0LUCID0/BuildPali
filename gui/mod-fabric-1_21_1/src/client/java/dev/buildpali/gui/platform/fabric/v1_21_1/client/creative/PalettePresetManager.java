@@ -216,48 +216,10 @@ public class PalettePresetManager {
     }
 
     /**
-     * 기본 프리셋 생성
+     * 기본 프리셋 생성 — 사용자의 완전한 창작 자유도를 위해 기본 강제 프리셋을 두지 않습니다.
      */
     public static void createDefaultPresets() {
-        // Medieval Stone
-        savePreset("Medieval Stone",
-            Arrays.asList(
-                getBlock("stone_bricks"),
-                getBlock("cobblestone"),
-                getBlock("oak_planks"),
-                getBlock("spruce_planks"),
-                getBlock("stone_brick_stairs"),
-                getBlock("cobblestone_stairs"),
-                getBlock("oak_log"),
-                getBlock("glass_pane")
-            ),
-            "중세 건축용 돌 팔레트");
-
-        // Modern Concrete
-        savePreset("Modern Concrete",
-            Arrays.asList(
-                getBlock("white_concrete"),
-                getBlock("light_gray_concrete"),
-                getBlock("gray_concrete"),
-                getBlock("black_concrete"),
-                getBlock("glass"),
-                getBlock("iron_block"),
-                getBlock("quartz_block")
-            ),
-            "현대 건축용 콘크리트 팔레트");
-
-        // Nature
-        savePreset("Nature",
-            Arrays.asList(
-                getBlock("grass_block"),
-                getBlock("dirt"),
-                getBlock("oak_log"),
-                getBlock("oak_leaves"),
-                getBlock("stone"),
-                getBlock("water"),
-                getBlock("sand")
-            ),
-            "자연 지형 팔레트");
+        // No hardcoded presets; user creates custom palettes freely.
     }
 
     private static Block getBlock(String name) {

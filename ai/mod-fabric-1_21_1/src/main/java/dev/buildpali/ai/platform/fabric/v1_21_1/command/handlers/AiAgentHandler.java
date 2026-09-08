@@ -96,21 +96,6 @@ public final class AiAgentHandler {
         }
         String playerId = player.getUuidAsString();
 
-        if (PromptClarification.isAmbiguous(prompt)) {
-            List<PromptClarification.Suggestion> suggestions = PromptClarification.generateSuggestions(prompt);
-            ClarificationManager.storeSuggestions(playerId, prompt, suggestions);
-
-            String localeCode = AiContextSupport.getPlayerLocaleCode(player);
-            boolean korean = localeCode != null && localeCode.toLowerCase().startsWith("ko");
-            String message = PromptClarification.formatSuggestionsMessage(suggestions, korean);
-
-            for (String line : message.split("\n")) {
-                // 이 문자열은 로케일별로 이미 준비된 PromptClarification 출력이므로 그대로 전달
-                player.sendMessage(Text.literal(line), false);
-            }
-            return Command.SINGLE_SUCCESS;
-        }
-
         ClarificationManager.clearSuggestions(playerId);
         return agentWithPrompt(ctx, prompt);
     }

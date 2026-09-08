@@ -283,12 +283,10 @@ public class CustomCollectionManager {
     }
 
     /**
-     * 기본 컬렉션 생성
+     * 기본 컬렉션 생성 — 사용자의 완전한 창작 자유도를 위해 기본 강제 컬렉션을 두지 않습니다.
      */
     public static void createDefaultCollections() {
-        createCollection("즐겨찾기", "자주 사용하는 블록", "#FFD700");
-        createCollection("현재 프로젝트", "진행 중인 건축 프로젝트", "#4CAF50");
-        createCollection("색상 팔레트", "색상별 블록 모음", "#9C27B0");
+        // No hardcoded collections; user creates collections freely.
     }
 
     /**

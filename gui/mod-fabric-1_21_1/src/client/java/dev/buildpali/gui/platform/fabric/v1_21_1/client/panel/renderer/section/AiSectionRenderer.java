@@ -74,12 +74,6 @@ public final class AiSectionRenderer implements WorldEditorSectionRenderer {
         sy += chatAreaH + SEC_PAD;
 
         // ── 2. 설정 및 입력 영역 ─────────────────────────
-        // 스타일 선택 (클릭 순환)
-        String currentStyle = WorldEditorPanelState.STYLE_LABELS[s.aiStyleIndex];
-        boolean styleHover = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
-        drawButton(ctx, tr, cx, sy, cw, BTN_H, "스타일: " + currentStyle + " (클릭하여 변경)", false, styleHover, false);
-        sy += BTN_H + ROW_GAP;
-
         // 프롬프트 입력 영역
         int textAreaH = (LABEL_H + 2) * 2 + 6;
         ctx.fill(cx, sy, cx + cw, sy + textAreaH, UIThemeManager.isLightMode() ? 0xFFEEEEEE : 0xFF1E1E1E);
@@ -144,16 +138,7 @@ public final class AiSectionRenderer implements WorldEditorSectionRenderer {
         int chatAreaH = 160;
         sy += chatAreaH + SEC_PAD;
 
-        // 2. 스타일 순환 변경
-        if (isOver(mx, my, cx, sy, cw, BTN_H)) {
-            s.aiStyleIndex = (s.aiStyleIndex + 1) % WorldEditorPanelState.STYLE_LABELS.length;
-            s.aiPromptFocused = false;
-            s.ioFileNameFocused = false;
-            return true;
-        }
-        sy += BTN_H + ROW_GAP;
-
-        // 3. 프롬프트 텍스트 에어리어 포커싱
+        // 2. 프롬프트 텍스트 에어리어 포커싱
         int textAreaH = (LABEL_H + 2) * 2 + 6;
         if (isOver(mx, my, cx, sy, cw, textAreaH)) {
             s.aiPromptFocused = true;
@@ -168,18 +153,15 @@ public final class AiSectionRenderer implements WorldEditorSectionRenderer {
         s.aiSelectionEnd = -1;
         sy += textAreaH + ROW_GAP;
 
-        // 4. 전송 버튼 클릭
+        // 3. 전송 버튼 클릭
         if (isOver(mx, my, cx, sy, cw, BTN_H)) {
             if (!s.aiPrompt.isEmpty()) {
                 String userPrompt = s.aiPrompt;
-                String currentStyle = WorldEditorPanelState.STYLE_LABELS[s.aiStyleIndex];
                 
                 s.aiChatHistory.add(new WorldEditorPanelState.AiChatMessage("user", userPrompt));
-                s.aiChatHistory.add(new WorldEditorPanelState.AiChatMessage("ai", "스타일 '" + currentStyle + "'으로 '" + userPrompt + "' 생성을 요청했습니다."));
+                s.aiChatHistory.add(new WorldEditorPanelState.AiChatMessage("ai", "'" + userPrompt + "' 생성을 요청했습니다."));
                 
-                CommandBuilder.sendAiCommand(
-                    WorldEditorPanelState.STYLE_IDS[s.aiStyleIndex],
-                    userPrompt);
+                CommandBuilder.sendAiCommand("", userPrompt);
                 
                 s.aiPrompt = "";
                 s.aiCursorPos = 0;

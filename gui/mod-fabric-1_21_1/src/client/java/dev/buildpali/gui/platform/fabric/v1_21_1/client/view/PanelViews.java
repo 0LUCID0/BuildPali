@@ -186,31 +186,6 @@ public class PanelViews {
 
         content.child(sectionHeader(net.minecraft.text.Text.translatable("gui.panel.ai.header").getString()));
 
-        content.child(infoLabel(net.minecraft.text.Text.translatable("gui.panel.ai.style_presets").getString()));
-        FlowLayout chipsRow1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        chipsRow1.gap(2);
-        FlowLayout chipsRow2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        chipsRow2.gap(2);
-        int presetIdx = 0;
-        for (var preset : dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager.PRESETS) {
-            boolean isSelected = preset.id.equals(sessionMgr.getSelectedStyleId());
-            var chip = Components.button(net.minecraft.text.Text.literal(preset.name), b -> {
-                sessionMgr.setSelectedStyleId(preset.id);
-                if (onRebuild != null) onRebuild.run();
-            });
-            size(chip, Sizing.content(), Sizing.fixed(15));
-            chip.renderer(io.wispforest.owo.ui.component.ButtonComponent.Renderer.flat(
-                isSelected ? 0xFF1D4ED8 : 0xFF2A2A2E,
-                isSelected ? 0xFF2563EB : 0xFF3D3D44,
-                0xFF1A1A1C));
-            tooltip(chip, net.minecraft.text.Text.literal(preset.promptAugmentation));
-            if (presetIdx < 3) chipsRow1.child(w(chip));
-            else chipsRow2.child(w(chip));
-            presetIdx++;
-        }
-        content.child(chipsRow1);
-        content.child(chipsRow2);
-
         FlowLayout chatLog = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         chatLog.surface(io.wispforest.owo.ui.core.Surface.flat(0xEE16161A));
         chatLog.padding(io.wispforest.owo.ui.core.Insets.of(4));

@@ -86,7 +86,7 @@ public class PanelInputHandler {
         // Ctrl+Enter: AI 즉시 실행
         if (panel.panelType == DockablePanel.PanelType.AI && ctrl && (keyCode == 257 || keyCode == 335)) {
             CommandBuilder.sendAiCommand(
-                WorldEditorPanelState.STYLE_IDS[Math.max(0, Math.min(state.aiStyleIndex, WorldEditorPanelState.STYLE_IDS.length - 1))],
+                "",
                 state.aiPrompt.isEmpty() ? "build" : state.aiPrompt);
             state.aiStatus = "AI 처리 중...";
             return true;

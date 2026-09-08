@@ -2,13 +2,14 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.ai;
 
 import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import net.minecraft.text.Text;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
- * AI 코파일럿 멀티턴 대화 세션 및 6대 건축 스타일 템플릿 매니저 (AiSessionManager)
+ * AI 코파일럿 멀티턴 대화 세션 매니저 (AiSessionManager)
+ * 사용자의 자유로운 프롬프트 입력을 위해 고정된 스타일 프리셋을 강제하지 않습니다.
  */
 public final class AiSessionManager {
 
@@ -27,21 +28,14 @@ public final class AiSessionManager {
         }
     }
 
-    public static final List<StylePreset> PRESETS = List.of(
-        new StylePreset("medieval", "중세 성채", "중세 고딕 양식의 석재와 목재, 뾰족한 아치 지붕 스타일로"),
-        new StylePreset("oriental", "⛩ 동양 가옥", "동양 전통 한옥/기와 양식의 처마 곡선과 붉은 기둥 스타일로"),
-        new StylePreset("cyberpunk", "사이버펑크", "사이버펑크 네온 조명과 어두운 콘크리트, 미래지향적 블록 배합으로"),
-        new StylePreset("fantasy", "요정 나무집", "판타지 엘프 요정의 거대한 신비로운 나무와 덩굴, 발광 블록 스타일로"),
-        new StylePreset("greek", "그리스 신전", "고대 그리스 로마 양식의 매끄러운 석영 기둥과 대리석 바닥 스타일로"),
-        new StylePreset("modern", "모던 하우스", "모던 미니멀리즘 건축 양식의 넓은 통유리와 콘크리트 테라스 스타일로")
-    );
+    public static final List<StylePreset> PRESETS = List.of();
 
     private final List<AiChatMessage> messages = new ArrayList<>();
-    private String selectedStyleId = "medieval";
+    private String selectedStyleId = "";
     private String lastGeneratedContext = null;
 
     private AiSessionManager() {
-        messages.add(AiChatMessage.system("BuildPali AI 코파일럿이 준비되었습니다. 건축 프롬프트를 입력하세요."));
+        messages.add(AiChatMessage.system(Text.translatable("gui.panel.ai.welcome").getString()));
     }
 
     public static AiSessionManager getInstance() {
@@ -49,7 +43,7 @@ public final class AiSessionManager {
     }
 
     public List<AiChatMessage> getMessages() {
-        return Collections.unmodifiableList(new ArrayList<>(messages));
+        return messages;
     }
 
     public String getSelectedStyleId() {
@@ -57,47 +51,42 @@ public final class AiSessionManager {
     }
 
     public void setSelectedStyleId(String styleId) {
-        this.selectedStyleId = styleId;
+        this.selectedStyleId = styleId != null ? styleId : "";
     }
 
     public void submitPrompt(String userPrompt) {
         if (userPrompt == null || userPrompt.isBlank()) return;
 
-        String styleName = getStyleName(selectedStyleId);
-        messages.add(AiChatMessage.user(userPrompt, styleName));
+        messages.add(AiChatMessage.user(userPrompt, ""));
 
         // 연속 대화 컨텍스트 구성
         StringBuilder fullPrompt = new StringBuilder();
-        StylePreset preset = getPreset(selectedStyleId);
-        if (preset != null) {
-            fullPrompt.append("[").append(preset.promptAugmentation).append("] ");
-        }
 
         // 이전 결과가 있으면 연속 수정 문맥 주입
         if (lastGeneratedContext != null && !lastGeneratedContext.isBlank()) {
-            fullPrompt.append("(이전 작업 문맥: ").append(lastGeneratedContext).append(") ");
+            fullPrompt.append("(context: ").append(lastGeneratedContext).append(") ");
         }
         fullPrompt.append(userPrompt);
 
-        // 명령 전송
-        CommandBuilder.sendAiCommand(selectedStyleId, fullPrompt.toString());
+        // 명령 전송 (강제 스타일 없이 순수 프롬프트 전송)
+        CommandBuilder.sendAiCommand("", fullPrompt.toString());
 
         // 어시스턴트 응답 기록
-        messages.add(AiChatMessage.assistant("'" + userPrompt + "' 명령을 생성 중입니다..."));
+        messages.add(AiChatMessage.assistant("'" + userPrompt + "'"));
         lastGeneratedContext = userPrompt;
 
         // 히스토리 크기 제한
         while (messages.size() > MAX_HISTORY_TURNS * 2 + 1) {
-            messages.remove(1); // 시스템 메시지(0번) 제외하고 오래된 메시지 삭제
+            messages.remove(1);
         }
 
-        EditorState.get().showToast("AI 건축 생성 시작: " + userPrompt, false);
+        EditorState.get().showToast(Text.translatable("gui.panel.ai.started", userPrompt).getString(), false);
     }
 
     public void clearHistory() {
         messages.clear();
         lastGeneratedContext = null;
-        messages.add(AiChatMessage.system("대화 세션 히스토리가 초기화되었습니다."));
+        messages.add(AiChatMessage.system(Text.translatable("gui.panel.ai.cleared").getString()));
     }
 
     private StylePreset getPreset(String id) {
@@ -108,7 +97,6 @@ public final class AiSessionManager {
     }
 
     private String getStyleName(String id) {
-        StylePreset p = getPreset(id);
-        return p != null ? p.name : "일반";
+        return "";
     }
 }

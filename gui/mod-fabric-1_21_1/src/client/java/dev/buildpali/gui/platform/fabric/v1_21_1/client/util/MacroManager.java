@@ -37,29 +37,10 @@ public final class MacroManager {
     private static final List<String> currentRecording = new ArrayList<>();
 
     static {
-        // ── 내장 매크로 ────────────────────────────────
-        addBuiltin("지형_준비",
-            List.of("sel wand", "edit smooth 2", "edit naturalize"),
-            "선택 영역 지형 준비 (smooth + naturalize)");
-        addBuiltin("건물_기초",
-            List.of("edit set stone", "edit walls stone_bricks", "edit hollow 1"),
-            "빈 석재 건물 틀 만들기");
-        addBuiltin("브러시_빠른",
-            List.of("brush sphere stone 5", "brush apply"),
-            "구형 브러시 즉시 적용");
-        addBuiltin("AI_건물",
-            List.of("ai status", "ai plan start build a medieval tower", "ai plan next"),
-            "AI 중세 탑 건축 시작");
-        addBuiltin("선택_초기화",
-            List.of("sel clear", "edit unmask"),
-            "선택 + 마스크 초기화");
+        // No hardcoded default macros; users freely record and manage their own macros.
     }
 
     private MacroManager() {}
-
-    private static void addBuiltin(String name, List<String> cmds, String desc) {
-        macros.put(name, new MacroEntry(name, new ArrayList<>(cmds), desc));
-    }
 
     // ── 녹화 ────────────────────────────────────────────
 
@@ -128,9 +109,6 @@ public final class MacroManager {
     }
 
     public static boolean deleteMacro(String name) {
-        // 내장 매크로는 삭제 불가
-        if (List.of("지형_준비","건물_기초","브러시_빠른","AI_건물","선택_초기화").contains(name))
-            return false;
         return macros.remove(name) != null;
     }
 
