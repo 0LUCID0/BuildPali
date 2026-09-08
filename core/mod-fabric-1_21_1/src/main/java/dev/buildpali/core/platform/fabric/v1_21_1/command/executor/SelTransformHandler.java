@@ -55,7 +55,7 @@ public final class SelTransformHandler {
 
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel == null || !sel.isComplete()) {
-            player.sendMessage(Text.literal("§c[BuildPali] §r선택 영역이 필요합니다."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("error.no_selection"), false);
             return 0;
         }
 
@@ -75,10 +75,12 @@ public final class SelTransformHandler {
         BuildPaliCoreFabricMod.setPlayerPos2(playerId, new BlockPos3i(chunkMaxX, maxY, chunkMaxZ));
 
         int chunkCount = ((chunkMaxX - chunkMinX) / 16 + 1) * ((chunkMaxZ - chunkMinZ) / 16 + 1);
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §r선택 영역을 §b" + chunkCount + "§r 청크로 확장 완료\n"
-            + "  §7(" + chunkMinX + "," + chunkMinZ + ") ~ ("
-            + chunkMaxX + "," + chunkMaxZ + ")"), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.chunk_expand.done",
+            "count", String.valueOf(chunkCount),
+            "minX", String.valueOf(chunkMinX),
+            "minZ", String.valueOf(chunkMinZ),
+            "maxX", String.valueOf(chunkMaxX),
+            "maxZ", String.valueOf(chunkMaxZ)), false);
         return 1;
     }
 
@@ -94,8 +96,9 @@ public final class SelTransformHandler {
         BuildPaliCoreFabricMod.setPlayerPos1(selection.playerId(), newBounds[0]);
         BuildPaliCoreFabricMod.setPlayerPos2(selection.playerId(), newBounds[1]);
 
-        selection.player().sendMessage(Text.literal(
-            "§a[BuildPali] §r선택 영역 수직 확장: Y=§e" + newBounds[0].getY() + "§r ~ Y=§e" + newBounds[1].getY() + "§r"), false);
+        selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.expand_vert.done",
+            "minY", String.valueOf(newBounds[0].getY()),
+            "maxY", String.valueOf(newBounds[1].getY())), false);
         return 1;
     }
 
@@ -204,7 +207,7 @@ public final class SelTransformHandler {
 
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel == null || !sel.isComplete()) {
-            player.sendMessage(Text.literal("§c[BuildPali] §r선택 영역이 필요합니다."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("error.no_selection"), false);
             return 0;
         }
 
@@ -215,7 +218,7 @@ public final class SelTransformHandler {
         BuildPaliCoreFabricMod.setPlayerPos1(playerId, newBounds[0]);
         BuildPaliCoreFabricMod.setPlayerPos2(playerId, newBounds[1]);
 
-        player.sendMessage(Text.literal("§a[BuildPali] §r선택 영역 §e" + amount + "§r칸 확장 완료."), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.grow.done", "amount", String.valueOf(amount)), false);
         return 1;
     }
 
@@ -226,7 +229,7 @@ public final class SelTransformHandler {
 
         BlockPos3i target = BuildPaliCoreFabricMod.getHPosTarget(player);
         if (target == null) {
-            player.sendMessage(Text.literal("§c[BuildPali] §r바라보는 블록이 없습니다."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.fuzzy.no_target"), false);
             return 0;
         }
 
@@ -241,7 +244,7 @@ public final class SelTransformHandler {
         FuzzySelector.Result result = FuzzySelector.selectWithResult(target, accessor, maxBlocks);
 
         if (result.positions.isEmpty()) {
-            player.sendMessage(Text.literal("§e[BuildPali] §r선택된 블록이 없습니다."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.fuzzy.empty"), false);
             return 0;
         }
 
@@ -252,10 +255,11 @@ public final class SelTransformHandler {
         BuildPaliCoreFabricMod.setPlayerPos1(playerId, bbox[0]);
         BuildPaliCoreFabricMod.setPlayerPos2(playerId, bbox[1]);
 
-        String limitMsg = result.limitHit ? " §c(한도 도달 — 일부 누락)" : "";
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §rFuzzy 선택 완료: §e" + result.targetBlockId
-            + "§r §b" + result.positions.size() + "§r개 블록" + limitMsg), false);
+        String limitMsg = result.limitHit ? dev.buildpali.core.platform.fabric.v1_21_1.service.LocalizationService.getLocalizedString("msg.sel.fuzzy.limit_hit") : "";
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.fuzzy.done",
+            "block", result.targetBlockId,
+            "count", String.valueOf(result.positions.size()),
+            "limit", limitMsg), false);
         return 1;
     }
 }

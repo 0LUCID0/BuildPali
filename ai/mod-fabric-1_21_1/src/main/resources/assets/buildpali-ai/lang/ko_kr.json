@@ -334,6 +334,16 @@
   "ai.pipeline.completed_all": "§a[AI] %s 완료 (총 %s개 모듈 실행)",
   "ai.pipeline.cycle_start": "§6[AI] 사이클 %s/%s 시작...",
   "ai.pipeline.cycle_goal_met": "§a[AI] 목표 달성 기준 충족 (사이클 %s에서 종료)",
-  "ai.pipeline.max_cycles_reached": "§e[AI] 최대 사이클(%s) 도달로 중단"
+  "ai.pipeline.max_cycles_reached": "§e[AI] 최대 사이클(%s) 도달로 중단",
+  "ai.pipeline.run_start": "§6[AI] %s 실행 시작 - 모듈 %s개%s",
+  "ai.pipeline.max_cycles_suffix": " | 최대 %s회 반복",
+  "ai.pipeline.module_start": "§e[AI] ▶ 모듈 시작: %s (%s)",
+  "ai.pipeline.module_step_done": "§7[AI] ✓ %s - 명령 %s개%s",
+  "ai.pipeline.error": "§c[AI] ✗ %s",
+  "ai.pipeline.run_finish": "§6[AI] %s 종료 - 누적 명령 %s개%s",
+  "ai.pipeline.run_cancelled_suffix": " §c(중단: %s)",
+  "ai.pipeline.recursive_finish": "§6[AI] %s 종료 - 반복 %s회, 누적 명령 %s개%s",
+  "ai.pipeline.goal_reached_suffix": " §a(목표 달성)",
+  "ai.pipeline.stop_reason_suffix": " §e(종료: %s)"
 }
 

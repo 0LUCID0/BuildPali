@@ -210,14 +210,14 @@ public final class UtilCommandExecutor {
 
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
         if (sel == null || !sel.isComplete()) {
-            player.sendMessage(Text.literal("§c[BuildPali] §r선택 영역이 필요합니다."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("error.no_selection"), false);
             return 0;
         }
 
         ServerWorld world = player.getServerWorld();
         int updated = EditOperations.fixLighting(world, sel.getMin(), sel.getMax());
 
-        player.sendMessage(Text.literal("§a[BuildPali] §r조명 갱신 완료: §b" + updated + "§r 블록."), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.relight.done", "count", String.valueOf(updated)), false);
         return 1;
     }
 }

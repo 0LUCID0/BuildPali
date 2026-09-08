@@ -334,6 +334,16 @@
   "ai.pipeline.completed_all": "§a[AI] %s completed (Total %s modules executed)",
   "ai.pipeline.cycle_start": "§6[AI] Cycle %s/%s starting...",
   "ai.pipeline.cycle_goal_met": "§a[AI] Goal criteria met (Stopping at cycle %s)",
-  "ai.pipeline.max_cycles_reached": "§e[AI] Stopped: reached maximum cycles (%s)"
+  "ai.pipeline.max_cycles_reached": "§e[AI] Stopped: reached maximum cycles (%s)",
+  "ai.pipeline.run_start": "§6[AI] Starting %s - %s modules%s",
+  "ai.pipeline.max_cycles_suffix": " | max %s cycles",
+  "ai.pipeline.module_start": "§e[AI] ▶ Starting module: %s (%s)",
+  "ai.pipeline.module_step_done": "§7[AI] ✓ %s - %s commands%s",
+  "ai.pipeline.error": "§c[AI] ✗ %s",
+  "ai.pipeline.run_finish": "§6[AI] %s finished - %s total commands%s",
+  "ai.pipeline.run_cancelled_suffix": " §c(aborted: %s)",
+  "ai.pipeline.recursive_finish": "§6[AI] %s finished - %s iterations, %s total commands%s",
+  "ai.pipeline.goal_reached_suffix": " §a(goal reached)",
+  "ai.pipeline.stop_reason_suffix": " §e(stopped: %s)"
 }
 

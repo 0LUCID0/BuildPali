@@ -87,11 +87,11 @@ public final class SelStorageHandler {
 
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (sel == null || !sel.isComplete()) {
-            player.sendMessage(Text.literal("§c[BuildPali] §r현재 선택 영역이 없습니다."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("error.no_selection"), false);
             return 0;
         }
         if (sel.getStoredRegions().isEmpty()) {
-            player.sendMessage(Text.literal("§c[BuildPali] §r저장된 영역이 없습니다. §7/bp sel store§r 로 먼저 저장하세요."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.region.none"), false);
             return 0;
         }
 
@@ -100,19 +100,19 @@ public final class SelStorageHandler {
         CuboidRegion other = new CuboidRegion(stored.p1, stored.p2);
 
         Region result;
-        String opName;
+        String opKey;
         switch (op) {
             case "union":
                 result = new CompositeRegions.UnionRegion(current, other);
-                opName = "합집합";
+                opKey = "msg.sel.boolean.union";
                 break;
             case "intersect":
                 result = new CompositeRegions.IntersectionRegion(current, other);
-                opName = "교집합";
+                opKey = "msg.sel.boolean.intersect";
                 break;
             default:
                 result = new CompositeRegions.DifferenceRegion(current, other);
-                opName = "차집합";
+                opKey = "msg.sel.boolean.subtract";
                 break;
         }
 
@@ -124,10 +124,15 @@ public final class SelStorageHandler {
 
         sel.setActiveRegion(result);
 
-        player.sendMessage(Text.literal(
-            "§a[BuildPali] §r" + opName + " 완료: §e("
-            + newMin.getX() + "," + newMin.getY() + "," + newMin.getZ() + ")§r → §e("
-            + newMax.getX() + "," + newMax.getY() + "," + newMax.getZ() + ")§r"), false);
+        String opName = dev.buildpali.core.platform.fabric.v1_21_1.service.LocalizationService.getLocalizedString(opKey);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.boolean.done",
+            "op", opName,
+            "x1", String.valueOf(newMin.getX()),
+            "y1", String.valueOf(newMin.getY()),
+            "z1", String.valueOf(newMin.getZ()),
+            "x2", String.valueOf(newMax.getX()),
+            "y2", String.valueOf(newMax.getY()),
+            "z2", String.valueOf(newMax.getZ())), false);
         return 1;
     }
 }

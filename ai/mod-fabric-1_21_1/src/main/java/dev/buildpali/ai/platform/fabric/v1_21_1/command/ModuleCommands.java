@@ -346,24 +346,23 @@ public final class ModuleCommands {
             }
         };
 
-        src.sendFeedback(() -> Text.literal("§6[AI] " + label + " 실행 시작 - 모듈 " + modules.size() + "개"
-                + (maxCycles > 1 ? " | 최대 " + maxCycles + "회 반복" : "")), false);
+        String cycleSuffix = maxCycles > 1 ? Text.translatable("ai.pipeline.max_cycles_suffix", maxCycles).getString() : "";
+        src.sendFeedback(() -> Text.translatable("ai.pipeline.run_start", label, modules.size(), cycleSuffix), false);
 
         CompletableFuture.runAsync(() -> {
             BuildPipeline pipeline = new BuildPipeline(modules, chat)
-                    .onModuleStart(m -> sendOnMain(src, "§e[AI] ▶ 모듈 시작: " + m.id() + " (" + m.displayName() + ")"))
+                    .onModuleStart(m -> sendOnMain(src, Text.translatable("ai.pipeline.module_start", m.id(), m.displayName())))
                     .onModuleEnd(result -> {
-                        sendOnMain(src, "§7[AI] ✓ " + result.moduleId()
-                                + " - 명령 " + result.commands().size() + "개"
-                                + (result.notes().isEmpty() ? "" : " | " + String.join(" ", result.notes())));
+                        String noteSuffix = result.notes().isEmpty() ? "" : " | " + String.join(" ", result.notes());
+                        sendOnMain(src, Text.translatable("ai.pipeline.module_step_done", result.moduleId(), result.commands().size(), noteSuffix));
                     })
-                    .onError(msg -> sendOnMain(src, "§c[AI] ✗ " + msg));
+                    .onError(msg -> sendOnMain(src, Text.translatable("ai.pipeline.error", msg)));
 
             if (maxCycles <= 1) {
                 BuildPipeline.Run run = pipeline.execute(initial);
 
-                sendOnMain(src, "§6[AI] " + label + " 종료 - 누적 명령 " + run.commands.size() + "개"
-                        + (run.cancelled ? " §c(중단: " + run.failureReason + ")" : ""));
+                String cancelSuffix = run.cancelled ? Text.translatable("ai.pipeline.run_cancelled_suffix", run.failureReason).getString() : "";
+                sendOnMain(src, Text.translatable("ai.pipeline.run_finish", label, run.commands.size(), cancelSuffix));
 
                 if (!run.commands.isEmpty()) {
                     src.getServer().execute(() -> {
@@ -377,9 +376,10 @@ public final class ModuleCommands {
             BuildPipeline.RecursiveRun recursive = pipeline.executeRecursively(initial, maxCycles,
                     (latestCtx, cycleRun, iterationIndex) -> isGoalReached(cycleRun));
 
-            sendOnMain(src, "§6[AI] " + label + " 종료 - 반복 " + recursive.iterations + "회, 누적 명령 "
-                    + recursive.commands.size() + "개"
-                    + (recursive.goalReached ? " §a(목표 달성)" : " §e(종료: " + recursive.stopReason + ")"));
+            String goalSuffix = recursive.goalReached
+                    ? Text.translatable("ai.pipeline.goal_reached_suffix").getString()
+                    : Text.translatable("ai.pipeline.stop_reason_suffix", recursive.stopReason).getString();
+            sendOnMain(src, Text.translatable("ai.pipeline.recursive_finish", label, recursive.iterations, recursive.commands.size(), goalSuffix));
 
             if (!recursive.commands.isEmpty()) {
                 src.getServer().execute(() -> {
@@ -436,6 +436,13 @@ public final class ModuleCommands {
     private static void sendOnMain(ServerCommandSource src, String msg) {
         try {
             src.getServer().execute(() -> src.sendFeedback(() -> Text.literal(msg), false));
+        } catch (Exception ignored) {
+        }
+    }
+
+    private static void sendOnMain(ServerCommandSource src, Text msg) {
+        try {
+            src.getServer().execute(() -> src.sendFeedback(() -> msg, false));
         } catch (Exception ignored) {
         }
     }

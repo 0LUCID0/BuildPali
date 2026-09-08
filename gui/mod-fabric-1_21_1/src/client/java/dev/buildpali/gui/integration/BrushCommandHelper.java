@@ -1,6 +1,7 @@
 package dev.buildpali.gui.integration;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import net.minecraft.text.Text;
 
 /**
  * Handles brush and terrain sculpt commands.
@@ -100,7 +101,7 @@ public final class BrushCommandHelper {
 
     public static void sendGravityBrushCommand(String material, int radius) {
         CommandContextHelper.sendCommand(String.format("brush gravity %s %d", CommandContextHelper.sanitizeCommandToken(material), radius));
-        EditorState.get().showToast(String.format("§a중력 낙하 브러시 장착: %s (반경 %d)", material, radius), false);
+        EditorState.get().showToast(Text.translatable("gui.toast.brush.gravity", material, radius).getString(), false);
     }
 
     public static void sendFlattenBrushCommand(int radius, double height) {
@@ -117,6 +118,6 @@ public final class BrushCommandHelper {
 
     public static void sendOverlayBrushCommand(String material, int radius) {
         CommandContextHelper.sendCommand(String.format("brush overlay %s %d", CommandContextHelper.sanitizeCommandToken(material), radius));
-        EditorState.get().showToast(String.format("§a표면 덮기 브러시 장착: %s (반경 %d)", material, radius), false);
+        EditorState.get().showToast(Text.translatable("gui.toast.brush.overlay", material, radius).getString(), false);
     }
 }

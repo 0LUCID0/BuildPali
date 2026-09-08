@@ -5,6 +5,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandl
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.Text;
 
 /**
  * 게임 화면 단축키 HUD 오버레이.
@@ -39,13 +40,13 @@ public final class ShortcutHudRenderer {
         record Shortcut(String key, String desc, boolean active) {}
 
         Shortcut[] shortcuts = {
-            new Shortcut("B",          "GUI 열기",      false),
-            new Shortcut("G",          "Face Grab",     SelectionGrabHandler.isGrabbing()),
-            new Shortcut("Shift+G",    "Object Grab",   SelectionGrabHandler.isObjectGrabbing()),
-            new Shortcut("R",          "라디얼 메뉴",   f.radialOpen),
-            new Shortcut("E",          "스포이드",      f.eyedropperActive),
-            new Shortcut("Ctrl+A",     "선택 추가",     false),
-            new Shortcut("Alt+1~5",    "도구 프리셋",   false),
+            new Shortcut("B",          Text.translatable("gui.shortcut.open_gui").getString(),      false),
+            new Shortcut("G",          Text.translatable("gui.shortcut.face_grab").getString(),     SelectionGrabHandler.isGrabbing()),
+            new Shortcut("Shift+G",    Text.translatable("gui.shortcut.object_grab").getString(),   SelectionGrabHandler.isObjectGrabbing()),
+            new Shortcut("R",          Text.translatable("gui.shortcut.radial_menu").getString(),   f.radialOpen),
+            new Shortcut("E",          Text.translatable("gui.shortcut.eyedropper").getString(),    f.eyedropperActive),
+            new Shortcut("Ctrl+A",     Text.translatable("gui.shortcut.add_selection").getString(), false),
+            new Shortcut("Alt+1~5",    Text.translatable("gui.shortcut.tool_preset").getString(),   false),
         };
 
         // 패널 크기 계산

@@ -52,14 +52,10 @@ public final class UtilPlayerConfigHandler {
     private static int applyFastMode(ServerPlayerEntity player, String id, boolean on) {
         if (on) {
             FAST_MODE_PLAYERS.add(id);
-            player.sendMessage(Text.literal(
-                "§a[BuildPali] §rFast 모드 §bON§r.\n"
-                + "  §7블록 물리/조명 업데이트 억제 — 대규모 작업이 빨라집니다.\n"
-                + "  §e/bp util fast off§r 으로 반드시 해제 후 정상 플레이."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.fast.on"), false);
         } else {
             FAST_MODE_PLAYERS.remove(id);
-            player.sendMessage(Text.literal(
-                "§a[BuildPali] §rFast 모드 §cOFF§r. 블록 업데이트 정상화."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.fast.off"), false);
         }
         return 1;
     }
@@ -72,14 +68,9 @@ public final class UtilPlayerConfigHandler {
         }
         int limit = getPlayerLimit(player.getUuidAsString());
         if (limit < 0) {
-            player.sendMessage(Text.literal(
-                "§e[BuildPali] §r최대 블록 제한: §b무제한\n"
-                + "  §7/bp util limit <숫자>§r 로 제한 설정"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.limit.info.unlimited"), false);
         } else {
-            final int l = limit;
-            player.sendMessage(Text.literal(
-                "§e[BuildPali] §r최대 블록 제한: §b" + l + "§r 블록/작업\n"
-                + "  §7/bp util limit unlimited§r 으로 해제"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.limit.info.set", "limit", String.valueOf(limit)), false);
         }
         return 1;
     }
@@ -93,13 +84,10 @@ public final class UtilPlayerConfigHandler {
         String id = player.getUuidAsString();
         if (limit < 0) {
             PLAYER_LIMITS.remove(id);
-            player.sendMessage(Text.literal(
-                "§a[BuildPali] §r블록 제한 §b해제§r."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.limit.cleared"), false);
         } else {
             PLAYER_LIMITS.put(id, limit);
-            player.sendMessage(Text.literal(
-                "§a[BuildPali] §r블록 제한: §b" + limit + "§r 블록/작업 설정.\n"
-                + "  §7이 이상 편집 시 경고가 표시됩니다."), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.limit.applied", "limit", String.valueOf(limit)), false);
         }
         return 1;
     }

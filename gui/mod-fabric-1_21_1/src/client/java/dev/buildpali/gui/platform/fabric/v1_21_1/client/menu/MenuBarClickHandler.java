@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.menu;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
 import net.minecraft.client.font.TextRenderer;
+import net.minecraft.text.Text;
 
 /**
  * 메뉴 바 클릭 핸들러
@@ -14,8 +15,16 @@ public class MenuBarClickHandler {
     private static final int MENU_SPACING = 80;
     private static final int BAR_HEIGHT = 44;
     private static final int ITEM_HEIGHT = 28;
-    private static final String[] MENUS = {"도구", "크리에이티브", "창", "설정"};
     private static final String DEV_MONITORING_PROPERTY = "buildpali.gui.debugConsole";
+
+    public static String[] getMenuTitles() {
+        return new String[]{
+            Text.translatable("gui.menu.tools").getString(),
+            Text.translatable("gui.menu.creative").getString(),
+            Text.translatable("gui.menu.window").getString(),
+            Text.translatable("gui.menu.settings").getString()
+        };
+    }
 
     /**
      * 메뉴 바 클릭 처리
@@ -31,10 +40,11 @@ public class MenuBarClickHandler {
                                          TextRenderer textRenderer,
                                          GuiStateManager stateManager,
                                          MenuItemClickHandler onMenuItemClick) {
+        String[] menus = getMenuTitles();
         // 메뉴 바 클릭
-        for (int i = 0; i < MENUS.length; i++) {
+        for (int i = 0; i < menus.length; i++) {
             int mx = MENU_X + (i * MENU_SPACING);
-            int textWidth = textRenderer.getWidth(MENUS[i]);
+            int textWidth = textRenderer.getWidth(menus[i]);
             int itemWidth = textWidth + 16;
             int itemY = MENU_Y;
             if (mouseX >= mx && mouseX < mx + itemWidth && mouseY >= itemY && mouseY < itemY + ITEM_HEIGHT) {
@@ -64,7 +74,7 @@ public class MenuBarClickHandler {
 
             boolean inDropdown = mouseX >= dropdownX && mouseX < dropdownX + menuWidth &&
                 mouseY >= dropdownY && mouseY < dropdownY + menuHeight;
-            boolean inMenuBar = mouseX >= MENU_X && mouseX < MENU_X + (MENU_SPACING * MENUS.length) &&
+            boolean inMenuBar = mouseX >= MENU_X && mouseX < MENU_X + (MENU_SPACING * menus.length) &&
                 mouseY >= MENU_Y && mouseY < MENU_Y + BAR_HEIGHT;
             if (!inDropdown && !inMenuBar) {
                 stateManager.openedMenuIndex = -1;
@@ -76,11 +86,39 @@ public class MenuBarClickHandler {
     private static String[] getMenuItems(int menuIndex) {
         return switch (menuIndex) {
             case 0 -> isDebugConsoleEnabled()
-                ? new String[]{"속성 편집기", "NBT 편집기", "레시피 뷰어", "엔티티 관리", "모니터링"}
-                : new String[]{"속성 편집기", "NBT 편집기", "레시피 뷰어", "엔티티 관리"};
-            case 1 -> new String[]{"블록 히스토리", "블록 상태 검사기", "3D 뷰포트", "그라디언트 빌더", "팔레트 관리", "색상 필터", "커스텀 컬렉션", "속성 필터"};
-            case 2 -> new String[]{"인벤토리", "크리에이티브", "기능 블록"};
-            case 3 -> new String[]{"GUI 설정", "키 바인딩", "테마"};
+                ? new String[]{
+                    Text.translatable("gui.menu.item.property_editor").getString(),
+                    Text.translatable("gui.menu.item.nbt_editor").getString(),
+                    Text.translatable("gui.menu.item.recipe_viewer").getString(),
+                    Text.translatable("gui.menu.item.entity_manager").getString(),
+                    Text.translatable("gui.menu.item.monitoring").getString()
+                }
+                : new String[]{
+                    Text.translatable("gui.menu.item.property_editor").getString(),
+                    Text.translatable("gui.menu.item.nbt_editor").getString(),
+                    Text.translatable("gui.menu.item.recipe_viewer").getString(),
+                    Text.translatable("gui.menu.item.entity_manager").getString()
+                };
+            case 1 -> new String[]{
+                Text.translatable("gui.menu.item.block_history").getString(),
+                Text.translatable("gui.menu.item.state_inspector").getString(),
+                Text.translatable("gui.menu.item.viewport_3d").getString(),
+                Text.translatable("gui.menu.item.gradient_builder").getString(),
+                Text.translatable("gui.menu.item.palette_manager").getString(),
+                Text.translatable("gui.menu.item.color_filter").getString(),
+                Text.translatable("gui.menu.item.custom_collection").getString(),
+                Text.translatable("gui.menu.item.property_filter").getString()
+            };
+            case 2 -> new String[]{
+                Text.translatable("gui.menu.item.inventory").getString(),
+                Text.translatable("gui.menu.item.creative").getString(),
+                Text.translatable("gui.menu.item.functional_blocks").getString()
+            };
+            case 3 -> new String[]{
+                Text.translatable("gui.menu.item.gui_settings").getString(),
+                Text.translatable("gui.menu.item.key_bindings").getString(),
+                Text.translatable("gui.menu.item.theme").getString()
+            };
             default -> new String[0];
         };
     }

@@ -1,6 +1,7 @@
 package dev.buildpali.gui.integration;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import net.minecraft.text.Text;
 
 /**
  * Handles generation and dispatching of 3D geometric shape commands.
@@ -52,8 +53,9 @@ public final class ShapeCommandHelper {
         if (!coords.isEmpty()) cmd += " " + coords;
 
         CommandContextHelper.sendCommand(cmd);
-        EditorState.get().pushJob("도형 생성: " + shapeType + " r=" + (int) radius);
-        EditorState.get().showToast("§f도형 생성: " + shapeType + (coords.isEmpty() ? "" : " (크로스헤어)"), false);
+        EditorState.get().pushJob(Text.translatable("gui.job.shape.generate", shapeType, (int) radius).getString());
+        String crosshairSuffix = coords.isEmpty() ? "" : Text.translatable("gui.toast.shape.crosshair_suffix").getString();
+        EditorState.get().showToast(Text.translatable("gui.toast.shape.generated", shapeType, crosshairSuffix).getString(), false);
     }
 
     /**
@@ -95,8 +97,8 @@ public final class ShapeCommandHelper {
                 break;
         }
         CommandContextHelper.sendCommand(cmd);
-        EditorState.get().pushJob("배치: " + shapeType + " @ " + x + "," + y + "," + z);
-        EditorState.get().showToast("§f" + shapeType + " 배치 §7(" + x + ", " + y + ", " + z + ")", false);
+        EditorState.get().pushJob(Text.translatable("gui.job.shape.placed", shapeType, x, y, z).getString());
+        EditorState.get().showToast(Text.translatable("gui.toast.shape.placed", shapeType, x, y, z).getString(), false);
     }
 
     /**
@@ -120,6 +122,6 @@ public final class ShapeCommandHelper {
         String cmd = String.format("shape %s %s %.1f -h %d", shapeType, material, radius, Math.max(1, thickness));
         if (!coords.isEmpty()) cmd += " " + coords;
         CommandContextHelper.sendCommand(cmd);
-        EditorState.get().showToast(String.format("§a속 빈 도형 생성 (%s, 두께 %d)", shapeType, thickness), false);
+        EditorState.get().showToast(Text.translatable("gui.toast.shape.hollow", shapeType, thickness).getString(), false);
     }
 }

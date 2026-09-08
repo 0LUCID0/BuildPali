@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 import dev.buildpali.gui.GuiManager;
 import dev.buildpali.gui.integration.CommandBuilder;
@@ -168,7 +169,7 @@ public class GuiEventHandler {
                     double cy = client.getWindow().getHeight() / 2.0;
                     if (shift) {
                         if (!SelectionGrabHandler.startObjectGrab(cx, cy)) {
-                            EditorState.get().showToast("§7Object 축 핸들에 조준 후 Shift+G", true);
+                            EditorState.get().showToast(Text.translatable("gui.toast.grab.object_hint").getString(), true);
                         }
                     } else {
                         SelectionGrabHandler.startGrab(cx, cy);
@@ -181,7 +182,7 @@ public class GuiEventHandler {
                 EditorState f = EditorState.get();
                 if (f.hasSelection && f.selectionPos1 != null && f.selectionPos2 != null) {
                     f.addExtraSelection(f.selectionPos1, f.selectionPos2);
-                    f.showToast("§a+§f 선택 §b" + (f.getExtraSelectionCount() + 1) + "§f 추가됨", false);
+                    f.showToast(Text.translatable("gui.toast.sel.added", f.getExtraSelectionCount() + 1).getString(), false);
                 }
             }
 

@@ -6,6 +6,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIAnimationManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.font.TextRenderer;
+import net.minecraft.text.Text;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -37,7 +38,7 @@ public class MenuHandler {
 
         // toolbar 배경은 BuildPaliOwoMainScreen에서 이미 렌더링하므로 여기서는 스킵
 
-        String[] menus = {"도구", "크리에이티브", "창", "설정"};
+        String[] menus = MenuBarClickHandler.getMenuTitles();
 
         for (int i = 0; i < menus.length; i++) {
             int mx = menuX + (i * menuSpacing);
@@ -152,13 +153,37 @@ public class MenuHandler {
     private String[] getMenuItems(int menuIndex) {
         return switch (menuIndex) {
             case 0 -> isDebugConsoleEnabled()
-                ? new String[]{"속성 편집기", "NBT 편집기", "레시피 뷰어", "엔티티 관리", "모니터링"}
-                : new String[]{"속성 편집기", "NBT 편집기", "레시피 뷰어", "엔티티 관리"};
-            case 1 -> new String[]{"블록 히스토리", "블록 상태 검사기", "3D 뷰포트", "그라디언트 빌더", "팔레트 관리", "색상 필터", "커스텀 컬렉션", "속성 필터"};
-            case 2 -> new String[]{"인벤토리", "크리에이티브", "기능 블록"};
+                ? new String[]{
+                    Text.translatable("gui.menu.item.property_editor").getString(),
+                    Text.translatable("gui.menu.item.nbt_editor").getString(),
+                    Text.translatable("gui.menu.item.recipe_viewer").getString(),
+                    Text.translatable("gui.menu.item.entity_manager").getString(),
+                    Text.translatable("gui.menu.item.monitoring").getString()
+                }
+                : new String[]{
+                    Text.translatable("gui.menu.item.property_editor").getString(),
+                    Text.translatable("gui.menu.item.nbt_editor").getString(),
+                    Text.translatable("gui.menu.item.recipe_viewer").getString(),
+                    Text.translatable("gui.menu.item.entity_manager").getString()
+                };
+            case 1 -> new String[]{
+                Text.translatable("gui.menu.item.block_history").getString(),
+                Text.translatable("gui.menu.item.state_inspector").getString(),
+                Text.translatable("gui.menu.item.viewport_3d").getString(),
+                Text.translatable("gui.menu.item.gradient_builder").getString(),
+                Text.translatable("gui.menu.item.palette_manager").getString(),
+                Text.translatable("gui.menu.item.color_filter").getString(),
+                Text.translatable("gui.menu.item.custom_collection").getString(),
+                Text.translatable("gui.menu.item.property_filter").getString()
+            };
+            case 2 -> new String[]{
+                Text.translatable("gui.menu.item.inventory").getString(),
+                Text.translatable("gui.menu.item.creative").getString(),
+                Text.translatable("gui.menu.item.functional_blocks").getString()
+            };
             case 3 -> new String[]{
-                "GUI 설정",
-                "키 바인딩",
+                Text.translatable("gui.menu.item.gui_settings").getString(),
+                Text.translatable("gui.menu.item.key_bindings").getString(),
                 UIThemeManager.getThemeToggleIcon() + " " + UIThemeManager.getThemeName()
             };
             default -> new String[0];
@@ -176,7 +201,7 @@ public class MenuHandler {
         int menuX = 10;
         int menuY = 0;
         int menuSpacing = 80;
-        String[] menus = {"도구", "창", "설정"};
+        String[] menus = MenuBarClickHandler.getMenuTitles();
 
         for (int i = 0; i < menus.length; i++) {
             int mx = menuX + (i * menuSpacing);

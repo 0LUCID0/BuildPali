@@ -1,6 +1,7 @@
 package dev.buildpali.gui.integration;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 
 /**
@@ -97,9 +98,9 @@ public final class EditCommandHelper {
         BlockPos target = CommandContextHelper.getCrosshairTarget();
         if (target != null) {
             CommandContextHelper.sendCommand(String.format("edit flip_state %s %d %d %d", property, target.getX(), target.getY(), target.getZ()));
-            EditorState.get().showToast("§a블록 속성 반전: " + property, false);
+            EditorState.get().showToast(Text.translatable("gui.toast.edit.flip_state", property).getString(), false);
         } else {
-            EditorState.get().showToast("§c바라보는 블록이 없습니다.", true);
+            EditorState.get().showToast(Text.translatable("gui.toast.edit.no_target_block").getString(), true);
         }
     }
 
@@ -108,9 +109,9 @@ public final class EditCommandHelper {
         if (target != null) {
             String fullText = String.format("%s|%s|%s|%s", l1, l2, l3, l4);
             CommandContextHelper.sendCommand(String.format("edit sign \"%s\" %d %d %d", fullText, target.getX(), target.getY(), target.getZ()));
-            EditorState.get().showToast("§a표지판 텍스트 동기화 완료", false);
+            EditorState.get().showToast(Text.translatable("gui.toast.edit.sign_synced").getString(), false);
         } else {
-            EditorState.get().showToast("§c바라보는 표지판 블록이 없습니다.", true);
+            EditorState.get().showToast(Text.translatable("gui.toast.edit.no_target_sign").getString(), true);
         }
     }
 }
