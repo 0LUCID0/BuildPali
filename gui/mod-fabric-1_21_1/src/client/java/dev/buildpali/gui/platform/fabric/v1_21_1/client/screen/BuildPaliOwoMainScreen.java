@@ -349,6 +349,15 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         if (uiAdapter != null) uiAdapter.inflateAndMount();
     }
 
+    public void openPatternModal() {
+        dropdownManager.closeDropdown();
+        modalCoordinator.openPatternModal(this, uiAdapter != null ? uiAdapter.rootComponent : null);
+    }
+
+    public void closePatternModal() {
+        modalCoordinator.closePatternModal();
+    }
+
     public void openChatWithPrefill(String prefill) {
         if (this.client == null) return;
         this.client.setScreen(new ChatScreen(prefill == null ? "" : prefill));

@@ -85,8 +85,42 @@ public class BuildPaliModalCoordinator {
         return settingsModal != null;
     }
 
+    private BuildPaliBlockPatternModal patternModal;
+    private FlowLayout patternModalOverlay;
+
+    public void openPatternModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
+        if (rootComponent == null) return;
+        if (patternModal != null && patternModalOverlay != null && patternModalOverlay.parent() != null) {
+            return;
+        }
+        closeCommandPaletteModal();
+        closeSettingsModal();
+        closePatternModal();
+
+        patternModal = new BuildPaliBlockPatternModal(mainScreen, this::closePatternModal);
+        patternModalOverlay = patternModal.buildModal();
+        rootComponent.child(patternModalOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closePatternModal() {
+        BuildPaliBlockPatternModal modal = patternModal;
+        patternModal = null;
+        if (modal != null) {
+            modal.closeModal();
+        }
+        if (patternModalOverlay != null && patternModalOverlay.parent() != null) {
+            patternModalOverlay.parent().removeChild(patternModalOverlay);
+        }
+        patternModalOverlay = null;
+    }
+
+    public boolean isPatternModalOpen() {
+        return patternModal != null;
+    }
+
     public boolean isAnyModalOpen() {
-        return isCommandPaletteOpen() || isSettingsOpen();
+        return isCommandPaletteOpen() || isSettingsOpen() || isPatternModalOpen();
     }
 
     public void runCommandPaletteQuery() {
@@ -96,6 +130,10 @@ public class BuildPaliModalCoordinator {
     }
 
     public boolean closeTransientModals() {
+        if (patternModalOverlay != null && patternModalOverlay.parent() != null) {
+            closePatternModal();
+            return true;
+        }
         if (commandPaletteOverlay != null && commandPaletteOverlay.parent() != null) {
             closeCommandPaletteModal();
             return true;

@@ -11,6 +11,19 @@ import java.util.List;
  */
 public class WorldEditorPanelState {
 
+    private static WorldEditorPanelState INSTANCE;
+
+    public static WorldEditorPanelState get() {
+        if (INSTANCE == null) {
+            INSTANCE = new WorldEditorPanelState();
+        }
+        return INSTANCE;
+    }
+
+    public WorldEditorPanelState() {
+        INSTANCE = this;
+    }
+
     // ═══════════════════════════════════════════════════
     //  SHAPE 패널 상태
     // ═══════════════════════════════════════════════════

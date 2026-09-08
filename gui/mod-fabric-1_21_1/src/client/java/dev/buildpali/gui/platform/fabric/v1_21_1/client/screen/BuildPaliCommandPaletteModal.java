@@ -225,7 +225,7 @@ public final class BuildPaliCommandPaletteModal {
             case "creative", "inv" -> mainScreen.openOwoPanelScreen("creative");
             case "hist", "history" -> mainScreen.openOwoPanelScreen("hist");
             case "ops", "operations" -> mainScreen.openOwoPanelScreen("ops");
-            case "pat", "pattern" -> mainScreen.openOwoPanelScreen("pat");
+            case "pat", "pattern", "palette" -> mainScreen.openPatternModal();
             case "mask" -> mainScreen.openOwoPanelScreen("mask");
             case "region" -> mainScreen.openOwoPanelScreen("region");
             case "preset" -> mainScreen.openOwoPanelScreen("preset");

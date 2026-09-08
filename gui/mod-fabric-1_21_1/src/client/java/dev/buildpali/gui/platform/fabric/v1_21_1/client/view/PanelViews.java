@@ -251,8 +251,13 @@ public class PanelViews {
     public static void buildOperationsView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         // 편집 도구: 대상 패턴만 정하고 채우기/비우기.
         content.child(infoLabel("§7채울 패턴 (Pattern):"));
-        var patBox = Components.textBox(Sizing.fill(100), "stone");
+        var state = dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState.get();
+        String initialPat = (state != null) ? state.buildPatternExpr() : "stone";
+        var patBox = Components.textBox(Sizing.fill(100), initialPat);
         content.child(w(patBox));
+        content.child(fullWidthBtn("§6🧱 패턴 팔레트 편집기 (Bedrock)", b -> {
+            if (mainScreen != null) mainScreen.openPatternModal();
+        }));
         content.child(halfBtnRow(
             "채우기 (Set)", b -> CommandBuilder.sendSetCommand(patBox.getText()),
             "비우기 (Air)", b -> CommandBuilder.sendSetCommand("air")
@@ -339,10 +344,29 @@ public class PanelViews {
         content.child(fullWidthBtn("선택 해제 (Clear)", b -> CommandBuilder.sendClearSelectionCommand()));
     }
     public static void buildPatternView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        // 패턴 도구: 혼합 패턴 문자열만 정함.
-        content.child(infoLabel("§7혼합 패턴 (weighted):"));
-        var patBox = Components.textBox(Sizing.fill(100), "50%stone,50%cobblestone");
+        content.child(infoLabel("§7블록 패턴 & 팔레트 (Bedrock 스타일):"));
+
+        var model = new dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel();
+        var state = dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState.get();
+        if (state != null) {
+            String expr = state.buildPatternExpr();
+            if (expr != null && !expr.isBlank()) {
+                model.loadFromPatternString(expr);
+            }
+        }
+
+        // 미니 시각적 가중치 분포 바
+        content.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternDistributionBarComponent.create(model, 14));
+
+        // 전체 화면 BE 에디터 모달 열기 버튼
+        content.child(fullWidthBtn("§6🧱 패턴 편집기 열기 (Bedrock)", b -> {
+            if (mainScreen != null) mainScreen.openPatternModal();
+        }));
+
+        var patBox = Components.textBox(Sizing.fill(100), model.toPatternString());
         content.child(w(patBox));
+
+
         content.child(fullWidthBtn("패턴 적용 (Set)", b -> CommandBuilder.sendPatternSetCommand(patBox.getText())));
     }
 
