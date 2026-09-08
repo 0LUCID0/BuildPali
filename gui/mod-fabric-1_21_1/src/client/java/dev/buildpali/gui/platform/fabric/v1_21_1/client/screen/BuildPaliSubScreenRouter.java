@@ -65,7 +65,7 @@ public class BuildPaliSubScreenRouter {
             // ── 인스크린 모달 오버레이 ──
             case "set", "settings"              -> parent.openSettingsModal();
 
-            default -> LOGGER.warn("알 수 없는 통합 패널 키: {}", panelKey);
+            default -> LOGGER.warn("Unknown integrated panel key: {}", panelKey);
         }
     }
 

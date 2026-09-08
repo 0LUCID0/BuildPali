@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.render.creative;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.EnhancedCreativeTabManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.SlotRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
+import net.minecraft.text.Text;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
@@ -82,7 +83,7 @@ public class CreativeInventoryRenderer {
     private void renderTitle(DrawContext context, int startX, int startY,
                            TextRenderer textRenderer, EnhancedCreativeTabManager enhancedTab) {
         var status = enhancedTab.getFeatureStatus();
-        String title = String.format("§l크리에이티브 §7(%d/10 기능)", status.getActiveCount());
+        String title = Text.translatable("gui.creative.inv.title", status.getActiveCount()).getString();
         context.drawTextWithShadow(textRenderer, title, startX, startY, 0xFFFFFF);
     }
 
@@ -164,7 +165,7 @@ public class CreativeInventoryRenderer {
         context.fill(searchBoxX, searchY, searchBoxX + searchBoxWidth, searchY + 1, searchBoxBorder);
 
         String displayText = searchManager.isSearching() && !searchManager.getSearchQuery().isEmpty() ?
-            searchManager.getSearchQuery() : "검색...";
+            searchManager.getSearchQuery() : Text.translatable("gui.creative.inv.search_placeholder").getString();
         int textColor = searchManager.isSearching() && !searchManager.getSearchQuery().isEmpty() ?
             UIThemeManager.getColor("text_primary") : UIThemeManager.getColor("text_tertiary");
         context.drawTextWithShadow(textRenderer, displayText,
@@ -205,7 +206,7 @@ public class CreativeInventoryRenderer {
         int startIndex = scrollOffset;
         int endIndex = Math.min(items.size(), startIndex + maxItems);
 
-        context.drawTextWithShadow(textRenderer, "§l아이템 목록", startX, gridY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.inv.items_title").getString(), startX, gridY, 0xFFFFFF);
         int gridContentY = gridY + 15;
 
         for (int index = 0; index < maxItems; index++) {
@@ -236,7 +237,7 @@ public class CreativeInventoryRenderer {
         // 히스토리 정보
         java.util.List<net.minecraft.block.Block> history = enhancedTab.getHistoryManager().getRecentBlocks(5);
         if (!history.isEmpty()) {
-            context.drawTextWithShadow(textRenderer, "§e최근 사용:", startX, enhancedY, 0xFFFFFF);
+            context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.inv.recent_used").getString(), startX, enhancedY, 0xFFFFFF);
             int histX = startX + 5;
             for (int i = 0; i < Math.min(5, history.size()); i++) {
                 ItemStack stack = new ItemStack(history.get(i));
@@ -250,7 +251,7 @@ public class CreativeInventoryRenderer {
         var presets = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.PalettePresetManager.getAllPresets();
         if (!presets.isEmpty()) {
             context.drawTextWithShadow(textRenderer,
-                String.format("§b프리셋: %d개", presets.size()), startX, enhancedY, 0xFFFFFF);
+                Text.translatable("gui.creative.inv.presets_count", presets.size()).getString(), startX, enhancedY, 0xFFFFFF);
             enhancedY += 12;
         }
 
@@ -258,35 +259,35 @@ public class CreativeInventoryRenderer {
         var collections = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CustomCollectionManager.getAllCollections();
         if (!collections.isEmpty()) {
             context.drawTextWithShadow(textRenderer,
-                String.format("§a컬렉션: %d개", collections.size()), startX, enhancedY, 0xFFFFFF);
+                Text.translatable("gui.creative.inv.collections_count", collections.size()).getString(), startX, enhancedY, 0xFFFFFF);
             enhancedY += 12;
         }
 
         // 3D 뷰포트 상태
         if (status.viewport3D) {
             context.drawTextWithShadow(textRenderer,
-                "§d3D 미리보기: 활성", startX, enhancedY, 0xFFFFFF);
+                Text.translatable("gui.creative.inv.preview_active").getString(), startX, enhancedY, 0xFFFFFF);
             enhancedY += 12;
         }
 
         // 방사형 메뉴 상태
         if (status.radialMenu) {
             context.drawTextWithShadow(textRenderer,
-                "§6방사형 메뉴: 우클릭 홀드", startX, enhancedY, 0xFF888888);
+                Text.translatable("gui.creative.inv.radial_hint").getString(), startX, enhancedY, 0xFF888888);
             enhancedY += 12;
         }
 
         // 필터 활성 여부
         if (enhancedTab.getPropertyFilter().getSettings().hasActiveFilters()) {
             context.drawTextWithShadow(textRenderer,
-                "§c필터 활성", startX, enhancedY, 0xFFFF0000);
+                Text.translatable("gui.creative.inv.filter_active").getString(), startX, enhancedY, 0xFFFF0000);
             enhancedY += 12;
         }
 
         // NBT 인스펙터 상태
         if (status.stateInspector) {
             context.drawTextWithShadow(textRenderer,
-                "§dNBT 에디터: Ctrl+클릭", startX, enhancedY, 0xFF888888);
+                Text.translatable("gui.creative.inv.nbt_hint").getString(), startX, enhancedY, 0xFF888888);
         }
     }
 }

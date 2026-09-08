@@ -192,7 +192,7 @@ public final class SelectionGrabHandler {
 
     public static void endGrab() {
         if (isGrabbing()) {
-            EditorState.get().showToast("§8Grab 해제", false);
+            EditorState.get().showToast(net.minecraft.text.Text.translatable("gui.grab.release_toast").getString(), false);
         }
         grabbedFace = Face.NONE;
         grabbedAxis = Axis.NONE;
@@ -298,7 +298,7 @@ public final class SelectionGrabHandler {
         CollisionCheckResult collision = checkCollisionForShift(amount);
         if (collision.hasCollision()) {
             if (policy == EditorState.OverlapResolutionPolicy.ALWAYS_CANCEL) {
-                EditorState.get().showToast("§c겹침 금지 정책으로 이동 취소", true);
+                EditorState.get().showToast(net.minecraft.text.Text.translatable("gui.grab.policy_cancel_toast").getString(), true);
                 return;
             }
             if (policy == EditorState.OverlapResolutionPolicy.ASK) {
@@ -408,17 +408,17 @@ public final class SelectionGrabHandler {
         overlapModalOpen = true;
         pendingShiftAmount = amount;
         String line1 = result.skippedCheck
-                ? "선택 영역이 커서 충돌 정밀 검사를 생략했습니다."
-                : ("겹치는 블록이 " + result.collisionCount + "개 감지되었습니다.");
+                ? net.minecraft.text.Text.translatable("gui.grab.modal.skipped").getString()
+                : net.minecraft.text.Text.translatable("gui.grab.modal.collision", result.collisionCount).getString();
         final DecisionModalScreen[] ref = new DecisionModalScreen[1];
         DecisionModalScreen screen = new DecisionModalScreen(
-                "블록 객체 겹침 처리",
-                "블록 객체 겹침 감지",
+                net.minecraft.text.Text.translatable("gui.grab.modal.title").getString(),
+                net.minecraft.text.Text.translatable("gui.grab.modal.header").getString(),
                 line1,
-                "겹침 허용 시 대상 위치 블록을 덮어씁니다.",
-                "이 결정을 기본값으로 저장",
-                "겹침 허용 (덮어쓰기)",
-                "겹침 금지 (이동 취소)",
+                net.minecraft.text.Text.translatable("gui.grab.modal.warning").getString(),
+                net.minecraft.text.Text.translatable("gui.grab.modal.remember").getString(),
+                net.minecraft.text.Text.translatable("gui.grab.modal.allow").getString(),
+                net.minecraft.text.Text.translatable("gui.grab.modal.cancel").getString(),
                 0xFFEFB06B,
                 () -> {
                     if (ref[0] != null && ref[0].rememberChoice()) {
@@ -456,22 +456,22 @@ public final class SelectionGrabHandler {
 
     private static String faceLabel(Face face) {
         return switch (face) {
-            case X_MIN -> "-X (서쪽)";
-            case X_MAX -> "+X (동쪽)";
-            case Y_MIN -> "-Y (아래)";
-            case Y_MAX -> "+Y (위)";
-            case Z_MIN -> "-Z (북쪽)";
-            case Z_MAX -> "+Z (남쪽)";
-            default -> "없음";
+            case X_MIN -> net.minecraft.text.Text.translatable("gui.grab.face.x_min").getString();
+            case X_MAX -> net.minecraft.text.Text.translatable("gui.grab.face.x_max").getString();
+            case Y_MIN -> net.minecraft.text.Text.translatable("gui.grab.face.y_min").getString();
+            case Y_MAX -> net.minecraft.text.Text.translatable("gui.grab.face.y_max").getString();
+            case Z_MIN -> net.minecraft.text.Text.translatable("gui.grab.face.z_min").getString();
+            case Z_MAX -> net.minecraft.text.Text.translatable("gui.grab.face.z_max").getString();
+            default -> net.minecraft.text.Text.translatable("gui.grab.face.none").getString();
         };
     }
 
     private static String axisLabel(Axis axis) {
         return switch (axis) {
-            case X -> "X 이동";
-            case Y -> "Y 이동";
-            case Z -> "Z 이동";
-            default -> "없음";
+            case X -> net.minecraft.text.Text.translatable("gui.grab.axis.x").getString();
+            case Y -> net.minecraft.text.Text.translatable("gui.grab.axis.y").getString();
+            case Z -> net.minecraft.text.Text.translatable("gui.grab.axis.z").getString();
+            default -> net.minecraft.text.Text.translatable("gui.grab.axis.none").getString();
         };
     }
 }

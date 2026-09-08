@@ -6,6 +6,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelSt
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.WorldEditorSectionRenderer;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.ui.PanelUiToolkit.*;
@@ -31,18 +32,18 @@ public final class ShapeSectionRenderer implements WorldEditorSectionRenderer {
         int cw = pw - PAD * 2;
         int sy = py - s.scrollY;
 
-        // ── AXIOM 스타일: 크로스헤어 타겟 표시 ────────
+        // ── 타겟 좌표 ────────────────────────────────
         BlockPos crosshair = CommandBuilder.getCrosshairTarget();
         String targetStr = crosshair != null
             ? "§6§f" + crosshair.getX() + ", " + crosshair.getY() + ", " + crosshair.getZ()
-            : "§7타겟 없음";
+            : Text.translatable("gui.renderer.no_target").getString();
         ctx.drawTextWithShadow(tr, targetStr, cx, sy + 2, 0xFFFFFF);
         sy += LABEL_H + SEC_PAD;
 
         // ── 도형 선택 ────────────────────────────────
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 도형 선택");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.renderer.section.shape_select").getString());
         int cols3 = 3;
-        String[] shapeLabels = WorldEditorPanelState.SHAPE_TYPE_LABELS;
+        String[] shapeLabels = WorldEditorPanelState.getShapeTypeLabels();
         for (int i = 0; i < shapeLabels.length; i++) {
             int row = i / cols3, col = i % cols3;
             boolean sel = s.shapeTypeIndex == i;
@@ -56,9 +57,9 @@ public final class ShapeSectionRenderer implements WorldEditorSectionRenderer {
         sy += shapeRows * (BTN_H + ROW_GAP) + SEC_PAD;
 
         // ── 재질 선택 ────────────────────────────────
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 블록 재질");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.renderer.section.block_mat").getString());
         int cols5 = 5;
-        String[] matLabels = WorldEditorPanelState.MATERIAL_LABELS;
+        String[] matLabels = WorldEditorPanelState.getMaterialLabels();
         for (int i = 0; i < matLabels.length; i++) {
             int row = i / cols5, col = i % cols5;
             boolean sel = s.shapeMaterialIndex == i;
@@ -72,24 +73,24 @@ public final class ShapeSectionRenderer implements WorldEditorSectionRenderer {
         sy += matRows * (BTN_H + ROW_GAP) + SEC_PAD;
 
         // ── 반경 / 높이 ──────────────────────────────
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 크기 설정");
-        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "반경", s.shapeRadius, 1.0, 100.0, 1.0);
-        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "높이", s.shapeHeight, 1.0, 100.0, 1.0);
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.renderer.section.size_settings").getString());
+        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, Text.translatable("gui.renderer.stepper.radius").getString(), s.shapeRadius, 1.0, 100.0, 1.0);
+        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, Text.translatable("gui.renderer.stepper.height").getString(), s.shapeHeight, 1.0, 100.0, 1.0);
         sy += ROW_GAP;
 
         // ── AXIOM 스타일 도구 활성화 ────────────────────
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 도구 (AXIOM 스타일)");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.renderer.section.tool_axiom").getString());
         EditorState edState = EditorState.get();
         boolean toolActive = edState.shapePreviewActive && "shape".equals(edState.activeTool);
-        String statusTxt = toolActive ? "§a● 활성 — 월드 좌클릭으로 배치 | ESC 취소" : "§7○ 비활성";
+        String statusTxt = toolActive ? Text.translatable("gui.renderer.tool.active_hint").getString() : Text.translatable("gui.renderer.tool.inactive").getString();
         ctx.drawTextWithShadow(tr, statusTxt, cx + 4, sy, colText());
         sy += LABEL_H + ROW_GAP;
 
         int halfW = (cw - ROW_GAP) / 2;
         boolean hovAct = isOver(mouseX, mouseY, cx, sy, halfW, BTN_H);
         boolean hovDe  = isOver(mouseX, mouseY, cx + halfW + ROW_GAP, sy, halfW, BTN_H);
-        drawButton(ctx, tr, cx, sy, halfW, BTN_H, "도구 활성화", toolActive, hovAct, false);
-        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, "✖ 비활성화", false, hovDe, false);
+        drawButton(ctx, tr, cx, sy, halfW, BTN_H, Text.translatable("gui.renderer.tool.activate").getString(), toolActive, hovAct, false);
+        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, Text.translatable("gui.renderer.tool.deactivate").getString(), false, hovDe, false);
     }
 
     @Override

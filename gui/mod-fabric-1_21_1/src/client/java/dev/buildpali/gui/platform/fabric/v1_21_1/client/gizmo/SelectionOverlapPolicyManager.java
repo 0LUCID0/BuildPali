@@ -20,9 +20,9 @@ public final class SelectionOverlapPolicyManager {
 
     public static String label(EditorState.OverlapResolutionPolicy policy) {
         return switch (policy) {
-            case ALWAYS_ALLOW -> "항상 겹침 허용 (덮어쓰기)";
-            case ALWAYS_CANCEL -> "항상 겹침 금지 (이동 취소)";
-            case ASK -> "매번 확인";
+            case ALWAYS_ALLOW -> net.minecraft.text.Text.translatable("gui.gizmo.overlap.always_allow").getString();
+            case ALWAYS_CANCEL -> net.minecraft.text.Text.translatable("gui.gizmo.overlap.always_cancel").getString();
+            case ASK -> net.minecraft.text.Text.translatable("gui.gizmo.overlap.ask").getString();
         };
     }
 

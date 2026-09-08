@@ -80,18 +80,18 @@ public final class PanelWorldEditorRenderer {
         int iconW = textRenderer.getWidth(icon) * 2;
         context.drawTextWithShadow(textRenderer, icon, cx - iconW / 2, cy - 28, 0xFFAAAAAA);
 
-        String modLine = requiredMod != null ? requiredMod : "알 수 없는 모듈";
+        String modLine = requiredMod != null ? requiredMod : net.minecraft.text.Text.translatable("gui.module.unknown").getString();
         int modW = textRenderer.getWidth(modLine);
         context.drawTextWithShadow(textRenderer, "§c" + modLine, cx - modW / 2, cy - 6, 0xFFFFFFFF);
 
-        String desc1 = "이 패널은 위 모듈이 필요합니다.";
-        String desc2 = "모드 폴더에 해당 jar를 추가하세요.";
+        String desc1 = net.minecraft.text.Text.translatable("gui.module.required_desc1").getString();
+        String desc2 = net.minecraft.text.Text.translatable("gui.module.required_desc2").getString();
         int d1w = textRenderer.getWidth(desc1);
         int d2w = textRenderer.getWidth(desc2);
         context.drawTextWithShadow(textRenderer, "§7" + desc1, cx - d1w / 2, cy + 10, 0xFFAAAAAA);
         context.drawTextWithShadow(textRenderer, "§8" + desc2, cx - d2w / 2, cy + 22, 0xFF777777);
 
-        String panelName = "§8[" + panel.panelType.displayName + "]";
+        String panelName = "§8[" + panel.panelType.getDisplayName() + "]";
         context.drawTextWithShadow(textRenderer, panelName, panel.x + 8, panel.y + 8, 0xFF555555);
     }
 }

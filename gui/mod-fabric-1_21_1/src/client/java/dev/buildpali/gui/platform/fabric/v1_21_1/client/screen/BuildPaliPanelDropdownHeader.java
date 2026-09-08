@@ -39,15 +39,20 @@ public final class BuildPaliPanelDropdownHeader {
         return dropdownOpen;
     }
 
-    public record PanelMenuItem(DockablePanel.PanelType type, String title, String subtitle, Identifier icon) {}
+    public record PanelMenuItem(DockablePanel.PanelType type, String titleKey, String subtitleKey, Identifier icon) {
+        public String title() { return Text.translatable(titleKey).getString(); }
+        public String subtitle() { return Text.translatable(subtitleKey).getString(); }
+        public Text titleText() { return Text.translatable(titleKey); }
+        public Text subtitleText() { return Text.translatable(subtitleKey); }
+    }
 
     public static final PanelMenuItem[] MENU_ITEMS = {
-        new PanelMenuItem(DockablePanel.PanelType.AI, "AI 건축 코파일럿", "자율 생성 & 멀티턴 AI", GuiIconResources.AI),
-        new PanelMenuItem(DockablePanel.PanelType.PROPERTIES, "속성 & 클립보드", "NBT 및 블록 데이터 편집", GuiIconResources.CLIPBOARD),
-        new PanelMenuItem(DockablePanel.PanelType.HISTORY, "작업 히스토리", "실행 취소/다시 실행", GuiIconResources.HISTORY),
-        new PanelMenuItem(DockablePanel.PanelType.REGION_INFO, "영역 정보", "3D 바운딩 박스 메트릭스", GuiIconResources.HELP),
-        new PanelMenuItem(DockablePanel.PanelType.TERRAIN, "지형 편집", "브러시 및 지형 조각", GuiIconResources.WORLD),
-        new PanelMenuItem(DockablePanel.PanelType.IO, "3D I/O 내보내기", "Web 3D 뷰어 / NBT", GuiIconResources.TOOLS)
+        new PanelMenuItem(DockablePanel.PanelType.AI, "gui.dropdown_header.ai.title", "gui.dropdown_header.ai.desc", GuiIconResources.AI),
+        new PanelMenuItem(DockablePanel.PanelType.PROPERTIES, "gui.dropdown_header.properties.title", "gui.dropdown_header.properties.desc", GuiIconResources.CLIPBOARD),
+        new PanelMenuItem(DockablePanel.PanelType.HISTORY, "gui.dropdown_header.history.title", "gui.dropdown_header.history.desc", GuiIconResources.HISTORY),
+        new PanelMenuItem(DockablePanel.PanelType.REGION_INFO, "gui.dropdown_header.region.title", "gui.dropdown_header.region.desc", GuiIconResources.HELP),
+        new PanelMenuItem(DockablePanel.PanelType.TERRAIN, "gui.dropdown_header.terrain.title", "gui.dropdown_header.terrain.desc", GuiIconResources.WORLD),
+        new PanelMenuItem(DockablePanel.PanelType.IO, "gui.dropdown_header.io.title", "gui.dropdown_header.io.desc", GuiIconResources.TOOLS)
     };
 
     private BuildPaliPanelDropdownHeader() {}
@@ -91,7 +96,7 @@ public final class BuildPaliPanelDropdownHeader {
                     dropdownOpen ? "▲" : "▼", x + 15, y + 6, 0xFFB0B0B8, false);
         });
         UIButtonStyler.markCustomRenderer(iconTriggerBtn);
-        tooltip(iconTriggerBtn, Text.literal("§e패널 전환 메뉴 토글§r\n클릭하여 AI, 인스펙터, 히스토리 등 전환"));
+        tooltip(iconTriggerBtn, Text.translatable("gui.dropdown_header.trigger_tooltip"));
         headerBar.child(w(iconTriggerBtn));
 
         // (2) 플로팅 라벨 (Floating Label / Pill Badge)
@@ -101,7 +106,7 @@ public final class BuildPaliPanelDropdownHeader {
         floatingLabelPill.verticalAlignment(VerticalAlignment.CENTER);
         floatingLabelPill.horizontalAlignment(HorizontalAlignment.LEFT);
 
-        String titleStr = currentItem != null ? currentItem.title() : "패널";
+        String titleStr = currentItem != null ? currentItem.title() : Text.translatable("gui.dropdown_header.default_title").getString();
         var label = Components.label(Text.literal(titleStr));
         label.color(Color.ofArgb(0xFFE2E8F0));
         floatingLabelPill.child(w(label));
@@ -112,7 +117,7 @@ public final class BuildPaliPanelDropdownHeader {
             if (onRebuild != null) onRebuild.run();
             return true;
         });
-        tooltip(floatingLabelPill, Text.literal("§7현재 활성 패널: §f" + titleStr + "\n§8클릭하여 다른 패널로 전환"));
+        tooltip(floatingLabelPill, Text.translatable("gui.dropdown_header.active_panel_tooltip", titleStr));
         headerBar.child(w(floatingLabelPill));
 
         // (3) 우측 스페이서 및 독 접기 [ ✕ ] 버튼
@@ -126,7 +131,7 @@ public final class BuildPaliPanelDropdownHeader {
         size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
         closeBtn.renderer(ButtonComponent.Renderer.flat(0xFF26262C, 0xFFDC2626, 0xFF1E1E22));
         closeBtn.textShadow(false);
-        tooltip(closeBtn, Text.literal("우측 패널 접기"));
+        tooltip(closeBtn, Text.translatable("gui.dropdown_header.collapse_tooltip"));
         headerBar.child(w(closeBtn));
 
         root.child(headerBar);
@@ -178,7 +183,7 @@ public final class BuildPaliPanelDropdownHeader {
                 });
 
                 UIButtonStyler.markCustomRenderer(itemBtn);
-                tooltip(itemBtn, Text.literal("§e" + item.title() + "§r\n§7" + item.subtitle()));
+                tooltip(itemBtn, Text.translatable("gui.dropdown_header.item_tooltip", item.title(), item.subtitle()));
                 popover.child(w(itemBtn));
             }
 
@@ -193,6 +198,6 @@ public final class BuildPaliPanelDropdownHeader {
         for (PanelMenuItem item : MENU_ITEMS) {
             if (item.type() == type) return item;
         }
-        return new PanelMenuItem(type, type.displayName, "", GuiIconResources.HELP);
+        return new PanelMenuItem(type, type.translationKey, "gui.dropdown_header.default_title", GuiIconResources.HELP);
     }
 }

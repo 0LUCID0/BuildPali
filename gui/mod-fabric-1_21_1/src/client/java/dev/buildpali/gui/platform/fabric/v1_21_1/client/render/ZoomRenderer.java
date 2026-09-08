@@ -85,7 +85,7 @@ public class ZoomRenderer {
         StringBuilder zoomBuilder = ObjectPoolManager.acquireStringBuilder();
         zoomBuilder.append("Zoom: ");
         appendOneDecimal(zoomBuilder, zoomPercent);
-        zoomBuilder.append("% (배율: ");
+        zoomBuilder.append("% (").append(net.minecraft.text.Text.translatable("gui.render.zoom_scale").getString()).append(": ");
         appendOneDecimal(zoomBuilder, zoom);
         zoomBuilder.append(")");
         String zoomText = zoomBuilder.toString();

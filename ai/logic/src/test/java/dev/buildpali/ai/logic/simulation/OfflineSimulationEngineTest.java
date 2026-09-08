@@ -10,7 +10,7 @@ import java.util.Map;
 public class OfflineSimulationEngineTest {
 
     public static void main(String[] args) {
-        System.out.println("=== 오프라인 시뮬레이션 엔진 테스트 (Day 1) ===\n");
+        System.out.println("=== Offline Simulation Engine Test (Day 1) ===\n");
 
         testBasicShapes();
         testPatternFilling();
@@ -29,7 +29,7 @@ public class OfflineSimulationEngineTest {
      * Test 1: 기본 도형 생성
      */
     private static void testBasicShapes() {
-        System.out.println("📐 Test 1: 기본 도형 생성");
+        System.out.println("📐 Test 1: Basic shape generation");
         System.out.println(repeatStr("─", 50));
 
         OfflineSimulationEngine engine = new OfflineSimulationEngine();
@@ -46,11 +46,11 @@ public class OfflineSimulationEngineTest {
 
         OfflineSimulationEngine.SimulationResult result = engine.endSimulation();
 
-        System.out.println("✅ 시뮬레이션 완료");
-        System.out.println("  총 블록 배치: " + result.totalBlocks);
-        System.out.println("  블록 구성: " + result.blockComposition);
-        System.out.println("  신뢰도: " + String.format("%.1f", result.metrics.getConfidenceScore()));
-        System.out.println("  성공률: " + String.format("%.1f%%", result.metrics.getSuccessRate()));
+        System.out.println("✅ Simulation complete");
+        System.out.println("  Total blocks placed: " + result.totalBlocks);
+        System.out.println("  Block composition: " + result.blockComposition);
+        System.out.println("  Confidence: " + String.format("%.1f", result.metrics.getConfidenceScore()));
+        System.out.println("  Success rate: " + String.format("%.1f%%", result.metrics.getSuccessRate()));
         System.out.println();
     }
 
@@ -58,7 +58,7 @@ public class OfflineSimulationEngineTest {
      * Test 2: 패턴 채우기
      */
     private static void testPatternFilling() {
-        System.out.println("🎨 Test 2: 패턴 채우기");
+        System.out.println("🎨 Test 2: Pattern filling");
         System.out.println(repeatStr("─", 50));
 
         OfflineSimulationEngine engine = new OfflineSimulationEngine();
@@ -69,9 +69,9 @@ public class OfflineSimulationEngineTest {
 
         OfflineSimulationEngine.SimulationResult result = engine.endSimulation();
 
-        System.out.println("✅ 패턴 채우기 완료");
-        System.out.println("  총 블록 배치: " + result.totalBlocks);
-        System.out.println("  블록 구성: " + result.blockComposition);
+        System.out.println("✅ Pattern filling complete");
+        System.out.println("  Total blocks placed: " + result.totalBlocks);
+        System.out.println("  Block composition: " + result.blockComposition);
         System.out.println();
     }
 
@@ -79,7 +79,7 @@ public class OfflineSimulationEngineTest {
      * Test 3: 메트릭 수집
      */
     private static void testMetricsCollection() {
-        System.out.println("📊 Test 3: 성능 메트릭 수집");
+        System.out.println("📊 Test 3: Performance metrics collection");
         System.out.println(repeatStr("─", 50));
 
         OfflineSimulationEngine engine = new OfflineSimulationEngine();
@@ -98,7 +98,7 @@ public class OfflineSimulationEngineTest {
 
         OfflineSimulationEngine.SimulationResult result = engine.endSimulation();
 
-        System.out.println("✅ 메트릭 수집 완료");
+        System.out.println("✅ Metrics collection complete");
         System.out.println(result.metrics.generateReport());
         System.out.println();
     }
@@ -107,7 +107,7 @@ public class OfflineSimulationEngineTest {
      * Test 4: 복잡한 시뮬레이션
      */
     private static void testComplexSimulation() {
-        System.out.println("🏰 Test 4: 복잡한 건축 시뮬레이션");
+        System.out.println("🏰 Test 4: Complex construction simulation");
         System.out.println(repeatStr("─", 50));
 
         OfflineSimulationEngine engine = new OfflineSimulationEngine();
@@ -131,22 +131,22 @@ public class OfflineSimulationEngineTest {
 
         OfflineSimulationEngine.SimulationResult result = engine.endSimulation();
 
-        System.out.println("✅ 중세 성 시뮬레이션 완료");
-        System.out.println("  총 블록 배치: " + result.totalBlocks);
-        System.out.println("  예상 구성: " + result.blockComposition);
-        System.out.println("  대칭성: " + String.format("%.1f", result.metrics.getSymmetryScore()));
-        System.out.println("  스타일 일치: " + String.format("%.1f", result.metrics.getStyleConsistency()));
-        System.out.println("  최종 신뢰도: " + String.format("%.1f/100", result.metrics.getConfidenceScore()));
+        System.out.println("✅ Medieval castle simulation complete");
+        System.out.println("  Total blocks placed: " + result.totalBlocks);
+        System.out.println("  Expected composition: " + result.blockComposition);
+        System.out.println("  Symmetry: " + String.format("%.1f", result.metrics.getSymmetryScore()));
+        System.out.println("  Style match: " + String.format("%.1f", result.metrics.getStyleConsistency()));
+        System.out.println("  Final confidence: " + String.format("%.1f/100", result.metrics.getConfidenceScore()));
         System.out.println();
 
         // 성능 분석
-        System.out.println("⚡ 성능 분석");
-        System.out.println("  초당 블록 배치 속도: " + String.format("%.0f blocks/s", result.metrics.getBlocksPerSecond()));
-        System.out.println("  총 소요 시간: " + String.format("%.3f초", result.metrics.getElapsedTime() / 1000.0));
-        System.out.println("  총 작업 수: " + result.metrics.getTotalOperations());
-        System.out.println("  평균 작업 시간: " + String.format("%.2fms", result.metrics.getAverageOperationTime()));
+        System.out.println("⚡ Performance Analysis");
+        System.out.println("  Block placement rate: " + String.format("%.0f blocks/s", result.metrics.getBlocksPerSecond()));
+        System.out.println("  Total time: " + String.format("%.3fs", result.metrics.getElapsedTime() / 1000.0));
+        System.out.println("  Total tasks: " + result.metrics.getTotalOperations());
+        System.out.println("  Avg task time: " + String.format("%.2fms", result.metrics.getAverageOperationTime()));
 
-        System.out.println("\n🐢 느린 작업 분석");
+        System.out.println("\n🐢 Slow Task Analysis");
         for (Map.Entry<String, Long> entry : result.metrics.getTopSlowOperations(3)) {
             System.out.println("  " + entry.getKey() + ": " + String.format("%.2fms", (double)entry.getValue()));
         }

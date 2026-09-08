@@ -26,7 +26,7 @@ class AntiBiasBuildEvaluatorTest {
         BuildEvaluationResult result = evaluator.evaluate(request);
 
         assertFalse(result.isPassed());
-        assertTrue(result.getNotes().stream().anyMatch(n -> n.contains("탈락")));
+        assertTrue(result.getNotes().stream().anyMatch(n -> n.contains("Rejected")));
     }
 
     @Test
@@ -48,7 +48,7 @@ class AntiBiasBuildEvaluatorTest {
         BuildEvaluationResult result = evaluator.evaluate(request);
 
         assertTrue(result.getAntiBiasAdjustedScore() < result.getVisibleScore());
-        assertTrue(result.getNotes().stream().anyMatch(n -> n.contains("숨은 감사 페널티")));
+        assertTrue(result.getNotes().stream().anyMatch(n -> n.contains("Hidden appreciation penalty")));
     }
 }
 

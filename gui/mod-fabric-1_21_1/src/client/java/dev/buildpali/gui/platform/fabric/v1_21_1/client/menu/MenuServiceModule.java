@@ -8,6 +8,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabPanelManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.text.Text;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -58,19 +59,19 @@ public class MenuServiceModule {
             case 1: // NBT 편집기
                 TabPanelManager.activateOrCreateToolTab(rightTabManager,
                     DockablePanel.PanelType.NBT_EDITOR,
-                    "NBT 편집기",
+                    DockablePanel.PanelType.NBT_EDITOR.getDisplayName(),
                     RIGHT_PANEL_WIDTH, TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, height, width);
                 break;
             case 2: // 레시피 뷰어
                 TabPanelManager.activateOrCreateToolTab(rightTabManager,
                     DockablePanel.PanelType.RECIPE_VIEWER,
-                    "레시피 뷰어",
+                    DockablePanel.PanelType.RECIPE_VIEWER.getDisplayName(),
                     RIGHT_PANEL_WIDTH, TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, height, width);
                 break;
             case 3: // 엔티티 관리
                 TabPanelManager.activateOrCreateToolTab(rightTabManager,
                     DockablePanel.PanelType.ENTITY_MANAGER,
-                    "엔티티 관리",
+                    DockablePanel.PanelType.ENTITY_MANAGER.getDisplayName(),
                     RIGHT_PANEL_WIDTH, TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, height, width);
                 break;
             case 4: // 모니터링
@@ -79,7 +80,7 @@ public class MenuServiceModule {
                 }
                 TabPanelManager.activateOrCreateToolTab(rightTabManager,
                     DockablePanel.PanelType.MONITORING,
-                    "모니터링",
+                    DockablePanel.PanelType.MONITORING.getDisplayName(),
                     RIGHT_PANEL_WIDTH, TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, height, width);
                 break;
         }
@@ -100,23 +101,20 @@ public class MenuServiceModule {
             DockablePanel.PanelType.CUSTOM_COLLECTION,
             DockablePanel.PanelType.PROPERTY_FILTER
         };
-        String[] names = {
-            "블록 히스토리", "블록 상태 검사기", "3D 뷰포트", "그라디언트 빌더",
-            "팔레트 관리", "색상 필터", "커스텀 컬렉션", "속성 필터"
-        };
         if (itemIndex >= 0 && itemIndex < types.length) {
             // 히스토리, 그라디언트, 팔레트, 컬렉션은 좌측, 나머지는 우측 하단
             boolean usedLeft = (itemIndex == 0 || itemIndex == 3 || itemIndex == 4 || itemIndex == 6);
+            String panelTitle = types[itemIndex].getDisplayName();
             if (usedLeft) {
                 TabPanelManager.activateOrCreateToolTab(leftTabManager,
-                    types[itemIndex], names[itemIndex],
+                    types[itemIndex], panelTitle,
                     LEFT_PANEL_WIDTH, TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, height, width);
             } else {
                 TabPanelManager.activateOrCreateToolTab(rightTabManager,
-                    types[itemIndex], names[itemIndex],
+                    types[itemIndex], panelTitle,
                     RIGHT_PANEL_WIDTH, TOOLBAR_HEIGHT, TAB_BAR_HEIGHT, height, width);
             }
-            LOGGER.info("Opened creative tool panel: {}", names[itemIndex]);
+            LOGGER.info("Opened creative tool panel: {}", types[itemIndex].name());
         }
     }
 
@@ -154,8 +152,10 @@ public class MenuServiceModule {
                 break;
             case 2: // 테마 전환
                 UIThemeManager.toggleThemeWithNotification();
-                String newTheme = UIThemeManager.isDarkMode() ? "다크 모드" : "라이트 모드";
-                RenderingModule.showToast("테마가 " + newTheme + "로 변경되었습니다", "success");
+                String newTheme = UIThemeManager.isDarkMode()
+                    ? Text.translatable("gui.section.theme.dark").getString()
+                    : Text.translatable("gui.section.theme.light").getString();
+                RenderingModule.showToast(Text.translatable("gui.settings.theme_changed", newTheme).getString(), "success");
                 LOGGER.info("Theme changed to: {}", newTheme);
                 break;
         }

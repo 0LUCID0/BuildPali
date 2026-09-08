@@ -228,32 +228,32 @@ public final class AiSpatialAnchorHelper {
 
             if (shouldBeAerial) {
                 if (heightAboveGround >= 5) {
-                    LOG.info("[AI ANCHOR] 공중 구조물 감지 - 공중 좌표 유지: Y={} (지면+{})", y, heightAboveGround);
+                    LOG.info("[AI ANCHOR] Aerial structure detected - keeping aerial Y={} (ground+{})", y, heightAboveGround);
                     source.sendFeedback(() -> Text.translatable("ai.anchor.aerial_keep"), false);
                     return anchor;
                 } else {
                     int aerialY = groundY + 20;
-                    LOG.info("[AI ANCHOR] 공중 구조물이지만 지상에 있음 - 높이 조정: Y={} -> Y={}", y, aerialY);
+                    LOG.info("[AI ANCHOR] Aerial structure but near ground - adjusting height: Y={} -> Y={}", y, aerialY);
                     source.sendFeedback(() -> Text.translatable("ai.anchor.aerial_lift"), false);
                     return new int[] {x, aerialY, z};
                 }
             } else {
                 if (heightAboveGround < 10) {
                     if (y != groundY) {
-                        LOG.info("[AI ANCHOR] 지상 구조물 - 지면으로 조정: Y={} -> Y={}", y, groundY);
+                        LOG.info("[AI ANCHOR] Ground structure - adjusting to ground: Y={} -> Y={}", y, groundY);
                         source.sendFeedback(() -> Text.translatable("ai.anchor.ground_adjust"), false);
                     }
                     return new int[] {x, groundY, z};
                 } else {
                     final int delta = heightAboveGround;
-                    LOG.info("[AI ANCHOR] 지상 구조물이지만 공중에 있음 - 지면으로 조정: Y={} -> Y={} (-{}블록)",
+                    LOG.info("[AI ANCHOR] Ground structure but in air - adjusting to ground: Y={} -> Y={} (-{} blocks)",
                             y, groundY, heightAboveGround);
                     source.sendFeedback(() -> Text.translatable("ai.anchor.ground_lower", delta), false);
                     return new int[] {x, groundY, z};
                 }
             }
         } catch (Exception e) {
-            LOG.warn("[AI ANCHOR] 좌표 조정 실패: {}", e.getMessage());
+            LOG.warn("[AI ANCHOR] Coordinate adjustment failed: {}", e.getMessage());
             return anchor;
         }
     }

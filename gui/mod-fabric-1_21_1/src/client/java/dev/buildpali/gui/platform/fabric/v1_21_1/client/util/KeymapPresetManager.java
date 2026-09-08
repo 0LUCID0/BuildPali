@@ -1,24 +1,33 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
+import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Blender / WorldEdit & Axiom / VS Code / BuildPali 키셋 프리셋 매니저
+ * Keymap Preset Manager for Blender / WorldEdit & Axiom / VS Code / BuildPali.
  */
 public final class KeymapPresetManager {
 
     public enum Preset {
-        BUILDPALI("⚡ BuildPali 기본", "BuildPali 표준 키셋"),
-        BLENDER("Blender 3D", "Blender 3D 아티스트 단축키 (R: 회전, G: 이동, S: 스케일)"),
-        WORLDEDIT_AXIOM("WorldEdit & Axiom", "WorldEdit / Axiom 빌더 익숙한 키셋"),
-        VS_CODE("VS Code", "개발자 표준 커맨드 팔레트 키셋 (Ctrl+Shift+P)");
+        BUILDPALI("gui.keymap.preset.buildpali.title", "gui.keymap.preset.buildpali.desc"),
+        BLENDER("gui.keymap.preset.blender.title", "gui.keymap.preset.blender.desc"),
+        WORLDEDIT_AXIOM("gui.keymap.preset.worldedit_axiom.title", "gui.keymap.preset.worldedit_axiom.desc"),
+        VS_CODE("gui.keymap.preset.vs_code.title", "gui.keymap.preset.vs_code.desc");
 
-        public final String title;
-        public final String desc;
+        public final String titleKey;
+        public final String descKey;
 
-        Preset(String title, String desc) {
-            this.title = title;
-            this.desc = desc;
+        Preset(String titleKey, String descKey) {
+            this.titleKey = titleKey;
+            this.descKey = descKey;
+        }
+
+        public Text getTitleText() {
+            return Text.translatable(titleKey);
+        }
+
+        public Text getDescText() {
+            return Text.translatable(descKey);
         }
     }
 

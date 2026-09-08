@@ -204,22 +204,22 @@ public class EnhancedFeaturePanelManager {
 
             if (mouseX >= colorX && mouseX < colorX + 40 &&
                 mouseY >= colorY && mouseY < colorY + 40) {
-                String[] colorNames = {"빨강", "주황", "노랑", "초록", "청록", "파랑", "보라", "분홍"};
+                String[] colorNames = {"Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink"};
                 int[] colors = {0xFFFF0000, 0xFFFF8800, 0xFFFFFF00, 0xFF00FF00, 0xFF00FFFF, 0xFF0088FF, 0xFF8800FF, 0xFFFF00FF};
 
-                System.out.println("[BuildPali] 선택된 색상: " + colorNames[i] + " (RGB: " + Integer.toHexString(colors[i]) + ")");
+                System.out.println("[BuildPali] Selected color: " + colorNames[i] + " (RGB: " + Integer.toHexString(colors[i]) + ")");
 
                 int r = (colors[i] >> 16) & 0xFF;
                 int g = (colors[i] >> 8) & 0xFF;
                 int b = colors[i] & 0xFF;
 
-                System.out.println("[BuildPali] 색상 필터 적용: R=" + r + ", G=" + g + ", B=" + b);
+                System.out.println("[BuildPali] Apply color filter: R=" + r + ", G=" + g + ", B=" + b);
 
                 try {
                     var filteredBlocks = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.ColorFilterSystem
                         .getSortedBlocksByColor(r, g, b, null);
 
-                    System.out.println("[BuildPali] 유사 색상 블록 " + filteredBlocks.size() + "개 발견!");
+                    System.out.println("[BuildPali] Found similar color blocks: " + filteredBlocks.size());
 
                     for (int j = 0; j < Math.min(10, filteredBlocks.size()); j++) {
                         var block = filteredBlocks.get(j);
@@ -229,10 +229,10 @@ public class EnhancedFeaturePanelManager {
 
                         System.out.println("[BuildPali]   " + (j+1) + ". " +
                             block.getName().getString() +
-                            " (유사도: " + String.format("%.1f%%", similarity * 100) + ")");
+                            " (similarity: " + String.format("%.1f%%", similarity * 100) + ")");
                     }
                 } catch (Exception e) {
-                    System.err.println("[BuildPali] 색상 필터링 오류: " + e.getMessage());
+                    System.err.println("[BuildPali] Color filter error: " + e.getMessage());
                 }
 
                 return true;
@@ -261,8 +261,8 @@ public class EnhancedFeaturePanelManager {
             mouseY >= buttonY && mouseY < buttonY + buttonHeight) {
             String collectionName = "Collection_" + System.currentTimeMillis();
             dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CustomCollectionManager
-                .createCollection(collectionName, "새 컬렉션", "#808080");
-            System.out.println("[BuildPali] 새 컬렉션 생성: " + collectionName);
+                .createCollection(collectionName, "New Collection", "#808080");
+            System.out.println("[BuildPali] Created collection: " + collectionName);
             return true;
         }
 
@@ -289,9 +289,9 @@ public class EnhancedFeaturePanelManager {
                 if (!handStack.isEmpty() && handStack.getItem() instanceof BlockItem) {
                     Block block = ((BlockItem)handStack.getItem()).getBlock();
                     gradientStartBlock = block;
-                    System.out.println("[BuildPali] 시작 블록 설정: " + block.getName().getString());
+                    System.out.println("[BuildPali] Set start block: " + block.getName().getString());
                 } else {
-                    System.out.println("[BuildPali] 블록 아이템을 손에 들어주세요!");
+                    System.out.println("[BuildPali] Please hold a block item in main hand!");
                 }
             }
             return true;
@@ -308,9 +308,9 @@ public class EnhancedFeaturePanelManager {
                 if (!handStack.isEmpty() && handStack.getItem() instanceof BlockItem) {
                     Block block = ((BlockItem)handStack.getItem()).getBlock();
                     gradientEndBlock = block;
-                    System.out.println("[BuildPali] 끝 블록 설정: " + block.getName().getString());
+                    System.out.println("[BuildPali] Set end block: " + block.getName().getString());
                 } else {
-                    System.out.println("[BuildPali] 블록 아이템을 손에 들어주세요!");
+                    System.out.println("[BuildPali] Please hold a block item in main hand!");
                 }
             }
             return true;
@@ -327,20 +327,20 @@ public class EnhancedFeaturePanelManager {
             mouseY >= currentY && mouseY < currentY + buttonHeight) {
 
             if (gradientStartBlock == null || gradientEndBlock == null) {
-                System.out.println("[BuildPali] 시작 블록과 끝 블록을 모두 설정해주세요!");
+                System.out.println("[BuildPali] Please set both start and end blocks!");
                 return true;
             }
 
-            System.out.println("[BuildPali] 그라데이션 생성 시작...");
-            System.out.println("[BuildPali] 시작: " + gradientStartBlock.getName().getString());
-            System.out.println("[BuildPali] 끝: " + gradientEndBlock.getName().getString());
+            System.out.println("[BuildPali] Starting gradient generation...");
+            System.out.println("[BuildPali] Start: " + gradientStartBlock.getName().getString());
+            System.out.println("[BuildPali] End: " + gradientEndBlock.getName().getString());
 
             try {
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.GradientBuilder.GradientResult result =
                     dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.GradientBuilder.buildGradient(
                         gradientStartBlock, gradientEndBlock, 9, null);
 
-                System.out.println("[BuildPali] 그라데이션 생성 완료! 블록 개수: " + result.blocks.size());
+                System.out.println("[BuildPali] Gradient generation complete! Block count: " + result.blocks.size());
 
                 MinecraftClient client = MinecraftClient.getInstance();
                 if (client.player != null) {
@@ -349,12 +349,12 @@ public class EnhancedFeaturePanelManager {
                         ItemStack stack = new ItemStack(block);
                         stack.setCount(64);
                         client.player.getInventory().setStack(i, stack);
-                        System.out.println("[BuildPali]   슬롯 " + i + ": " + block.getName().getString());
+                        System.out.println("[BuildPali]   Slot " + i + ": " + block.getName().getString());
                     }
-                    System.out.println("[BuildPali] 핫바에 그라데이션 블록이 배치되었습니다!");
+                    System.out.println("[BuildPali] Gradient blocks placed in hotbar!");
                 }
             } catch (Exception e) {
-                System.err.println("[BuildPali] 그라데이션 생성 실패: " + e.getMessage());
+                System.err.println("[BuildPali] Gradient generation failed: " + e.getMessage());
                 e.printStackTrace();
             }
 
@@ -380,7 +380,7 @@ public class EnhancedFeaturePanelManager {
 
         if (mouseX >= buttonX && mouseX < buttonX + buttonWidth &&
             mouseY >= currentY && mouseY < currentY + buttonHeight) {
-            System.out.println("[BuildPali] 클립보드 복사 버튼 클릭");
+            System.out.println("[BuildPali] Clipboard copy button clicked");
 
             MinecraftClient client = MinecraftClient.getInstance();
             if (client.player != null) {
@@ -399,8 +399,8 @@ public class EnhancedFeaturePanelManager {
 
                 client.keyboard.setClipboard(base64);
 
-                System.out.println("[BuildPali] 팔레트 코드가 클립보드에 복사되었습니다: " + base64.substring(0, Math.min(50, base64.length())) + "...");
-                System.out.println("[BuildPali] 블록 개수: " + blockIds.size());
+                System.out.println("[BuildPali] Palette code copied to clipboard: " + base64.substring(0, Math.min(50, base64.length())) + "...");
+                System.out.println("[BuildPali] Block count: " + blockIds.size());
             }
 
             return true;

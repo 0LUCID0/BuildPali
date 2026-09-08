@@ -180,29 +180,29 @@ public class SimulationMetrics {
      */
     public String generateReport() {
         StringBuilder sb = new StringBuilder();
-        sb.append("=== 시뮬레이션 성능 리포트 ===\n\n");
+        sb.append("=== Simulation Performance Report ===\n\n");
 
-        sb.append("⏱️  시간 지표\n");
-        sb.append(String.format("  경과 시간: %.2fs\n", getElapsedTime() / 1000.0));
-        sb.append(String.format("  평균 작업 시간: %.2fms\n", getAverageOperationTime()));
+        sb.append("⏱️  Time Metrics\n");
+        sb.append(String.format("  Elapsed time: %.2fs\n", getElapsedTime() / 1000.0));
+        sb.append(String.format("  Avg task time: %.2fms\n", getAverageOperationTime()));
 
-        sb.append("\n📊 처리량 지표\n");
-        sb.append(String.format("  총 블록 배치: %d\n", getTotalBlocksPlaced()));
-        sb.append(String.format("  총 작업 수: %d\n", getTotalOperations()));
-        sb.append(String.format("  초당 배치 속도: %.2f blocks/s\n", getBlocksPerSecond()));
+        sb.append("\n📊 Throughput Metrics\n");
+        sb.append(String.format("  Total blocks placed: %d\n", getTotalBlocksPlaced()));
+        sb.append(String.format("  Total tasks: %d\n", getTotalOperations()));
+        sb.append(String.format("  Placement rate: %.2f blocks/s\n", getBlocksPerSecond()));
 
-        sb.append("\n✅ 결과 지표\n");
-        sb.append(String.format("  성공: %d\n", successCount));
-        sb.append(String.format("  실패: %d\n", failureCount));
-        sb.append(String.format("  성공률: %.1f%%\n", getSuccessRate()));
+        sb.append("\n✅ Result Metrics\n");
+        sb.append(String.format("  Success: %d\n", successCount));
+        sb.append(String.format("  Failure: %d\n", failureCount));
+        sb.append(String.format("  Success rate: %.1f%%\n", getSuccessRate()));
 
-        sb.append("\n🎯 품질 지표\n");
-        sb.append(String.format("  대칭성: %.1f\n", symmetryScore));
-        sb.append(String.format("  스타일 일치: %.1f\n", styleConsistency));
-        sb.append(String.format("  패턴 인식: %.1f\n", patternRecognition));
-        sb.append(String.format("  종합 신뢰도: %.1f/100\n", getConfidenceScore()));
+        sb.append("\n🎯 Quality Metrics\n");
+        sb.append(String.format("  Symmetry: %.1f\n", symmetryScore));
+        sb.append(String.format("  Style match: %.1f\n", styleConsistency));
+        sb.append(String.format("  Pattern recognition: %.1f\n", patternRecognition));
+        sb.append(String.format("  Overall confidence: %.1f/100\n", getConfidenceScore()));
 
-        sb.append("\n🐢 느린 작업 Top 5\n");
+        sb.append("\n🐢 Top 5 Slowest Tasks\n");
         getTopSlowOperations(5).forEach(e ->
             sb.append(String.format("  %s: %.2fms\n", e.getKey(), (double) e.getValue()))
         );

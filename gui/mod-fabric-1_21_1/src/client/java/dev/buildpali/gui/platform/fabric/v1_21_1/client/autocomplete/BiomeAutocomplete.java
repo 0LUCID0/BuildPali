@@ -151,11 +151,11 @@ public class BiomeAutocomplete {
             }
         }
 
-        if (!temperate.isEmpty()) grouped.put("온대", temperate.toArray(new String[0]));
-        if (!cold.isEmpty()) grouped.put("한대", cold.toArray(new String[0]));
-        if (!hot.isEmpty()) grouped.put("열대", hot.toArray(new String[0]));
-        if (!aquatic.isEmpty()) grouped.put("수생", aquatic.toArray(new String[0]));
-        if (!special.isEmpty()) grouped.put("특수", special.toArray(new String[0]));
+        if (!temperate.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.biome.temperate").getString(), temperate.toArray(new String[0]));
+        if (!cold.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.biome.cold").getString(), cold.toArray(new String[0]));
+        if (!hot.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.biome.hot").getString(), hot.toArray(new String[0]));
+        if (!aquatic.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.biome.aquatic").getString(), aquatic.toArray(new String[0]));
+        if (!special.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.biome.special").getString(), special.toArray(new String[0]));
 
         return grouped;
     }

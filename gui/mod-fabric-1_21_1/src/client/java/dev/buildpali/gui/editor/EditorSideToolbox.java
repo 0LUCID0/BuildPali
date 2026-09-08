@@ -70,8 +70,8 @@ public class EditorSideToolbox {
     public void renderTooltip(DrawContext context, int mouseX, int mouseY) {
         if (hoveredTool != null) {
             var tr = MinecraftClient.getInstance().textRenderer;
-            String label = hoveredTool.label;
-            String tip = hoveredTool.tooltip;
+            String label = hoveredTool.getLabel();
+            String tip = hoveredTool.getTooltip();
             int tipW = Math.max(tr.getWidth(label), tr.getWidth(tip)) + 12;
             int tipH = 28;
             int tipX = WIDTH + 4;

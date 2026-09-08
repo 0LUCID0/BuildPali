@@ -141,7 +141,7 @@ public final class ModuleCommands {
         src.sendFeedback(() -> Text.translatable("ai.prompts.usage.show"), false);
         src.sendFeedback(() -> Text.translatable("ai.prompts.usage.reset"), false);
         Path dir = PromptLoader.getOverrideDir();
-        src.sendFeedback(() -> Text.translatable("ai.prompts.usage.folder", dir == null ? "(미설정)" : dir.toString()), false);
+        src.sendFeedback(() -> Text.translatable("ai.prompts.usage.folder", dir == null ? Text.translatable("ai.common.unset").getString() : dir.toString()), false);
     }
 
     // ------------------------------------------------------------------
@@ -151,7 +151,7 @@ public final class ModuleCommands {
         ServerCommandSource src = ctx.getSource();
         List<String> ids = PromptLoader.listOverrides();
         Path dir = PromptLoader.getOverrideDir();
-        src.sendFeedback(() -> Text.translatable("ai.prompts.folder_header", dir == null ? "(미설정)" : dir.toString()), false);
+        src.sendFeedback(() -> Text.translatable("ai.prompts.folder_header", dir == null ? Text.translatable("ai.common.unset").getString() : dir.toString()), false);
         if (ids.isEmpty()) {
             src.sendFeedback(() -> Text.translatable("ai.prompts.no_files"), false);
         } else {

@@ -62,9 +62,9 @@ public final class AntiBiasBuildEvaluator {
         int diversityBonus = (int) Math.round((1.0 - request.getSimilarityToRecentBuilds()) * 8.0);
         adjusted += diversityBonus;
         if (diversityBonus <= 2) {
-            notes.add("다양성 낮음: 최근 건축물과 유사도가 높습니다.");
+            notes.add("Low diversity: high similarity to recent builds.");
         } else {
-            notes.add("다양성 보너스 적용: +" + diversityBonus);
+            notes.add("Diversity bonus applied: +" + diversityBonus);
         }
 
         // 숨은 감사 점수(비공개 테스트셋)에 크게 뒤처지면 과적합 페널티 부여
@@ -72,14 +72,14 @@ public final class AntiBiasBuildEvaluator {
         if (hiddenAuditGap >= 15) {
             int penalty = Math.min(12, hiddenAuditGap / 2);
             adjusted -= penalty;
-            notes.add("숨은 감사 페널티: -" + penalty + " (공개/비공개 격차 " + hiddenAuditGap + ")");
+            notes.add("Hidden appreciation penalty: -" + penalty + " (public/private gap " + hiddenAuditGap + ")");
         }
 
         // 단일 축 몰빵 패턴 감지: 최고점과 최저점이 크게 벌어지면 페널티
         int spread = dimensionSpread(request.getDimensionScores());
         if (spread >= 40) {
             adjusted -= 6;
-            notes.add("지표 편향 경고: 특정 항목 쏠림(스프레드 " + spread + ")");
+            notes.add("Metric bias warning: skewed spread (" + spread + ")");
         }
 
         return clampScore(adjusted);
@@ -90,10 +90,10 @@ public final class AntiBiasBuildEvaluator {
         boolean safetyPass = scores.getOrDefault(EvaluationDimension.SURVIVAL_SAFETY, 0) >= MIN_SAFETY;
 
         if (!performancePass) {
-            notes.add("탈락: 성능 점수가 최소 기준(" + MIN_PERFORMANCE + ") 미만입니다.");
+            notes.add("Rejected: performance score below minimum (" + MIN_PERFORMANCE + ") threshold.");
         }
         if (!safetyPass) {
-            notes.add("탈락: 생존 안전성 점수가 최소 기준(" + MIN_SAFETY + ") 미만입니다.");
+            notes.add("Rejected: survival safety score below minimum (" + MIN_SAFETY + ") threshold.");
         }
 
         return performancePass && safetyPass;

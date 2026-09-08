@@ -45,15 +45,15 @@ public final class BuildPaliSettingsModal {
     private final java.util.List<ButtonComponent> catButtons = new java.util.ArrayList<>();
 
     private static final String[][] CATEGORY_KEYWORDS = {
-            {"단축키", "keymap", "hotkey", "blender", "worldedit", "vscode", "키보드", "바인딩", "onboarding"},
-            {"ui", "테마", "theme", "투명도", "배율", "scale", "색상", "컬러", "hex", "피커", "다크", "라이트"},
-            {"카메라", "camera", "fov", "속도", "speed", "noclip", "노클립", "freecam", "orbit", "isometric", "피봇"},
-            {"건축", "building", "스냅", "snap", "브러시", "brush", "패턴", "pattern", "기즈모", "gizmo", "겹침", "overlap", "고스트"},
-            {"지형", "terrain", "노이즈", "noise", "시드", "seed", "perlin", "simplex", "해수면", "sealevel", "침식", "erosion"},
-            {"3d", "모델", "model", "스키매틱", "schematic", "schem", "nbt", "litematica", "obj", "복셀", "voxel", "io"},
-            {"ai", "인공지능", "llm", "ollama", "qwen", "claude", "gpt", "api", "url", "프롬프트", "생성"},
-            {"성능", "performance", "gpu", "instancing", "fps", "스레드", "thread", "worker", "gc", "메모리", "memory", "culling"},
-            {"모듈", "module", "버전", "version", "buildpali", "라이선스", "소개", "info"}
+            {"keymap", "hotkey", "blender", "worldedit", "vscode", "binding", "onboarding", "keys"},
+            {"ui", "theme", "scale", "color", "hex", "dark", "light"},
+            {"camera", "fov", "speed", "noclip", "freecam", "orbit", "isometric", "pivot"},
+            {"building", "snap", "brush", "pattern", "gizmo", "overlap", "ghost"},
+            {"terrain", "noise", "seed", "perlin", "simplex", "sealevel", "erosion"},
+            {"3d", "model", "schematic", "schem", "nbt", "litematica", "obj", "voxel", "io"},
+            {"ai", "agent", "llm", "ollama", "qwen", "claude", "gpt", "api", "url", "prompt"},
+            {"performance", "gpu", "instancing", "fps", "thread", "worker", "gc", "memory", "culling"},
+            {"module", "version", "buildpali", "license", "info", "about"}
     };
 
     private final SettingsCategoryPanel keybindingsPanel = new KeybindingsSettingsPanel();
@@ -294,6 +294,10 @@ public final class BuildPaliSettingsModal {
 
     private boolean categoryMatches(int catIndex, String query) {
         if (catIndex < 0 || catIndex >= CATEGORY_KEYWORDS.length) return false;
+        if (catIndex < catButtons.size()) {
+            String title = catButtons.get(catIndex).getMessage().getString().toLowerCase(Locale.ROOT);
+            if (title.contains(query) || query.contains(title)) return true;
+        }
         for (String kw : CATEGORY_KEYWORDS[catIndex]) {
             if (kw.contains(query) || query.contains(kw)) return true;
         }
@@ -348,19 +352,19 @@ public final class BuildPaliSettingsModal {
 
         FlowLayout content = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         content.gap(8);
-        content.child(Components.label(Text.literal("⚠ 단축키 설정에 저장되지 않은 변경사항이 있습니다.")).color(Color.ofArgb(0xFFFFAA00)));
-        content.child(Components.label(Text.literal("단축키 변경사항을 저장하고 창을 닫으시겠습니까?")).color(Color.ofArgb(0xFFCCCCCC)));
+        content.child(Components.label(Text.translatable("gui.settings.unsaved_keys_warn")).color(Color.ofArgb(0xFFFFAA00)));
+        content.child(Components.label(Text.translatable("gui.settings.unsaved_keys_ask")).color(Color.ofArgb(0xFFCCCCCC)));
 
         FlowLayout btnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         btnRow.horizontalAlignment(HorizontalAlignment.RIGHT);
         btnRow.gap(6);
 
-        var cancelBtn = Components.button(Text.literal("계속 편집"), b -> subModalHelper.closeSubModal());
+        var cancelBtn = Components.button(Text.translatable("gui.settings.btn_continue_edit"), b -> subModalHelper.closeSubModal());
         size(cancelBtn, Sizing.fixed(65), Sizing.fixed(18));
         cancelBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
         btnRow.child(w(cancelBtn));
 
-        var discardBtn = Components.button(Text.literal("변경 취소"), b -> {
+        var discardBtn = Components.button(Text.translatable("gui.settings.btn_discard"), b -> {
             BuildPaliKeybindingManager.get().restoreSnapshot(originalKeySnapshot);
             EditorConfigPersistenceManager.autoSaveSettings();
             subModalHelper.closeSubModal();
@@ -370,7 +374,7 @@ public final class BuildPaliSettingsModal {
         discardBtn.renderer(ButtonComponent.Renderer.flat(0xFFFF5555, 0xFFCC3333, 0xFF141416));
         btnRow.child(w(discardBtn));
 
-        var saveBtn = Components.button(Text.literal("저장 후 닫기"), b -> {
+        var saveBtn = Components.button(Text.translatable("gui.settings.btn_save_close"), b -> {
             subModalHelper.closeSubModal();
             saveAndComplete();
         });
@@ -379,7 +383,7 @@ public final class BuildPaliSettingsModal {
         btnRow.child(w(saveBtn));
 
         content.child(btnRow);
-        openSubModal("저장되지 않은 변경사항", content);
+        openSubModal(Text.translatable("gui.settings.title_unsaved").getString(), content);
     }
 
     private void saveAndComplete() {
@@ -388,20 +392,20 @@ public final class BuildPaliSettingsModal {
             List<String> conflicts = keyManager.getConflictDescriptions();
             FlowLayout content = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
             content.gap(6);
-            content.child(Components.label(Text.literal("⚠ 동일한 단축키 충돌이 감지되었습니다:")).color(Color.ofArgb(0xFFFF5555)));
+            content.child(Components.label(Text.translatable("gui.settings.conflict_warn")).color(Color.ofArgb(0xFFFF5555)));
             for (int i = 0; i < Math.min(conflicts.size(), 4); i++) {
                 content.child(Components.label(Text.literal(" • " + conflicts.get(i))).color(Color.ofArgb(0xFFFFAA00)));
             }
             if (conflicts.size() > 4) {
-                content.child(Components.label(Text.literal(" • 외 " + (conflicts.size() - 4) + "건...")).color(Color.ofArgb(0xFF888888)));
+                content.child(Components.label(Text.translatable("gui.settings.conflict_more", (conflicts.size() - 4))).color(Color.ofArgb(0xFF888888)));
             }
-            content.child(Components.label(Text.literal("충돌 상태의 단축키가 있으면 정상 동작하지 않을 수 있습니다.\n그래도 저장하시겠습니까?")).color(Color.ofArgb(0xFFCCCCCC)));
+            content.child(Components.label(Text.translatable("gui.settings.conflict_desc")).color(Color.ofArgb(0xFFCCCCCC)));
 
             FlowLayout btnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
             btnRow.horizontalAlignment(HorizontalAlignment.RIGHT);
             btnRow.gap(6);
 
-            var fixBtn = Components.button(Text.literal("취소하고 수정"), b -> {
+            var fixBtn = Components.button(Text.translatable("gui.settings.btn_fix_conflict"), b -> {
                 subModalHelper.closeSubModal();
                 KeybindingsSettingsPanel.setShowOnlyConflicts(true);
                 setCategory(0);
@@ -410,7 +414,7 @@ public final class BuildPaliSettingsModal {
             fixBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
             btnRow.child(w(fixBtn));
 
-            var forceSaveBtn = Components.button(Text.literal("강제 저장"), b -> {
+            var forceSaveBtn = Components.button(Text.translatable("gui.settings.btn_force_save"), b -> {
                 subModalHelper.closeSubModal();
                 executeFinalSave();
             });
@@ -419,7 +423,7 @@ public final class BuildPaliSettingsModal {
             btnRow.child(w(forceSaveBtn));
 
             content.child(btnRow);
-            openSubModal("단축키 충돌 경고", content);
+            openSubModal(Text.translatable("gui.settings.title_conflict").getString(), content);
             return;
         }
 
@@ -431,7 +435,7 @@ public final class BuildPaliSettingsModal {
         originalKeySnapshot = BuildPaliKeybindingManager.get().takeSnapshot();
         MinecraftClient.getInstance().getSoundManager().play(
                 PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-        EditorState.get().showToast("§a⚙ BuildPali 환경설정이 저장되었습니다.", false);
+        EditorState.get().showToast(Text.translatable("gui.settings.toast_saved").getString(), false);
         closeModal();
     }
 

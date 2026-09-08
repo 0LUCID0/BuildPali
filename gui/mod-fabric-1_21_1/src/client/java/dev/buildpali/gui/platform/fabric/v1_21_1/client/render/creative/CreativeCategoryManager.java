@@ -19,11 +19,11 @@ import java.util.List;
 public class CreativeCategoryManager {
 
     public enum CreativeCategory {
-        BUILDING("건축") {
+        BUILDING("gui.creative.category.building") {
             @Override
             boolean matches(Item item) { return item instanceof BlockItem; }
         },
-        REDSTONE("레드스톤") {
+        REDSTONE("gui.creative.category.redstone") {
             @Override
             boolean matches(Item item) {
                 return item == Items.REDSTONE || item == Items.REDSTONE_TORCH ||
@@ -34,7 +34,7 @@ public class CreativeCategoryManager {
                     item == Items.STICKY_PISTON || item == Items.LEVER;
             }
         },
-        TRANSPORTATION("교통") {
+        TRANSPORTATION("gui.creative.category.transportation") {
             @Override
             boolean matches(Item item) {
                 return item == Items.RAIL || item == Items.POWERED_RAIL ||
@@ -44,14 +44,14 @@ public class CreativeCategoryManager {
                     item == Items.HOPPER_MINECART;
             }
         },
-        TOOLS("도구") {
+        TOOLS("gui.creative.category.tools") {
             @Override
             boolean matches(Item item) {
                 return item instanceof ToolItem || item instanceof ShearsItem ||
                     item instanceof FlintAndSteelItem || item == Items.FISHING_ROD;
             }
         },
-        COMBAT("전투") {
+        COMBAT("gui.creative.category.combat") {
             @Override
             boolean matches(Item item) {
                 return item instanceof SwordItem || item instanceof ArmorItem ||
@@ -59,14 +59,14 @@ public class CreativeCategoryManager {
                     item instanceof TridentItem || item instanceof ShieldItem;
             }
         },
-        FOOD("음식") {
+        FOOD("gui.creative.category.food") {
             @Override
             boolean matches(Item item) {
                 // Minecraft 1.21.1에서 음식 아이템 확인
                 return item.getComponents().contains(DataComponentTypes.FOOD);
             }
         },
-        BREWING("양조") {
+        BREWING("gui.creative.category.brewing") {
             @Override
             boolean matches(Item item) {
                 return item == Items.BREWING_STAND || item == Items.CAULDRON ||
@@ -75,7 +75,7 @@ public class CreativeCategoryManager {
                     item == Items.GLOWSTONE_DUST;
             }
         },
-        MISC("기타") {
+        MISC("gui.creative.category.misc") {
             @Override
             boolean matches(Item item) {
                 return item instanceof SpawnEggItem ||
@@ -85,10 +85,10 @@ public class CreativeCategoryManager {
             }
         };
 
-        private final String label;
-        CreativeCategory(String label) { this.label = label; }
+        private final String translationKey;
+        CreativeCategory(String translationKey) { this.translationKey = translationKey; }
         abstract boolean matches(Item item);
-        public String getLabel() { return label; }
+        public String getLabel() { return net.minecraft.text.Text.translatable(translationKey).getString(); }
     }
 
     private static final CreativeCategory[] CATEGORY_ORDER = CreativeCategory.values();

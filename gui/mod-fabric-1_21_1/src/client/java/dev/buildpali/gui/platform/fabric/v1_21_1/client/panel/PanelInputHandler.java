@@ -88,7 +88,7 @@ public class PanelInputHandler {
             CommandBuilder.sendAiCommand(
                 "",
                 state.aiPrompt.isEmpty() ? "build" : state.aiPrompt);
-            state.aiStatus = "AI 처리 중...";
+            state.aiStatus = net.minecraft.text.Text.translatable("gui.ai.section.processing").getString();
             return true;
         }
 

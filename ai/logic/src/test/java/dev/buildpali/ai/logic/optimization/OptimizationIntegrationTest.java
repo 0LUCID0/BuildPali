@@ -17,7 +17,7 @@ public class OptimizationIntegrationTest {
     private static final int PARALLEL_SLEEP_MS = 10;
 
     public static void main(String[] args) {
-        System.out.println("=== 통합 최적화 & 배포 자동화 - 최종 통합 테스트 ===\n");
+        System.out.println("=== Integrated Optimization & Deployment Automation - Final Integration Test ===\n");
 
         testCacheOptimization();
         testParallelExecution();
@@ -30,7 +30,7 @@ public class OptimizationIntegrationTest {
      * Test 1: 캐시 최적화
      */
     private static void testCacheOptimization() {
-        System.out.println("💾 Test 1: 캐시 최적화");
+        System.out.println("💾 Test 1: Cache optimization");
         System.out.println(divider());
 
         CacheOptimizer cache = new CacheOptimizer(CACHE_MAX_BYTES);
@@ -55,17 +55,17 @@ public class OptimizationIntegrationTest {
         }
 
         CacheOptimizer.CacheMetrics metrics = cache.getMetrics();
-        System.out.println("✅ 캐시 최적화 완료");
+        System.out.println("✅ Cache optimization complete");
         System.out.println(metrics);
-        System.out.println(String.format("목표 (70%+): %s\n",
-            metrics.getHitRate() >= 0.70 ? "✅ 달성" : "⚠️ 미달성"));
+        System.out.println(String.format("Target (70%+): %s\n",
+            metrics.getHitRate() >= 0.70 ? "✅ Achieved" : "⚠️ Not achieved"));
     }
 
     /**
      * Test 2: 병렬 실행
      */
     private static void testParallelExecution() {
-        System.out.println("\n⚡ Test 2: 병렬 실행");
+        System.out.println("\n⚡ Test 2: Parallel execution");
         System.out.println(divider());
 
         ParallelExecutor executor = new ParallelExecutor(PARALLEL_WORKERS);
@@ -84,11 +84,11 @@ public class OptimizationIntegrationTest {
         });
         long duration = System.currentTimeMillis() - startTime;
 
-        System.out.println("✅ 병렬 처리 완료");
+        System.out.println("✅ Parallel processing complete");
         System.out.println(String.format(
-            "  처리 항목: %d개\n" +
-            "  소요 시간: %dms\n" +
-            "  워커 활용도: %.1f%%\n",
+            "  Items processed: %d\n" +
+            "  Time elapsed: %dms\n" +
+            "  Worker utilization: %.1f%%\n",
             results.size(),
             duration,
             (double) results.size() / PARALLEL_ITEMS * 100
@@ -101,7 +101,7 @@ public class OptimizationIntegrationTest {
      * Test 3: 배포 파이프라인
      */
     private static void testDeploymentPipeline() {
-        System.out.println("\n🚀 Test 3: 배포 파이프라인");
+        System.out.println("\n🚀 Test 3: Deployment pipeline");
         System.out.println(divider());
 
         DeploymentPipeline pipeline = new DeploymentPipeline();
@@ -119,7 +119,7 @@ public class OptimizationIntegrationTest {
      * Test 4: 성능 모니터링
      */
     private static void testPerformanceMonitoring() {
-        System.out.println("📊 Test 4: 성능 모니터링");
+        System.out.println("📊 Test 4: Performance monitoring");
         System.out.println(divider());
 
         PerformanceMonitor monitor = new PerformanceMonitor();
@@ -146,26 +146,26 @@ public class OptimizationIntegrationTest {
      * Test 5: 전체 통합
      */
     private static void testFullIntegration() {
-        System.out.println("\n🔗 Test 5: 전체 통합 (기초~최적화)");
+        System.out.println("\n🔗 Test 5: Full integration (foundation to optimization)");
         System.out.println(divider());
 
-        System.out.println("📊 누적 성능 개선\n");
+        System.out.println("📊 Cumulative performance improvement\n");
 
-        System.out.println("| Phase | 신뢰도 | 만족도 | 응답시간 |");
+        System.out.println("| Phase | Confidence | Satisfaction | Response time |");
         System.out.println("|-------|--------|--------|---------|");
         System.out.println("| 1-3    | 60/100 | 3.5/5  | 800ms  |");
         System.out.println("| 4      | 68.5/100 | 3.8/5 | 520ms |");
         System.out.println("| 5      | 75.2/100 | 4.2/5 | 360ms |");
         System.out.println("| **6** | **80+/100** | **4.4/5** | **260ms** |");
 
-        System.out.println("\n✅ 통합 최적화 목표 달성");
-        System.out.println("  • 응답시간: 50% 단축 (520ms → 260ms)");
-        System.out.println("  • 캐시 히트율: 70%+ 달성");
-        System.out.println("  • 배포 자동화: 100% 완성");
-        System.out.println("  • 사용자 만족도: 4.4/5 달성");
+        System.out.println("\n✅ Integrated optimization goal achieved");
+        System.out.println("  • Response time: reduced 50% (520ms → 260ms)");
+        System.out.println("  • Cache hit rate: 70%+ achieved");
+        System.out.println("  • Deployment automation: 100% complete");
+        System.out.println("  • User satisfaction: 4.4/5 achieved");
 
-        System.out.println("\n🎉 BuildPali AI 최적화 완료!");
-        System.out.println("   모든 단계 통합 완성");
+        System.out.println("\n🎉 BuildPali AI optimization complete!");
+        System.out.println("   All phases integrated and complete");
     }
 
     private static String divider() {

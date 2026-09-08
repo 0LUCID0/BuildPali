@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import net.minecraft.text.Text;
 
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 
@@ -98,7 +99,7 @@ public final class ServerResponseParser {
         if (m.find()) {
             int count = Integer.parseInt(m.group(1));
             String time = m.group(2) != null ? m.group(2) + "s" : "?";
-            String msg = count + " 블록 변경 (" + time + ")";
+            String msg = Text.translatable("gui.server_parser.blocks_changed", count, time).getString();
             f.addHistory(msg, count);
             f.showToast("§f" + msg, false);
             f.completeJob(); // 작업 큐 다음으로
@@ -114,7 +115,7 @@ public final class ServerResponseParser {
             f.updatePos1(new net.minecraft.util.math.BlockPos(x1, y1, z1));
             f.updatePos2(new net.minecraft.util.math.BlockPos(x2, y2, z2));
             f.selectionSize = (Math.abs(x2-x1)+1) + " × " + (Math.abs(y2-y1)+1) + " × " + (Math.abs(z2-z1)+1)
-                + " (" + blocks + "블록)";
+                + " (" + Text.translatable("gui.server_parser.blocks_count", blocks).getString() + ")";
             f.hasSelection = true;
             return;
         }
@@ -140,7 +141,7 @@ public final class ServerResponseParser {
         if (m.find()) {
             boolean isUndo = "undo".equalsIgnoreCase(m.group(1));
             String desc = m.group(2).trim();
-            f.showToast((isUndo ? "§f↩ 실행 취소: §7" : "§f↪ 다시 실행: §7") + desc, false);
+            f.showToast((isUndo ? Text.translatable("gui.server_parser.undo_prefix").getString() : Text.translatable("gui.server_parser.redo_prefix").getString()) + desc, false);
             return;
         }
 

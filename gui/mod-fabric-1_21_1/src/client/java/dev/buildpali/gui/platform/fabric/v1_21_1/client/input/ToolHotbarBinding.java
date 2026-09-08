@@ -8,6 +8,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.SculptPreviewRend
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Arrays;
@@ -69,37 +70,34 @@ public final class ToolHotbarBinding {
             case 0 -> {   // Alt+1 — Wand
                 CommandBuilder.sendWandCommand();
                 f.activeTool = "wand";
-                f.showToast("§b선택 지팡이 활성 (Alt+1)", false);
+                f.showToast(Text.translatable("gui.hotbar.wand").getString(), false);
             }
             case 1 -> SculptModeHandler.toggle();          // Alt+2
             case 2 -> {   // Alt+3 — Eyedropper
                 f.eyedropperActive = !f.eyedropperActive;
                 if (f.eyedropperActive) f.clickReplaceActive = false;
-                f.showToast(f.eyedropperActive
-                    ? "§e✦ 스포이드 ON (클릭=선택)" : "§7✦ 스포이드 OFF", false);
+                f.showToast(f.eyedropperActive ? Text.translatable("gui.hotbar.eyedropper_on").getString() : Text.translatable("gui.hotbar.eyedropper_off").getString(), false);
             }
             case 3 -> {   // Alt+4 — Click-Replace
                 f.clickReplaceActive = !f.clickReplaceActive;
                 if (f.clickReplaceActive) f.eyedropperActive = false;
-                f.showToast(f.clickReplaceActive
-                    ? "§c클릭 교체 ON (좌=교체, 우=샘플)" : "§7클릭 교체 OFF", false);
+                f.showToast(f.clickReplaceActive ? Text.translatable("gui.hotbar.replace_on").getString() : Text.translatable("gui.hotbar.replace_off").getString(), false);
             }
             case 4 -> {   // Alt+5 — Brush Sphere
                 String mat = f.brushBlock != null ? f.brushBlock : "stone";
                 CommandBuilder.sendBrushCommand("sphere", f.brushRadius, mat);
                 f.brushActive = true; f.brushType = "sphere";
-                f.showToast("§b구형 브러시 r=" + f.brushRadius, false);
+                f.showToast(Text.translatable("gui.hotbar.sphere_brush", f.brushRadius).getString(), false);
             }
             case 5 -> {   // Alt+6 — Brush Smooth
                 CommandBuilder.sendBrushCommand("smooth", f.brushRadius, "stone");
                 f.brushActive = true; f.brushType = "smooth";
-                f.showToast("§b스무스 브러시 r=" + f.brushRadius, false);
+                f.showToast(Text.translatable("gui.hotbar.smooth_brush", f.brushRadius).getString(), false);
             }
             case 6 -> CommandBuilder.sendFastModeToggle();     // Alt+7
             case 7 -> {   // Alt+8 — Sculpt Preview
                 SculptPreviewRenderer.setEnabled(!SculptPreviewRenderer.isEnabled());
-                f.showToast(SculptPreviewRenderer.isEnabled()
-                    ? "§b미리보기 ON" : "§7⚫ 미리보기 OFF", false);
+                f.showToast(SculptPreviewRenderer.isEnabled() ? Text.translatable("gui.hotbar.preview_on").getString() : Text.translatable("gui.hotbar.preview_off").getString(), false);
             }
             case 8 ->     // Alt+9 — Open GUI (BuildPaliOwoMainScreen via GuiManager)
                 mc.execute(() -> GuiManager.getInstance().openMainGui());

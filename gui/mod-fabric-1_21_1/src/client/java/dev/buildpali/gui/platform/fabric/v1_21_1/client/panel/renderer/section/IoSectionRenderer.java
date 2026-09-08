@@ -10,6 +10,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.WorldEdit
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.ui.PanelUiToolkit.*;
 
@@ -27,7 +28,7 @@ public final class IoSectionRenderer implements WorldEditorSectionRenderer {
         int cw = pw - PAD * 2;
         int sy = py - s.scrollY;
 
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 파일 형식");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.io.section.format").getString());
         String[] fmts = WorldEditorPanelState.FORMAT_LABELS;
         int fw = (cw - ROW_GAP * (fmts.length - 1)) / fmts.length;
         for (int i = 0; i < fmts.length; i++) {
@@ -38,7 +39,7 @@ public final class IoSectionRenderer implements WorldEditorSectionRenderer {
         }
         sy += BTN_H + ROW_GAP + SEC_PAD;
 
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 저장된 파일");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.io.section.saved_files").getString());
         int listItemH = LABEL_H + 4;
         for (int i = 0; i < s.ioFileList.size(); i++) {
             boolean sel = s.ioSelectedFile == i;
@@ -51,19 +52,24 @@ public final class IoSectionRenderer implements WorldEditorSectionRenderer {
             sy += listItemH + 1;
         }
         if (s.ioFileList.isEmpty()) {
-            ctx.drawTextWithShadow(tr, "§8(파일 없음)", cx + 4, sy + 3, colMuted());
+            ctx.drawTextWithShadow(tr, Text.translatable("gui.io.no_files").getString(), cx + 4, sy + 3, colMuted());
             sy += listItemH;
         }
         sy += SEC_PAD;
 
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 파일 이름");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.io.section.file_name").getString());
         drawInputField(ctx, tr, cx, sy, cw, BTN_H, s.ioFileName, s.ioFileNameFocused,
             s.ioCursorPos, s.ioSelectionStart, s.ioSelectionEnd);
         sy += BTN_H + ROW_GAP + SEC_PAD;
 
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 작업");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.io.section.actions").getString());
         int bw4 = (cw - ROW_GAP * 3) / 4;
-        String[] btnLabels = {"목록 갱신", "불러오기", "내보내기", "삭제"};
+        String[] btnLabels = {
+            Text.translatable("gui.io.btn.refresh").getString(),
+            Text.translatable("gui.io.btn.load").getString(),
+            Text.translatable("gui.io.btn.export").getString(),
+            Text.translatable("gui.io.btn.delete").getString()
+        };
         for (int i = 0; i < 4; i++) {
             int bx = cx + i * (bw4 + ROW_GAP);
             boolean hov = isOver(mouseX, mouseY, bx, sy, bw4, BTN_H);
@@ -83,16 +89,16 @@ public final class IoSectionRenderer implements WorldEditorSectionRenderer {
         // ── Verify 섹션 ──────────────────────────────────────────────────────
         boolean verifyOn = EditorState.get().verifyActive;
         sy = drawSectionHeader(ctx, tr, cx, sy, cw,
-            "▶ 스키매틱 검증" + (verifyOn ? " §a●" : ""));
-        ctx.drawTextWithShadow(tr, "§7파일명:", cx, sy + 5, colText());
+            Text.translatable("gui.io.section.verify").getString() + (verifyOn ? " §a●" : ""));
+        ctx.drawTextWithShadow(tr, Text.translatable("gui.io.label.filename").getString(), cx, sy + 5, colText());
         int halfWv = (cw - ROW_GAP) / 2;
         drawInputField(ctx, tr, cx + 42, sy, cw - 42, BTN_H,
             s.ioVerifyFile, s.ioVerifyFocused, s.ioVerifyCursor, -1, -1);
         sy += BTN_H + ROW_GAP;
         boolean hVStart = isOver(mouseX, mouseY, cx, sy, halfWv, BTN_H);
         boolean hVStop  = isOver(mouseX, mouseY, cx + halfWv + ROW_GAP, sy, halfWv, BTN_H);
-        drawButton(ctx, tr, cx, sy, halfWv, BTN_H, "▶ 검증 시작", verifyOn, hVStart, false);
-        drawButton(ctx, tr, cx + halfWv + ROW_GAP, sy, halfWv, BTN_H, "■ 검증 종료", !verifyOn, hVStop, false);
+        drawButton(ctx, tr, cx, sy, halfWv, BTN_H, Text.translatable("gui.io.btn.verify_start").getString(), verifyOn, hVStart, false);
+        drawButton(ctx, tr, cx + halfWv + ROW_GAP, sy, halfWv, BTN_H, Text.translatable("gui.io.btn.verify_stop").getString(), !verifyOn, hVStop, false);
         if (verifyOn) {
             sy += BTN_H + ROW_GAP;
             String stats = VerificationRenderer.getStatsSummary();
@@ -102,7 +108,7 @@ public final class IoSectionRenderer implements WorldEditorSectionRenderer {
             boolean hudOn = SchematicProgressHud.isVisible();
             boolean hHud  = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
             drawButton(ctx, tr, cx, sy, cw, BTN_H,
-                hudOn ? "§b진행상황 HUD ON" : "§7진행상황 HUD OFF",
+                hudOn ? Text.translatable("gui.io.hud_on").getString() : Text.translatable("gui.io.hud_off").getString(),
                 hudOn, hHud, false);
         }
     }

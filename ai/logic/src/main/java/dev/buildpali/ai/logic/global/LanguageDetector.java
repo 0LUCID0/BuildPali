@@ -16,7 +16,7 @@ public class LanguageDetector {
      * 지원 언어
      */
     public enum Language {
-        KOREAN("ko", "한국어"),
+        KOREAN("ko", "Korean"),
         JAPANESE("ja", "日本語"),
         CHINESE("zh", "中文"),
         ENGLISH("en", "English"),

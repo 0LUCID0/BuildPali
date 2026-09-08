@@ -188,7 +188,7 @@ public class ValidatedTextBoxComponent extends TextBoxComponent {
         }
         if (this.lastValidation.suggestion != null) {
             if (sb.length() > 0) sb.append(" | ");
-            sb.append("제안: ").append(this.lastValidation.suggestion);
+            sb.append(Text.translatable("gui.validated.suggestion_prefix").getString()).append(this.lastValidation.suggestion);
         }
 
         return Text.literal(sb.toString());

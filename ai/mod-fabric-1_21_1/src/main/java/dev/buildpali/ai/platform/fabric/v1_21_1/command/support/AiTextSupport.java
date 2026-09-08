@@ -19,18 +19,18 @@ public final class AiTextSupport {
     private static final String TIME_DUSK = "dusk";
     private static final String TIME_NIGHT = "night";
 
-    private static final String ACTION_IN_PROGRESS = "진행 중";
-    private static final String ACTION_MAKING_FOUNDATION = "기초를 만들고 있습니다";
-    private static final String ACTION_BUILDING_STRUCTURE = "구조를 세우고 있습니다";
-    private static final String ACTION_BUILDING_ROOF = "지붕을 만들고 있습니다";
-    private static final String ACTION_BUILDING_DOME_ROOF = "둥근 지붕을 만들고 있습니다";
-    private static final String ACTION_BUILDING_STAIRS_STYLE = "계단식 구조를 만들고 있습니다";
-    private static final String ACTION_ADDING_DECOR = "장식 요소를 추가하고 있습니다";
-    private static final String ACTION_HOLLOWING = "내부를 파내고 있습니다";
-    private static final String ACTION_FILLING = "내부 공간을 정리하고 있습니다";
-    private static final String ACTION_APPLYING_FINISH = "마감재를 적용하고 있습니다";
-    private static final String ACTION_GENERATING_MAZE = "미로를 생성하고 있습니다";
-    private static final String ACTION_GENERATING_TERRAIN = "지형을 생성하고 있습니다";
+    private static final String ACTION_IN_PROGRESS = "In progress";
+    private static final String ACTION_MAKING_FOUNDATION = "Building foundation";
+    private static final String ACTION_BUILDING_STRUCTURE = "Building structure";
+    private static final String ACTION_BUILDING_ROOF = "Building roof";
+    private static final String ACTION_BUILDING_DOME_ROOF = "Building dome roof";
+    private static final String ACTION_BUILDING_STAIRS_STYLE = "Building stepped structure";
+    private static final String ACTION_ADDING_DECOR = "Adding decorations";
+    private static final String ACTION_HOLLOWING = "Hollowing interior";
+    private static final String ACTION_FILLING = "Filling interior";
+    private static final String ACTION_APPLYING_FINISH = "Applying finishing touches";
+    private static final String ACTION_GENERATING_MAZE = "Generating maze";
+    private static final String ACTION_GENERATING_TERRAIN = "Generating terrain";
 
     private static final String TOKEN_SHAPE = "shape";
     private static final String TOKEN_SPHERE = "sphere";

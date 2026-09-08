@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.section;
 
 import dev.buildpali.gui.integration.CommandBuilder;
+import net.minecraft.text.Text;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.WorldEditorSectionRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
@@ -23,18 +24,18 @@ public final class HistorySectionRenderer implements WorldEditorSectionRenderer 
         int cw = pw - PAD * 2;
         int sy = py - s.scrollY;
 
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 실행 취소 / 다시 실행");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.history.section.undo_redo").getString());
         int halfW = (cw - ROW_GAP) / 2;
         boolean hU = isOver(mouseX, mouseY, cx, sy, halfW, BTN_H);
         boolean hRe = isOver(mouseX, mouseY, cx + halfW + ROW_GAP, sy, halfW, BTN_H);
-        drawButton(ctx, tr, cx, sy, halfW, BTN_H, "↩ 실행 취소 (Z)", false, hU, false);
-        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, "↪ 다시 실행 (Y)", false, hRe, false);
+        drawButton(ctx, tr, cx, sy, halfW, BTN_H, Text.translatable("gui.history.section.undo_btn").getString(), false, hU, false);
+        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, Text.translatable("gui.history.section.redo_btn").getString(), false, hRe, false);
         sy += BTN_H + ROW_GAP;
         boolean hClr = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
-        drawButton(ctx, tr, cx, sy, cw, BTN_H, " 히스토리 초기화", false, hClr, false);
+        drawButton(ctx, tr, cx, sy, cw, BTN_H, Text.translatable("gui.history.section.clear_btn").getString(), false, hClr, false);
         sy += BTN_H + ROW_GAP + SEC_PAD;
 
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 작업 내역");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.history.section.log_title").getString());
         int shownCount = Math.min(s.historyItems.size(), 20);
         for (int i = shownCount - 1; i >= 0; i--) {
             String item = s.historyItems.get(i);
@@ -45,21 +46,21 @@ public final class HistorySectionRenderer implements WorldEditorSectionRenderer 
             sy += LABEL_H + 2 + ROW_GAP;
         }
         if (s.historyItems.isEmpty()) {
-            ctx.drawTextWithShadow(tr, "§8(히스토리 없음)", cx + 4, sy, colMuted());
+            ctx.drawTextWithShadow(tr, Text.translatable("gui.history.section.empty").getString(), cx + 4, sy, colMuted());
             sy += LABEL_H + ROW_GAP;
         }
         sy += SEC_PAD;
 
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 스냅샷");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.history.section.snapshot_title").getString());
         int halfWs = (cw - ROW_GAP) / 2;
-        ctx.drawTextWithShadow(tr, "§7이름:", cx, sy + 5, colText());
+        ctx.drawTextWithShadow(tr, Text.translatable("gui.history.section.name_label").getString(), cx, sy + 5, colText());
         drawInputField(ctx, tr, cx + 36, sy, cw - 36, BTN_H,
             s.historySnapName, s.historySnapFocused, s.historySnapCursor, -1, -1);
         sy += BTN_H + ROW_GAP;
         boolean hSnap    = isOver(mouseX, mouseY, cx, sy, halfWs, BTN_H);
         boolean hRestore = isOver(mouseX, mouseY, cx + halfWs + ROW_GAP, sy, halfWs, BTN_H);
-        drawButton(ctx, tr, cx, sy, halfWs, BTN_H, "저장", false, hSnap, false);
-        drawButton(ctx, tr, cx + halfWs + ROW_GAP, sy, halfWs, BTN_H, "복원", false, hRestore, false);
+        drawButton(ctx, tr, cx, sy, halfWs, BTN_H, Text.translatable("gui.history.section.save").getString(), false, hSnap, false);
+        drawButton(ctx, tr, cx + halfWs + ROW_GAP, sy, halfWs, BTN_H, Text.translatable("gui.history.section.restore").getString(), false, hRestore, false);
     }
 
     @Override

@@ -16,7 +16,7 @@ public class FeedbackFinalIntegrationTest {
     private static final int MAX_SCORE = 5;
 
     public static void main(String[] args) {
-        System.out.println("=== 사용자 피드백 루프 - 최종 통합 테스트 ===\n");
+        System.out.println("=== User Feedback Loop - Final Integration Test ===\n");
 
         testContinuousFeedbackLoop();
         testMultipleCycles();
@@ -26,7 +26,7 @@ public class FeedbackFinalIntegrationTest {
      * Test 1: 연속 피드백 루프
      */
     private static void testContinuousFeedbackLoop() {
-        System.out.println("🔄 Test 1: 연속 피드백 루프");
+        System.out.println("🔄 Test 1: Continuous feedback loop");
         System.out.println(divider());
 
         ContinuousFeedbackLoop loop = new ContinuousFeedbackLoop();
@@ -43,14 +43,14 @@ public class FeedbackFinalIntegrationTest {
      * Test 2: 다중 사이클
      */
     private static void testMultipleCycles() {
-        System.out.println("\n\n🔄 Test 2: 다중 사이클 (개선 추적)");
+        System.out.println("\n\n🔄 Test 2: Multi-cycle (improvement tracking)");
         System.out.println(divider());
 
         ContinuousFeedbackLoop loop = new ContinuousFeedbackLoop();
 
         // 3개 사이클 실행
         for (int cycle = 1; cycle <= MULTI_CYCLE_COUNT; cycle++) {
-            System.out.println(String.format("\n📍 사이클 %d\n", cycle));
+            System.out.println(String.format("\n📍 Cycle %d\n", cycle));
 
             // 각 사이클에 새로운 피드백 추가
             addTestFeedback(loop, MULTI_CYCLE_BASE_FEEDBACK_COUNT + cycle * MULTI_CYCLE_INCREMENT);
@@ -68,16 +68,16 @@ public class FeedbackFinalIntegrationTest {
      */
     private static void addTestFeedback(ContinuousFeedbackLoop loop, int count) {
         String[] comments = {
-            "훌륭한 구조입니다!",
-            "좋은데 조금 더 개선이 필요합니다.",
-            "예상과 다릅니다.",
-            "정확하고 창의적입니다.",
-            "성능이 떨어집니다.",
-            "완벽한 디자인입니다!",
-            "프롬프트가 더 명확했으면 좋겠습니다.",
-            "생각보다 빠릅니다.",
-            "색상 선택에 불만족합니다.",
-            "대칭성이 좋습니다."
+            "Excellent structure!",
+            "Good, but needs a bit more improvement.",
+            "Different from what was expected.",
+            "Accurate and creative.",
+            "Performance is poor.",
+            "Perfect design!",
+            "Would prefer a clearer prompt.",
+            "Faster than expected.",
+            "Dissatisfied with the color selection.",
+            "Good symmetry."
         };
 
         String[] styles = {"MEDIEVAL", "MODERN", "RUSTIC", "JAPANESE", "NATURAL"};
@@ -105,9 +105,9 @@ public class FeedbackFinalIntegrationTest {
             fb.setCategory(category);
 
             // 태그 추가
-            if (rand.nextBoolean()) fb.addTag("창의적");
-            if (rand.nextBoolean()) fb.addTag("빠른");
-            if (rand.nextBoolean()) fb.addTag("정확한");
+            if (rand.nextBoolean()) fb.addTag("creative");
+            if (rand.nextBoolean()) fb.addTag("fast");
+            if (rand.nextBoolean()) fb.addTag("accurate");
 
             loop.addFeedback(fb);
         }

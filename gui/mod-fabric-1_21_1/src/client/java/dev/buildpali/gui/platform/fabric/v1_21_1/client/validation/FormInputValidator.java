@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.validation;
 
+import net.minecraft.text.Text;
+
 /**
  * AXIOM GUI 폼 입력 유효성 검사 및 피드백.
  * block, biome, radius 필드의 종합 검증.
@@ -41,7 +43,7 @@ public class FormInputValidator {
      */
     public static ValidationResult validateBlock(String blockId) {
         if (blockId == null || blockId.trim().isEmpty()) {
-            return ValidationResult.error("Block을 입력하세요", "stone");
+            return ValidationResult.error(Text.translatable("gui.validate.block.empty").getString(), "stone");
         }
 
         String trimmed = blockId.trim();
@@ -50,8 +52,8 @@ public class FormInputValidator {
         if (!BlockValidator.isValid(trimmed)) {
             String normalized = BlockValidator.normalize(trimmed);
             return ValidationResult.warning(
-                "유효하지 않은 Block ID 형식",
-                "다음과 같이 입력하세요: " + normalized
+                Text.translatable("gui.validate.block.invalid_id").getString(),
+                Text.translatable("gui.validate.block.suggestion", normalized).getString()
             );
         }
 
@@ -59,8 +61,8 @@ public class FormInputValidator {
         if (!trimmed.contains(":")) {
             String normalized = BlockValidator.normalize(trimmed);
             return ValidationResult.warning(
-                "네임스페이스 미입력",
-                normalized + " 로 자동 수정"
+                Text.translatable("gui.validate.block.no_namespace").getString(),
+                Text.translatable("gui.validate.block.auto_correct", normalized).getString()
             );
         }
 
@@ -72,7 +74,7 @@ public class FormInputValidator {
      */
     public static ValidationResult validateBiome(String biomeId) {
         if (biomeId == null || biomeId.trim().isEmpty()) {
-            return ValidationResult.error("Biome을 입력하세요", "minecraft:plains");
+            return ValidationResult.error(Text.translatable("gui.validate.biome.empty").getString(), "minecraft:plains");
         }
 
         String trimmed = biomeId.trim();
@@ -81,8 +83,8 @@ public class FormInputValidator {
         if (!BiomeValidator.isValid(trimmed)) {
             String normalized = BiomeValidator.normalize(trimmed);
             return ValidationResult.warning(
-                "유효하지 않은 Biome ID 형식",
-                "다음과 같이 입력하세요: " + normalized
+                Text.translatable("gui.validate.biome.invalid_id").getString(),
+                Text.translatable("gui.validate.block.suggestion", normalized).getString()
             );
         }
 
@@ -90,8 +92,8 @@ public class FormInputValidator {
         if (!trimmed.contains(":")) {
             String normalized = BiomeValidator.normalize(trimmed);
             return ValidationResult.warning(
-                "네임스페이스 미입력",
-                normalized + " 로 자동 수정"
+                Text.translatable("gui.validate.block.no_namespace").getString(),
+                Text.translatable("gui.validate.block.auto_correct", normalized).getString()
             );
         }
 
@@ -103,10 +105,10 @@ public class FormInputValidator {
      */
     public static ValidationResult validateRadius(int radius) {
         if (radius < 1) {
-            return ValidationResult.error("최소 반경은 1입니다", "1");
+            return ValidationResult.error(Text.translatable("gui.validate.radius.min").getString(), "1");
         }
         if (radius > 100) {
-            return ValidationResult.warning("매우 큰 반경입니다 (성능 저하 가능)", "50");
+            return ValidationResult.warning(Text.translatable("gui.validate.radius.large_warn").getString(), "50");
         }
         return ValidationResult.ok();
     }
@@ -116,14 +118,14 @@ public class FormInputValidator {
      */
     public static ValidationResult validateRadiusString(String radiusStr) {
         if (radiusStr == null || radiusStr.trim().isEmpty()) {
-            return ValidationResult.error("반경을 입력하세요", "5");
+            return ValidationResult.error(Text.translatable("gui.validate.radius.empty").getString(), "5");
         }
 
         try {
             int radius = Integer.parseInt(radiusStr.trim());
             return validateRadius(radius);
         } catch (NumberFormatException e) {
-            return ValidationResult.error("숫자를 입력하세요", "5");
+            return ValidationResult.error(Text.translatable("gui.validate.radius.not_a_number").getString(), "5");
         }
     }
 

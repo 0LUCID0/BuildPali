@@ -110,10 +110,10 @@ public final class AiBuildCache {
             : 0;
 
         return String.format(
-            "캐시 통계:\n" +
-            "  • 히트: %d | 미스: %d | 성공률: %.1f%%\n" +
-            "  • 캐시 크기: %d/%d\n" +
-            "  • 고품질 패턴: %d개",
+            "Cache Statistics:\n" +
+            "  • Hits: %d | Misses: %d | Hit rate: %.1f%%\n" +
+            "  • Cache size: %d/%d\n" +
+            "  • High-quality patterns: %d",
             totalCacheHits,
             totalCacheMisses,
             hitRate,

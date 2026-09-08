@@ -354,11 +354,11 @@ public class UIResponsiveManager {
      */
     public static String getAriaLabel(String componentType) {
         return switch (componentType) {
-            case "menu" -> "메인 메뉴";
-            case "button" -> "버튼";
-            case "panel" -> "패널";
-            case "tab" -> "탭";
-            case "close" -> "닫기 버튼";
+            case "menu" -> net.minecraft.text.Text.translatable("gui.aria.menu").getString();
+            case "button" -> net.minecraft.text.Text.translatable("gui.aria.button").getString();
+            case "panel" -> net.minecraft.text.Text.translatable("gui.aria.panel").getString();
+            case "tab" -> net.minecraft.text.Text.translatable("gui.aria.tab").getString();
+            case "close" -> net.minecraft.text.Text.translatable("gui.aria.close_button").getString();
             default -> componentType;
         };
     }

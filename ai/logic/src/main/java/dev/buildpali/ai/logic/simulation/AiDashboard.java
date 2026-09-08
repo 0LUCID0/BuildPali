@@ -60,7 +60,7 @@ public class AiDashboard {
 
         @Override
         public String getName() {
-            return "신뢰도 분포";
+            return "Confidence Distribution";
         }
 
         @Override
@@ -76,29 +76,29 @@ public class AiDashboard {
         @Override
         public String render() {
             int total = excellent + good + fair + poor;
-            if (total == 0) return "[데이터 없음]";
+            if (total == 0) return "[No data]";
 
             StringBuilder sb = new StringBuilder();
-            sb.append("신뢰도 분포:\n");
+            sb.append("Confidence Distribution:\n");
 
             // 85-100%
             int pct1 = (excellent * 100) / total;
-            sb.append(String.format("  [%-10s] 85-100%: %d건 (%d%%)\n",
+            sb.append(String.format("  [%-10s] 85-100%%: %d (%d%%)\n",
                 repeat("█", (pct1 / 10)), excellent, pct1));
 
             // 70-85%
             int pct2 = (good * 100) / total;
-            sb.append(String.format("  [%-10s] 70-85%%: %d건 (%d%%)\n",
+            sb.append(String.format("  [%-10s] 70-85%%: %d (%d%%)\n",
                 repeat("█", (pct2 / 10)), good, pct2));
 
             // 50-70%
             int pct3 = (fair * 100) / total;
-            sb.append(String.format("  [%-10s] 50-70%%: %d건 (%d%%)\n",
+            sb.append(String.format("  [%-10s] 50-70%%: %d (%d%%)\n",
                 repeat("█", (pct3 / 10)), fair, pct3));
 
             // <50%
             int pct4 = (poor * 100) / total;
-            sb.append(String.format("  [%-10s] <50%%: %d건 (%d%%)\n",
+            sb.append(String.format("  [%-10s] <50%%: %d (%d%%)\n",
                 repeat("█", (pct4 / 10)), poor, pct4));
 
             return sb.toString();
@@ -121,7 +121,7 @@ public class AiDashboard {
 
         @Override
         public String getName() {
-            return "성능 요약";
+            return "Performance Summary";
         }
 
         @Override
@@ -133,16 +133,16 @@ public class AiDashboard {
 
         @Override
         public String render() {
-            if (sampleCount == 0) return "[데이터 없음]";
+            if (sampleCount == 0) return "[No data]";
 
             double avgConf = totalConfidence / sampleCount;
             double avgSuccess = totalSuccessRate / sampleCount;
 
             return String.format(
-                "📊 성능 요약\n" +
-                "  평균 신뢰도: %.1f/100\n" +
-                "  평균 성공률: %.1f%%\n" +
-                "  총 샘플: %d개\n",
+                "📊 Performance Summary\n" +
+                "  Avg confidence: %.1f/100\n" +
+                "  Avg success rate: %.1f%%\n" +
+                "  Total samples: %d\n",
                 avgConf, avgSuccess, sampleCount
             );
         }
@@ -156,7 +156,7 @@ public class AiDashboard {
 
         @Override
         public String getName() {
-            return "스타일별 성능";
+            return "Performance by Style";
         }
 
         @Override
@@ -168,15 +168,15 @@ public class AiDashboard {
 
         @Override
         public String render() {
-            if (styleStats.isEmpty()) return "[데이터 없음]";
+            if (styleStats.isEmpty()) return "[No data]";
 
             StringBuilder sb = new StringBuilder();
-            sb.append("🎯 상위 스타일\n");
+            sb.append("🎯 Top Styles\n");
 
             styleStats.entrySet().stream()
                 .sorted((a, b) -> Integer.compare(b.getValue(), a.getValue()))
                 .limit(5)
-                .forEach(e -> sb.append(String.format("  %s: %d건\n", e.getKey(), e.getValue())));
+                .forEach(e -> sb.append(String.format("  %s: %d\n", e.getKey(), e.getValue())));
 
             return sb.toString();
         }
@@ -190,27 +190,27 @@ public class AiDashboard {
 
         @Override
         public String getName() {
-            return "경고 & 알림";
+            return "Warnings & Alerts";
         }
 
         @Override
         public void update(PerformanceSnapshot snapshot) {
             if (snapshot.averageConfidence < 50) {
-                alerts.add(String.format("⚠️  낮은 신뢰도: %.1f", snapshot.averageConfidence));
+                alerts.add(String.format("⚠️  Low confidence: %.1f", snapshot.averageConfidence));
             }
             if (snapshot.successRate < 80) {
-                alerts.add(String.format("⚠️  낮은 성공률: %.1f%%", snapshot.successRate));
+                alerts.add(String.format("⚠️  Low success rate: %.1f%%", snapshot.successRate));
             }
         }
 
         @Override
         public String render() {
             if (alerts.isEmpty()) {
-                return "✅ 이상 없음\n";
+                return "✅ No issues\n";
             }
 
             StringBuilder sb = new StringBuilder();
-            sb.append("⚠️  경고\n");
+            sb.append("⚠️  Warnings\n");
             for (String alert : alerts.stream().distinct().limit(5).collect(Collectors.toList())) {
                 sb.append("  ").append(alert).append("\n");
             }
@@ -262,7 +262,7 @@ public class AiDashboard {
 
         sb.append("\n");
         sb.append("┌─────────────────────────────────────────────────┐\n");
-        sb.append("│ 🤖 BuildPali AI 대시보드 - 실시간 모니터링       │\n");
+        sb.append("│ 🤖 BuildPali AI Dashboard - Real-time Monitoring  │\n");
         sb.append("├─────────────────────────────────────────────────┤\n");
 
         for (DashboardWidget widget : widgets) {

@@ -5,6 +5,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.registry.Registries;
+import net.minecraft.text.Text;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
@@ -93,12 +94,12 @@ public final class EditorHudRenderer {
 
         // 선택 영역
         if (f.hasSelection) {
-            context.drawTextWithShadow(tr, "§b§l선택 영역", cx, cy, C_ACCENT);
+            context.drawTextWithShadow(tr, Text.translatable("gui.hud.selection").getString(), cx, cy, C_ACCENT);
             cy += LINE_H;
             context.drawTextWithShadow(tr, "§f" + f.selectionSize, cx + 4, cy, C_VALUE);
             cy += LINE_H;
-            String p1short = f.pos1.isEmpty() ? "미설정" : f.pos1;
-            String p2short = f.pos2.isEmpty() ? "미설정" : f.pos2;
+            String p1short = f.pos1.isEmpty() ? Text.translatable("gui.hud.unset").getString() : f.pos1;
+            String p2short = f.pos2.isEmpty() ? Text.translatable("gui.hud.unset").getString() : f.pos2;
             context.drawTextWithShadow(tr, "§8P1 §7" + abbrev(p1short), cx + 4, cy, C_MUTED);
             cy += LINE_H;
             context.drawTextWithShadow(tr, "§8P2 §7" + abbrev(p2short), cx + 4, cy, C_MUTED);
@@ -110,13 +111,13 @@ public final class EditorHudRenderer {
             String mx = f.mirrorX ? "§a[X]" : "§8[X]";
             String my = f.mirrorY ? "§a[Y]" : "§8[Y]";
             String mz = f.mirrorZ ? "§a[Z]" : "§8[Z]";
-            context.drawTextWithShadow(tr, "§b↔ 미러: " + mx + " " + my + " " + mz, cx, cy, C_MIRROR);
+            context.drawTextWithShadow(tr, Text.translatable("gui.hud.mirror", mx, my, mz).getString(), cx, cy, C_MIRROR);
             cy += LINE_H;
         }
 
         // 스포이드
         if (f.eyedropperActive) {
-            context.drawTextWithShadow(tr, "§e✦ 스포이드 [E: 선택]", cx, cy, C_EYEDROP);
+            context.drawTextWithShadow(tr, Text.translatable("gui.hud.eyedropper").getString(), cx, cy, C_EYEDROP);
             cy += LINE_H;
         }
 
@@ -163,18 +164,17 @@ public final class EditorHudRenderer {
     /** 활성 도구 표시 문자열 */
     private static String toolLabel(EditorState f) {
         return switch (f.activeTool) {
-            case "wand"        -> "선택 지팡이 활성";
-            case "brush"       -> "브러시 모드"; // 브러시는 아래 별도 표시
-            case "shape"       -> "도형 프리뷰 ON";
-            case "sculpt"      -> "Sculpt 모드";
-            case "sel_pos1"    -> "§cPos1 지정 대기 §7(좌클릭 확정)";
-            case "sel_pos2"    -> "§9Pos2 지정 대기 §7(좌클릭 확정)";
-            case "mesh_deform" -> "§aMesh Deform " + f.meshDeformOp
-                                  + " r=" + f.meshDeformRadius + " §7(좌클릭=적용)";
+            case "wand"        -> Text.translatable("gui.hud.tool.wand").getString();
+            case "brush"       -> Text.translatable("gui.hud.tool.brush").getString();
+            case "shape"       -> Text.translatable("gui.hud.tool.shape").getString();
+            case "sculpt"      -> Text.translatable("gui.hud.tool.sculpt").getString();
+            case "sel_pos1"    -> Text.translatable("gui.hud.tool.sel_pos1").getString();
+            case "sel_pos2"    -> Text.translatable("gui.hud.tool.sel_pos2").getString();
+            case "mesh_deform" -> Text.translatable("gui.hud.tool.mesh_deform", f.meshDeformRadius).getString();
             case "biome_paint" -> "§eBiome " + f.biomeToolId.replace("minecraft:", "")
                                   + (f.biomeToolFill ? " §7[Fill]" : " §7[Set]")
-                                  + " §7(좌클릭=페인트)";
-            case "tree_plant"  -> "§aTree " + f.treePlantType + " §7(좌클릭=심기)";
+                                  + " §7(L-Click=Paint)";
+            case "tree_plant"  -> Text.translatable("gui.hud.tool.tree_plant", f.treePlantType).getString();
             default            -> f.activeTool;
         };
     }
@@ -232,11 +232,12 @@ public final class EditorHudRenderer {
 
         // Show mode hints alongside block info
         String modeHint = "";
-        if (f.eyedropperActive)    modeHint = " §e[좌클릭=선택]";
-        else if (f.clickReplaceActive) {
+        if (f.eyedropperActive) {
+            modeHint = Text.translatable("gui.hud.eyedropper_hint").getString();
+        } else if (f.clickReplaceActive) {
             String mat = f.clickReplaceMaterial != null
                 ? f.clickReplaceMaterial.replace("minecraft:", "") : "stone";
-            modeHint = " §c[좌=교체→" + mat + "] §e[우=샘플]";
+            modeHint = Text.translatable("gui.hud.replace_hint", mat).getString();
         }
 
         String line1 = "§f" + shortId + "  §8(" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")" + modeHint;
@@ -289,7 +290,7 @@ public final class EditorHudRenderer {
         int cy = py + PADDING;
 
         // 헤더
-        ctx.drawTextWithShadow(tr, "§b§l⏱ 히스토리", cx, cy, C_ACCENT);
+        ctx.drawTextWithShadow(tr, Text.translatable("gui.hud.history_header").getString(), cx, cy, C_ACCENT);
         cy += LINE_H;
 
         long now = System.currentTimeMillis();
@@ -297,10 +298,12 @@ public final class EditorHudRenderer {
             EditorState.HistoryEntry e = hist.get(i);
             long ago = Math.max(0, (now - e.timeMs()) / 1000);
             String agoStr = ago < 60
-                ? ago + "초"
-                : ago < 3600 ? (ago / 60) + "분" : (ago / 3600) + "시간";
-            String line = String.format("§7[%s 전]§r §f%s §8(%d)",
-                agoStr, abbrev(e.description()), e.blockCount());
+                ? Text.translatable("gui.hud.time.sec", ago).getString()
+                : ago < 3600
+                    ? Text.translatable("gui.hud.time.min", ago / 60).getString()
+                    : Text.translatable("gui.hud.time.hour", ago / 3600).getString();
+            String line = Text.translatable("gui.hud.time.ago_format",
+                agoStr, abbrev(e.description()), String.valueOf(e.blockCount())).getString();
             ctx.drawTextWithShadow(tr, line, cx, cy, C_VALUE);
             cy += LINE_H;
         }

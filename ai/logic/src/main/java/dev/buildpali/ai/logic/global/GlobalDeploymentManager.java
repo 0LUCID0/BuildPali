@@ -46,9 +46,9 @@ public class GlobalDeploymentManager {
 
         public String toString() {
             StringBuilder sb = new StringBuilder();
-            sb.append(String.format("버전 %s 배포 결과\n", version));
-            sb.append(String.format("상태: %s\n", getStatus()));
-            sb.append(String.format("평균 지연: %.0fms\n\n", averageLatency));
+            sb.append(String.format("Version %s Deployment Result\n", version));
+            sb.append(String.format("Status: %s\n", getStatus()));
+            sb.append(String.format("Avg latency: %.0fms\n\n", averageLatency));
 
             regionStatuses.forEach((region, status) -> {
                 sb.append(String.format(
@@ -76,7 +76,7 @@ public class GlobalDeploymentManager {
             this.regionId = regionId;
             this.successful = false;
             this.latency = 0;
-            this.message = "대기중";
+            this.message = "Pending";
         }
     }
 
@@ -94,7 +94,7 @@ public class GlobalDeploymentManager {
     public void addRegion(String regionId, RegionConfig config) {
         regions.put(regionId, config);
         router.addRegion(config);
-        System.out.println(String.format("✅ 리전 추가: %s", config.getDisplayName()));
+        System.out.println(String.format("✅ Region added: %s", config.getDisplayName()));
     }
 
     /**
@@ -103,7 +103,7 @@ public class GlobalDeploymentManager {
     public DeploymentResult deployToAllRegions(String version) {
         DeploymentResult result = new DeploymentResult(version);
 
-        System.out.println(String.format("\n🚀 글로벌 배포 시작: %s\n", version));
+        System.out.println(String.format("\n🚀 Global deployment starting: %s\n", version));
 
         double totalLatency = 0;
         int successCount = 0;
@@ -139,7 +139,7 @@ public class GlobalDeploymentManager {
         RegionConfig region = regions.get(regionId);
 
         if (region == null) {
-            status.message = "리전 없음";
+            status.message = "No regions";
             return status;
         }
 
@@ -149,7 +149,7 @@ public class GlobalDeploymentManager {
 
             // 1. 상태 확인
             if (!region.isHealthy()) {
-                status.message = "리전 장애";
+                status.message = "Region failure";
                 return status;
             }
 
@@ -159,25 +159,25 @@ public class GlobalDeploymentManager {
             // 3. 헬스 체크
             double latency = region.getRecentLatencyMs();
             if (latency > 500) {
-                status.message = "지연시간 높음";
+                status.message = "High latency";
                 return status;
             }
 
             // 4. 완료
             status.successful = true;
             status.latency = System.currentTimeMillis() - startTime;
-            status.message = String.format("배포 완료 (%.0fms)", status.latency);
+            status.message = String.format("Deployment complete (%.0fms)", status.latency);
 
             System.out.println(String.format(
-                "  ✅ %s: 배포 성공 (%.0fms)",
+                "  ✅ %s: Deployment successful (%.0fms)",
                 region.getDisplayName(),
                 status.latency
             ));
 
         } catch (Exception e) {
-            status.message = "배포 실패: " + e.getMessage();
+            status.message = "Deployment failed: " + e.getMessage();
             System.out.println(String.format(
-                "  ❌ %s: 배포 실패 - %s",
+                "  ❌ %s: Deployment failed - %s",
                 region.getDisplayName(),
                 e.getMessage()
             ));
@@ -222,13 +222,13 @@ public class GlobalDeploymentManager {
      */
     public String getGlobalStatusReport() {
         StringBuilder sb = new StringBuilder();
-        sb.append("🌍 글로벌 시스템 상태\n\n");
+        sb.append("🌍 Global System Status\n\n");
 
         int healthyCount = (int) regions.values().stream()
             .filter(RegionConfig::isHealthy)
             .count();
 
-        sb.append(String.format("정상 리전: %d/%d\n\n", healthyCount, regions.size()));
+        sb.append(String.format("Healthy regions: %d/%d\n\n", healthyCount, regions.size()));
 
         for (RegionConfig region : regions.values()) {
             sb.append(region.toString()).append("\n");

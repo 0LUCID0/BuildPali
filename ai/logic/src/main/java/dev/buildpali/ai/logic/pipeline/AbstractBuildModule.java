@@ -40,25 +40,25 @@ public abstract class AbstractBuildModule implements BuildModule {
     @Override
     public String buildUserPrompt(BuildContext ctx) {
         StringBuilder sb = new StringBuilder();
-        sb.append("[모듈: ").append(displayName).append("]\n");
-        if (!ctx.goal().isEmpty()) sb.append("최종 목표: ").append(ctx.goal()).append('\n');
-        if (!ctx.subGoal().isEmpty()) sb.append("이번 단계 목표: ").append(ctx.subGoal()).append('\n');
-        sb.append("앵커: x=").append(ctx.anchorX())
+        sb.append("[Module: ").append(displayName).append("]\n");
+        if (!ctx.goal().isEmpty()) sb.append("Overall goal: ").append(ctx.goal()).append('\n');
+        if (!ctx.subGoal().isEmpty()) sb.append("Current step goal: ").append(ctx.subGoal()).append('\n');
+        sb.append("Anchor: x=").append(ctx.anchorX())
           .append(" y=").append(ctx.anchorY())
           .append(" z=").append(ctx.anchorZ())
           .append(" (groundY=").append(ctx.groundLevel()).append(")\n");
-        if (!ctx.biome().isEmpty()) sb.append("바이옴: ").append(ctx.biome()).append('\n');
-        if (!ctx.userFeedback().isEmpty()) sb.append("피드백: ").append(ctx.userFeedback()).append('\n');
+        if (!ctx.biome().isEmpty()) sb.append("Biome: ").append(ctx.biome()).append('\n');
+        if (!ctx.userFeedback().isEmpty()) sb.append("Feedback: ").append(ctx.userFeedback()).append('\n');
         if (!ctx.artifacts().isEmpty()) {
-            sb.append("이전 모듈 산출:\n");
+            sb.append("Previous module outputs:\n");
             for (Map.Entry<String, ModuleArtifact> e : ctx.artifacts().entrySet()) {
                 sb.append("  - ").append(e.getKey()).append(": ").append(e.getValue().summary()).append('\n');
             }
         }
         if (!ctx.environmentSummary().isEmpty()) {
-            sb.append("\n환경 요약:\n").append(ctx.environmentSummary()).append('\n');
+            sb.append("\nEnvironment Summary:\n").append(ctx.environmentSummary()).append('\n');
         }
-        sb.append("\n위 정보를 바탕으로 이 모듈의 책임에 해당하는 BuildPali 명령(@offset 형식)만 생성해 주세요.");
+        sb.append("\nBased on the above, generate only BuildPali commands (@offset format) that fall within this module's responsibility.");
         return sb.toString();
     }
 

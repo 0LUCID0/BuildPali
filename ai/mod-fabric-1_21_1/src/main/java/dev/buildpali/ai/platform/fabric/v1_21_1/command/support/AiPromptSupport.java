@@ -41,7 +41,7 @@ public final class AiPromptSupport {
 
     private static final String CONTEXT_SUMMARY_PREFIX = "(Summary of previous ";
     private static final String CONTEXT_SUMMARY_SUFFIX = " steps omitted for brevity)\n\n";
-    private static final String PLAN_TRUNCATION_NOTICE_TEMPLATE = "\n... (전체 %d 단계 중 관련 부분만 표시)";
+    private static final String PLAN_TRUNCATION_NOTICE_TEMPLATE = "\n... (showing relevant section of %d total steps)";
     private static final String PREVIOUS_STEPS_CONTEXT_HEADER = "\n\nPREVIOUS STEPS CONTEXT:\n";
     private static final String USER_FEEDBACK_TEMPLATE = """
 

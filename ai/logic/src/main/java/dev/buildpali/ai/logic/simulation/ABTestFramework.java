@@ -219,28 +219,28 @@ public class ABTestFramework {
          */
         public String generateReport() {
             StringBuilder sb = new StringBuilder();
-            sb.append(String.format("=== A/B 테스트 결과: %s ===\n\n", testName));
+            sb.append(String.format("=== A/B Test Results: %s ===\n\n", testName));
 
             sb.append("📊 Variant A\n");
-            sb.append(String.format("  이름: %s\n", variantA.variantName));
-            sb.append(String.format("  샘플 수: %d\n", variantA.runs.size()));
-            sb.append(String.format("  평균 신뢰도: %.2f\n", variantA.getAverageConfidence()));
-            sb.append(String.format("  평균 성공률: %.1f%%\n", variantA.getAverageSuccessRate()));
-            sb.append(String.format("  표준편차: %.2f\n", variantA.getStandardDeviation()));
-            sb.append(String.format("  평균 실행시간: %.0fms\n\n", variantA.getAverageExecutionTime()));
+            sb.append(String.format("  Name: %s\n", variantA.variantName));
+            sb.append(String.format("  Samples: %d\n", variantA.runs.size()));
+            sb.append(String.format("  Avg confidence: %.2f\n", variantA.getAverageConfidence()));
+            sb.append(String.format("  Avg success rate: %.1f%%\n", variantA.getAverageSuccessRate()));
+            sb.append(String.format("  Std deviation: %.2f\n", variantA.getStandardDeviation()));
+            sb.append(String.format("  Avg execution time: %.0fms\n\n", variantA.getAverageExecutionTime()));
 
             sb.append("📊 Variant B\n");
-            sb.append(String.format("  이름: %s\n", variantB.variantName));
-            sb.append(String.format("  샘플 수: %d\n", variantB.runs.size()));
-            sb.append(String.format("  평균 신뢰도: %.2f\n", variantB.getAverageConfidence()));
-            sb.append(String.format("  평균 성공률: %.1f%%\n", variantB.getAverageSuccessRate()));
-            sb.append(String.format("  표준편차: %.2f\n", variantB.getStandardDeviation()));
-            sb.append(String.format("  평균 실행시간: %.0fms\n\n", variantB.getAverageExecutionTime()));
+            sb.append(String.format("  Name: %s\n", variantB.variantName));
+            sb.append(String.format("  Samples: %d\n", variantB.runs.size()));
+            sb.append(String.format("  Avg confidence: %.2f\n", variantB.getAverageConfidence()));
+            sb.append(String.format("  Avg success rate: %.1f%%\n", variantB.getAverageSuccessRate()));
+            sb.append(String.format("  Std deviation: %.2f\n", variantB.getStandardDeviation()));
+            sb.append(String.format("  Avg execution time: %.0fms\n\n", variantB.getAverageExecutionTime()));
 
-            sb.append("🏆 결과\n");
-            sb.append(String.format("  우승: %s\n", getWinner()));
-            sb.append(String.format("  개선율: %.2f%%\n", getImprovementPercentage()));
-            sb.append(String.format("  통계적 유의성: %.2f (p<0.05면 유의)\n", getStatisticalSignificance()));
+            sb.append("🏆 Results\n");
+            sb.append(String.format("  Winner: %s\n", getWinner()));
+            sb.append(String.format("  Improvement: %.2f%%\n", getImprovementPercentage()));
+            sb.append(String.format("  Statistical significance: %.2f (significant if p<0.05)\n", getStatisticalSignificance()));
 
             return sb.toString();
         }
@@ -256,10 +256,10 @@ public class ABTestFramework {
      * A/B 테스트 실행
      */
     public ABTestResult runTest(ABTestConfig config, Variant variantA, Variant variantB) {
-        System.out.println(String.format("🧪 A/B 테스트 시작: %s", config.testName));
+        System.out.println(String.format("🧪 A/B test starting: %s", config.testName));
         System.out.println(String.format("  Variant A: %s", variantA.name));
         System.out.println(String.format("  Variant B: %s", variantB.name));
-        System.out.println(String.format("  샘플 크기: %d", config.sampleSize));
+        System.out.println(String.format("  Sample size: %d", config.sampleSize));
         System.out.println();
 
         VariantResult resultA = executeVariant(variantA, config);
@@ -309,9 +309,9 @@ public class ABTestFramework {
                 result.addRun(runResult);
                 System.out.print("."); // 진행 상황 표시
             } catch (TimeoutException e) {
-                System.out.println("⚠️  타임아웃: " + e.getMessage());
+                System.out.println("⚠️  Timeout: " + e.getMessage());
             } catch (Exception e) {
-                System.out.println("❌ 오류: " + e.getMessage());
+                System.out.println("❌ Error: " + e.getMessage());
             }
         }
 

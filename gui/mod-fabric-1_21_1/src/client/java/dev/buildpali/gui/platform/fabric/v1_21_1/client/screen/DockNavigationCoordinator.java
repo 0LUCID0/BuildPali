@@ -117,7 +117,7 @@ public class DockNavigationCoordinator {
             if (tab == null || tab.panel == null || tab.panel.panelType != panelType) continue;
 
             if (tab.disabled) {
-                String mod = tab.requiredModule != null ? tab.requiredModule : "알 수 없음";
+                String mod = tab.requiredModule != null ? tab.requiredModule : Text.translatable("gui.module.unknown").getString();
                 MinecraftClient mc = MinecraftClient.getInstance();
                 if (mc != null && mc.player != null) {
                     mc.player.sendMessage(Text.translatable("gui.module.required", mod), true);
@@ -140,7 +140,7 @@ public class DockNavigationCoordinator {
 
         if ("right".equals(dockName)) {
             DockablePanel newPanel = new DockablePanel(panelType, 300, 400);
-            manager.addTab(panelType.displayName, newPanel, true);
+            manager.addTab(panelType.getDisplayName(), newPanel, true);
             manager.setActiveTab(manager.getTabs().size() - 1);
             activeRightPanelType = panelType;
             screen.rebuildAllDockTabs();

@@ -52,30 +52,30 @@ public class PerformanceMonitor {
 
         public String toString() {
             StringBuilder sb = new StringBuilder();
-            sb.append("=== 성능 리포트 ===\n\n");
+            sb.append("=== Performance Report ===\n\n");
 
-            sb.append("📊 현재 메트릭:\n");
-            sb.append(String.format("  P50 응답시간: %dms\n", (long) currentMetrics.responseTimeP50Ms));
-            sb.append(String.format("  P95 응답시간: %dms\n", (long) currentMetrics.responseTimeP95Ms));
-            sb.append(String.format("  P99 응답시간: %dms\n", (long) currentMetrics.responseTimeP99Ms));
-            sb.append(String.format("  캐시 히트: %.1f%%\n", currentMetrics.cacheHitRate * 100));
-            sb.append(String.format("  에러율: %.2f%%\n", currentMetrics.errorRate * 100));
-            sb.append(String.format("  처리량: %d req/s\n", currentMetrics.requestsPerSecond));
-            sb.append(String.format("  만족도: %.1f/5\n\n", currentMetrics.userSatisfactionScore));
+            sb.append("📊 Current Metrics:\n");
+            sb.append(String.format("  P50 response time: %dms\n", (long) currentMetrics.responseTimeP50Ms));
+            sb.append(String.format("  P95 response time: %dms\n", (long) currentMetrics.responseTimeP95Ms));
+            sb.append(String.format("  P99 response time: %dms\n", (long) currentMetrics.responseTimeP99Ms));
+            sb.append(String.format("  Cache hit rate: %.1f%%\n", currentMetrics.cacheHitRate * 100));
+            sb.append(String.format("  Error rate: %.2f%%\n", currentMetrics.errorRate * 100));
+            sb.append(String.format("  Throughput: %d req/s\n", currentMetrics.requestsPerSecond));
+            sb.append(String.format("  Satisfaction: %.1f/5\n\n", currentMetrics.userSatisfactionScore));
 
             if (!improvements.isEmpty()) {
-                sb.append("✅ 개선된 항목:\n");
+                sb.append("✅ Improved metrics:\n");
                 improvements.forEach(i -> sb.append(String.format("  • %s\n", i)));
                 sb.append("\n");
             }
 
             if (!recommendations.isEmpty()) {
-                sb.append("💡 권장사항:\n");
+                sb.append("💡 Recommendations:\n");
                 recommendations.forEach(r -> sb.append(String.format("  • %s\n", r)));
                 sb.append("\n");
             }
 
-            sb.append(String.format("🏥 건강도: %.1f/100\n", healthScore));
+            sb.append(String.format("🏥 Health score: %.1f/100\n", healthScore));
 
             return sb.toString();
         }
@@ -155,7 +155,7 @@ public class PerformanceMonitor {
             double improvement = (baseline.responseTimeP95Ms - current.responseTimeP95Ms) /
                                  baseline.responseTimeP95Ms * 100;
             report.improvements.add(String.format(
-                "응답시간 P95: %dms → %dms (-%.1f%%)",
+                "Response time P95: %dms → %dms (-%.1f%%)",
                 (long) baseline.responseTimeP95Ms,
                 (long) current.responseTimeP95Ms,
                 improvement
@@ -165,7 +165,7 @@ public class PerformanceMonitor {
         if (current.cacheHitRate > baseline.cacheHitRate) {
             double improvement = (current.cacheHitRate - baseline.cacheHitRate) * 100;
             report.improvements.add(String.format(
-                "캐시 히트율: %.1f%% → %.1f%% (+%.1f%%)",
+                "Cache hit rate: %.1f%% → %.1f%% (+%.1f%%)",
                 baseline.cacheHitRate * 100,
                 current.cacheHitRate * 100,
                 improvement
@@ -176,7 +176,7 @@ public class PerformanceMonitor {
             double improvement = (current.requestsPerSecond - baseline.requestsPerSecond) /
                                  baseline.requestsPerSecond * 100;
             report.improvements.add(String.format(
-                "처리량: %d → %d req/s (+%.1f%%)",
+                "Throughput: %d → %d req/s (+%.1f%%)",
                 baseline.requestsPerSecond,
                 current.requestsPerSecond,
                 improvement
@@ -191,27 +191,27 @@ public class PerformanceMonitor {
         PerformanceMetrics current = report.currentMetrics;
 
         if (current.responseTimeP95Ms > 400) {
-            report.recommendations.add("응답시간이 높습니다. 캐시 최적화를 검토하세요.");
+            report.recommendations.add("Response time is high. Consider cache optimization.");
         }
 
         if (current.cacheHitRate < 0.65) {
-            report.recommendations.add("캐시 히트율이 낮습니다. 캐시 크기 증가를 고려하세요.");
+            report.recommendations.add("Cache hit rate is low. Consider increasing cache size.");
         }
 
         if (current.cpuUtilization > 0.80) {
-            report.recommendations.add("CPU 사용률이 높습니다. 병렬화 수준을 조정하세요.");
+            report.recommendations.add("CPU usage is high. Adjust parallelization level.");
         }
 
         if (current.memoryUtilization > 0.80) {
-            report.recommendations.add("메모리 사용률이 높습니다. 만료된 캐시를 정리하세요.");
+            report.recommendations.add("Memory usage is high. Clean up expired cache entries.");
         }
 
         if (current.errorRate > 0.01) {
-            report.recommendations.add("에러율이 높습니다. 오류 원인을 분석하세요.");
+            report.recommendations.add("Error rate is high. Analyze error causes.");
         }
 
         if (current.userSatisfactionScore < 4.0) {
-            report.recommendations.add("사용자 만족도가 낮습니다. 응답시간 개선을 우선하세요.");
+            report.recommendations.add("User satisfaction is low. Prioritize response time improvement.");
         }
     }
 

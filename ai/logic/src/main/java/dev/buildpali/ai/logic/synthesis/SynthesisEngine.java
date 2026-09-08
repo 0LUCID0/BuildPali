@@ -126,12 +126,12 @@ public final class SynthesisEngine {
     private SystemSchema parsePromptToSchema(String prompt, SynthesisContext ctx, List<String> missingFields) {
         String lower = prompt.toLowerCase();
         
-        if (lower.contains("경제") || lower.contains("economy") || lower.contains("rpg")) {
+        if (lower.contains("Economy") || lower.contains("economy") || lower.contains("rpg")) {
             // Check for missing data (Contextual Intelligence verification)
-            if (!lower.contains("가격") && !lower.contains("price") && !lower.contains("emerald") && !lower.contains("wood")) {
+            if (!lower.contains("Price") && !lower.contains("price") && !lower.contains("emerald") && !lower.contains("wood")) {
                 missingFields.add("economy_prices");
             }
-            if (!lower.contains("퀘스트") && !lower.contains("quest")) {
+            if (!lower.contains("Quest") && !lower.contains("quest")) {
                 missingFields.add("quest_reward");
             }
             

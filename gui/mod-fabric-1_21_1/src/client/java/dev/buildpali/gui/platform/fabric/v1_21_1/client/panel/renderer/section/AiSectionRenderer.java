@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.section;
 
 import dev.buildpali.gui.integration.CommandBuilder;
+import net.minecraft.text.Text;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.WorldEditorSectionRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
@@ -83,7 +84,7 @@ public final class AiSectionRenderer implements WorldEditorSectionRenderer {
         ctx.fill(cx + cw - 1, sy, cx + cw, sy + textAreaH, colBorder());
 
         if (s.aiPrompt.isEmpty()) {
-            ctx.drawTextWithShadow(tr, "프롬프트를 입력하세요...", cx + 4, sy + 4, colMuted());
+            ctx.drawTextWithShadow(tr, Text.translatable("gui.ai.section.prompt_placeholder").getString(), cx + 4, sy + 4, colMuted());
         } else {
             int visibleLines = 0;
             int lineY = sy + 4;
@@ -109,7 +110,7 @@ public final class AiSectionRenderer implements WorldEditorSectionRenderer {
 
         // 전송 버튼
         boolean sendHover = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
-        drawButton(ctx, tr, cx, sy, cw, BTN_H, "질문 전송 (AI 실행)", false, sendHover, false);
+        drawButton(ctx, tr, cx, sy, cw, BTN_H, Text.translatable("gui.ai.section.send").getString(), false, sendHover, false);
         sy += BTN_H + ROW_GAP;
 
         // 액션 버튼 (히스토리, 승인, 거부)
@@ -117,13 +118,13 @@ public final class AiSectionRenderer implements WorldEditorSectionRenderer {
         boolean hH = isOver(mouseX, mouseY, cx, sy, qW, BTN_H);
         boolean hC = isOver(mouseX, mouseY, cx + qW + ROW_GAP, sy, qW, BTN_H);
         boolean hAp = isOver(mouseX, mouseY, cx + (qW + ROW_GAP) * 2, sy, qW, BTN_H);
-        drawButton(ctx, tr, cx, sy, qW, BTN_H, "히스토리", false, hH, false);
-        drawButton(ctx, tr, cx + qW + ROW_GAP, sy, qW, BTN_H, "✅ 승인", false, hC, false);
-        drawButton(ctx, tr, cx + (qW + ROW_GAP) * 2, sy, qW, BTN_H, "❌ 거부", false, hAp, false);
+        drawButton(ctx, tr, cx, sy, qW, BTN_H, Text.translatable("gui.ai.section.history").getString(), false, hH, false);
+        drawButton(ctx, tr, cx + qW + ROW_GAP, sy, qW, BTN_H, Text.translatable("gui.ai.section.approve").getString(), false, hC, false);
+        drawButton(ctx, tr, cx + (qW + ROW_GAP) * 2, sy, qW, BTN_H, Text.translatable("gui.ai.section.reject").getString(), false, hAp, false);
         sy += BTN_H + ROW_GAP + SEC_PAD;
 
         // 상태 표시
-        ctx.drawTextWithShadow(tr, "§7상태: §f" + s.aiStatus, cx + 4, sy, colText());
+        ctx.drawTextWithShadow(tr, Text.translatable("gui.ai.section.status_prefix").getString() + s.aiStatus, cx + 4, sy, colText());
     }
 
     @Override
@@ -159,13 +160,13 @@ public final class AiSectionRenderer implements WorldEditorSectionRenderer {
                 String userPrompt = s.aiPrompt;
                 
                 s.aiChatHistory.add(new WorldEditorPanelState.AiChatMessage("user", userPrompt));
-                s.aiChatHistory.add(new WorldEditorPanelState.AiChatMessage("ai", "'" + userPrompt + "' 생성을 요청했습니다."));
+                s.aiChatHistory.add(new WorldEditorPanelState.AiChatMessage("ai", Text.translatable("gui.ai.section.request_fmt", userPrompt).getString()));
                 
                 CommandBuilder.sendAiCommand("", userPrompt);
                 
                 s.aiPrompt = "";
                 s.aiCursorPos = 0;
-                s.aiStatus = "AI 처리 중...";
+                s.aiStatus = Text.translatable("gui.ai.section.processing").getString();
             }
             return true;
         }
@@ -179,12 +180,12 @@ public final class AiSectionRenderer implements WorldEditorSectionRenderer {
         }
         if (isOver(mx, my, cx + qW + ROW_GAP, sy, qW, BTN_H)) {
             CommandBuilder.sendCommand("ai approve");
-            s.aiChatHistory.add(new WorldEditorPanelState.AiChatMessage("ai", "AI 작업이 승인되었습니다."));
+            s.aiChatHistory.add(new WorldEditorPanelState.AiChatMessage("ai", Text.translatable("gui.ai.section.approved").getString()));
             return true;
         }
         if (isOver(mx, my, cx + (qW + ROW_GAP) * 2, sy, qW, BTN_H)) {
             CommandBuilder.sendCommand("ai reject");
-            s.aiChatHistory.add(new WorldEditorPanelState.AiChatMessage("ai", "AI 작업이 반려되었습니다."));
+            s.aiChatHistory.add(new WorldEditorPanelState.AiChatMessage("ai", Text.translatable("gui.ai.section.rejected").getString()));
             return true;
         }
 

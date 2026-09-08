@@ -3,6 +3,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BrushCircleRender
 
 import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import net.minecraft.text.Text;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -121,7 +122,7 @@ public final class ClickInteractionHandler {
             f.clickReplaceMaterial = blockId;
             f.brushBlock          = blockId.replace("minecraft:", "");
             f.eyedropperActive    = false;
-            f.showToast("§e✦ 스포이드: §f" + f.brushBlock, false);
+            f.showToast(Text.translatable("gui.click.eyedropper_picked", f.brushBlock).getString(), false);
             return;
         }
 
@@ -139,7 +140,7 @@ public final class ClickInteractionHandler {
                 useCooldown            = COOLDOWN;
                 f.clickReplaceMaterial = blockId;
                 f.brushBlock           = blockId.replace("minecraft:", "");
-                f.showToast("§e교체 재료: §f" + f.brushBlock, false);
+                f.showToast(Text.translatable("gui.click.replace_material", f.brushBlock).getString(), false);
             }
         }
     }

@@ -129,17 +129,17 @@ public final class AiAnalyticsEngine {
         }
 
         StringBuilder report = new StringBuilder();
-        report.append("=== 📊 주간 분석 리포트 ===\n\n");
+        report.append("=== 📊 Weekly Analytics Report ===\n\n");
 
         if (reportDays > 0) {
-            report.append(String.format("✅ 성공률: %.1f%%\n", totalSuccessRate / reportDays));
-            report.append(String.format("💾 캐시율: %.1f%%\n", totalCacheRate / reportDays));
+            report.append(String.format("✅ Success rate: %.1f%%\n", totalSuccessRate / reportDays));
+            report.append(String.format("💾 Cache rate: %.1f%%\n", totalCacheRate / reportDays));
         }
 
-        report.append("\n📈 스타일별 요청:\n");
+        report.append("\n📈 Requests by style:\n");
         styleStats.entrySet().stream()
             .sorted((a, b) -> Integer.compare(b.getValue(), a.getValue()))
-            .forEach(e -> report.append(String.format("  • %s: %d건\n", e.getKey(), e.getValue())));
+            .forEach(e -> report.append(String.format("  • %s: %d\n", e.getKey(), e.getValue())));
 
         return report.toString();
     }
@@ -165,11 +165,11 @@ public final class AiAnalyticsEngine {
         }
 
         StringBuilder report = new StringBuilder();
-        report.append("=== 📈 월간 분석 리포트 ===\n\n");
-        report.append(String.format("총 요청: %d건\n", totalRequests));
-        report.append(String.format("성공: %d건 (%.1f%%)\n",
+        report.append("=== 📈 Monthly Analytics Report ===\n\n");
+        report.append(String.format("Total requests: %d\n", totalRequests));
+        report.append(String.format("Success: %d (%.1f%%)\n",
             successCount, totalRequests > 0 ? (100.0 * successCount / totalRequests) : 0));
-        report.append(String.format("평균 품질: %.1f/100\n",
+        report.append(String.format("Avg quality: %.1f/100\n",
             totalRequests > 0 ? totalQuality / totalRequests : 0));
 
         return report.toString();
@@ -188,14 +188,14 @@ public final class AiAnalyticsEngine {
         double lastWeekSuccess = calculateAverageMetric(lastWeekStart, thisWeekStart, "success");
         double thisWeekSuccess = calculateAverageMetric(thisWeekStart, today, "success");
 
-        String trend = thisWeekSuccess > lastWeekSuccess ? "📈 개선" :
-                      thisWeekSuccess < lastWeekSuccess ? "📉 악화" : "➡️ 유지";
+        String trend = thisWeekSuccess > lastWeekSuccess ? "📈 Improved" :
+                      thisWeekSuccess < lastWeekSuccess ? "📉 Worsened" : "➡️ Maintained";
 
         return String.format(
-            "트렌드: %s\n" +
-            "  • 지난주: %.1f%%\n" +
-            "  • 이번주: %.1f%%\n" +
-            "  • 변화: %+.1f%%",
+            "Trend: %s\n" +
+            "  • Last week: %.1f%%\n" +
+            "  • This week: %.1f%%\n" +
+            "  • Change: %+.1f%%",
             trend,
             lastWeekSuccess,
             thisWeekSuccess,
@@ -239,22 +239,22 @@ public final class AiAnalyticsEngine {
             LocalDate.now().minusDays(7), LocalDate.now(), "success");
 
         if (recentSuccessRate < 60) {
-            suggestions.add("⚠️ 최근 성공률이 60% 미만입니다. 프롬프트 템플릿 재검토 권장");
+            suggestions.add("⚠️ Recent success rate is below 60%. Consider reviewing prompt templates.");
         }
 
         // 낮은 캐시율 감지
         DailyStats today = dailyStats.get(LocalDate.now());
         if (today != null && today.getCacheHitRate() < 30) {
-            suggestions.add("💾 캐시 히트율이 30% 미만입니다. 요청 정규화 개선 권장");
+            suggestions.add("💾 Cache hit rate is below 30%. Consider improving request normalization.");
         }
 
         // 느린 응답 시간 감지
         if (today != null && today.getAvgExecutionTime() > 3000) {
-            suggestions.add("⚡ 평균 응답 시간이 3초 초과입니다. 병렬 처리 최적화 권장");
+            suggestions.add("⚡ Avg response time exceeds 3 seconds. Consider optimizing parallel processing.");
         }
 
         if (suggestions.isEmpty()) {
-            suggestions.add("✅ 모든 지표가 정상 범위입니다");
+            suggestions.add("✅ All metrics are within normal range.");
         }
 
         return suggestions;

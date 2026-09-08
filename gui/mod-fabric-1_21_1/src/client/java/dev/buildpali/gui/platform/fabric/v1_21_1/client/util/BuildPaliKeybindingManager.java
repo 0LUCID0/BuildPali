@@ -21,31 +21,42 @@ public final class BuildPaliKeybindingManager {
     }
 
     /** 키 스코프: 전역키와 특정 창키를 명확히 분리한다(서로 다른 스코프끼리는 충돌하지 않음). */
+    /** 키 스코프: 전역키와 특정 창키를 명확히 분리한다(서로 다른 스코프끼리는 충돌하지 않음). */
     public enum KeyScope {
-        GLOBAL("전역 (Global)"),
-        EDITOR("에디터 창 (Editor)");
+        GLOBAL("gui.key.scope.global"),
+        EDITOR("gui.key.scope.editor");
 
-        public final String display;
-        KeyScope(String display) { this.display = display; }
+        public final String translationKey;
+        KeyScope(String translationKey) { this.translationKey = translationKey; }
+        public String getDisplay() { return net.minecraft.text.Text.translatable(translationKey).getString(); }
+        public net.minecraft.text.Text getDisplayText() { return net.minecraft.text.Text.translatable(translationKey); }
     }
 
     public static class KeyEntry {
         public final String id;
-        public final String name;
+        public final String translationKey;
         public final KeyScope scope;
         public boolean useCtrl;
         public boolean useShift;
         public boolean useAlt;
         public int keyCode;
 
-        public KeyEntry(String id, String name, KeyScope scope, boolean useCtrl, boolean useShift, boolean useAlt, int keyCode) {
+        public KeyEntry(String id, String translationKey, KeyScope scope, boolean useCtrl, boolean useShift, boolean useAlt, int keyCode) {
             this.id = id;
-            this.name = name;
+            this.translationKey = translationKey;
             this.scope = scope;
             this.useCtrl = useCtrl;
             this.useShift = useShift;
             this.useAlt = useAlt;
             this.keyCode = keyCode;
+        }
+
+        public String getName() {
+            return net.minecraft.text.Text.translatable(translationKey).getString();
+        }
+
+        public net.minecraft.text.Text getNameText() {
+            return net.minecraft.text.Text.translatable(translationKey);
         }
 
         public String getKeyDisplay() {
@@ -75,24 +86,24 @@ public final class BuildPaliKeybindingManager {
     private final Map<String, KeyEntry> keybindings = new LinkedHashMap<>();
 
     private BuildPaliKeybindingManager() {
-        // 전역(Global): 창과 무관하게 동작하는 키
-        register("toggle_gui", "에디터 메인 GUI 토글", KeyScope.GLOBAL, false, false, false, GLFW.GLFW_KEY_B); // B
-        register("command_palette", "VS Code 명령어 통합 검색", KeyScope.GLOBAL, true, false, false, GLFW.GLFW_KEY_P); // Ctrl + P
+        // Global:
+        register("toggle_gui", "gui.key.toggle_gui", KeyScope.GLOBAL, false, false, false, GLFW.GLFW_KEY_B);
+        register("command_palette", "gui.key.command_palette", KeyScope.GLOBAL, true, false, false, GLFW.GLFW_KEY_P);
 
-        // 에디터 창(Editor): 에디터 창 안에서만 동작하는 키
-        register("undo", "실행 취소 (Undo)", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_Z);                    // Ctrl + Z
-        register("redo", "다시 실행 (Redo)", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_Y);                    // Ctrl + Y
-        register("redo_alt", "다시 실행 보조 (Redo Alt)", KeyScope.EDITOR, true, true, false, GLFW.GLFW_KEY_Z);       // Ctrl + Shift + Z
-        register("rotate", "3D 구조물 90도 회전", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_R);               // R
-        register("rotate_rev", "3D 구조물 역회전", KeyScope.EDITOR, false, true, false, GLFW.GLFW_KEY_R);              // Shift + R
-        register("flip", "3D 구조물 좌우 대칭", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_F);                // F
-        register("pivot_focus", "선택 영역 피봇 이동", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_G);           // G
-        register("deselect", "선택 영역 해제", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_D);                   // Ctrl + D
-        register("noclip", "Noclip 자유 비행 토글", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_N);           // N
+        // Editor:
+        register("undo", "gui.key.undo", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_Z);
+        register("redo", "gui.key.redo", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_Y);
+        register("redo_alt", "gui.key.redo_alt", KeyScope.EDITOR, true, true, false, GLFW.GLFW_KEY_Z);
+        register("rotate", "gui.key.rotate", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_R);
+        register("rotate_rev", "gui.key.rotate_rev", KeyScope.EDITOR, false, true, false, GLFW.GLFW_KEY_R);
+        register("flip", "gui.key.flip", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_F);
+        register("pivot_focus", "gui.key.pivot_focus", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_G);
+        register("deselect", "gui.key.deselect", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_D);
+        register("noclip", "gui.key.noclip", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_N);
     }
 
-    private void register(String id, String name, KeyScope scope, boolean ctrl, boolean shift, boolean alt, int keyCode) {
-        keybindings.put(id, new KeyEntry(id, name, scope, ctrl, shift, alt, keyCode));
+    private void register(String id, String translationKey, KeyScope scope, boolean ctrl, boolean shift, boolean alt, int keyCode) {
+        keybindings.put(id, new KeyEntry(id, translationKey, scope, ctrl, shift, alt, keyCode));
     }
 
     public Map<String, KeyEntry> getKeybindings() {
@@ -196,7 +207,7 @@ public final class BuildPaliKeybindingManager {
             for (int j = i + 1; j < entries.size(); j++) {
                 KeyEntry b = entries.get(j);
                 if (a.scope == b.scope && a.sameCombo(b)) {
-                    list.add(a.name + " ↔ " + b.name + " (" + a.getKeyDisplay() + ")");
+                    list.add(a.getName() + " ↔ " + b.getName() + " (" + a.getKeyDisplay() + ")");
                 }
             }
         }

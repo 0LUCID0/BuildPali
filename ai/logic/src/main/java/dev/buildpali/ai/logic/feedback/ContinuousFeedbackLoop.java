@@ -40,12 +40,12 @@ public class ContinuousFeedbackLoop {
 
         public String getReport() {
             StringBuilder sb = new StringBuilder();
-            sb.append("=== 개선 사이클 리포트 ===\n\n");
+            sb.append("=== Improvement Cycle Report ===\n\n");
 
-            sb.append(String.format("🔄 사이클 정보\n"));
-            sb.append(String.format("  시작: %s\n", cycleStartTime));
-            sb.append(String.format("  종료: %s\n", cycleEndTime));
-            sb.append(String.format("  수집 피드백: %d건\n\n", feedbackCount));
+            sb.append(String.format("🔄 Cycle Info\n"));
+            sb.append(String.format("  Start: %s\n", cycleStartTime));
+            sb.append(String.format("  End: %s\n", cycleEndTime));
+            sb.append(String.format("  Feedback collected: %d\n\n", feedbackCount));
 
             sb.append(insights.generateReport());
             sb.append("\n");
@@ -75,26 +75,26 @@ public class ContinuousFeedbackLoop {
 
         public String generateReport() {
             StringBuilder sb = new StringBuilder();
-            sb.append("📊 개선 요약\n\n");
+            sb.append("📊 Improvement Summary\n\n");
 
-            sb.append("신뢰도 변화\n");
-            sb.append(String.format("  이전: %.1f/100\n", confidenceScoreBefore));
-            sb.append(String.format("  이후: %.1f/100\n", confidenceScoreAfter));
-            sb.append(String.format("  변화: %+.1f\n\n", confidenceScoreAfter - confidenceScoreBefore));
+            sb.append("Confidence Change\n");
+            sb.append(String.format("  Before: %.1f/100\n", confidenceScoreBefore));
+            sb.append(String.format("  After: %.1f/100\n", confidenceScoreAfter));
+            sb.append(String.format("  Delta: %+.1f\n\n", confidenceScoreAfter - confidenceScoreBefore));
 
-            sb.append("만족도 변화\n");
-            sb.append(String.format("  이전: %.2f/5\n", satisfactionScoreBefore));
-            sb.append(String.format("  이후: %.2f/5\n", satisfactionScoreAfter));
-            sb.append(String.format("  변화: %+.2f\n\n", satisfactionScoreAfter - satisfactionScoreBefore));
+            sb.append("Satisfaction Change\n");
+            sb.append(String.format("  Before: %.2f/5\n", satisfactionScoreBefore));
+            sb.append(String.format("  After: %.2f/5\n", satisfactionScoreAfter));
+            sb.append(String.format("  Delta: %+.2f\n\n", satisfactionScoreAfter - satisfactionScoreBefore));
 
             if (!appliedImprovements.isEmpty()) {
-                sb.append("✅ 적용된 개선사항\n");
+                sb.append("✅ Applied Improvements\n");
                 appliedImprovements.forEach(i -> sb.append(String.format("  • %s\n", i)));
                 sb.append("\n");
             }
 
             if (!nextSteps.isEmpty()) {
-                sb.append("📋 다음 단계\n");
+                sb.append("📋 Next Steps\n");
                 nextSteps.forEach(s -> sb.append(String.format("  • %s\n", s)));
             }
 
@@ -125,20 +125,20 @@ public class ContinuousFeedbackLoop {
     public ImprovementCycleResult runImprovementCycle() {
         LocalDateTime cycleStart = LocalDateTime.now();
         System.out.println(String.format(
-            "🔄 개선 사이클 시작: %s\n", cycleStart
+            "🔄 Improvement cycle starting: %s\n", cycleStart
         ));
 
         // 1. 피드백 수집
         List<UserFeedback> feedbacks = collector.getAllFeedback();
-        System.out.println(String.format("📝 피드백 수집: %d건\n", feedbacks.size()));
+        System.out.println(String.format("📝 Feedback collected: %d\n", feedbacks.size()));
 
         // 2. 피드백 분석
         FeedbackAnalyzer.FeedbackInsights insights = analyzer.analyze(feedbacks);
-        System.out.println("🔍 피드백 분석 완료");
+        System.out.println("🔍 Feedback analysis complete");
 
         // 3. 학습
         FeedbackLearner.LearningResult learningResult = learner.learnFromFeedback(feedbacks);
-        System.out.println("🧠 학습 완료: " + learningResult.improvements.size() + "개 개선사항");
+        System.out.println("🧠 Learning complete: " + learningResult.improvements.size() + " improvement(s)");
 
         // 4. 개선 요약 생성
         ImprovementSummary summary = generateImprovementSummary(insights, learningResult);
@@ -158,7 +158,7 @@ public class ContinuousFeedbackLoop {
         cycleHistory.add(result);
 
         System.out.println(String.format(
-            "✅ 개선 사이클 완료: %d초\n",
+            "✅ Improvement cycle complete: %ds\n",
             ChronoUnit.SECONDS.between(cycleStart, cycleEnd)
         ));
 
@@ -189,13 +189,13 @@ public class ContinuousFeedbackLoop {
 
         // 다음 단계
         if (insights.averageScore < 3.0) {
-            summary.nextSteps.add("프롬프트 템플릿 재작성");
+            summary.nextSteps.add("Rewrite prompt template");
         }
         if (insights.problemAreas.size() > 2) {
-            summary.nextSteps.add("성능 최적화 필요");
+            summary.nextSteps.add("Performance optimization needed");
         }
         if (!insights.topSuggestions.isEmpty()) {
-            summary.nextSteps.add("사용자 제안 기능 구현 검토");
+            summary.nextSteps.add("Review user-suggested features for implementation");
         }
 
         // 새로운 기준값 설정
@@ -224,7 +224,7 @@ public class ContinuousFeedbackLoop {
      */
     public String getCumulativeImprovement() {
         if (cycleHistory.isEmpty()) {
-            return "사이클 실행 이력 없음";
+            return "No cycle execution history";
         }
 
         ImprovementCycleResult firstCycle = cycleHistory.get(0);
@@ -236,10 +236,10 @@ public class ContinuousFeedbackLoop {
             lastCycle.summary.satisfactionScoreAfter - firstCycle.summary.satisfactionScoreBefore;
 
         return String.format(
-            "누적 개선도\n" +
-            "  신뢰도: %+.1f (%.0f → %.0f)\n" +
-            "  만족도: %+.2f (%.2f → %.2f)\n" +
-            "  총 사이클: %d번",
+            "Cumulative Improvement\n" +
+            "  Confidence: %+.1f (%.0f → %.0f)\n" +
+            "  Satisfaction: %+.2f (%.2f → %.2f)\n" +
+            "  Total cycles: %d",
             confidenceImprovement,
             firstCycle.summary.confidenceScoreBefore,
             lastCycle.summary.confidenceScoreAfter,

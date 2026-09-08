@@ -6,6 +6,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.Text;
 
 /**
  * 도킹 패널 콘텐츠 렌더러
@@ -42,10 +43,10 @@ public class DockablePanelContentRenderer {
 
                 context.enableScissor(panel.x, scissorTop, panel.x + panel.width, scissorBottom);
                 try {
-                    context.drawTextWithShadow(textRenderer, "§l아이템 속성", contentX, contentStartY, 0xFFFFFF);
+                    context.drawTextWithShadow(textRenderer, Text.translatable("gui.panel.content.item_properties").getString(), contentX, contentStartY, 0xFFFFFF);
                     context.drawTextWithShadow(textRenderer, "", contentX, contentStartY + 20, 0xFF888888);
-                    context.drawTextWithShadow(textRenderer, "§6Ctrl+클릭 §f또는 §6Ctrl+우클릭→속성", contentX, contentStartY + 40, 0xFFFFFF);
-                    context.drawTextWithShadow(textRenderer, "으로 아이템 속성을 확인하세요", contentX, contentStartY + 55, 0xFF888888);
+                    context.drawTextWithShadow(textRenderer, Text.translatable("gui.panel.content.inspect_hint_1").getString(), contentX, contentStartY + 40, 0xFFFFFF);
+                    context.drawTextWithShadow(textRenderer, Text.translatable("gui.panel.content.inspect_hint_2").getString(), contentX, contentStartY + 55, 0xFF888888);
                 } finally {
                     context.disableScissor();
                 }
@@ -125,18 +126,18 @@ public class DockablePanelContentRenderer {
     }
 
     private void renderNBTEditorPanel(DrawContext context, int contentX, int contentStartY, TextRenderer textRenderer) {
-        context.drawTextWithShadow(textRenderer, "NBT 편집기", contentX, contentStartY, 0xFFFFFF);
-        context.drawTextWithShadow(textRenderer, "[구현 예정]", contentX, contentStartY + 20, 0xFFAAAAAA);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.panel.content.nbt_editor").getString(), contentX, contentStartY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.panel.content.coming_soon").getString(), contentX, contentStartY + 20, 0xFFAAAAAA);
     }
 
     private void renderRecipeViewerPanel(DrawContext context, int contentX, int contentStartY, TextRenderer textRenderer) {
-        context.drawTextWithShadow(textRenderer, "레시피 뷰어", contentX, contentStartY, 0xFFFFFF);
-        context.drawTextWithShadow(textRenderer, "[구현 예정]", contentX, contentStartY + 20, 0xFFAAAAAA);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.panel.content.recipe_viewer").getString(), contentX, contentStartY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.panel.content.coming_soon").getString(), contentX, contentStartY + 20, 0xFFAAAAAA);
     }
 
     private void renderEntityManagerPanel(DrawContext context, int contentX, int contentStartY, TextRenderer textRenderer) {
-        context.drawTextWithShadow(textRenderer, "엔티티 관리", contentX, contentStartY, 0xFFFFFF);
-        context.drawTextWithShadow(textRenderer, "[구현 예정]", contentX, contentStartY + 20, 0xFFAAAAAA);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.panel.content.entity_manager").getString(), contentX, contentStartY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.panel.content.coming_soon").getString(), contentX, contentStartY + 20, 0xFFAAAAAA);
     }
 
     private void renderInventoryContent(DrawContext context, TextRenderer textRenderer) {

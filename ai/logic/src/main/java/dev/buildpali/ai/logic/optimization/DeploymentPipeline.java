@@ -19,13 +19,13 @@ public class DeploymentPipeline {
      * 배포 단계
      */
     public enum DeploymentStage {
-        BUILD("빌드", 1),
-        TEST("테스트", 2),
-        REGRESSION_CHECK("회귀검사", 3),
-        AB_TEST("A/B테스트", 4),
-        CANARY("카나리배포", 5),
-        FULL_DEPLOY("전체배포", 6),
-        MONITORING("모니터링", 7);
+        BUILD("Build", 1),
+        TEST("Test", 2),
+        REGRESSION_CHECK("RegressionCheck", 3),
+        AB_TEST("A/BTest", 4),
+        CANARY("CanaryDeploy", 5),
+        FULL_DEPLOY("FullDeploy", 6),
+        MONITORING("Monitoring", 7);
 
         public final String displayName;
         public final int order;
@@ -77,11 +77,11 @@ public class DeploymentPipeline {
      * 단계 상태
      */
     public enum StageStatus {
-        PENDING("대기중"),
-        RUNNING("실행중"),
-        SUCCESS("성공"),
-        FAILED("실패"),
-        SKIPPED("건너뜀");
+        PENDING("Waiting"),
+        RUNNING("Running"),
+        SUCCESS("Success"),
+        FAILED("Failed"),
+        SKIPPED("Skipped");
 
         public final String displayName;
 
@@ -94,11 +94,11 @@ public class DeploymentPipeline {
      * 배포 상태
      */
     public enum DeploymentStatus {
-        PENDING("대기중"),
-        RUNNING("진행중"),
-        SUCCESS("성공"),
-        FAILED("실패"),
-        ROLLED_BACK("롤백됨");
+        PENDING("Waiting"),
+        RUNNING("InProgress"),
+        SUCCESS("Success"),
+        FAILED("Failed"),
+        ROLLED_BACK("RolledBack");
 
         public final String displayName;
 
@@ -123,7 +123,7 @@ public class DeploymentPipeline {
         job.status = DeploymentStatus.RUNNING;
 
         System.out.println(String.format(
-            "🚀 배포 시작: %s [%s]\n", version, job.jobId
+            "🚀 Deployment starting: %s [%s]\n", version, job.jobId
         ));
 
         // 배포 단계 실행
@@ -168,11 +168,11 @@ public class DeploymentPipeline {
             runStage(job, DeploymentStage.MONITORING);
 
             job.status = DeploymentStatus.SUCCESS;
-            System.out.println("\n✅ 배포 성공!");
+            System.out.println("\n✅ Deployment successful!");
 
         } catch (Exception e) {
             job.status = DeploymentStatus.FAILED;
-            System.err.println("❌ 배포 실패: " + e.getMessage());
+            System.err.println("❌ Deployment failed: " + e.getMessage());
         }
 
         jobHistory.add(job);
@@ -199,7 +199,7 @@ public class DeploymentPipeline {
             if (stageResult.success) {
                 result.status = StageStatus.SUCCESS;
                 System.out.println(String.format(
-                    "✅ %s: 성공 (%.1fs)",
+                    "✅ %s: Success (%.1fs)",
                     stage.displayName,
                     result.durationMs / 1000.0
                 ));
@@ -207,7 +207,7 @@ public class DeploymentPipeline {
             } else {
                 result.status = StageStatus.FAILED;
                 System.out.println(String.format(
-                    "❌ %s: 실패 - %s",
+                    "❌ %s: Failed - %s",
                     stage.displayName,
                     result.message
                 ));
@@ -217,7 +217,7 @@ public class DeploymentPipeline {
             result.status = StageStatus.FAILED;
             result.message = e.getMessage();
             System.out.println(String.format(
-                "❌ %s: 오류 - %s",
+                "❌ %s: Error - %s",
                 stage.displayName,
                 e.getMessage()
             ));
@@ -233,26 +233,26 @@ public class DeploymentPipeline {
     private SimulatedStageResult executeStageSimulation(DeploymentStage stage) throws Exception {
         switch (stage) {
             case BUILD:
-                return new SimulatedStageResult(true, 0.99, "정상 빌드");
+                return new SimulatedStageResult(true, 0.99, "Successful build");
             case TEST:
                 Thread.sleep(500);
-                return new SimulatedStageResult(true, 0.95, "모든 테스트 통과");
+                return new SimulatedStageResult(true, 0.95, "All tests passed");
             case REGRESSION_CHECK:
                 Thread.sleep(500);
-                return new SimulatedStageResult(true, 0.98, "회귀 없음");
+                return new SimulatedStageResult(true, 0.98, "No regression");
             case AB_TEST:
                 Thread.sleep(800);
-                return new SimulatedStageResult(true, 0.96, "B가 5% 향상");
+                return new SimulatedStageResult(true, 0.96, "B improved by 5%");
             case CANARY:
                 Thread.sleep(300);
-                return new SimulatedStageResult(true, 0.97, "5% 배포 성공");
+                return new SimulatedStageResult(true, 0.97, "5% canary deployment successful");
             case FULL_DEPLOY:
                 Thread.sleep(400);
-                return new SimulatedStageResult(true, 0.99, "100% 배포 완료");
+                return new SimulatedStageResult(true, 0.99, "100% deployment complete");
             case MONITORING:
-                return new SimulatedStageResult(true, 1.0, "모니터링 중");
+                return new SimulatedStageResult(true, 1.0, "Monitoring");
             default:
-                return new SimulatedStageResult(false, 0, "알 수 없는 단계");
+                return new SimulatedStageResult(false, 0, "Unknown stage");
         }
     }
 
@@ -290,15 +290,15 @@ public class DeploymentPipeline {
      */
     public String generateReport(DeploymentJob job) {
         StringBuilder sb = new StringBuilder();
-        sb.append(String.format("=== 배포 리포트 ===\n\n"));
-        sb.append(String.format("버전: %s\n", job.version));
-        sb.append(String.format("상태: %s\n", job.status.displayName));
-        sb.append(String.format("시작: %s\n\n", job.startTime));
+        sb.append(String.format("=== Deployment Report ===\n\n"));
+        sb.append(String.format("Version: %s\n", job.version));
+        sb.append(String.format("Status: %s\n", job.status.displayName));
+        sb.append(String.format("Started: %s\n\n", job.startTime));
 
-        sb.append("단계별 결과:\n");
+        sb.append("Stage results:\n");
         for (StageResult result : job.stageResults) {
             sb.append(String.format(
-                "  %s: %s (%.1fs, 성공률: %.1f%%)\n",
+                "  %s: %s (%.1fs, success rate: %.1f%%)\n",
                 result.stage.displayName,
                 result.status.displayName,
                 result.durationMs / 1000.0,
@@ -310,7 +310,7 @@ public class DeploymentPipeline {
             .mapToLong(r -> r.durationMs)
             .sum();
 
-        sb.append(String.format("\n총 소요시간: %.1f초\n", totalTime / 1000.0));
+        sb.append(String.format("\nTotal time: %.1fs\n", totalTime / 1000.0));
 
         return sb.toString();
     }

@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel;
 
+import net.minecraft.text.Text;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -27,9 +29,35 @@ public class WorldEditorPanelState {
     // ═══════════════════════════════════════════════════
     //  SHAPE 패널 상태
     // ═══════════════════════════════════════════════════
-    public static final String[] SHAPE_TYPE_LABELS = {"구", "원기둥", "원뿔", "피라미드", "토러스", "반구", "돔"};
+    public static String[] getShapeTypeLabels() {
+        return new String[]{
+            Text.translatable("gui.shape.type.sphere").getString(),
+            Text.translatable("gui.shape.type.cylinder").getString(),
+            Text.translatable("gui.shape.type.cone").getString(),
+            Text.translatable("gui.shape.type.pyramid").getString(),
+            Text.translatable("gui.shape.type.torus").getString(),
+            Text.translatable("gui.shape.type.hemisphere").getString(),
+            Text.translatable("gui.shape.type.dome").getString()
+        };
+    }
+    public static final String[] SHAPE_TYPE_LABELS = getShapeTypeLabels();
     public static final String[] SHAPE_TYPE_IDS    = {"sphere", "cylinder", "cone", "pyramid", "torus", "hemisphere", "dome"};
-    public static final String[] MATERIAL_LABELS   = {"돌", "원목", "나뭇잎", "유리", "벽돌", "모래", "흙", "금", "다이아", "쿼츠"};
+
+    public static String[] getMaterialLabels() {
+        return new String[]{
+            Text.translatable("gui.material.stone").getString(),
+            Text.translatable("gui.material.oak_log").getString(),
+            Text.translatable("gui.material.oak_leaves").getString(),
+            Text.translatable("gui.material.glass").getString(),
+            Text.translatable("gui.material.bricks").getString(),
+            Text.translatable("gui.material.sand").getString(),
+            Text.translatable("gui.material.dirt").getString(),
+            Text.translatable("gui.material.gold").getString(),
+            Text.translatable("gui.material.diamond").getString(),
+            Text.translatable("gui.material.quartz").getString()
+        };
+    }
+    public static final String[] MATERIAL_LABELS   = getMaterialLabels();
     public static final String[] MATERIAL_IDS      = {"stone", "oak_log", "oak_leaves", "glass", "bricks", "sand", "dirt", "gold_block", "diamond_block", "quartz_block"};
 
     public int    shapeTypeIndex     = 0;
@@ -40,7 +68,15 @@ public class WorldEditorPanelState {
     // ═══════════════════════════════════════════════════
     //  TERRAIN 패널 상태
     // ═══════════════════════════════════════════════════
-    public static final String[] BRUSH_LABELS = {"부드럽게", "침식", "올리기", "내리기"};
+    public static String[] getBrushLabels() {
+        return new String[]{
+            Text.translatable("gui.brush.mode.smooth").getString(),
+            Text.translatable("gui.brush.mode.erode").getString(),
+            Text.translatable("gui.brush.mode.raise").getString(),
+            Text.translatable("gui.brush.mode.lower").getString()
+        };
+    }
+    public static final String[] BRUSH_LABELS = getBrushLabels();
     public static final String[] BRUSH_IDS    = {"smooth",   "erode",  "raise",   "lower"};
 
     public int    terrainBrushIndex = 0;
@@ -66,7 +102,7 @@ public class WorldEditorPanelState {
     //  AI 패널 상태
     // ═══════════════════════════════════════════════════
     public String aiPrompt     = "";
-    public String aiStatus     = "대기 중";
+    public String aiStatus     = "Idle";
     public boolean aiPromptFocused = false;
     /** AI 프롬프트 텍스트 커서 위치 */
     public int    aiCursorPos  = 0;
@@ -119,7 +155,15 @@ public class WorldEditorPanelState {
     public int     historySnapCursor   = 0;
 
     // ── Sel Mode (Selection 패널) ────────────────────────
-    public static final String[] SEL_MODE_LABELS = {"직육면체", "구형", "원통", "타원체"};
+    public static String[] getSelModeLabels() {
+        return new String[]{
+            Text.translatable("gui.sel.mode.cuboid").getString(),
+            Text.translatable("gui.sel.mode.sphere").getString(),
+            Text.translatable("gui.sel.mode.cylinder").getString(),
+            Text.translatable("gui.sel.mode.ellipsoid").getString()
+        };
+    }
+    public static final String[] SEL_MODE_LABELS = getSelModeLabels();
     public static final String[] SEL_MODE_IDS    = {"cuboid", "sphere", "cylinder", "ellipsoid"};
     public int selModeIndex = 0;
 
@@ -145,7 +189,17 @@ public class WorldEditorPanelState {
     // ═══════════════════════════════════════════════════
     //  OPERATIONS 패널 상태
     // ═══════════════════════════════════════════════════
-    public static final String[] OPS_DIRECTION_LABELS = {"북(N)", "남(S)", "동(E)", "서(W)", "위(U)", "아래(D)"};
+    public static String[] getOpsDirectionLabels() {
+        return new String[]{
+            Text.translatable("gui.ops.dir.north").getString(),
+            Text.translatable("gui.ops.dir.south").getString(),
+            Text.translatable("gui.ops.dir.east").getString(),
+            Text.translatable("gui.ops.dir.west").getString(),
+            Text.translatable("gui.ops.dir.up").getString(),
+            Text.translatable("gui.ops.dir.down").getString()
+        };
+    }
+    public static final String[] OPS_DIRECTION_LABELS = getOpsDirectionLabels();
     public static final String[] OPS_DIRECTION_IDS    = {"north","south","east","west","up","down"};
 
     /** //fill, //replace, //overlay 등에 사용할 대상 블록 입력 */
@@ -171,7 +225,19 @@ public class WorldEditorPanelState {
     // ═══════════════════════════════════════════════════
     //  BRUSH 패널 상태
     // ═══════════════════════════════════════════════════
-    public static final String[] BRUSH_TYPE_LABELS = {"구형", "원통형", "평탄화", "부드럽게", "침식", "중력", "높이맵", "눈덮기"};
+    public static String[] getBrushTypeLabels() {
+        return new String[]{
+            Text.translatable("gui.brush.type.sphere").getString(),
+            Text.translatable("gui.brush.type.cyl").getString(),
+            Text.translatable("gui.brush.type.flatten").getString(),
+            Text.translatable("gui.brush.type.smooth").getString(),
+            Text.translatable("gui.brush.type.erode").getString(),
+            Text.translatable("gui.brush.type.gravity").getString(),
+            Text.translatable("gui.brush.type.heightmap").getString(),
+            Text.translatable("gui.brush.type.snow").getString()
+        };
+    }
+    public static final String[] BRUSH_TYPE_LABELS = getBrushTypeLabels();
     public static final String[] BRUSH_TYPE_IDS    = {"sphere","cyl","flatten","smooth","erode","gravity","heightmap","snow"};
 
     public int     brushTypeIndex    = 0;
@@ -186,9 +252,31 @@ public class WorldEditorPanelState {
     // ═══════════════════════════════════════════════════
     //  GENERATE 패널 상태
     // ═══════════════════════════════════════════════════
-    public static final String[] GEN_TREE_LABELS  = {"참나무","자작나무","소나무","정글나무","아카시아","흑색오크","대나무","버섯"};
+    public static String[] getGenTreeLabels() {
+        return new String[]{
+            Text.translatable("gui.tree.oak").getString(),
+            Text.translatable("gui.tree.birch").getString(),
+            Text.translatable("gui.tree.spruce").getString(),
+            Text.translatable("gui.tree.jungle").getString(),
+            Text.translatable("gui.tree.acacia").getString(),
+            Text.translatable("gui.tree.dark_oak").getString(),
+            Text.translatable("gui.tree.bamboo").getString(),
+            Text.translatable("gui.tree.mushroom").getString()
+        };
+    }
+    public static final String[] GEN_TREE_LABELS  = getGenTreeLabels();
     public static final String[] GEN_TREE_IDS     = {"oak","birch","spruce","jungle","acacia","dark_oak","bamboo","mushroom"};
-    public static final String[] GEN_NOISE_LABELS = {"펄린","심플렉스","리지드","빌로우","보로노이"};
+
+    public static String[] getGenNoiseLabels() {
+        return new String[]{
+            Text.translatable("gui.noise.perlin").getString(),
+            Text.translatable("gui.noise.simplex").getString(),
+            Text.translatable("gui.noise.ridged").getString(),
+            Text.translatable("gui.noise.billow").getString(),
+            Text.translatable("gui.noise.voronoi").getString()
+        };
+    }
+    public static final String[] GEN_NOISE_LABELS = getGenNoiseLabels();
     public static final String[] GEN_NOISE_IDS    = {"perlin","simplex","ridged","billow","voronoi"};
 
     public int    genTreeIndex      = 0;
@@ -207,7 +295,17 @@ public class WorldEditorPanelState {
     // ═══════════════════════════════════════════════════
     //  MASK 패널 상태
     // ═══════════════════════════════════════════════════
-    public static final String[] MASK_PRESET_LABELS = {"돌류", "흙류", "공기", "수분", "나무류", "사용자 정의"};
+    public static String[] getMaskPresetLabels() {
+        return new String[]{
+            Text.translatable("gui.mask.preset.stone").getString(),
+            Text.translatable("gui.mask.preset.dirt").getString(),
+            Text.translatable("gui.mask.preset.air").getString(),
+            Text.translatable("gui.mask.preset.water").getString(),
+            Text.translatable("gui.mask.preset.wood").getString(),
+            Text.translatable("gui.mask.preset.custom").getString()
+        };
+    }
+    public static final String[] MASK_PRESET_LABELS = getMaskPresetLabels();
     public static final String[] MASK_PRESET_VALUES = {
         "#stone,cobblestone,smooth_stone,stone_bricks,mossy_stone_bricks",
         "#dirt,grass_block,coarse_dirt,podzol,rooted_dirt",
@@ -261,11 +359,31 @@ public class WorldEditorPanelState {
     // ═══════════════════════════════════════════════════
     //  BIOME 패널 상태
     // ═══════════════════════════════════════════════════
-    public static final String[] BIOME_LABELS = {
-        "평원","사막","삼림","타이가","늪지","정글","눈덮인평원","사바나",
-        "배드랜드","산악","바다","강","버섯섬","네더황무지","소울샌드밸리",
-        "크림슨숲","뒤틀린숲","엔드황무지","체리숲","맹그로브늪"
-    };
+    public static String[] getBiomeLabels() {
+        return new String[]{
+            Text.translatable("gui.biome.plains").getString(),
+            Text.translatable("gui.biome.desert").getString(),
+            Text.translatable("gui.biome.forest").getString(),
+            Text.translatable("gui.biome.taiga").getString(),
+            Text.translatable("gui.biome.swamp").getString(),
+            Text.translatable("gui.biome.jungle").getString(),
+            Text.translatable("gui.biome.snowy_plains").getString(),
+            Text.translatable("gui.biome.savanna").getString(),
+            Text.translatable("gui.biome.badlands").getString(),
+            Text.translatable("gui.biome.windswept_hills").getString(),
+            Text.translatable("gui.biome.ocean").getString(),
+            Text.translatable("gui.biome.river").getString(),
+            Text.translatable("gui.biome.mushroom_fields").getString(),
+            Text.translatable("gui.biome.nether_wastes").getString(),
+            Text.translatable("gui.biome.soul_sand_valley").getString(),
+            Text.translatable("gui.biome.crimson_forest").getString(),
+            Text.translatable("gui.biome.warped_forest").getString(),
+            Text.translatable("gui.biome.the_end").getString(),
+            Text.translatable("gui.biome.cherry_grove").getString(),
+            Text.translatable("gui.biome.mangrove_swamp").getString()
+        };
+    }
+    public static final String[] BIOME_LABELS = getBiomeLabels();
     public static final String[] BIOME_IDS = {
         "minecraft:plains","minecraft:desert","minecraft:forest","minecraft:taiga",
         "minecraft:swamp","minecraft:jungle","minecraft:snowy_plains","minecraft:savanna",
@@ -301,7 +419,18 @@ public class WorldEditorPanelState {
     // ═══════════════════════════════════════════════════
     //  GENERATE 패널 - 미로/파일높이맵/레이어 추가 상태
     // ═══════════════════════════════════════════════════
-    public static final String[] GEN_MAZE_ALGO_LABELS = {"DFS","프림","크루스칼","BSP","성장","분할","엘러"};
+    public static String[] getGenMazeAlgoLabels() {
+        return new String[]{
+            "DFS",
+            Text.translatable("gui.maze.prim").getString(),
+            Text.translatable("gui.maze.kruskal").getString(),
+            "BSP",
+            Text.translatable("gui.maze.grow").getString(),
+            Text.translatable("gui.maze.div").getString(),
+            Text.translatable("gui.maze.eller").getString()
+        };
+    }
+    public static final String[] GEN_MAZE_ALGO_LABELS = getGenMazeAlgoLabels();
     public static final String[] GEN_MAZE_ALGO_IDS    = {"dfs","prim","kruskal","bsp","grow","div","eller"};
 
     /** 미로 */
@@ -331,8 +460,8 @@ public class WorldEditorPanelState {
     // ═══════════════════════════════════════════════════
     /** sel shift/inset/outset 공유 수량 */
     public int selShiftAmount = 1;
-    public String regionInfoText     = "선택 영역 없음";
-    public String regionDistrText    = "(분포 정보 없음)";
+    public String regionInfoText     = Text.translatable("gui.panel.region.none").getString();
+    public String regionDistrText    = Text.translatable("gui.panel.region.no_distr").getString();
     public String regionCountQuery   = "stone";
     public boolean regionCountFocused = false;
     public int     regionCountCursor  = 5;

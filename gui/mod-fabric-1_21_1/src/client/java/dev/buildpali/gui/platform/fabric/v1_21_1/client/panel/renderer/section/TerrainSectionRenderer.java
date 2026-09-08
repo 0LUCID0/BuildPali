@@ -8,6 +8,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelSt
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.WorldEditorSectionRenderer;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.ui.PanelUiToolkit.*;
 
@@ -25,8 +26,8 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
         int cw = pw - PAD * 2;
         int sy = py - s.scrollY;
 
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 브러시 종류");
-        String[] brushLabels = WorldEditorPanelState.BRUSH_LABELS;
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.terrain.section.brush_type").getString());
+        String[] brushLabels = WorldEditorPanelState.getBrushLabels();
         int halfW = (cw - ROW_GAP) / 2;
         for (int i = 0; i < brushLabels.length; i++) {
             int col = i % 2, row = i / 2;
@@ -38,27 +39,33 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
         }
         sy += 2 * (BTN_H + ROW_GAP) + SEC_PAD;
 
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 브러시 크기 & 강도");
-        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "크기", s.terrainSize, 1, 50, 1);
-        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "강도", s.terrainStrength, 0.1, 5.0, 0.1);
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.terrain.section.size_intensity").getString());
+        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, Text.translatable("gui.terrain.stepper.size").getString(), s.terrainSize, 1, 50, 1);
+        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, Text.translatable("gui.terrain.stepper.intensity").getString(), s.terrainStrength, 0.1, 5.0, 0.1);
 
         sy += SEC_PAD;
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 빠른 실행");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.terrain.section.quick_exec").getString());
         int w3 = (cw - ROW_GAP * 2) / 3;
         boolean h0 = isOver(mouseX, mouseY, cx, sy, w3, BTN_H);
         boolean h1 = isOver(mouseX, mouseY, cx + w3 + ROW_GAP, sy, w3, BTN_H);
         boolean h2 = isOver(mouseX, mouseY, cx + (w3 + ROW_GAP)*2, sy, w3, BTN_H);
-        drawButton(ctx, tr, cx, sy, w3, BTN_H, "부드럽게", false, h0, false);
-        drawButton(ctx, tr, cx + w3 + ROW_GAP, sy, w3, BTN_H, "평탄화", false, h1, false);
-        drawButton(ctx, tr, cx + (w3 + ROW_GAP)*2, sy, w3, BTN_H, "지형 적용", false, h2, false);
+        drawButton(ctx, tr, cx, sy, w3, BTN_H, Text.translatable("gui.terrain.btn.smooth").getString(), false, h0, false);
+        drawButton(ctx, tr, cx + w3 + ROW_GAP, sy, w3, BTN_H, Text.translatable("gui.terrain.btn.flatten").getString(), false, h1, false);
+        drawButton(ctx, tr, cx + (w3 + ROW_GAP)*2, sy, w3, BTN_H, Text.translatable("gui.terrain.btn.apply_terrain").getString(), false, h2, false);
         sy += BTN_H + ROW_GAP + SEC_PAD;
 
         // ── 메시 변형 섹션 ──────────────────────────────────────────────────────
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 메시 변형 (Mesh Deform)");
-        ctx.drawTextWithShadow(tr, "§7부드러운 Falloff로 지형 변형", cx + 4, sy, colMuted());
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.terrain.section.mesh_deform").getString());
+        ctx.drawTextWithShadow(tr, Text.translatable("gui.terrain.mesh_hint").getString(), cx + 4, sy, colMuted());
         sy += LABEL_H + ROW_GAP;
 
-        String[] opLabels = {"▲ 올리기", "▼ 내리기", "~ 스무스", "▲▲ 스파이크", "⬛ 평탄"};
+        String[] opLabels = {
+            Text.translatable("gui.terrain.mesh.raise").getString(),
+            Text.translatable("gui.terrain.mesh.lower").getString(),
+            Text.translatable("gui.terrain.mesh.smooth").getString(),
+            Text.translatable("gui.terrain.mesh.spike").getString(),
+            Text.translatable("gui.terrain.mesh.flatten").getString()
+        };
         int opW = (cw - ROW_GAP * (opLabels.length - 1)) / opLabels.length;
         for (int i = 0; i < opLabels.length; i++) {
             int bx = cx + i * (opW + ROW_GAP);
@@ -68,7 +75,12 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
         }
         sy += BTN_H + ROW_GAP;
 
-        String[] falloffLabels = {"코사인", "가우시안", "선형", "샤프"};
+        String[] falloffLabels = {
+            Text.translatable("gui.terrain.falloff.cosine").getString(),
+            Text.translatable("gui.terrain.falloff.gaussian").getString(),
+            Text.translatable("gui.terrain.falloff.linear").getString(),
+            Text.translatable("gui.terrain.falloff.sharp").getString()
+        };
         int fW = (cw - ROW_GAP * (falloffLabels.length - 1)) / falloffLabels.length;
         for (int i = 0; i < falloffLabels.length; i++) {
             int bx = cx + i * (fW + ROW_GAP);
@@ -78,10 +90,10 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
         }
         sy += BTN_H + ROW_GAP;
 
-        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "반경", s.meshDeformRadius, 1, 64, 1);
-        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "강도", s.meshDeformStrength, 0.5, 30.0, 0.5);
+        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, Text.translatable("gui.terrain.stepper.radius").getString(), s.meshDeformRadius, 1, 64, 1);
+        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, Text.translatable("gui.terrain.stepper.intensity").getString(), s.meshDeformStrength, 0.5, 30.0, 0.5);
 
-        ctx.drawTextWithShadow(tr, "재료:", cx, sy + (BTN_H-8)/2, colText());
+        ctx.drawTextWithShadow(tr, Text.translatable("gui.terrain.label.material").getString(), cx, sy + (BTN_H-8)/2, colText());
         drawInputField(ctx, tr, cx + 36, sy, cw - 36, BTN_H,
             s.meshDeformMaterial, s.meshDeformMatFocused, s.meshDeformMatCursor, -1, -1);
         sy += BTN_H + ROW_GAP;
@@ -91,15 +103,15 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
         boolean meshToolActive = EditorState.get().meshDeformToolActive;
         boolean hDeform = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
         String deformLabel = meshToolActive
-            ? "§a● Mesh Deform 도구 ON — 월드 좌클릭 반복 적용 (다시 클릭=OFF)"
-            : "Mesh Deform 도구 활성화 (크로스헤어 프리뷰)";
+            ? Text.translatable("gui.terrain.mesh_tool_on").getString()
+            : Text.translatable("gui.terrain.btn.mesh_tool").getString();
         drawButton(ctx, tr, cx, sy, cw, BTN_H, deformLabel, meshToolActive, hDeform, false);
         sy += BTN_H + ROW_GAP;
 
         boolean meshOn = SculptModeHandler.isUsingMeshDeform();
         boolean hMesh  = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
         drawButton(ctx, tr, cx, sy, cw, BTN_H,
-            meshOn ? "§bSculpt: 메시 변형 모드" : "§7Sculpt: 하드 구형 모드",
+            meshOn ? Text.translatable("gui.terrain.sculpt.mesh_mode").getString() : Text.translatable("gui.terrain.sculpt.sphere_mode").getString(),
             meshOn, hMesh, false);
     }
 

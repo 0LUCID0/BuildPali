@@ -14,7 +14,7 @@ import java.util.*;
  */
 public final class ValidationModule extends AbstractBuildModule {
     public ValidationModule() {
-        super("validation", "명령 검증", "AI 명령 후처리/검증",
+        super("validation", "Command Validation", "AI command post-processing/validation",
               Collections.<String>emptySet(),
               new LinkedHashSet<>(Collections.singletonList("validation.report")),
               "");
@@ -49,9 +49,9 @@ public final class ValidationModule extends AbstractBuildModule {
                 .artifact("validation.report", new ModuleArtifact("validation.report", data));
 
         if (totalCmds == 0) {
-            b.note("⚠ 누적 명령이 0개입니다. 이전 모듈 응답을 확인하세요.");
+            b.note("⚠ Accumulated commands count is 0. Check the previous module response.");
         } else {
-            b.note(String.format(Locale.ROOT, "검증 통과: 총 %d개의 명령을 수집했습니다.", totalCmds));
+            b.note(String.format(Locale.ROOT, "Validation passed: collected %d commands total.", totalCmds));
         }
         return b.build();
     }

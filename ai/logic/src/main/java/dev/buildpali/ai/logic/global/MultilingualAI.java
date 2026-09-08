@@ -118,12 +118,12 @@ public class MultilingualAI {
 
         public String toString() {
             return String.format(
-                "AI 응답\n" +
-                "  입력: %s\n" +
-                "  언어: %s\n" +
-                "  결과: %s\n" +
-                "  번역신뢰도: %.1f%%\n" +
-                "  처리시간: %dms",
+                "AI Response\n" +
+                "  Input: %s\n" +
+                "  Language: %s\n" +
+                "  Result: %s\n" +
+                "  Translation confidence: %.1f%%\n" +
+                "  Processing time: %dms",
                 originalInput,
                 language.displayName,
                 result,

@@ -65,22 +65,24 @@ public class BuildPaliCommandDropdownManager {
         }
     }
 
-    private static final List<DropdownItem> ALL_DROPDOWN_ITEMS = List.of(
-        DropdownItem.of("[PANEL] AI 어시스턴트 (자율 건축 프롬프트)", "jump:ai", "ai", "assistant", "generate", "bot"),
-        DropdownItem.of("⛰ [PANEL] 지형 스튜디오 (노이즈/지형 생성)", "jump:terrain", "terrain", "trn", "noise", "land"),
-        DropdownItem.of("[PANEL] 스키매틱 IO (Litematica/Schem)", "jump:io", "io", "schem", "schematic", "litematica", "file"),
-        DropdownItem.of("[PANEL] 3D 도형 생성 (구/원기둥/박스)", "jump:shape", "shape", "sphere", "cylinder", "box", "cube"),
-        DropdownItem.of("[PANEL] 브러시 스튜디오 (스무딩/침식)", "jump:brush", "brush", "smooth", "erode", "paint"),
-        DropdownItem.of("[PANEL] NBT 에디터 (블록 데이터)", "jump:nbt", "nbt", "tag", "data", "blockentity"),
-        DropdownItem.of("[PANEL] 크리에이티브 팔레트", "jump:creative", "palette", "creative", "inv", "block", "gradient"),
-        DropdownItem.of("⚙ [PANEL] 환경 설정 (단축키/테마)", "jump:settings", "settings", "set", "config", "key", "theme"),
-        DropdownItem.of("⏱ [PANEL] 히스토리 타임라인", "jump:hist", "history", "hist", "undo", "redo"),
-        DropdownItem.of("[TOOL] 스컬프트(Sculpt) 모드", "tool:sculpt", "sculpt", "carve", "mold"),
-        DropdownItem.of("[TOOL] Extrude (선택 면 돌출)", "tool:extrude", "extrude", "pull", "push", "face"),
-        DropdownItem.of("[TOOL] 지형 평탄화 브러시", "tool:smooth", "smooth", "flat", "even"),
-        DropdownItem.of("[TOOL] 지형 올리기 브러시", "tool:raise", "raise", "up", "hill", "mountain"),
-        DropdownItem.of("[TOOL] 지형 내리기 브러시", "tool:lower", "lower", "down", "valley", "hole")
-    );
+    private static List<DropdownItem> getAllDropdownItems() {
+        return List.of(
+            DropdownItem.of(Text.translatable("gui.dropdown.panel.ai").getString(), "jump:ai", "ai", "assistant", "generate", "bot"),
+            DropdownItem.of(Text.translatable("gui.dropdown.panel.terrain").getString(), "jump:terrain", "terrain", "trn", "noise", "land"),
+            DropdownItem.of(Text.translatable("gui.dropdown.panel.io").getString(), "jump:io", "io", "schem", "schematic", "litematica", "file"),
+            DropdownItem.of(Text.translatable("gui.dropdown.panel.shape").getString(), "jump:shape", "shape", "sphere", "cylinder", "box", "cube"),
+            DropdownItem.of(Text.translatable("gui.dropdown.panel.brush").getString(), "jump:brush", "brush", "smooth", "erode", "paint"),
+            DropdownItem.of(Text.translatable("gui.dropdown.panel.nbt").getString(), "jump:nbt", "nbt", "tag", "data", "blockentity"),
+            DropdownItem.of(Text.translatable("gui.dropdown.panel.creative").getString(), "jump:creative", "palette", "creative", "inv", "block", "gradient"),
+            DropdownItem.of(Text.translatable("gui.dropdown.panel.settings").getString(), "jump:settings", "settings", "set", "config", "key", "theme"),
+            DropdownItem.of(Text.translatable("gui.dropdown.panel.hist").getString(), "jump:hist", "history", "hist", "undo", "redo"),
+            DropdownItem.of(Text.translatable("gui.dropdown.tool.sculpt").getString(), "tool:sculpt", "sculpt", "carve", "mold"),
+            DropdownItem.of(Text.translatable("gui.dropdown.tool.extrude").getString(), "tool:extrude", "extrude", "pull", "push", "face"),
+            DropdownItem.of(Text.translatable("gui.dropdown.tool.smooth").getString(), "tool:smooth", "smooth", "flat", "even"),
+            DropdownItem.of(Text.translatable("gui.dropdown.tool.raise").getString(), "tool:raise", "raise", "up", "hill", "mountain"),
+            DropdownItem.of(Text.translatable("gui.dropdown.tool.lower").getString(), "tool:lower", "lower", "down", "valley", "hole")
+        );
+    }
 
 
     private FlowLayout commandDropdownOverlay = null;
@@ -125,7 +127,7 @@ public class BuildPaliCommandDropdownManager {
         if (q.isEmpty()) {
             List<String> pinned = PaletteHistoryStore.getPinned();
             for (String cmd : pinned) {
-                String pinLabel = "★ [즐겨찾기] " + cmd;
+                String pinLabel = Text.translatable("gui.dropdown.pin_prefix", cmd).getString();
                 currentDropdownMatches.add(DropdownItem.withShortcut(pinLabel, cmd, "★", "pin", "fav"));
                 if (currentDropdownMatches.size() >= 4) break;
             }
@@ -133,13 +135,13 @@ public class BuildPaliCommandDropdownManager {
             List<String> recent = PaletteHistoryStore.getRecent();
             for (String cmd : recent) {
                 if (PaletteHistoryStore.isPinned(cmd)) continue;
-                String mruLabel = "[최근] " + cmd;
+                String mruLabel = Text.translatable("gui.dropdown.recent_prefix", cmd).getString();
                 currentDropdownMatches.add(DropdownItem.withShortcut(mruLabel, cmd, "Alt+↵"));
                 if (currentDropdownMatches.size() >= 8) break;
             }
-            // MRU/핀이 없으면 ALL_DROPDOWN_ITEMS 기본 목록 표시
+            // MRU/핀이 없으면 기본 목록 표시
             if (currentDropdownMatches.isEmpty()) {
-                for (DropdownItem item : ALL_DROPDOWN_ITEMS) {
+                for (DropdownItem item : getAllDropdownItems()) {
                     currentDropdownMatches.add(item);
                     if (currentDropdownMatches.size() >= 6) break;
                 }
@@ -147,21 +149,22 @@ public class BuildPaliCommandDropdownManager {
         } else if (currentMode == PaletteMode.COORD) {
             // : 모드 → 좌표 이동 전용 항목 생성
             currentDropdownMatches.add(DropdownItem.withShortcut(
-                "좌표 이동: " + q, ":tp " + q, "Enter", "tp", "teleport", "goto"));
+                Text.translatable("gui.dropdown.coord_goto", q).getString(), ":tp " + q, "Enter", "tp", "teleport", "goto"));
         } else if (currentMode == PaletteMode.SCHEMATIC) {
             // # 모드 → 스키매틱 검색
             currentDropdownMatches.add(DropdownItem.withShortcut(
-                "스키매틱 로드: " + q, "jump:io|load:" + q, "Enter", "schem", "load"));
+                Text.translatable("gui.dropdown.schematic_load", q).getString(), "jump:io|load:" + q, "Enter", "schem", "load"));
 
         } else {
             // @ 모드는 PANEL 목록만, DEFAULT/COMMAND는 ALL 목록에서 퍼지 검색
-            List<DropdownItem> pool = ALL_DROPDOWN_ITEMS;
+            List<DropdownItem> allItems = getAllDropdownItems();
+            List<DropdownItem> pool = allItems;
             if (currentMode == PaletteMode.PANEL) {
-                pool = ALL_DROPDOWN_ITEMS.stream()
+                pool = allItems.stream()
                     .filter(it -> it.command().startsWith("jump:"))
                     .collect(java.util.stream.Collectors.toList());
             } else if (currentMode == PaletteMode.COMMAND) {
-                pool = ALL_DROPDOWN_ITEMS.stream()
+                pool = allItems.stream()
                     .filter(it -> !it.command().startsWith("jump:"))
                     .collect(java.util.stream.Collectors.toList());
             }
@@ -186,7 +189,7 @@ public class BuildPaliCommandDropdownManager {
                 for (String block : commonBlocks) {
                     if (blockPrefix.isEmpty() || block.startsWith(blockPrefix)) {
                         String fullCmd = q.substring(0, q.lastIndexOf(' ') + 1) + block;
-                        currentDropdownMatches.add(DropdownItem.withShortcut("[블록 인자 추천] " + block, fullCmd, "Tab/Enter"));
+                        currentDropdownMatches.add(DropdownItem.withShortcut(Text.translatable("gui.dropdown.block_arg_suggest", block).getString(), fullCmd, "Tab/Enter"));
                         if (currentDropdownMatches.size() >= 8) break;
                     }
                 }
@@ -195,11 +198,11 @@ public class BuildPaliCommandDropdownManager {
 
         // 모드 힌트 텍스트
         currentModeHint = switch (currentMode) {
-            case COMMAND   -> "> 명령 실행";
-            case PANEL     -> "@ 패널 이동";
-            case COORD     -> ": 좌표 이동";
-            case SCHEMATIC -> "# 스키매틱";
-            default        -> "↑/↓ 방향키 · 휠 · Enter 실행 · ★ 즐겨찾기";
+            case COMMAND   -> Text.translatable("gui.dropdown.mode.command").getString();
+            case PANEL     -> Text.translatable("gui.dropdown.mode.panel").getString();
+            case COORD     -> Text.translatable("gui.dropdown.mode.coord").getString();
+            case SCHEMATIC -> Text.translatable("gui.dropdown.mode.schematic").getString();
+            default        -> Text.translatable("gui.dropdown.mode.default").getString();
         };
 
         if (currentDropdownMatches.isEmpty()) {
@@ -299,7 +302,7 @@ public class BuildPaliCommandDropdownManager {
             });
             size(pinBtn, Sizing.fixed(18), Sizing.fixed(18));
             pinBtn.renderer(ButtonComponent.Renderer.flat(0x00000000, 0x33FFAA00, 0x00000000));
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip(w(pinBtn), Text.literal(isPinned ? "즐겨찾기 해제" : "즐겨찾기 고정 (Pin)"));
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip(w(pinBtn), isPinned ? Text.translatable("gui.dropdown.pin.unpin") : Text.translatable("gui.dropdown.pin.pin"));
             row.child(w(pinBtn));
 
             // 단축키 힌트 뱃지 (shortcut이 있을 때만)

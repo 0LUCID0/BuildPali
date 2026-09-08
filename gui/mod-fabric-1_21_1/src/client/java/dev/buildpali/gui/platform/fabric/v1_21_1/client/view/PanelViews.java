@@ -42,7 +42,7 @@ public class PanelViews {
             case MASK        -> PanelViews::buildMaskView;
             case REGION_INFO -> PanelViews::buildRegionInfoView;
             case CREATIVE, INVENTORY -> PanelViews::buildCreativeView;
-            default          -> (c, m, r) -> c.child(infoLabel(net.minecraft.text.Text.translatable("gui.panel.loaded", type.displayName).getString()));
+            default          -> (c, m, r) -> c.child(infoLabel(net.minecraft.text.Text.translatable("gui.panel.loaded", type.getDisplayName()).getString()));
         };
     }
 

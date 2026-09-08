@@ -14,7 +14,7 @@ import java.util.List;
 
 public final class TerrainModule extends AbstractBuildModule {
     public TerrainModule() {
-        super("terrain", "지형 정지", "건축 부지 평탄화/기초 정지",
+        super("terrain", "Terrain Leveling", "Build site flattening/foundation leveling",
               Collections.<String>emptySet(),
               new LinkedHashSet<>(Arrays.asList(TerrainProfile.KEY)),
               DEFAULT);
@@ -36,13 +36,13 @@ public final class TerrainModule extends AbstractBuildModule {
                 .build();
     }
 
-    private static final String DEFAULT = "당신은 BuildPali의 '지형 정지' 모듈입니다.\n"
-        + "역할: 앵커 좌표 주변 부지를 평탄화/정리하는 BuildPali 명령(@offset 형식)만 출력합니다.\n"
-        + "규칙:\n"
-        + "  - /bp shape cuboid 또는 /bp edit fill 사용\n"
-        + "  - 첫 줄에 한 줄 요약(예: 'flatten 16x1x16 plot')\n"
-        + "  - 이후 명령만 한 줄씩, 다른 텍스트 금지\n"
-        + "  - 절대 /bp ai 명령 출력 금지\n";
+    private static final String DEFAULT = "You are the BuildPali 'Terrain Leveling' module.\n"
+        + "Role: Output only BuildPali commands (@offset format) to flatten/clear the site around the anchor.\n"
+        + "Rules:\n"
+        + "  - Use /bp shape cuboid or /bp edit fill\n"
+        + "  - First line: one-line summary (e.g., 'flatten 16x1x16 plot')\n"
+        + "  - Then one command per line, no other text\n"
+        + "  - Never output /bp ai commands\n";
 }
 
 

@@ -43,10 +43,10 @@ public final class BuildSampleCollector {
      * 건축 품질 분류 (학습용)
      */
     public enum BuildQuality {
-        POOR(0, "매우 낮음 - 기초 부족"),
-        FAIR(1, "낮음 - 기본 구조만"),
-        GOOD(2, "보통 - 기능 충실"),
-        EXCELLENT(3, "높음 - 세부 디테일");
+        POOR(0, "Very Low - Lacking foundation"),
+        FAIR(1, "Low - Basic structure only"),
+        GOOD(2, "Medium - Functional"),
+        EXCELLENT(3, "High - Detailed");
 
         public final int level;
         public final String description;
@@ -71,11 +71,11 @@ public final class BuildSampleCollector {
      * 구조 유형 분류
      */
     public enum StructureType {
-        SYMMETRICAL("대칭형", "좌우/상하 대칭"),
-        ASYMMETRICAL("비대칭형", "자연스러운 비대칭"),
-        MODULAR("모듈형", "반복되는 패턴"),
-        ORGANIC("유기형", "자연스러운 곡선"),
-        HYBRID("혼합형", "여러 유형 혼합");
+        SYMMETRICAL("Symmetric", "Left-right/top-bottom symmetry"),
+        ASYMMETRICAL("Asymmetric", "Natural asymmetry"),
+        MODULAR("Modular", "Repeating pattern"),
+        ORGANIC("Organic", "Natural curves"),
+        HYBRID("Mixed", "Mixed types");
 
         public final String displayName;
         public final String description;
@@ -190,11 +190,11 @@ public final class BuildSampleCollector {
      */
     public String getCollectionStats() {
         return String.format(
-            "📊 수집 통계:\n" +
-            "  • 총 샘플: %d개\n" +
-            "  • 검증됨: %d개\n" +
-            "  • 학습 가능: %d개\n" +
-            "  • 품질 분포:\n%s",
+            "📊 Collection Statistics:\n" +
+            "  • Total samples: %d\n" +
+            "  • Validated: %d\n" +
+            "  • Trainable: %d\n" +
+            "  • Quality distribution:\n%s",
             collectedSamples.size(),
             (int) collectedSamples.stream().filter(s -> s.verified).count(),
             getLearnableSamples().size(),
@@ -205,7 +205,7 @@ public final class BuildSampleCollector {
     private String formatQualityDistribution() {
         StringBuilder sb = new StringBuilder();
         qualityDistribution.forEach((quality, count) ->
-            sb.append(String.format("    - %s: %d개\n", quality, count)));
+            sb.append(String.format("    - %s: %d\n", quality, count)));
         return sb.toString();
     }
 

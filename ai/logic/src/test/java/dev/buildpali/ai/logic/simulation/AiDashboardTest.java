@@ -10,7 +10,7 @@ import java.util.Random;
 public class AiDashboardTest {
 
     public static void main(String[] args) throws InterruptedException {
-        System.out.println("=== 실시간 대시보드 (Day 3) ===\n");
+        System.out.println("=== Real-time Dashboard (Day 3) ===\n");
 
         testDashboard();
     }
@@ -21,7 +21,7 @@ public class AiDashboardTest {
     private static void testDashboard() throws InterruptedException {
         AiDashboard dashboard = new AiDashboard();
 
-        System.out.println("📊 대시보드 초기화 및 데이터 수집 중...");
+        System.out.println("📊 Initializing dashboard and collecting data...");
         System.out.println();
 
         // 테스트 데이터 생성
@@ -31,7 +31,7 @@ public class AiDashboardTest {
         System.out.println(dashboard.render());
 
         // 통계 출력
-        System.out.println("\n📈 통계 요약");
+        System.out.println("\n📈 Statistics Summary");
         Map<String, Object> stats = dashboard.getStatistics();
         stats.forEach((k, v) -> System.out.println("  " + k + ": " + v));
     }

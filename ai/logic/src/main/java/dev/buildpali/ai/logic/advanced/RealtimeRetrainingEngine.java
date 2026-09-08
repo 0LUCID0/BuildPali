@@ -17,11 +17,11 @@ public class RealtimeRetrainingEngine {
      */
     public static class RetrainingResult {
         public enum Status {
-            PENDING("대기중"),
-            TRAINING("학습중"),
-            VALIDATION("검증중"),
-            COMPLETED("완료"),
-            FAILED("실패");
+            PENDING("Waiting"),
+            TRAINING("Training"),
+            VALIDATION("Validating"),
+            COMPLETED("Done"),
+            FAILED("Failed");
 
             public final String displayName;
             Status(String displayName) { this.displayName = displayName; }
@@ -47,13 +47,13 @@ public class RealtimeRetrainingEngine {
 
         public String toString() {
             return String.format(
-                "🔄 재학습 결과\n" +
+                "🔄 Retraining Result\n" +
                 "  Job ID: %s\n" +
-                "  상태: %s\n" +
-                "  소요시간: %dms\n" +
-                "  성능 개선: +%.1f%%\n" +
-                "  자동 적용: %s\n" +
-                "  개선사항: %s",
+                "  Status: %s\n" +
+                "  Duration: %dms\n" +
+                "  Performance gain: +%.1f%%\n" +
+                "  Auto-applied: %s\n" +
+                "  Improvements: %s",
                 jobId,
                 status.displayName,
                 durationMs,
@@ -116,14 +116,14 @@ public class RealtimeRetrainingEngine {
             result.durationMs = System.currentTimeMillis() - trainingStart;
 
             System.out.println(String.format(
-                "✅ 재학습 완료: %dms\n%s",
+                "✅ Retraining complete: %dms\n%s",
                 result.durationMs,
                 result
             ));
 
         } catch (Exception e) {
             result.status = RetrainingResult.Status.FAILED;
-            System.err.println("❌ 재학습 실패: " + e.getMessage());
+            System.err.println("❌ Retraining failed: " + e.getMessage());
         }
 
         jobHistory.add(result);
@@ -158,16 +158,16 @@ public class RealtimeRetrainingEngine {
 
         // 간단한 규칙 기반 학습
         if (feedback.getSatisfactionScore() <= 2) {
-            improvements.add("프롬프트 명확성: +10%");
-            improvements.add("복잡도 감소: +5%");
+            improvements.add("Prompt clarity: +10%");
+            improvements.add("Complexity reduction: +5%");
         }
 
-        if (feedback.getComment() != null && feedback.getComment().contains("크기")) {
-            improvements.add("스케일 조정: +8%");
+        if (feedback.getComment() != null && feedback.getComment().contains("Size")) {
+            improvements.add("Scale adjustment: +8%");
         }
 
-        if (feedback.getComment() != null && feedback.getComment().contains("색상")) {
-            improvements.add("색상 다양성: +6%");
+        if (feedback.getComment() != null && feedback.getComment().contains("Color")) {
+            improvements.add("Color diversity: +6%");
         }
 
         return improvements;

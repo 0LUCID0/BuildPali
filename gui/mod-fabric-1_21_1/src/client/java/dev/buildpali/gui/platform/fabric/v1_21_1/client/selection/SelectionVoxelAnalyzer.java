@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.selection;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import net.minecraft.text.Text;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
@@ -24,7 +25,7 @@ public final class SelectionVoxelAnalyzer {
     public static boolean autoCropAir() {
         EditorState state = EditorState.get();
         if (!state.hasSelection || state.selectionPos1 == null || state.selectionPos2 == null) {
-            state.showToast("§c선택 영역이 없습니다.", true);
+            state.showToast(Text.translatable("gui.selection.no_region").getString(), true);
             return false;
         }
 
@@ -65,7 +66,7 @@ public final class SelectionVoxelAnalyzer {
         }
 
         if (solidCount == 0) {
-            state.showToast("§c선택 영역 내에 블록이 없습니다 (전체 공기).", true);
+            state.showToast(Text.translatable("gui.selection.no_blocks_all_air").getString(), true);
             return false;
         }
 
@@ -75,7 +76,7 @@ public final class SelectionVoxelAnalyzer {
         int originalVol = (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
         int croppedVol = (cropMaxX - cropMinX + 1) * (cropMaxY - cropMinY + 1) * (cropMaxZ - cropMinZ + 1);
 
-        state.showToast(String.format("§a공기 자동 트림 완료: %d → %d 블록 (%d개 밀착)", originalVol, croppedVol, solidCount), false);
+        state.showToast(Text.translatable("gui.selection.crop_success", originalVol, croppedVol, solidCount).getString(), false);
         return true;
     }
 

@@ -20,8 +20,8 @@ public final class SelectionGizmoStyleManager {
 
     public static String label(EditorState.GizmoRenderStyle style) {
         return switch (style) {
-            case VOXEL -> "Voxel 큐브 핸들";
-            case ARROW -> "Arrow/다이아 핸들";
+            case VOXEL -> net.minecraft.text.Text.translatable("gui.gizmo.style.voxel").getString();
+            case ARROW -> net.minecraft.text.Text.translatable("gui.gizmo.style.arrow").getString();
         };
     }
 

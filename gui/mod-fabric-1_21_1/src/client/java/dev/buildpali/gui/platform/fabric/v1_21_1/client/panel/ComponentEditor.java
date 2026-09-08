@@ -70,12 +70,12 @@ public class ComponentEditor {
         // 이름 (Custom Name)
         if (itemStack.contains(DataComponentTypes.CUSTOM_NAME)) {
             Text customName = itemStack.get(DataComponentTypes.CUSTOM_NAME);
-            ComponentField field = new ComponentField("이름",
+            ComponentField field = new ComponentField(Text.translatable("gui.component_editor.name").getString(),
                 customName != null ? customName.getString() : "",
                 FieldType.TEXT, DataComponentTypes.CUSTOM_NAME);
             fields.add(field);
         } else {
-            ComponentField field = new ComponentField("이름", "",
+            ComponentField field = new ComponentField(Text.translatable("gui.component_editor.name").getString(), "",
                 FieldType.TEXT, DataComponentTypes.CUSTOM_NAME);
             fields.add(field);
         }
@@ -83,7 +83,7 @@ public class ComponentEditor {
         // 개수 (Max Stack Size)
         if (itemStack.contains(DataComponentTypes.MAX_STACK_SIZE)) {
             Integer maxStack = itemStack.get(DataComponentTypes.MAX_STACK_SIZE);
-            ComponentField field = new ComponentField("최대 스택",
+            ComponentField field = new ComponentField(Text.translatable("gui.component_editor.max_stack").getString(),
                 maxStack != null ? String.valueOf(maxStack) : "64",
                 FieldType.NUMBER, DataComponentTypes.MAX_STACK_SIZE);
             fields.add(field);
@@ -92,7 +92,7 @@ public class ComponentEditor {
         // 내구도 (Max Damage)
         if (itemStack.contains(DataComponentTypes.MAX_DAMAGE)) {
             Integer maxDamage = itemStack.get(DataComponentTypes.MAX_DAMAGE);
-            ComponentField field = new ComponentField("최대 내구도",
+            ComponentField field = new ComponentField(Text.translatable("gui.component_editor.max_durability").getString(),
                 maxDamage != null ? String.valueOf(maxDamage) : "0",
                 FieldType.NUMBER, DataComponentTypes.MAX_DAMAGE);
             fields.add(field);
@@ -101,7 +101,7 @@ public class ComponentEditor {
         // 손상도 (Damage)
         if (itemStack.contains(DataComponentTypes.DAMAGE)) {
             Integer damage = itemStack.get(DataComponentTypes.DAMAGE);
-            ComponentField field = new ComponentField("손상도",
+            ComponentField field = new ComponentField(Text.translatable("gui.component_editor.damage").getString(),
                 damage != null ? String.valueOf(damage) : "0",
                 FieldType.NUMBER, DataComponentTypes.DAMAGE);
             fields.add(field);
@@ -110,7 +110,7 @@ public class ComponentEditor {
         // 수리 비용 (Repair Cost)
         if (itemStack.contains(DataComponentTypes.REPAIR_COST)) {
             Integer repairCost = itemStack.get(DataComponentTypes.REPAIR_COST);
-            ComponentField field = new ComponentField("수리 비용",
+            ComponentField field = new ComponentField(Text.translatable("gui.component_editor.repair_cost").getString(),
                 repairCost != null ? String.valueOf(repairCost) : "0",
                 FieldType.NUMBER, DataComponentTypes.REPAIR_COST);
             fields.add(field);
@@ -118,17 +118,17 @@ public class ComponentEditor {
 
         // 파괴 불가 (Unbreakable)
         if (itemStack.contains(DataComponentTypes.UNBREAKABLE)) {
-            ComponentField field = new ComponentField("파괴 불가", "true",
+            ComponentField field = new ComponentField(Text.translatable("gui.component_editor.unbreakable").getString(), "true",
                 FieldType.BOOLEAN, DataComponentTypes.UNBREAKABLE);
             fields.add(field);
         } else {
-            ComponentField field = new ComponentField("파괴 불가", "false",
+            ComponentField field = new ComponentField(Text.translatable("gui.component_editor.unbreakable").getString(), "false",
                 FieldType.BOOLEAN, DataComponentTypes.UNBREAKABLE);
             fields.add(field);
         }
 
         // 희귀도 (Rarity) - 콤보박스
-        ComponentField rarityField = new ComponentField("희귀도",
+        ComponentField rarityField = new ComponentField(Text.translatable("gui.component_editor.rarity").getString(),
             itemStack.getRarity().toString(),
             FieldType.COMBO, DataComponentTypes.RARITY);
         rarityField.options.add("COMMON");
@@ -155,7 +155,7 @@ public class ComponentEditor {
         int labelWidth = 80;
 
         // 제목
-        context.drawTextWithShadow(textRenderer, "컴포넌트 편집", panelX, panelY, 0xFFFFFF00);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.component_editor.title").getString(), panelX, panelY, 0xFFFFFF00);
 
         // 필드 렌더링
         for (ComponentField field : fields) {

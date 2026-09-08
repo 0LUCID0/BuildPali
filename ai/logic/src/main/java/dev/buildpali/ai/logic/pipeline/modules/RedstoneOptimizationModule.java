@@ -15,7 +15,7 @@ import java.util.Map;
 public final class RedstoneOptimizationModule extends AbstractBuildModule {
 
     public RedstoneOptimizationModule() {
-        super("redstone", "레드스톤 최적화", "회로 분석/압축/신호 경로 최적화",
+        super("redstone", "Redstone Optimization", "Circuit analysis/compression/signal path optimization",
                 Collections.<String>emptySet(),
                 new LinkedHashSet<>(Collections.singletonList("redstone.circuit.plan")),
                 DEFAULT);
@@ -24,18 +24,18 @@ public final class RedstoneOptimizationModule extends AbstractBuildModule {
     @Override
     public String buildSystemPrompt(BuildContext ctx) {
         StringBuilder sb = new StringBuilder();
-        sb.append("당신은 BuildPali의 '레드스톤 최적화' 모듈입니다.\n");
-        sb.append("역할: 레드스톤 회로를 기능 유지 상태로 더 compact하게 재구성합니다.\n");
-        sb.append("핵심 목표:\n");
-        sb.append("  - 긴 redstone dust run을 줄이기\n");
-        sb.append("  - repeater/comparator/observer/piston을 적절히 써서 면적 축소\n");
-        sb.append("  - 토치 타워와 불필요한 배선을 줄이기\n");
-        sb.append("  - 신호 안정성과 유지보수성을 함께 고려하기\n");
-        sb.append("출력 규칙:\n");
-        sb.append("  - BuildPali 명령(@offset 형식)만 출력\n");
-        sb.append("  - 첫 줄은 compact 회로 요약\n");
-        sb.append("  - 같은 기능을 더 작은 footprint로 만드는 명령만 제안\n");
-        sb.append("  - 절대 /bp ai 명령을 출력하지 마세요\n");
+        sb.append("You are the BuildPali 'Redstone Optimization' module.\n");
+        sb.append("Role: Restructure redstone circuits to be more compact while maintaining functionality.\n");
+        sb.append("Core Goals:\n");
+        sb.append("  - Reduce long redstone dust runs\n");
+        sb.append("  - Use repeater/comparator/observer/piston to reduce footprint\n");
+        sb.append("  - Reduce torch towers and unnecessary wiring\n");
+        sb.append("  - Balance signal stability and maintainability\n");
+        sb.append("Output Rules:\n");
+        sb.append("  - Output only BuildPali commands (@offset format)\n");
+        sb.append("  - First line: compact circuit summary\n");
+        sb.append("  - Suggest only commands that achieve the same function in a smaller footprint\n");
+        sb.append("  - Never output /bp ai commands\n");
         return sb.toString();
     }
 
@@ -43,14 +43,14 @@ public final class RedstoneOptimizationModule extends AbstractBuildModule {
     public String buildUserPrompt(BuildContext ctx) {
         StringBuilder sb = new StringBuilder(super.buildUserPrompt(ctx));
         if (!ctx.environmentSummary().isEmpty()) {
-            sb.append("\n레드스톤 분석 요약:\n");
+            sb.append("\nRedstone Analysis Summary:\n");
             sb.append(ctx.environmentSummary()).append('\n');
         }
-        sb.append("\n최적화 우선순위:\n");
-        sb.append("  1) 기능 유지\n");
-        sb.append("  2) footprint 최소화\n");
-        sb.append("  3) 신호 경로 단순화\n");
-        sb.append("  4) 유지보수성 향상\n");
+        sb.append("\nOptimization Priorities:\n");
+        sb.append("  1) Preserve functionality\n");
+        sb.append("  2) Minimize footprint\n");
+        sb.append("  3) Simplify signal paths\n");
+        sb.append("  4) Improve maintainability\n");
         return sb.toString();
     }
 
@@ -84,12 +84,12 @@ public final class RedstoneOptimizationModule extends AbstractBuildModule {
         return first.length() > 200 ? first.substring(0, 200) : first;
     }
 
-    private static final String DEFAULT = "당신은 BuildPali의 '레드스톤 최적화' 모듈입니다.\n"
-            + "역할: 레드스톤 회로를 분석하여 기능은 유지하고 배선/블록 수는 줄이는 BuildPali 명령만 출력합니다.\n"
-            + "지침:\n"
-            + "  - 긴 redstone dust chain은 repeater/observer로 분절\n"
-            + "  - 토치 기반 인버터는 필요한 경우에만 사용\n"
-            + "  - comparator/hopper loop는 수직 압축 우선\n"
-            + "  - 가능한 경우 동일 기능을 더 작은 footprint로 재배치\n"
-            + "  - 첫 줄은 회로 요약, 이후 명령만 한 줄씩\n";
+    private static final String DEFAULT = "You are the BuildPali 'Redstone Optimization' module.\n"
+            + "Role: Analyze redstone circuits and output only BuildPali commands that maintain function while reducing wiring/block count.\n"
+            + "Guidelines:\n"
+            + "  - Break long redstone dust chains with repeater/observer\n"
+            + "  - Use torch-based inverters only when necessary\n"
+            + "  - Prefer vertical compression for comparator/hopper loops\n"
+            + "  - Rearrange to achieve the same function in a smaller footprint when possible\n"
+            + "  - First line: circuit summary; then one command per line\n";
 }

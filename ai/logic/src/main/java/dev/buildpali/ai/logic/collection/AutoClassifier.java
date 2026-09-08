@@ -46,35 +46,35 @@ public final class AutoClassifier {
         // 규칙 1: 정밀도 (블록 다양성)
         rules.add(new ClassificationRule(
             "High Precision",
-            "많은 종류의 블록 사용 (8+)",
+            "Diverse block types used (8+)",
             sample -> sample.blockComposition.size() > 8
         ));
 
         // 규칙 2: 구조 대칭 (구조 유형)
         rules.add(new ClassificationRule(
             "Symmetrical Structure",
-            "좌우/상하 대칭 구조",
+            "Left-right/top-bottom symmetric structure",
             sample -> sample.structureType == BuildSampleCollector.StructureType.SYMMETRICAL
         ));
 
         // 규칙 3: 명령어 복잡도
         rules.add(new ClassificationRule(
             "High Complexity",
-            "복잡한 명령어 시퀀스 (50+)",
+            "Complex command sequence (50+)",
             sample -> sample.commandSequence.size() > 50
         ));
 
         // 규칙 4: 품질 기준
         rules.add(new ClassificationRule(
             "High Quality",
-            "높은 품질 등급 (GOOD or EXCELLENT)",
+            "High quality grade (GOOD or EXCELLENT)",
             sample -> sample.quality.ordinal() >= BuildSampleCollector.BuildQuality.GOOD.ordinal()
         ));
 
         // 규칙 5: 재사용성
         rules.add(new ClassificationRule(
             "Reusable Pattern",
-            "반복 패턴 감지 (모듈형 구조)",
+            "Repeating pattern detected (modular structure)",
             sample -> sample.structureType == BuildSampleCollector.StructureType.MODULAR
         ));
     }
@@ -131,16 +131,16 @@ public final class AutoClassifier {
         @Override
         public String toString() {
             return String.format(
-                "분류 결과 [%s]:\n" +
-                "  신뢰도: %.1f%%\n" +
-                "  학습 권장: %s\n" +
-                "  특성: %s\n" +
-                "  배울점: %s",
+                "Classification Result [%s]:\n" +
+                "  Confidence: %.1f%%\n" +
+                "  Training recommended: %s\n" +
+                "  Traits: %s\n" +
+                "  Lesson: %s",
                 sampleId,
                 confidenceScore * 100,
-                recommendForLearning ? "✅ 예" : "❌ 아니오",
-                String.join(", ", matchedRules.isEmpty() ? Collections.singletonList("기본") : matchedRules),
-                String.join("; ", lessons.isEmpty() ? Collections.singletonList("없음") : lessons)
+                recommendForLearning ? "✅ Yes" : "❌ No",
+                String.join(", ", matchedRules.isEmpty() ? Collections.singletonList("Default") : matchedRules),
+                String.join("; ", lessons.isEmpty() ? Collections.singletonList("None") : lessons)
             );
         }
     }
@@ -153,27 +153,27 @@ public final class AutoClassifier {
         List<String> lessons = new ArrayList<>();
 
         if (rules.contains("High Precision")) {
-            lessons.add("다양한 블록 사용으로 시각적 풍부함 달성");
+            lessons.add("Achieved visual richness through diverse block usage");
         }
 
         if (rules.contains("Symmetrical Structure")) {
-            lessons.add("대칭 구조는 안정적이고 전문적");
+            lessons.add("Symmetric structure looks stable and professional");
         }
 
         if (rules.contains("High Complexity")) {
-            lessons.add("복잡한 명령어가 높은 품질 건축 가능");
+            lessons.add("Complex commands enable high-quality builds");
         }
 
         if (rules.contains("Reusable Pattern")) {
-            lessons.add("반복 패턴은 프롬프트 최적화에 도움");
+            lessons.add("Repeating patterns aid prompt optimization");
         }
 
         if (sample.quality.ordinal() >= BuildSampleCollector.BuildQuality.GOOD.ordinal()) {
-            lessons.add("완성도 있는 건축 목표로 설정");
+            lessons.add("Set polished build as the goal");
         }
 
         if (sample.blockComposition.size() <= 3) {
-            lessons.add("주의: 블록 종류가 적으면 단조로울 수 있음");
+            lessons.add("Note: few block types may result in monotonous builds");
         }
 
         return lessons;
@@ -225,16 +225,16 @@ public final class AutoClassifier {
         ));
 
         StringBuilder report = new StringBuilder();
-        report.append("📊 분류 품질 보고서\n\n");
-        report.append(String.format("학습 권장 샘플: %d / %d (%.1f%%)\n",
+        report.append("📊 Classification Quality Report\n\n");
+        report.append(String.format("Training-recommended samples: %d / %d (%.1f%%)\n",
             recommendCount, results.size(),
             100.0 * recommendCount / results.size()));
-        report.append(String.format("평균 신뢰도: %.1f%%\n\n", avgConfidence * 100));
-        report.append("특성 분포:\n");
+        report.append(String.format("Avg confidence: %.1f%%\n\n", avgConfidence * 100));
+        report.append("Trait distribution:\n");
 
         ruleFrequency.entrySet().stream()
             .sorted((a, b) -> Long.compare(b.getValue(), a.getValue()))
-            .forEach(e -> report.append(String.format("  • %s: %d개\n", e.getKey(), e.getValue())));
+            .forEach(e -> report.append(String.format("  • %s: %d\n", e.getKey(), e.getValue())));
 
         return report.toString();
     }
@@ -250,24 +250,24 @@ public final class AutoClassifier {
         double rejectionRate = 100.0 * rejected / total;
 
         StringBuilder recommendations = new StringBuilder();
-        recommendations.append("🎯 학습 데이터 생성 권장사항\n\n");
+        recommendations.append("🎯 Training Data Generation Recommendations\n\n");
 
         if (recommended >= 50) {
-            recommendations.append("✅ 충분한 학습 데이터 확보 (50+개)\n");
+            recommendations.append("✅ Sufficient training data available (50+)\n");
         } else if (recommended >= 30) {
-            recommendations.append("⚠️ 보통 수준의 학습 데이터 (30-50개)\n");
-            recommendations.append("   더 많은 샘플 수집 권장\n");
+            recommendations.append("⚠️ Moderate training data (30-50)\n");
+            recommendations.append("   Consider collecting more samples.\n");
         } else {
-            recommendations.append("❌ 학습 데이터 부족 (<30개)\n");
-            recommendations.append("   더 많은 샘플 수집 필요\n");
+            recommendations.append("❌ Insufficient training data (<30)\n");
+            recommendations.append("   More samples required.\n");
         }
 
         if (rejectionRate > 30) {
-            recommendations.append(String.format("\n⚠️ 높은 거부율 (%.1f%%)\n", rejectionRate));
-            recommendations.append("   수집 기준 검토 권장\n");
+            recommendations.append(String.format("\n⚠️ High rejection rate (%.1f%%)\n", rejectionRate));
+            recommendations.append("   Consider reviewing collection criteria.\n");
         }
 
-        recommendations.append(String.format("\n학습 예상 시간: %d시간\n",
+        recommendations.append(String.format("\nEstimated training time: %dh\n",
             Math.max(1, recommended / 20)));
 
         return recommendations.toString();

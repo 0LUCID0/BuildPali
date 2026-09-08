@@ -190,7 +190,7 @@ public final class PanelUiToolkit {
         }
 
         String display = withCaretPreview(safeText, focused, cursorPos, safeText.isEmpty(), (w / 6));
-        if (display.isEmpty()) display = "§8(비어 있음)";
+        if (display.isEmpty()) display = net.minecraft.text.Text.translatable("gui.toolkit.empty").getString();
         ctx.drawTextWithShadow(tr, display, padX, textY, safeText.isEmpty() ? colMuted() : colText());
     }
 

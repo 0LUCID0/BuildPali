@@ -46,7 +46,7 @@ public class FeedbackCollector {
             .add(feedback);
 
         System.out.println(String.format(
-            "✅ 피드백 수집됨: [%s] %s조 - %d/5점",
+            "✅ Feedback collected: [%s] %s session - %d/5",
             feedback.getFeedbackId(),
             feedback.getPlayerId(),
             feedback.getSatisfactionScore()
@@ -161,18 +161,18 @@ public class FeedbackCollector {
 
         public String getSummary() {
             StringBuilder sb = new StringBuilder();
-            sb.append("📊 피드백 통계\n");
-            sb.append(String.format("  총 피드백: %d건\n", totalCount));
-            sb.append(String.format("  평균 만족도: %.2f/5\n", averageScore));
-            sb.append(String.format("  평균 신뢰도: %.1f%%\n", averageConfidence * 100));
-            sb.append(String.format("  긍정: %d건 (%d%%)\n", positiveCount, totalCount > 0 ? positiveCount * 100 / totalCount : 0));
-            sb.append(String.format("  부정: %d건 (%d%%)\n", negativeCount, totalCount > 0 ? negativeCount * 100 / totalCount : 0));
-            sb.append(String.format("  중립: %d건 (%d%%)\n", neutralCount, totalCount > 0 ? neutralCount * 100 / totalCount : 0));
+            sb.append("📊 Feedback Statistics\n");
+            sb.append(String.format("  Total feedback: %d\n", totalCount));
+            sb.append(String.format("  Avg satisfaction: %.2f/5\n", averageScore));
+            sb.append(String.format("  Avg confidence: %.1f%%\n", averageConfidence * 100));
+            sb.append(String.format("  Positive: %d (%d%%)\n", positiveCount, totalCount > 0 ? positiveCount * 100 / totalCount : 0));
+            sb.append(String.format("  Negative: %d (%d%%)\n", negativeCount, totalCount > 0 ? negativeCount * 100 / totalCount : 0));
+            sb.append(String.format("  Neutral: %d (%d%%)\n", neutralCount, totalCount > 0 ? neutralCount * 100 / totalCount : 0));
 
             if (!categoryDistribution.isEmpty()) {
-                sb.append("\n카테고리별 분포:\n");
+                sb.append("\nDistribution by category:\n");
                 categoryDistribution.forEach((cat, count) ->
-                    sb.append(String.format("  %s: %d건\n", cat.displayName, count))
+                    sb.append(String.format("  %s: %d\n", cat.displayName, count))
                 );
             }
 

@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.io;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import net.minecraft.text.Text;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
@@ -42,13 +43,13 @@ public final class Web3DViewerExporter {
     public static ExportResult exportCurrentSelection(String fileName) {
         EditorState state = EditorState.get();
         if (!state.hasSelection || state.selectionPos1 == null || state.selectionPos2 == null) {
-            return new ExportResult(false, null, 0, "선택 영역이 없습니다.");
+            return new ExportResult(false, null, 0, Text.translatable("gui.web3d.no_selection").getString());
         }
 
         MinecraftClient client = MinecraftClient.getInstance();
         ClientWorld world = client != null ? client.world : null;
         if (world == null) {
-            return new ExportResult(false, null, 0, "월드를 불러올 수 없습니다.");
+            return new ExportResult(false, null, 0, Text.translatable("gui.web3d.no_world").getString());
         }
 
         BlockPos p1 = state.selectionPos1;
@@ -85,7 +86,7 @@ public final class Web3DViewerExporter {
         }
 
         if (voxels.isEmpty()) {
-            return new ExportResult(false, null, 0, "선택 영역 내에 블록이 없습니다.");
+            return new ExportResult(false, null, 0, Text.translatable("gui.web3d.no_blocks").getString());
         }
 
         Path exportDir = getExportDir();
@@ -99,9 +100,9 @@ public final class Web3DViewerExporter {
             }
             // 브라우저로 파일 열기
             Util.getOperatingSystem().open(targetFile.toFile());
-            return new ExportResult(true, targetFile, voxels.size(), "3D 웹 뷰어 내보내기 완료 (" + voxels.size() + " 블록)");
+            return new ExportResult(true, targetFile, voxels.size(), Text.translatable("gui.web3d.success", voxels.size()).getString());
         } catch (IOException e) {
-            return new ExportResult(false, null, 0, "파일 저장 실패: " + e.getMessage());
+            return new ExportResult(false, null, 0, Text.translatable("gui.web3d.save_failed", e.getMessage()).getString());
         }
     }
 

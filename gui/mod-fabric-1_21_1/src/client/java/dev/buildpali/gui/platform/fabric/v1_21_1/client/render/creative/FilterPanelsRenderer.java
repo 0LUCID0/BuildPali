@@ -5,6 +5,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.Text;
 
 /**
  * Renders filter and inspection panels: Property Filter, Color Filter, BlockState Inspector.
@@ -21,7 +22,8 @@ public final class FilterPanelsRenderer {
         int width = panelWidth / 2;
         int height = 300;
 
-        FeatureWidgetRenderer.renderPanelBackground(context, panelX, panelY, width, height, "§a⚙ 속성 필터", textRenderer);
+        FeatureWidgetRenderer.renderPanelBackground(context, panelX, panelY, width, height,
+            Text.translatable("gui.creative.filter.property_title").getString(), textRenderer);
 
         int currentY = panelY + 35;
         int contentX = panelX + 10;
@@ -30,42 +32,44 @@ public final class FilterPanelsRenderer {
         var settings = enhancedTab.getPropertyFilter().getSettings();
 
         // 밝기 필터
-        context.drawTextWithShadow(textRenderer, "§e밝기 레벨:", contentX, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.filter.light_level").getString(), contentX, currentY, 0xFFFFFF);
         currentY += 15;
 
         boolean lightToggle = settings.filterByLight;
         FeatureWidgetRenderer.renderToggle(context, contentX, currentY, lightToggle);
-        context.drawTextWithShadow(textRenderer, lightToggle ? "활성" : "비활성",
+        context.drawTextWithShadow(textRenderer,
+            lightToggle ? Text.translatable("gui.creative.filter.active").getString() : Text.translatable("gui.creative.filter.inactive").getString(),
             contentX + 40, currentY + 2, lightToggle ? 0xFF00FF00 : 0xFF888888);
         currentY += 20;
 
         if (lightToggle) {
             context.drawTextWithShadow(textRenderer,
-                String.format("최소: %d", settings.minLightLevel), contentX, currentY, 0xFFAAAAAA);
+                Text.translatable("gui.creative.filter.min_val", String.valueOf(settings.minLightLevel)).getString(), contentX, currentY, 0xFFAAAAAA);
             currentY += 12;
             FeatureWidgetRenderer.renderSlider(context, contentX, currentY, sliderWidth, settings.minLightLevel, 0, 15);
             currentY += 20;
 
             context.drawTextWithShadow(textRenderer,
-                String.format("최대: %d", settings.maxLightLevel), contentX, currentY, 0xFFAAAAAA);
+                Text.translatable("gui.creative.filter.max_val", String.valueOf(settings.maxLightLevel)).getString(), contentX, currentY, 0xFFAAAAAA);
             currentY += 12;
             FeatureWidgetRenderer.renderSlider(context, contentX, currentY, sliderWidth, settings.maxLightLevel, 0, 15);
             currentY += 20;
         }
 
         // 폭발 저항 필터
-        context.drawTextWithShadow(textRenderer, "§e폭발 저항:", contentX, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.filter.blast_resistance").getString(), contentX, currentY, 0xFFFFFF);
         currentY += 15;
 
         boolean blastToggle = settings.filterByBlastResistance;
         FeatureWidgetRenderer.renderToggle(context, contentX, currentY, blastToggle);
-        context.drawTextWithShadow(textRenderer, blastToggle ? "활성" : "비활성",
+        context.drawTextWithShadow(textRenderer,
+            blastToggle ? Text.translatable("gui.creative.filter.active").getString() : Text.translatable("gui.creative.filter.inactive").getString(),
             contentX + 40, currentY + 2, blastToggle ? 0xFF00FF00 : 0xFF888888);
         currentY += 20;
 
         if (blastToggle) {
             context.drawTextWithShadow(textRenderer,
-                String.format("최소: %.1f", settings.minBlastResistance), contentX, currentY, 0xFFAAAAAA);
+                Text.translatable("gui.creative.filter.min_val", String.format("%.1f", settings.minBlastResistance)).getString(), contentX, currentY, 0xFFAAAAAA);
             currentY += 12;
             FeatureWidgetRenderer.renderSlider(context, contentX, currentY, sliderWidth,
                 (int)(settings.minBlastResistance * 10), 0, 1000);
@@ -79,7 +83,7 @@ public final class FilterPanelsRenderer {
         int buttonY = panelY + height - 35;
 
         context.fill(buttonX, buttonY, buttonX + buttonWidth, buttonY + buttonHeight, 0xFF2D7D46);
-        context.drawTextWithShadow(textRenderer, "§l필터 적용",
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.filter.apply").getString(),
             buttonX + 20, buttonY + 8, 0xFFFFFF);
     }
 
@@ -90,14 +94,15 @@ public final class FilterPanelsRenderer {
         int width = panelWidth / 2;
         int height = 250;
 
-        FeatureWidgetRenderer.renderPanelBackground(context, panelX, panelY, width, height, "§6색상 필터", textRenderer);
+        FeatureWidgetRenderer.renderPanelBackground(context, panelX, panelY, width, height,
+            Text.translatable("gui.creative.filter.color_title").getString(), textRenderer);
 
         int currentY = panelY + 35;
         int contentX = panelX + 10;
 
         int[] colors = {0xFFFF0000, 0xFFFF8800, 0xFFFFFF00, 0xFF00FF00, 0xFF00FFFF, 0xFF0088FF, 0xFF8800FF, 0xFFFF00FF};
 
-        context.drawTextWithShadow(textRenderer, "§e색상 선택:", contentX, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.filter.select_color").getString(), contentX, currentY, 0xFFFFFF);
         currentY += 15;
 
         for (int i = 0; i < 8; i++) {
@@ -112,7 +117,7 @@ public final class FilterPanelsRenderer {
 
         currentY += 110;
 
-        context.drawTextWithShadow(textRenderer, "§e유사도:", contentX, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.filter.similarity").getString(), contentX, currentY, 0xFFFFFF);
         currentY += 15;
         FeatureWidgetRenderer.renderSlider(context, contentX, currentY, width - 30, 50, 0, 100);
         currentY += 20;
@@ -127,20 +132,21 @@ public final class FilterPanelsRenderer {
         int width = panelWidth / 2;
         int height = 200;
 
-        FeatureWidgetRenderer.renderPanelBackground(context, panelX, panelY, width, height, "§d⚡ BlockState 에디터", textRenderer);
+        FeatureWidgetRenderer.renderPanelBackground(context, panelX, panelY, width, height,
+            Text.translatable("gui.creative.filter.blockstate_title").getString(), textRenderer);
 
         int currentY = panelY + 35;
         int contentX = panelX + 10;
 
-        context.drawTextWithShadow(textRenderer, "§e사용 방법:", contentX, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.filter.usage").getString(), contentX, currentY, 0xFFFFFF);
         currentY += 15;
 
-        context.drawTextWithShadow(textRenderer, "§71. 블록을 선택하세요", contentX + 5, currentY, 0xFFAAAAAA);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.filter.step1").getString(), contentX + 5, currentY, 0xFFAAAAAA);
         currentY += 15;
 
-        context.drawTextWithShadow(textRenderer, "§72. Ctrl+클릭으로 속성 편집", contentX + 5, currentY, 0xFFAAAAAA);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.filter.step2").getString(), contentX + 5, currentY, 0xFFAAAAAA);
         currentY += 15;
 
-        context.drawTextWithShadow(textRenderer, "§73. 방향, 상태 등을 변경", contentX + 5, currentY, 0xFFAAAAAA);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.filter.step3").getString(), contentX + 5, currentY, 0xFFAAAAAA);
     }
 }

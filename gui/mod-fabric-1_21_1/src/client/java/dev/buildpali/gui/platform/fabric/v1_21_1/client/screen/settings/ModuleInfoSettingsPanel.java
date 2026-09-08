@@ -31,7 +31,7 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         panel.gap(6);
 
         // ── 아코디언 섹션 1: 서브모듈 동적 버전 매트릭스 ──
-        AccordionSection accModules = new AccordionSection("BuildPali 서브모듈 동적 버전 매트릭스", true);
+        AccordionSection accModules = new AccordionSection(Text.translatable("gui.settings.module.sec.versions").getString(), true);
         FlowLayout bodyModules = accModules.getBody();
 
         String realGuiVer = getModVersion("buildpali-gui");
@@ -40,23 +40,25 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         String real3dioVer = getModVersion("buildpali-3dio");
         String realAiVer = getModVersion("buildpali-ai");
 
-        String statusLabel = isUpdateChecked ? " [최신 버전 사용 중 ✅]" : " [미확인 ❓]";
+        String statusLabel = isUpdateChecked
+                ? Text.translatable("gui.settings.module.up_to_date").getString()
+                : Text.translatable("gui.settings.module.unknown").getString();
 
-        bodyModules.child(Components.label(Text.literal("• gui (:gui)       ─ 현재: " + realGuiVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
-        bodyModules.child(Components.label(Text.literal("• core (:core)     ─ 현재: " + realCoreVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
-        bodyModules.child(Components.label(Text.literal("• terrain (:terrain) ─ 현재: " + realTerrainVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
-        bodyModules.child(Components.label(Text.literal("• 3dio (:3dio)     ─ 현재: " + real3dioVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
-        bodyModules.child(Components.label(Text.literal("• ai (:ai)         ─ 현재: " + realAiVer + " | 최신:" + statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
+        bodyModules.child(Components.label(Text.translatable("gui.settings.module.version_item", "gui (:gui)", realGuiVer, statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
+        bodyModules.child(Components.label(Text.translatable("gui.settings.module.version_item", "core (:core)", realCoreVer, statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
+        bodyModules.child(Components.label(Text.translatable("gui.settings.module.version_item", "terrain (:terrain)", realTerrainVer, statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
+        bodyModules.child(Components.label(Text.translatable("gui.settings.module.version_item", "3dio (:3dio)", real3dioVer, statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
+        bodyModules.child(Components.label(Text.translatable("gui.settings.module.version_item", "ai (:ai)", realAiVer, statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
 
         FlowLayout checkRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         checkRow.verticalAlignment(VerticalAlignment.CENTER);
         checkRow.gap(6);
 
-        var checkBtn = Components.button(Text.literal("업데이트 서버 버전 즉시 조회"), b -> {
+        var checkBtn = Components.button(Text.translatable("gui.settings.module.check_update"), b -> {
             net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
             isUpdateChecked = true;
-            b.setMessage(Text.literal("✅ 최신 버전 확인 완료"));
+            b.setMessage(Text.translatable("gui.settings.module.check_done"));
         });
         size(checkBtn, Sizing.fill(100), Sizing.fixed(20));
         checkBtn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF357ABD, 0xFF141416));
@@ -66,18 +68,18 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         panel.child(accModules.getContainer());
 
         // ── 아코디언 섹션 2: 마인크래프트 & Fabric 런타임 호환성 ──
-        AccordionSection accEnv = new AccordionSection("마인크래프트 & Fabric 런타임 호환성", true);
+        AccordionSection accEnv = new AccordionSection(Text.translatable("gui.settings.module.sec.runtime").getString(), true);
         FlowLayout bodyEnv = accEnv.getBody();
-        bodyEnv.child(Components.label(Text.literal("• 타겟 마인크래프트: Minecraft 1.21.1 (Fabric Client)")).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
-        bodyEnv.child(Components.label(Text.literal("• 타겟 Fabric Loader: Fabric Loader 0.16.x")).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
-        bodyEnv.child(Components.label(Text.literal("• 런타임 Java 툴체인: Java 21 OpenJDK (64-Bit)")).color(Color.ofArgb(0xFFAAAAAA)).sizing(Sizing.fill(100), Sizing.content()));
+        bodyEnv.child(Components.label(Text.translatable("gui.settings.module.target_mc")).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
+        bodyEnv.child(Components.label(Text.translatable("gui.settings.module.target_fabric")).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
+        bodyEnv.child(Components.label(Text.translatable("gui.settings.module.target_java")).color(Color.ofArgb(0xFFAAAAAA)).sizing(Sizing.fill(100), Sizing.content()));
         panel.child(accEnv.getContainer());
 
         // ── 아코디언 섹션 3: 라이선스 & 리포지토리 ──
-        AccordionSection accInfo = new AccordionSection("개발자 & 오픈소스 라이선스", false);
+        AccordionSection accInfo = new AccordionSection(Text.translatable("gui.settings.module.sec.license").getString(), false);
         FlowLayout bodyInfo = accInfo.getBody();
-        bodyInfo.child(Components.label(Text.literal("• 라이선스: MIT Open Source License")).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
-        bodyInfo.child(Components.label(Text.literal("• 깃허브: https://github.com/BuildPali/BuildPali")).color(Color.ofArgb(0xFFAAAAAA)).sizing(Sizing.fill(100), Sizing.content()));
+        bodyInfo.child(Components.label(Text.translatable("gui.settings.module.license_text")).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
+        bodyInfo.child(Components.label(Text.translatable("gui.settings.module.github_text")).color(Color.ofArgb(0xFFAAAAAA)).sizing(Sizing.fill(100), Sizing.content()));
         panel.child(accInfo.getContainer());
 
         return panel;
@@ -86,6 +88,6 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
     private String getModVersion(String modId) {
         return FabricLoader.getInstance().getModContainer(modId)
                 .map(c -> c.getMetadata().getVersion().getFriendlyString())
-                .orElse("[ 미확인 ❓ ]");
+                .orElse("[ ? ]");
     }
 }

@@ -59,7 +59,7 @@ public class RegionRouter {
         // 사용자 위치 기반 리전과의 거리 계산
         RegionConfig userRegion = new RegionConfig(
             "user",
-            "사용자 위치",
+            "User location",
             userLocation.latitude,
             userLocation.longitude
         );
@@ -84,7 +84,7 @@ public class RegionRouter {
      */
     public String getRoutingReport() {
         StringBuilder sb = new StringBuilder();
-        sb.append("📊 라우팅 통계\n\n");
+        sb.append("📊 Routing Statistics\n\n");
 
         int totalRequests = routingStats.values().stream().mapToInt(Integer::intValue).sum();
 
@@ -93,14 +93,14 @@ public class RegionRouter {
             RegionConfig region = regions.get(regionId);
             String displayName = region != null ? region.getDisplayName() : regionId;
             sb.append(String.format(
-                "%s: %d건 (%.1f%%)\n",
+                "%s: %d (%.1f%%)\n",
                 displayName,
                 count,
                 percentage
             ));
         });
 
-        sb.append(String.format("\n총 요청: %d\n", totalRequests));
+        sb.append(String.format("\nTotal requests: %d\n", totalRequests));
 
         return sb.toString();
     }

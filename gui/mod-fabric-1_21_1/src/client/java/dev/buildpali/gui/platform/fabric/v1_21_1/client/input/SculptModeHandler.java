@@ -69,8 +69,7 @@ public final class SculptModeHandler {
 
     public static void toggle() {
         setActive(!active);
-        EditorState.get().showToast(
-            active ? "§aSculpt 모드 ON" : "§7Sculpt 모드 OFF", false);
+        EditorState.get().showToast(active ? net.minecraft.text.Text.translatable("gui.sculpt.mode_on").getString() : net.minecraft.text.Text.translatable("gui.sculpt.mode_off").getString(), false);
     }
 
     // ── Tick Handler ─────────────────────────────────────────────────────────
@@ -179,7 +178,7 @@ public final class SculptModeHandler {
     public static void toggleMeshDeform() {
         useMeshDeform = !useMeshDeform;
         EditorState.get().showToast(
-            useMeshDeform ? "§b메시 변형 모드" : "§7하드 구형 모드", false);
+            useMeshDeform ? net.minecraft.text.Text.translatable("gui.sculpt.mesh_mode").getString() : net.minecraft.text.Text.translatable("gui.sculpt.sphere_mode").getString(), false);
     }
 
     public static boolean isUsingMeshDeform() { return useMeshDeform; }

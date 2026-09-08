@@ -27,25 +27,31 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
  */
 public final class CameraSettingsPanel implements SettingsCategoryPanel {
 
-    private final String[] CAM_MODE_OPTIONS = {
-            "FREE_CAM (6-DOF 자유 비행 시점)",
-            "ORBIT (3D 피봇 회전 시점)",
-            "ISOMETRIC (45도 무한 사시도 시점)",
-            "FOCUS (조준 블록 타겟 주행 시점)"
-    };
+    private String[] getCamModeOptions() {
+        return new String[] {
+            Text.translatable("gui.settings.cam.mode.opt1").getString(),
+            Text.translatable("gui.settings.cam.mode.opt2").getString(),
+            Text.translatable("gui.settings.cam.mode.opt3").getString(),
+            Text.translatable("gui.settings.cam.mode.opt4").getString()
+        };
+    }
 
-    private final String[] PIVOT_OPTIONS = {
-            "선택 영역 중심 (Selection Box Centroid)",
-            "조준 블록 타겟 (Target Block Raycast)",
-            "연결 클러스터 (Connected Cluster AABB)"
-    };
+    private String[] getPivotOptions() {
+        return new String[] {
+            Text.translatable("gui.settings.cam.pivot.opt1").getString(),
+            Text.translatable("gui.settings.cam.pivot.opt2").getString(),
+            Text.translatable("gui.settings.cam.pivot.opt3").getString()
+        };
+    }
 
-    private final String[] LENS_OPTIONS = {
-            "35mm 광각 (Wide Lens 63.4°)",
-            "50mm 표준 (Standard Lens 46.8° 권장)",
-            "85mm 망원 (Telephoto Lens 28.6°)",
-            "직교 투영 (Orthographic CAD Plane)"
-    };
+    private String[] getLensOptions() {
+        return new String[] {
+            Text.translatable("gui.settings.cam.lens.opt1").getString(),
+            Text.translatable("gui.settings.cam.lens.opt2").getString(),
+            Text.translatable("gui.settings.cam.lens.opt3").getString(),
+            Text.translatable("gui.settings.cam.lens.opt4").getString()
+        };
+    }
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
@@ -56,45 +62,45 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
         EditorState state = EditorState.get();
 
         // ── 아코디언 섹션 1: 비행 & 이동 속도 제어 ──
-        AccordionSection accFlight = new AccordionSection("비행 & 자유 이동 속도 감도", true);
+        AccordionSection accFlight = new AccordionSection(Text.translatable("gui.settings.cam.sec.flight").getString(), true);
         FlowLayout bodyFlight = accFlight.getBody();
 
         // 1-1. 기본 비행 속도 슬라이더
-        var flightSpeedRow = buildScaledSliderRow("자유 비행 기본 속도:", 1, 160, (int) Math.round(state.flightSpeed * 10.0), 0.1, 1, "블록/s", v -> state.flightSpeed = v / 10.0);
-        tooltip(flightSpeedRow, Text.literal("에디터 내 자유 비행 이동 기본 속도 (0.1~16.0 블록/초)"));
+        var flightSpeedRow = buildScaledSliderRow(Text.translatable("gui.settings.cam.flight_speed.label").getString(), 1, 160, (int) Math.round(state.flightSpeed * 10.0), 0.1, 1, Text.translatable("gui.settings.cam.flight_speed.unit").getString(), v -> state.flightSpeed = v / 10.0);
+        tooltip(flightSpeedRow, Text.translatable("gui.settings.cam.flight_speed.tip"));
         bodyFlight.child(flightSpeedRow);
 
         // 1-2. Shift 가속 멀티플라이어 (실제 바인딩)
-        var shiftRow = buildScaledSliderRow("Shift 누름 가속 배율:", 20, 80, (int) Math.round(state.shiftSpeedMultiplier * 10.0), 0.1, 1, "배", v -> state.shiftSpeedMultiplier = v / 10.0);
-        tooltip(shiftRow, Text.literal("Shift 키를 누른 상태로 비행 이동할 때의 속도 가속 배율 (2.0~8.0배)"));
+        var shiftRow = buildScaledSliderRow(Text.translatable("gui.settings.cam.shift_mult.label").getString(), 20, 80, (int) Math.round(state.shiftSpeedMultiplier * 10.0), 0.1, 1, Text.translatable("gui.settings.cam.shift_mult.unit").getString(), v -> state.shiftSpeedMultiplier = v / 10.0);
+        tooltip(shiftRow, Text.translatable("gui.settings.cam.shift_mult.tip"));
         bodyFlight.child(shiftRow);
 
         // 1-3. Noclip 체크박스
         FlowLayout noclipRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         noclipRow.verticalAlignment(VerticalAlignment.CENTER);
         noclipRow.gap(6);
-        var noclipCheck = Components.checkbox(Text.literal("Noclip 벽통과 자유 비행 활성화"));
+        var noclipCheck = Components.checkbox(Text.translatable("gui.settings.cam.noclip.check"));
         noclipCheck.checked(state.noclipActive);
         noclipCheck.onChanged(val -> state.noclipActive = val);
-        tooltip(noclipCheck, Text.literal("블록 충돌을 무시하고 벽 및 지형을 관통하여 자유롭게 비행할 수 있습니다."));
+        tooltip(noclipCheck, Text.translatable("gui.settings.cam.noclip.tip"));
         noclipRow.child(w(noclipCheck));
         bodyFlight.child(noclipRow);
 
         panel.child(accFlight.getContainer());
 
         // ── 아코디언 섹션 2: 3D 카메라 시점 & 피봇 알고리즘 ──
-        AccordionSection accPivot = new AccordionSection("3D 카메라 시점 & 피봇 정밀 계산", true);
+        AccordionSection accPivot = new AccordionSection(Text.translatable("gui.settings.cam.sec.pivot").getString(), true);
         FlowLayout bodyPivot = accPivot.getBody();
 
         // 2-1. 카메라 시점 모드 (콤보박스)
         FlowLayout camRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         camRow.verticalAlignment(VerticalAlignment.CENTER);
         camRow.gap(6);
-        var camLbl = Components.label(Text.literal("• 기본 카메라 시점: ")).color(Color.ofArgb(0xFFCCCCCC));
-        tooltip(camLbl, Text.literal("에디터 진입 시 카메라 제어 모드 (6-DOF 자유 시점, 궤도 회전 시점 등)"));
+        var camLbl = Components.label(Text.translatable("gui.settings.cam.mode.label")).color(Color.ofArgb(0xFFCCCCCC));
+        tooltip(camLbl, Text.translatable("gui.settings.cam.mode.tip"));
         camRow.child(camLbl);
-        var camCombo = createCombobox(CAM_MODE_OPTIONS, state.selectedCamMode, idx -> state.selectedCamMode = idx);
-        tooltip(camCombo, Text.literal("자유 비행(FREE_CAM)은 WASD와 마우스로 공간을 유영하는 모드입니다."));
+        var camCombo = createCombobox(getCamModeOptions(), state.selectedCamMode, idx -> state.selectedCamMode = idx);
+        tooltip(camCombo, Text.translatable("gui.settings.cam.mode.combo_tip"));
         camRow.child(w(camCombo));
         bodyPivot.child(camRow);
 
@@ -102,11 +108,11 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
         FlowLayout pivotRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         pivotRow.verticalAlignment(VerticalAlignment.CENTER);
         pivotRow.gap(6);
-        var pivotLbl = Components.label(Text.literal("• 3D 피봇 정밀 계산: ")).color(Color.ofArgb(0xFFCCCCCC));
-        tooltip(pivotLbl, Text.literal("오르빗(궤도 회전) 모드에서 카메라 회전 중심점 계산 기준 (바운딩박스 중심, 시선 충돌면 등)"));
+        var pivotLbl = Components.label(Text.translatable("gui.settings.cam.pivot.label")).color(Color.ofArgb(0xFFCCCCCC));
+        tooltip(pivotLbl, Text.translatable("gui.settings.cam.pivot.tip"));
         pivotRow.child(pivotLbl);
-        var pivotCombo = createCombobox(PIVOT_OPTIONS, state.selectedPivotAlgo, idx -> state.selectedPivotAlgo = idx);
-        tooltip(pivotCombo, Text.literal("선택 영역이 있을 때는 바운딩 박스 중심(Selection AABB)이 가장 자연스럽습니다."));
+        var pivotCombo = createCombobox(getPivotOptions(), state.selectedPivotAlgo, idx -> state.selectedPivotAlgo = idx);
+        tooltip(pivotCombo, Text.translatable("gui.settings.cam.pivot.combo_tip"));
         pivotRow.child(w(pivotCombo));
         bodyPivot.child(pivotRow);
 
@@ -114,24 +120,24 @@ public final class CameraSettingsPanel implements SettingsCategoryPanel {
         FlowLayout lensRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         lensRow.verticalAlignment(VerticalAlignment.CENTER);
         lensRow.gap(6);
-        var lensLbl = Components.label(Text.literal("• 3D 렌즈 초점 거리: ")).color(Color.ofArgb(0xFFCCCCCC));
-        tooltip(lensLbl, Text.literal("3D 뷰포트 시야각(FOV) 및 카메라 왜곡 비율 (광각 / 표준 / 망원)"));
+        var lensLbl = Components.label(Text.translatable("gui.settings.cam.lens.label")).color(Color.ofArgb(0xFFCCCCCC));
+        tooltip(lensLbl, Text.translatable("gui.settings.cam.lens.tip"));
         lensRow.child(lensLbl);
-        var lensCombo = createCombobox(LENS_OPTIONS, state.selectedLens, idx -> state.selectedLens = idx);
-        tooltip(lensCombo, Text.literal("건축물 전경을 넓게 볼 때는 24mm 광각, 디테일 관찰에는 50mm 표준을 권장합니다."));
+        var lensCombo = createCombobox(getLensOptions(), state.selectedLens, idx -> state.selectedLens = idx);
+        tooltip(lensCombo, Text.translatable("gui.settings.cam.lens.combo_tip"));
         lensRow.child(w(lensCombo));
         bodyPivot.child(lensRow);
 
         panel.child(accPivot.getContainer());
 
         // ── 아코디언 섹션 3: 클리핑 평면 & 렌더링 렌즈 ──
-        AccordionSection accClip = new AccordionSection("클리핑 평면 & 렌더링 한도", false);
+        AccordionSection accClip = new AccordionSection(Text.translatable("gui.settings.cam.sec.clip").getString(), false);
         FlowLayout bodyClip = accClip.getBody();
-        var nearLbl = Components.label(Text.literal("• 근거리 클리핑 평면 (Near Plane): 0.05m")).color(Color.ofArgb(0xFFCCCCCC));
-        tooltip(nearLbl, Text.literal("카메라에 너무 가까운 복셀이 화면을 가리지 않도록 잘라내는 최소 거리입니다."));
+        var nearLbl = Components.label(Text.translatable("gui.settings.cam.near.label")).color(Color.ofArgb(0xFFCCCCCC));
+        tooltip(nearLbl, Text.translatable("gui.settings.cam.near.tip"));
         bodyClip.child(nearLbl);
-        var farLbl = Components.label(Text.literal("• 원거리 렌더 버퍼 한도 (Far Plane): 512m")).color(Color.ofArgb(0xFFAAAAAA));
-        tooltip(farLbl, Text.literal("3D 기즈모 및 고스트 오버레이가 렌더링되는 최대 시야 거리입니다."));
+        var farLbl = Components.label(Text.translatable("gui.settings.cam.far.label")).color(Color.ofArgb(0xFFAAAAAA));
+        tooltip(farLbl, Text.translatable("gui.settings.cam.far.tip"));
         bodyClip.child(farLbl);
         panel.child(accClip.getContainer());
 

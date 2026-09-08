@@ -70,30 +70,29 @@ public final class MirrorModeManager {
 
     public static void toggleX() {
         EditorState.get().toggleMirrorX();
-        notifyPlayer("X 미러 " + (EditorState.get().mirrorX ? "§a켜짐" : "§c꺼짐"));
+        notifyPlayer(net.minecraft.text.Text.translatable(EditorState.get().mirrorX ? "gui.mirror.x_on" : "gui.mirror.x_off"));
     }
 
     public static void toggleY() {
         EditorState.get().toggleMirrorY();
-        notifyPlayer("Y 미러 " + (EditorState.get().mirrorY ? "§a켜짐" : "§c꺼짐"));
+        notifyPlayer(net.minecraft.text.Text.translatable(EditorState.get().mirrorY ? "gui.mirror.y_on" : "gui.mirror.y_off"));
     }
 
     public static void toggleZ() {
         EditorState.get().toggleMirrorZ();
-        notifyPlayer("Z 미러 " + (EditorState.get().mirrorZ ? "§a켜짐" : "§c꺼짐"));
+        notifyPlayer(net.minecraft.text.Text.translatable(EditorState.get().mirrorZ ? "gui.mirror.z_on" : "gui.mirror.z_off"));
     }
 
     public static void clearAll() {
         EditorState f = EditorState.get();
         f.mirrorX = f.mirrorY = f.mirrorZ = false;
-        notifyPlayer("§7미러 모드 §c비활성화");
+        notifyPlayer(net.minecraft.text.Text.translatable("gui.mirror.all_off"));
     }
 
-    private static void notifyPlayer(String msg) {
+    private static void notifyPlayer(net.minecraft.text.Text text) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null && client.player != null)
-            client.player.sendMessage(
-                net.minecraft.text.Text.translatable("gui.mirror.notify", msg), true);
+            client.player.sendMessage(text, true);
     }
 }
 

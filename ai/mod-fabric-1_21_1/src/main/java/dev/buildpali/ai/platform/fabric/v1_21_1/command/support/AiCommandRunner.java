@@ -68,7 +68,7 @@ public final class AiCommandRunner {
             try {
                 PlayerWorkQueue playerWorkQueue = getPlayerWorkQueue();
                 if (playerWorkQueue != null) {
-                    playerWorkQueue.registerJob(jobId, "AI 건축중");
+                    playerWorkQueue.registerJob(jobId, "AI Building");
                 }
             } catch (Exception e) {
                 LOG.debug("Progress tracking unavailable (ignored): {}", e.getMessage());

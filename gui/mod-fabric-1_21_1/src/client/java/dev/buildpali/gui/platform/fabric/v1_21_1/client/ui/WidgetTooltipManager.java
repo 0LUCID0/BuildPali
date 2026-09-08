@@ -48,17 +48,17 @@ public class WidgetTooltipManager {
      * 툴팁 타입 (색상 구분)
      */
     public enum TooltipType {
-        DEFAULT("기본"),
-        INFO("정보"),
-        WARNING("경고"),
-        ERROR("오류"),
-        SUCCESS("성공"),
-        SPECIAL("특수");
+        DEFAULT("gui.tooltip.type.default"),
+        INFO("gui.tooltip.type.info"),
+        WARNING("gui.tooltip.type.warning"),
+        ERROR("gui.tooltip.type.error"),
+        SUCCESS("gui.tooltip.type.success"),
+        SPECIAL("gui.tooltip.type.special");
 
-        private final String label;
-        TooltipType(String label) { this.label = label; }
+        private final String labelKey;
+        TooltipType(String labelKey) { this.labelKey = labelKey; }
 
-        public String getLabel() { return label; }
+        public String getLabel() { return net.minecraft.text.Text.translatable(labelKey).getString(); }
 
         public int getBorderColor() {
             return switch (this) {

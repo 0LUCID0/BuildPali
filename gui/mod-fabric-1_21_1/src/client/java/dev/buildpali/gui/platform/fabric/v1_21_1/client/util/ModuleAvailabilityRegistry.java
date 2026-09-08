@@ -127,7 +127,7 @@ public final class ModuleAvailabilityRegistry {
      * Core는 항상 ✅이므로 표시 생략 가능하지만 현황 파악용으로 포함.
      */
     public static String getSummary() {
-        return "Core✅(필수)" +
+        return "Core✅(" + net.minecraft.text.Text.translatable("gui.module.required").getString() + ")" +
                " AI"     + (isAiLoaded()      ? "✅" : "❌") +
                " Terrain" + (isTerrainLoaded() ? "✅" : "❌") +
                " 3DIO"    + (is3dioLoaded()    ? "✅" : "❌");

@@ -8,6 +8,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
+import net.minecraft.text.Text;
 
 /**
  * Renders interactive creative panels: 3D Viewport, History Time-machine, Radial Menu.
@@ -24,7 +25,7 @@ public final class InteractivePanelsRenderer {
         int width = panelWidth / 2;
         int height = 300;
 
-        FeatureWidgetRenderer.renderPanelBackground(context, panelX, panelY, width, height, "§d3D 미리보기", textRenderer);
+        FeatureWidgetRenderer.renderPanelBackground(context, panelX, panelY, width, height, Text.translatable("gui.interactive.preview_3d").getString(), textRenderer);
 
         int currentY = panelY + 35;
         int contentX = panelX + 10;
@@ -51,19 +52,19 @@ public final class InteractivePanelsRenderer {
                         viewportY + viewportSize / 2, 0xFFFFFFFF);
                 }
             } else {
-                context.drawTextWithShadow(textRenderer, "§7블록을 손에 들어보세요",
+                context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.hold_block").getString(),
                     viewportX + 15, viewportY + 60, 0xFF888888);
             }
         } else {
-            context.drawTextWithShadow(textRenderer, "§7[3D 모델]",
+            context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.model_3d").getString(),
                 viewportX + 35, viewportY + 60, 0xFF888888);
         }
 
         currentY = viewportY + viewportSize + 15;
 
-        context.drawTextWithShadow(textRenderer, "§e마우스 드래그: 회전", contentX, currentY, 0xFFAAAAAA);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.drag_rotate").getString(), contentX, currentY, 0xFFAAAAAA);
         currentY += 12;
-        context.drawTextWithShadow(textRenderer, "§e스크롤: 줌", contentX, currentY, 0xFFAAAAAA);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.scroll_zoom").getString(), contentX, currentY, 0xFFAAAAAA);
     }
 
     public static void renderHistoryPanel(DrawContext context, int startX, int startY,
@@ -74,14 +75,14 @@ public final class InteractivePanelsRenderer {
         int width = panelWidth / 2;
         int height = 300;
 
-        FeatureWidgetRenderer.renderPanelBackground(context, panelX, panelY, width, height, "§e⏱ 히스토리 타임머신", textRenderer);
+        FeatureWidgetRenderer.renderPanelBackground(context, panelX, panelY, width, height, Text.translatable("gui.interactive.timemachine").getString(), textRenderer);
 
         int currentY = panelY + 35;
         int contentX = panelX + 10;
 
         var recentBlocks = enhancedTab.getHistoryManager().getRecentBlocks(10);
 
-        context.drawTextWithShadow(textRenderer, "§e최근 사용한 블록:", contentX, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.recent_blocks").getString(), contentX, currentY, 0xFFFFFF);
         currentY += 15;
 
         if (!recentBlocks.isEmpty()) {
@@ -93,19 +94,19 @@ public final class InteractivePanelsRenderer {
             }
             currentY += 25;
         } else {
-            context.drawTextWithShadow(textRenderer, "§7히스토리가 비어있습니다",
+            context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.empty_history").getString(),
                 contentX + 5, currentY, 0xFF888888);
             currentY += 15;
         }
 
         currentY += 10;
 
-        context.drawTextWithShadow(textRenderer, "§e핫바 스냅샷:", contentX, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.hotbar_snapshot").getString(), contentX, currentY, 0xFFFFFF);
         currentY += 15;
 
         int snapshotCount = enhancedTab.getHistoryManager().getHotbarSnapshotCount();
         context.drawTextWithShadow(textRenderer,
-            "§7저장된 스냅샷: " + snapshotCount + "개",
+            Text.translatable("gui.interactive.saved_snapshots", String.valueOf(snapshotCount)).getString(),
             contentX + 5, currentY, 0xFFAAAAAA);
         currentY += 20;
 
@@ -116,11 +117,11 @@ public final class InteractivePanelsRenderer {
         int buttonY = panelY + height - 35;
 
         context.fill(undoX, buttonY, undoX + buttonWidth, buttonY + buttonHeight, 0xFF3E3E3E);
-        context.drawTextWithShadow(textRenderer, "§l◀ 실행취소",
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.undo").getString(),
             undoX + 5, buttonY + 8, 0xFFFFFF);
 
         context.fill(redoX, buttonY, redoX + buttonWidth, buttonY + buttonHeight, 0xFF3E3E3E);
-        context.drawTextWithShadow(textRenderer, "§l재실행 ▶",
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.redo").getString(),
             redoX + 10, buttonY + 8, 0xFFFFFF);
     }
 
@@ -131,24 +132,24 @@ public final class InteractivePanelsRenderer {
         int width = panelWidth / 2;
         int height = 250;
 
-        FeatureWidgetRenderer.renderPanelBackground(context, panelX, panelY, width, height, "§c⭕ 방사형 메뉴", textRenderer);
+        FeatureWidgetRenderer.renderPanelBackground(context, panelX, panelY, width, height, Text.translatable("gui.interactive.radial_menu").getString(), textRenderer);
 
         int currentY = panelY + 35;
         int contentX = panelX + 10;
 
-        context.drawTextWithShadow(textRenderer, "§e사용 방법:", contentX, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.radial_usage").getString(), contentX, currentY, 0xFFFFFF);
         currentY += 15;
 
-        context.drawTextWithShadow(textRenderer, "§71. 블록을 우클릭 홀드", contentX + 5, currentY, 0xFFAAAAAA);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.radial_step1").getString(), contentX + 5, currentY, 0xFFAAAAAA);
         currentY += 15;
 
-        context.drawTextWithShadow(textRenderer, "§72. 원형 메뉴가 나타남", contentX + 5, currentY, 0xFFAAAAAA);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.radial_step2").getString(), contentX + 5, currentY, 0xFFAAAAAA);
         currentY += 15;
 
-        context.drawTextWithShadow(textRenderer, "§73. 파생 블록 선택", contentX + 5, currentY, 0xFFAAAAAA);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.radial_step3").getString(), contentX + 5, currentY, 0xFFAAAAAA);
         currentY += 15;
 
-        context.drawTextWithShadow(textRenderer, "§7   (계단, 반블록, 담장 등)", contentX + 5, currentY, 0xFF888888);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.radial_step4").getString(), contentX + 5, currentY, 0xFF888888);
         currentY += 25;
 
         int centerX = panelX + width / 2;
@@ -165,7 +166,7 @@ public final class InteractivePanelsRenderer {
             SlotRenderer.renderEmptySlot(context, itemX, itemY);
         }
 
-        context.drawTextWithShadow(textRenderer, "§7[미리보기]",
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.preview_tag").getString(),
             centerX - 25, centerY + radius + 20, 0xFF888888);
     }
 }

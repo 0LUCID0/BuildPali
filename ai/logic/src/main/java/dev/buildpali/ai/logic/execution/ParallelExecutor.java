@@ -155,10 +155,10 @@ public final class ParallelExecutor {
      */
     public String getStatus() {
         return String.format(
-            "병렬 처리 상태:\n" +
-            "  • 활성 작업: %d/%d\n" +
-            "  • 대기 중: %d\n" +
-            "  • 완료: %d",
+            "Parallel Processing Status:\n" +
+            "  • Active tasks: %d/%d\n" +
+            "  • Pending: %d\n" +
+            "  • Completed: %d",
             activeRequests.get(),
             maxConcurrent,
             taskQueue.size(),
@@ -223,7 +223,7 @@ public final class ParallelExecutor {
             .collect(Collectors.toList());
 
         if (todayResults.isEmpty()) {
-            return "오늘 완료된 작업 없음";
+            return "No tasks completed today";
         }
 
         double avgQuality = todayResults.stream()
@@ -236,11 +236,11 @@ public final class ParallelExecutor {
             .count();
 
         return String.format(
-            "📊 오늘 요약 (%d건):\n" +
-            "  • 평균 품질: %.1f/100\n" +
-            "  • 실패: %d건\n" +
-            "  • 성공률: %.1f%%\n" +
-            "  • 평균 시간: %dms",
+            "📊 Today's Summary (%d tasks):\n" +
+            "  • Avg quality: %.1f/100\n" +
+            "  • Failures: %d\n" +
+            "  • Success rate: %.1f%%\n" +
+            "  • Avg time: %dms",
             todayResults.size(),
             avgQuality,
             failureCount,
@@ -261,7 +261,7 @@ public final class ParallelExecutor {
             .collect(Collectors.toList());
 
         if (weekResults.isEmpty()) {
-            return "이번 주 완료된 작업 없음";
+            return "No tasks completed this week";
         }
 
         Map<String, Double> styleRates = new HashMap<>();
@@ -276,12 +276,12 @@ public final class ParallelExecutor {
         }
 
         StringBuilder report = new StringBuilder();
-        report.append(String.format("📈 주간 요약 (%d건):\n", weekResults.size()));
+        report.append(String.format("📈 Weekly Summary (%d tasks):\n", weekResults.size()));
 
         for (String style : styleCounts.keySet()) {
             int count = styleCounts.get(style);
             double avgQuality = styleRates.getOrDefault(style, 0.0) / count;
-            report.append(String.format("  • %s: %d건 (avg %.1f)\n", style, count, avgQuality));
+            report.append(String.format("  • %s: %d (avg %.1f)\n", style, count, avgQuality));
         }
 
         return report.toString();

@@ -15,10 +15,10 @@ public class SymmetryAnalysis {
      * 대칭 축 타입
      */
     public enum SymmetryAxis {
-        X_AXIS("x-axis", "X축 대칭"),
-        Z_AXIS("z-axis", "Z축 대칭"),
-        BOTH("both", "양축 대칭 (방사형)"),
-        NONE("none", "비대칭");
+        X_AXIS("x-axis", "X-axis Symmetry"),
+        Z_AXIS("z-axis", "Z-axis Symmetry"),
+        BOTH("both", "Biaxial Symmetry (Radial)"),
+        NONE("none", "Asymmetric");
 
         private final String id;
         private final String displayName;

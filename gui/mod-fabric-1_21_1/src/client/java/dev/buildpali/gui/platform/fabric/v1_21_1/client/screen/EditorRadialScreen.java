@@ -39,25 +39,13 @@ public class EditorRadialScreen extends Screen {
 
     private final Screen parentScreen;
 
-    /** 방사형 메뉴 항목 정의 */
-    private record RadialItem(String label, String panelKey, double angleDeg,
-                               boolean available) {}
-
-    private static final RadialItem[] ITEMS = {
-        new RadialItem("선택",  "sel",   270.0, true),  // 위
-        new RadialItem("도형",  "shape", 315.0, true),  // 우상
-        new RadialItem("편집",  "ops",   225.0, true),  // 좌상
-        new RadialItem("브러시","brush", 330.0, true),  // 우
-        new RadialItem("패턴",  "pat",   210.0, true),  // 좌
-        new RadialItem("마스크","mask",  250.0, true),  // 좌하
-        new RadialItem("히스트","hist",  290.0, true),  // 위 약간 오른쪽
-        // 실제 각도 재배치: 8방향 균등
+    // 8방향 균등 배치
+    private static final String[] PANEL_KEYS       = {"sel", "shape", "ops", "brush", "pat", "mask", "hist", "set"};
+    private static final String[] PANEL_LABEL_KEYS = {
+        "gui.radial.sel", "gui.radial.shape", "gui.radial.ops", "gui.radial.brush",
+        "gui.radial.pat", "gui.radial.mask", "gui.radial.hist", "gui.radial.set"
     };
-
-    // 8방향 균등 배치로 재정의
-    private static final String[] PANEL_KEYS   = {"sel","shape","ops","brush","pat","mask","hist","set"};
-    private static final String[] PANEL_LABELS = {"선택","도형","편집","브러시","패턴","마스크","히스트","설정"};
-    private static final boolean[] PANEL_AVAIL = {true,true,true,true,true,true,true,true};
+    private static final boolean[] PANEL_AVAIL     = {true, true, true, true, true, true, true, true};
 
     private int hoveredIndex = -1;
     private int cx, cy; // 메뉴 중심 (화면 중앙)
@@ -85,7 +73,7 @@ public class EditorRadialScreen extends Screen {
         TextRenderer tr = this.textRenderer;
 
         // 3. 현재 선택 도구 표시 (중앙)
-        String centerText = hoveredIndex >= 0 ? PANEL_LABELS[hoveredIndex] : "●";
+        String centerText = hoveredIndex >= 0 ? Text.translatable(PANEL_LABEL_KEYS[hoveredIndex]).getString() : "●";
         int ctw = tr.getWidth(centerText);
         context.drawTextWithShadow(tr, centerText,
                 cx - ctw / 2, cy - 4, C_ACTIVE);
@@ -114,14 +102,14 @@ public class EditorRadialScreen extends Screen {
             drawCircleBorder(context, ix, iy, ITEM_R, hovered ? C_ACTIVE : 0xFF333333);
 
             // 레이블
-            String lbl = PANEL_LABELS[i];
+            String lbl = Text.translatable(PANEL_LABEL_KEYS[i]).getString();
             int lw = tr.getWidth(lbl);
             context.drawTextWithShadow(tr, lbl, ix - lw / 2, iy - 4,
                     hovered ? C_ACTIVE : C_TEXT);
         }
 
         // 5. 단축키 안내
-        String hint = "클릭: 선택 | ESC: 닫기";
+        String hint = Text.translatable("gui.radial.hint").getString();
         int hw = tr.getWidth(hint);
         context.drawTextWithShadow(tr, "§7" + hint,
                 cx - hw / 2, cy + RADIUS + ITEM_R + 10, C_MUTED);

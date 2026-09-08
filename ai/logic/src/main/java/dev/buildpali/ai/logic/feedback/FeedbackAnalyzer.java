@@ -200,18 +200,18 @@ public class FeedbackAnalyzer {
 
         // 낮은 만족도
         if (stats.averageScore < 3.0) {
-            problems.add(String.format("평균 만족도 낮음: %.1f/5", stats.averageScore));
+            problems.add(String.format("Low avg satisfaction: %.1f/5", stats.averageScore));
         }
 
         // 높은 부정 비율
         double negativeRate = feedbacks.isEmpty() ? 0 : (double) stats.negativeCount / feedbacks.size();
         if (negativeRate > 0.25) {
-            problems.add(String.format("부정적 피드백 많음: %.1f%%", negativeRate * 100));
+            problems.add(String.format("High negative feedback rate: %.1f%%", negativeRate * 100));
         }
 
         // 낮은 신뢰도
         if (stats.averageConfidence < 0.6) {
-            problems.add(String.format("신뢰도 낮음: %.1f%%", stats.averageConfidence * 100));
+            problems.add(String.format("Low confidence: %.1f%%", stats.averageConfidence * 100));
         }
 
         return problems;
@@ -235,36 +235,36 @@ public class FeedbackAnalyzer {
 
         public String generateReport() {
             StringBuilder sb = new StringBuilder();
-            sb.append("=== 피드백 분석 리포트 ===\n\n");
+            sb.append("=== Feedback Analysis Report ===\n\n");
 
-            sb.append("📊 기본 통계\n");
-            sb.append(String.format("  총 피드백: %d건\n", totalCount));
-            sb.append(String.format("  평균 만족도: %.2f/5\n", averageScore));
-            sb.append(String.format("  평균 신뢰도: %.1f%%\n\n", averageConfidence * 100));
+            sb.append("📊 Basic Statistics\n");
+            sb.append(String.format("  Total feedback: %d\n", totalCount));
+            sb.append(String.format("  Avg satisfaction: %.2f/5\n", averageScore));
+            sb.append(String.format("  Avg confidence: %.1f%%\n\n", averageConfidence * 100));
 
-            sb.append("😊 감정 분포\n");
+            sb.append("😊 Sentiment Distribution\n");
             sentimentDistribution.forEach((sentiment, ratio) ->
                 sb.append(String.format("  %s: %.1f%%\n", sentiment, ratio * 100))
             );
             sb.append("\n");
 
-            sb.append("⚠️  문제 영역\n");
+            sb.append("⚠️  Problem Areas\n");
             if (problemAreas.isEmpty()) {
-                sb.append("  문제 없음\n");
+                sb.append("  No issues\n");
             } else {
                 problemAreas.forEach(p -> sb.append(String.format("  • %s\n", p)));
             }
             sb.append("\n");
 
-            sb.append("🏷️  상위 태그\n");
+            sb.append("🏷️  Top Tags\n");
             tagFrequency.entrySet().stream().limit(5).forEach(e ->
-                sb.append(String.format("  %s: %d건\n", e.getKey(), e.getValue()))
+                sb.append(String.format("  %s: %d\n", e.getKey(), e.getValue()))
             );
             sb.append("\n");
 
-            sb.append("💡 주요 제안사항\n");
+            sb.append("💡 Key Suggestions\n");
             if (topSuggestions.isEmpty()) {
-                sb.append("  제안사항 없음\n");
+                sb.append("  No suggestions\n");
             } else {
                 topSuggestions.forEach(s -> sb.append(String.format("  • %s\n", s)));
             }

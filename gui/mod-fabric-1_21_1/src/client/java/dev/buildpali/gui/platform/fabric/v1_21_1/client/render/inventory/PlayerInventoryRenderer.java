@@ -9,6 +9,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
+import net.minecraft.text.Text;
 
 /**
  * 플레이어 인벤토리 렌더링 전담 클래스
@@ -44,7 +45,7 @@ public class PlayerInventoryRenderer {
         int contentX = startX + 10;
 
         // 핫바 타이틀 및 슬롯 렌더링
-        context.drawTextWithShadow(textRenderer, "§l핫바", contentX, adjustedStartY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.inventory.hotbar").getString(), contentX, adjustedStartY, 0xFFFFFF);
         int hotbarY = adjustedStartY + 12;
 
         int selectedSlot = client.player.getInventory().selectedSlot;
@@ -66,7 +67,7 @@ public class PlayerInventoryRenderer {
 
         // 인벤토리 타이틀 및 슬롯 렌더링
         int invY = hotbarY + SLOT_SIZE + 9;
-        context.drawTextWithShadow(textRenderer, "§l인벤토리", contentX, invY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, Text.translatable("gui.inventory.title").getString(), contentX, invY, 0xFFFFFF);
         int invContentY = invY + 12;
 
         for (int row = 0; row < 3; row++) {

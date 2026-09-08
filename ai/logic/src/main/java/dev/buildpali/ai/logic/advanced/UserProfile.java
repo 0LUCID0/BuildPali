@@ -41,11 +41,11 @@ public class UserProfile {
      * 복잡도 수준
      */
     public enum BuildComplexity {
-        SIMPLE(1, "간단함"),
-        EASY(2, "쉬움"),
-        MEDIUM(3, "중간"),
-        HARD(4, "어려움"),
-        EXPERT(5, "전문가");
+        SIMPLE(1, "Simple"),
+        EASY(2, "Easy"),
+        MEDIUM(3, "Medium"),
+        HARD(4, "Hard"),
+        EXPERT(5, "Expert");
 
         public final int level;
         public final String displayName;
@@ -144,19 +144,19 @@ public class UserProfile {
      */
     public String getProfileSummary() {
         StringBuilder sb = new StringBuilder();
-        sb.append(String.format("👤 사용자 프로필: %s\n", userId));
-        sb.append(String.format("  총 상호작용: %d회\n", totalInteractions));
-        sb.append(String.format("  평균 만족도: %.1f/5\n", satisfactionScore));
-        sb.append(String.format("  선호 복잡도: %s\n", preferredComplexity.displayName));
+        sb.append(String.format("👤 User Profile: %s\n", userId));
+        sb.append(String.format("  Total interactions: %d\n", totalInteractions));
+        sb.append(String.format("  Avg satisfaction: %.1f/5\n", satisfactionScore));
+        sb.append(String.format("  Preferred complexity: %s\n", preferredComplexity.displayName));
 
         String topStyle = stylePreferences.values().stream()
             .max(Comparator.comparingDouble(s -> s.score))
             .map(s -> s.style)
-            .orElse("없음");
+            .orElse("None");
 
-        sb.append(String.format("  상위 스타일: %s\n", topStyle));
-        sb.append(String.format("  학습 속도: %.1f%%\n", learningSpeed * 100));
-        sb.append(String.format("  충성도: %.1f%%\n", loyaltyScore * 100));
+        sb.append(String.format("  Top style: %s\n", topStyle));
+        sb.append(String.format("  Learning rate: %.1f%%\n", learningSpeed * 100));
+        sb.append(String.format("  Loyalty: %.1f%%\n", loyaltyScore * 100));
 
         return sb.toString();
     }

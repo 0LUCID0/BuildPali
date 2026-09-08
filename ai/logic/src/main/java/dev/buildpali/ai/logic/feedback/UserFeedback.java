@@ -18,11 +18,11 @@ public class UserFeedback {
      * 만족도 점수 (1-5)
      */
     public enum SatisfactionLevel {
-        VERY_UNSATISFIED(1, "매우 불만족"),
-        UNSATISFIED(2, "불만족"),
-        NEUTRAL(3, "보통"),
-        SATISFIED(4, "만족"),
-        VERY_SATISFIED(5, "매우 만족");
+        VERY_UNSATISFIED(1, "Very Unsatisfied"),
+        UNSATISFIED(2, "Unsatisfied"),
+        NEUTRAL(3, "Neutral"),
+        SATISFIED(4, "Satisfied"),
+        VERY_SATISFIED(5, "Very Satisfied");
 
         public final int score;
         public final String displayName;
@@ -37,12 +37,12 @@ public class UserFeedback {
      * 피드백 카테고리
      */
     public enum FeedbackCategory {
-        POSITIVE("좋은 점"),
-        NEGATIVE("나쁜 점"),
-        SUGGESTION("개선 제안"),
-        BUG("버그/문제"),
-        QUESTION("질문"),
-        NEUTRAL("중립");
+        POSITIVE("Strengths"),
+        NEGATIVE("Weaknesses"),
+        SUGGESTION("Improvement Suggestion"),
+        BUG("Bug/Issue"),
+        QUESTION("Question"),
+        NEUTRAL("Neutral");
 
         public final String displayName;
 
@@ -174,16 +174,16 @@ public class UserFeedback {
      */
     public String getSummary() {
         return String.format(
-            "[%s] %s님 - %s (만족도: %d/5, 신뢰도: %.1f%%)\n" +
-            "의견: %s\n" +
-            "태그: %s",
+            "[%s] %s - %s (satisfaction: %d/5, confidence: %.1f%%)\n" +
+            "Comment: %s\n" +
+            "Tags: %s",
             feedbackId,
             playerId,
-            category != null ? category.displayName : "분류안됨",
+            category != null ? category.displayName : "Unclassified",
             satisfactionScore,
             confidenceRating * 100,
-            comment != null ? comment : "없음",
-            tags.isEmpty() ? "없음" : String.join(", ", tags)
+            comment != null ? comment : "None",
+            tags.isEmpty() ? "None" : String.join(", ", tags)
         );
     }
 

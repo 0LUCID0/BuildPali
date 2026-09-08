@@ -65,11 +65,11 @@ public class PredictiveAnalyzer {
 
         public String toString() {
             return String.format(
-                "🔮 예측\n" +
-                "  행동: %s\n" +
-                "  확률: %.1f%%\n" +
-                "  정확도: %.1f%%\n" +
-                "  근거: %s",
+                "🔮 Prediction\n" +
+                "  Action: %s\n" +
+                "  Probability: %.1f%%\n" +
+                "  Accuracy: %.1f%%\n" +
+                "  Basis: %s",
                 predictedAction,
                 probability * 100,
                 accuracy * 100,
@@ -107,7 +107,7 @@ public class PredictiveAnalyzer {
 
         if (patternBasedAction != null) {
             return new Prediction(patternBasedAction, 0.75,
-                "유사 패턴 매칭 기반");
+                "Similar pattern matching");
         }
 
         return satisfactionBasedPrediction;
@@ -158,7 +158,7 @@ public class PredictiveAnalyzer {
         }
 
         return new Prediction(action, confidence,
-            String.format("만족도 기반 (평균: %.1f)", avgSatisfaction));
+            String.format("Satisfaction-based (avg: %.1f)", avgSatisfaction));
     }
 
     /**
@@ -169,7 +169,7 @@ public class PredictiveAnalyzer {
 
         public Prediction predict(UserHistory history) {
             if (history.actions.size() < 2) {
-                return new Prediction("unknown", 0.5, "데이터 부족");
+                return new Prediction("unknown", 0.5, "Insufficient data");
             }
 
             // 마지막 행동 기반 예측
@@ -177,7 +177,7 @@ public class PredictiveAnalyzer {
 
             Map<String, Integer> nextActions = transitions.getOrDefault(lastAction, new HashMap<>());
             if (nextActions.isEmpty()) {
-                return new Prediction("unknown", 0.5, "전이 데이터 없음");
+                return new Prediction("unknown", 0.5, "No transfer data");
             }
 
             // 가장 확률 높은 다음 행동
@@ -190,7 +190,7 @@ public class PredictiveAnalyzer {
             double probability = (double) nextActions.getOrDefault(predictedAction, 0) / totalCount;
 
             return new Prediction(predictedAction, probability,
-                "마르코프 체인 기반");
+                "Markov chain-based");
         }
 
         public void recordTransition(String from, String to) {

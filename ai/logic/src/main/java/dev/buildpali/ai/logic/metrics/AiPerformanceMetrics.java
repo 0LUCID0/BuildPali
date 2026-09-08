@@ -160,32 +160,32 @@ public final class AiPerformanceMetrics {
         Map<String, Integer> failureReasons = getFailureReasons();
 
         StringBuilder report = new StringBuilder();
-        report.append("=== AI 성능 보고서 ===\n\n");
+        report.append("=== AI Performance Report ===\n\n");
 
         // 스타일별 성공률
-        report.append("📊 스타일별 성공률:\n");
+        report.append("📊 Success rate by style:\n");
         successRate.forEach((style, rate) -> report.append(String.format("  • %s: %.1f%%\n", style, rate)));
 
         // 토큰 효율성
-        report.append("\n⚡ 토큰 효율성 (품질/토큰):\n");
+        report.append("\n⚡ Token efficiency (quality/token):\n");
         tokenEfficiency.forEach((style, eff) -> report.append(String.format("  • %s: %.4f\n", style, eff)));
 
         // 품질 분포
-        report.append("\n📈 품질 분포:\n");
-        qualityDist.forEach((bucket, count) -> report.append(String.format("  • %s: %d건\n", bucket, count)));
+        report.append("\n📈 Quality distribution:\n");
+        qualityDist.forEach((bucket, count) -> report.append(String.format("  • %s: %d\n", bucket, count)));
 
         // 실패 이유
         if (!failureReasons.isEmpty()) {
-            report.append("\n⚠️ 주요 실패 원인:\n");
+            report.append("\n⚠️ Main failure causes:\n");
             failureReasons.entrySet().stream()
                 .sorted((a, b) -> Integer.compare(b.getValue(), a.getValue()))
                 .limit(5)
-                .forEach(e -> report.append(String.format("  • %s: %d회\n", e.getKey(), e.getValue())));
+                .forEach(e -> report.append(String.format("  • %s: %d\n", e.getKey(), e.getValue())));
         }
 
-        report.append("\n📋 통계:\n")
-            .append("  • 총 요청: ").append(metrics.size()).append("\n")
-            .append("  • 분석 기간: 최근 ").append(getTimeSpanHours()).append("시간\n");
+        report.append("\n📋 Statistics:\n")
+            .append("  • Total requests: ").append(metrics.size()).append("\n")
+            .append("  • Analysis period: last ").append(getTimeSpanHours()).append("h\n");
 
         return report.toString();
     }

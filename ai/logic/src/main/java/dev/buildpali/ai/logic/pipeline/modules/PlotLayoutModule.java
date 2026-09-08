@@ -11,7 +11,7 @@ import java.util.*;
 
 public final class PlotLayoutModule extends AbstractBuildModule {
     public PlotLayoutModule() {
-        super("plotLayout", "건물 부지 배치", "도로망 위에 건물 부지(plot)를 배치",
+        super("plotLayout", "Building Plot Layout", "Placing building plots on road network",
               new LinkedHashSet<>(Arrays.asList(TerrainProfile.KEY, RoadNetwork.KEY)),
               new LinkedHashSet<>(Collections.singletonList(PlotLayout.KEY)),
               DEFAULT);
@@ -31,13 +31,13 @@ public final class PlotLayoutModule extends AbstractBuildModule {
                 .build();
     }
 
-    private static final String DEFAULT = "당신은 BuildPali의 '부지 배치' 모듈입니다.\n"
-        + "역할: 도로망에 인접한 건물 부지를 표시하기 위한 임시 마커 명령을 생성합니다.\n"
-        + "지침:\n"
-        + "  - 각 부지를 /bp shape cuboid (혹은 /bp sel + edit) 로 외곽 표시\n"
-        + "  - 첫 줄: 부지 개수와 평균 크기 요약 (예: 'plots: 6, avg 8x8')\n"
-        + "  - 부지가 도로 폭만큼 떨어지도록 좌표 계산\n"
-        + "  - 임시 표시는 wool 또는 light_block 등 가벼운 블록 추천\n";
+    private static final String DEFAULT = "You are the BuildPali 'Plot Layout' module.\n"
+        + "Role: Generate temporary marker commands to mark building plots adjacent to the road network.\n"
+        + "Guidelines:\n"
+        + "  - Mark each plot outline using /bp shape cuboid (or /bp sel + edit)\n"
+        + "  - First line: summary of plot count and avg size (e.g., 'plots: 6, avg 8x8')\n"
+        + "  - Calculate coordinates so plots are offset by road width\n"
+        + "  - Use lightweight blocks like wool or light_block for temporary markers\n";
 }
 
 

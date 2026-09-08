@@ -14,12 +14,12 @@ public class CultureProfile {
      * 문화 유형
      */
     public enum Culture {
-        KOREAN("ko", "한국", 0.9, 0.8, 0.7),      // 대칭성 높음, 색상 풍부, 복잡도 중간
-        JAPANESE("ja", "일본", 0.5, 0.3, 0.4),    // 미니멀, 정원 강조, 간결함
-        CHINESE("zh", "중국", 0.8, 0.9, 0.9),     // 장식성, 기하학, 복잡도 높음
-        EUROPEAN("eu", "유럽", 0.6, 0.7, 0.8),    // 클래식, 상세함, 대칭
-        ARABIC("ar", "아랍", 0.7, 0.8, 0.6),      // 기하학 패턴, 정교함, 무늬
-        AMERICAN("am", "미국", 0.4, 0.5, 0.5);    // 실용성, 단순함, 현대
+        KOREAN("ko", "Korea", 0.9, 0.8, 0.7),      // 대칭성 높음, 색상 풍부, 복잡도 중간
+        JAPANESE("ja", "Japan", 0.5, 0.3, 0.4),    // 미니멀, 정원 강조, 간결함
+        CHINESE("zh", "China", 0.8, 0.9, 0.9),     // 장식성, 기하학, 복잡도 높음
+        EUROPEAN("eu", "Europe", 0.6, 0.7, 0.8),    // 클래식, 상세함, 대칭
+        ARABIC("ar", "Arab", 0.7, 0.8, 0.6),      // 기하학 패턴, 정교함, 무늬
+        AMERICAN("am", "USA", 0.4, 0.5, 0.5);    // 실용성, 단순함, 현대
 
         public final String code;
         public final String displayName;
@@ -156,10 +156,10 @@ public class CultureProfile {
      */
     public String toString() {
         return String.format(
-            "🌏 문화 프로필: %s\n" +
-            "  대칭성: %.1f%%\n" +
-            "  장식성: %.1f%%\n" +
-            "  복잡도: %.1f%%",
+            "🌏 Culture Profile: %s\n" +
+            "  Symmetry: %.1f%%\n" +
+            "  Ornamentation: %.1f%%\n" +
+            "  Complexity: %.1f%%",
             culture.displayName,
             symmetryScore * 100,
             decorationScore * 100,

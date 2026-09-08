@@ -303,7 +303,7 @@ public class BuildPaliActivitySidebar {
             return;
         }
 
-        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.TOOLS, 24, "도구 워크스페이스", b -> {
+        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.TOOLS, 24, net.minecraft.text.Text.translatable("gui.activity.tools").getString(), b -> {
             if (mainScreen != null) mainScreen.selectLeftToolMenu(mainScreen.getLeftToolMenu());
         })));
     }
@@ -321,13 +321,13 @@ public class BuildPaliActivitySidebar {
         rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.AI, 24, "AI Copilot", b -> {
             if (mainScreen != null) mainScreen.activateRightPanel(DockablePanel.PanelType.AI);
         })));
-        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.CLIPBOARD, 24, "속성 (Properties)", b -> {
+        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.CLIPBOARD, 24, net.minecraft.text.Text.translatable("gui.activity.properties").getString(), b -> {
             if (mainScreen != null) mainScreen.activateRightPanel(DockablePanel.PanelType.PROPERTIES);
         })));
-        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.HISTORY, 24, "히스토리", b -> {
+        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.HISTORY, 24, net.minecraft.text.Text.translatable("gui.activity.history").getString(), b -> {
             if (mainScreen != null) mainScreen.activateRightPanel(DockablePanel.PanelType.HISTORY);
         })));
-        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.HELP, 24, "영역 정보 (Region Info)", b -> {
+        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.HELP, 24, net.minecraft.text.Text.translatable("gui.activity.region_info").getString(), b -> {
             if (mainScreen != null) mainScreen.activateRightPanel(DockablePanel.PanelType.REGION_INFO);
         })));
     }

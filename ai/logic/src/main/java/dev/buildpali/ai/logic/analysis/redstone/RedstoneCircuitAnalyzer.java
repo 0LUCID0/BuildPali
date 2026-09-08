@@ -193,25 +193,25 @@ public final class RedstoneCircuitAnalyzer {
         int support = getCount(componentCounts, ComponentType.SUPPORT);
 
         if (signal >= 16 && control <= 2) {
-            hints.add("긴 redstone dust 구간을 repeater/observer로 분절해 신호 지연과 폭을 줄이세요.");
+            hints.add("Break long redstone dust segments into repeater/observer sections to reduce signal delay and width.");
         }
         if (power >= 4) {
-            hints.add("토치/레버 기반 전원부를 더 얇은 edge-trigger 또는 observer 구간으로 압축하세요.");
+            hints.add("Compress torch/lever power sources into thinner edge-trigger or observer segments.");
         }
         if (control >= 4 && actuator <= 2) {
-            hints.add("동작부보다 제어부가 두드러집니다. 제어 블록을 수직 스택으로 모아 면적을 줄이세요.");
+            hints.add("Control section dominates actuator. Stack control blocks vertically to reduce footprint.");
         }
         if (support > totalBlocks / 2 && totalBlocks > 0) {
-            hints.add("지지 블록 비율이 높습니다. 회로층과 구조층을 분리해 core footprint를 줄이세요.");
+            hints.add("High support block ratio. Separate circuit and structure layers to reduce core footprint.");
         }
         if (volume > 0 && density < 0.25) {
-            hints.add("회로가 퍼져 있습니다. 배선 우회보다 직접 연결을 우선해 compact layout으로 재배치하세요.");
+            hints.add("Circuit is spread out. Prefer direct connections over wiring detours to achieve a compact layout.");
         }
         if (width * length > 0 && width * length >= 256 && totalBlocks < 128) {
-            hints.add("평면 면적이 큽니다. 층간 수직 압축으로 동일 기능을 더 좁은 footprint에 담으세요.");
+            hints.add("Large planar area. Compress vertically between layers to fit the same function in a smaller footprint.");
         }
         if (hints.isEmpty()) {
-            hints.add("현재 회로는 비교적 compact합니다. 기능 유지와 유지보수성 중심으로 미세 최적화하세요.");
+            hints.add("Circuit is relatively compact. Focus on fine-tuning for function and maintainability.");
         }
         return hints;
     }

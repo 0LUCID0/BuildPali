@@ -46,7 +46,7 @@ public final class TrainingDataExporter {
             }
         }
 
-        return String.format("✅ %d개 샘플을 %s로 내보냈습니다", trainingData.size(), filename);
+        return String.format("✅ Exported %d samples to %s", trainingData.size(), filename);
     }
 
     /**
@@ -64,7 +64,7 @@ public final class TrainingDataExporter {
                 StandardOpenOption.TRUNCATE_EXISTING)) {
 
             // 헤더
-            writer.write("ID,스타일,품질,구조타입,블록수,명령어수,검증상태");
+            writer.write("ID,style,quality,structure_type,block_count,command_count,validation_status");
             writer.newLine();
 
             // 데이터
@@ -83,7 +83,7 @@ public final class TrainingDataExporter {
             }
         }
 
-        return String.format("✅ %d개 샘플을 %s로 내보냈습니다", samples.size(), filename);
+        return String.format("✅ Exported %d samples to %s", samples.size(), filename);
     }
 
     /**
@@ -95,36 +95,36 @@ public final class TrainingDataExporter {
         StringBuilder summary = new StringBuilder();
 
         // 기본 통계
-        summary.append("=== 데이터셋 요약 ===\n\n");
-        summary.append(String.format("총 샘플: %d개\n", samples.size()));
-        summary.append(String.format("검증됨: %d개\n",
+        summary.append("=== Dataset Summary ===\n\n");
+        summary.append(String.format("Total samples: %d\n", samples.size()));
+        summary.append(String.format("Validated: %d\n",
             samples.stream().filter(s -> s.verified).count()));
-        summary.append(String.format("학습 가능: %d개\n\n",
+        summary.append(String.format("Trainable: %d\n\n",
             samples.stream().filter(BuildSampleCollector.BuildSample::isLearnable).count()));
 
         // 스타일별 분포
         Map<String, Long> styleDistribution = samples.stream()
             .collect(Collectors.groupingBy(s -> s.buildStyle, Collectors.counting()));
 
-        summary.append("스타일별 분포:\n");
+        summary.append("Distribution by style:\n");
         styleDistribution.forEach((style, count) ->
-            summary.append(String.format("  • %s: %d개\n", style, count)));
+            summary.append(String.format("  • %s: %d\n", style, count)));
 
         // 품질 분포
         Map<String, Long> qualityDistribution = samples.stream()
             .collect(Collectors.groupingBy(s -> s.quality.name(), Collectors.counting()));
 
-        summary.append("\n품질 분포:\n");
+        summary.append("\nQuality distribution:\n");
         qualityDistribution.forEach((quality, count) ->
-            summary.append(String.format("  • %s: %d개\n", quality, count)));
+            summary.append(String.format("  • %s: %d\n", quality, count)));
 
         // 구조 유형 분포
         Map<String, Long> structureDistribution = samples.stream()
             .collect(Collectors.groupingBy(s -> s.structureType.name(), Collectors.counting()));
 
-        summary.append("\n구조 유형 분포:\n");
+        summary.append("\nStructure type distribution:\n");
         structureDistribution.forEach((type, count) ->
-            summary.append(String.format("  • %s: %d개\n", type, count)));
+            summary.append(String.format("  • %s: %d\n", type, count)));
 
         // 파일 저장
         Path summaryFile = exportDir.resolve("dataset_summary.txt");
@@ -144,14 +144,14 @@ public final class TrainingDataExporter {
             .collect(Collectors.toList());
 
         StringBuilder list = new StringBuilder();
-        list.append("📚 학습 가능 샘플 목록\n\n");
-        list.append(String.format("총 %d개 (전체 %.1f%%)\n\n",
+        list.append("📚 Trainable Sample List\n\n");
+        list.append(String.format("Total %d (%.1f%% of all)\n\n",
             learnable.size(),
             100.0 * learnable.size() / samples.size()));
 
         for (BuildSampleCollector.BuildSample sample : learnable) {
             list.append(String.format(
-                "%s | %s | %s | %d블록 | %d명령\n",
+                "%s | %s | %s | %d blocks | %d cmds\n",
                 sample.sampleId,
                 sample.buildStyle,
                 sample.quality.name(),
@@ -175,8 +175,8 @@ public final class TrainingDataExporter {
         int batchSize
     ) throws IOException {
         StringBuilder prompt = new StringBuilder();
-        prompt.append("=== 검증 필요 샘플 ===\n\n");
-        prompt.append(String.format("총 %d개 중 %d개씩 나누어 검증하세요\n\n",
+        prompt.append("=== Samples Requiring Validation ===\n\n");
+        prompt.append(String.format("Validate %d samples in batches of %d\n\n",
             unverifiedSamples.size(),
             batchSize));
 
@@ -188,7 +188,7 @@ public final class TrainingDataExporter {
             for (int j = i; j < endIdx; j++) {
                 BuildSampleCollector.BuildSample sample = unverifiedSamples.get(j);
                 prompt.append(String.format(
-                    "[%d] %s\n    스타일: %s | 예상품질: %s | 구조: %s\n    승인: [ Y / N / ?]\n\n",
+                    "[%d] %s\n    Style: %s | Expected quality: %s | Structure: %s\n    Approve: [ Y / N / ?]\n\n",
                     j - i + 1,
                     sample.sampleId,
                     sample.buildStyle,
@@ -216,35 +216,35 @@ public final class TrainingDataExporter {
         long learnable = samples.stream().filter(BuildSampleCollector.BuildSample::isLearnable).count();
 
         StringBuilder guide = new StringBuilder();
-        guide.append("🎓 AI 학습 시작 가이드\n\n");
+        guide.append("🎓 AI Training Start Guide\n\n");
 
-        guide.append("1️⃣ 데이터 준비\n");
-        guide.append(String.format("   • 수집된 샘플: %d개\n", samples.size()));
-        guide.append(String.format("   • 학습 가능: %d개 (%.1f%%)\n\n",
+        guide.append("1️⃣ Data Preparation\n");
+        guide.append(String.format("   • Collected samples: %d\n", samples.size()));
+        guide.append(String.format("   • Trainable: %d (%.1f%%)\n\n",
             learnable, 100.0 * learnable / samples.size()));
 
-        guide.append("2️⃣ 분류 결과\n");
+        guide.append("2️⃣ Classification Results\n");
         long avgConfidence = Math.round(
             classifications.stream()
                 .mapToDouble(c -> c.confidenceScore)
                 .average()
                 .orElse(0) * 100
         );
-        guide.append(String.format("   • 평균 신뢰도: %d%%\n", avgConfidence));
-        guide.append(String.format("   • 권장율: %.1f%%\n\n",
+        guide.append(String.format("   • Avg confidence: %d%%\n", avgConfidence));
+        guide.append(String.format("   • Recommendation rate: %.1f%%\n\n",
             100.0 * classifications.stream().filter(c -> c.recommendForLearning).count() / classifications.size()));
 
-        guide.append("3️⃣ 다음 단계\n");
-        guide.append("   a) training_data.jsonl 다운로드\n");
-        guide.append("   b) 미세조정 모델에 업로드\n");
-        guide.append("   c) 에포크 3-5로 학습\n");
-        guide.append("   d) 평가셋으로 검증\n");
-        guide.append("   e) 프로덕션 모델로 업로드\n\n");
+        guide.append("3️⃣ Next Steps\n");
+        guide.append("   a) Download training_data.jsonl\n");
+        guide.append("   b) Upload to fine-tuning model\n");
+        guide.append("   c) Train for 3-5 epochs\n");
+        guide.append("   d) Validate with evaluation set\n");
+        guide.append("   e) Upload to production model\n\n");
 
-        guide.append("4️⃣ 예상 효과\n");
-        guide.append(String.format("   • 성공률: 50-60%% → 65-75%%\n"));
-        guide.append(String.format("   • 평균 품질: 55-65 → 70-80\n"));
-        guide.append("   • 학습 해석: 구체적 스타일별 패턴 습득\n\n");
+        guide.append("4️⃣ Expected Impact\n");
+        guide.append(String.format("   • Success rate: 50-60%% → 65-75%%\n"));
+        guide.append(String.format("   • Avg quality: 55-65 → 70-80\n"));
+        guide.append("   • Learning: acquire specific style patterns\n\n");
 
         // 파일 저장
         Path guideFile = exportDir.resolve("training_guide.txt");

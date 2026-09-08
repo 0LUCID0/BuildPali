@@ -48,7 +48,7 @@ public final class MacroManager {
         recording = true;
         recordingName = name;
         currentRecording.clear();
-        notify("§c● §f녹화 시작: " + name + " §8(명령 실행 후 stopRecording())");
+        notify(net.minecraft.text.Text.translatable("gui.macro.start", name).getString());
     }
 
     public static void stopRecording() {
@@ -57,9 +57,8 @@ public final class MacroManager {
         if (!currentRecording.isEmpty()) {
             macros.put(recordingName,
                 new MacroEntry(recordingName, new ArrayList<>(currentRecording),
-                    "녹화됨 (" + currentRecording.size() + "개 명령)"));
-            notify("§a■ §f녹화 완료: §b" + recordingName +
-                " §8(" + currentRecording.size() + "개)");
+                    net.minecraft.text.Text.translatable("gui.macro.recorded_desc", currentRecording.size()).getString()));
+            notify(net.minecraft.text.Text.translatable("gui.macro.complete", recordingName, currentRecording.size()).getString());
         }
         currentRecording.clear();
     }
@@ -76,7 +75,7 @@ public final class MacroManager {
     public static void playMacro(String name) {
         MacroEntry macro = macros.get(name);
         if (macro == null) {
-            notify("§c매크로를 찾을 수 없음: " + name);
+            notify(net.minecraft.text.Text.translatable("gui.macro.not_found", name).getString());
             return;
         }
 
@@ -84,17 +83,16 @@ public final class MacroManager {
         if (client == null || client.player == null
                 || client.player.networkHandler == null) return;
 
-        notify("§a▶ §f매크로 재생: §b" + name +
-            " §8(" + macro.commands().size() + "개 명령)");
+        notify(net.minecraft.text.Text.translatable("gui.macro.playing", name, macro.commands().size()).getString());
 
         // 각 명령 전송 (비동기 큐로 전송하면 더 좋지만 동기로 처리)
         for (String cmd : macro.commands()) {
             String normalized = cmd.startsWith("bp ") ? cmd : "bp " + cmd;
             try {
                 client.player.networkHandler.sendChatCommand(normalized);
-                EditorState.get().pushJob("매크로: " + cmd);
+                EditorState.get().pushJob(net.minecraft.text.Text.translatable("gui.macro.job_prefix", cmd).getString());
             } catch (Exception e) {
-                notify("§c명령 실패: " + cmd);
+                notify(net.minecraft.text.Text.translatable("gui.macro.failed", cmd).getString());
             }
         }
     }

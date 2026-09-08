@@ -118,39 +118,39 @@ public class RegressionDetector {
 
         public String getSummary() {
             StringBuilder sb = new StringBuilder();
-            sb.append(String.format("=== 회귀 감지 보고서: %s ===\n\n", reportId));
+            sb.append(String.format("=== Regression Detection Report: %s ===\n\n", reportId));
 
-            sb.append("📋 기본 정보\n");
-            sb.append(String.format("  기준 버전: %s\n", baselineVersion));
-            sb.append(String.format("  테스트 버전: %s\n", testVersion));
-            sb.append(String.format("  점검 시간: %d\n", reportTime));
-            sb.append(String.format("  종합 건강도: %.2f/100\n\n", overallHealthScore));
+            sb.append("📋 Basic Info\n");
+            sb.append(String.format("  Baseline version: %s\n", baselineVersion));
+            sb.append(String.format("  Test version: %s\n", testVersion));
+            sb.append(String.format("  Check time: %d\n", reportTime));
+            sb.append(String.format("  Overall health: %.2f/100\n\n", overallHealthScore));
 
-            sb.append("🚨 회귀 상태\n");
+            sb.append("🚨 Regression Status\n");
             if (hasRegression) {
-                sb.append(String.format("  ❌ 회귀 감지됨\n"));
-                sb.append(String.format("  심각: %d건\n", getCriticalCount()));
-                sb.append(String.format("  경고: %d건\n\n", getWarningCount()));
+                sb.append(String.format("  ❌ Regression detected\n"));
+                sb.append(String.format("  Critical: %d\n", getCriticalCount()));
+                sb.append(String.format("  Warning: %d\n\n", getWarningCount()));
             } else {
-                sb.append(String.format("  ✅ 회귀 없음\n\n"));
+                sb.append(String.format("  ✅ No regression\n\n"));
             }
 
             if (!issues.isEmpty()) {
-                sb.append("📊 상세 문제\n");
+                sb.append("📊 Issue Details\n");
                 for (RegressionIssue issue : issues) {
                     sb.append(String.format("  %s\n", issue));
                 }
                 sb.append("\n");
             }
 
-            sb.append("💡 권장사항\n");
+            sb.append("💡 Recommendations\n");
             if (hasRegression) {
-                sb.append("  1. 최근 변경사항 검토\n");
-                sb.append("  2. 영향받는 모듈 테스트\n");
-                sb.append("  3. 회귀 이슈 해결 후 재배포\n");
+                sb.append("  1. Review recent changes\n");
+                sb.append("  2. Test affected modules\n");
+                sb.append("  3. Fix regression issues, then redeploy\n");
             } else {
-                sb.append("  1. 안전하게 배포 가능\n");
-                sb.append("  2. 모니터링 계속 유지\n");
+                sb.append("  1. Safe to deploy\n");
+                sb.append("  2. Continue monitoring\n");
             }
 
             return sb.toString();

@@ -36,7 +36,7 @@ public class UserProfileLearner {
     public PersonalizedRecommendation generateRecommendation(String userId) {
         UserProfile profile = getProfile(userId);
         if (profile == null) {
-            return new PersonalizedRecommendation("기본", 50);
+            return new PersonalizedRecommendation("Default", 50);
         }
 
         PersonalizedRecommendation recommendation = new PersonalizedRecommendation();
@@ -105,10 +105,10 @@ public class UserProfileLearner {
 
         public String toString() {
             return String.format(
-                "프로필 통계\n" +
-                "  총 사용자: %d명\n" +
-                "  평균 만족도: %.1f/5\n" +
-                "  평균 충성도: %.1f%%",
+                "Profile Statistics\n" +
+                "  Total users: %d\n" +
+                "  Avg satisfaction: %.1f/5\n" +
+                "  Avg loyalty: %.1f%%",
                 totalUsers,
                 averageSatisfaction,
                 averageLoyalty * 100
@@ -145,13 +145,13 @@ public class UserProfileLearner {
 
         public String toString() {
             StringBuilder sb = new StringBuilder();
-            sb.append(String.format("🎯 맞춤 제안\n"));
-            sb.append(String.format("  스타일: %s\n", recommendedStyle));
-            sb.append(String.format("  복잡도: %d/5\n", complexityLevel));
-            sb.append(String.format("  신뢰도: %.1f%%\n", confidenceScore));
+            sb.append(String.format("🎯 Personalized Suggestions\n"));
+            sb.append(String.format("  Style: %s\n", recommendedStyle));
+            sb.append(String.format("  Complexity: %d/5\n", complexityLevel));
+            sb.append(String.format("  Confidence: %.1f%%\n", confidenceScore));
 
             if (!personalizedParameters.isEmpty()) {
-                sb.append("  개인화 매개변수:\n");
+                sb.append("  Personalization params:\n");
                 personalizedParameters.forEach((k, v) ->
                     sb.append(String.format("    %s: %.1f%%\n", k, v * 100))
                 );

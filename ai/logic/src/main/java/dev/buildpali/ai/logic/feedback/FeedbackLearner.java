@@ -28,24 +28,24 @@ public class FeedbackLearner {
 
         public String getSummary() {
             StringBuilder sb = new StringBuilder();
-            sb.append("=== 학습 결과 ===\n\n");
+            sb.append("=== Learning Results ===\n\n");
 
-            sb.append("✅ 개선사항\n");
+            sb.append("✅ Improvements\n");
             improvements.forEach(i -> sb.append(String.format("  • %s\n", i)));
 
             if (!recommendedActions.isEmpty()) {
-                sb.append("\n💡 권장사항\n");
+                sb.append("\n💡 Recommendations\n");
                 recommendedActions.forEach(a -> sb.append(String.format("  • %s\n", a)));
             }
 
             if (!confidenceChanges.isEmpty()) {
-                sb.append("\n📈 신뢰도 변화\n");
+                sb.append("\n📈 Confidence Change\n");
                 confidenceChanges.forEach((key, change) ->
                     sb.append(String.format("  %s: %+.1f%%\n", key, change))
                 );
             }
 
-            sb.append(String.format("\n🎯 총 개선 점수: %.2f\n", totalImprovementScore));
+            sb.append(String.format("\n🎯 Total improvement score: %.2f\n", totalImprovementScore));
 
             return sb.toString();
         }
@@ -106,10 +106,10 @@ public class FeedbackLearner {
 
         // 권장사항 추가
         if (negativeCount(feedbacks) > feedbacks.size() * 0.3) {
-            result.recommendedActions.add("프롬프트 명확성 검토 필요");
+            result.recommendedActions.add("Prompt clarity review needed");
         }
         if (avgConfidence(feedbacks) < 0.6) {
-            result.recommendedActions.add("컨텍스트 분석 개선 필요");
+            result.recommendedActions.add("Context analysis improvement needed");
         }
 
         return result;
@@ -125,17 +125,17 @@ public class FeedbackLearner {
         for (UserFeedback fb : negatives) {
             if (fb.getComment() != null && !fb.getComment().isEmpty()) {
                 // 간단한 키워드 기반 분류
-                if (fb.getComment().contains("느린")) {
-                    problems.merge("성능", 1, Integer::sum);
+                if (fb.getComment().contains("slow")) {
+                    problems.merge("performance", 1, Integer::sum);
                 }
-                if (fb.getComment().contains("부정확") || fb.getComment().contains("잘못")) {
-                    problems.merge("정확성", 1, Integer::sum);
+                if (fb.getComment().contains("inaccurate") || fb.getComment().contains("incorrect")) {
+                    problems.merge("accuracy", 1, Integer::sum);
                 }
-                if (fb.getComment().contains("재료") || fb.getComment().contains("색상")) {
-                    problems.merge("스타일_선택", 1, Integer::sum);
+                if (fb.getComment().contains("material") || fb.getComment().contains("color")) {
+                    problems.merge("style_selection", 1, Integer::sum);
                 }
-                if (fb.getComment().contains("대칭") || fb.getComment().contains("구조")) {
-                    problems.merge("배치_알고리즘", 1, Integer::sum);
+                if (fb.getComment().contains("symmetry") || fb.getComment().contains("structure")) {
+                    problems.merge("layout_algorithm", 1, Integer::sum);
                 }
             }
         }
@@ -143,9 +143,9 @@ public class FeedbackLearner {
         String topProblem = problems.entrySet().stream()
             .max(Comparator.comparingInt(Map.Entry::getValue))
             .map(Map.Entry::getKey)
-            .orElse("일반");
+            .orElse("general");
 
-        return String.format("프롬프트 개선: %s 문제 개선 필요 (+5%% 명확성)", topProblem);
+        return String.format("Prompt improvement: %s issue needs attention (+5%% clarity)", topProblem);
     }
 
     /**
@@ -161,18 +161,18 @@ public class FeedbackLearner {
             );
 
             if (fb.getComment() != null) {
-                if (fb.getComment().contains("창의")) strengths.merge("창의성", 1, Integer::sum);
-                if (fb.getComment().contains("정확")) strengths.merge("정확성", 1, Integer::sum);
-                if (fb.getComment().contains("빠른")) strengths.merge("성능", 1, Integer::sum);
+                if (fb.getComment().contains("creative")) strengths.merge("creativity", 1, Integer::sum);
+                if (fb.getComment().contains("accurate")) strengths.merge("accuracy", 1, Integer::sum);
+                if (fb.getComment().contains("fast")) strengths.merge("performance", 1, Integer::sum);
             }
         }
 
         String topStrength = strengths.entrySet().stream()
             .max(Comparator.comparingInt(Map.Entry::getValue))
             .map(Map.Entry::getKey)
-            .orElse("건축");
+            .orElse("building");
 
-        return String.format("패턴 강화: %s 패턴 강화 학습 (+3%% 정확도)", topStrength);
+        return String.format("Pattern reinforcement: strengthen %s pattern learning (+3%% accuracy)", topStrength);
     }
 
     /**
@@ -180,7 +180,7 @@ public class FeedbackLearner {
      */
     private String analyzeSuggestions(List<UserFeedback> suggestions) {
         return String.format(
-            "기능 추가: %d개 제안 검토 및 우선순위 결정 (+2%% 기능성)",
+            "Feature addition: review and prioritize %d suggestions (+2%% functionality)",
             suggestions.size()
         );
     }
@@ -196,23 +196,23 @@ public class FeedbackLearner {
                 fb.getCategory() == UserFeedback.FeedbackCategory.NEGATIVE) {
                 String comment = fb.getComment();
                 if (comment != null) {
-                    if (comment.contains("리소스")) issues.merge("리소스", 1, Integer::sum);
-                    if (comment.contains("시간초과")) issues.merge("시간초과", 1, Integer::sum);
-                    if (comment.contains("메모리")) issues.merge("메모리", 1, Integer::sum);
+                    if (comment.contains("resource")) issues.merge("resource", 1, Integer::sum);
+                    if (comment.contains("timeout")) issues.merge("timeout", 1, Integer::sum);
+                    if (comment.contains("memory")) issues.merge("memory", 1, Integer::sum);
                 }
             }
         }
 
         if (issues.isEmpty()) {
-            return "안정성: 반복 문제 없음 (+1%% 안정성)";
+            return "Stability: no recurring issues (+1%% stability)";
         }
 
         String topIssue = issues.entrySet().stream()
             .max(Comparator.comparingInt(Map.Entry::getValue))
             .map(Map.Entry::getKey)
-            .orElse("기타");
+            .orElse("other");
 
-        return String.format("버그 수정: %s 문제 %d건 해결 (+2%% 안정성)", topIssue, issues.get(topIssue));
+        return String.format("Bug fix: resolved %d %s issue(s) (+2%% stability)", topIssue, issues.get(topIssue));
     }
 
     private long negativeCount(List<UserFeedback> feedbacks) {

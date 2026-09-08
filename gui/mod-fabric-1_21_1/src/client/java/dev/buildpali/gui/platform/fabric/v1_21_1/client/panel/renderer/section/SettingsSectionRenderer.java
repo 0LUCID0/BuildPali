@@ -7,6 +7,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.WorldEdit
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.ui.PanelUiToolkit.*;
 
@@ -30,63 +31,63 @@ public final class SettingsSectionRenderer implements WorldEditorSectionRenderer
         int sy = py - s.scrollY;
         int halfW = (cw - ROW_GAP) / 2;
 
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 테마");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.section.theme.header").getString());
         String themeLabel = UIThemeManager.isLightMode()
-            ? "☀ 라이트 모드 (클릭으로 전환)"
-            : "다크 모드 (클릭으로 전환)";
+            ? Text.translatable("gui.section.theme.light").getString()
+            : Text.translatable("gui.section.theme.dark").getString();
         boolean hT = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
         drawButton(ctx, tr, cx, sy, cw, BTN_H, themeLabel, false, hT, false);
         sy += BTN_H + ROW_GAP + SEC_PAD;
 
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 옵션");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.section.options.header").getString());
         int toggleW = 45;
         int labelW = cw - toggleW - ROW_GAP;
-        ctx.drawTextWithShadow(tr, "실시간 미리보기", cx, sy + 5, colText());
+        ctx.drawTextWithShadow(tr, Text.translatable("gui.section.options.realtime_preview").getString(), cx, sy + 5, colText());
         drawToggle(ctx, tr, cx + labelW + ROW_GAP, sy, toggleW, BTN_H, s.settingsPreviewEnabled);
         sy += BTN_H + ROW_GAP;
-        ctx.drawTextWithShadow(tr, "자동 저장", cx, sy + 5, colText());
+        ctx.drawTextWithShadow(tr, Text.translatable("gui.section.options.autosave").getString(), cx, sy + 5, colText());
         drawToggle(ctx, tr, cx + labelW + ROW_GAP, sy, toggleW, BTN_H, s.settingsAutoSave);
         sy += BTN_H + ROW_GAP + SEC_PAD;
 
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 작업 속도");
-        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "속도", s.settingsSpeed, 0.1, 3.0, 0.1);
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.section.speed.header").getString());
+        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, Text.translatable("gui.section.speed.label").getString(), s.settingsSpeed, 0.1, 3.0, 0.1);
 
         sy += SEC_PAD;
         boolean hReset = isOver(mouseX, mouseY, cx, sy, halfW, BTN_H);
         boolean hSave  = isOver(mouseX, mouseY, cx + halfW + ROW_GAP, sy, halfW, BTN_H);
-        drawButton(ctx, tr, cx, sy, halfW, BTN_H, "기본값 초기화", false, hReset, false);
-        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, "설정 저장", false, hSave, false);
+        drawButton(ctx, tr, cx, sy, halfW, BTN_H, Text.translatable("gui.section.btn.reset").getString(), false, hReset, false);
+        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, Text.translatable("gui.section.btn.save").getString(), false, hSave, false);
         sy += BTN_H + ROW_GAP + SEC_PAD;
 
         // ── 인터랙션 모드 (스포이드 + 클릭 교체) ───────────────────────────
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 인터랙션 모드");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.section.interaction.header").getString());
         boolean eyeOn = EditorState.get().eyedropperActive;
         boolean repOn = EditorState.get().clickReplaceActive;
         boolean hEye = isOver(mouseX, mouseY, cx, sy, halfW, BTN_H);
         boolean hRep = isOver(mouseX, mouseY, cx + halfW + ROW_GAP, sy, halfW, BTN_H);
         drawButton(ctx, tr, cx, sy, halfW, BTN_H,
-            eyeOn ? "§e✦ 스포이드 ON" : "✦ 스포이드 (Alt+3)", eyeOn, hEye, false);
+            eyeOn ? Text.translatable("gui.section.interaction.eyedropper_on").getString() : Text.translatable("gui.section.interaction.eyedropper_off").getString(), eyeOn, hEye, false);
         drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H,
-            repOn ? "§c교체 ON" : "교체 (Alt+4)", repOn, hRep, false);
+            repOn ? Text.translatable("gui.section.interaction.replace_on").getString() : Text.translatable("gui.section.interaction.replace_off").getString(), repOn, hRep, false);
         sy += BTN_H + ROW_GAP;
         String repMat = EditorState.get().clickReplaceMaterial;
-        ctx.drawTextWithShadow(tr, "§7교체 재료: §f" + repMat, cx + 4, sy + 2, colMuted());
+        ctx.drawTextWithShadow(tr, Text.translatable("gui.section.interaction.replace_material", repMat).getString(), cx + 4, sy + 2, colMuted());
         sy += LABEL_H + ROW_GAP + SEC_PAD;
 
         // ── Fast 모드 ──────────────────────────────────────
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 성능 / 제한");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.section.performance.header").getString());
         boolean fastOn = EditorState.get().fastMode;
         boolean hFast  = isOver(mouseX, mouseY, cx, sy, cw, BTN_H);
-        String fastLabel = fastOn ? "⚡ Fast 모드 ON (클릭=OFF)" : "⚡ Fast 모드 OFF (클릭=ON)";
+        String fastLabel = fastOn ? Text.translatable("gui.section.performance.fast_on").getString() : Text.translatable("gui.section.performance.fast_off").getString();
         drawButton(ctx, tr, cx, sy, cw, BTN_H, fastLabel, fastOn, hFast, false);
         sy += BTN_H + ROW_GAP;
 
-        ctx.drawTextWithShadow(tr, "블록 제한:", cx, sy + 5, colText());
+        ctx.drawTextWithShadow(tr, Text.translatable("gui.section.performance.block_limit").getString(), cx, sy + 5, colText());
         int limitInputW = cw - 60 - halfW - ROW_GAP;
         drawInputField(ctx, tr, cx + 60, sy, limitInputW, BTN_H,
             s.settingsLimitStr, s.settingsLimitFocused, s.settingsLimitCursor, -1, -1);
         boolean hLimitApply = isOver(mouseX, mouseY, cx + cw - halfW, sy, halfW, BTN_H);
-        drawButton(ctx, tr, cx + cw - halfW, sy, halfW, BTN_H, "적용", false, hLimitApply, false);
+        drawButton(ctx, tr, cx + cw - halfW, sy, halfW, BTN_H, Text.translatable("gui.section.performance.apply").getString(), false, hLimitApply, false);
     }
 
     @Override

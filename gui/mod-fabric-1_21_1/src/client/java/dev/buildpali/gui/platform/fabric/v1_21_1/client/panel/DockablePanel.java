@@ -41,41 +41,49 @@ public class DockablePanel {
     static final int CREATIVE_TOOL_CONTENT_WIDTH = 280;
 
     public enum PanelType {
-        INVENTORY("인벤토리"),
-        CREATIVE("크리에이티브"),
-        PROPERTIES("속성 편집기"),
-        NBT_EDITOR("NBT 편집기"),
-        RECIPE_VIEWER("레시피 뷰어"),
-        ENTITY_MANAGER("엔티티 관리"),
-        MONITORING("모니터링"),
-        BLOCK_HISTORY("블록 히스토리"),
-        BLOCK_STATE_INSPECTOR("블록 상태 검사기"),
-        BLOCK_VIEWPORT_3D("3D 뷰포트"),
-        GRADIENT_BUILDER("그라디언트 빌더"),
-        PALETTE_MANAGER("팔레트 관리"),
-        COLOR_FILTER("색상 필터"),
-        CUSTOM_COLLECTION("커스텀 컬렉션"),
-        PROPERTY_FILTER("속성 필터"),
-        SHAPE("도형 생성"),
-        SELECTION("선택 도구"),
-        CLIPBOARD("클립보드"),
-        HISTORY("히스토리"),
-        TERRAIN("지형 편집"),
-        IO("3D I/O"),
-        AI("AI 어시스턴트"),
-        SETTINGS("설정"),
-        OPERATIONS("편집"),
-        BRUSH("브러시"),
-        GENERATE("생성"),
-        MASK("마스크"),
-        PATTERN("패턴 팔레트"),
-        BIOME("바이옴"),
-        REGION_INFO("영역 정보");
+        INVENTORY("gui.panel.type.inventory"),
+        CREATIVE("gui.panel.type.creative"),
+        PROPERTIES("gui.panel.type.properties"),
+        NBT_EDITOR("gui.panel.type.nbt_editor"),
+        RECIPE_VIEWER("gui.panel.type.recipe_viewer"),
+        ENTITY_MANAGER("gui.panel.type.entity_manager"),
+        MONITORING("gui.panel.type.monitoring"),
+        BLOCK_HISTORY("gui.panel.type.block_history"),
+        BLOCK_STATE_INSPECTOR("gui.panel.type.block_state_inspector"),
+        BLOCK_VIEWPORT_3D("gui.panel.type.block_viewport_3d"),
+        GRADIENT_BUILDER("gui.panel.type.gradient_builder"),
+        PALETTE_MANAGER("gui.panel.type.palette_manager"),
+        COLOR_FILTER("gui.panel.type.color_filter"),
+        CUSTOM_COLLECTION("gui.panel.type.custom_collection"),
+        PROPERTY_FILTER("gui.panel.type.property_filter"),
+        SHAPE("gui.panel.type.shape"),
+        SELECTION("gui.panel.type.selection"),
+        CLIPBOARD("gui.panel.type.clipboard"),
+        HISTORY("gui.panel.type.history"),
+        TERRAIN("gui.panel.type.terrain"),
+        IO("gui.panel.type.io"),
+        AI("gui.panel.type.ai"),
+        SETTINGS("gui.panel.type.settings"),
+        OPERATIONS("gui.panel.type.operations"),
+        BRUSH("gui.panel.type.brush"),
+        GENERATE("gui.panel.type.generate"),
+        MASK("gui.panel.type.mask"),
+        PATTERN("gui.panel.type.pattern"),
+        BIOME("gui.panel.type.biome"),
+        REGION_INFO("gui.panel.type.region_info");
 
-        public final String displayName;
+        public final String translationKey;
 
-        PanelType(String displayName) {
-            this.displayName = displayName;
+        PanelType(String translationKey) {
+            this.translationKey = translationKey;
+        }
+
+        public String getDisplayName() {
+            return net.minecraft.text.Text.translatable(translationKey).getString();
+        }
+
+        public net.minecraft.text.Text getDisplayNameText() {
+            return net.minecraft.text.Text.translatable(translationKey);
         }
     }
 

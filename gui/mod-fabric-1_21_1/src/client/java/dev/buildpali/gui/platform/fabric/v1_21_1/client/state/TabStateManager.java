@@ -74,24 +74,24 @@ public class TabStateManager {
         int rightX = screenWidth - rightW;
 
         // left dock: AXIOM-style single tool tab (actual tool content is context-switched)
-        leftTabManager.addTab("도구", new DockablePanel(leftW, panelH, 0, panelStartY,
+        leftTabManager.addTab(DockablePanel.PanelType.OPERATIONS.getDisplayName(), new DockablePanel(leftW, panelH, 0, panelStartY,
             GuiLayoutConstants.DOCK_LEFT, DockablePanel.PanelType.OPERATIONS), false);
 
         // right dock (AI / inspector / context)
-        addTabWithModuleCheck(rightTabManager, "AI 어시스턴트", new DockablePanel(rightW, panelH, rightX, panelStartY,
+        addTabWithModuleCheck(rightTabManager, DockablePanel.PanelType.AI.getDisplayName(), new DockablePanel(rightW, panelH, rightX, panelStartY,
             GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.AI));
-        rightTabManager.addTab("속성", new DockablePanel(rightW, panelH, rightX, panelStartY,
+        rightTabManager.addTab(DockablePanel.PanelType.PROPERTIES.getDisplayName(), new DockablePanel(rightW, panelH, rightX, panelStartY,
             GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.PROPERTIES), true);
-        rightTabManager.addTab("히스토리", new DockablePanel(rightW, panelH, rightX, panelStartY,
+        rightTabManager.addTab(DockablePanel.PanelType.HISTORY.getDisplayName(), new DockablePanel(rightW, panelH, rightX, panelStartY,
             GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.HISTORY), true);
-        rightTabManager.addTab("인벤토리", inventoryPanel, true);
+        rightTabManager.addTab(DockablePanel.PanelType.INVENTORY.getDisplayName(), inventoryPanel, true);
         if (isDebugConsoleEnabled()) {
-            rightTabManager.addTab("모니터링", new DockablePanel(rightW, panelH, rightX, panelStartY,
+            rightTabManager.addTab(DockablePanel.PanelType.MONITORING.getDisplayName(), new DockablePanel(rightW, panelH, rightX, panelStartY,
                 GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.MONITORING), true);
         }
-        rightTabManager.addTab("영역 정보", new DockablePanel(rightW, panelH, rightX, panelStartY,
+        rightTabManager.addTab(DockablePanel.PanelType.REGION_INFO.getDisplayName(), new DockablePanel(rightW, panelH, rightX, panelStartY,
             GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.REGION_INFO), true);
-        rightTabManager.addTab("바이옴", new DockablePanel(rightW, panelH, rightX, panelStartY,
+        rightTabManager.addTab(DockablePanel.PanelType.BIOME.getDisplayName(), new DockablePanel(rightW, panelH, rightX, panelStartY,
             GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.BIOME), true);
 
         enforceCanonicalDockAssignments(panelStartY, panelH, leftW, rightW, rightX);
@@ -111,30 +111,30 @@ public class TabStateManager {
         enforceSingleLeftToolTab(panelStartY, panelH, leftW);
 
         if (inventoryPanel != null && !hasPanelTypeAnywhere(DockablePanel.PanelType.INVENTORY)) {
-            rightTabManager.addTab("인벤토리", inventoryPanel, true);
+            rightTabManager.addTab(DockablePanel.PanelType.INVENTORY.getDisplayName(), inventoryPanel, true);
         }
         if (!hasPanelTypeAnywhere(DockablePanel.PanelType.AI)) {
-            addTabWithModuleCheck(rightTabManager, "AI 어시스턴트", new DockablePanel(rightW, panelH, rightX, panelStartY,
+            addTabWithModuleCheck(rightTabManager, DockablePanel.PanelType.AI.getDisplayName(), new DockablePanel(rightW, panelH, rightX, panelStartY,
                 GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.AI));
         }
         if (!hasPanelTypeAnywhere(DockablePanel.PanelType.PROPERTIES)) {
-            rightTabManager.addTab("속성", new DockablePanel(rightW, panelH, rightX, panelStartY,
+            rightTabManager.addTab(DockablePanel.PanelType.PROPERTIES.getDisplayName(), new DockablePanel(rightW, panelH, rightX, panelStartY,
                 GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.PROPERTIES), true);
         }
         if (!hasPanelTypeAnywhere(DockablePanel.PanelType.HISTORY)) {
-            rightTabManager.addTab("히스토리", new DockablePanel(rightW, panelH, rightX, panelStartY,
+            rightTabManager.addTab(DockablePanel.PanelType.HISTORY.getDisplayName(), new DockablePanel(rightW, panelH, rightX, panelStartY,
                 GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.HISTORY), true);
         }
         if (isDebugConsoleEnabled() && !hasPanelTypeAnywhere(DockablePanel.PanelType.MONITORING)) {
-            rightTabManager.addTab("모니터링", new DockablePanel(rightW, panelH, rightX, panelStartY,
+            rightTabManager.addTab(DockablePanel.PanelType.MONITORING.getDisplayName(), new DockablePanel(rightW, panelH, rightX, panelStartY,
                 GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.MONITORING), true);
         }
         if (!hasPanelTypeAnywhere(DockablePanel.PanelType.REGION_INFO)) {
-            rightTabManager.addTab("영역 정보", new DockablePanel(rightW, panelH, rightX, panelStartY,
+            rightTabManager.addTab(DockablePanel.PanelType.REGION_INFO.getDisplayName(), new DockablePanel(rightW, panelH, rightX, panelStartY,
                 GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.REGION_INFO), true);
         }
         if (!hasPanelTypeAnywhere(DockablePanel.PanelType.BIOME)) {
-            rightTabManager.addTab("바이옴", new DockablePanel(rightW, panelH, rightX, panelStartY,
+            rightTabManager.addTab(DockablePanel.PanelType.BIOME.getDisplayName(), new DockablePanel(rightW, panelH, rightX, panelStartY,
                 GuiLayoutConstants.DOCK_RIGHT, DockablePanel.PanelType.BIOME), true);
         }
 
@@ -257,7 +257,7 @@ public class TabStateManager {
 
     private void enforceSingleLeftToolTab(int panelStartY, int panelH, int leftW) {
         leftTabManager.getTabs().clear();
-        leftTabManager.addTab("도구", new DockablePanel(
+        leftTabManager.addTab(DockablePanel.PanelType.OPERATIONS.getDisplayName(), new DockablePanel(
             leftW,
             Math.max(panelH, 1),
             0,

@@ -6,6 +6,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelSt
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.WorldEditorSectionRenderer;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.ui.PanelUiToolkit.*;
 
@@ -23,14 +24,14 @@ public final class SelectionSectionRenderer implements WorldEditorSectionRendere
         int cw = pw - PAD * 2;
         int sy = py - s.scrollY;
 
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 선택 도구");
-        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, " 마법 지팡이 (Wand) 활성화", false);
-        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, "➕  선택 영역 확대 (+5칸)", false);
-        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, "➖  선택 영역 축소 (-5칸)", false);
-        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, "⬛  선택 초기화", false);
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.sel.section.tools").getString());
+        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, Text.translatable("gui.sel.btn.wand").getString(), false);
+        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, Text.translatable("gui.sel.btn.expand_5").getString(), false);
+        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, Text.translatable("gui.sel.btn.contract_5").getString(), false);
+        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, Text.translatable("gui.sel.btn.clear").getString(), false);
 
         sy += SEC_PAD;
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 레이트레이스 선택 (바라보기)");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.sel.section.raytrace").getString());
         int halfW = (cw - ROW_GAP) / 2;
         boolean hH1 = isOver(mouseX, mouseY, cx, sy, halfW, BTN_H);
         boolean hH2 = isOver(mouseX, mouseY, cx + halfW + ROW_GAP, sy, halfW, BTN_H);
@@ -40,29 +41,29 @@ public final class SelectionSectionRenderer implements WorldEditorSectionRendere
 
         // ── AXIOM 스타일 Pos 지정 (프리뷰 후 좌클릭 확정) ──────────
         sy += SEC_PAD;
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ AXIOM Pos 지정 (프리뷰)");
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.sel.section.axiom_pos").getString());
         EditorState edState = EditorState.get();
         boolean pos1Active = edState.selectionPosToolActive && edState.selectionPosToolIndex == 1;
         boolean pos2Active = edState.selectionPosToolActive && edState.selectionPosToolIndex == 2;
         String statusTxt;
-        if (pos1Active)      statusTxt = "§c● Pos1 활성 — 월드 좌클릭으로 확정 | ESC 취소";
-        else if (pos2Active) statusTxt = "§9● Pos2 활성 — 월드 좌클릭으로 확정 | ESC 취소";
-        else                 statusTxt = "§7○ 비활성 (버튼 클릭으로 도구 활성)";
+        if (pos1Active)      statusTxt = Text.translatable("gui.sel.pos1_active").getString();
+        else if (pos2Active) statusTxt = Text.translatable("gui.sel.pos2_active").getString();
+        else                 statusTxt = Text.translatable("gui.sel.pos_inactive").getString();
         ctx.drawTextWithShadow(tr, statusTxt, cx + 4, sy, colText());
         sy += LABEL_H + ROW_GAP;
         boolean hAx1 = !pos1Active && isOver(mouseX, mouseY, cx, sy, halfW, BTN_H);
         boolean hAx2 = !pos2Active && isOver(mouseX, mouseY, cx + halfW + ROW_GAP, sy, halfW, BTN_H);
-        drawButton(ctx, tr, cx, sy, halfW, BTN_H, "Pos1 지정", pos1Active, hAx1, false);
-        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, "Pos2 지정", pos2Active, hAx2, false);
+        drawButton(ctx, tr, cx, sy, halfW, BTN_H, Text.translatable("gui.sel.btn.pos1").getString(), pos1Active, hAx1, false);
+        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, Text.translatable("gui.sel.btn.pos2").getString(), pos2Active, hAx2, false);
         sy += BTN_H + ROW_GAP;
         // 힌트: G 키로 면 잡기 (이미 존재하는 기능을 UI 에 노출)
-        ctx.drawTextWithShadow(tr, "§8힌트: 게임 화면에서 §fG§8 = 선택 면 잡기 (Face Grab)", cx + 4, sy, colMuted());
+        ctx.drawTextWithShadow(tr, Text.translatable("gui.sel.face_grab_hint").getString(), cx + 4, sy, colMuted());
         sy += LABEL_H + ROW_GAP;
 
         sy += SEC_PAD;
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 청크 / 이동");
-        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, " 현재 청크 선택", false);
-        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, "이동량", s.selShiftAmount, 1, 64, 1);
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.sel.section.chunk_move").getString());
+        sy = drawFullBtn(ctx, tr, mouseX, mouseY, cx, sy, cw, Text.translatable("gui.sel.btn.current_chunk").getString(), false);
+        sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, Text.translatable("gui.sel.stepper.move_amount").getString(), s.selShiftAmount, 1, 64, 1);
         int w3 = (cw - ROW_GAP * 2) / 3;
         boolean hSh = isOver(mouseX, mouseY, cx, sy, w3, BTN_H);
         boolean hIn = isOver(mouseX, mouseY, cx + w3 + ROW_GAP, sy, w3, BTN_H);
@@ -73,12 +74,12 @@ public final class SelectionSectionRenderer implements WorldEditorSectionRendere
         sy += BTN_H + ROW_GAP;
 
         sy += SEC_PAD;
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 선택 정보");
-        ctx.drawTextWithShadow(tr, "§7현재: §f(클릭으로 정보 갱신)", cx + 4, sy, colMuted());
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.sel.section.info").getString());
+        ctx.drawTextWithShadow(tr, Text.translatable("gui.sel.current_info_hint").getString(), cx + 4, sy, colMuted());
         sy += LABEL_H + ROW_GAP + SEC_PAD;
 
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 선택 모드");
-        String[] modeLbls = WorldEditorPanelState.SEL_MODE_LABELS;
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.sel.section.mode").getString());
+        String[] modeLbls = WorldEditorPanelState.getSelModeLabels();
         int mw = (cw - ROW_GAP * (modeLbls.length - 1)) / modeLbls.length;
         for (int i = 0; i < modeLbls.length; i++) {
             int bx = cx + i * (mw + ROW_GAP);
@@ -88,21 +89,21 @@ public final class SelectionSectionRenderer implements WorldEditorSectionRendere
         }
         sy += BTN_H + ROW_GAP + SEC_PAD;
 
-        sy = drawSectionHeader(ctx, tr, cx, sy, cw, "▶ 영역 불리언");
-        ctx.drawTextWithShadow(tr, "§7현재 선택 + 마지막 저장 영역", cx + 4, sy, colMuted());
+        sy = drawSectionHeader(ctx, tr, cx, sy, cw, Text.translatable("gui.sel.section.boolean").getString());
+        ctx.drawTextWithShadow(tr, Text.translatable("gui.sel.boolean_hint").getString(), cx + 4, sy, colMuted());
         sy += LABEL_H + ROW_GAP;
         int boolW = (cw - ROW_GAP * 2) / 3;
         boolean hUn  = isOver(mouseX, mouseY, cx, sy, boolW, BTN_H);
         boolean hInt = isOver(mouseX, mouseY, cx + boolW + ROW_GAP, sy, boolW, BTN_H);
         boolean hSub = isOver(mouseX, mouseY, cx + (boolW + ROW_GAP) * 2, sy, boolW, BTN_H);
-        drawButton(ctx, tr, cx, sy, boolW, BTN_H, "∪ 합집합", false, hUn, false);
-        drawButton(ctx, tr, cx + boolW + ROW_GAP, sy, boolW, BTN_H, "∩ 교집합", false, hInt, false);
-        drawButton(ctx, tr, cx + (boolW + ROW_GAP) * 2, sy, boolW, BTN_H, "∖ 차집합", false, hSub, false);
+        drawButton(ctx, tr, cx, sy, boolW, BTN_H, Text.translatable("gui.sel.btn.union").getString(), false, hUn, false);
+        drawButton(ctx, tr, cx + boolW + ROW_GAP, sy, boolW, BTN_H, Text.translatable("gui.sel.btn.intersect").getString(), false, hInt, false);
+        drawButton(ctx, tr, cx + (boolW + ROW_GAP) * 2, sy, boolW, BTN_H, Text.translatable("gui.sel.btn.subtract").getString(), false, hSub, false);
         sy += BTN_H + ROW_GAP;
         boolean hStore  = isOver(mouseX, mouseY, cx, sy, halfW, BTN_H);
         boolean hChunkS = isOver(mouseX, mouseY, cx + halfW + ROW_GAP, sy, halfW, BTN_H);
-        drawButton(ctx, tr, cx, sy, halfW, BTN_H, "현재 저장", false, hStore, false);
-        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, "청크 확장", false, hChunkS, false);
+        drawButton(ctx, tr, cx, sy, halfW, BTN_H, Text.translatable("gui.sel.btn.save_current").getString(), false, hStore, false);
+        drawButton(ctx, tr, cx + halfW + ROW_GAP, sy, halfW, BTN_H, Text.translatable("gui.sel.btn.expand_chunk").getString(), false, hChunkS, false);
     }
 
     @Override

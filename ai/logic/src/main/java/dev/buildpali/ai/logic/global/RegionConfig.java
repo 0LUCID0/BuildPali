@@ -8,10 +8,10 @@ package dev.buildpali.ai.logic.global;
 public class RegionConfig {
 
     public enum Region {
-        US_EAST("us-east", "미국 동부", 37.7749, -122.4194, "America/Los_Angeles"),
-        EU_WEST("eu-west", "유럽 서부", 51.5074, -0.1278, "Europe/London"),
-        AP_SOUTHEAST("ap-southeast", "아시아 남동부", 1.3521, 103.8198, "Asia/Singapore"),
-        AP_NORTHEAST("ap-northeast", "아시아 동북부", 35.6762, 139.6503, "Asia/Tokyo");
+        US_EAST("us-east", "US East", 37.7749, -122.4194, "America/Los_Angeles"),
+        EU_WEST("eu-west", "Europe West", 51.5074, -0.1278, "Europe/London"),
+        AP_SOUTHEAST("ap-southeast", "Asia Southeast", 1.3521, 103.8198, "Asia/Singapore"),
+        AP_NORTHEAST("ap-northeast", "Asia Northeast", 35.6762, 139.6503, "Asia/Tokyo");
 
         public final String id;
         public final String displayName;
@@ -120,15 +120,15 @@ public class RegionConfig {
      */
     public String toString() {
         return String.format(
-            "🌍 리전: %s (%s)\n" +
-            "  좌표: %.2f, %.2f\n" +
-            "  상태: %s (지연: %.0fms)\n" +
-            "  최대 동시: %d\n",
+            "🌍 Region: %s (%s)\n" +
+            "  Coordinates: %.2f, %.2f\n" +
+            "  Status: %s (latency: %.0fms)\n" +
+            "  Max concurrent: %d\n",
             displayName,
             regionId,
             latitude,
             longitude,
-            isHealthy ? "✅ 정상" : "❌ 장애",
+            isHealthy ? "✅ Healthy" : "❌ Down",
             recentLatencyMs,
             maxConcurrentConnections
         );

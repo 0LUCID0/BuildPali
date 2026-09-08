@@ -102,11 +102,11 @@ public final class CommandPresetStore {
                 "edit fill air"
             };
             d.slotNames = new String[] {
-                "부드럽게",
-                "침식",
-                "구체 도형",
-                "채우기 (돌)",
-                "지우기"
+                "Smooth",
+                "Erosion",
+                "Sphere Shape",
+                "Fill (Stone)",
+                "Clear (Air)"
             };
             d.slotBlocks = new String[] {"stone", "stone", "stone", "stone", "air"};
             d.slotRadii = new int[] {5, 4, 10, 5, 5};

@@ -28,7 +28,7 @@ public final class EditorState extends EditorToolState {
     public void setActiveVoxelObject(dev.buildpali.api.object.VoxelObject obj) {
         super.setActiveVoxelObject(obj);
         if (obj != null) {
-            showToast("§fVoxelObject 활성: §b" + obj.name() + " §7(" + obj.blockCount() + "블록)", false);
+            showToast(net.minecraft.text.Text.translatable("gui.state.voxel_active", obj.name(), obj.blockCount()).getString(), false);
         }
     }
 

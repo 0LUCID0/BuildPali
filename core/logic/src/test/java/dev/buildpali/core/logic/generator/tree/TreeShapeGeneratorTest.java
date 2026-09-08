@@ -42,7 +42,7 @@ class TreeShapeGeneratorTest {
                          (a.heightUsed != c.heightUsed) ||
                          (a.leaves.size() != b.leaves.size()) ||
                          (a.leaves.size() != c.leaves.size());
-        assertTrue(differ, "인접한 세 위치 oak 가 모두 같은 형태 → 시드 해싱이 너무 약함");
+        assertTrue(differ, "Adjacent three oak positions all have identical shape -> seed hashing is too weak");
     }
 
     @Test
@@ -68,8 +68,8 @@ class TreeShapeGeneratorTest {
                 if (s.heightUsed < min) min = s.heightUsed;
                 if (s.heightUsed > max) max = s.heightUsed;
             }
-            assertTrue(min >= bounds[t][0], types[t] + " min height=" + min + " < 하한 " + bounds[t][0]);
-            assertTrue(max <= bounds[t][1], types[t] + " max height=" + max + " > 상한 " + bounds[t][1]);
+            assertTrue(min >= bounds[t][0], types[t] + " min height=" + min + " < lower bound " + bounds[t][0]);
+            assertTrue(max <= bounds[t][1], types[t] + " max height=" + max + " > upper bound " + bounds[t][1]);
         }
     }
 
@@ -77,9 +77,9 @@ class TreeShapeGeneratorTest {
     void nonEmpty_allTypesProduceTrunkAndLeaves() {
         for (TreeShapeGenerator.Type type : TreeShapeGenerator.Type.values()) {
             TreeShapeGenerator.Shape s = TreeShapeGenerator.generate(type, 0, 64, 0);
-            assertFalse(s.trunk.isEmpty(), type + " 는 기둥이 최소 1블록 있어야 함");
+            assertFalse(s.trunk.isEmpty(), type + " trunk must have at least 1 block");
             if (type != TreeShapeGenerator.Type.BAMBOO) {
-                assertFalse(s.leaves.isEmpty(), type + " 는 캐노피가 최소 1블록 있어야 함");
+                assertFalse(s.leaves.isEmpty(), type + " canopy must have at least 1 block");
             }
         }
     }
@@ -97,13 +97,13 @@ class TreeShapeGeneratorTest {
     void computeSeed_isDeterministic() {
         long a = TreeShapeGenerator.computeSeed(1, 2, 3, TreeShapeGenerator.Type.OAK);
         long b = TreeShapeGenerator.computeSeed(1, 2, 3, TreeShapeGenerator.Type.OAK);
-        assertEquals(a, b, "computeSeed 는 결정적이어야 함");
+        assertEquals(a, b, "computeSeed must be deterministic");
 
         long c = TreeShapeGenerator.computeSeed(1, 2, 3, TreeShapeGenerator.Type.BIRCH);
-        assertNotEquals(a, c, "다른 타입은 다른 시드");
+        assertNotEquals(a, c, "different types must yield different seeds");
 
         long d = TreeShapeGenerator.computeSeed(2, 2, 3, TreeShapeGenerator.Type.OAK);
-        assertNotEquals(a, d, "다른 x 는 다른 시드");
+        assertNotEquals(a, d, "different x must yield different seeds");
     }
 
     @Test
@@ -136,7 +136,7 @@ class TreeShapeGeneratorTest {
         }
         // 최소 절반은 달라야 (salt 가 실제로 결과에 영향)
         assertTrue(diffCount * 2 >= total,
-                "salt 변경이 shape 에 실제로 영향을 미쳐야 함 (diff " + diffCount + "/" + total + ")");
+                "salt changes must actually affect shape (diff " + diffCount + "/" + total + ")");
     }
 
     @Test
@@ -146,9 +146,9 @@ class TreeShapeGeneratorTest {
         for (TreeShapeGenerator.Type type : TreeShapeGenerator.Type.values()) {
             TreeShapeGenerator.Shape a = TreeShapeGenerator.generate(type, 10, 20, 30, salt);
             TreeShapeGenerator.Shape b = TreeShapeGenerator.generate(type, 10, 20, 30, salt);
-            assertEquals(a.trunk.size(),  b.trunk.size(),  type + " trunk 결정성");
-            assertEquals(a.leaves.size(), b.leaves.size(), type + " leaves 결정성");
-            assertEquals(a.heightUsed,    b.heightUsed,    type + " height 결정성");
+            assertEquals(a.trunk.size(),  b.trunk.size(),  type + " trunk determinism");
+            assertEquals(a.leaves.size(), b.leaves.size(), type + " leaves determinism");
+            assertEquals(a.heightUsed,    b.heightUsed,    type + " height determinism");
             for (int i = 0; i < a.trunk.size(); i++) {
                 assertArrayEquals(a.trunk.get(i), b.trunk.get(i), type + " trunk[" + i + "]");
             }

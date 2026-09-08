@@ -30,12 +30,12 @@ public class CacheOptimizer {
 
         public String toString() {
             return String.format(
-                "캐시 메트릭\n" +
-                "  히트: %d (%.1f%%)\n" +
-                "  미스: %d (%.1f%%)\n" +
-                "  제거: %d\n" +
-                "  평균 로드: %dms\n" +
-                "  메모리: %.1f MB",
+                "Cache Metrics\n" +
+                "  Hits: %d (%.1f%%)\n" +
+                "  Misses: %d (%.1f%%)\n" +
+                "  Evictions: %d\n" +
+                "  Avg load: %dms\n" +
+                "  Memory: %.1f MB",
                 hits, getHitRate() * 100,
                 misses, getMissRate() * 100,
                 evictions,
@@ -239,11 +239,11 @@ public class CacheOptimizer {
      */
     public String getStatus() {
         return String.format(
-            "캐시 상태\n" +
-            "  Primary 항목: %d\n" +
-            "  Secondary 항목: %d\n" +
-            "  히트율: %.1f%%\n" +
-            "  메모리: %.1f / %.1f MB (%.1f%%)",
+            "Cache Status\n" +
+            "  Primary entries: %d\n" +
+            "  Secondary entries: %d\n" +
+            "  Hit rate: %.1f%%\n" +
+            "  Memory: %.1f / %.1f MB (%.1f%%)",
             primaryCache.size(),
             secondaryCache.size(),
             metrics.getHitRate() * 100,

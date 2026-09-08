@@ -65,7 +65,7 @@ public class EditorSelectionState extends EditorSettingsState {
             int dx = Math.abs(selectionPos2.getX() - selectionPos1.getX()) + 1;
             int dy = Math.abs(selectionPos2.getY() - selectionPos1.getY()) + 1;
             int dz = Math.abs(selectionPos2.getZ() - selectionPos1.getZ()) + 1;
-            this.selectionSize = dx + " × " + dy + " × " + dz + " (" + (dx*dy*dz) + "블록)";
+            this.selectionSize = dx + " × " + dy + " × " + dz + " (" + net.minecraft.text.Text.translatable("gui.server_parser.blocks_count", (dx*dy*dz)).getString() + ")";
             this.hasSelection = true;
         }
     }
@@ -104,7 +104,7 @@ public class EditorSelectionState extends EditorSettingsState {
                 0xFFFFEB3B, // 노랑
             };
             return new SelectionRegion(p1, p2,
-                "선택 " + (index + 2),
+                net.minecraft.text.Text.translatable("gui.selection.extra_name", (index + 2)).getString(),
                 COLORS[index % COLORS.length]);
         }
     }

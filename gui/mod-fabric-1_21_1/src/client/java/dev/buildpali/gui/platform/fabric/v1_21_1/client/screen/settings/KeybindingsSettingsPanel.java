@@ -63,24 +63,24 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         presetCard.padding(Insets.of(6));
         presetCard.gap(4);
 
-        var welcomeTitle = Components.label(Text.literal("3D 툴 키셋 빠른 온보딩 (Preset Switcher)"));
+        var welcomeTitle = Components.label(Text.translatable("gui.settings.keys.preset_switcher"));
         welcomeTitle.color(Color.ofArgb(0xFF4A9EFF));
         presetCard.child(welcomeTitle);
 
         FlowLayout row1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
         row1.gap(4);
-        row1.child(w(presetBtn("Blender", KeymapPresetManager.Preset.BLENDER, mainScreen)));
-        row1.child(w(presetBtn("WorldEdit", KeymapPresetManager.Preset.WORLDEDIT_AXIOM, mainScreen)));
+        row1.child(w(presetBtn(KeymapPresetManager.Preset.BLENDER, mainScreen)));
+        row1.child(w(presetBtn(KeymapPresetManager.Preset.WORLDEDIT_AXIOM, mainScreen)));
         presetCard.child(row1);
 
         FlowLayout row2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
         row2.gap(4);
-        row2.child(w(presetBtn("VS Code", KeymapPresetManager.Preset.VS_CODE, mainScreen)));
-        row2.child(w(presetBtn("기본값", KeymapPresetManager.Preset.BUILDPALI, mainScreen)));
+        row2.child(w(presetBtn(KeymapPresetManager.Preset.VS_CODE, mainScreen)));
+        row2.child(w(presetBtn(KeymapPresetManager.Preset.BUILDPALI, mainScreen)));
         presetCard.child(row2);
         panel.child(presetCard);
 
-        var headerLbl = Components.label(Text.literal("⌨ 단축키 매핑 (클릭 후 새 키 조합 입력 · 중복 시 빨간색)"));
+        var headerLbl = Components.label(Text.translatable("gui.settings.keys.mapping_header"));
         headerLbl.color(Color.ofArgb(0xFFFFAA00));
         panel.child(headerLbl);
 
@@ -89,7 +89,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         filterBar.gap(6);
         filterBar.verticalAlignment(VerticalAlignment.CENTER);
 
-        activeAllBtn = Components.button(Text.literal("전체 보기"), b -> {
+        activeAllBtn = Components.button(Text.translatable("gui.settings.keys.filter.all"), b -> {
             showOnlyConflicts = false;
             updateFilterView();
         });
@@ -137,17 +137,17 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
 
         if (activeConflictBtn != null) {
             if (conflictCount > 0) {
-                activeConflictBtn.setMessage(Text.literal("⚠ 충돌 키만 보기 (" + conflictCount + "건)"));
+                activeConflictBtn.setMessage(Text.translatable("gui.settings.keys.filter.conflicts_count", conflictCount));
                 activeConflictBtn.renderer(ButtonComponent.Renderer.flat(
                         showOnlyConflicts ? 0xFFFF5555 : 0xFF381E1E,
                         0xFFFF5555,
                         0xFF141416
                 ));
-                tooltip(activeConflictBtn, Text.literal("현재 충돌 중인 단축키만 모아서 확인 및 수정합니다."));
+                tooltip(activeConflictBtn, Text.translatable("gui.settings.keys.filter.conflicts_tooltip"));
             } else {
-                activeConflictBtn.setMessage(Text.literal("충돌 없음"));
+                activeConflictBtn.setMessage(Text.translatable("gui.settings.keys.filter.no_conflicts"));
                 activeConflictBtn.renderer(ButtonComponent.Renderer.flat(0xFF1E261E, 0xFF2A3A2A, 0xFF141A14));
-                tooltip(activeConflictBtn, Text.literal("단축키 충돌이 없습니다."));
+                tooltip(activeConflictBtn, Text.translatable("gui.settings.keys.filter.no_conflicts_tooltip"));
             }
         }
 
@@ -173,7 +173,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
             FlowLayout emptyBox = Containers.verticalFlow(Sizing.fill(100), Sizing.fixed(25));
             emptyBox.verticalAlignment(VerticalAlignment.CENTER);
             emptyBox.horizontalAlignment(HorizontalAlignment.CENTER);
-            var emptyLbl = Components.label(Text.literal("✔ 모든 단축키 충돌이 해결되었습니다!"));
+            var emptyLbl = Components.label(Text.translatable("gui.settings.keys.filter.all_resolved"));
             emptyLbl.color(Color.ofArgb(0xFF55FF55));
             emptyBox.child(emptyLbl);
             activeKeysContainer.child(emptyBox);
@@ -185,14 +185,14 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
     private static FlowLayout scopeHeader(BuildPaliKeybindingManager.KeyScope scope) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(15));
         row.surface(Surface.flat(0xFF23232A)).padding(Insets.of(2, 2, 4, 4));
-        var lbl = Components.label(Text.literal("▾ " + scope.display + " 단축키"));
+        var lbl = Components.label(Text.translatable("gui.settings.keys.scope_header", scope.getDisplayText()));
         lbl.color(Color.ofArgb(0xFF7FB0FF));
         row.child(lbl);
         return row;
     }
 
-    private static ButtonComponent presetBtn(String title, KeymapPresetManager.Preset preset, BuildPaliOwoMainScreen mainScreen) {
-        var btn = Components.button(Text.literal(title), b -> {
+    private static ButtonComponent presetBtn(KeymapPresetManager.Preset preset, BuildPaliOwoMainScreen mainScreen) {
+        var btn = Components.button(preset.getTitleText(), b -> {
             net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
             KeymapPresetManager.applyPreset(preset);
@@ -204,7 +204,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         });
         size(btn, Sizing.fill(48), Sizing.fixed(16));
         btn.renderer(ButtonComponent.Renderer.flat(0xFF2D2D32, 0xFF4A9EFF, 0xFF18181A));
-        tooltip(btn, Text.literal(preset.desc));
+        tooltip(btn, preset.getDescText());
         return btn;
     }
 
@@ -213,14 +213,14 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         col.gap(1).padding(Insets.of(1, 1, 0, 0));
 
         boolean conflict = BuildPaliKeybindingManager.get().hasConflict(entry);
-        var lbl = Components.label(Text.literal("• " + entry.name + (conflict ? " ⚠ (충돌 중)" : "")));
+        var lbl = Components.label(Text.literal("• ").append(entry.getNameText()).append(conflict ? Text.translatable("gui.settings.keys.conflict_tag") : Text.empty()));
         lbl.color(Color.ofArgb(conflict ? 0xFFFF7777 : 0xFFCCCCCC));
         col.child(lbl);
 
         boolean isListening = entry.id.equals(listeningKeyId);
-        String displayStr = isListening ? "> 키 입력 <" : "[" + entry.getKeyDisplay() + "]";
+        Text displayTxt = isListening ? Text.translatable("gui.settings.keys.press_key") : Text.literal("[" + entry.getKeyDisplay() + "]");
 
-        var keyBtn = Components.button(Text.literal(displayStr), b -> {
+        var keyBtn = Components.button(displayTxt, b -> {
             net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
             startListening(entry.id);
@@ -231,7 +231,11 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
                 conflict ? 0xFFFF5555 : 0xFF3A3A3C,
                 0xFF141416
         ));
-        tooltip(keyBtn, Text.literal("클릭 후 Ctrl/Shift/Alt + 키 조합으로 재설정" + (conflict ? " (현재 다른 단축키와 충돌 중)" : "")));
+        var tipText = Text.translatable("gui.settings.keys.rebind_tooltip");
+        if (conflict) {
+            tipText = tipText.copy().append(Text.translatable("gui.settings.keys.conflict_suffix"));
+        }
+        tooltip(keyBtn, tipText);
         KEY_BUTTONS.put(entry.id, keyBtn);
         col.child(w(keyBtn));
         return col;
@@ -269,7 +273,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         listeningKeyId = id;
         ButtonComponent b = KEY_BUTTONS.get(id);
         if (b != null) {
-            var msg = Text.literal("> 키 입력 <");
+            var msg = Text.translatable("gui.settings.keys.press_key");
             msg.styled(s -> s.withColor(net.minecraft.text.TextColor.fromRgb(0xFFAA00)));
             b.setMessage(msg);
             b.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));

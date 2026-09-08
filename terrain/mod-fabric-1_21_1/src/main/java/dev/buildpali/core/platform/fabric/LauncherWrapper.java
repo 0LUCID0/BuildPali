@@ -31,10 +31,10 @@ public class LauncherWrapper {
                 LOGGER.warning("FabricLauncherBase CodeSource is null.");
             }
         } catch (ClassNotFoundException e) {
-            LOGGER.log(Level.SEVERE, "FabricLauncherBase 클래스를 찾을 수 없습니다. Classpath를 확인하세요.", e);
+            LOGGER.log(Level.SEVERE, "FabricLauncherBase class not found. Please check your classpath.", e);
             throw e;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "FabricLauncherBase 진단 중 오류 발생", e);
+            LOGGER.log(Level.SEVERE, "Error diagnosing FabricLauncherBase", e);
         }
 
         // 2. Classpath 확장 로직
@@ -46,7 +46,7 @@ public class LauncherWrapper {
             for (String entry : entries) {
                 File file = new File(entry);
                 if (file.isFile() && file.getName().endsWith(".jar") && file.getName().startsWith("gradle-javaexec-classpath")) {
-                    LOGGER.info("Pathing JAR 발견: " + entry);
+                    LOGGER.info("Pathing JAR found: " + entry);
                     try (JarFile jar = new JarFile(file)) {
                         Manifest manifest = jar.getManifest();
                         if (manifest != null) {
@@ -64,7 +64,7 @@ public class LauncherWrapper {
                             }
                         }
                     } catch (Exception e) {
-                        LOGGER.log(Level.WARNING, "Pathing JAR 매니페스트 해석 실패: " + entry, e);
+                        LOGGER.log(Level.WARNING, "Failed to parse Pathing JAR manifest: " + entry, e);
                     }
                 } else {
                     expandedEntries.add(entry);
@@ -82,10 +82,10 @@ public class LauncherWrapper {
         try {
             Class<?> mainClass = Class.forName(targetClass);
             Method mainMethod = mainClass.getMethod("main", String[].class);
-            LOGGER.info("대상 클래스로 위임 중: " + targetClass);
+            LOGGER.info("Delegating to target class: " + targetClass);
             mainMethod.invoke(null, (Object) args);
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "대상 클래스(" + targetClass + ")로 위임 실패", e);
+            LOGGER.log(Level.SEVERE, "Failed to delegate to target class (" + targetClass + ")", e);
             throw e;
         }
     }

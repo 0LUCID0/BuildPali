@@ -152,11 +152,11 @@ public class BlockAutocomplete {
             }
         }
 
-        if (!stones.isEmpty()) grouped.put("돌", stones.toArray(new String[0]));
-        if (!wood.isEmpty()) grouped.put("목재", wood.toArray(new String[0]));
-        if (!ores.isEmpty()) grouped.put("광석", ores.toArray(new String[0]));
-        if (!plants.isEmpty()) grouped.put("식생", plants.toArray(new String[0]));
-        if (!utility.isEmpty()) grouped.put("기타", utility.toArray(new String[0]));
+        if (!stones.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.block.stone").getString(), stones.toArray(new String[0]));
+        if (!wood.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.block.wood").getString(), wood.toArray(new String[0]));
+        if (!ores.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.block.ore").getString(), ores.toArray(new String[0]));
+        if (!plants.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.block.plant").getString(), plants.toArray(new String[0]));
+        if (!utility.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.block.misc").getString(), utility.toArray(new String[0]));
 
         return grouped;
     }

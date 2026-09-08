@@ -136,7 +136,7 @@ public class RenderingModule {
         context.fill(buttonX + buttonWidth - 1, buttonY, buttonX + buttonWidth, buttonY + buttonHeight, borderColor);
 
         // 버튼 텍스트
-        context.drawCenteredTextWithShadow(textRenderer, "기능 블록", buttonX + buttonWidth / 2,
+        context.drawCenteredTextWithShadow(textRenderer, net.minecraft.text.Text.translatable("gui.render.functional_block").getString(), buttonX + buttonWidth / 2,
             buttonY + (buttonHeight - textRenderer.fontHeight) / 2, textColor);
     }
 

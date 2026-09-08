@@ -49,7 +49,7 @@ public final class SchematicProgressHud {
         ctx.fill(panelX - 2, panelY - 2, panelX + panelW + 2, panelY - 1, 0xFF5588FF);
 
         // Title + %
-        String title = "" + (f.verifyFileName.isBlank() ? "검증 중" : f.verifyFileName);
+        String title = "" + (f.verifyFileName.isBlank() ? net.minecraft.text.Text.translatable("gui.schematic_hud.verifying").getString() : f.verifyFileName);
         if (tr.getWidth(title) > panelW - 30) title = title.substring(0, panelW / 6) + "…";
         String pct = String.format("%.0f%%", p.completionPercent());
         ctx.drawText(tr, title, panelX + pad, y, 0xFFFFFFFF, true);
@@ -76,14 +76,14 @@ public final class SchematicProgressHud {
         y += lineH + 4;
 
         if (p.topMissing.isEmpty()) {
-            ctx.drawText(tr, p.isComplete() ? "§a건축 완료! " : "§7데이터 수집 중…",
+            ctx.drawText(tr, p.isComplete() ? net.minecraft.text.Text.translatable("gui.schematic_hud.complete").getString() : net.minecraft.text.Text.translatable("gui.schematic_hud.collecting").getString(),
                 panelX + pad, y, 0xFFFFFFFF, true);
             return;
         }
 
         // Missing materials
         ctx.fill(panelX - 2, y - 2, panelX + panelW + 2, y - 1, 0x55AAAAAA);
-        ctx.drawText(tr, "§7누락 재료", panelX + pad, y, 0xFFCCCCCC, true);
+        ctx.drawText(tr, net.minecraft.text.Text.translatable("gui.schematic_hud.missing_materials").getString(), panelX + pad, y, 0xFFCCCCCC, true);
         y += lineH;
 
         List<String[]> top = p.topMissing;
@@ -96,7 +96,7 @@ public final class SchematicProgressHud {
             y += lineH;
         }
         if (top.size() > 5)
-            ctx.drawText(tr, "§8 +" + (top.size() - 5) + " 종 더",
+            ctx.drawText(tr, net.minecraft.text.Text.translatable("gui.schematic_hud.more_types", (top.size() - 5)).getString(),
                 panelX + pad + 4, y, 0xFFAAAAAA, true);
     }
 }

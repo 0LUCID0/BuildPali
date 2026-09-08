@@ -147,10 +147,10 @@ public final class CachePersistence {
             .count();
 
         return String.format(
-            "캐시 통계:\n" +
-            "  • 파일 수: %d\n" +
-            "  • 총 크기: %.2f MB\n" +
-            "  • 경로: %s",
+            "Cache Statistics:\n" +
+            "  • Files: %d\n" +
+            "  • Total size: %.2f MB\n" +
+            "  • Path: %s",
             fileCount,
             totalSize / (1024.0 * 1024.0),
             cacheDir

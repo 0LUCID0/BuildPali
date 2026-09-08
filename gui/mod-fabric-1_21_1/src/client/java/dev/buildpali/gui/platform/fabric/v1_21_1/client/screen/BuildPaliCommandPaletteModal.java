@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import net.minecraft.text.Text;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.BPUI;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -230,7 +231,7 @@ public final class BuildPaliCommandPaletteModal {
             case "region" -> mainScreen.openOwoPanelScreen("region");
             case "preset" -> mainScreen.openOwoPanelScreen("preset");
             case "multisel" -> mainScreen.openOwoPanelScreen("multisel");
-            default -> EditorState.get().showToast("알 수 없는 패널: " + target, true);
+            default -> EditorState.get().showToast(Text.translatable("gui.palette.modal.unknown_panel", target).getString(), true);
         }
     }
 
@@ -238,27 +239,27 @@ public final class BuildPaliCommandPaletteModal {
         switch (toolName) {
             case "sculpt" -> {
                 mainScreen.sendPaletteCommand("bp sculpt");
-                EditorState.get().showToast("스컬프트(Sculpt) 모드가 활성화되었습니다.", false);
+                EditorState.get().showToast(Text.translatable("gui.palette.modal.sculpt_active").getString(), false);
             }
             case "extrude" -> {
                 mainScreen.sendPaletteCommand("bp extrude 1");
-                EditorState.get().showToast("Extrude 도구가 실행되었습니다.", false);
+                EditorState.get().showToast(Text.translatable("gui.palette.modal.extrude_done").getString(), false);
             }
             case "smooth" -> {
                 mainScreen.sendPaletteCommand("bp terrain brush smooth 5 0.5");
-                EditorState.get().showToast("지형 스무딩(Smooth) 브러시가 활성화되었습니다.", false);
+                EditorState.get().showToast(Text.translatable("gui.palette.modal.smooth_active").getString(), false);
             }
             case "raise" -> {
                 mainScreen.sendPaletteCommand("bp terrain brush raise 5 0.5");
-                EditorState.get().showToast("지형 올리기(Raise) 브러시가 활성화되었습니다.", false);
+                EditorState.get().showToast(Text.translatable("gui.palette.modal.raise_active").getString(), false);
             }
             case "lower" -> {
                 mainScreen.sendPaletteCommand("bp terrain brush lower 5 0.5");
-                EditorState.get().showToast("지형 내리기(Lower) 브러시가 활성화되었습니다.", false);
+                EditorState.get().showToast(Text.translatable("gui.palette.modal.lower_active").getString(), false);
             }
             default -> {
                 mainScreen.sendPaletteCommand("bp tool " + toolName);
-                EditorState.get().showToast("도구 실행: " + toolName, false);
+                EditorState.get().showToast(Text.translatable("gui.palette.modal.tool_run", toolName).getString(), false);
             }
         }
     }

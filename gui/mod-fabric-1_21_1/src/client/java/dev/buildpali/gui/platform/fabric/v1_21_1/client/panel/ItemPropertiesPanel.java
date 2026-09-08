@@ -136,7 +136,7 @@ public class ItemPropertiesPanel {
         int fieldHeight = 16;
 
         // 5. 기본 정보
-        context.drawTextWithShadow(textRenderer, "§6=== 기본 정보 ===", baseX + 10, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, GuiText.get("properties.section.basic"), baseX + 10, currentY, 0xFFFFFF);
         currentY += 20;
 
         context.drawTextWithShadow(textRenderer, "§eID:", baseX + 10, currentY, 0xFFFFFF);
@@ -146,17 +146,17 @@ public class ItemPropertiesPanel {
         currentY += 20;
 
         if (selectedItem.isEmpty()) {
-            context.drawTextWithShadow(textRenderer, "§e타입:", baseX + 10, currentY, 0xFFFFFF);
+            context.drawTextWithShadow(textRenderer, GuiText.get("properties.field.type"), baseX + 10, currentY, 0xFFFFFF);
             currentY += 15;
-            context.drawTextWithShadow(textRenderer, "  AIR (빈 슬롯)", baseX + 15, currentY, 0xAAAAAA);
+            context.drawTextWithShadow(textRenderer, GuiText.get("properties.empty.air"), baseX + 15, currentY, 0xAAAAAA);
             currentY += 20;
 
-            context.drawTextWithShadow(textRenderer, "§e개수:", baseX + 10, currentY, 0xFFFFFF);
+            context.drawTextWithShadow(textRenderer, GuiText.get("properties.field.count"), baseX + 10, currentY, 0xFFFFFF);
             currentY += 15;
             context.drawTextWithShadow(textRenderer, "  0", baseX + 15, currentY, 0xAAAAAA);
             currentY += 20;
 
-            context.drawTextWithShadow(textRenderer, "§7이 슬롯은 비어있습니다.", baseX + 10, currentY, 0x808080);
+            context.drawTextWithShadow(textRenderer, GuiText.get("properties.empty.slot"), baseX + 10, currentY, 0x808080);
 
             ViewportRenderer.endViewport(context);
             ViewportRenderer.renderVerticalScrollbar(context, panelX, panelY, PANEL_WIDTH, PANEL_HEIGHT, scrollHandler.getScrollOffsetY(), 0);
@@ -165,7 +165,7 @@ public class ItemPropertiesPanel {
         }
 
         // 개수
-        currentY = renderTextField(context, textRenderer, "§e개수:", inputEditor.getCountInput(),
+        currentY = renderTextField(context, textRenderer, GuiText.get("properties.field.count"), inputEditor.getCountInput(),
             ItemPropertyInputEditor.EditField.COUNT, fieldX, currentY, fieldWidth, fieldHeight);
         context.drawTextWithShadow(textRenderer, "/ " + selectedItem.getMaxCount(),
             fieldX + fieldWidth + 5, currentY - 16, 0xAAAAAA);
@@ -174,7 +174,7 @@ public class ItemPropertiesPanel {
         // 내구도
         if (selectedItem.isDamageable()) {
             int maxDamage = selectedItem.getMaxDamage();
-            currentY = renderTextField(context, textRenderer, "§e내구도:", inputEditor.getDamageInput(),
+            currentY = renderTextField(context, textRenderer, GuiText.get("properties.field.durability"), inputEditor.getDamageInput(),
                 ItemPropertyInputEditor.EditField.DAMAGE, fieldX, currentY, fieldWidth, fieldHeight);
             context.drawTextWithShadow(textRenderer, "/ " + maxDamage,
                 fieldX + fieldWidth + 5, currentY - 16, 0xAAAAAA);
@@ -182,15 +182,15 @@ public class ItemPropertiesPanel {
         }
 
         // 6. 표시 정보
-        context.drawTextWithShadow(textRenderer, "§6=== 표시 정보 ===", baseX + 10, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, GuiText.get("properties.section.display"), baseX + 10, currentY, 0xFFFFFF);
         currentY += 20;
 
-        currentY = renderTextField(context, textRenderer, "§e커스텀 이름:", inputEditor.getDisplayNameInput(),
+        currentY = renderTextField(context, textRenderer, GuiText.get("properties.field.display_name"), inputEditor.getDisplayNameInput(),
             ItemPropertyInputEditor.EditField.DISPLAY_NAME, fieldX, currentY, fieldWidth, fieldHeight);
         currentY += 5;
 
         // Lore
-        context.drawTextWithShadow(textRenderer, "§e설명 (Lore):", baseX + 10, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, GuiText.get("properties.field.lore"), baseX + 10, currentY, 0xFFFFFF);
         currentY += 15;
 
         List<String> loreInputs = inputEditor.getLoreInputs();
@@ -212,23 +212,23 @@ public class ItemPropertiesPanel {
 
         int addLoreX = fieldX;
         context.fill(addLoreX, currentY, addLoreX + 80, currentY + 16, 0xFF2D7D46);
-        context.drawTextWithShadow(textRenderer, "+ Lore 추가", addLoreX + 5, currentY + 4, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, GuiText.get("properties.button.add_lore"), addLoreX + 5, currentY + 4, 0xFFFFFF);
         currentY += 20;
 
         // Unbreakable
-        context.drawTextWithShadow(textRenderer, "§e파괴 불가:", baseX + 10, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, GuiText.get("properties.field.unbreakable"), baseX + 10, currentY, 0xFFFFFF);
         currentY += 15;
         int checkboxX = fieldX;
         context.fill(checkboxX, currentY, checkboxX + 14, currentY + 14, 0xFF3E3E3E);
         if (inputEditor.isUnbreakableInput()) {
             context.fill(checkboxX + 2, currentY + 2, checkboxX + 12, currentY + 12, 0xFF2D7D46);
         }
-        context.drawTextWithShadow(textRenderer, inputEditor.isUnbreakableInput() ? "켜짐" : "꺼짐",
+        context.drawTextWithShadow(textRenderer, inputEditor.isUnbreakableInput() ? GuiText.get("properties.toggle.on") : GuiText.get("properties.toggle.off"),
             checkboxX + 20, currentY + 2, inputEditor.isUnbreakableInput() ? 0x55FF55 : 0xAAAAAA);
         currentY += 20;
 
         // 7. 인챈트
-        context.drawTextWithShadow(textRenderer, "§6=== 인챈트 ===", baseX + 10, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, GuiText.get("properties.section.enchant"), baseX + 10, currentY, 0xFFFFFF);
         currentY += 20;
 
         var enchantments = selectedItem.getEnchantments();
@@ -242,16 +242,16 @@ public class ItemPropertiesPanel {
                 currentY += 15;
             }
         } else {
-            context.drawTextWithShadow(textRenderer, "  없음", baseX + 15, currentY, 0xAAAAAA);
+            context.drawTextWithShadow(textRenderer, GuiText.get("properties.empty.enchant"), baseX + 15, currentY, 0xAAAAAA);
             currentY += 15;
         }
         currentY += 5;
 
         // 8. Custom NBT
-        context.drawTextWithShadow(textRenderer, "§6=== NBT 데이터 ===", baseX + 10, currentY, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, GuiText.get("properties.section.nbt"), baseX + 10, currentY, 0xFFFFFF);
         currentY += 20;
 
-        currentY = renderTextField(context, textRenderer, "§eCustom NBT:", inputEditor.getNbtInput(),
+        currentY = renderTextField(context, textRenderer, GuiText.get("properties.field.nbt"), inputEditor.getNbtInput(),
             ItemPropertyInputEditor.EditField.NBT, fieldX, currentY, fieldWidth, fieldHeight * 3);
         currentY += 5;
 
@@ -262,7 +262,7 @@ public class ItemPropertiesPanel {
         int buttonHeight = 25;
         context.fill(buttonX, buttonY, buttonX + buttonWidth, buttonY + buttonHeight, 0xFF3E3E3E);
         context.fill(buttonX + 1, buttonY + 1, buttonX + buttonWidth - 1, buttonY + buttonHeight - 1, 0xFF2D7D46);
-        context.drawTextWithShadow(textRenderer, "§l모든 변경사항 적용", buttonX + 10, buttonY + 8, 0xFFFFFF);
+        context.drawTextWithShadow(textRenderer, GuiText.get("properties.button.apply"), buttonX + 10, buttonY + 8, 0xFFFFFF);
 
         // Viewport 종료
         ViewportRenderer.endViewport(context);

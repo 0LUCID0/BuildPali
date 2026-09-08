@@ -13,7 +13,7 @@ import net.minecraft.client.font.TextRenderer;
 public class ContextMenuRenderer {
     private static final int MENU_WIDTH = 120;
     private static final int MENU_ITEM_HEIGHT = 20;
-    private static final String[] MENU_ITEMS = {"잘라내기", "복사", "붙여넣기", "복제", "버리기", "제거", "속성"};
+    private static final String[] MENU_ITEM_KEYS = {"gui.context_menu.cut", "gui.context_menu.copy", "gui.context_menu.paste", "gui.context_menu.duplicate", "gui.context_menu.drop", "gui.context_menu.remove", "gui.context_menu.properties"};
 
     private static boolean isVisible = false;
     private static int menuX = 0;
@@ -51,7 +51,7 @@ public class ContextMenuRenderer {
     public static void render(DrawContext context, int mouseX, int mouseY, TextRenderer textRenderer) {
         if (!isVisible) return;
 
-        int menuHeight = MENU_ITEMS.length * MENU_ITEM_HEIGHT;
+        int menuHeight = MENU_ITEM_KEYS.length * MENU_ITEM_HEIGHT;
 
         // 메뉴 배경
         context.fill(menuX, menuY, menuX + MENU_WIDTH, menuY + menuHeight, 0xFF2C2C2C);
@@ -59,7 +59,7 @@ public class ContextMenuRenderer {
         context.fill(menuX + 1, menuY + 1, menuX + MENU_WIDTH - 1, menuY + menuHeight - 1, 0xFF2C2C2C);
 
         // 메뉴 아이템
-        for (int i = 0; i < MENU_ITEMS.length; i++) {
+        for (int i = 0; i < MENU_ITEM_KEYS.length; i++) {
             int itemY = menuY + (i * MENU_ITEM_HEIGHT);
             boolean isHovered = mouseX >= menuX && mouseX < menuX + MENU_WIDTH &&
                               mouseY >= itemY && mouseY < itemY + MENU_ITEM_HEIGHT;
@@ -70,7 +70,7 @@ public class ContextMenuRenderer {
             }
 
             // 텍스트
-            context.drawTextWithShadow(textRenderer, MENU_ITEMS[i],
+            context.drawTextWithShadow(textRenderer, net.minecraft.text.Text.translatable(MENU_ITEM_KEYS[i]).getString(),
                 menuX + 10, itemY + 6, isHovered ? 0xFFFFFF00 : 0xFFFFFFFF);
         }
     }
@@ -91,7 +91,7 @@ public class ContextMenuRenderer {
 
         if (mouseX < menuX || mouseX >= menuX + MENU_WIDTH) return -1;
 
-        int menuHeight = MENU_ITEMS.length * MENU_ITEM_HEIGHT;
+        int menuHeight = MENU_ITEM_KEYS.length * MENU_ITEM_HEIGHT;
         if (mouseY < menuY || mouseY >= menuY + menuHeight) return -1;
 
         int relativeY = (int)(mouseY - menuY);

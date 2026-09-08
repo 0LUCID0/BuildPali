@@ -10,7 +10,7 @@ import java.util.*;
 
 public final class RoadModule extends AbstractBuildModule {
     public RoadModule() {
-        super("road", "도로/길 배치", "직선·격자·곡선 도로망",
+        super("road", "Road/Path Layout", "Straight/grid/curved road network",
               new LinkedHashSet<>(Collections.singletonList(TerrainProfile.KEY)),
               new LinkedHashSet<>(Arrays.asList(RoadNetwork.KEY)),
               DEFAULT);
@@ -30,14 +30,14 @@ public final class RoadModule extends AbstractBuildModule {
                 .build();
     }
 
-    private static final String DEFAULT = "당신은 BuildPali의 '도로 배치' 모듈입니다.\n"
-        + "역할: 앵커 주변에 도로/길/광장을 배치하는 BuildPali 명령만 출력합니다.\n"
-        + "지침:\n"
-        + "  - 격자/직선/곡선 중 목표에 맞는 형태 선택\n"
-        + "  - 폭은 3~5블록, 높이는 지면(dy=0)에 맞추기\n"
-        + "  - 재료: stone_bricks, cobblestone, andesite, dirt_path 중 적절히\n"
-        + "  - 첫 줄: 도로망 요약 (예: 'main road 32m + 2 cross roads')\n"
-        + "  - 이후 /bp 명령만\n";
+    private static final String DEFAULT = "You are the BuildPali 'Road Layout' module.\n"
+        + "Role: Output only BuildPali commands to place roads/paths/plazas around the anchor.\n"
+        + "Guidelines:\n"
+        + "  - Choose grid/straight/curved based on the goal\n"
+        + "  - Width 3-5 blocks, height aligned to ground (dy=0)\n"
+        + "  - Materials: choose from stone_bricks, cobblestone, andesite, dirt_path\n"
+        + "  - First line: road network summary (e.g., 'main road 32m + 2 cross roads')\n"
+        + "  - Then /bp commands only\n";
 }
 
 

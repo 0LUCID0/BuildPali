@@ -30,7 +30,7 @@ public class TabPanelManager {
 
         // 기존 인벤토리 탭 찾기
         for (int i = 0; i < rightTabManager.getTabs().size(); i++) {
-            if (rightTabManager.getTabs().get(i).name.equals("인벤토리")) {
+            if (rightTabManager.getTabs().get(i).panel != null && rightTabManager.getTabs().get(i).panel.panelType == DockablePanel.PanelType.INVENTORY) {
                 rightTabManager.setActiveTab(i);
                 LOGGER.info("Activated existing Inventory tab in rightTabManager");
                 return;
@@ -41,7 +41,7 @@ public class TabPanelManager {
         DockablePanel inventoryPanel = new DockablePanel(RIGHT_PANEL_WIDTH,
             height - TOOLBAR_HEIGHT - TAB_BAR_HEIGHT, width - RIGHT_PANEL_WIDTH,
             TOOLBAR_HEIGHT + TAB_BAR_HEIGHT, DOCK_RIGHT, DockablePanel.PanelType.INVENTORY);
-        rightTabManager.addTab("인벤토리", inventoryPanel, true);
+        rightTabManager.addTab(DockablePanel.PanelType.INVENTORY.getDisplayName(), inventoryPanel, true);
         rightTabManager.setActiveTab(rightTabManager.getTabs().size() - 1);
         LOGGER.info("Created new Inventory tab in rightTabManager");
     }
@@ -70,7 +70,7 @@ public class TabPanelManager {
         DockablePanel propertiesPanel = new DockablePanel(RIGHT_PANEL_WIDTH,
             height - TOOLBAR_HEIGHT - TAB_BAR_HEIGHT, width - RIGHT_PANEL_WIDTH,
             TOOLBAR_HEIGHT + TAB_BAR_HEIGHT, DOCK_RIGHT, DockablePanel.PanelType.PROPERTIES);
-        rightTabManager.addTab("속성 편집", propertiesPanel, true);
+        rightTabManager.addTab(DockablePanel.PanelType.PROPERTIES.getDisplayName(), propertiesPanel, true);
         rightTabManager.setActiveTab(rightTabManager.getTabs().size() - 1);
         LOGGER.info("Created new Properties tab in rightTabManager");
     }
@@ -88,7 +88,7 @@ public class TabPanelManager {
 
         // 기존 크리에이티브 탭 찾기
         for (int i = 0; i < leftTabManager.getTabs().size(); i++) {
-            if (leftTabManager.getTabs().get(i).name.equals("크리에이티브")) {
+            if (leftTabManager.getTabs().get(i).panel != null && leftTabManager.getTabs().get(i).panel.panelType == DockablePanel.PanelType.CREATIVE) {
                 leftTabManager.setActiveTab(i);
                 LOGGER.info("Activated existing Creative tab in leftTabManager");
                 return;
@@ -99,7 +99,7 @@ public class TabPanelManager {
         DockablePanel creativePanel = new DockablePanel(LEFT_PANEL_WIDTH,
             height - TOOLBAR_HEIGHT - TAB_BAR_HEIGHT, 0,
             TOOLBAR_HEIGHT + TAB_BAR_HEIGHT, DOCK_LEFT, DockablePanel.PanelType.CREATIVE);
-        leftTabManager.addTab("크리에이티브", creativePanel, true);
+        leftTabManager.addTab(DockablePanel.PanelType.CREATIVE.getDisplayName(), creativePanel, true);
         leftTabManager.setActiveTab(leftTabManager.getTabs().size() - 1);
         LOGGER.info("Created new Creative tab in leftTabManager");
     }
@@ -132,7 +132,7 @@ public class TabPanelManager {
             height - TOOLBAR_HEIGHT - TAB_BAR_HEIGHT, width - RIGHT_PANEL_WIDTH,
             TOOLBAR_HEIGHT + TAB_BAR_HEIGHT, DOCK_RIGHT, DockablePanel.PanelType.PROPERTIES);
         itemPropertiesPanel.setPropertiesItem(itemStack, slotIndex);
-        rightTabManager.addTab("아이템 속성", itemPropertiesPanel, true);
+        rightTabManager.addTab(DockablePanel.PanelType.PROPERTIES.getDisplayName(), itemPropertiesPanel, true);
         rightTabManager.setActiveTab(rightTabManager.getTabs().size() - 1);
         LOGGER.info("Created new item properties tab for slot {}", slotIndex);
     }
@@ -176,7 +176,7 @@ public class TabPanelManager {
         }
 
         for (TabManager.Tab tab : rightTabManager.getTabs()) {
-            if (tab.name.equals("인벤토리")) {
+            if (tab.panel != null && tab.panel.panelType == DockablePanel.PanelType.INVENTORY) {
                 return true;
             }
         }
@@ -192,7 +192,7 @@ public class TabPanelManager {
         }
 
         for (TabManager.Tab tab : rightTabManager.getTabs()) {
-            if (tab.name.equals("크리에이티브")) {
+            if (tab.panel != null && tab.panel.panelType == DockablePanel.PanelType.CREATIVE) {
                 return true;
             }
         }
@@ -220,7 +220,7 @@ public class TabPanelManager {
      */
     public static void validateTabPanelPlacement(TabManager rightTabManager) {
         LOGGER.info("=== Tab/Panel Placement Validation ===");
-        LOGGER.info("우측 탭매니저:");
+        LOGGER.info("Right TabManager:");
         if (rightTabManager != null) {
             for (TabManager.Tab tab : rightTabManager.getTabs()) {
                 LOGGER.info("  - {}: {}", tab.name, tab.panel.panelType);

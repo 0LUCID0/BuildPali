@@ -65,13 +65,13 @@ public class EditorToolState extends EditorSelectionState {
         this.shapePreviewHeight   = height;
         this.shapePreviewActive   = true;
         this.activeTool           = "shape";
-        showToast("§f도형 도구 활성 — §a월드 좌클릭으로 배치", false);
+        showToast(net.minecraft.text.Text.translatable("gui.tool_state.shape_active").getString(), false);
     }
 
     public void deactivateShapeTool() {
         this.shapePreviewActive = false;
         if ("shape".equals(this.activeTool)) this.activeTool = "";
-        showToast("§7도형 도구 비활성화", false);
+        showToast(net.minecraft.text.Text.translatable("gui.tool_state.shape_inactive").getString(), false);
     }
 
     // ── Selection Pos 지정 도구 ──────────────────────────
@@ -82,8 +82,7 @@ public class EditorToolState extends EditorSelectionState {
         this.selectionPosToolActive = true;
         this.selectionPosToolIndex  = (posIndex == 2) ? 2 : 1;
         this.activeTool             = "sel_pos" + this.selectionPosToolIndex;
-        showToast("§f선택 Pos" + this.selectionPosToolIndex
-            + " 지정 활성 — §a월드 좌클릭으로 확정 §7(ESC 취소)", false);
+        showToast(net.minecraft.text.Text.translatable("gui.tool_state.pos_active", this.selectionPosToolIndex).getString(), false);
     }
 
     public void deactivateSelectionPosTool() {
@@ -113,8 +112,7 @@ public class EditorToolState extends EditorSelectionState {
         this.brushRadius = this.meshDeformRadius;
         this.brushType   = this.meshDeformOp;
         this.activeTool  = "mesh_deform";
-        showToast("§fMesh Deform §a" + this.meshDeformOp
-            + " r=" + this.meshDeformRadius + " §7— 월드 좌클릭으로 적용 §8(ESC 취소)", false);
+        showToast(net.minecraft.text.Text.translatable("gui.tool_state.mesh_deform", this.meshDeformOp, this.meshDeformRadius).getString(), false);
     }
 
     public void deactivateMeshDeformTool() {
@@ -136,9 +134,7 @@ public class EditorToolState extends EditorSelectionState {
         this.brushRadius       = 4;
         this.brushType         = "biome";
         this.activeTool        = "biome_paint";
-        showToast("§fBiome §a" + this.biomeToolId.replace("minecraft:", "")
-            + (fillMode ? " §7[Fill]" : " §7[Set]")
-            + " §8— 월드 좌클릭 (ESC 취소)", false);
+        showToast(net.minecraft.text.Text.translatable("gui.tool_state.biome", this.biomeToolId.replace("minecraft:", ""), (fillMode ? " §7[Fill]" : " §7[Set]")).getString(), false);
     }
 
     public void deactivateBiomeTool() {
@@ -156,8 +152,7 @@ public class EditorToolState extends EditorSelectionState {
         this.treePlantType       = type == null ? "oak" : type;
         this.treePlantToolActive = true;
         this.activeTool          = "tree_plant";
-        showToast("§fTree §a" + this.treePlantType
-            + " §7— 월드 좌클릭으로 심기 §8(ESC 취소)", false);
+        showToast(net.minecraft.text.Text.translatable("gui.tool_state.tree_plant", this.treePlantType).getString(), false);
     }
 
     public void deactivateTreePlantTool() {
@@ -168,7 +163,7 @@ public class EditorToolState extends EditorSelectionState {
     public void rerollTreeSalt() {
         long s = System.nanoTime() ^ new Random().nextLong();
         this.treePlantSalt = (s == 0L) ? 1L : s;
-        showToast("§f§a트리 재추첨 §7(새 형태로 프리뷰 갱신됨)", false);
+        showToast(net.minecraft.text.Text.translatable("gui.tool_state.tree_reroll").getString(), false);
     }
 
     // ── 브러시 상태 ─────────────────────────────────────

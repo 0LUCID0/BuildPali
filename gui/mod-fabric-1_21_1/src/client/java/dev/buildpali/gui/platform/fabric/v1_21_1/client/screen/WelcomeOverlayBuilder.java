@@ -38,7 +38,7 @@ public final class WelcomeOverlayBuilder {
             .color(Color.ofArgb(0xFF4A9EFF))
             .sizing(Sizing.content(), Sizing.content()));
 
-        card.child(Components.label(Text.literal("이동 및 배치 스타일을 선택하고 설정을 완료하세요."))
+        card.child(Components.label(Text.translatable("gui.welcome.subtitle"))
             .color(Color.ofArgb(0xFFC8C8C8))
             .sizing(Sizing.content(), Sizing.content()));
 
@@ -48,7 +48,7 @@ public final class WelcomeOverlayBuilder {
             "Blender (MMB+Drag)"
         };
         FlowLayout cameraCombo = buildWelcomeComboBox(
-            "[1] 카메라 이동 및 비행 방식 선택",
+            Text.translatable("gui.welcome.camera_style").getString(),
             cameraOptions,
             0,
             index -> {
@@ -66,7 +66,7 @@ public final class WelcomeOverlayBuilder {
             "Drag Line/Box (SketchUp)"
         };
         FlowLayout placeCombo = buildWelcomeComboBox(
-            "[2] 블록 설치 및 배치 방식 선택",
+            Text.translatable("gui.welcome.place_style").getString(),
             placeOptions,
             0,
             index -> {
@@ -93,10 +93,10 @@ public final class WelcomeOverlayBuilder {
             rootLayout.removeChild(overlay);
         });
         size(confirmBtn, Sizing.fixed(20), Sizing.fixed(20));
-        OwoCompat.tooltip(confirmBtn, Text.literal("설정 완료 및 빌드 시작"));
+        OwoCompat.tooltip(confirmBtn, Text.translatable("gui.welcome.confirm_and_start"));
 
         confirmRow.child(w(confirmBtn));
-        confirmRow.child(Components.label(Text.literal("설정 완료 및 빌드 시작")).color(Color.ofArgb(0xFFFFFFFF)));
+        confirmRow.child(Components.label(Text.translatable("gui.welcome.confirm_and_start")).color(Color.ofArgb(0xFFFFFFFF)));
         card.child(confirmRow);
 
         overlay.child(card);
@@ -150,7 +150,7 @@ public final class WelcomeOverlayBuilder {
                 container.removeChild(optionsPanel);
             });
             size(optBtn, Sizing.fixed(18), Sizing.fixed(18));
-            OwoCompat.tooltip(optBtn, Text.literal("선택: " + opt));
+            OwoCompat.tooltip(optBtn, Text.translatable("gui.welcome.select_opt", opt));
 
             optRow.child(w(optBtn));
             optRow.child(Components.label(Text.literal(opt)).color(Color.ofArgb(0xFF9CA3AF)));

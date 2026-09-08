@@ -77,14 +77,14 @@ public final class CustomColorPicker {
         });
         controlRow.child(w(hexInput));
 
-        var eyeBtn = Components.button(Text.literal("스포이드"), b -> {
+        var eyeBtn = Components.button(Text.translatable("gui.color.eyedropper"), b -> {
             net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
         });
         size(eyeBtn, Sizing.fixed(48), Sizing.fixed(16));
         eyeBtn.renderer(ButtonComponent.Renderer.flat(0xFF2D2D32, 0xFF4A9EFF, 0xFF18181A));
         eyeBtn.textShadow(false);
-        tooltip(eyeBtn, Text.literal("월드 스포이드 (화면 색상 추출)"));
+        tooltip(eyeBtn, Text.translatable("gui.color.eyedropper.tooltip"));
         controlRow.child(w(eyeBtn));
         rootLayout.child(controlRow);
 
@@ -104,7 +104,7 @@ public final class CustomColorPicker {
         recentHistoryRow.verticalAlignment(VerticalAlignment.CENTER);
         recentHistoryRow.gap(3);
 
-        var historyLabel = Components.label(Text.literal("  최근 색상: "));
+        var historyLabel = Components.label(Text.translatable("gui.color.recent"));
         historyLabel.color(Color.ofArgb(0xFF888888));
         recentHistoryRow.child(historyLabel);
 
@@ -133,7 +133,7 @@ public final class CustomColorPicker {
         });
         size(btn, Sizing.fixed(14), Sizing.fixed(14));
         btn.renderer(ButtonComponent.Renderer.flat(argb, 0xFFFFFFFF, 0xFF141416));
-        tooltip(btn, Text.literal("명품 팔레트: " + name));
+        tooltip(btn, Text.translatable("gui.color.preset_palette", name));
         return btn;
     }
 
@@ -149,7 +149,7 @@ public final class CustomColorPicker {
         if (recentHistoryRow == null) return;
         recentHistoryRow.clearChildren();
 
-        var historyLabel = Components.label(Text.literal("  최근 색상: "));
+        var historyLabel = Components.label(Text.translatable("gui.color.recent"));
         historyLabel.color(Color.ofArgb(0xFF888888));
         recentHistoryRow.child(historyLabel);
 
@@ -161,7 +161,7 @@ public final class CustomColorPicker {
             });
             size(chip, Sizing.fixed(12), Sizing.fixed(12));
             chip.renderer(ButtonComponent.Renderer.flat(argb, 0xFFFFFFFF, 0xFF141416));
-            tooltip(chip, Text.literal("최근 색상: " + formatHex(argb)));
+            tooltip(chip, Text.translatable("gui.color.recent_tooltip", formatHex(argb)));
             recentHistoryRow.child(w(chip));
         }
     }

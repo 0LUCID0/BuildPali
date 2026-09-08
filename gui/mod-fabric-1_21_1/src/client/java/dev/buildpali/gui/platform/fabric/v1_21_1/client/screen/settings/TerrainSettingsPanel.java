@@ -28,17 +28,21 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
 
     private FlowLayout seedInputContainer;
 
-    private final String[] NOISE_ALGO_OPTIONS = {
-            "Perlin Noise (표준 부드러운 언덕 지형)",
-            "⛰ Simplex Noise (고속 3D 다차원 조각 지형)",
-            "Voronoi Cells (결정체 / 주상절리 지형)",
-            "Ridged Multifractal (험준한 산맥/날카로운 암벽)"
-    };
+    private String[] getNoiseAlgoOptions() {
+        return new String[] {
+            Text.translatable("gui.settings.terrain.noise.opt1").getString(),
+            Text.translatable("gui.settings.terrain.noise.opt2").getString(),
+            Text.translatable("gui.settings.terrain.noise.opt3").getString(),
+            Text.translatable("gui.settings.terrain.noise.opt4").getString()
+        };
+    }
 
-    private final String[] SEED_MODE_OPTIONS = {
-            "랜덤 월드 시드 (Random Dynamic Seed)",
-            "고정 시드 사용 (Fixed Custom Seed)"
-    };
+    private String[] getSeedModeOptions() {
+        return new String[] {
+            Text.translatable("gui.settings.terrain.seed_mode.opt1").getString(),
+            Text.translatable("gui.settings.terrain.seed_mode.opt2").getString()
+        };
+    }
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
@@ -49,18 +53,18 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
         EditorState state = EditorState.get();
 
         // ── 아코디언 섹션 1: 절차적 노이즈 스컬프팅 알고리즘 ──
-        AccordionSection accNoise = new AccordionSection("절차적 노이즈 엔진 알고리즘", true);
+        AccordionSection accNoise = new AccordionSection(Text.translatable("gui.settings.terrain.sec.noise").getString(), true);
         FlowLayout bodyNoise = accNoise.getBody();
 
         // 1-1. 노이즈 알고리즘 선택 (콤보박스)
         FlowLayout noiseRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         noiseRow.verticalAlignment(VerticalAlignment.CENTER);
         noiseRow.gap(6);
-        var noiseLbl = Components.label(Text.literal("• 절차적 노이즈 알고리즘: ")).color(Color.ofArgb(0xFFCCCCCC));
-        tooltip(noiseLbl, Text.literal("지형 생성 시 고저차와 유기적 곡면을 계산하는 노이즈 함수"));
+        var noiseLbl = Components.label(Text.translatable("gui.settings.terrain.noise.label")).color(Color.ofArgb(0xFFCCCCCC));
+        tooltip(noiseLbl, Text.translatable("gui.settings.terrain.noise.tip"));
         noiseRow.child(noiseLbl);
-        var noiseCombo = createCombobox(NOISE_ALGO_OPTIONS, state.selectedNoiseAlgo, idx -> state.selectedNoiseAlgo = idx);
-        tooltip(noiseCombo, Text.literal("Perlin: 완만한 구릉, Simplex: 빠른 3D 조각, Voronoi: 결정체/기둥, Ridged: 뾰족한 산맥"));
+        var noiseCombo = createCombobox(getNoiseAlgoOptions(), state.selectedNoiseAlgo, idx -> state.selectedNoiseAlgo = idx);
+        tooltip(noiseCombo, Text.translatable("gui.settings.terrain.noise.combo_tip"));
         noiseRow.child(w(noiseCombo));
         bodyNoise.child(noiseRow);
 
@@ -68,14 +72,14 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
         FlowLayout seedRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         seedRow.verticalAlignment(VerticalAlignment.CENTER);
         seedRow.gap(6);
-        var seedLbl = Components.label(Text.literal("• 월드 생성 시드 모드: ")).color(Color.ofArgb(0xFFCCCCCC));
-        tooltip(seedLbl, Text.literal("난수 생성기 시드: 매번 랜덤 vs 동일 지형 고정"));
+        var seedLbl = Components.label(Text.translatable("gui.settings.terrain.seed_mode.label")).color(Color.ofArgb(0xFFCCCCCC));
+        tooltip(seedLbl, Text.translatable("gui.settings.terrain.seed_mode.tip"));
         seedRow.child(seedLbl);
-        var seedCombo = createCombobox(SEED_MODE_OPTIONS, state.isFixedSeed ? 1 : 0, idx -> {
+        var seedCombo = createCombobox(getSeedModeOptions(), state.isFixedSeed ? 1 : 0, idx -> {
             state.isFixedSeed = (idx == 1);
             rebuildSeedInputContainer();
         });
-        tooltip(seedCombo, Text.literal("고정 시드를 지정하면 동일한 지형을 여러 번 정확하게 복제할 수 있습니다."));
+        tooltip(seedCombo, Text.translatable("gui.settings.terrain.seed_mode.combo_tip"));
         seedRow.child(w(seedCombo));
         bodyNoise.child(seedRow);
 
@@ -87,28 +91,28 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
         panel.child(accNoise.getContainer());
 
         // ── 아코디언 섹션 2: 월드 해수면 기준 높이 & 침식 (Sea Level Datum) ──
-        AccordionSection accSea = new AccordionSection("월드 환경 해수면 & 침식 (Hydraulic Erosion)", true);
+        AccordionSection accSea = new AccordionSection(Text.translatable("gui.settings.terrain.sec.sea").getString(), true);
         FlowLayout bodySea = accSea.getBody();
 
-        var seaSlider = buildSliderRow("월드 표준 해수면 높이 (Sea Level Y):", -64, 320, state.seaLevelY, "Y", v -> state.seaLevelY = v);
-        tooltip(seaSlider, Text.literal("월드 생성 및 침식 계산의 기준이 되는 기본 해수면 Y 좌표 (-64 ~ 320)"));
+        var seaSlider = buildSliderRow(Text.translatable("gui.settings.terrain.sea_level.label").getString(), -64, 320, state.seaLevelY, Text.translatable("gui.settings.terrain.sea_level.unit").getString(), v -> state.seaLevelY = v);
+        tooltip(seaSlider, Text.translatable("gui.settings.terrain.sea_level.tip"));
         bodySea.child(seaSlider);
 
-        var erosionSlider = buildSliderRow("수리학적 침식 강도 (Erosion):", 0, 100, (int) Math.round(state.hydraulicErosionIntensity * 100), "%", v -> state.hydraulicErosionIntensity = v / 100.0);
-        tooltip(erosionSlider, Text.literal("지형 생성 시 물 흐름에 의한 자연스러운 계곡/침식 형성 강도 (0% ~ 100%)"));
+        var erosionSlider = buildSliderRow(Text.translatable("gui.settings.terrain.erosion.label").getString(), 0, 100, (int) Math.round(state.hydraulicErosionIntensity * 100), Text.translatable("gui.settings.terrain.erosion.unit").getString(), v -> state.hydraulicErosionIntensity = v / 100.0);
+        tooltip(erosionSlider, Text.translatable("gui.settings.terrain.erosion.tip"));
         bodySea.child(erosionSlider);
 
         panel.child(accSea.getContainer());
 
         // ── 아코디언 섹션 3: 지형 쉐이더 & 라이팅 캐시 ──
-        AccordionSection accCache = new AccordionSection("지형 라이팅 & 3D 메시 프리뷰 캐시", false);
+        AccordionSection accCache = new AccordionSection(Text.translatable("gui.settings.terrain.sec.cache").getString(), false);
         FlowLayout bodyCache = accCache.getBody();
-        var octLbl = Components.label(Text.literal("• 노이즈 높이맵 프랙탈 옥타브 (Octaves): 4 Octaves")).color(Color.ofArgb(0xFFCCCCCC));
-        tooltip(octLbl, Text.literal("높이맵 합산 레이어 수: 옥타브가 높을수록 세부 굴곡이 정밀해집니다."));
+        var octLbl = Components.label(Text.translatable("gui.settings.terrain.octaves.label")).color(Color.ofArgb(0xFFCCCCCC));
+        tooltip(octLbl, Text.translatable("gui.settings.terrain.octaves.tip"));
         bodyCache.child(octLbl);
 
-        var smoothLbl = Components.label(Text.literal("• 라플라시안 평탄화 스무딩 (Smoothing Pass): 2 Pass")).color(Color.ofArgb(0xFFAAAAAA));
-        tooltip(smoothLbl, Text.literal("지형 급경사 및 각진 블록을 부드럽게 다듬는 필터 횟수"));
+        var smoothLbl = Components.label(Text.translatable("gui.settings.terrain.smooth.label")).color(Color.ofArgb(0xFFAAAAAA));
+        tooltip(smoothLbl, Text.translatable("gui.settings.terrain.smooth.tip"));
         bodyCache.child(smoothLbl);
         panel.child(accCache.getContainer());
 
@@ -124,12 +128,12 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
             FlowLayout fixedRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
             fixedRow.verticalAlignment(VerticalAlignment.CENTER);
             fixedRow.gap(6);
-            fixedRow.child(Components.label(Text.literal("  └ 커스텀 고정 시드 값: ")).color(Color.ofArgb(0xFFFFAA00)));
+            fixedRow.child(Components.label(Text.translatable("gui.settings.terrain.fixed_seed.label")).color(Color.ofArgb(0xFFFFAA00)));
 
             var seedBox = Components.textBox(Sizing.fixed(140), state.fixedSeedValue);
             seedBox.setMaxLength(32);
             seedBox.onChanged().subscribe(val -> state.fixedSeedValue = val);
-            tooltip(seedBox, Text.literal("고정 시드로 사용할 문자열 또는 정수 값"));
+            tooltip(seedBox, Text.translatable("gui.settings.terrain.fixed_seed.tip"));
             fixedRow.child(w(seedBox));
 
             seedInputContainer.child(fixedRow);

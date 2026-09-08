@@ -94,18 +94,18 @@ public class MaterialClassifier {
      * 재료 타입 분류
      */
     public enum MaterialType {
-        WOOD("wood", "목재"),
-        STONE("stone", "석재"),
-        METAL("metal", "금속"),
-        CONCRETE("concrete", "콘크리트"),
-        BRICK("brick", "벽돌"),
-        DECORATIVE("decorative", "장식"),
-        NATURAL("natural", "자연"),
-        UTILITY("utility", "기능"),
-        GLASS("glass", "유리"),
-        WOOL("wool", "양모"),
-        TERRACOTTA("terracotta", "테라코타"),
-        UNKNOWN("unknown", "알 수 없음");
+        WOOD("wood", "Wood"),
+        STONE("stone", "Stone"),
+        METAL("metal", "Metal"),
+        CONCRETE("concrete", "Concrete"),
+        BRICK("brick", "Brick"),
+        DECORATIVE("decorative", "Decoration"),
+        NATURAL("natural", "Nature"),
+        UTILITY("utility", "Functional"),
+        GLASS("glass", "Glass"),
+        WOOL("wool", "Wool"),
+        TERRACOTTA("terracotta", "Terracotta"),
+        UNKNOWN("unknown", "Unknown");
 
         private final String id;
         private final String displayName;
@@ -123,14 +123,14 @@ public class MaterialClassifier {
      * 건축 스타일 분류
      */
     public enum BuildingStyle {
-        MEDIEVAL("medieval", "중세", MaterialType.STONE, MaterialType.WOOD),
-        MODERN("modern", "현대", MaterialType.CONCRETE, MaterialType.GLASS),
-        RUSTIC("rustic", "시골풍", MaterialType.WOOD, MaterialType.NATURAL),
-        INDUSTRIAL("industrial", "산업", MaterialType.METAL, MaterialType.STONE),
-        JAPANESE("japanese", "일본풍", MaterialType.WOOD, MaterialType.NATURAL),
-        FANTASY("fantasy", "판타지", MaterialType.DECORATIVE, MaterialType.STONE),
-        NATURAL("natural", "자연", MaterialType.NATURAL, MaterialType.WOOD),
-        MIXED("mixed", "혼합", MaterialType.UNKNOWN);
+        MEDIEVAL("medieval", "Medieval", MaterialType.STONE, MaterialType.WOOD),
+        MODERN("modern", "Modern", MaterialType.CONCRETE, MaterialType.GLASS),
+        RUSTIC("rustic", "Rustic", MaterialType.WOOD, MaterialType.NATURAL),
+        INDUSTRIAL("industrial", "Industrial", MaterialType.METAL, MaterialType.STONE),
+        JAPANESE("japanese", "Japanese", MaterialType.WOOD, MaterialType.NATURAL),
+        FANTASY("fantasy", "Fantasy", MaterialType.DECORATIVE, MaterialType.STONE),
+        NATURAL("natural", "Nature", MaterialType.NATURAL, MaterialType.WOOD),
+        MIXED("mixed", "Mixed", MaterialType.UNKNOWN);
 
         private final String id;
         private final String displayName;

@@ -108,7 +108,7 @@ public class BuildPaliStatusBar {
             int pz = (int) Math.floor(client.player.getZ());
             var coordLabel = Components.label(Text.literal(String.format("📍 %d,%d,%d", px, py, pz)));
             coordLabel.color(Color.ofArgb(0xFFCBD5E1));
-            tooltip(coordLabel, Text.literal(String.format("§e플레이어 현재 월드 좌표§r\nX: %d, Y: %d, Z: %d", px, py, pz)));
+            tooltip(coordLabel, Text.translatable("gui.statusbar.coords_tooltip", px, py, pz));
             rightGroup.child(w(coordLabel));
         }
 
@@ -118,9 +118,9 @@ public class BuildPaliStatusBar {
         rightGroup.child(w(fpsLabel));
 
         boolean aiBusy = state.hasActiveJob() && state.activeJob.toLowerCase().contains("ai");
-        var aiLabel = Components.label(Text.literal(aiBusy ? "✦ AI 작업중" : "✦ AI 대기"));
+        var aiLabel = Components.label(aiBusy ? Text.translatable("gui.statusbar.ai_busy") : Text.translatable("gui.statusbar.ai_idle"));
         aiLabel.color(Color.ofArgb(aiBusy ? 0xFFF472B6 : 0xFFC084FC));
-        tooltip(aiLabel, Text.literal("§eBuildPali AI 건축 코파일럿 상태§r\n" + (aiBusy ? "AI가 현재 건축 명령을 실행 중입니다." : "유휴 상태")));
+        tooltip(aiLabel, Text.translatable("gui.statusbar.ai_status_tooltip", (aiBusy ? Text.translatable("gui.statusbar.ai_busy_desc").getString() : Text.translatable("gui.statusbar.ai_idle_desc").getString())));
         rightGroup.child(w(aiLabel));
 
         statusBar.child(rightGroup);

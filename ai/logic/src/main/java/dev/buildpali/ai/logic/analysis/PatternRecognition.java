@@ -15,12 +15,12 @@ public class PatternRecognition {
      * 패턴 타입
      */
     public enum PatternType {
-        REPEATING("repeating", "반복 패턴"),
-        LAYERED("layered", "계층 패턴"),
-        GRID("grid", "격자 패턴"),
-        RADIAL("radial", "방사형 패턴"),
-        RANDOM("random", "무작위"),
-        UNKNOWN("unknown", "알 수 없음");
+        REPEATING("repeating", "Repeating Pattern"),
+        LAYERED("layered", "Hierarchical Pattern"),
+        GRID("grid", "Grid Pattern"),
+        RADIAL("radial", "Radial Pattern"),
+        RANDOM("random", "Random"),
+        UNKNOWN("unknown", "Unknown");
 
         private final String id;
         private final String displayName;

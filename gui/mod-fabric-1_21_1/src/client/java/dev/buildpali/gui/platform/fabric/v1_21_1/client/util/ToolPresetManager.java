@@ -48,12 +48,12 @@ public final class ToolPresetManager {
         MinecraftClient client = MinecraftClient.getInstance();
         CommandPresetStore.PresetData data = CommandPresetStore.load(client);
         if (index < 0 || index >= data.slotCount()) {
-            notify("§c프리셋 슬롯 오류: " + slot);
+            notify(Text.translatable("gui.preset.slot_error", slot));
             return;
         }
         String command = data.getSlotCommand(index);
         if (command == null || command.trim().isEmpty()) {
-            notify("§c프리셋 명령이 비어있음: " + slot);
+            notify(Text.translatable("gui.preset.empty_command", slot));
             return;
         }
 
@@ -64,8 +64,8 @@ public final class ToolPresetManager {
 
         String normalized = command.startsWith("bp ") ? command : "bp " + command;
         client.player.networkHandler.sendChatCommand(normalized);
-        EditorState.get().pushJob("프리셋: " + command);
-        notify("§b⚡ §f프리셋 §b" + (index + 1) + ": §f" + data.getSlotName(index));
+        EditorState.get().pushJob("preset: " + command);
+        notify(Text.translatable("gui.preset.activated", (index + 1), data.getSlotName(index)));
 
         data.setSelectedForm(data.getSlotBlock(index), data.getSlotRadius(index), data.getSlotBiome(index));
         CommandPresetStore.save(client, data.copy());
@@ -77,7 +77,7 @@ public final class ToolPresetManager {
         MinecraftClient client = MinecraftClient.getInstance();
         CommandPresetStore.PresetData data = CommandPresetStore.load(client);
         if (index < 0 || index >= data.slotCount()) {
-            notify("§c프리셋 슬롯 오류: " + slot);
+            notify(Text.translatable("gui.preset.slot_error", slot));
             return;
         }
 
@@ -100,14 +100,14 @@ public final class ToolPresetManager {
             command = data.getSlotCommand(index);
         }
         if (command == null || command.isBlank()) {
-            notify("§c저장할 명령이 없습니다");
+            notify(Text.translatable("gui.preset.no_command_to_save"));
             return;
         }
 
         String presetName = (name == null || name.isBlank()) ? "preset " + (index + 1) : name.trim();
         data.setSlot(index, presetName, command, block, radius, data.getSelectedBiome());
         CommandPresetStore.save(client, data.copy());
-        notify("§a프리셋 §b" + (index + 1) + " §a저장됨: §f" + presetName);
+        notify(Text.translatable("gui.preset.saved", (index + 1), presetName));
     }
 
     public static List<Preset> getAllPresets() {
@@ -117,7 +117,7 @@ public final class ToolPresetManager {
             all.add(new Preset(
                 String.valueOf(i + 1),
                 data.getSlotName(i),
-                "명령: " + data.getSlotCommand(i),
+                Text.translatable("gui.preset.command_desc", data.getSlotCommand(i)).getString(),
                 data.getSlotCommand(i),
                 data.getSlotBlock(i),
                 data.getSlotRadius(i),
@@ -136,7 +136,7 @@ public final class ToolPresetManager {
         return new Preset(
             String.valueOf(index + 1),
             data.getSlotName(index),
-            "명령: " + data.getSlotCommand(index),
+            Text.translatable("gui.preset.command_desc", data.getSlotCommand(index)).getString(),
             data.getSlotCommand(index),
             data.getSlotBlock(index),
             data.getSlotRadius(index),
@@ -150,10 +150,10 @@ public final class ToolPresetManager {
         try { return Integer.parseInt(slot); } catch (NumberFormatException e) { return -1; }
     }
 
-    private static void notify(String msg) {
+    private static void notify(Text msg) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null && client.player != null)
-            client.player.sendMessage(Text.literal(msg), true);
+            client.player.sendMessage(msg, true);
     }
 }
 
