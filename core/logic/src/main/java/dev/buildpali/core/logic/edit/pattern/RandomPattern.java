@@ -18,7 +18,7 @@ public class RandomPattern implements Pattern {
     private final Random random;
 
     public RandomPattern(List<Block> blocks) {
-        this(blocks, new Random());
+        this(blocks, java.util.concurrent.ThreadLocalRandom.current());
     }
 
     public RandomPattern(List<Block> blocks, Random random) {

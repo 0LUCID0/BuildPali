@@ -1,5 +1,5 @@
 package dev.buildpali.core.logic.command.worldedit;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 
 import dev.buildpali.api.world.Block;
@@ -43,7 +43,7 @@ public class OreSelectionCommand implements SelectionCommand {
 
         final Block oreBlock = ore;
         SelectionBounds bounds = context.getBounds();
-        Random rng = new Random();
+        ThreadLocalRandom rng = ThreadLocalRandom.current();
         int sizeX = bounds.maxX() - bounds.minX(), sizeY = bounds.maxY() - bounds.minY(), sizeZ = bounds.maxZ() - bounds.minZ();
         if (sizeX < 1 || sizeY < 1 || sizeZ < 1) {
             return CompletableFuture.completedFuture(new CommandResult(false, "Selection too small for ore generation"));

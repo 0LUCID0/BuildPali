@@ -161,7 +161,7 @@ public class EditorToolState extends EditorSelectionState {
     }
 
     public void rerollTreeSalt() {
-        long s = System.nanoTime() ^ new Random().nextLong();
+        long s = System.nanoTime() ^ java.util.concurrent.ThreadLocalRandom.current().nextLong();
         this.treePlantSalt = (s == 0L) ? 1L : s;
         showToast(net.minecraft.text.Text.translatable("gui.tool_state.tree_reroll").getString(), false);
     }

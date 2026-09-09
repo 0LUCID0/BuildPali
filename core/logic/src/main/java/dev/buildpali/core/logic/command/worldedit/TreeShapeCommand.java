@@ -48,7 +48,7 @@ public class TreeShapeCommand implements ShapeCommand {
             if (bamboo == null) {
                 return CompletableFuture.completedFuture(new CommandResult(false, "bamboo block not found"));
             }
-            int height = 8 + new Random().nextInt(6);
+            int height = 8 + java.util.concurrent.ThreadLocalRandom.current().nextInt(6);
             for (int y = 0; y < height; y++) {
                 context.getSession().setBlock(BlockPos3i.of(pos.getX(), pos.getY() + y, pos.getZ()), bamboo);
             }

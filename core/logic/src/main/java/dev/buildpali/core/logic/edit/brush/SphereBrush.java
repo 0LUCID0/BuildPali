@@ -64,7 +64,7 @@ public class SphereBrush implements Brush {
 
             @Override
             public Random getRandom() {
-                return new Random();
+                return java.util.concurrent.ThreadLocalRandom.current();
             }
 
             @Override

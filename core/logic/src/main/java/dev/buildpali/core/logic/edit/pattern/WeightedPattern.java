@@ -21,7 +21,7 @@ public class WeightedPattern implements Pattern {
     private final Random random;
 
     public WeightedPattern(List<WeightedBlock> weightedBlocks) {
-        this(weightedBlocks, new Random());
+        this(weightedBlocks, java.util.concurrent.ThreadLocalRandom.current());
     }
 
     public WeightedPattern(List<WeightedBlock> weightedBlocks, Random random) {
