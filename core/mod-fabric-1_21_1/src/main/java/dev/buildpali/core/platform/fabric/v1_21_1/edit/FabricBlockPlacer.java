@@ -257,6 +257,7 @@ public class FabricBlockPlacer {
          // 시간 예산 기반 처리
          long tickStart = System.currentTimeMillis();
          int i = startIndex;
+         BlockPos.Mutable mutPos = new BlockPos.Mutable();
 
          // Process blocks within time budget
          while (i < changes.size() && !cancelled && (System.currentTimeMillis() - tickStart) < tickBudgetMs) {
@@ -266,15 +267,15 @@ public class FabricBlockPlacer {
                  Block block = change.getBlock();
 
                  // Convert and place block
-                 BlockPos mcPos = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
+                 mutPos.set(pos.getX(), pos.getY(), pos.getZ());
                  BlockState mcState = resolveBlockState(block);
 
                  if (mcState != null) {
                      // Flags: 2 = NOTIFY_LISTENERS, 16 = UPDATE_NEIGHBORS skip, 64 = MOVED, 128 = SKIP_LIGHTING
                      // Combined: prevents physics, neighbor updates, and defers lighting
-                     world.setBlockState(mcPos, mcState, 2 | 16 | 64 | 128);
+                     world.setBlockState(mutPos, mcState, 2 | 16 | 64 | 128);
                      // Track affected chunks for lighting update
-                     affectedChunks.add(new ChunkPos(mcPos));
+                     affectedChunks.add(new ChunkPos(mutPos.getX() >> 4, mutPos.getZ() >> 4));
                      completedCount.incrementAndGet();
                  } else {
                      failureCount.incrementAndGet();
@@ -358,10 +359,12 @@ public class FabricBlockPlacer {
 
          LightingProvider lightingProvider = world.getLightingProvider();
 
+                  BlockPos.Mutable lightPos = new BlockPos.Mutable();
+
          for (ChunkPos chunkPos : affectedChunks) {
              try {
                  // Request light update for the chunk
-                 lightingProvider.checkBlock(new BlockPos(
+                 lightingProvider.checkBlock(lightPos.set(
                      chunkPos.getStartX() + 8,
                      world.getSeaLevel(),
                      chunkPos.getStartZ() + 8

@@ -89,8 +89,9 @@ public final class AiSpatialAnchorHelper {
     public static int detectGroundLevel(ServerWorld world, int x, int z) {
         int topY = world.getTopY();
         int bottomY = world.getBottomY();
+        BlockPos.Mutable blockPos = new BlockPos.Mutable(x, topY - 1, z);
         for (int y = topY - 1; y >= bottomY; y--) {
-            BlockPos blockPos = new BlockPos(x, y, z);
+            blockPos.setY(y);
             BlockState blockState = world.getBlockState(blockPos);
             if (!blockState.isAir()) {
                 return y + 1;

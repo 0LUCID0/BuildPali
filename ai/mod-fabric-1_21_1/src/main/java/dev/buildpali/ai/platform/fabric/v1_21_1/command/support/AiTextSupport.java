@@ -75,8 +75,9 @@ public final class AiTextSupport {
     }
 
     public static int findGroundLevel(ServerWorld world, BlockPos pos) {
+        BlockPos.Mutable checkPos = new BlockPos.Mutable(pos.getX(), pos.getY(), pos.getZ());
         for (int y = pos.getY(); y > world.getBottomY(); y--) {
-            BlockPos checkPos = new BlockPos(pos.getX(), y, pos.getZ());
+            checkPos.setY(y);
             var state = world.getBlockState(checkPos);
             if (!state.isAir() && state.isSolidBlock(world, checkPos)) {
                 return y;

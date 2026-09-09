@@ -50,11 +50,12 @@ public final class ShapeBiomeGhostHelper {
 
             Map<BlockPos, Integer> ghostMap = new LinkedHashMap<>();
             int originX = min.getX(), originY = min.getY(), originZ = min.getZ();
+            BlockPos.Mutable wp = new BlockPos.Mutable();
             outer:
             for (int x = min.getX(); x <= max.getX(); x++) {
                 for (int y = min.getY(); y <= max.getY(); y++) {
                     for (int z = min.getZ(); z <= max.getZ(); z++) {
-                        BlockPos wp = new BlockPos(x, y, z);
+                        wp.set(x, y, z);
                         BlockState state = world.getBlockState(wp);
                         if (state.isAir()) continue;
                         BlockPos rel = new BlockPos(
@@ -130,20 +131,29 @@ public final class ShapeBiomeGhostHelper {
                 BlockPos3i max = sel.getMax();
                 int modified = 0;
 
+                BlockPos.Mutable columnPos = new BlockPos.Mutable();
+                Method cachedSetMethod = null;
+                Class<?> cachedContainerClass = null;
+
                 for (int x = min.getX(); x <= max.getX(); x++) {
                     for (int z = min.getZ(); z <= max.getZ(); z++) {
+                        columnPos.set(x, min.getY(), z);
+                        WorldChunk chunk = world.getWorldChunk(columnPos);
+                        int bx = (x & 3), bz = (z & 3);
+
                         for (int y = min.getY(); y <= max.getY(); y++) {
-                            BlockPos bp = new BlockPos(x, y, z);
-                            WorldChunk chunk = world.getWorldChunk(bp);
                             int sectionIdx = chunk.getSectionIndex(y);
                             if (sectionIdx < 0 || sectionIdx >= chunk.countVerticalSections()) continue;
                             var section = chunk.getSection(sectionIdx);
-                            int bx = (x & 3), by2 = (y & 3), bz = (z & 3);
+                            int by2 = (y & 3);
                             try {
                                 var container = section.getBiomeContainer();
-                                Method setMethod = findSetMethod(container.getClass());
-                                if (setMethod != null) {
-                                    setMethod.invoke(container, bx, by2, bz, biome);
+                                if (container.getClass() != cachedContainerClass) {
+                                    cachedContainerClass = container.getClass();
+                                    cachedSetMethod = findSetMethod(cachedContainerClass);
+                                }
+                                if (cachedSetMethod != null) {
+                                    cachedSetMethod.invoke(container, bx, by2, bz, biome);
                                     modified++;
                                 }
                             } catch (Exception ignored) {}

@@ -195,23 +195,30 @@ public final class NavThruHandler {
         long tStart = 0;
         if (benchmark) tStart = System.nanoTime();
 
+        BlockPos.Mutable mutPos = new BlockPos.Mutable();
+        BlockPos.Mutable fineMutPos = new BlockPos.Mutable();
+        int lastX = Integer.MIN_VALUE, lastY = Integer.MIN_VALUE, lastZ = Integer.MIN_VALUE;
+
         for (double d = startDist + coarse; d <= maxDist; d += coarse) {
             double px = eye.x + dx * d;
             double py = eye.y + dy * d;
             double pz = eye.z + dz * d;
-            BlockPos pos = new BlockPos((int) Math.floor(px), (int) Math.floor(py), (int) Math.floor(pz));
-            if (pos.equals(lastChecked)) continue;
-            lastChecked = pos;
+            int bx = (int) Math.floor(px);
+            int by = (int) Math.floor(py);
+            int bz = (int) Math.floor(pz);
+            if (bx == lastX && by == lastY && bz == lastZ) continue;
+            lastX = bx; lastY = by; lastZ = bz;
+            mutPos.set(bx, by, bz);
 
             boolean coarseSolid;
             try {
-                coarseSolid = !world.isAir(pos) && world.getFluidState(pos).isEmpty();
+                coarseSolid = !world.isAir(mutPos) && world.getFluidState(mutPos).isEmpty();
             } catch (Throwable t) {
                 coarseSolid = false;
             }
 
             if (debug) {
-                LOGGER.finer("[Nav:coarse] d=" + d + " pos=" + pos.toShortString() + " coarseSolid=" + coarseSolid);
+                LOGGER.finer("[Nav:coarse] d=" + d + " pos=" + mutPos.toShortString() + " coarseSolid=" + coarseSolid);
             }
 
             if (wasInsideSolid && !coarseSolid) {
@@ -223,18 +230,21 @@ public final class NavThruHandler {
                     double fx = eye.x + dx * fd;
                     double fy = eye.y + dy * fd;
                     double fz = eye.z + dz * fd;
-                    BlockPos fpos = new BlockPos((int) Math.floor(fx), (int) Math.floor(fy), (int) Math.floor(fz));
-                    if (fpos.equals(lastChecked)) continue;
-                    lastChecked = fpos;
+                    int fbx = (int) Math.floor(fx);
+                    int fby = (int) Math.floor(fy);
+                    int fbz = (int) Math.floor(fz);
+                    if (fbx == lastX && fby == lastY && fbz == lastZ) continue;
+                    lastX = fbx; lastY = fby; lastZ = fbz;
+                    fineMutPos.set(fbx, fby, fbz);
                     fineChecked++;
 
                     try {
-                        VoxelShape shape = world.getBlockState(fpos).getCollisionShape(world, fpos);
+                        VoxelShape shape = world.getBlockState(fineMutPos).getCollisionShape(world, fineMutPos);
                         boolean preciseSolid = shape != null && !shape.isEmpty();
-                        if (debug) LOGGER.finer("[Nav:fine] fd=" + fd + " pos=" + fpos.toShortString() + " preciseSolid=" + preciseSolid);
+                        if (debug) LOGGER.finer("[Nav:fine] fd=" + fd + " pos=" + fineMutPos.toShortString() + " preciseSolid=" + preciseSolid);
 
                         if (!preciseSolid) {
-                            BlockPos candidate = tryFindSafeNearby(world, fpos, playerWidth, playerHeight, debug, dir);
+                            BlockPos candidate = tryFindSafeNearby(world, fineMutPos, playerWidth, playerHeight, debug, dir);
                             if (candidate != null) {
                                 if (benchmark) {
                                     long tEnd = System.nanoTime();

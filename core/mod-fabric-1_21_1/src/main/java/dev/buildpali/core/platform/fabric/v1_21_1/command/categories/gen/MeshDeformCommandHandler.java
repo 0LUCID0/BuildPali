@@ -115,11 +115,12 @@ public final class MeshDeformCommandHandler {
 
         java.util.Map<String, BlockState> stateCache = new java.util.HashMap<>(8);
         java.util.Set<net.minecraft.util.math.ChunkPos> affectedChunks = new java.util.HashSet<>();
+        BlockPos.Mutable mcPos = new BlockPos.Mutable();
 
         int applied = 0;
         for (MeshDeformEngine.BlockChange c : changes) {
             BlockPos3i p = c.pos();
-            BlockPos mcPos = new BlockPos(p.getX(), p.getY(), p.getZ());
+            mcPos.set(p.getX(), p.getY(), p.getZ());
             if (!world.isInBuildLimit(mcPos)) continue;
             try {
                 String id = c.blockId().contains(":") ? c.blockId() : "minecraft:" + c.blockId();
@@ -129,7 +130,7 @@ public final class MeshDeformCommandHandler {
                 });
                 if (state == null) continue;
                 world.setBlockState(mcPos, state, notifyFlags);
-                affectedChunks.add(new net.minecraft.util.math.ChunkPos(mcPos));
+                affectedChunks.add(new net.minecraft.util.math.ChunkPos(mcPos.getX() >> 4, mcPos.getZ() >> 4));
                 applied++;
             } catch (Exception ignored) {}
         }

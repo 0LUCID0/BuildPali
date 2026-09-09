@@ -66,23 +66,27 @@ public class EllipsoidRegion implements Region {
      * Exact discrete block count (O(rx*ry) time).
      */
     public long getVolume() {
-        long count = 0;
-        for (int dy = -ry; dy <= ry; dy++) {
-            double fy = (double)dy / ry;
-            double remYZ = 1.0 - fy*fy;
+        long totalCount = 0;
+        for (int dy = 0; dy <= ry; dy++) {
+            double fy = (double) dy / ry;
+            double remYZ = 1.0 - fy * fy;
             if (remYZ < 0) continue;
-            for (int dx = -rx; dx <= rx; dx++) {
-                double fx = (double)dx / rx;
-                double remXZ = remYZ - fx*fx;
+            int maxDx = (int) Math.floor(rx * Math.sqrt(remYZ));
+            while ((double) maxDx / rx * (double) maxDx / rx > remYZ && maxDx > 0) maxDx--;
+
+            long sliceCount = 0;
+            for (int dx = 0; dx <= maxDx; dx++) {
+                double fx = (double) dx / rx;
+                double remXZ = remYZ - fx * fx;
                 if (remXZ < 0) continue;
-                // dz ranges: dz/rz ≤ sqrt(remXZ)  →  dz ≤ rz*sqrt(remXZ)
                 int dzMax = (int) Math.floor(rz * Math.sqrt(remXZ));
-                // guard
-                while ((double)dzMax/rz*(double)dzMax/rz > remXZ && dzMax > 0) dzMax--;
-                count += 2L * dzMax + 1;
+                while ((double) dzMax / rz * (double) dzMax / rz > remXZ && dzMax > 0) dzMax--;
+                long lineCount = 2L * dzMax + 1;
+                sliceCount += (dx == 0) ? lineCount : 2L * lineCount;
             }
+            totalCount += (dy == 0) ? sliceCount : 2L * sliceCount;
         }
-        return count;
+        return totalCount;
     }
 
     @Override
@@ -112,15 +116,35 @@ public class EllipsoidRegion implements Region {
 
         private void advance() {
             next = null;
-            outer:
             while (y <= cy + ry) {
+                double fy = (double) (y - cy) / ry;
+                double remY = 1.0 - fy * fy;
+                if (remY < 0) {
+                    y++;
+                    z = cz - rz;
+                    x = cx - rx;
+                    continue;
+                }
                 while (z <= cz + rz) {
+                    double fz = (double) (z - cz) / rz;
+                    double remYZ = remY - fz * fz;
+                    if (remYZ < 0) {
+                        if (z > cz) {
+                            z = cz + rz + 1;
+                            break;
+                        }
+                        z++;
+                        x = cx - rx;
+                        continue;
+                    }
                     while (x <= cx + rx) {
-                        double fx = (double)(x-cx)/rx, fy = (double)(y-cy)/ry, fz = (double)(z-cz)/rz;
-                        if (fx*fx + fy*fy + fz*fz <= 1.0) {
+                        double fx = (double) (x - cx) / rx;
+                        if (fx * fx <= remYZ) {
                             next = new BlockPos3i(x, y, z);
                             x++;
-                            break outer;
+                            return;
+                        } else if (x > cx) {
+                            break;
                         }
                         x++;
                     }

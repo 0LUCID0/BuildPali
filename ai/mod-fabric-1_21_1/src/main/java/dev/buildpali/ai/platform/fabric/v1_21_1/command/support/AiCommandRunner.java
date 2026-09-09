@@ -179,9 +179,10 @@ public final class AiCommandRunner {
                                 }
 
                                 try {
+                                    BlockPos.Mutable lightPos = new BlockPos.Mutable();
                                     for (int x = playerPos.getX() - 16; x <= playerPos.getX() + 16; x += 8) {
                                         for (int z = playerPos.getZ() - 16; z <= playerPos.getZ() + 16; z += 8) {
-                                            world.getLightingProvider().checkBlock(new BlockPos(x, playerPos.getY(), z));
+                                            world.getLightingProvider().checkBlock(lightPos.set(x, playerPos.getY(), z));
                                         }
                                     }
                                 } catch (Exception ignored) {}
@@ -326,10 +327,11 @@ public final class AiCommandRunner {
             ServerWorld world = source.getWorld();
             BlockPos playerPos = player.getBlockPos();
 
+            BlockPos.Mutable lightPos = new BlockPos.Mutable();
             for (int x = playerPos.getX() - 16; x <= playerPos.getX() + 16; x += 8) {
                 for (int z = playerPos.getZ() - 16; z <= playerPos.getZ() + 16; z += 8) {
                     try {
-                        world.getLightingProvider().checkBlock(new BlockPos(x, playerPos.getY(), z));
+                        world.getLightingProvider().checkBlock(lightPos.set(x, playerPos.getY(), z));
                     } catch (Exception ignored) {}
                 }
             }

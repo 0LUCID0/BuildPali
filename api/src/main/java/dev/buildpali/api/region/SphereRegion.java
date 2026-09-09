@@ -74,23 +74,28 @@ public class SphereRegion implements Region {
      * @return exact discrete block count
      */
     public long getVolume() {
-        long count = 0;
+        long totalCount = 0;
         long r2 = (long) radius * radius;
-        for (int dy = -radius; dy <= radius; dy++) {
+        for (int dy = 0; dy <= radius; dy++) {
             long remaining_y = r2 - (long) dy * dy;
             if (remaining_y < 0) continue;
-            for (int dx = -radius; dx <= radius; dx++) {
+            int maxDx = (int) Math.sqrt((double) remaining_y);
+            while ((long) maxDx * maxDx > remaining_y) maxDx--;
+            while ((long) (maxDx + 1) * (maxDx + 1) <= remaining_y) maxDx++;
+
+            long sliceCount = 0;
+            for (int dx = 0; dx <= maxDx; dx++) {
                 long remaining_xz = remaining_y - (long) dx * dx;
                 if (remaining_xz < 0) continue;
-                // dz ranges from -floor(sqrt(remaining_xz)) to +floor(sqrt(remaining_xz))
-                int dzMax = (int) Math.floor(Math.sqrt((double) remaining_xz));
-                // Guard against floating-point drift: ensure dzMax² ≤ remaining_xz
+                int dzMax = (int) Math.sqrt((double) remaining_xz);
                 while ((long) dzMax * dzMax > remaining_xz) dzMax--;
                 while ((long) (dzMax + 1) * (dzMax + 1) <= remaining_xz) dzMax++;
-                count += 2L * dzMax + 1;
+                long lineCount = 2L * dzMax + 1;
+                sliceCount += (dx == 0) ? lineCount : 2L * lineCount;
             }
+            totalCount += (dy == 0) ? sliceCount : 2L * sliceCount;
         }
-        return count;
+        return totalCount;
     }
 
     @Override
@@ -130,17 +135,35 @@ public class SphereRegion implements Region {
 
         private void advance() {
             next = null;
-            outer:
             while (y <= cy + r) {
+                long dy = y - cy;
+                long remY = r2 - dy * dy;
+                if (remY < 0) {
+                    y++;
+                    z = cz - r;
+                    x = cx - r;
+                    continue;
+                }
                 while (z <= cz + r) {
+                    long dz = z - cz;
+                    long remYZ = remY - dz * dz;
+                    if (remYZ < 0) {
+                        if (z > cz) {
+                            z = cz + r + 1;
+                            break;
+                        }
+                        z++;
+                        x = cx - r;
+                        continue;
+                    }
                     while (x <= cx + r) {
                         long dx = x - cx;
-                        long dy = y - cy;
-                        long dz = z - cz;
-                        if (dx * dx + dy * dy + dz * dz <= r2) {
+                        if (dx * dx <= remYZ) {
                             next = new BlockPos3i(x, y, z);
                             x++;
-                            break outer;
+                            return;
+                        } else if (dx > 0) {
+                            break;
                         }
                         x++;
                     }

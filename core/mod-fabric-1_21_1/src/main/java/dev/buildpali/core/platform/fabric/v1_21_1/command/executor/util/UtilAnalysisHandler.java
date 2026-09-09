@@ -10,6 +10,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.HashMap;
@@ -46,14 +47,24 @@ public final class UtilAnalysisHandler {
         int count = 0;
         var world = source.getWorld();
         String targetId = targetBlock.getId();
+        Identifier targetIdent = Identifier.of(targetId.contains(":") ? targetId : "minecraft:" + targetId);
+        net.minecraft.block.Block targetMcBlock = Registries.BLOCK.getOrEmpty(targetIdent).orElse(null);
 
+        BlockPos.Mutable mut = new BlockPos.Mutable();
         for (int x = minX; x <= maxX; x++) {
             for (int y = minY; y <= maxY; y++) {
                 for (int z = minZ; z <= maxZ; z++) {
-                    var blockState = world.getBlockState(new BlockPos(x, y, z));
-                    String blockId = Registries.BLOCK.getId(blockState.getBlock()).toString();
-                    if (blockId.equals(targetId) || blockId.equals("minecraft:" + targetId)) {
-                        count++;
+                    mut.set(x, y, z);
+                    var blockState = world.getBlockState(mut);
+                    if (targetMcBlock != null) {
+                        if (blockState.getBlock() == targetMcBlock) {
+                            count++;
+                        }
+                    } else {
+                        String blockId = Registries.BLOCK.getId(blockState.getBlock()).toString();
+                        if (blockId.equals(targetId) || blockId.equals("minecraft:" + targetId)) {
+                            count++;
+                        }
                     }
                 }
             }
@@ -88,19 +99,32 @@ public final class UtilAnalysisHandler {
         int maxY = Math.max(p1.getY(), p2.getY());
         int maxZ = Math.max(p1.getZ(), p2.getZ());
 
-        Map<String, Integer> distribution = new HashMap<>();
+        Map<net.minecraft.block.Block, int[]> blockCounts = new HashMap<>();
         var world = source.getWorld();
         int total = 0;
+        BlockPos.Mutable mut = new BlockPos.Mutable();
 
         for (int x = minX; x <= maxX; x++) {
             for (int y = minY; y <= maxY; y++) {
                 for (int z = minZ; z <= maxZ; z++) {
-                    var blockState = world.getBlockState(new BlockPos(x, y, z));
-                    String blockId = Registries.BLOCK.getId(blockState.getBlock()).toString();
-                    distribution.merge(blockId, 1, Integer::sum);
+                    mut.set(x, y, z);
+                    var blockState = world.getBlockState(mut);
+                    net.minecraft.block.Block block = blockState.getBlock();
+                    int[] c = blockCounts.get(block);
+                    if (c == null) {
+                        c = new int[1];
+                        blockCounts.put(block, c);
+                    }
+                    c[0]++;
                     total++;
                 }
             }
+        }
+
+        Map<String, Integer> distribution = new HashMap<>(blockCounts.size());
+        for (Map.Entry<net.minecraft.block.Block, int[]> entry : blockCounts.entrySet()) {
+            String blockId = Registries.BLOCK.getId(entry.getKey()).toString();
+            distribution.put(blockId, entry.getValue()[0]);
         }
 
         final int finalTotal = total;

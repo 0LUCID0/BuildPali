@@ -73,10 +73,11 @@ public class SmoothBrush implements TerrainBrush {
         // 1. 반경 내 모든 위치의 현재 높이 수집 (Zero Allocation 플랫 배열)
         for (int dx = -radius; dx <= radius; dx++) {
             int dxSq = dx * dx;
+            int remZ2 = radiusSq - dxSq;
+            if (remZ2 < 0) continue;
+            int maxDz = (int) Math.sqrt(remZ2);
             int rowOffset = (dx + radius) * diam;
-            for (int dz = -radius; dz <= radius; dz++) {
-                if (dxSq + dz * dz > radiusSq) continue;
-
+            for (int dz = -maxDz; dz <= maxDz; dz++) {
                 int x = centerX + dx;
                 int z = centerZ + dz;
                 int height = heightProvider.getTopBlockY(x, z);
@@ -94,8 +95,11 @@ public class SmoothBrush implements TerrainBrush {
 
         // 2. 각 위치에 대해 주변 높이의 가중 평균 계산
         for (int dx = -radius; dx <= radius; dx++) {
+            int remZ2 = radiusSq - dx * dx;
+            if (remZ2 < 0) continue;
+            int maxDz = (int) Math.sqrt(remZ2);
             int rowOffset = (dx + radius) * diam;
-            for (int dz = -radius; dz <= radius; dz++) {
+            for (int dz = -maxDz; dz <= maxDz; dz++) {
                 int currentHeight = heightGrid[rowOffset + (dz + radius)];
                 if (currentHeight < 0) continue;
 

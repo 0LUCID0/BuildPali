@@ -61,15 +61,16 @@ public final class CurveCommandHandler {
         List<BlockPos3i> curvePts = CurveGenerator.catmullRom(waypoints, tension, thickness);
 
         ServerWorld world = player.getServerWorld();
+        Block block = resolveBlock(pattern);
+        if (block == null) return 0;
+        net.minecraft.block.BlockState state = block.getDefaultState();
+        BlockPos.Mutable bp = new BlockPos.Mutable();
         int placed = 0;
         for (BlockPos3i pos : curvePts) {
-            BlockPos bp = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
+            bp.set(pos.getX(), pos.getY(), pos.getZ());
             if (!world.isInBuildLimit(bp)) continue;
-            Block block = resolveBlock(pattern);
-            if (block != null) {
-                world.setBlockState(bp, block.getDefaultState());
-                placed++;
-            }
+            world.setBlockState(bp, state);
+            placed++;
         }
 
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.curve.completed",

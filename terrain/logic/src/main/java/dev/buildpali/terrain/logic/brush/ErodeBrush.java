@@ -66,12 +66,11 @@ public class ErodeBrush implements TerrainBrush {
         // 반경 내 모든 위치의 현재 높이 수집 (Zero Allocation 플랫 배열)
         for (int dx = -radius; dx <= radius; dx++) {
             int dxSq = dx * dx;
+            int remZ2 = radiusSq - dxSq;
+            if (remZ2 < 0) continue;
+            int maxDz = (int) Math.sqrt(remZ2);
             int rowOffset = (dx + radius) * diam;
-            for (int dz = -radius; dz <= radius; dz++) {
-                if (dxSq + dz * dz > radiusSq) {
-                    continue;
-                }
-
+            for (int dz = -maxDz; dz <= maxDz; dz++) {
                 int x = centerX + dx;
                 int z = centerZ + dz;
                 int height = heightProvider.getTopBlockY(x, z);
@@ -92,9 +91,12 @@ public class ErodeBrush implements TerrainBrush {
         // 침식 시뮬레이션: 높은 곳에서 낮은 곳으로 블록 이동 (O(1) 인덱스 및 제로 할당)
         for (int dx = -radius; dx <= radius; dx++) {
             int dxSq = dx * dx;
+            int remZ2 = radiusSq - dxSq;
+            if (remZ2 < 0) continue;
+            int maxDz = (int) Math.sqrt(remZ2);
             int rowOffset = (dx + radius) * diam;
             int x = centerX + dx;
-            for (int dz = -radius; dz <= radius; dz++) {
+            for (int dz = -maxDz; dz <= maxDz; dz++) {
                 int distSq = dxSq + dz * dz;
                 if (distSq >= radiusSq) continue;
 

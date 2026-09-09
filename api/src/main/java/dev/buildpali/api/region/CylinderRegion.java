@@ -97,14 +97,14 @@ public class CylinderRegion implements Region {
     public long getVolume() {
         long circleCount = 0;
         long r2 = (long) radius * radius;
-        for (int dx = -radius; dx <= radius; dx++) {
+        for (int dx = 0; dx <= radius; dx++) {
             long remaining = r2 - (long) dx * dx;
             if (remaining < 0) continue;
-            int dzMax = (int) Math.floor(Math.sqrt((double) remaining));
-            // Guard against floating-point drift
+            int dzMax = (int) Math.sqrt((double) remaining);
             while ((long) dzMax * dzMax > remaining) dzMax--;
             while ((long) (dzMax + 1) * (dzMax + 1) <= remaining) dzMax++;
-            circleCount += 2L * dzMax + 1;
+            long lineCount = 2L * dzMax + 1;
+            circleCount += (dx == 0) ? lineCount : 2L * lineCount;
         }
         return circleCount * height;
     }
@@ -149,16 +149,27 @@ public class CylinderRegion implements Region {
 
         private void advance() {
             next = null;
-            outer:
             while (y <= maxY) {
                 while (z <= cz + r) {
+                    long dz = z - cz;
+                    long remX = r2 - dz * dz;
+                    if (remX < 0) {
+                        if (z > cz) {
+                            z = cz + r + 1;
+                            break;
+                        }
+                        z++;
+                        x = cx - r;
+                        continue;
+                    }
                     while (x <= cx + r) {
                         long dx = x - cx;
-                        long dz2 = z - cz;
-                        if (dx * dx + dz2 * dz2 <= r2) {
+                        if (dx * dx <= remX) {
                             next = new BlockPos3i(x, y, z);
                             x++;
-                            break outer;
+                            return;
+                        } else if (dx > 0) {
+                            break;
                         }
                         x++;
                     }

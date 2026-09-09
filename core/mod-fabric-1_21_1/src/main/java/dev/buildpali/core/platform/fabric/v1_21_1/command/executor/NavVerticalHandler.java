@@ -108,11 +108,12 @@ public final class NavVerticalHandler {
 
             int top = Math.min(world.getTopY() - 1, start.getY() + NavConfig.getVerticalSearchDistance());
             BlockPos ceiling = null;
+            BlockPos.Mutable pMut = new BlockPos.Mutable(start.getX(), start.getY(), start.getZ());
             for (int y = start.getY() + 1; y <= top; y++) {
-                BlockPos p = new BlockPos(start.getX(), y, start.getZ());
+                pMut.setY(y);
                 try {
-                    if (NavSafetyHelper.isFullBlock(world, p)) {
-                        ceiling = p;
+                    if (NavSafetyHelper.isFullBlock(world, pMut)) {
+                        ceiling = pMut.toImmutable();
                         break;
                     }
                 } catch (Throwable ignored) {}
@@ -156,18 +157,19 @@ public final class NavVerticalHandler {
         BlockPos lastRejected = null;
         String lastReason = null;
         int top = Math.min(world.getTopY() - 2, start.getY() + NavConfig.getVerticalSearchDistance());
+        BlockPos.Mutable bMut = new BlockPos.Mutable(start.getX(), start.getY(), start.getZ());
         for (int y = start.getY() + 1; y <= top; y++) {
-            BlockPos b = new BlockPos(start.getX(), y, start.getZ());
+            bMut.setY(y);
             try {
-                if (NavSafetyHelper.isFullBlock(world, b) && NavSafetyHelper.isCollisionEmpty(world, b.up()) && NavSafetyHelper.isCollisionEmpty(world, b.up(2))) {
-                    BlockPos candidateFoot = b.up();
+                if (NavSafetyHelper.isFullBlock(world, bMut) && NavSafetyHelper.isCollisionEmpty(world, bMut.up()) && NavSafetyHelper.isCollisionEmpty(world, bMut.up(2))) {
+                    BlockPos candidateFoot = bMut.up().toImmutable();
                     boolean ok = NavSafetyHelper.isSafeForPlayer(world, candidateFoot, player);
                     if (ok) {
                         found++;
                         if (found >= n) return candidateFoot;
                     } else if (NavSafetyHelper.getDebugEnabled()) {
                         String reason = NavSafetyHelper.checkSafeReason(world, candidateFoot, player);
-                        LOGGER.fine(String.format("[Nav:debug] floorAbove candidate %s rejected: %s; block=%s", candidateFoot.toShortString(), reason, world.getBlockState(b).toString()));
+                        LOGGER.fine(String.format("[Nav:debug] floorAbove candidate %s rejected: %s; block=%s", candidateFoot.toShortString(), reason, world.getBlockState(bMut).toString()));
                         lastRejected = candidateFoot;
                         lastReason = reason;
                     }
@@ -185,18 +187,19 @@ public final class NavVerticalHandler {
         BlockPos lastRejected = null;
         String lastReason = null;
         int bottom = Math.max(world.getBottomY(), start.getY() - NavConfig.getVerticalSearchDistance());
+        BlockPos.Mutable bMut = new BlockPos.Mutable(start.getX(), start.getY(), start.getZ());
         for (int y = start.getY() - 1; y >= bottom; y--) {
-            BlockPos b = new BlockPos(start.getX(), y, start.getZ());
+            bMut.setY(y);
             try {
-                if (NavSafetyHelper.isFullBlock(world, b) && NavSafetyHelper.isCollisionEmpty(world, b.up()) && NavSafetyHelper.isCollisionEmpty(world, b.up(2))) {
-                    BlockPos candidateFoot = b.up();
+                if (NavSafetyHelper.isFullBlock(world, bMut) && NavSafetyHelper.isCollisionEmpty(world, bMut.up()) && NavSafetyHelper.isCollisionEmpty(world, bMut.up(2))) {
+                    BlockPos candidateFoot = bMut.up().toImmutable();
                     boolean ok = NavSafetyHelper.isSafeForPlayer(world, candidateFoot, player);
                     if (ok) {
                         found++;
                         if (found >= n) return candidateFoot;
                     } else if (NavSafetyHelper.getDebugEnabled()) {
                         String reason = NavSafetyHelper.checkSafeReason(world, candidateFoot, player);
-                        LOGGER.fine(String.format("[Nav:debug] floorBelow candidate %s rejected: %s; block=%s", candidateFoot.toShortString(), reason, world.getBlockState(b).toString()));
+                        LOGGER.fine(String.format("[Nav:debug] floorBelow candidate %s rejected: %s; block=%s", candidateFoot.toShortString(), reason, world.getBlockState(bMut).toString()));
                         lastRejected = candidateFoot;
                         lastReason = reason;
                     }

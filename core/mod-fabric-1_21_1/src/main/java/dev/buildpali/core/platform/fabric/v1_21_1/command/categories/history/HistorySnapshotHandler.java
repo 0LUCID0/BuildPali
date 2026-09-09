@@ -15,6 +15,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,12 +50,16 @@ public final class HistorySnapshotHandler {
         BlockPos3i max = sel.getMax();
 
         Map<BlockPos3i, String> blocks = new LinkedHashMap<>();
+        BlockPos.Mutable bp = new BlockPos.Mutable();
+        Map<Block, String> blockIdCache = new HashMap<>();
+
         for (int x = min.getX(); x <= max.getX(); x++) {
             for (int y = min.getY(); y <= max.getY(); y++) {
                 for (int z = min.getZ(); z <= max.getZ(); z++) {
-                    BlockPos bp = new BlockPos(x, y, z);
+                    bp.set(x, y, z);
                     BlockState state = world.getBlockState(bp);
-                    String id = Registries.BLOCK.getId(state.getBlock()).toString();
+                    Block block = state.getBlock();
+                    String id = blockIdCache.computeIfAbsent(block, b -> Registries.BLOCK.getId(b).toString());
                     blocks.put(new BlockPos3i(x, y, z), id);
                 }
             }
@@ -91,14 +96,16 @@ public final class HistorySnapshotHandler {
 
         ServerWorld world = player.getServerWorld();
         int restored = 0;
+        BlockPos.Mutable bp = new BlockPos.Mutable();
+        Map<String, Block> blockCache = new HashMap<>();
+
         for (Entry<BlockPos3i, String> e : snap.blocks.entrySet()) {
             BlockPos3i p = e.getKey();
-            BlockPos bp = new BlockPos(p.getX(), p.getY(), p.getZ());
+            bp.set(p.getX(), p.getY(), p.getZ());
             if (!world.isInBuildLimit(bp)) continue;
             try {
                 String id = e.getValue().contains(":") ? e.getValue() : "minecraft:" + e.getValue();
-                Identifier ident = Identifier.of(id);
-                Block block = Registries.BLOCK.getOrEmpty(ident).orElse(null);
+                Block block = blockCache.computeIfAbsent(id, k -> Registries.BLOCK.getOrEmpty(Identifier.of(k)).orElse(null));
                 if (block != null) {
                     world.setBlockState(bp, block.getDefaultState());
                     restored++;

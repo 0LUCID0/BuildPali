@@ -69,12 +69,11 @@ public class RaiseBrush implements TerrainBrush {
 
         for (int dx = -radius; dx <= radius; dx++) {
             double dxSq = (double) dx * dx;
-            for (int dz = -radius; dz <= radius; dz++) {
+            double remZ2 = radiusSq - dxSq;
+            if (remZ2 < 0) continue;
+            int maxDz = (int) Math.sqrt(remZ2);
+            for (int dz = -maxDz; dz <= maxDz; dz++) {
                 double distSq = dxSq + (double) dz * dz;
-
-                if (distSq > radiusSq) {
-                    continue;
-                }
 
                 int x = centerX + dx;
                 int z = centerZ + dz;

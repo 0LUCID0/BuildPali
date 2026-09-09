@@ -255,12 +255,14 @@ public final class ServerSculptHandler {
                 : (2 | 16);
 
             java.util.Map<String, net.minecraft.block.BlockState> stateCache = new java.util.HashMap<>(8);
+            java.util.Map<net.minecraft.block.Block, String> oldIdCache = new java.util.HashMap<>(8);
             java.util.Set<net.minecraft.util.math.ChunkPos> affectedChunks = new java.util.HashSet<>();
             PatternSampler sampler = new PatternSampler(material);
+            BlockPos.Mutable mcPos = new BlockPos.Mutable();
 
             for (MeshDeformEngine.BlockChange c : changes) {
                 BlockPos3i p = c.pos();
-                BlockPos mcPos = new BlockPos(p.getX(), p.getY(), p.getZ());
+                mcPos.set(p.getX(), p.getY(), p.getZ());
                 if (!world.isInBuildLimit(mcPos)) continue;
                 try {
                     String id = c.isRemoval() ? "minecraft:air" : sampler.sample();
@@ -273,7 +275,7 @@ public final class ServerSculptHandler {
                         net.minecraft.block.BlockState oldState = world.getBlockState(mcPos);
                         if (!oldState.equals(state)) {
                             // Record to undo stroke session before modifying
-                            String oldId = Registries.BLOCK.getId(oldState.getBlock()).toString();
+                            String oldId = oldIdCache.computeIfAbsent(oldState.getBlock(), b -> Registries.BLOCK.getId(b).toString());
                             session.changeSet.recordBlockChange(
                                 p,
                                 SimpleBlock.of(oldId),
