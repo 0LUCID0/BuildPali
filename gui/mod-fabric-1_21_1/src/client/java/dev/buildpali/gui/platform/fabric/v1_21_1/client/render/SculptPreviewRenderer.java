@@ -49,6 +49,21 @@ public final class SculptPreviewRenderer {
         new AtomicReference<>(List.of());
     private static int previewCooldown = 0;
 
+    private static final java.util.concurrent.ExecutorService PREVIEW_EXECUTOR =
+        java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "BuildPali-SculptPreviewWorker");
+            t.setDaemon(true);
+            return t;
+        });
+
+    private static final java.util.concurrent.atomic.AtomicBoolean CALCULATING =
+        new java.util.concurrent.atomic.AtomicBoolean(false);
+
+    record PreviewRequest(ClientWorld world, BlockPos center, int radius, boolean remove, String material, String mode) {}
+
+    private static final AtomicReference<PreviewRequest> PENDING_REQUEST =
+        new AtomicReference<>(null);
+
     public static void register() {
         WorldRenderEvents.AFTER_ENTITIES.register(SculptPreviewRenderer::render);
     }
@@ -76,16 +91,42 @@ public final class SculptPreviewRenderer {
         int    radius     = Math.max(1, f.brushRadius);
         boolean remove    = rightHeld;
         String material   = SculptModeHandler.getSculptMaterial();
+        String mode       = SculptModeHandler.getBrushMode();
 
-        computePreview(mc.world, target, radius, remove, material);
+        PENDING_REQUEST.set(new PreviewRequest(mc.world, target, radius, remove, material, mode));
+        triggerAsyncCompute();
     }
 
-    // ── Compute ───────────────────────────────────────────────────────────────
+    // ── Async Compute Pipeline ────────────────────────────────────────────────
 
-    private static void computePreview(ClientWorld world, BlockPos center,
-                                       int radius, boolean remove, String material) {
+    private static void triggerAsyncCompute() {
+        if (!CALCULATING.compareAndSet(false, true)) {
+            return; // Worker is busy, it will pick up PENDING_REQUEST upon completion
+        }
+        PREVIEW_EXECUTOR.submit(() -> {
+            try {
+                PreviewRequest req;
+                while ((req = PENDING_REQUEST.getAndSet(null)) != null) {
+                    computePreviewInternal(req);
+                }
+            } finally {
+                CALCULATING.set(false);
+                if (PENDING_REQUEST.get() != null) {
+                    triggerAsyncCompute();
+                }
+            }
+        });
+    }
+
+    private static void computePreviewInternal(PreviewRequest req) {
         try {
-            String mode = SculptModeHandler.getBrushMode();
+            ClientWorld world = req.world();
+            BlockPos center   = req.center();
+            int radius        = req.radius();
+            boolean remove    = req.remove();
+            String material   = req.material();
+            String mode       = req.mode();
+
             String op;
             if (remove) {
                 op = switch (mode) {

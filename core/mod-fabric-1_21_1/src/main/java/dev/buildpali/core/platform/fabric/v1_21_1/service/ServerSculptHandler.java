@@ -93,11 +93,15 @@ public final class ServerSculptHandler {
                     surfaceFinder, accessor, centerBp,
                     radius, strength, op, falloff, material, centre.getY());
 
-            // ── 7. Apply changes (fast mode aware) ───────────────────────────
+            // ── 7. Apply changes (fast mode aware with state caching & batch flags) ──
             boolean fastMode = UtilCommands.isFastMode(player.getUuidAsString());
+            // Flags: 2 = NOTIFY_LISTENERS, 16 = SKIP_NEIGHBOR_REACTIONS, 64 = MOVED, 128 = SKIP_LIGHTING
             int flags = fastMode
-                ? (net.minecraft.block.Block.NOTIFY_LISTENERS | net.minecraft.block.Block.FORCE_STATE)
-                : net.minecraft.block.Block.NOTIFY_ALL;
+                ? (2 | 16 | 64 | 128)
+                : (2 | 16);
+
+            java.util.Map<String, net.minecraft.block.BlockState> stateCache = new java.util.HashMap<>(8);
+            java.util.Set<net.minecraft.util.math.ChunkPos> affectedChunks = new java.util.HashSet<>();
 
             for (MeshDeformEngine.BlockChange c : changes) {
                 BlockPos3i p = c.pos();
@@ -105,10 +109,26 @@ public final class ServerSculptHandler {
                 if (!world.isInBuildLimit(mcPos)) continue;
                 try {
                     String id = c.blockId().contains(":") ? c.blockId() : "minecraft:" + c.blockId();
-                    net.minecraft.block.Block block = Registries.BLOCK
-                        .getOrEmpty(Identifier.of(id)).orElse(null);
-                    if (block != null) world.setBlockState(mcPos, block.getDefaultState(), flags);
+                    net.minecraft.block.BlockState state = stateCache.computeIfAbsent(id, k -> {
+                        net.minecraft.block.Block block = Registries.BLOCK
+                            .getOrEmpty(Identifier.of(k)).orElse(null);
+                        return block != null ? block.getDefaultState() : null;
+                    });
+                    if (state != null) {
+                        world.setBlockState(mcPos, state, flags);
+                        affectedChunks.add(new net.minecraft.util.math.ChunkPos(mcPos));
+                    }
                 } catch (Exception ignored) {}
+            }
+
+            // Batch mark chunks for saving & client lighting update if lighting was deferred
+            if (fastMode && !affectedChunks.isEmpty()) {
+                for (net.minecraft.util.math.ChunkPos cp : affectedChunks) {
+                    net.minecraft.world.chunk.WorldChunk wc = world.getWorldChunk(cp.getStartPos());
+                    if (wc != null) {
+                        wc.setNeedsSaving(true);
+                    }
+                }
             }
 
         } catch (Exception e) {

@@ -419,17 +419,41 @@ public final class MeshDeformEngine {
                     String curId = worldAccess.getBlock(px, py, pz);
                     boolean curIsAir = isAir(curId);
 
-                    // Count 3x3x3 solid neighbours (26 surrounding voxels) with zero allocation
+                    // Quick skip: empty air with no adjacent solid cannot be a concave crevice
+                    if (curIsAir && !hasAdjacentSolid(worldAccess, px, py, pz)) {
+                        continue;
+                    }
+
+                    // Count 3x3x3 solid neighbours with early-exit pruning
                     int solidNeighbours = 0;
-                    for (int nx = -1; nx <= 1; nx++) {
-                        for (int ny = -1; ny <= 1; ny++) {
+                    int airCount = 0;
+                    boolean skip = false;
+
+                    for (int nx = -1; nx <= 1 && !skip; nx++) {
+                        for (int ny = -1; ny <= 1 && !skip; ny++) {
                             for (int nz = -1; nz <= 1; nz++) {
                                 if (nx == 0 && ny == 0 && nz == 0) continue;
                                 String nid = worldAccess.getBlock(px + nx, py + ny, pz + nz);
-                                if (!isAir(nid)) solidNeighbours++;
+                                if (!isAir(nid)) {
+                                    solidNeighbours++;
+                                    // If current is solid, once neighbours reach 10, it's not a protrusion (threshold <= 9)
+                                    if (!curIsAir && solidNeighbours >= 10) {
+                                        skip = true;
+                                        break;
+                                    }
+                                } else {
+                                    airCount++;
+                                    // If current is air, once air count > 9, solid cannot reach 17
+                                    if (curIsAir && airCount > 9) {
+                                        skip = true;
+                                        break;
+                                    }
+                                }
                             }
                         }
                     }
+
+                    if (skip) continue;
 
                     // Erode sharp protruding corners / floating voxels
                     if (!curIsAir && solidNeighbours <= 9) {

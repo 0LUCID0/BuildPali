@@ -99,9 +99,13 @@ public final class MeshDeformCommandHandler {
             centre.getY());
 
         boolean fastMode = UtilCommands.isFastMode(player.getUuidAsString());
+        // Flags: 2 = NOTIFY_LISTENERS, 16 = SKIP_NEIGHBOR_REACTIONS, 64 = MOVED, 128 = SKIP_LIGHTING
         int notifyFlags = fastMode
-            ? (Block.NOTIFY_LISTENERS | Block.FORCE_STATE)
-            : (Block.NOTIFY_ALL);
+            ? (2 | 16 | 64 | 128)
+            : (2 | 16);
+
+        java.util.Map<String, BlockState> stateCache = new java.util.HashMap<>(8);
+        java.util.Set<net.minecraft.util.math.ChunkPos> affectedChunks = new java.util.HashSet<>();
 
         int applied = 0;
         for (MeshDeformEngine.BlockChange c : changes) {
@@ -110,12 +114,24 @@ public final class MeshDeformCommandHandler {
             if (!world.isInBuildLimit(mcPos)) continue;
             try {
                 String id = c.blockId().contains(":") ? c.blockId() : "minecraft:" + c.blockId();
-                Identifier ident = Identifier.of(id);
-                Block block = Registries.BLOCK.getOrEmpty(ident).orElse(null);
-                if (block == null) continue;
-                world.setBlockState(mcPos, block.getDefaultState(), notifyFlags);
+                BlockState state = stateCache.computeIfAbsent(id, k -> {
+                    Block block = Registries.BLOCK.getOrEmpty(Identifier.of(k)).orElse(null);
+                    return block != null ? block.getDefaultState() : null;
+                });
+                if (state == null) continue;
+                world.setBlockState(mcPos, state, notifyFlags);
+                affectedChunks.add(new net.minecraft.util.math.ChunkPos(mcPos));
                 applied++;
             } catch (Exception ignored) {}
+        }
+
+        if (fastMode && !affectedChunks.isEmpty()) {
+            for (net.minecraft.util.math.ChunkPos cp : affectedChunks) {
+                net.minecraft.world.chunk.WorldChunk wc = world.getWorldChunk(cp.getStartPos());
+                if (wc != null) {
+                    wc.setNeedsSaving(true);
+                }
+            }
         }
 
         final int a = applied;
