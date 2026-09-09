@@ -47,20 +47,44 @@ public class DomeShape extends AbstractShape {
     @Override
     public Stream<BlockPos3i> generatePositions() {
         List<BlockPos3i> positions = positions();
+        positions.clear();
         int r = (int) Math.ceil(radius);
         double radiusSquared = radius * radius;
         double innerRadiusSquared = hollow ? (radius - 1) * (radius - 1) : 0;
 
-        for (int x = -r; x <= r; x++) {
-            for (int y = -r; y <= r; y++) {
-                for (int z = -r; z <= r; z++) {
-                    // Check if in correct half based on direction
-                    if (!isInHalf(x, y, z)) continue;
+        int minX = -r, maxX = r;
+        int minY = -r, maxY = r;
+        int minZ = -r, maxZ = r;
 
-                    double distSquared = x * x + y * y + z * z;
-                    if (distSquared <= radiusSquared) {
-                        if (!hollow || distSquared >= innerRadiusSquared) {
-                            positions.add(center.add(x, y, z));
+        switch (direction) {
+            case "down":  maxY = 0; break;
+            case "north": maxZ = 0; break;
+            case "south": minZ = 0; break;
+            case "east":  minX = 0; break;
+            case "west":  maxX = 0; break;
+            default:      minY = 0; break; // "up"
+        }
+
+        for (int x = minX; x <= maxX; x++) {
+            double x2 = (double) x * x;
+            for (int z = minZ; z <= maxZ; z++) {
+                double xzSq = x2 + (double) z * z;
+                if (xzSq > radiusSquared) continue; // Column pruning
+
+                if (!hollow && (minY >= 0 || maxY <= 0)) {
+                    int boundY = (int) Math.sqrt(radiusSquared - xzSq);
+                    int curMinY = Math.max(minY, -boundY);
+                    int curMaxY = Math.min(maxY, boundY);
+                    for (int y = curMinY; y <= curMaxY; y++) {
+                        positions.add(center.add(x, y, z));
+                    }
+                } else {
+                    for (int y = minY; y <= maxY; y++) {
+                        double distSquared = xzSq + (double) y * y;
+                        if (distSquared <= radiusSquared) {
+                            if (!hollow || distSquared >= innerRadiusSquared) {
+                                positions.add(center.add(x, y, z));
+                            }
                         }
                     }
                 }

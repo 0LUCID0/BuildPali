@@ -154,8 +154,7 @@ public class SelectionAnalyzer {
         for (int x = minPos.x; x <= maxPos.x; x += sampleRate) {
             for (int y = minPos.y; y <= maxPos.y; y += sampleRate) {
                 for (int z = minPos.z; z <= maxPos.z; z += sampleRate) {
-                    Position pos = new Position(x, y, z);
-                    SelectionBlockInfo block = accessor.getBlock(pos);
+                    SelectionBlockInfo block = accessor.getBlock(x, y, z);
 
                     if (!block.isAir()) {
                         String blockType = block.getBlockType();
@@ -188,6 +187,10 @@ public class SelectionAnalyzer {
      */
     public interface BlockAccessor {
         SelectionBlockInfo getBlock(Position pos);
+
+        default SelectionBlockInfo getBlock(int x, int y, int z) {
+            return getBlock(new Position(x, y, z));
+        }
     }
 
     /**

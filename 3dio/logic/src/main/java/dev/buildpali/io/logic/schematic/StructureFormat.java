@@ -213,7 +213,8 @@ public class StructureFormat {
 
             // blocks
             List<Object> blockList = (List<Object>) root.get("blocks");
-            Map<BlockPos3i, String> result = new LinkedHashMap<>();
+            int initialCapacity = blockList != null ? Math.max(16, (int) (blockList.size() / 0.75f + 1)) : 16;
+            Map<BlockPos3i, String> result = new LinkedHashMap<>(initialCapacity);
             if (blockList != null) {
                 for (Object be : blockList) {
                     Map<String, Object> b = (Map<String, Object>) be;

@@ -64,11 +64,13 @@ public class RaiseBrush implements TerrainBrush {
 
         // 높이 증가량 계산 (intensity 기반)
         int maxRaise = Math.max(1, (int) Math.ceil(intensity * 5));
+        double radiusSq = (double) radius * radius;
+        double invRadiusSq = 1.0 / radiusSq;
 
         for (int dx = -radius; dx <= radius; dx++) {
+            double dxSq = (double) dx * dx;
             for (int dz = -radius; dz <= radius; dz++) {
-                double distSq = dx * dx + dz * dz;
-                double radiusSq = radius * radius;
+                double distSq = dxSq + (double) dz * dz;
 
                 if (distSq > radiusSq) {
                     continue;
@@ -83,7 +85,7 @@ public class RaiseBrush implements TerrainBrush {
                 }
 
                 // 거리에 따른 부드러운 감쇠 (가우시안 유사)
-                double falloff = 1.0 - (distSq / radiusSq);
+                double falloff = 1.0 - (distSq * invRadiusSq);
                 falloff = falloff * falloff; // 더 부드러운 가장자리
 
                 int raiseAmount = Math.max(1, (int) Math.round(maxRaise * falloff));

@@ -42,6 +42,7 @@ public class PyramidShape extends AbstractShape {
     @Override
     public Stream<BlockPos3i> generatePositions() {
         List<BlockPos3i> positions = positions();
+        positions.clear();
 
         for (int y = 0; y < height; y++) {
             // Normalize y to 0.0 ~ 1.0 range, where 0 is base and 1.0 is top

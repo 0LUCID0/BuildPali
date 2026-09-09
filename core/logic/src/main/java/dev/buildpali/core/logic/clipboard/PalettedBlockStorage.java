@@ -194,18 +194,31 @@ public class PalettedBlockStorage {
      * This repacks all existing data into the new format.
      */
     private void resize(int newBitsPerBlock) {
-        // Save old values
-        int[] oldValues = new int[size];
-        for (int i = 0; i < size; i++) {
-            oldValues[i] = getLocalId(i);
-        }
+        long[] oldData = this.data;
+        int oldBlocksPerLong = this.blocksPerLong;
+        int oldBitsPerBlock = this.bitsPerBlock;
+        long oldValueMask = this.valueMask;
 
         // Reinitialize with new bit count
         initBitStorage(newBitsPerBlock);
 
-        // Repack all values
+        // Repack all values directly without intermediate int[] allocation
+        int oldLongIdx = 0;
+        int oldBlockCount = 0;
+        long oldPacked = (oldData != null && oldData.length > 0) ? oldData[0] : 0L;
+
         for (int i = 0; i < size; i++) {
-            setLocalId(i, oldValues[i]);
+            int localId = (int) ((oldPacked >> (oldBlockCount * oldBitsPerBlock)) & oldValueMask);
+            setLocalId(i, localId);
+
+            oldBlockCount++;
+            if (oldBlockCount == oldBlocksPerLong) {
+                oldBlockCount = 0;
+                oldLongIdx++;
+                if (oldLongIdx < oldData.length) {
+                    oldPacked = oldData[oldLongIdx];
+                }
+            }
         }
     }
 

@@ -34,56 +34,66 @@ public class SmoothBrush extends AbstractBrush implements BrushTool {
 
         // Build height map
         int diameter = size * 2 + 1;
-        int[][] heightMap = new int[diameter][diameter];
-        boolean[][] valid = new boolean[diameter][diameter];
+        int sizeSq = size * size;
+        int[] heightMap = new int[diameter * diameter];
+        java.util.Arrays.fill(heightMap, Integer.MIN_VALUE);
 
         // Scan for heights
         for (int dx = -size; dx <= size; dx++) {
+            int dxSq = dx * dx;
+            int row = (dx + size) * diameter;
             for (int dz = -size; dz <= size; dz++) {
+                if (dxSq + dz * dz > sizeSq) continue; // Circular brush check
+
                 // Find highest solid block in a column (search up to 10 blocks up/down)
                 for (int dy = 5; dy >= -5; dy--) {
                     BlockPos3i pos = BlockPos3i.of(cx + dx, cy + dy, cz + dz);
                     Block block = context.getBlock(pos);
                     if (block != null && !block.getId().contains("air")) {
-                        heightMap[dx + size][dz + size] = cy + dy;
-                        valid[dx + size][dz + size] = true;
+                        heightMap[row + (dz + size)] = cy + dy;
                         break;
                     }
                 }
             }
         }
 
-        // Apply Gaussian smoothing
-        int[][] newHeightMap = new int[diameter][diameter];
+        // Apply smoothing
+        int[] newHeightMap = new int[diameter * diameter];
         for (int x = 0; x < diameter; x++) {
+            int row = x * diameter;
             for (int z = 0; z < diameter; z++) {
-                if (!valid[x][z]) continue;
+                int oldH = heightMap[row + z];
+                if (oldH == Integer.MIN_VALUE) continue;
 
                 int sum = 0;
                 int count = 0;
                 for (int dx = -1; dx <= 1; dx++) {
+                    int nx = x + dx;
+                    if (nx < 0 || nx >= diameter) continue;
+                    int nRow = nx * diameter;
                     for (int dz = -1; dz <= 1; dz++) {
-                        int nx = x + dx;
                         int nz = z + dz;
-                        if (nx >= 0 && nx < diameter && nz >= 0 && nz < diameter && valid[nx][nz]) {
-                            sum += heightMap[nx][nz];
+                        if (nz < 0 || nz >= diameter) continue;
+                        int nh = heightMap[nRow + nz];
+                        if (nh != Integer.MIN_VALUE) {
+                            sum += nh;
                             count++;
                         }
                     }
                 }
-                newHeightMap[x][z] = count > 0 ? sum / count : heightMap[x][z];
+                newHeightMap[row + z] = count > 0 ? sum / count : oldH;
             }
         }
 
         // Apply height changes
         int changed = 0;
         for (int x = 0; x < diameter; x++) {
+            int row = x * diameter;
             for (int z = 0; z < diameter; z++) {
-                if (!valid[x][z]) continue;
+                int oldHeight = heightMap[row + z];
+                if (oldHeight == Integer.MIN_VALUE) continue;
 
-                int oldHeight = heightMap[x][z];
-                int newHeight = newHeightMap[x][z];
-
+                int newHeight = newHeightMap[row + z];
                 int worldX = cx + (x - size);
                 int worldZ = cz + (z - size);
 

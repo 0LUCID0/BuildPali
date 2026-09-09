@@ -56,6 +56,10 @@ public class ErosionBrush extends AbstractBrush implements BrushTool {
                     int worldX = cx + dx;
                     int worldZ = cz + dz;
 
+                    // Distance from center factor (calculated once per column)
+                    double dist = Math.sqrt((double) dx * dx + (double) dz * dz);
+                    double distFactor = 1.0 - (dist / size * 0.5);
+
                     // Find the top block at this column
                     for (int dy = 5; dy >= -5; dy--) {
                         BlockPos3i pos = BlockPos3i.of(worldX, cy + dy, worldZ);
@@ -67,11 +71,7 @@ public class ErosionBrush extends AbstractBrush implements BrushTool {
                             int exposedFaces = countExposedFaces(context, worldX, cy + dy, worldZ);
 
                             // More exposed = more likely to erode
-                            double erodeChance = exposedFaces * 0.15;
-
-                            // Distance from center also affects erosion
-                            double dist = Math.sqrt(dx * dx + dz * dz);
-                            erodeChance *= (1 - dist / size * 0.5);
+                            double erodeChance = exposedFaces * 0.15 * distFactor;
 
                             if (random.nextDouble() < erodeChance) {
                                 context.setBlock(pos, null); // Set to air

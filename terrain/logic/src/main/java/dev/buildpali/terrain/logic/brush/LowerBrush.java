@@ -53,11 +53,13 @@ public class LowerBrush implements TerrainBrush {
 
         // 높이 감소량 계산 (intensity 기반)
         int maxLower = Math.max(1, (int) Math.ceil(intensity * 5));
+        double radiusSq = (double) radius * radius;
+        double invRadiusSq = 1.0 / radiusSq;
 
         for (int dx = -radius; dx <= radius; dx++) {
+            double dxSq = (double) dx * dx;
             for (int dz = -radius; dz <= radius; dz++) {
-                double distSq = dx * dx + dz * dz;
-                double radiusSq = radius * radius;
+                double distSq = dxSq + (double) dz * dz;
 
                 if (distSq > radiusSq) {
                     continue;
@@ -72,7 +74,7 @@ public class LowerBrush implements TerrainBrush {
                 }
 
                 // 거리에 따른 부드러운 감쇠
-                double falloff = 1.0 - (distSq / radiusSq);
+                double falloff = 1.0 - (distSq * invRadiusSq);
                 falloff = falloff * falloff;
 
                 int lowerAmount = Math.max(1, (int) Math.round(maxLower * falloff));

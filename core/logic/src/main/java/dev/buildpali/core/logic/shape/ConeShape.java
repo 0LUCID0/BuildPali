@@ -51,7 +51,7 @@ public class ConeShape extends AbstractShape {
     @Override
     public Stream<BlockPos3i> generatePositions() {
         List<BlockPos3i> positions = positions();
-        int r = (int) Math.ceil(baseRadius);
+        positions.clear();
 
         for (int h = 0; h < height; h++) {
             // Normalize h to 0.0 ~ 1.0 range, where 0 is base and 1.0 is top
@@ -61,34 +61,66 @@ public class ConeShape extends AbstractShape {
             currentRadius = Math.max(0.5, currentRadius);  // Ensure at least 0.5 at tip
             double currentRadiusSquared = currentRadius * currentRadius;
             double innerRadiusSquared = Math.max(0, (currentRadius - 1) * (currentRadius - 1));
+            int curR = (int) Math.ceil(currentRadius);
+            boolean isHollowLayer = hollow && h > 0;
 
             switch (axis) {
                 case "x":
-                    for (int y = -r; y <= r; y++) {
-                        for (int z = -r; z <= r; z++) {
-                            double distSquared = y * y + z * z;
-                            if (shouldPlace(distSquared, currentRadiusSquared, innerRadiusSquared, h)) {
+                    for (int y = -curR; y <= curR; y++) {
+                        double y2 = (double) y * y;
+                        if (y2 > currentRadiusSquared) continue;
+
+                        if (!isHollowLayer) {
+                            int maxZ = (int) Math.sqrt(currentRadiusSquared - y2);
+                            for (int z = -maxZ; z <= maxZ; z++) {
                                 positions.add(center.add(h, y, z));
+                            }
+                        } else {
+                            for (int z = -curR; z <= curR; z++) {
+                                double distSquared = y2 + (double) z * z;
+                                if (distSquared <= currentRadiusSquared && distSquared > innerRadiusSquared) {
+                                    positions.add(center.add(h, y, z));
+                                }
                             }
                         }
                     }
                     break;
                 case "z":
-                    for (int x = -r; x <= r; x++) {
-                        for (int y = -r; y <= r; y++) {
-                            double distSquared = x * x + y * y;
-                            if (shouldPlace(distSquared, currentRadiusSquared, innerRadiusSquared, h)) {
+                    for (int x = -curR; x <= curR; x++) {
+                        double x2 = (double) x * x;
+                        if (x2 > currentRadiusSquared) continue;
+
+                        if (!isHollowLayer) {
+                            int maxY = (int) Math.sqrt(currentRadiusSquared - x2);
+                            for (int y = -maxY; y <= maxY; y++) {
                                 positions.add(center.add(x, y, h));
+                            }
+                        } else {
+                            for (int y = -curR; y <= curR; y++) {
+                                double distSquared = x2 + (double) y * y;
+                                if (distSquared <= currentRadiusSquared && distSquared > innerRadiusSquared) {
+                                    positions.add(center.add(x, y, h));
+                                }
                             }
                         }
                     }
                     break;
                 default: // "y"
-                    for (int x = -r; x <= r; x++) {
-                        for (int z = -r; z <= r; z++) {
-                            double distSquared = x * x + z * z;
-                            if (shouldPlace(distSquared, currentRadiusSquared, innerRadiusSquared, h)) {
+                    for (int x = -curR; x <= curR; x++) {
+                        double x2 = (double) x * x;
+                        if (x2 > currentRadiusSquared) continue;
+
+                        if (!isHollowLayer) {
+                            int maxZ = (int) Math.sqrt(currentRadiusSquared - x2);
+                            for (int z = -maxZ; z <= maxZ; z++) {
                                 positions.add(center.add(x, h, z));
+                            }
+                        } else {
+                            for (int z = -curR; z <= curR; z++) {
+                                double distSquared = x2 + (double) z * z;
+                                if (distSquared <= currentRadiusSquared && distSquared > innerRadiusSquared) {
+                                    positions.add(center.add(x, h, z));
+                                }
                             }
                         }
                     }

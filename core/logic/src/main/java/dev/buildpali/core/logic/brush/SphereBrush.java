@@ -56,23 +56,29 @@ public class SphereBrush extends AbstractBrush implements BrushTool {
         double radiusSq = size * size;
         double innerRadiusSq = hollow ? (size - 1) * (size - 1) : -1;
 
-        // Iterate through bounding box
+        // Iterate through bounding box with dx -> dz -> dy and column pruning
         for (int x = -size; x <= size; x++) {
-            for (int y = -size; y <= size; y++) {
-                for (int z = -size; z <= size; z++) {
-                    double distSq = x * x + y * y + z * z;
+            double x2 = (double) x * x;
+            for (int z = -size; z <= size; z++) {
+                double xzSq = x2 + (double) z * z;
+                if (xzSq > radiusSq) continue; // Column pruning: 21.5% skip
 
-                    // Check if within sphere
-                    if (distSq <= radiusSq) {
-                        // For hollow, skip inner sphere
-                        if (hollow && distSq < innerRadiusSq) {
-                            continue;
-                        }
-
+                if (!hollow) {
+                    int maxY = (int) Math.sqrt(radiusSq - xzSq);
+                    for (int y = -maxY; y <= maxY; y++) {
                         BlockPos3i pos = BlockPos3i.of(cx + x, cy + y, cz + z);
-
                         if (context.isWithinBounds(pos)) {
                             context.setBlock(pos);
+                        }
+                    }
+                } else {
+                    for (int y = -size; y <= size; y++) {
+                        double distSq = xzSq + (double) y * y;
+                        if (distSq <= radiusSq && distSq >= innerRadiusSq) {
+                            BlockPos3i pos = BlockPos3i.of(cx + x, cy + y, cz + z);
+                            if (context.isWithinBounds(pos)) {
+                                context.setBlock(pos);
+                            }
                         }
                     }
                 }

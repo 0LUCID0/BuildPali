@@ -38,40 +38,68 @@ public class CircleShape extends AbstractShape {
     @Override
     public Stream<BlockPos3i> generatePositions() {
         List<BlockPos3i> positions = positions();
+        positions.clear();
         int r = (int) Math.ceil(radius);
         double radiusSquared = radius * radius;
         double innerRadiusSquared = hollow ? (radius - 1) * (radius - 1) : -1;
 
         switch (axis) {
             case "x":
-                // Circle in YZ plane (perpendicular to X axis)
                 for (int y = -r; y <= r; y++) {
-                    for (int z = -r; z <= r; z++) {
-                        double distSquared = y * y + z * z;
-                        if (shouldPlace(distSquared, radiusSquared, innerRadiusSquared)) {
+                    double y2 = (double) y * y;
+                    if (y2 > radiusSquared) continue;
+
+                    if (!hollow) {
+                        int maxZ = (int) Math.sqrt(radiusSquared - y2);
+                        for (int z = -maxZ; z <= maxZ; z++) {
                             positions.add(center.add(0, y, z));
+                        }
+                    } else {
+                        for (int z = -r; z <= r; z++) {
+                            double distSquared = y2 + (double) z * z;
+                            if (shouldPlace(distSquared, radiusSquared, innerRadiusSquared)) {
+                                positions.add(center.add(0, y, z));
+                            }
                         }
                     }
                 }
                 break;
             case "z":
-                // Circle in XY plane (perpendicular to Z axis)
                 for (int x = -r; x <= r; x++) {
-                    for (int y = -r; y <= r; y++) {
-                        double distSquared = x * x + y * y;
-                        if (shouldPlace(distSquared, radiusSquared, innerRadiusSquared)) {
+                    double x2 = (double) x * x;
+                    if (x2 > radiusSquared) continue;
+
+                    if (!hollow) {
+                        int maxY = (int) Math.sqrt(radiusSquared - x2);
+                        for (int y = -maxY; y <= maxY; y++) {
                             positions.add(center.add(x, y, 0));
+                        }
+                    } else {
+                        for (int y = -r; y <= r; y++) {
+                            double distSquared = x2 + (double) y * y;
+                            if (shouldPlace(distSquared, radiusSquared, innerRadiusSquared)) {
+                                positions.add(center.add(x, y, 0));
+                            }
                         }
                     }
                 }
                 break;
             default: // "y" - default horizontal circle
-                // Circle in XZ plane (perpendicular to Y axis)
                 for (int x = -r; x <= r; x++) {
-                    for (int z = -r; z <= r; z++) {
-                        double distSquared = x * x + z * z;
-                        if (shouldPlace(distSquared, radiusSquared, innerRadiusSquared)) {
+                    double x2 = (double) x * x;
+                    if (x2 > radiusSquared) continue;
+
+                    if (!hollow) {
+                        int maxZ = (int) Math.sqrt(radiusSquared - x2);
+                        for (int z = -maxZ; z <= maxZ; z++) {
                             positions.add(center.add(x, 0, z));
+                        }
+                    } else {
+                        for (int z = -r; z <= r; z++) {
+                            double distSquared = x2 + (double) z * z;
+                            if (shouldPlace(distSquared, radiusSquared, innerRadiusSquared)) {
+                                positions.add(center.add(x, 0, z));
+                            }
                         }
                     }
                 }

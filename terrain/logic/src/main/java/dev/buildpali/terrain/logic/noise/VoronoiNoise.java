@@ -93,12 +93,11 @@ public class VoronoiNoise implements NoiseGenerator {
                 int cx = xi + dx;
                 int cy = yi + dy;
 
-                // Generate point in cell using cell coordinates as seed
+                // Generate point in cell using cell coordinates as seed (Zero-allocation PRNG)
                 long cellSeed = hash2D(cx, cy, seed);
-                Random cellRandom = new Random(cellSeed);
 
-                double px = cx + cellRandom.nextDouble();
-                double py = cy + cellRandom.nextDouble();
+                double px = cx + nextDouble(cellSeed, 1);
+                double py = cy + nextDouble(cellSeed, 2);
 
                 double dist = distance(x, y, px, py);
 
@@ -145,11 +144,10 @@ public class VoronoiNoise implements NoiseGenerator {
                     int cz = zi + dz;
 
                     long cellSeed = hash3D(cx, cy, cz, seed);
-                    Random cellRandom = new Random(cellSeed);
 
-                    double px = cx + cellRandom.nextDouble();
-                    double py = cy + cellRandom.nextDouble();
-                    double pz = cz + cellRandom.nextDouble();
+                    double px = cx + nextDouble(cellSeed, 1);
+                    double py = cy + nextDouble(cellSeed, 2);
+                    double pz = cz + nextDouble(cellSeed, 3);
 
                     double dist = distance3D(x, y, z, px, py, pz);
 
@@ -228,6 +226,13 @@ public class VoronoiNoise implements NoiseGenerator {
         h ^= z * 0x1D2D2D2D2D2D2D1DL;
         h = h * 0x27D4EB2F165667C5L + 0x9E3779B97F4A7C15L;
         return h;
+    }
+
+    private static double nextDouble(long seed, int stream) {
+        long z = seed + stream * 0x9E3779B97F4A7C15L;
+        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+        return ((z ^ (z >>> 31)) & 0xFFFFFFFFFFFFFL) * (1.0 / (1L << 52));
     }
 }
 
