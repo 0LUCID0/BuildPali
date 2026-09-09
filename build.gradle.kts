@@ -328,6 +328,12 @@ tasks.register("prepareExternalModsForClient") {
             axiomLib.copyTo(modsDir.resolve("axiom-fabric-1.21.1.jar"), overwrite = true)
             println("  Copied axiom-fabric-1.21.1.jar")
         }
+
+        val weLib = rootProject.file("libs/FabricAsyncWorldEdit-1.21.1.jar")
+        if (weLib.exists()) {
+            weLib.copyTo(modsDir.resolve("FabricAsyncWorldEdit-1.21.1.jar"), overwrite = true)
+            println("  Copied FabricAsyncWorldEdit-1.21.1.jar")
+        }
     }
 }
 

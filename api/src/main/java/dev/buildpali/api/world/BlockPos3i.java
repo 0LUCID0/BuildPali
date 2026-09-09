@@ -23,6 +23,34 @@ public class BlockPos3i {
         return new BlockPos3i(x, y, z);
     }
 
+    /**
+     * Packs 3D block coordinates into a single primitive 64-bit long (zero GC allocation).
+     * Format: X (26 bits, [-33.5M, 33.5M]), Z (26 bits, [-33.5M, 33.5M]), Y (12 bits, [-2048, 2047]).
+     */
+    public static long pack(int x, int y, int z) {
+        return (((long) x & 0x3FFFFFFL) << 38) | (((long) z & 0x3FFFFFFL) << 12) | ((long) y & 0xFFFL);
+    }
+
+    public static int unpackX(long packed) {
+        return (int) (packed >> 38);
+    }
+
+    public static int unpackY(long packed) {
+        return (int) (packed << 52 >> 52);
+    }
+
+    public static int unpackZ(long packed) {
+        return (int) (packed << 26 >> 38);
+    }
+
+    public static BlockPos3i ofPacked(long packed) {
+        return new BlockPos3i(unpackX(packed), unpackY(packed), unpackZ(packed));
+    }
+
+    public long toPacked() {
+        return pack(this.x, this.y, this.z);
+    }
+
     public int getX() {
         return x;
     }
