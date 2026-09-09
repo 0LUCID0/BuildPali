@@ -119,6 +119,7 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
         ctx.drawTextWithShadow(tr, Text.translatable("gui.terrain.label.material").getString(), cx, sy + (BTN_H-8)/2, colText());
         drawInputField(ctx, tr, cx + 36, sy, cw - 36, BTN_H,
             s.meshDeformMaterial, s.meshDeformMatFocused, s.meshDeformMatCursor, -1, -1);
+        SculptModeHandler.setSculptMaterial(s.meshDeformMaterial);
         sy += BTN_H + ROW_GAP;
 
         ctx.drawTextWithShadow(tr, Text.translatable("gui.terrain.label.mask").getString(), cx, sy + (BTN_H-8)/2, colText());

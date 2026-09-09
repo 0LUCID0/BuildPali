@@ -323,21 +323,29 @@ public final class SculptModeHandler {
     public static boolean isUsingMeshDeform() { return useMeshDeform; }
 
     private static String sanitize(String s) {
-        return s == null ? "stone" : s.trim().replace(" ", "_");
+        if (s == null || s.isBlank()) return "stone";
+        return s.trim();
     }
 
     /**
      * Returns the current sculpt material.
-     * Reads from the sculpt material field (set via {@link #setSculptMaterial(String)})
-     * or falls back to "stone".
+     * Reads from EditorState / WorldEditorPanelState if set, or falls back to "stone".
      */
     private static volatile String sculptMaterial = "stone";
 
     public static void setSculptMaterial(String material) {
         sculptMaterial = (material != null && !material.isBlank()) ? material.trim() : "stone";
+        EditorState ed = EditorState.get();
+        if (ed != null) {
+            ed.meshDeformMaterial = sculptMaterial;
+        }
     }
 
     public static String getSculptMaterial() {
+        EditorState ed = EditorState.get();
+        if (ed != null && ed.meshDeformMaterial != null && !ed.meshDeformMaterial.isBlank()) {
+            return ed.meshDeformMaterial;
+        }
         return sculptMaterial;
     }
 }
