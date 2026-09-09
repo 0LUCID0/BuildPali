@@ -79,30 +79,16 @@ public class SchematicFormat {
         int height = max.getY() - min.getY() + 1;
         int length = max.getZ() - min.getZ() + 1;
 
-        // Build palette
+        // Build palette and block data in a single pass without intermediate List
         Map<String, Integer> palette = new LinkedHashMap<>();
-        List<ClipboardBlockEntry> entries = new ArrayList<>();
-        clipboard.streamBlocks().forEach(entries::add);
-
-        for (ClipboardBlockEntry entry : entries) {
-            String blockId = entry.block().getId();
-            if (!palette.containsKey(blockId)) {
-                palette.put(blockId, palette.size());
-            }
-        }
-
-        int paletteSize = palette.size();
-
-        // Build block data as varint array
         byte[] blockData = new byte[width * height * length];
-        Arrays.fill(blockData, (byte) 0);
 
         int minX = min.getX();
         int minY = min.getY();
         int minZ = min.getZ();
         int wl = width * length;
 
-        for (ClipboardBlockEntry entry : entries) {
+        clipboard.streamBlocks().forEach(entry -> {
             BlockPos3i pos = entry.position();
             int x = pos.getX() - minX;
             int y = pos.getY() - minY;
@@ -111,10 +97,12 @@ public class SchematicFormat {
             // YZX ordering (Sponge format)
             int index = y * wl + z * width + x;
             if (index >= 0 && index < blockData.length) {
-                Integer paletteIndex = palette.get(entry.block().getId());
-                blockData[index] = (byte) (paletteIndex != null ? paletteIndex : 0);
+                int palIdx = palette.computeIfAbsent(entry.block().getId(), k -> palette.size());
+                blockData[index] = (byte) palIdx;
             }
-        }
+        });
+
+        int paletteSize = palette.size();
 
         // Calculate origin offset
         BlockPos3i origin = clipboard.getOrigin();

@@ -47,6 +47,38 @@ public class EditorRadialScreen extends Screen {
     };
     private static final boolean[] PANEL_AVAIL     = {true, true, true, true, true, true, true, true};
 
+    private static final int[] OFFSET_X;
+    private static final int[] OFFSET_Y;
+    private static final Text[] LABEL_TEXTS;
+    private static final Text HINT_TEXT;
+    private static final Text DOT_TEXT = Text.literal("●");
+    private static final int HOVER_R_SQ = (ITEM_R + 4) * (ITEM_R + 4);
+    private static final int CENTER_R_SQ = CENTER_R * CENTER_R;
+
+    private static final int BORDER_STEPS = 64;
+    private static final double[] UNIT_CIRCLE_COS = new double[BORDER_STEPS];
+    private static final double[] UNIT_CIRCLE_SIN = new double[BORDER_STEPS];
+
+    static {
+        int n = PANEL_KEYS.length;
+        OFFSET_X = new int[n];
+        OFFSET_Y = new int[n];
+        LABEL_TEXTS = new Text[n];
+        for (int i = 0; i < n; i++) {
+            double angle = Math.toRadians(270.0 + (360.0 / n) * i);
+            OFFSET_X[i] = (int) Math.round(RADIUS * Math.cos(angle));
+            OFFSET_Y[i] = (int) Math.round(RADIUS * Math.sin(angle));
+            LABEL_TEXTS[i] = Text.translatable(PANEL_LABEL_KEYS[i]);
+        }
+        HINT_TEXT = Text.literal("§7").append(Text.translatable("gui.radial.hint"));
+
+        for (int i = 0; i < BORDER_STEPS; i++) {
+            double a = 2.0 * Math.PI * i / BORDER_STEPS;
+            UNIT_CIRCLE_COS[i] = Math.cos(a);
+            UNIT_CIRCLE_SIN[i] = Math.sin(a);
+        }
+    }
+
     private int hoveredIndex = -1;
     private int cx, cy; // 메뉴 중심 (화면 중앙)
 
@@ -73,7 +105,7 @@ public class EditorRadialScreen extends Screen {
         TextRenderer tr = this.textRenderer;
 
         // 3. 현재 선택 도구 표시 (중앙)
-        String centerText = hoveredIndex >= 0 ? Text.translatable(PANEL_LABEL_KEYS[hoveredIndex]).getString() : "●";
+        Text centerText = hoveredIndex >= 0 ? LABEL_TEXTS[hoveredIndex] : DOT_TEXT;
         int ctw = tr.getWidth(centerText);
         context.drawTextWithShadow(tr, centerText,
                 cx - ctw / 2, cy - 4, C_ACTIVE);
@@ -81,13 +113,13 @@ public class EditorRadialScreen extends Screen {
         // 4. 방사형 항목들
         int n = PANEL_KEYS.length;
         for (int i = 0; i < n; i++) {
-            double angle = Math.toRadians(270.0 + (360.0 / n) * i); // 12시 방향부터 시계
-            int ix = cx + (int)(RADIUS * Math.cos(angle));
-            int iy = cy + (int)(RADIUS * Math.sin(angle));
+            int ix = cx + OFFSET_X[i];
+            int iy = cy + OFFSET_Y[i];
 
-            // 호버 판정
-            double dist = Math.hypot(mouseX - ix, mouseY - iy);
-            boolean hovered = dist <= ITEM_R + 4;
+            // 호버 판정: hypot 대신 정수 거리 제곱 비교
+            int mdx = mouseX - ix;
+            int mdy = mouseY - iy;
+            boolean hovered = (mdx * mdx + mdy * mdy) <= HOVER_R_SQ;
             if (hovered) hoveredIndex = i;
 
             // 선 (중심 → 아이콘)
@@ -101,17 +133,16 @@ public class EditorRadialScreen extends Screen {
             // 테두리
             drawCircleBorder(context, ix, iy, ITEM_R, hovered ? C_ACTIVE : 0xFF333333);
 
-            // 레이블
-            String lbl = Text.translatable(PANEL_LABEL_KEYS[i]).getString();
+            // 레이블: 캐시된 Text 바로 전달
+            Text lbl = LABEL_TEXTS[i];
             int lw = tr.getWidth(lbl);
             context.drawTextWithShadow(tr, lbl, ix - lw / 2, iy - 4,
                     hovered ? C_ACTIVE : C_TEXT);
         }
 
         // 5. 단축키 안내
-        String hint = Text.translatable("gui.radial.hint").getString();
-        int hw = tr.getWidth(hint);
-        context.drawTextWithShadow(tr, "§7" + hint,
+        int hw = tr.getWidth(HINT_TEXT);
+        context.drawTextWithShadow(tr, HINT_TEXT,
                 cx - hw / 2, cy + RADIUS + ITEM_R + 10, C_MUTED);
 
         super.render(context, mouseX, mouseY, delta);
@@ -123,17 +154,19 @@ public class EditorRadialScreen extends Screen {
 
         int n = PANEL_KEYS.length;
         for (int i = 0; i < n; i++) {
-            double angle = Math.toRadians(270.0 + (360.0 / n) * i);
-            int ix = cx + (int)(RADIUS * Math.cos(angle));
-            int iy = cy + (int)(RADIUS * Math.sin(angle));
-            double dist = Math.hypot(mouseX - ix, mouseY - iy);
-            if (dist <= ITEM_R + 4) {
+            int ix = cx + OFFSET_X[i];
+            int iy = cy + OFFSET_Y[i];
+            double ddx = mouseX - ix;
+            double ddy = mouseY - iy;
+            if (ddx * ddx + ddy * ddy <= HOVER_R_SQ) {
                 openPanel(PANEL_KEYS[i]);
                 return true;
             }
         }
         // 중앙 클릭 = 닫기
-        if (Math.hypot(mouseX - cx, mouseY - cy) <= CENTER_R) {
+        double cdx = mouseX - cx;
+        double cdy = mouseY - cy;
+        if (cdx * cdx + cdy * cdy <= CENTER_R_SQ) {
             close();
             return true;
         }
@@ -175,21 +208,17 @@ public class EditorRadialScreen extends Screen {
 
     private static void fillCircle(DrawContext ctx, int x, int y, int r, int color) {
         // 근사 원 (픽셀 사각형 채우기)
+        int rSq = r * r;
         for (int dy = -r; dy <= r; dy++) {
-            int hw = (int) Math.sqrt(Math.max(0, r * r - dy * dy));
+            int hw = (int) Math.sqrt(rSq - dy * dy);
             ctx.fill(x - hw, y + dy, x + hw, y + dy + 1, color);
         }
     }
 
     private static void drawCircleBorder(DrawContext ctx, int x, int y, int r, int color) {
-        int steps = 64;
-        for (int i = 0; i < steps; i++) {
-            double a1 = 2 * Math.PI * i / steps;
-            double a2 = 2 * Math.PI * (i + 1) / steps;
-            int x1 = x + (int)(r * Math.cos(a1));
-            int y1 = y + (int)(r * Math.sin(a1));
-            int x2 = x + (int)(r * Math.cos(a2));
-            int y2 = y + (int)(r * Math.sin(a2));
+        for (int i = 0; i < BORDER_STEPS; i++) {
+            int x1 = x + (int) Math.round(r * UNIT_CIRCLE_COS[i]);
+            int y1 = y + (int) Math.round(r * UNIT_CIRCLE_SIN[i]);
             ctx.fill(x1, y1, x1 + 1, y1 + 1, color);
         }
     }

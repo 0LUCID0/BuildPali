@@ -56,20 +56,34 @@ public final class FuzzySelector {
             return Collections.emptySet();
         }
 
+        String normTarget = stripNamespace(targetId);
         Set<BlockPos3i> visited = new LinkedHashSet<>();
         Deque<BlockPos3i> queue = new ArrayDeque<>();
         queue.add(seed);
         visited.add(seed);
 
+        BlockPos3i.Mutable queryPos = new BlockPos3i.Mutable();
+
         while (!queue.isEmpty() && visited.size() < maxBlocks) {
             BlockPos3i current = queue.poll();
+            int cx = current.getX();
+            int cy = current.getY();
+            int cz = current.getZ();
+
             for (int[] d : FACES) {
-                BlockPos3i neighbour = current.add(d[0], d[1], d[2]);
-                if (visited.contains(neighbour)) continue;
-                String id = blockAccessor.apply(neighbour);
-                if (matchesTarget(id, targetId)) {
+                int nx = cx + d[0];
+                int ny = cy + d[1];
+                int nz = cz + d[2];
+
+                queryPos.set(nx, ny, nz);
+                if (visited.contains(queryPos)) continue;
+
+                String id = blockAccessor.apply(queryPos);
+                if (matchesTarget(id, normTarget)) {
+                    BlockPos3i neighbour = new BlockPos3i(nx, ny, nz);
                     visited.add(neighbour);
                     queue.add(neighbour);
+                    if (visited.size() >= maxBlocks) break;
                 }
             }
         }
@@ -118,10 +132,12 @@ public final class FuzzySelector {
 
     // -------------------------------------------------------------------------
 
-    private static boolean matchesTarget(String id, String target) {
+    private static boolean matchesTarget(String id, String normTarget) {
         if (id == null) return false;
-        // Normalize: strip minecraft: prefix for comparison
-        return stripNamespace(id).equals(stripNamespace(target));
+        int colon = id.indexOf(':');
+        int start = colon >= 0 ? colon + 1 : 0;
+        int len = id.length() - start;
+        return len == normTarget.length() && id.regionMatches(start, normTarget, 0, len);
     }
 
     private static String stripNamespace(String id) {

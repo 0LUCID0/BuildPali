@@ -212,6 +212,7 @@ public class LegacySchematicFormat {
     // =========================================================================
 
     private static final String[] LEGACY_TO_MODERN = new String[4096];
+    private static final Map<String, Integer> MODERN_TO_LEGACY = new HashMap<>(256);
     static {
         LEGACY_TO_MODERN[0]  = null;                           // air
         LEGACY_TO_MODERN[1]  = "minecraft:stone";
@@ -313,6 +314,16 @@ public class LegacySchematicFormat {
         LEGACY_TO_MODERN[235] = "minecraft:white_glazed_terracotta";
         LEGACY_TO_MODERN[251] = "minecraft:white_concrete";
         LEGACY_TO_MODERN[252] = "minecraft:white_concrete_powder";
+
+        for (int i = 1; i < LEGACY_TO_MODERN.length; i++) {
+            String m = LEGACY_TO_MODERN[i];
+            if (m != null && !MODERN_TO_LEGACY.containsKey(m)) {
+                MODERN_TO_LEGACY.put(m, i);
+                if (m.startsWith("minecraft:")) {
+                    MODERN_TO_LEGACY.put(m.substring(10), i);
+                }
+            }
+        }
     }
 
     private static String legacyToModern(int id) {
@@ -322,13 +333,11 @@ public class LegacySchematicFormat {
     }
 
     private static int modernToLegacy(String id) {
-        // Reverse lookup (only for common blocks)
         if (id == null) return 0;
+        Integer leg = MODERN_TO_LEGACY.get(id);
+        if (leg != null) return leg;
         String normalized = id.contains(":") ? id : "minecraft:" + id;
-        for (int i = 1; i < LEGACY_TO_MODERN.length; i++) {
-            if (normalized.equals(LEGACY_TO_MODERN[i])) return i;
-        }
-        return 1; // fallback: stone
+        return MODERN_TO_LEGACY.getOrDefault(normalized, 1);
     }
 }
 

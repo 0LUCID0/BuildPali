@@ -15,6 +15,17 @@ import net.minecraft.text.Text;
  */
 @Environment(EnvType.CLIENT)
 public final class InteractivePanelsRenderer {
+    private static final int[] STEP4_OFF_X = new int[8];
+    private static final int[] STEP4_OFF_Y = new int[8];
+
+    static {
+        for (int i = 0; i < 8; i++) {
+            double angle = Math.PI * 2 * i / 8.0 - Math.PI / 2.0;
+            STEP4_OFF_X[i] = (int) Math.round(Math.cos(angle) * 40.0) - 9;
+            STEP4_OFF_Y[i] = (int) Math.round(Math.sin(angle) * 40.0) - 9;
+        }
+    }
+
     private InteractivePanelsRenderer() {}
 
     public static void renderViewport3DPanel(DrawContext context, int startX, int startY,
@@ -159,11 +170,7 @@ public final class InteractivePanelsRenderer {
         context.fill(centerX - 8, centerY - 8, centerX + 8, centerY + 8, 0xFF3E3E3E);
 
         for (int i = 0; i < 8; i++) {
-            double angle = Math.PI * 2 * i / 8 - Math.PI / 2;
-            int itemX = centerX + (int)(Math.cos(angle) * radius) - 9;
-            int itemY = centerY + (int)(Math.sin(angle) * radius) - 9;
-
-            SlotRenderer.renderEmptySlot(context, itemX, itemY);
+            SlotRenderer.renderEmptySlot(context, centerX + STEP4_OFF_X[i], centerY + STEP4_OFF_Y[i]);
         }
 
         context.drawTextWithShadow(textRenderer, Text.translatable("gui.interactive.preview_tag").getString(),

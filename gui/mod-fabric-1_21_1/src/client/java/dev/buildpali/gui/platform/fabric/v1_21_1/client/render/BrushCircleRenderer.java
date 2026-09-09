@@ -31,6 +31,18 @@ import org.joml.Matrix4f;
 public final class BrushCircleRenderer {
 
     private static final int SEGMENTS = 72; // 원 분할 수
+    private static final double[] CIRCLE_COS = new double[SEGMENTS];
+    private static final double[] CIRCLE_SIN = new double[SEGMENTS];
+    private static final float[] TICK_COS = {1.0f, 0.0f, -1.0f, 0.0f};
+    private static final float[] TICK_SIN = {0.0f, 1.0f, 0.0f, -1.0f};
+
+    static {
+        for (int i = 0; i < SEGMENTS; i++) {
+            double a = 2.0 * Math.PI * i / SEGMENTS;
+            CIRCLE_COS[i] = Math.cos(a);
+            CIRCLE_SIN[i] = Math.sin(a);
+        }
+    }
 
     private BrushCircleRenderer() {}
 
@@ -76,13 +88,12 @@ public final class BrushCircleRenderer {
 
         // 원 그리기 (XZ 평면) — normal은 (0,1,0) 고정
         for (int i = 0; i < SEGMENTS; i++) {
-            double a1 = 2 * Math.PI * i / SEGMENTS;
-            double a2 = 2 * Math.PI * (i + 1) / SEGMENTS;
+            int nextIdx = (i + 1 == SEGMENTS) ? 0 : i + 1;
 
-            float x1 = (float)(cx + Math.cos(a1) * radius);
-            float z1 = (float)(cz + Math.sin(a1) * radius);
-            float x2 = (float)(cx + Math.cos(a2) * radius);
-            float z2 = (float)(cz + Math.sin(a2) * radius);
+            float x1 = (float)(cx + CIRCLE_COS[i] * radius);
+            float z1 = (float)(cz + CIRCLE_SIN[i] * radius);
+            float x2 = (float)(cx + CIRCLE_COS[nextIdx] * radius);
+            float z2 = (float)(cz + CIRCLE_SIN[nextIdx] * radius);
 
             lines.vertex(pos, x1, (float)cy, z1).color(r, g, b, a).normal(matrices.peek(), 0, 1, 0);
             lines.vertex(pos, x2, (float)cy, z2).color(r, g, b, a).normal(matrices.peek(), 0, 1, 0);
@@ -90,11 +101,12 @@ public final class BrushCircleRenderer {
 
         // 반지름 눈금 (4방향)
         for (int i = 0; i < 4; i++) {
-            double angle = Math.PI / 2 * i;
-            float ox = (float)(cx + Math.cos(angle) * radius);
-            float oz = (float)(cz + Math.sin(angle) * radius);
-            float dx = (float)(Math.cos(angle) * 0.4);
-            float dz = (float)(Math.sin(angle) * 0.4);
+            float cos = TICK_COS[i];
+            float sin = TICK_SIN[i];
+            float ox = (float)(cx + cos * radius);
+            float oz = (float)(cz + sin * radius);
+            float dx = cos * 0.4f;
+            float dz = sin * 0.4f;
             lines.vertex(pos, ox - dx, (float)cy, oz - dz).color(r, g, b, 1f).normal(matrices.peek(), 0, 1, 0);
             lines.vertex(pos, ox + dx, (float)cy, oz + dz).color(r, g, b, 1f).normal(matrices.peek(), 0, 1, 0);
         }

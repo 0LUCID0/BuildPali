@@ -108,10 +108,29 @@ public class PatternRecognition {
             );
         }
 
+        // 수평 반복/격자 검사용 middle slice를 1회만 캐싱하여 수천 번의 중복 블록 조회를 완전 제거
+        int midY = (minY + maxY) / 2;
+        String[] midSlice = new String[sizeX * sizeZ];
+        boolean[] midIsAir = new boolean[sizeX * sizeZ];
+        for (int x = minX; x <= maxX; x++) {
+            int xOffset = (x - minX) * sizeZ;
+            for (int z = minZ; z <= maxZ; z++) {
+                BlockInfo bi = accessor.getBlock(x, midY, z);
+                int idx = xOffset + (z - minZ);
+                if (bi != null) {
+                    midSlice[idx] = bi.getBlockType();
+                    midIsAir[idx] = bi.isAir();
+                } else {
+                    midSlice[idx] = "";
+                    midIsAir[idx] = true;
+                }
+            }
+        }
+
         // 수평 반복 패턴 검사 (2x2 ~ 10x10)
         for (int size = 2; size <= Math.min(10, Math.min(sizeX, sizeZ) / 2); size++) {
             double repeatScore = checkRepeatingPattern(
-                accessor, minX, minY, minZ, maxX, maxY, maxZ, size
+                midSlice, sizeX, sizeZ, size
             );
             if (repeatScore > 0.70) {
                 return new Result(
@@ -124,7 +143,7 @@ public class PatternRecognition {
         }
 
         // 격자 패턴 검사 (벽, 기둥 등)
-        double gridScore = checkGridPattern(accessor, minX, minY, minZ, maxX, maxY, maxZ);
+        double gridScore = checkGridPattern(midIsAir, sizeX, sizeZ);
         if (gridScore > 0.65) {
             return new Result(
                 PatternType.GRID,
@@ -203,14 +222,10 @@ public class PatternRecognition {
      * 반복 패턴 검사 (수평 방향)
      */
     private static double checkRepeatingPattern(
-        BlockAccessor accessor,
-        int minX, int minY, int minZ,
-        int maxX, int maxY, int maxZ,
+        String[] midSlice,
+        int sizeX, int sizeZ,
         int patternSize
     ) {
-        int sizeX = maxX - minX + 1;
-        int sizeZ = maxZ - minZ + 1;
-
         // 패턴이 최소 2번은 반복되어야 함
         if (sizeX < patternSize * 2 || sizeZ < patternSize * 2) {
             return 0.0;
@@ -219,25 +234,22 @@ public class PatternRecognition {
         int matchCount = 0;
         int totalComparisons = 0;
 
-        // Y축 중간 층만 검사 (성능)
-        int midY = (minY + maxY) / 2;
-
         // 패턴 비교
-        for (int x = minX; x <= maxX - patternSize; x += patternSize) {
-            for (int z = minZ; z <= maxZ - patternSize; z += patternSize) {
+        for (int x = 0; x <= sizeX - patternSize; x += patternSize) {
+            for (int z = 0; z <= sizeZ - patternSize; z += patternSize) {
                 // 다음 패턴과 비교
                 int nextX = x + patternSize;
                 int nextZ = z + patternSize;
 
-                if (nextX <= maxX - patternSize) {
-                    if (comparePatterns(accessor, x, midY, z, nextX, midY, z, patternSize)) {
+                if (nextX <= sizeX - patternSize) {
+                    if (comparePatterns(midSlice, sizeZ, x, z, nextX, z, patternSize)) {
                         matchCount++;
                     }
                     totalComparisons++;
                 }
 
-                if (nextZ <= maxZ - patternSize) {
-                    if (comparePatterns(accessor, x, midY, z, x, midY, nextZ, patternSize)) {
+                if (nextZ <= sizeZ - patternSize) {
+                    if (comparePatterns(midSlice, sizeZ, x, z, x, nextZ, patternSize)) {
                         matchCount++;
                     }
                     totalComparisons++;
@@ -252,9 +264,10 @@ public class PatternRecognition {
      * 두 패턴이 일치하는지 비교
      */
     private static boolean comparePatterns(
-        BlockAccessor accessor,
-        int x1, int y1, int z1,
-        int x2, int y2, int z2,
+        String[] midSlice,
+        int sizeZ,
+        int x1, int z1,
+        int x2, int z2,
         int size
     ) {
         int matchCount = 0;
@@ -263,21 +276,19 @@ public class PatternRecognition {
         int mismatches = 0;
 
         for (int dx = 0; dx < size; dx++) {
-            int px1 = x1 + dx;
-            int px2 = x2 + dx;
+            int off1 = (x1 + dx) * sizeZ;
+            int off2 = (x2 + dx) * sizeZ;
             for (int dz = 0; dz < size; dz++) {
-                BlockInfo block1 = accessor.getBlock(px1, y1, z1 + dz);
-                BlockInfo block2 = accessor.getBlock(px2, y2, z2 + dz);
+                String t1 = midSlice[off1 + (z1 + dz)];
+                String t2 = midSlice[off2 + (z2 + dz)];
 
                 boolean match;
-                if (block1 == block2) {
+                if (t1 == t2) {
                     match = true;
-                } else if (block1 == null || block2 == null) {
+                } else if (t1 == null || t2 == null) {
                     match = false;
                 } else {
-                    String t1 = block1.getBlockType();
-                    String t2 = block2.getBlockType();
-                    match = (t1 == t2) || (t1 != null && t1.equals(t2));
+                    match = t1.equals(t2);
                 }
 
                 if (match) {
@@ -298,9 +309,8 @@ public class PatternRecognition {
      * 격자 패턴 검사 (벽, 기둥)
      */
     private static double checkGridPattern(
-        BlockAccessor accessor,
-        int minX, int minY, int minZ,
-        int maxX, int maxY, int maxZ
+        boolean[] midIsAir,
+        int sizeX, int sizeZ
     ) {
         // 외곽에 블록이 많고 내부가 비어있으면 격자
         int edgeBlocks = 0;
@@ -308,19 +318,18 @@ public class PatternRecognition {
         int edgeTotal = 0;
         int innerTotal = 0;
 
-        int midY = (minY + maxY) / 2;
-
-        for (int x = minX; x <= maxX; x++) {
-            boolean isXEdge = (x == minX || x == maxX);
-            for (int z = minZ; z <= maxZ; z++) {
-                boolean isEdge = isXEdge || (z == minZ || z == maxZ);
-                BlockInfo block = accessor.getBlock(x, midY, z);
+        for (int x = 0; x < sizeX; x++) {
+            boolean isXEdge = (x == 0 || x == sizeX - 1);
+            int xOffset = x * sizeZ;
+            for (int z = 0; z < sizeZ; z++) {
+                boolean isEdge = isXEdge || (z == 0 || z == sizeZ - 1);
+                boolean isAir = midIsAir[xOffset + z];
 
                 if (isEdge) {
-                    if (!block.isAir()) edgeBlocks++;
+                    if (!isAir) edgeBlocks++;
                     edgeTotal++;
                 } else {
-                    if (!block.isAir()) innerBlocks++;
+                    if (!isAir) innerBlocks++;
                     innerTotal++;
                 }
             }

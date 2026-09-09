@@ -147,6 +147,9 @@ public class MaterialClassifier {
         public MaterialType[] getPrimaryMaterials() { return primaryMaterials; }
     }
 
+    private static final Map<String, MaterialType> MATERIAL_CACHE = new java.util.concurrent.ConcurrentHashMap<>(512);
+    private static final Map<String, BlockHierarchy> HIERARCHY_CACHE = new java.util.concurrent.ConcurrentHashMap<>(512);
+
     /**
      * 블록 ID를 MaterialType으로 분류합니다.
      */
@@ -154,8 +157,15 @@ public class MaterialClassifier {
         if (blockId == null || blockId.isEmpty()) {
             return MaterialType.UNKNOWN;
         }
+        MaterialType cached = MATERIAL_CACHE.get(blockId);
+        if (cached != null) return cached;
+        MaterialType computed = computeMaterial(blockId);
+        MATERIAL_CACHE.put(blockId, computed);
+        return computed;
+    }
 
-        String lower = blockId.toLowerCase();
+    private static MaterialType computeMaterial(String blockId) {
+        String lower = blockId.toLowerCase(Locale.ROOT);
 
         // Wood (목재)
         if (lower.contains("log") || lower.contains("wood") ||
@@ -362,6 +372,14 @@ public class MaterialClassifier {
         if (blockId == null || blockId.isEmpty()) {
             return new BlockHierarchy(BlockRole.UNKNOWN, "unknown", BlockSubtype.UNKNOWN);
         }
+        BlockHierarchy cached = HIERARCHY_CACHE.get(blockId);
+        if (cached != null) return cached;
+        BlockHierarchy computed = computeHierarchy(blockId);
+        HIERARCHY_CACHE.put(blockId, computed);
+        return computed;
+    }
+
+    private static BlockHierarchy computeHierarchy(String blockId) {
         String lower = blockId.toLowerCase(Locale.ROOT);
 
         // Family는 기존 재료 분류를 재사용한다.

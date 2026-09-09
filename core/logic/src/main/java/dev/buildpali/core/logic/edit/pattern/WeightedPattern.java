@@ -14,6 +14,9 @@ import java.util.*;
 public class WeightedPattern implements Pattern {
 
     private final List<WeightedBlock> weightedBlocks;
+    private final Block[] blocks;
+    private final double[] cumulativeWeights;
+    private final int count;
     private final double totalWeight;
     private final Random random;
 
@@ -28,9 +31,15 @@ public class WeightedPattern implements Pattern {
         this.weightedBlocks = new ArrayList<>(weightedBlocks);
         this.random = Objects.requireNonNull(random, "random");
 
+        this.count = weightedBlocks.size();
+        this.blocks = new Block[count];
+        this.cumulativeWeights = new double[count];
         double sum = 0;
-        for (WeightedBlock wb : weightedBlocks) {
+        for (int i = 0; i < count; i++) {
+            WeightedBlock wb = weightedBlocks.get(i);
             sum += wb.weight;
+            this.blocks[i] = wb.block;
+            this.cumulativeWeights[i] = sum;
         }
         this.totalWeight = sum;
     }
@@ -43,17 +52,15 @@ public class WeightedPattern implements Pattern {
     @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
         double value = random.nextDouble() * totalWeight;
-        double cumulative = 0;
 
-        for (WeightedBlock wb : weightedBlocks) {
-            cumulative += wb.weight;
-            if (value <= cumulative) {
-                return wb.block;
+        for (int i = 0; i < count; i++) {
+            if (value <= cumulativeWeights[i]) {
+                return blocks[i];
             }
         }
 
         // Fallback (should not happen)
-        return weightedBlocks.get(weightedBlocks.size() - 1).block;
+        return blocks[count - 1];
     }
 
     public List<WeightedBlock> getWeightedBlocks() {

@@ -32,11 +32,15 @@ public class RadialVariationMenu {
         public final Block block;
         public final String type; // "stairs", "slab", "wall", "fence", etc.
         public final double angle; // 배치 각도 (라디안)
+        public final int offsetX;
+        public final int offsetY;
 
         public BlockVariation(Block block, String type, double angle) {
             this.block = block;
             this.type = type;
             this.angle = angle;
+            this.offsetX = (int) Math.round(Math.cos(angle) * MENU_RADIUS);
+            this.offsetY = (int) Math.round(Math.sin(angle) * MENU_RADIUS);
         }
     }
 
@@ -245,14 +249,14 @@ public class RadialVariationMenu {
         if (index < 0 || index >= variations.size()) return menuX;
 
         BlockVariation variation = variations.get(index);
-        return menuX + (int)(Math.cos(variation.angle) * MENU_RADIUS) - ITEM_SIZE / 2;
+        return menuX + variation.offsetX - ITEM_SIZE / 2;
     }
 
     public int getItemY(int index) {
         if (index < 0 || index >= variations.size()) return menuY;
 
         BlockVariation variation = variations.get(index);
-        return menuY + (int)(Math.sin(variation.angle) * MENU_RADIUS) - ITEM_SIZE / 2;
+        return menuY + variation.offsetY - ITEM_SIZE / 2;
     }
 
     public int getItemSize() {

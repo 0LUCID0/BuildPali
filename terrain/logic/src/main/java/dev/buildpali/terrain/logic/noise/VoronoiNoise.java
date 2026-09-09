@@ -54,7 +54,6 @@ public class VoronoiNoise implements NoiseGenerator {
     @Override
     public void setSeed(long seed) {
         this.seed = seed;
-        new Random(seed);
     }
 
     @Override

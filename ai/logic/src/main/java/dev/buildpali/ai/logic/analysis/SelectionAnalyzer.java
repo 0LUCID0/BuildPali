@@ -150,11 +150,13 @@ public class SelectionAnalyzer {
 
         // 샘플링으로 효율성 개선: 큰 영역은 2×2×2 샘플링
         int sampleRate = (totalBlocks > 10000) ? 2 : 1;
+        Position queryPos = new Position(0, 0, 0);
 
         for (int x = minPos.x; x <= maxPos.x; x += sampleRate) {
             for (int y = minPos.y; y <= maxPos.y; y += sampleRate) {
                 for (int z = minPos.z; z <= maxPos.z; z += sampleRate) {
-                    SelectionBlockInfo block = accessor.getBlock(x, y, z);
+                    queryPos.set(x, y, z);
+                    SelectionBlockInfo block = accessor.getBlock(queryPos);
 
                     if (!block.isAir()) {
                         String blockType = block.getBlockType();
@@ -197,12 +199,19 @@ public class SelectionAnalyzer {
      * 3D 좌표
      */
     public static class Position {
-        public final int x, y, z;
+        public int x, y, z;
 
         public Position(int x, int y, int z) {
             this.x = x;
             this.y = y;
             this.z = z;
+        }
+
+        public Position set(int x, int y, int z) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            return this;
         }
     }
 }

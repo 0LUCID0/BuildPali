@@ -41,6 +41,18 @@ public final class SculptPreviewRenderer {
     private static final int PREVIEW_TICKS       = 4;
     private static final int MAX_PREVIEW_BLOCKS  = 500;
 
+    private static final int RING_SEGMENTS = 32;
+    private static final double[] RING_COS = new double[RING_SEGMENTS];
+    private static final double[] RING_SIN = new double[RING_SEGMENTS];
+
+    static {
+        for (int i = 0; i < RING_SEGMENTS; i++) {
+            double a = 2.0 * Math.PI * i / RING_SEGMENTS;
+            RING_COS[i] = Math.cos(a);
+            RING_SIN[i] = Math.sin(a);
+        }
+    }
+
     private static boolean enabled = true;
 
     record PreviewBlock(BlockPos pos, boolean add) {}
@@ -300,15 +312,12 @@ public final class SculptPreviewRenderer {
                                        double cx, double cy, double cz,
                                        double r, int plane,
                                        float red, float green, float blue, float alpha) {
-        int segments = 32;
-        double step = (2.0 * Math.PI) / segments;
         var mat = matrices.peek().getPositionMatrix();
         var normalMat = matrices.peek();
-        for (int i = 0; i < segments; i++) {
-            double a1 = i * step;
-            double a2 = (i + 1) * step;
-            double cos1 = Math.cos(a1) * r, sin1 = Math.sin(a1) * r;
-            double cos2 = Math.cos(a2) * r, sin2 = Math.sin(a2) * r;
+        for (int i = 0; i < RING_SEGMENTS; i++) {
+            int nextIdx = (i + 1) & 31;
+            double cos1 = RING_COS[i] * r, sin1 = RING_SIN[i] * r;
+            double cos2 = RING_COS[nextIdx] * r, sin2 = RING_SIN[nextIdx] * r;
 
             double x1 = cx, y1 = cy, z1 = cz;
             double x2 = cx, y2 = cy, z2 = cz;

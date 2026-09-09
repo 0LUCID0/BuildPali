@@ -14,6 +14,7 @@ import java.util.*;
 public class RandomPattern implements Pattern {
 
     private final List<Block> blocks;
+    private final Block[] blockArray;
     private final Random random;
 
     public RandomPattern(List<Block> blocks) {
@@ -25,6 +26,7 @@ public class RandomPattern implements Pattern {
             throw new IllegalArgumentException("blocks cannot be null or empty");
         }
         this.blocks = new ArrayList<>(blocks);
+        this.blockArray = blocks.toArray(new Block[0]);
         this.random = Objects.requireNonNull(random, "random");
     }
 
@@ -35,7 +37,7 @@ public class RandomPattern implements Pattern {
 
     @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
-        return blocks.get(random.nextInt(blocks.size()));
+        return blockArray[random.nextInt(blockArray.length)];
     }
 
     public List<Block> getBlocks() {
