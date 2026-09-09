@@ -47,12 +47,100 @@ public final class ServerSculptHandler {
         final String playerId;
         final String opName;
         final ChangeSetImpl changeSet;
+        final net.minecraft.server.MinecraftServer server;
         ScheduledFuture<?> commitFuture;
 
-        StrokeSession(String playerId, String opName) {
+        StrokeSession(String playerId, String opName, net.minecraft.server.MinecraftServer server) {
             this.playerId = playerId;
             this.opName = opName;
             this.changeSet = new ChangeSetImpl("Sculpt: " + opName, playerId);
+            this.server = server;
+        }
+    }
+
+    /**
+     * Fast zero-alloc / weighted random pattern sampler for sculpt brushes.
+     * Supports single block ("stone"), random comma list ("stone,andesite"),
+     * and weighted percentage tokens ("70%stone,20%andesite,10%gravel").
+     */
+    private static class PatternSampler {
+        private final boolean isSingle;
+        private final String singleBlock;
+        private final List<String> blocks;
+        private final double[] cumulativeWeights;
+        private final double totalWeight;
+        private final java.util.Random random = new java.util.Random();
+
+        PatternSampler(String patternExpr) {
+            if (patternExpr == null || patternExpr.isBlank()) {
+                isSingle = true;
+                singleBlock = "minecraft:grass_block";
+                blocks = null;
+                cumulativeWeights = null;
+                totalWeight = 0;
+                return;
+            }
+            String trimmed = patternExpr.trim();
+            if (!trimmed.contains(",") && !trimmed.contains("%")) {
+                isSingle = true;
+                singleBlock = trimmed.contains(":") ? trimmed : "minecraft:" + trimmed;
+                blocks = null;
+                cumulativeWeights = null;
+                totalWeight = 0;
+                return;
+            }
+            String[] tokens = trimmed.split(",");
+            List<String> bList = new java.util.ArrayList<>(tokens.length);
+            List<Double> wList = new java.util.ArrayList<>(tokens.length);
+            double sum = 0;
+            for (String t : tokens) {
+                String token = t.trim();
+                if (token.isEmpty()) continue;
+                double weight = 1.0;
+                String blockName = token;
+                int percentIdx = token.indexOf('%');
+                if (percentIdx > 0) {
+                    try {
+                        weight = Double.parseDouble(token.substring(0, percentIdx).trim());
+                        blockName = token.substring(percentIdx + 1).trim();
+                    } catch (Exception ignored) {}
+                }
+                if (!blockName.isEmpty()) {
+                    String fullId = blockName.contains(":") ? blockName : "minecraft:" + blockName;
+                    bList.add(fullId);
+                    sum += Math.max(0.01, weight);
+                    wList.add(sum);
+                }
+            }
+            if (bList.isEmpty()) {
+                isSingle = true;
+                singleBlock = "minecraft:grass_block";
+                blocks = null;
+                cumulativeWeights = null;
+                totalWeight = 0;
+            } else if (bList.size() == 1) {
+                isSingle = true;
+                singleBlock = bList.get(0);
+                blocks = null;
+                cumulativeWeights = null;
+                totalWeight = 0;
+            } else {
+                isSingle = false;
+                singleBlock = null;
+                blocks = bList;
+                cumulativeWeights = new double[wList.size()];
+                for (int i = 0; i < wList.size(); i++) cumulativeWeights[i] = wList.get(i);
+                totalWeight = sum;
+            }
+        }
+
+        String sample() {
+            if (isSingle) return singleBlock;
+            double r = random.nextDouble() * totalWeight;
+            for (int i = 0; i < cumulativeWeights.length; i++) {
+                if (r <= cumulativeWeights[i]) return blocks.get(i);
+            }
+            return blocks.get(blocks.size() - 1);
         }
     }
 
@@ -154,9 +242,9 @@ public final class ServerSculptHandler {
             StrokeSession session = ACTIVE_SESSIONS.compute(playerUuid, (uid, existing) -> {
                 if (existing != null && !existing.opName.equalsIgnoreCase(finalOp.name())) {
                     commitStroke(uid, existing);
-                    return new StrokeSession(playerId, finalOp.name());
+                    return new StrokeSession(playerId, finalOp.name(), player.getServer());
                 }
-                return existing != null ? existing : new StrokeSession(playerId, finalOp.name());
+                return existing != null ? existing : new StrokeSession(playerId, finalOp.name(), player.getServer());
             });
 
             // ── 8. Apply changes (fast mode aware with state caching & batch flags) ──
@@ -168,13 +256,14 @@ public final class ServerSculptHandler {
 
             java.util.Map<String, net.minecraft.block.BlockState> stateCache = new java.util.HashMap<>(8);
             java.util.Set<net.minecraft.util.math.ChunkPos> affectedChunks = new java.util.HashSet<>();
+            PatternSampler sampler = new PatternSampler(material);
 
             for (MeshDeformEngine.BlockChange c : changes) {
                 BlockPos3i p = c.pos();
                 BlockPos mcPos = new BlockPos(p.getX(), p.getY(), p.getZ());
                 if (!world.isInBuildLimit(mcPos)) continue;
                 try {
-                    String id = c.blockId().contains(":") ? c.blockId() : "minecraft:" + c.blockId();
+                    String id = c.isRemoval() ? "minecraft:air" : sampler.sample();
                     net.minecraft.block.BlockState state = stateCache.computeIfAbsent(id, k -> {
                         net.minecraft.block.Block block = Registries.BLOCK
                             .getOrEmpty(Identifier.of(k)).orElse(null);
@@ -235,6 +324,16 @@ public final class ServerSculptHandler {
                 historyService.record(session.playerId, session.changeSet);
                 UnifiedHistoryService.recordBlockEdit(session.playerId);
                 LOGGER.debug("Committed sculpt stroke for player {} ({} blocks)", session.playerId, session.changeSet.size());
+
+                if (session.server != null) {
+                    ServerPlayerEntity sp = session.server.getPlayerManager().getPlayer(uuid);
+                    if (sp != null) {
+                        sp.sendMessage(
+                            net.minecraft.text.Text.translatable("gui.sculpt.stroke_committed", session.changeSet.size()),
+                            true
+                        );
+                    }
+                }
             }
         }
     }

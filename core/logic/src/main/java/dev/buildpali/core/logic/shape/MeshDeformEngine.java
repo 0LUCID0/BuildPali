@@ -348,7 +348,7 @@ public final class MeshDeformEngine {
 
         // For FLATTEN in 3D volume or 2D column
         if (op == Op.FLATTEN && surfaceFinder == null) {
-            computeFlatten3D(worldAccess, center, radius, strength, falloff, material, targetY, changes);
+            computeFlatten3D(worldAccess, center, radius, strength, falloff, activeShape, maskFilter, material, targetY, changes);
             return changes;
         }
 
@@ -367,8 +367,12 @@ public final class MeshDeformEngine {
                 int surfY = surfaceFinder != null ? surfaceFinder.apply(bx, bz) : -1;
                 if (surfY < 0) continue; // no surface found — skip
 
+                String surfBlock = worldAccess.getBlock(bx, surfY, bz);
+
                 switch (op) {
                     case RAISE: {
+                        // Protect buildings: do not raise on top of masked-out blocks (e.g. wooden roof)
+                        if (!maskFilter.allows(surfBlock)) break;
                         int delta = (int) Math.round(strength * weight);
                         for (int i = 1; i <= delta; i++) {
                             changes.add(new BlockChange(
@@ -380,7 +384,7 @@ public final class MeshDeformEngine {
                         int delta = (int) Math.round(strength * weight);
                         for (int i = 0; i < delta; i++) {
                             String id = worldAccess.getBlock(bx, surfY - i, bz);
-                            if (id != null && !isAir(id)) {
+                            if (id != null && !isAir(id) && maskFilter.allows(id)) {
                                 changes.add(new BlockChange(
                                     new BlockPos3i(bx, surfY - i, bz), "air"));
                             }
@@ -388,6 +392,7 @@ public final class MeshDeformEngine {
                         break;
                     }
                     case SPIKE: {
+                        if (!maskFilter.allows(surfBlock)) break;
                         double spikeW = Math.exp(-6.0 * tSq);
                         int delta = (int) Math.round(strength * spikeW);
                         for (int i = 1; i <= delta; i++) {
@@ -399,6 +404,7 @@ public final class MeshDeformEngine {
                     case FLATTEN: {
                         int curY = surfY;
                         if (curY < targetY) {
+                            if (!maskFilter.allows(surfBlock)) break;
                             int delta = (int) Math.round((targetY - curY) * weight);
                             for (int i = 1; i <= delta; i++) {
                                 changes.add(new BlockChange(
@@ -408,7 +414,7 @@ public final class MeshDeformEngine {
                             int delta = (int) Math.round((curY - targetY) * weight);
                             for (int i = 0; i < delta; i++) {
                                 String id = worldAccess.getBlock(bx, curY - i, bz);
-                                if (id != null && !isAir(id)) {
+                                if (id != null && !isAir(id) && maskFilter.allows(id)) {
                                     changes.add(new BlockChange(
                                         new BlockPos3i(bx, curY - i, bz), "air"));
                                 }
@@ -546,11 +552,10 @@ public final class MeshDeformEngine {
     private static void computeFlatten3D(
             BlockAccessor3i worldAccess,
             BlockPos3i center, int radius, double strength,
-            Falloff falloff, String material, int targetY,
+            Falloff falloff, BrushShape shape, MaskFilter mask, String material, int targetY,
             List<BlockChange> changes) {
 
         int cx = center.getX(), cz = center.getZ();
-        double rSq = (double) radius * radius;
 
         for (int dx = -radius; dx <= radius; dx++) {
             int px = cx + dx;
@@ -558,10 +563,9 @@ public final class MeshDeformEngine {
                 int pz = cz + dz;
                 for (int dy = -radius; dy <= radius; dy++) {
                     int y = center.getY() + dy;
-                    double distSq = (double) dx * dx + (double) dy * dy + (double) dz * dz;
-                    if (distSq > rSq) continue;
+                    double tSq = shape.computeDistanceSq(dx, dy, dz, radius);
+                    if (tSq > 1.0) continue;
 
-                    double tSq = distSq / rSq;
                     double weight = falloff.weightFromSq(tSq);
                     if (weight < 0.05) continue;
 
@@ -569,7 +573,9 @@ public final class MeshDeformEngine {
                     boolean curIsAir = isAir(curId);
 
                     if (y > targetY && !curIsAir) {
-                        changes.add(new BlockChange(new BlockPos3i(px, y, pz), "air"));
+                        if (mask.allows(curId)) {
+                            changes.add(new BlockChange(new BlockPos3i(px, y, pz), "air"));
+                        }
                     } else if (y <= targetY && curIsAir) {
                         if (hasAdjacentSolid(worldAccess, px, y, pz)) {
                             changes.add(new BlockChange(new BlockPos3i(px, y, pz), material));

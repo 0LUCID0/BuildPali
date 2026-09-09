@@ -1298,6 +1298,8 @@
   "gui.sculpt.sphere_mode": "§7하드 구형 모드",
   "gui.sculpt.radius_updated": "§e스컬프트 반경: §b%d",
   "gui.sculpt.strength_updated": "§e스컬프트 강도: §b%s",
+  "gui.sculpt.stroke_committed": "§a✔ 지형 조각 완료: %s개 블록 §7(Ctrl+Z 로 취소)",
+  "gui.sculpt.hud_status": "§b[조각 브러시] §f반경: §e%d §7| §f강도: §e%s",
   "gui.activity.tools": "도구 워크스페이스",
   "gui.activity.properties": "속성 (Properties)",
   "gui.activity.region_info": "영역 정보 (Region Info)",

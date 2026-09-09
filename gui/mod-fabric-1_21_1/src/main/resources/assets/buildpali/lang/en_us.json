@@ -1298,6 +1298,8 @@
   "gui.sculpt.sphere_mode": "§7Hard Sphere Mode",
   "gui.sculpt.radius_updated": "§eSculpt Radius: §b%d",
   "gui.sculpt.strength_updated": "§eSculpt Strength: §b%s",
+  "gui.sculpt.stroke_committed": "§a✔ Sculpt stroke applied: %s blocks §7(Ctrl+Z to undo)",
+  "gui.sculpt.hud_status": "§b[Sculpt Brush] §fRadius: §e%d §7| §fStrength: §e%s",
   "gui.activity.tools": "Tools Workspace",
   "gui.activity.properties": "Properties",
   "gui.activity.region_info": "Region Info",

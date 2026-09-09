@@ -231,4 +231,40 @@ class MeshDeformEngineTest {
                 "Architectural block (oak planks) must not be carved when #natural mask is active");
         }
     }
+
+    @Test
+    @DisplayName("MaskFilter #natural protects architectural blocks in LOWER and FLATTEN")
+    void testMaskFilterProtectsBuildingsInLowerAndFlatten() {
+        Map<BlockPos3i, String> world = new HashMap<>();
+        world.put(new BlockPos3i(0, 10, 0), "minecraft:oak_planks"); // Building roof
+        world.put(new BlockPos3i(1, 10, 0), "minecraft:stone");      // Natural terrain
+
+        BiFunction<Integer, Integer, Integer> surfaceFinder = (x, z) -> 10;
+        BiFunction<BlockPos3i, String, String> accessor = (pos, def) ->
+            world.getOrDefault(pos, "minecraft:air");
+
+        // Test LOWER with #natural
+        List<MeshDeformEngine.BlockChange> lowerChanges = MeshDeformEngine.compute(
+            surfaceFinder, accessor, new BlockPos3i(0, 10, 0), 2, 3.0,
+            MeshDeformEngine.Op.LOWER, MeshDeformEngine.Falloff.COSINE,
+            "minecraft:air", 10, MeshDeformEngine.BrushShape.SPHERE, "#natural"
+        );
+
+        for (MeshDeformEngine.BlockChange c : lowerChanges) {
+            assertNotEquals(new BlockPos3i(0, 10, 0), c.pos(),
+                "LOWER must not remove oak_planks when #natural mask is active");
+        }
+
+        // Test FLATTEN with #natural
+        List<MeshDeformEngine.BlockChange> flattenChanges = MeshDeformEngine.compute(
+            surfaceFinder, accessor, new BlockPos3i(0, 10, 0), 2, 3.0,
+            MeshDeformEngine.Op.FLATTEN, MeshDeformEngine.Falloff.COSINE,
+            "minecraft:air", 5, MeshDeformEngine.BrushShape.SPHERE, "#natural"
+        );
+
+        for (MeshDeformEngine.BlockChange c : flattenChanges) {
+            assertNotEquals(new BlockPos3i(0, 10, 0), c.pos(),
+                "FLATTEN must not remove oak_planks when #natural mask is active");
+        }
+    }
 }

@@ -77,6 +77,8 @@ public final class SculptModeHandler {
     /**
      * Called every client tick. Checks if sculpt should fire a placement command.
      */
+    private static boolean wasHoldingClick = false;
+
     public static void onClientTick(MinecraftClient mc) {
         if (!active) return;
         if (mc.player == null || mc.world == null) return;
@@ -86,7 +88,18 @@ public final class SculptModeHandler {
 
         boolean leftHeld  = mc.options.attackKey.isPressed();
         boolean rightHeld = mc.options.useKey.isPressed();
-        if (!leftHeld && !rightHeld) { lastTarget = null; return; }
+        if (!leftHeld && !rightHeld) {
+            if (wasHoldingClick) {
+                wasHoldingClick = false;
+                if (mc.player != null) {
+                    mc.player.playSound(net.minecraft.sound.SoundEvents.BLOCK_STONE_HIT, 0.4f, 1.4f);
+                }
+            }
+            lastTarget = null;
+            return;
+        }
+
+        wasHoldingClick = true;
 
         // Raytrace to find target block
         BlockPos target = raytrace(mc.player, MAX_RANGE);
@@ -105,6 +118,11 @@ public final class SculptModeHandler {
 
         // Send command to server
         fireSculptCommand(mc, target, radius, material, remove);
+        if (mc.player != null) {
+            mc.player.playSound(
+                remove ? net.minecraft.sound.SoundEvents.BLOCK_GRAVEL_BREAK : net.minecraft.sound.SoundEvents.BLOCK_STONE_PLACE,
+                0.25f, 1.2f);
+        }
     }
 
     // ── Private helpers ──────────────────────────────────────────────────────
@@ -166,19 +184,32 @@ public final class SculptModeHandler {
         if (!active) return false;
         boolean alt = net.minecraft.client.gui.screen.Screen.hasAltDown();
         boolean shift = net.minecraft.client.gui.screen.Screen.hasShiftDown();
+        MinecraftClient mc = MinecraftClient.getInstance();
 
         if (alt) {
             EditorState state = EditorState.get();
             int delta = (vertical > 0) ? 1 : -1;
             int newRadius = Math.clamp(state.brushRadius + delta, 1, 64);
             state.brushRadius = newRadius;
-            state.showToast(net.minecraft.text.Text.translatable("gui.sculpt.radius_updated", newRadius).getString(), false);
+            if (mc.player != null) {
+                String str = String.format(java.util.Locale.ROOT, "%.1f", sculptStrength);
+                mc.player.sendMessage(
+                    net.minecraft.text.Text.translatable("gui.sculpt.hud_status", newRadius, str),
+                    true
+                );
+            }
             return true;
         } else if (shift) {
             float delta = (vertical > 0) ? 0.5f : -0.5f;
             sculptStrength = Math.clamp(sculptStrength + delta, 0.5f, 20.0f);
             String str = String.format(java.util.Locale.ROOT, "%.1f", sculptStrength);
-            EditorState.get().showToast(net.minecraft.text.Text.translatable("gui.sculpt.strength_updated", str).getString(), false);
+            if (mc.player != null) {
+                EditorState state = EditorState.get();
+                mc.player.sendMessage(
+                    net.minecraft.text.Text.translatable("gui.sculpt.hud_status", state.brushRadius, str),
+                    true
+                );
+            }
             return true;
         }
         return false;
