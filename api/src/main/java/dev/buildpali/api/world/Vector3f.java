@@ -66,7 +66,10 @@ public final class Vector3f {
 
     @Override
     public int hashCode() {
-        return Objects.hash(x, y, z);
+        int h = Float.floatToIntBits(x);
+        h = 31 * h + Float.floatToIntBits(y);
+        h = 31 * h + Float.floatToIntBits(z);
+        return h;
     }
 
     @Override

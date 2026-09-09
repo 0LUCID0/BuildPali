@@ -66,7 +66,10 @@ public class TreeAnalyzer {
 
         @Override
         public int hashCode() {
-            return Objects.hash(x, y, z);
+            int h = x;
+            h = 31 * h + y;
+            h = 31 * h + z;
+            return h;
         }
     }
 

@@ -162,7 +162,7 @@ public class ChunkBatcher {
 
         @Override
         public int hashCode() {
-            return Objects.hash(x, z);
+            return 31 * x + z;
         }
     }
 }
