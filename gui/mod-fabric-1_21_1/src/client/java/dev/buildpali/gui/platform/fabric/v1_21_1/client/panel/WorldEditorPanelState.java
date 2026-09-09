@@ -170,7 +170,7 @@ public class WorldEditorPanelState {
     // ═══════════════════════════════════════════════════
     //  MESH DEFORM 패널 상태
     // ═══════════════════════════════════════════════════
-    public static final String[] MESH_OP_IDS      = {"raise","lower","smooth","spike","flatten","inflate","pinch","carve"};
+    public static final String[] MESH_OP_IDS      = {"raise","lower","smooth","spike","flatten","inflate","pinch","carve","slope_paint"};
     public static final String[] MESH_FALLOFF_IDS = {"cosine","gaussian","linear","sharp"};
 
     public int     meshDeformOpIndex      = 0;   // raise by default

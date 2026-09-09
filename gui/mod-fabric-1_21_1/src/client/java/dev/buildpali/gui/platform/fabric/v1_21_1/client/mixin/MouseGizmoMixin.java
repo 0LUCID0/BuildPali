@@ -60,13 +60,20 @@ public class MouseGizmoMixin {
     }
 
     /**
-     * 에디터 카메라 활성화 시 인게임 마우스 휠로 비행 속도 조절
+     * 에디터 카메라 또는 복셀 스컬프트 활성화 시 인게임 마우스 휠로 비행 속도 / 브러시 반경 및 강도 조절
      */
     @Inject(method = "onMouseScroll", at = @At("HEAD"), cancellable = true)
     private void bp$onMouseScroll(long window, double horizontal, double vertical, CallbackInfo ci) {
         if (dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.isActive() && this.client.currentScreen == null) {
             dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.handleScrollSpeed(vertical, this.client);
             ci.cancel();
+            return;
+        }
+
+        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler.isActive() && this.client.currentScreen == null) {
+            if (dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler.handleMouseScroll(vertical)) {
+                ci.cancel();
+            }
         }
     }
 }

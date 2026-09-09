@@ -60,7 +60,9 @@ public final class MeshDeformEngine {
         /** 3D Volume Pinch: shrink/pull inward toward brush centre creating creases. */
         PINCH,
         /** 3D Volume Carve: smoothly hollow out or carve away matter with falloff. */
-        CARVE
+        CARVE,
+        /** Slope-aware auto terrain texturing: paints steep slopes with stone and flat areas with grass/material. */
+        SLOPE_PAINT
     }
 
     public enum Falloff {
@@ -199,6 +201,11 @@ public final class MeshDeformEngine {
         if (op == Op.SMOOTH) {
             computeSmooth3D(worldAccess, surfaceFinder, center, radius, strength,
                           falloff, material, changes);
+            return changes;
+        }
+
+        if (op == Op.SLOPE_PAINT) {
+            computeSlopePaint(worldAccess, surfaceFinder, center, radius, strength, falloff, material, changes);
             return changes;
         }
 
@@ -484,6 +491,89 @@ public final class MeshDeformEngine {
         if (!isAir(worldAccess.getBlock(px, py, pz - 1))) return true;
         // Top block
         return !isAir(worldAccess.getBlock(px, py + 1, pz));
+    }
+
+    private static void computeSlopePaint(
+            BlockAccessor3i worldAccess,
+            BiFunction<Integer, Integer, Integer> surfaceFinder,
+            BlockPos3i center,
+            int radius,
+            double strength,
+            Falloff falloff,
+            String flatMaterial,
+            List<BlockChange> changes) {
+        if (surfaceFinder == null) return;
+
+        int cx = center.getX(), cz = center.getZ();
+        double rSq = (double) radius * radius;
+        String baseMaterial = (flatMaterial == null || flatMaterial.isEmpty()) ? "minecraft:grass_block" : flatMaterial;
+
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                double distSq = (double) dx * dx + (double) dz * dz;
+                if (distSq > rSq) continue;
+
+                double weight = falloff.weightFromSq(distSq / rSq);
+                if (weight < 0.01) continue;
+
+                int bx = cx + dx;
+                int bz = cz + dz;
+                int surfY = surfaceFinder.apply(bx, bz);
+                if (surfY < 0) continue;
+
+                // Calculate surface normal and slope gradient from neighbouring surface heights
+                int hXp = surfaceFinder.apply(bx + 1, bz);
+                int hXm = surfaceFinder.apply(bx - 1, bz);
+                int hZp = surfaceFinder.apply(bx, bz + 1);
+                int hZm = surfaceFinder.apply(bx, bz - 1);
+
+                if (hXp < 0) hXp = surfY;
+                if (hXm < 0) hXm = surfY;
+                if (hZp < 0) hZp = surfY;
+                if (hZm < 0) hZm = surfY;
+
+                double dhX = (hXp - hXm) * 0.5;
+                double dhZ = (hZp - hZm) * 0.5;
+                double tanSq = dhX * dhX + dhZ * dhZ;
+
+                // Determine layered block based on slope angle (tan(45 deg) = 1.0, tan(25 deg) ~ 0.466)
+                String surfaceBlock;
+                String subSurfaceBlock;
+                int subDepth;
+
+                if (tanSq >= 1.0) {
+                    // Steep cliff (>= 45 degrees) -> Stone cliff
+                    surfaceBlock = "minecraft:stone";
+                    subSurfaceBlock = "minecraft:stone";
+                    subDepth = 3;
+                } else if (tanSq >= 0.22) {
+                    // Moderate slope (~ 25 to 45 degrees) -> Dirt transition
+                    surfaceBlock = "minecraft:dirt";
+                    subSurfaceBlock = "minecraft:dirt";
+                    subDepth = 2;
+                } else {
+                    // Flat / Gentle slope (< 25 degrees) -> Grass / selected material
+                    surfaceBlock = baseMaterial;
+                    subSurfaceBlock = "minecraft:dirt";
+                    subDepth = 2;
+                }
+
+                // Check surface block and replace if different
+                String curSurf = worldAccess.getBlock(bx, surfY, bz);
+                if (!isAir(curSurf) && !curSurf.equals(surfaceBlock)) {
+                    changes.add(new BlockChange(new BlockPos3i(bx, surfY, bz), surfaceBlock));
+                }
+
+                // Sub-surface layer
+                for (int d = 1; d <= subDepth; d++) {
+                    int subY = surfY - d;
+                    String curSub = worldAccess.getBlock(bx, subY, bz);
+                    if (!isAir(curSub) && !curSub.equals(subSurfaceBlock)) {
+                        changes.add(new BlockChange(new BlockPos3i(bx, subY, bz), subSurfaceBlock));
+                    }
+                }
+            }
+        }
     }
 
     // =========================================================================

@@ -173,10 +173,11 @@ public final class SculptPreviewRenderer {
                 opEnum = MeshDeformEngine.Op.RAISE;
             }
 
+            double strength = (double) SculptModeHandler.getStrength();
             List<MeshDeformEngine.BlockChange> changes =
                 MeshDeformEngine.compute(
                     surfaceFinder, accessor, centerBp,
-                    radius, 3.0, opEnum,
+                    radius, strength, opEnum,
                     MeshDeformEngine.Falloff.COSINE,
                     material, center.getY());
 

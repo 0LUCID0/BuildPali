@@ -12,16 +12,26 @@ import net.minecraft.util.math.BlockPos;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import dev.buildpali.api.history.HistoryService;
+import dev.buildpali.api.world.impl.SimpleBlock;
+import dev.buildpali.core.logic.history.ChangeSetImpl;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
+
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BiFunction;
 
 /**
  * 서버 사이드 조각/지형 변형 액션 처리기.
  * 클라이언트로부터 전달된 SculptActionPayload를 권한 및 레이트 리밋 검사 후 메시 엔진을 통해 적용합니다.
+ * 스트로크 단위로 변경 사항을 묶어 HistoryService(/bp undo)와 완전 연동됩니다.
  */
 public final class ServerSculptHandler {
 
@@ -31,6 +41,27 @@ public final class ServerSculptHandler {
     private static final Map<UUID, Long> SCULPT_LAST_MS = new ConcurrentHashMap<>();
     /** Minimum ms between sculpt packets per player (server-side rate limiting: 100ms = 2 ticks). */
     private static final long SCULPT_MIN_INTERVAL_MS = 100L;
+
+    /** Single-stroke undo session per player. */
+    private static class StrokeSession {
+        final String playerId;
+        final String opName;
+        final ChangeSetImpl changeSet;
+        ScheduledFuture<?> commitFuture;
+
+        StrokeSession(String playerId, String opName) {
+            this.playerId = playerId;
+            this.opName = opName;
+            this.changeSet = new ChangeSetImpl("Sculpt: " + opName, playerId);
+        }
+    }
+
+    private static final Map<UUID, StrokeSession> ACTIVE_SESSIONS = new ConcurrentHashMap<>();
+    private static final ScheduledExecutorService STROKE_SCHEDULER = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "buildpali-sculpt-stroke-committer");
+        t.setDaemon(true);
+        return t;
+    });
 
     private ServerSculptHandler() {}
 
@@ -105,8 +136,20 @@ public final class ServerSculptHandler {
                     surfaceFinder, accessor, centerBp,
                     radius, strength, op, falloff, material, centre.getY());
 
-            // ── 7. Apply changes (fast mode aware with state caching & batch flags) ──
-            boolean fastMode = UtilCommands.isFastMode(player.getUuidAsString());
+            // ── 7. Stroke session retrieval (grouping rapid packets into 1 undo entry)
+            UUID playerUuid = player.getUuid();
+            String playerId = player.getUuidAsString();
+            MeshDeformEngine.Op finalOp = op;
+            StrokeSession session = ACTIVE_SESSIONS.compute(playerUuid, (uid, existing) -> {
+                if (existing != null && !existing.opName.equalsIgnoreCase(finalOp.name())) {
+                    commitStroke(uid, existing);
+                    return new StrokeSession(playerId, finalOp.name());
+                }
+                return existing != null ? existing : new StrokeSession(playerId, finalOp.name());
+            });
+
+            // ── 8. Apply changes (fast mode aware with state caching & batch flags) ──
+            boolean fastMode = UtilCommands.isFastMode(playerId);
             // Flags: 2 = NOTIFY_LISTENERS, 16 = SKIP_NEIGHBOR_REACTIONS, 64 = MOVED, 128 = SKIP_LIGHTING
             int flags = fastMode
                 ? (2 | 16 | 64 | 128)
@@ -127,10 +170,32 @@ public final class ServerSculptHandler {
                         return block != null ? block.getDefaultState() : null;
                     });
                     if (state != null) {
-                        world.setBlockState(mcPos, state, flags);
-                        affectedChunks.add(new net.minecraft.util.math.ChunkPos(mcPos));
+                        net.minecraft.block.BlockState oldState = world.getBlockState(mcPos);
+                        if (!oldState.equals(state)) {
+                            // Record to undo stroke session before modifying
+                            String oldId = Registries.BLOCK.getId(oldState.getBlock()).toString();
+                            session.changeSet.recordBlockChange(
+                                p,
+                                SimpleBlock.of(oldId),
+                                SimpleBlock.of(id)
+                            );
+                            world.setBlockState(mcPos, state, flags);
+                            affectedChunks.add(new net.minecraft.util.math.ChunkPos(mcPos));
+                        }
                     }
                 } catch (Exception ignored) {}
+            }
+
+            // Schedule debounce commit (800ms after last packet of this stroke)
+            synchronized (session) {
+                if (session.commitFuture != null && !session.commitFuture.isDone()) {
+                    session.commitFuture.cancel(false);
+                }
+                session.commitFuture = STROKE_SCHEDULER.schedule(
+                    () -> commitStroke(playerUuid, session),
+                    800L,
+                    TimeUnit.MILLISECONDS
+                );
             }
 
             // Batch mark chunks for saving & client lighting update if lighting was deferred
@@ -145,6 +210,36 @@ public final class ServerSculptHandler {
 
         } catch (Exception e) {
             LOGGER.warn("handleSculptAction error for {}: {}", player.getName().getString(), e.getMessage());
+        }
+    }
+
+    /**
+     * Commits a stroke session to the player's HistoryService stack.
+     */
+    private static void commitStroke(UUID uuid, StrokeSession session) {
+        ACTIVE_SESSIONS.remove(uuid, session);
+        if (!session.changeSet.isEmpty()) {
+            HistoryService historyService = CommandServices.getHistoryService();
+            if (historyService != null) {
+                historyService.record(session.playerId, session.changeSet);
+                UnifiedHistoryService.recordBlockEdit(session.playerId);
+                LOGGER.debug("Committed sculpt stroke for player {} ({} blocks)", session.playerId, session.changeSet.size());
+            }
+        }
+    }
+
+    /**
+     * Flushes any pending stroke session for a player immediately (e.g. on disconnect or mode exit).
+     */
+    public static void flushPlayerStroke(UUID uuid) {
+        StrokeSession s = ACTIVE_SESSIONS.remove(uuid);
+        if (s != null) {
+            synchronized (s) {
+                if (s.commitFuture != null) {
+                    s.commitFuture.cancel(false);
+                }
+            }
+            commitStroke(uuid, s);
         }
     }
 }

@@ -57,6 +57,14 @@ public final class UnifiedHistoryService {
     }
 
     /**
+     * Records a block edit operation in the unified history.
+     */
+    public static void recordBlockEdit(String playerId) {
+        UnifiedHistory history = playerHistories.computeIfAbsent(playerId, k -> new UnifiedHistory());
+        history.push(HistoryEntry.createBlockEdit());
+    }
+
+    /**
      * Gets the most recent undo entry.
      */
     public static HistoryEntry peekUndo(String playerId) {

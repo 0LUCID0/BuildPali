@@ -67,9 +67,10 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
             Text.translatable("gui.terrain.mesh.flatten").getString(),
             Text.translatable("gui.terrain.mesh.inflate").getString(),
             Text.translatable("gui.terrain.mesh.pinch").getString(),
-            Text.translatable("gui.terrain.mesh.carve").getString()
+            Text.translatable("gui.terrain.mesh.carve").getString(),
+            Text.translatable("gui.terrain.mesh.slope_paint").getString()
         };
-        int cols = 4;
+        int cols = 3;
         int opW = (cw - ROW_GAP * (cols - 1)) / cols;
         for (int i = 0; i < opLabels.length; i++) {
             int col = i % cols;
@@ -80,7 +81,7 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
             boolean hovOp = !selOp && isOver(mouseX, mouseY, bx, by, opW, BTN_H);
             drawButton(ctx, tr, bx, by, opW, BTN_H, opLabels[i], selOp, hovOp, false);
         }
-        sy += 2 * (BTN_H + ROW_GAP);
+        sy += 3 * (BTN_H + ROW_GAP);
 
         String[] falloffLabels = {
             Text.translatable("gui.terrain.falloff.cosine").getString(),
@@ -175,7 +176,7 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
         sy += LABEL_H + ROW_GAP; // 설명 줄
 
         String[] opIds = WorldEditorPanelState.MESH_OP_IDS;
-        int cols = 4;
+        int cols = 3;
         int opW = (cw - ROW_GAP * (cols - 1)) / cols;
         for (int i = 0; i < opIds.length; i++) {
             int col = i % cols;
@@ -186,7 +187,7 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
                 s.meshDeformOpIndex = i; return true;
             }
         }
-        sy += 2 * (BTN_H + ROW_GAP);
+        sy += 3 * (BTN_H + ROW_GAP);
 
         String[] falloffIds = WorldEditorPanelState.MESH_FALLOFF_IDS;
         int fW = (cw - ROW_GAP * (falloffIds.length - 1)) / falloffIds.length;

@@ -129,4 +129,44 @@ class MeshDeformEngineTest {
             }
         }
     }
+
+    @Test
+    @DisplayName("SLOPE_PAINT paints steep cliffs with stone and flat terrain with grass")
+    void testSlopePaintOperation() {
+        // Flat terrain at y=10
+        BiFunction<Integer, Integer, Integer> flatSurface = (x, z) -> 10;
+        BiFunction<BlockPos3i, String, String> worldAccessor = (pos, def) ->
+            pos.getY() <= 10 ? "minecraft:dirt" : "minecraft:air";
+
+        List<MeshDeformEngine.BlockChange> flatChanges = MeshDeformEngine.compute(
+            flatSurface, worldAccessor, new BlockPos3i(0, 10, 0), 2, 1.0,
+            MeshDeformEngine.Op.SLOPE_PAINT, MeshDeformEngine.Falloff.COSINE,
+            "minecraft:grass_block", 10
+        );
+
+        assertFalse(flatChanges.isEmpty(), "Flat slope paint should generate changes");
+        for (MeshDeformEngine.BlockChange c : flatChanges) {
+            if (c.pos().getY() == 10) {
+                assertEquals("minecraft:grass_block", c.blockId(), "Flat surface should be painted grass");
+            }
+        }
+
+        // Steep cliff (height increases by 3 every block: tan = 3 > 1.0 -> stone)
+        BiFunction<Integer, Integer, Integer> cliffSurface = (x, z) -> x * 3;
+        List<MeshDeformEngine.BlockChange> cliffChanges = MeshDeformEngine.compute(
+            cliffSurface, worldAccessor, new BlockPos3i(0, 0, 0), 2, 1.0,
+            MeshDeformEngine.Op.SLOPE_PAINT, MeshDeformEngine.Falloff.COSINE,
+            "minecraft:grass_block", 0
+        );
+
+        assertFalse(cliffChanges.isEmpty(), "Cliff slope paint should generate changes");
+        boolean stonePlaced = false;
+        for (MeshDeformEngine.BlockChange c : cliffChanges) {
+            if ("minecraft:stone".equals(c.blockId())) {
+                stonePlaced = true;
+                break;
+            }
+        }
+        assertTrue(stonePlaced, "Steep cliff surface must be textured with stone");
+    }
 }

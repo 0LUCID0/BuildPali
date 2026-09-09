@@ -125,9 +125,47 @@ public final class SculptModeHandler {
     // ── Brush Modes ─────────────────────────────────────────────────────────
 
     public static final String[] BRUSH_MODES = {
-        "inflate", "carve", "smooth", "flatten", "pinch", "raise", "lower"
+        "inflate", "carve", "smooth", "flatten", "pinch", "raise", "lower", "slope_paint"
     };
     private static int currentBrushModeIndex = 0; // default: inflate
+    private static float sculptStrength = 3.0f; // default strength: 3.0
+
+    public static float getStrength() {
+        return sculptStrength;
+    }
+
+    public static void setStrength(float strength) {
+        sculptStrength = Math.clamp(strength, 0.5f, 20.0f);
+    }
+
+    /**
+     * Handles in-game mouse scroll for dynamic brush radius/strength adjustment (Axiom-style).
+     * Alt + Wheel: Brush radius
+     * Shift + Wheel: Brush strength
+     *
+     * @return true if the scroll event was consumed
+     */
+    public static boolean handleMouseScroll(double vertical) {
+        if (!active) return false;
+        boolean alt = net.minecraft.client.gui.screen.Screen.hasAltDown();
+        boolean shift = net.minecraft.client.gui.screen.Screen.hasShiftDown();
+
+        if (alt) {
+            EditorState state = EditorState.get();
+            int delta = (vertical > 0) ? 1 : -1;
+            int newRadius = Math.clamp(state.brushRadius + delta, 1, 64);
+            state.brushRadius = newRadius;
+            state.showToast(net.minecraft.text.Text.translatable("gui.sculpt.radius_updated", newRadius).getString(), false);
+            return true;
+        } else if (shift) {
+            float delta = (vertical > 0) ? 0.5f : -0.5f;
+            sculptStrength = Math.clamp(sculptStrength + delta, 0.5f, 20.0f);
+            String str = String.format(java.util.Locale.ROOT, "%.1f", sculptStrength);
+            EditorState.get().showToast(net.minecraft.text.Text.translatable("gui.sculpt.strength_updated", str).getString(), false);
+            return true;
+        }
+        return false;
+    }
 
     public static String getBrushMode() {
         return BRUSH_MODES[currentBrushModeIndex];
@@ -164,12 +202,13 @@ public final class SculptModeHandler {
             if (remove) {
                 // Complementary mode for right-click
                 op = switch (mode) {
-                    case "inflate" -> "carve";
-                    case "carve"   -> "inflate";
-                    case "raise"   -> "lower";
-                    case "lower"   -> "raise";
-                    case "pinch"   -> "inflate";
-                    default        -> mode;
+                    case "inflate"     -> "carve";
+                    case "carve"       -> "inflate";
+                    case "raise"       -> "lower";
+                    case "lower"       -> "raise";
+                    case "pinch"       -> "inflate";
+                    case "slope_paint" -> "slope_paint";
+                    default            -> mode;
                 };
             } else {
                 op = mode;
@@ -185,7 +224,7 @@ public final class SculptModeHandler {
                     String.class, String.class,
                     net.minecraft.util.math.BlockPos.class,
                     int.class, float.class, String.class)
-                    .invoke(null, op, falloff, target, radius, 3.0f, mat);
+                    .invoke(null, op, falloff, target, radius, sculptStrength, mat);
             } catch (Exception e) {
                 // Fallback to command string if core module unavailable
                 sendCommandFallback(mc, op, radius, mat, target);
