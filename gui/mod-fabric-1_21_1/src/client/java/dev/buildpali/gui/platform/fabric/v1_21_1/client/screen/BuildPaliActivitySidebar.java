@@ -10,6 +10,7 @@ import io.wispforest.owo.ui.core.Component;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale;
 import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
@@ -225,7 +226,7 @@ public class BuildPaliActivitySidebar {
     public void fitToScreenWidth(int screenWidth) {
         this.lastScreenWidth = screenWidth;
 
-        float uiScale = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.effective();
+        float uiScale = UiScale.effective();
         boolean leftOn  = !(isLeftSidebarCollapsed || isLeftDockCollapsed);
         boolean rightOn = !(isRightSidebarCollapsed || isRightDockCollapsed);
         int leftAct  = isLeftSidebarCollapsed  ? COLLAPSED_ACTIVITY_W : LEFT_ACTIVITY_W;
@@ -303,7 +304,7 @@ public class BuildPaliActivitySidebar {
             return;
         }
 
-        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.TOOLS, 24, net.minecraft.text.Text.translatable("gui.activity.tools").getString(), b -> {
+        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.TOOLS, 24, Text.translatable("gui.activity.tools").getString(), b -> {
             if (mainScreen != null) mainScreen.selectLeftToolMenu(mainScreen.getLeftToolMenu());
         })));
     }
@@ -321,13 +322,13 @@ public class BuildPaliActivitySidebar {
         rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.AI, 24, "AI Copilot", b -> {
             if (mainScreen != null) mainScreen.activateRightPanel(DockablePanel.PanelType.AI);
         })));
-        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.CLIPBOARD, 24, net.minecraft.text.Text.translatable("gui.activity.properties").getString(), b -> {
+        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.CLIPBOARD, 24, Text.translatable("gui.activity.properties").getString(), b -> {
             if (mainScreen != null) mainScreen.activateRightPanel(DockablePanel.PanelType.PROPERTIES);
         })));
-        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.HISTORY, 24, net.minecraft.text.Text.translatable("gui.activity.history").getString(), b -> {
+        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.HISTORY, 24, Text.translatable("gui.activity.history").getString(), b -> {
             if (mainScreen != null) mainScreen.activateRightPanel(DockablePanel.PanelType.HISTORY);
         })));
-        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.HELP, 24, net.minecraft.text.Text.translatable("gui.activity.region_info").getString(), b -> {
+        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.HELP, 24, Text.translatable("gui.activity.region_info").getString(), b -> {
             if (mainScreen != null) mainScreen.activateRightPanel(DockablePanel.PanelType.REGION_INFO);
         })));
     }

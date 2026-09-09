@@ -77,7 +77,7 @@ public class BuildPaliModalCoordinator {
         return commandPaletteModal != null;
     }
 
-    public io.wispforest.owo.ui.container.FlowLayout getSettingsOverlay() { return settingsModalOverlay; }
+    public FlowLayout getSettingsOverlay() { return settingsModalOverlay; }
 
     public void rebuildSettingsDetail() { if (settingsModal != null) settingsModal.rebuildDetail(); }
 

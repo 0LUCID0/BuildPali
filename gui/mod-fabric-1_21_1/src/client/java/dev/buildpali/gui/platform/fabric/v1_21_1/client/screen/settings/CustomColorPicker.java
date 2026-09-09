@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import net.minecraft.client.MinecraftClient;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.TextBoxComponent;
@@ -78,7 +79,7 @@ public final class CustomColorPicker {
         controlRow.child(w(hexInput));
 
         var eyeBtn = Components.button(Text.translatable("gui.color.eyedropper"), b -> {
-            net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
+            MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
         });
         size(eyeBtn, Sizing.fixed(48), Sizing.fixed(16));
@@ -127,7 +128,7 @@ public final class CustomColorPicker {
 
     private ButtonComponent paletteBtn(int argb, String name) {
         var btn = Components.button(Text.literal("■"), b -> {
-            net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
+            MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
             setColorInternal(argb, true);
         });
@@ -155,7 +156,7 @@ public final class CustomColorPicker {
 
         for (int argb : RECENT_COLORS) {
             var chip = Components.button(Text.literal("■"), b -> {
-                net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
+                MinecraftClient.getInstance().getSoundManager().play(
                         PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
                 setColorInternal(argb, true);
             });

@@ -1,5 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager;
+import net.minecraft.client.MinecraftClient;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.AiChatView;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.GuiInputDispatcher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.ItemPropertiesPanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.KeybindingsSettingsPanel;
@@ -117,7 +121,7 @@ public final class MainScreenInputCoordinator {
     }
 
     public boolean handleKeyPressed(int keyCode, int scanCode, int modifiers, boolean superResult) {
-        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.view.AiChatView.handleChatInputKey(keyCode, scanCode, modifiers)) {
+        if (AiChatView.handleChatInputKey(keyCode, scanCode, modifiers)) {
             return true;
         }
 
@@ -172,16 +176,16 @@ public final class MainScreenInputCoordinator {
             }
         }
 
-        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        MinecraftClient mc = MinecraftClient.getInstance();
         if (mc != null && mc.options != null && (headerBar == null || !headerBar.isInputFocused()) && !modalCoordinator.isAnyModalOpen()) {
             if (mc.options.chatKey.matchesKey(keyCode, scanCode)) {
-                screen.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.AI);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager.getInstance().requestFocus();
+                screen.activateRightPanel(PanelType.AI);
+                OmniChatManager.getInstance().requestFocus();
                 return true;
             }
             if (mc.options.commandKey.matchesKey(keyCode, scanCode)) {
-                screen.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.AI);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager.getInstance().setPrefilledText("/");
+                screen.activateRightPanel(PanelType.AI);
+                OmniChatManager.getInstance().setPrefilledText("/");
                 return true;
             }
         }

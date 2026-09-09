@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import net.minecraft.client.MinecraftClient;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
@@ -70,7 +71,7 @@ public final class AccordionSection {
 
     public void toggle() {
         setExpanded(!expanded);
-        net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
+        MinecraftClient.getInstance().getSoundManager().play(
                 PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
     }
 

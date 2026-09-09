@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
@@ -144,7 +145,7 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
         return panel;
     }
 
-    private io.wispforest.owo.ui.container.FlowLayout createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
-        return dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildDropdown(options, currentIndex, onSelect);
+    private FlowLayout createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
+        return BPViewBuilder.buildDropdown(options, currentIndex, onSelect);
     }
 }

@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InventoryClickHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.PanelLayoutManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.lifecycle.GuiLifecycleManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
@@ -26,7 +27,7 @@ public final class MainScreenLifecycleCoordinator {
         if (cleanedUp) return;
         cleanedUp = true;
         try {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InventoryClickHandler.clearFocus();
+            InventoryClickHandler.clearFocus();
             if (tabStateManager != null && lifecycleManager != null) {
                 tabStateManager.saveTabStates(lifecycleManager.getConfig());
             }

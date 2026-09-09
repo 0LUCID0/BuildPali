@@ -1,5 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+
+import net.minecraft.util.math.BlockPos;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager;import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
 
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
@@ -68,7 +71,7 @@ public final class ServerResponseParser {
             ClientReceiveMessageEvents.ALLOW_CHAT.register((message, signedMessage, sender, params, ts) -> {
                 String senderName = (sender != null) ? sender.getName() : null;
                 try {
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager.getInstance().onReceivePlayerChat(message.getString(), senderName);
+                    OmniChatManager.getInstance().onReceivePlayerChat(message.getString(), senderName);
                 } catch (Exception ignored) {}
                 parseEditorStats(message.getString());
                 return true;
@@ -98,7 +101,7 @@ public final class ServerResponseParser {
     static void parseMessage(String raw, boolean isGameMessage) {
         if (raw == null || raw.isBlank()) return;
         try {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager.getInstance().onReceiveGameMessage(raw, isGameMessage);
+            OmniChatManager.getInstance().onReceiveGameMessage(raw, isGameMessage);
         } catch (Exception ignored) {}
         parseEditorStats(raw);
     }
@@ -128,8 +131,8 @@ public final class ServerResponseParser {
             int x1 = Integer.parseInt(m.group(1)), y1 = Integer.parseInt(m.group(2)), z1 = Integer.parseInt(m.group(3));
             int x2 = Integer.parseInt(m.group(4)), y2 = Integer.parseInt(m.group(5)), z2 = Integer.parseInt(m.group(6));
             int blocks = Integer.parseInt(m.group(7));
-            f.updatePos1(new net.minecraft.util.math.BlockPos(x1, y1, z1));
-            f.updatePos2(new net.minecraft.util.math.BlockPos(x2, y2, z2));
+            f.updatePos1(new BlockPos(x1, y1, z1));
+            f.updatePos2(new BlockPos(x2, y2, z2));
             f.selectionSize = (Math.abs(x2-x1)+1) + " × " + (Math.abs(y2-y1)+1) + " × " + (Math.abs(z2-z1)+1)
                 + " (" + Text.translatable("gui.server_parser.blocks_count", blocks).getString() + ")";
             f.hasSelection = true;
@@ -139,7 +142,7 @@ public final class ServerResponseParser {
         // 3. Pos1
         m = POS1.matcher(text);
         if (m.find()) {
-            f.updatePos1(new net.minecraft.util.math.BlockPos(
+            f.updatePos1(new BlockPos(
                 Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3))));
             return;
         }
@@ -147,7 +150,7 @@ public final class ServerResponseParser {
         // 4. Pos2
         m = POS2.matcher(text);
         if (m.find()) {
-            f.updatePos2(new net.minecraft.util.math.BlockPos(
+            f.updatePos2(new BlockPos(
                 Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3))));
             return;
         }
@@ -167,14 +170,14 @@ public final class ServerResponseParser {
             String content = m.group(1).trim();
             f.showToast("§7" + content, false);
             if (content.startsWith("[AI]") || content.startsWith("AI") || content.startsWith("ai")) {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager.getInstance().appendServerResponse(content);
+                AiSessionManager.getInstance().appendServerResponse(content);
             }
             return;
         }
 
         // 7. [AI] 직렬 응답
         if (text.startsWith("[AI]") || text.startsWith("§6[AI]") || text.startsWith("§e[AI]") || text.startsWith("§b[AI]")) {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiSessionManager.getInstance().appendServerResponse(text);
+            AiSessionManager.getInstance().appendServerResponse(text);
         }
     }
 }

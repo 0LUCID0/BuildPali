@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
+import net.minecraft.text.Text;
+import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -71,7 +73,7 @@ public class UIIconLibrary {
      */
     public static void renderIcon(DrawContext context, IconType icon,
                                   int x, int y, int color,
-                                  net.minecraft.client.font.TextRenderer textRenderer) {
+                                  TextRenderer textRenderer) {
         renderIcon(context, icon.getSymbol(), x, y, color, textRenderer);
     }
 
@@ -80,8 +82,8 @@ public class UIIconLibrary {
      */
     public static void renderIcon(DrawContext context, String symbol,
                                   int x, int y, int color,
-                                  net.minecraft.client.font.TextRenderer textRenderer) {
-        context.drawText(textRenderer, net.minecraft.text.Text.literal(symbol),
+                                  TextRenderer textRenderer) {
+        context.drawText(textRenderer, Text.literal(symbol),
                 x, y, color, false);
     }
 
@@ -106,13 +108,13 @@ public class UIIconLibrary {
     public static void renderIconWithText(DrawContext context, IconType icon,
                                          String text, int x, int y,
                                          int iconColor, int textColor,
-                                         net.minecraft.client.font.TextRenderer textRenderer) {
+                                         TextRenderer textRenderer) {
         // 아이콘 렌더링
         renderIcon(context, icon, x, y, iconColor, textRenderer);
 
         // 텍스트 렌더링 (아이콘 옆)
         int textX = x + 12; // 아이콘 너비 + 간격
-        context.drawText(textRenderer, net.minecraft.text.Text.literal(text),
+        context.drawText(textRenderer, Text.literal(text),
                 textX, y, textColor, false);
     }
 
@@ -121,7 +123,7 @@ public class UIIconLibrary {
      */
     public static void renderStatusIcon(DrawContext context, String status,
                                        String message, int x, int y,
-                                       net.minecraft.client.font.TextRenderer textRenderer) {
+                                       TextRenderer textRenderer) {
         IconType icon;
         int color;
 
@@ -157,7 +159,7 @@ public class UIIconLibrary {
      */
     public static void renderInlineStatus(DrawContext context, IconType icon,
                                          String text, int x, int y,
-                                         net.minecraft.client.font.TextRenderer textRenderer) {
+                                         TextRenderer textRenderer) {
         renderIconWithText(context, icon, text, x, y,
                 UIThemeManager.getColor("primary"),
                 UIThemeManager.getColor("text_primary"),

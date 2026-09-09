@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import io.wispforest.owo.ui.component.LabelComponent;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
@@ -124,7 +125,7 @@ public final class BuildPaliCommandPaletteModal {
         return overlay;
     }
 
-    private io.wispforest.owo.ui.component.LabelComponent modeChip(String prefix, String label, int color) {
+    private LabelComponent modeChip(String prefix, String label, int color) {
         var chip = Components.label(
             Text.literal(prefix + " " + label));
         chip.color(Color.ofArgb(color));

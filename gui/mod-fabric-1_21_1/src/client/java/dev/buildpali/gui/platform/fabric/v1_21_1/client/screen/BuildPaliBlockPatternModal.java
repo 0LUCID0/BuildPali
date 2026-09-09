@@ -1,5 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.block.Blocks;
+import net.minecraft.util.Identifier;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockCatalogRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
@@ -390,8 +393,8 @@ public final class BuildPaliBlockPatternModal {
             String cleanId = entry.getBlockId();
             String displayName = cleanId;
             try {
-                Block block = Registries.BLOCK.get(net.minecraft.util.Identifier.of("minecraft", cleanId));
-                if (block != null && block != net.minecraft.block.Blocks.AIR) {
+                Block block = Registries.BLOCK.get(Identifier.of("minecraft", cleanId));
+                if (block != null && block != Blocks.AIR) {
                     displayName = block.getName().getString();
                 }
             } catch (Exception ignored) {}
@@ -413,7 +416,7 @@ public final class BuildPaliBlockPatternModal {
 
             // BlockState 속성 토글 버튼 (속성이 있는 블록인 경우)
             try {
-                Block block = Registries.BLOCK.get(net.minecraft.util.Identifier.of("minecraft", cleanId));
+                Block block = Registries.BLOCK.get(Identifier.of("minecraft", cleanId));
                 if (block != null && !block.getDefaultState().getProperties().isEmpty()) {
                     var propBtn = Components.button(Text.translatable("gui.pattern.btn.properties"), b -> cycleBlockProperty(entry, block));
                     size(propBtn, Sizing.content(), Sizing.fixed(16));
@@ -507,7 +510,7 @@ public final class BuildPaliBlockPatternModal {
     }
 
     private static void playClickSound() {
-        net.minecraft.client.MinecraftClient client = net.minecraft.client.MinecraftClient.getInstance();
+        MinecraftClient client = MinecraftClient.getInstance();
         if (client.getSoundManager() != null) {
             client.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0F));
         }

@@ -1,5 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view;
 
+import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
+import java.util.function.IntUnaryOperator;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.DiscreteSliderComponent;
@@ -110,7 +113,7 @@ public class BPViewBuilder {
 
         final int stp = Math.max(1, step);
         final int lo = min, hi = max;
-        final java.util.function.IntUnaryOperator snap = x -> {
+        final IntUnaryOperator snap = x -> {
             int c = Math.max(lo, Math.min(hi, x));
             int s = lo + (int) Math.round((c - lo) / (double) stp) * stp;
             return Math.max(lo, Math.min(hi, s));
@@ -119,7 +122,7 @@ public class BPViewBuilder {
         final int bigStep = Math.max(stp, (int) (Math.round((hi - lo) / 10.0 / stp) * stp));
         final boolean[] updating = { false };
 
-        final java.util.function.IntFunction<String> disp = v ->
+        final IntFunction<String> disp = v ->
                 dispDecimals > 0 ? String.format("%." + dispDecimals + "f", v * dispScale) : String.valueOf(v);
 
         DiscreteSliderComponent slider = Components.discreteSlider(Sizing.expand(), min, max)
@@ -128,7 +131,7 @@ public class BPViewBuilder {
 
         var valueBox = Components.textBox(Sizing.fixed(40), disp.apply(val[0]));
 
-        final java.util.function.IntConsumer setValue = target -> {
+        final IntConsumer setValue = target -> {
             if (updating[0]) return;
             updating[0] = true;
             val[0] = snap.applyAsInt(target);
@@ -234,7 +237,7 @@ public class BPViewBuilder {
 
         var valueBox = Components.textBox(Sizing.fixed(40), String.valueOf(table[idx[0]]));
 
-        final java.util.function.IntConsumer setIndex = target -> {
+        final IntConsumer setIndex = target -> {
             if (updating[0]) return;
             updating[0] = true;
             idx[0] = Math.max(0, Math.min(n - 1, target));

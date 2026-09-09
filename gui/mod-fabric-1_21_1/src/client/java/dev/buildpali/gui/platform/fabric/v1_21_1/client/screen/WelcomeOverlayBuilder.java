@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelConfig;
@@ -28,7 +29,7 @@ public final class WelcomeOverlayBuilder {
         overlay.surface(Surface.flat(0xEE080808));
         overlay.positioning(Positioning.absolute(0, 0));
 
-        FlowLayout card = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer.fluidCard(0.50, 240, 480);
+        FlowLayout card = AdaptiveContainer.fluidCard(0.50, 240, 480);
         card.surface(Surface.flat(0xFF1E1E1E));
         card.padding(Insets.of(15));
         card.gap(10);

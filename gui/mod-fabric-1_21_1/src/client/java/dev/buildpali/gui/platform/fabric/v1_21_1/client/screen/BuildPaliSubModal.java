@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import io.wispforest.owo.ui.core.Positioning;
+import net.minecraft.client.MinecraftClient;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
@@ -25,10 +27,10 @@ public final class BuildPaliSubModal {
 
     public FlowLayout createSubModal(String titleText, FlowLayout content, Runnable onClose) {
         int sw = 854, sh = 480;
-        var win = net.minecraft.client.MinecraftClient.getInstance().getWindow();
+        var win = MinecraftClient.getInstance().getWindow();
         if (win != null) { sw = win.getScaledWidth(); sh = win.getScaledHeight(); }
         subModalOverlay = Containers.verticalFlow(Sizing.fixed(sw), Sizing.fixed(sh));
-        subModalOverlay.positioning(io.wispforest.owo.ui.core.Positioning.absolute(0, 0));
+        subModalOverlay.positioning(Positioning.absolute(0, 0));
         subModalOverlay.surface(Surface.flat(0x99000000)); // 2차 서브 모달 75% 어두운 백드롭
         subModalOverlay.horizontalAlignment(HorizontalAlignment.CENTER);
         subModalOverlay.verticalAlignment(VerticalAlignment.CENTER);

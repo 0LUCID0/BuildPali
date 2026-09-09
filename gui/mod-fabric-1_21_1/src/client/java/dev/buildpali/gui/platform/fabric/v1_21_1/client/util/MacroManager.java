@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+
+import net.minecraft.text.Text;import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 
 import net.minecraft.client.MinecraftClient;
 
@@ -48,7 +49,7 @@ public final class MacroManager {
         recording = true;
         recordingName = name;
         currentRecording.clear();
-        notify(net.minecraft.text.Text.translatable("gui.macro.start", name).getString());
+        notify(Text.translatable("gui.macro.start", name).getString());
     }
 
     public static void stopRecording() {
@@ -57,8 +58,8 @@ public final class MacroManager {
         if (!currentRecording.isEmpty()) {
             macros.put(recordingName,
                 new MacroEntry(recordingName, new ArrayList<>(currentRecording),
-                    net.minecraft.text.Text.translatable("gui.macro.recorded_desc", currentRecording.size()).getString()));
-            notify(net.minecraft.text.Text.translatable("gui.macro.complete", recordingName, currentRecording.size()).getString());
+                    Text.translatable("gui.macro.recorded_desc", currentRecording.size()).getString()));
+            notify(Text.translatable("gui.macro.complete", recordingName, currentRecording.size()).getString());
         }
         currentRecording.clear();
     }
@@ -75,7 +76,7 @@ public final class MacroManager {
     public static void playMacro(String name) {
         MacroEntry macro = macros.get(name);
         if (macro == null) {
-            notify(net.minecraft.text.Text.translatable("gui.macro.not_found", name).getString());
+            notify(Text.translatable("gui.macro.not_found", name).getString());
             return;
         }
 
@@ -83,16 +84,16 @@ public final class MacroManager {
         if (client == null || client.player == null
                 || client.player.networkHandler == null) return;
 
-        notify(net.minecraft.text.Text.translatable("gui.macro.playing", name, macro.commands().size()).getString());
+        notify(Text.translatable("gui.macro.playing", name, macro.commands().size()).getString());
 
         // 각 명령 전송 (비동기 큐로 전송하면 더 좋지만 동기로 처리)
         for (String cmd : macro.commands()) {
             String normalized = cmd.startsWith("bp ") ? cmd : "bp " + cmd;
             try {
                 client.player.networkHandler.sendChatCommand(normalized);
-                EditorState.get().pushJob(net.minecraft.text.Text.translatable("gui.macro.job_prefix", cmd).getString());
+                EditorState.get().pushJob(Text.translatable("gui.macro.job_prefix", cmd).getString());
             } catch (Exception e) {
-                notify(net.minecraft.text.Text.translatable("gui.macro.failed", cmd).getString());
+                notify(Text.translatable("gui.macro.failed", cmd).getString());
             }
         }
     }
@@ -113,7 +114,7 @@ public final class MacroManager {
     private static void notify(String msg) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null && client.player != null)
-            client.player.sendMessage(net.minecraft.text.Text.literal(msg), true);
+            client.player.sendMessage(Text.literal(msg), true);
     }
 }
 

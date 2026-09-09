@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+
+import net.minecraft.text.Text;import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 
 import dev.buildpali.gui.integration.CommandBuilder;
 import net.minecraft.client.MinecraftClient;
@@ -70,26 +71,26 @@ public final class MirrorModeManager {
 
     public static void toggleX() {
         EditorState.get().toggleMirrorX();
-        notifyPlayer(net.minecraft.text.Text.translatable(EditorState.get().mirrorX ? "gui.mirror.x_on" : "gui.mirror.x_off"));
+        notifyPlayer(Text.translatable(EditorState.get().mirrorX ? "gui.mirror.x_on" : "gui.mirror.x_off"));
     }
 
     public static void toggleY() {
         EditorState.get().toggleMirrorY();
-        notifyPlayer(net.minecraft.text.Text.translatable(EditorState.get().mirrorY ? "gui.mirror.y_on" : "gui.mirror.y_off"));
+        notifyPlayer(Text.translatable(EditorState.get().mirrorY ? "gui.mirror.y_on" : "gui.mirror.y_off"));
     }
 
     public static void toggleZ() {
         EditorState.get().toggleMirrorZ();
-        notifyPlayer(net.minecraft.text.Text.translatable(EditorState.get().mirrorZ ? "gui.mirror.z_on" : "gui.mirror.z_off"));
+        notifyPlayer(Text.translatable(EditorState.get().mirrorZ ? "gui.mirror.z_on" : "gui.mirror.z_off"));
     }
 
     public static void clearAll() {
         EditorState f = EditorState.get();
         f.mirrorX = f.mirrorY = f.mirrorZ = false;
-        notifyPlayer(net.minecraft.text.Text.translatable("gui.mirror.all_off"));
+        notifyPlayer(Text.translatable("gui.mirror.all_off"));
     }
 
-    private static void notifyPlayer(net.minecraft.text.Text text) {
+    private static void notifyPlayer(Text text) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null && client.player != null)
             client.player.sendMessage(text, true);

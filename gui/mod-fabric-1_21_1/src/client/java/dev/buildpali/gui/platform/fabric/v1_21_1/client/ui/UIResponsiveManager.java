@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
+import net.minecraft.text.Text;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -354,11 +355,11 @@ public class UIResponsiveManager {
      */
     public static String getAriaLabel(String componentType) {
         return switch (componentType) {
-            case "menu" -> net.minecraft.text.Text.translatable("gui.aria.menu").getString();
-            case "button" -> net.minecraft.text.Text.translatable("gui.aria.button").getString();
-            case "panel" -> net.minecraft.text.Text.translatable("gui.aria.panel").getString();
-            case "tab" -> net.minecraft.text.Text.translatable("gui.aria.tab").getString();
-            case "close" -> net.minecraft.text.Text.translatable("gui.aria.close_button").getString();
+            case "menu" -> Text.translatable("gui.aria.menu").getString();
+            case "button" -> Text.translatable("gui.aria.button").getString();
+            case "panel" -> Text.translatable("gui.aria.panel").getString();
+            case "tab" -> Text.translatable("gui.aria.tab").getString();
+            case "close" -> Text.translatable("gui.aria.close_button").getString();
             default -> componentType;
         };
     }

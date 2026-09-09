@@ -1,5 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import net.minecraft.client.MinecraftClient;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
@@ -66,11 +69,11 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         body2D.child(opacitySlider);
 
         // 1-2b. UI 배율 (Axiom globalScale 대응)
-        int minPct = Math.round(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.MIN * 100);
-        int maxPct = Math.round(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.MAX * 100);
-        int curPct = Math.round(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.user() * 100);
+        int minPct = Math.round(UiScale.MIN * 100);
+        int maxPct = Math.round(UiScale.MAX * 100);
+        int curPct = Math.round(UiScale.user() * 100);
         var scaleSlider = buildSliderRow(Text.translatable("gui.settings.theme.scale.label").getString(), minPct, maxPct, curPct, Text.translatable("gui.settings.theme.scale.unit").getString(), v -> {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.setUser((float) (v / 100.0));
+            UiScale.setUser((float) (v / 100.0));
             if (mainScreen != null) mainScreen.onUiScaleChanged();
         });
         tooltip(scaleSlider, Text.translatable("gui.settings.theme.scale.tip"));
@@ -79,7 +82,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         // 1-3. 2D GUI 액센트 색상 커스텀 Hex 피커
         CustomColorPicker guiAccentPicker = new CustomColorPicker(Text.translatable("gui.settings.theme.accent.label").getString(), state.uiAccentColor, color -> {
             state.uiAccentColor = color;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.autoSaveSettings();
+            EditorConfigPersistenceManager.autoSaveSettings();
         });
         tooltip(guiAccentPicker.getLayout(), Text.translatable("gui.settings.theme.accent.tip"));
         body2D.child(guiAccentPicker.getLayout());
@@ -93,7 +96,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         // 2-1. 3D 선택 바운딩 박스 색상 피커
         CustomColorPicker boxColorPicker = new CustomColorPicker(Text.translatable("gui.settings.theme.selbox.label").getString(), state.selectionBoxColor, color -> {
             state.selectionBoxColor = color;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.autoSaveSettings();
+            EditorConfigPersistenceManager.autoSaveSettings();
         });
         tooltip(boxColorPicker.getLayout(), Text.translatable("gui.settings.theme.selbox.tip"));
         body3D.child(boxColorPicker.getLayout());
@@ -101,7 +104,7 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         // 2-2. 3D 가상 청사진 홀로그램 색상 피커
         CustomColorPicker hologramColorPicker = new CustomColorPicker(Text.translatable("gui.settings.theme.holo.label").getString(), state.hologramColor, color -> {
             state.hologramColor = color;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.autoSaveSettings();
+            EditorConfigPersistenceManager.autoSaveSettings();
         });
         tooltip(hologramColorPicker.getLayout(), Text.translatable("gui.settings.theme.holo.tip"));
         body3D.child(hologramColorPicker.getLayout());
@@ -122,11 +125,11 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
     private ButtonComponent themeBtn(String title, int index, EditorState state) {
         boolean active = state.selectedThemePreset == index;
         var btn = Components.button(Text.literal(title), b -> {
-            net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
+            MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
             state.selectedThemePreset = index;
             refreshPresetHighlights(state);
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.autoSaveSettings();
+            EditorConfigPersistenceManager.autoSaveSettings();
         });
         size(btn, Sizing.fill(50), Sizing.fixed(18));
         btn.renderer(ButtonComponent.Renderer.flat(active ? 0xFF4A9EFF : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));

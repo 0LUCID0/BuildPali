@@ -1,10 +1,12 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGizmoStyleManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionOverlapPolicyManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
@@ -189,7 +191,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         var wandInput = Components.textBox(Sizing.fill(100), state.wandItemId != null ? state.wandItemId : "minecraft:wooden_axe");
         wandInput.onChanged().subscribe(val -> {
             state.wandItemId = val.trim();
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+            EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
         size(wandInput, Sizing.fill(100), Sizing.fixed(18));
         wandRow.child(w(wandInput));
@@ -198,7 +200,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         // 4-2. 광선 추적 최대 도달 거리 슬라이더 (Ray Trace Distance: 16 ~ 1024m)
         var raySlider = buildSliderRow(Text.translatable("gui.settings.core.ray_distance.label").getString(), 16, 1024, (int) Math.round(state.rayTraceDistance), "m", v -> {
             state.rayTraceDistance = v;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+            EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
         tooltip(raySlider, Text.translatable("gui.settings.core.ray_distance.tip"));
         bodyCore.child(raySlider);
@@ -211,7 +213,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         fluidCheck.checked(state.includeFluids);
         fluidCheck.onChanged(val -> {
             state.includeFluids = val;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+            EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
         tooltip(fluidCheck, Text.translatable("gui.settings.core.include_fluids.tip"));
         fluidRow.child(w(fluidCheck));
@@ -220,7 +222,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         // 4-4. 틱당 연산 시간 예산 슬라이더 (Tick Time Budget: 5 ~ 45ms)
         var tickBudgetSlider = buildSliderRow(Text.translatable("gui.settings.core.tick_budget.label").getString(), 5, 45, state.tickTimeBudgetMs, "ms", v -> {
             state.tickTimeBudgetMs = v;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+            EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
         tooltip(tickBudgetSlider, Text.translatable("gui.settings.core.tick_budget.tip"));
         bodyCore.child(tickBudgetSlider);
@@ -228,7 +230,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         // 4-5. 히스토리 최대 스냅샷 개수 슬라이더 (History Max Size: 5 ~ 100)
         var historySizeSlider = buildSliderRow(Text.translatable("gui.settings.core.history_size.label").getString(), 5, 100, state.historyMaxSize, "", v -> {
             state.historyMaxSize = v;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+            EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
         tooltip(historySizeSlider, Text.translatable("gui.settings.core.history_size.tip"));
         bodyCore.child(historySizeSlider);
@@ -236,7 +238,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         // 4-6. 최대 실행 취소 한도 슬라이더 (Max Undo Count: 5 ~ 100)
         var maxUndoSlider = buildSliderRow(Text.translatable("gui.settings.core.undo_count.label").getString(), 5, 100, state.historyMaxUndoCount, "", v -> {
             state.historyMaxUndoCount = v;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+            EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
         tooltip(maxUndoSlider, Text.translatable("gui.settings.core.undo_count.tip"));
         bodyCore.child(maxUndoSlider);
@@ -254,7 +256,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         };
         var persistCombo = createCombobox(persistOptions, state.historyPersistenceMode, idx -> {
             state.historyPersistenceMode = idx;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+            EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
         persistRow.child(w(persistCombo));
         bodyCore.child(persistRow);
@@ -272,7 +274,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         };
         var policyCombo = createCombobox(policyOptions, state.unknownMappingPolicy, idx -> {
             state.unknownMappingPolicy = idx;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+            EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
         policyRow.child(w(policyCombo));
         bodyCore.child(policyRow);
@@ -280,7 +282,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         // 4-9. 클립보드 최대 블록 용량 슬라이더 (Clipboard Max Blocks: 10k ~ 1M)
         var clipSlider = buildSliderRow(Text.translatable("gui.settings.core.clipboard_max.label").getString(), 10000, 1000000, state.clipboardMaxBlocks, "", v -> {
             state.clipboardMaxBlocks = v;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+            EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
         tooltip(clipSlider, Text.translatable("gui.settings.core.clipboard_max.tip"));
         bodyCore.child(clipSlider);
@@ -288,7 +290,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         // 4-10. 최대 선택 영역 체적 슬라이더 (Max Selection Volume: 100k ~ 50M)
         var volumeSlider = buildSliderRow(Text.translatable("gui.settings.core.max_volume.label").getString(), 100000, 50000000, state.maxSelectionVolume, "", v -> {
             state.maxSelectionVolume = v;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+            EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
         tooltip(volumeSlider, Text.translatable("gui.settings.core.max_volume.tip"));
         bodyCore.child(volumeSlider);
@@ -302,7 +304,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         var fallbackInput = Components.textBox(Sizing.fill(100), state.unknownMappingFallback != null ? state.unknownMappingFallback : "minecraft:air");
         fallbackInput.onChanged().subscribe(val -> {
             state.unknownMappingFallback = val.trim();
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+            EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
         size(fallbackInput, Sizing.fill(100), Sizing.fixed(18));
         fallbackRow.child(w(fallbackInput));
@@ -316,7 +318,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         progCheck.checked(state.showProgressBar);
         progCheck.onChanged(val -> {
             state.showProgressBar = val;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+            EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
         tooltip(progCheck, Text.translatable("gui.settings.core.progress_bar.tip"));
         progRow.child(w(progCheck));
@@ -329,7 +331,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         actionCheck.checked(state.showActionBarProgress);
         actionCheck.onChanged(val -> {
             state.showActionBarProgress = val;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+            EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
         tooltip(actionCheck, Text.translatable("gui.settings.core.actionbar.tip"));
         actionRow.child(w(actionCheck));
@@ -342,7 +344,7 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         soundCheck.checked(state.playSoundOnComplete);
         soundCheck.onChanged(val -> {
             state.playSoundOnComplete = val;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+            EditorConfigPersistenceManager.syncWithCoreBackend(state);
         });
         tooltip(soundCheck, Text.translatable("gui.settings.core.sound.tip"));
         soundRow.child(w(soundCheck));
@@ -353,8 +355,8 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         return panel;
     }
 
-    private io.wispforest.owo.ui.container.FlowLayout createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
-        return dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildDropdown(options, currentIndex, onSelect);
+    private FlowLayout createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
+        return BPViewBuilder.buildDropdown(options, currentIndex, onSelect);
     }
 
     private static String policyLabel(EditorState.OverlapResolutionPolicy policy) {

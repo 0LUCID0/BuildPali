@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
+import net.minecraft.text.Text;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.font.TextRenderer;
@@ -58,7 +59,7 @@ public class WidgetTooltipManager {
         private final String labelKey;
         TooltipType(String labelKey) { this.labelKey = labelKey; }
 
-        public String getLabel() { return net.minecraft.text.Text.translatable(labelKey).getString(); }
+        public String getLabel() { return Text.translatable(labelKey).getString(); }
 
         public int getBorderColor() {
             return switch (this) {
@@ -287,7 +288,7 @@ public class WidgetTooltipManager {
         int textY = tooltipY + TOOLTIP_PADDING;
 
         for (String line : lines) {
-            context.drawText(textRenderer, net.minecraft.text.Text.literal(line),
+            context.drawText(textRenderer, Text.literal(line),
                     textX, textY, textColor, false);
             textY += textHeight;
         }

@@ -1,8 +1,10 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -151,7 +153,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         localCheck.checked(state.useLocalLlm);
         localCheck.onChanged(val -> {
             state.useLocalLlm = val;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithAiBackend(state);
+            EditorConfigPersistenceManager.syncWithAiBackend(state);
         });
         tooltip(localCheck, Text.translatable("gui.settings.ai.use_local.tip"));
         localRow.child(w(localCheck));
@@ -160,7 +162,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         // 4-2. 창의성 / 추론 온도 슬라이더 (Temperature: 0.0 ~ 1.0)
         var tempSlider = buildSliderRow(Text.translatable("gui.settings.ai.temp.label").getString(), 0, 100, (int) Math.round(state.aiTemperature * 100), "%", v -> {
             state.aiTemperature = v / 100.0;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithAiBackend(state);
+            EditorConfigPersistenceManager.syncWithAiBackend(state);
         });
         tooltip(tempSlider, Text.translatable("gui.settings.ai.temp.tip"));
         bodyInf.child(tempSlider);
@@ -168,7 +170,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         // 4-3. 최대 응답 토큰 슬라이더 (Max Tokens: 128 ~ 4096)
         var tokensSlider = buildSliderRow(Text.translatable("gui.settings.ai.tokens.label").getString(), 128, 4096, state.aiMaxTokens, "", v -> {
             state.aiMaxTokens = v;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithAiBackend(state);
+            EditorConfigPersistenceManager.syncWithAiBackend(state);
         });
         tooltip(tokensSlider, Text.translatable("gui.settings.ai.tokens.tip"));
         bodyInf.child(tokensSlider);
@@ -181,7 +183,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         cotCheck.checked(state.aiEnableChainOfThought);
         cotCheck.onChanged(val -> {
             state.aiEnableChainOfThought = val;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithAiBackend(state);
+            EditorConfigPersistenceManager.syncWithAiBackend(state);
         });
         tooltip(cotCheck, Text.translatable("gui.settings.ai.cot.tip"));
         cotRow.child(w(cotCheck));
@@ -195,7 +197,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         fewshotCheck.checked(state.aiEnableFewShot);
         fewshotCheck.onChanged(val -> {
             state.aiEnableFewShot = val;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithAiBackend(state);
+            EditorConfigPersistenceManager.syncWithAiBackend(state);
         });
         tooltip(fewshotCheck, Text.translatable("gui.settings.ai.fewshot.tip"));
         fewshotRow.child(w(fewshotCheck));
@@ -209,7 +211,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         autoExecCheck.checked(state.aiAutoExecute);
         autoExecCheck.onChanged(val -> {
             state.aiAutoExecute = val;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithAiBackend(state);
+            EditorConfigPersistenceManager.syncWithAiBackend(state);
         });
         tooltip(autoExecCheck, Text.translatable("gui.settings.ai.auto_exec.tip"));
         autoExecRow.child(w(autoExecCheck));
@@ -224,7 +226,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         var baseInput = Components.textBox(Sizing.fill(100), state.aiBaseUrl != null ? state.aiBaseUrl : "https://api.openai.com/v1/chat/completions");
         baseInput.onChanged().subscribe(val -> {
             state.aiBaseUrl = val.trim();
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithAiBackend(state);
+            EditorConfigPersistenceManager.syncWithAiBackend(state);
         });
         size(baseInput, Sizing.fill(100), Sizing.fixed(18));
         baseRow.child(w(baseInput));
@@ -233,7 +235,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         // 4-8. 로컬 모델 캐시 주기 슬라이더 (Cache TTL: 30 ~ 3600s)
         var ttlSlider = buildSliderRow(Text.translatable("gui.settings.ai.cache_ttl.label").getString(), 30, 3600, state.localModelsCacheTtlSeconds, "s", v -> {
             state.localModelsCacheTtlSeconds = v;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithAiBackend(state);
+            EditorConfigPersistenceManager.syncWithAiBackend(state);
         });
         tooltip(ttlSlider, Text.translatable("gui.settings.ai.cache_ttl.tip"));
         bodyInf.child(ttlSlider);
@@ -268,7 +270,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
                 } else {
                     urlWarnLbl.text(Text.literal(""));
                 }
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithAiBackend(state);
+                EditorConfigPersistenceManager.syncWithAiBackend(state);
             });
             urlRow.child(w(urlInput));
             urlRow.child(urlWarnLbl);
@@ -285,7 +287,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
             nameInput.setMaxLength(32);
             nameInput.onChanged().subscribe(val -> {
                 state.localLlmModel = val;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithAiBackend(state);
+                EditorConfigPersistenceManager.syncWithAiBackend(state);
             });
             modelNameRow.child(w(nameInput));
             dynamicConfigContainer.child(modelNameRow);
@@ -300,7 +302,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
             keyInput.setMaxLength(64);
             keyInput.onChanged().subscribe(val -> {
                 state.aiApiKey = val;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithAiBackend(state);
+                EditorConfigPersistenceManager.syncWithAiBackend(state);
             });
             keyRow.child(w(keyInput));
             dynamicConfigContainer.child(keyRow);
@@ -308,7 +310,7 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
     }
 
 
-    private io.wispforest.owo.ui.container.FlowLayout createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
-        return dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildDropdown(options, currentIndex, onSelect);
+    private FlowLayout createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
+        return BPViewBuilder.buildDropdown(options, currentIndex, onSelect);
     }
 }

@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
+import net.minecraft.text.Text;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -127,7 +128,7 @@ public final class ModuleAvailabilityRegistry {
      * Core는 항상 ✅이므로 표시 생략 가능하지만 현황 파악용으로 포함.
      */
     public static String getSummary() {
-        return "Core✅(" + net.minecraft.text.Text.translatable("gui.module.required").getString() + ")" +
+        return "Core✅(" + Text.translatable("gui.module.required").getString() + ")" +
                " AI"     + (isAiLoaded()      ? "✅" : "❌") +
                " Terrain" + (isTerrainLoaded() ? "✅" : "❌") +
                " 3DIO"    + (is3dioLoaded()    ? "✅" : "❌");

@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.ModuleAvailabilityRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.GuiInputDispatcher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.inventory.InventorySyncManager;
@@ -185,7 +186,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
         boolean settingsOpen = modalCoordinator.isSettingsOpen();
         if (!settingsOpen) {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.update(
+            ViewportRaycastManager.update(
                 this.client, mouseX, mouseY, this.width, this.height, getViewportBounds());
         }
         if (renderDispatcher != null && !settingsOpen) {
@@ -354,7 +355,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     }
 
     public static void openSettings(int categoryIndex) {
-        var client = net.minecraft.client.MinecraftClient.getInstance();
+        var client = MinecraftClient.getInstance();
         if (client != null && client.currentScreen instanceof BuildPaliOwoMainScreen screen) {
             screen.openSettingsModal(categoryIndex);
         }

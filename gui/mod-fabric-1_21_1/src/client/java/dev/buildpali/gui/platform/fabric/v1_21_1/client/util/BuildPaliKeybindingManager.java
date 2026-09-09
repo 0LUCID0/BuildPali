@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
+import net.minecraft.text.Text;
 import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
 
@@ -28,8 +29,8 @@ public final class BuildPaliKeybindingManager {
 
         public final String translationKey;
         KeyScope(String translationKey) { this.translationKey = translationKey; }
-        public String getDisplay() { return net.minecraft.text.Text.translatable(translationKey).getString(); }
-        public net.minecraft.text.Text getDisplayText() { return net.minecraft.text.Text.translatable(translationKey); }
+        public String getDisplay() { return Text.translatable(translationKey).getString(); }
+        public Text getDisplayText() { return Text.translatable(translationKey); }
     }
 
     public static class KeyEntry {
@@ -52,11 +53,11 @@ public final class BuildPaliKeybindingManager {
         }
 
         public String getName() {
-            return net.minecraft.text.Text.translatable(translationKey).getString();
+            return Text.translatable(translationKey).getString();
         }
 
-        public net.minecraft.text.Text getNameText() {
-            return net.minecraft.text.Text.translatable(translationKey);
+        public Text getNameText() {
+            return Text.translatable(translationKey);
         }
 
         public String getKeyDisplay() {

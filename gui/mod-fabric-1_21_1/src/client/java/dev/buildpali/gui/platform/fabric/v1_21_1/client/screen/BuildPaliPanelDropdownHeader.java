@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import net.minecraft.client.MinecraftClient;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -92,7 +93,7 @@ public final class BuildPaliPanelDropdownHeader {
                 context.drawTexture(currentItem.icon(), x + 2, y + (h - 12) / 2, 0, 0, 12, 12, 16, 16);
             }
             // 미니 드롭다운 화살표 'v'
-            context.drawText(net.minecraft.client.MinecraftClient.getInstance().textRenderer,
+            context.drawText(MinecraftClient.getInstance().textRenderer,
                     dropdownOpen ? "▲" : "▼", x + 15, y + 6, 0xFFB0B0B8, false);
         });
         UIButtonStyler.markCustomRenderer(iconTriggerBtn);
@@ -171,7 +172,7 @@ public final class BuildPaliPanelDropdownHeader {
                         context.drawTexture(item.icon(), x + 4, y + (h - 12) / 2, 0, 0, 12, 12, 16, 16);
                     }
 
-                    var tr = net.minecraft.client.MinecraftClient.getInstance().textRenderer;
+                    var tr = MinecraftClient.getInstance().textRenderer;
                     // 메인 제목
                     int titleColor = isCurrent ? 0xFF93C5FD : 0xFFE2E8F0;
                     context.drawText(tr, item.title(), x + 20, y + 7, titleColor, false);

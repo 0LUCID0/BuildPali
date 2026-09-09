@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import java.util.function.Consumer;
+import io.wispforest.owo.ui.component.ButtonComponent;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIImageButtonFactory;
 import io.wispforest.owo.ui.component.Components;
@@ -102,7 +104,7 @@ public class BuildPaliHeaderBar {
         // 실행 버튼 (↵)
         var runButton = Components.button(Text.literal("↵"), b -> executeCurrentInput());
         size(runButton, Sizing.fixed(16), Sizing.fixed(16));
-        runButton.renderer(io.wispforest.owo.ui.component.ButtonComponent.Renderer.flat(
+        runButton.renderer(ButtonComponent.Renderer.flat(
                 0xFF1D4ED8, 0xFF2563EB, 0xFF1E3A8A));
         runButton.textShadow(false);
         tooltip(runButton, Text.translatable("gui.header.run_btn_tooltip"));
@@ -118,7 +120,7 @@ public class BuildPaliHeaderBar {
 
         var openModalBtn = Components.button(Text.literal("⌘"), b -> openCommandPalette(this.paletteInput));
         size(openModalBtn, Sizing.fixed(20), Sizing.fixed(20));
-        openModalBtn.renderer(io.wispforest.owo.ui.component.ButtonComponent.Renderer.flat(
+        openModalBtn.renderer(ButtonComponent.Renderer.flat(
                 0xFF2A2A2E, 0xFF3D3D44, 0xFF1E1E22));
         openModalBtn.textShadow(false);
         tooltip(openModalBtn, Text.translatable("gui.header.palette_modal_tooltip"));
@@ -219,7 +221,7 @@ public class BuildPaliHeaderBar {
         }
     }
 
-    private Component glyphBtn(String glyph, Text tipText, java.util.function.Consumer<io.wispforest.owo.ui.component.ButtonComponent> onPress) {
+    private Component glyphBtn(String glyph, Text tipText, Consumer<ButtonComponent> onPress) {
         var btn = Components.button(Text.literal(glyph), onPress::accept);
         int dim = TOOLBAR_H - 8;
         size(btn, Sizing.fixed(dim), Sizing.fixed(dim));

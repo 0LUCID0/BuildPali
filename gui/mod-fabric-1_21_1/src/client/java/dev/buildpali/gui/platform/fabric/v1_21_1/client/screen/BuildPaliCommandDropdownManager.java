@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import java.util.stream.Collectors;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -14,6 +15,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
@@ -162,11 +164,11 @@ public class BuildPaliCommandDropdownManager {
             if (currentMode == PaletteMode.PANEL) {
                 pool = allItems.stream()
                     .filter(it -> it.command().startsWith("jump:"))
-                    .collect(java.util.stream.Collectors.toList());
+                    .collect(Collectors.toList());
             } else if (currentMode == PaletteMode.COMMAND) {
                 pool = allItems.stream()
                     .filter(it -> !it.command().startsWith("jump:"))
-                    .collect(java.util.stream.Collectors.toList());
+                    .collect(Collectors.toList());
             }
 
             // 퍼지 매칭 + 스코어 정렬
@@ -302,7 +304,7 @@ public class BuildPaliCommandDropdownManager {
             });
             size(pinBtn, Sizing.fixed(18), Sizing.fixed(18));
             pinBtn.renderer(ButtonComponent.Renderer.flat(0x00000000, 0x33FFAA00, 0x00000000));
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip(w(pinBtn), isPinned ? Text.translatable("gui.dropdown.pin.unpin") : Text.translatable("gui.dropdown.pin.pin"));
+            tooltip(w(pinBtn), isPinned ? Text.translatable("gui.dropdown.pin.unpin") : Text.translatable("gui.dropdown.pin.pin"));
             row.child(w(pinBtn));
 
             // 단축키 힌트 뱃지 (shortcut이 있을 때만)

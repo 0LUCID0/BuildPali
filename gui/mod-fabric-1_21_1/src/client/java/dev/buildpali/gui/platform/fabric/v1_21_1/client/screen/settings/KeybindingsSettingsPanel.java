@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import net.minecraft.text.TextColor;
+import net.minecraft.client.MinecraftClient;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.KeymapPresetManager;
@@ -193,7 +195,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
 
     private static ButtonComponent presetBtn(KeymapPresetManager.Preset preset, BuildPaliOwoMainScreen mainScreen) {
         var btn = Components.button(preset.getTitleText(), b -> {
-            net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
+            MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
             KeymapPresetManager.applyPreset(preset);
             if (activeKeysContainer != null) {
@@ -221,7 +223,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         Text displayTxt = isListening ? Text.translatable("gui.settings.keys.press_key") : Text.literal("[" + entry.getKeyDisplay() + "]");
 
         var keyBtn = Components.button(displayTxt, b -> {
-            net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
+            MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
             startListening(entry.id);
         });
@@ -250,7 +252,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         if (b != null && entry != null) {
             boolean conflict = BuildPaliKeybindingManager.get().hasConflict(entry);
             var msg = Text.literal("[" + entry.getKeyDisplay() + "]");
-            if (conflict) msg.styled(s -> s.withColor(net.minecraft.text.TextColor.fromRgb(0xFFFF5555)));
+            if (conflict) msg.styled(s -> s.withColor(TextColor.fromRgb(0xFFFF5555)));
             b.setMessage(msg);
             b.renderer(ButtonComponent.Renderer.flat(
                     conflict ? 0xFF381E1E : 0xFF222224,
@@ -274,7 +276,7 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
         ButtonComponent b = KEY_BUTTONS.get(id);
         if (b != null) {
             var msg = Text.translatable("gui.settings.keys.press_key");
-            msg.styled(s -> s.withColor(net.minecraft.text.TextColor.fromRgb(0xFFAA00)));
+            msg.styled(s -> s.withColor(TextColor.fromRgb(0xFFAA00)));
             b.setMessage(msg);
             b.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
         }

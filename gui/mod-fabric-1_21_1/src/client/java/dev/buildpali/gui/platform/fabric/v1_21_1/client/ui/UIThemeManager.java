@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
+import net.minecraft.text.Text;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.HashMap;
@@ -248,7 +249,7 @@ public class UIThemeManager {
      * 테마 이름 가져오기 (UI 표시용)
      */
     public static String getThemeName() {
-        return currentTheme == Theme.DARK ? net.minecraft.text.Text.translatable("gui.theme.dark").getString() : net.minecraft.text.Text.translatable("gui.theme.light").getString();
+        return currentTheme == Theme.DARK ? Text.translatable("gui.theme.dark").getString() : Text.translatable("gui.theme.light").getString();
     }
 
     /**

@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.*;
@@ -12,6 +13,7 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.HorizontalAlignment;
 import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.Positioning;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.VerticalAlignment;
@@ -87,7 +89,7 @@ public final class BuildPaliSettingsModal {
         var win = MinecraftClient.getInstance().getWindow();
         if (win != null) { sw = win.getScaledWidth(); sh = win.getScaledHeight(); }
         modalOverlay = Containers.verticalFlow(Sizing.fixed(sw), Sizing.fixed(sh));
-        modalOverlay.positioning(io.wispforest.owo.ui.core.Positioning.absolute(0, 0));
+        modalOverlay.positioning(Positioning.absolute(0, 0));
         modalOverlay.surface(Surface.BLANK);
         modalOverlay.horizontalAlignment(HorizontalAlignment.CENTER);
         modalOverlay.verticalAlignment(VerticalAlignment.CENTER);
@@ -102,7 +104,7 @@ public final class BuildPaliSettingsModal {
             return true;
         });
 
-        FlowLayout card = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer.autoCard(0.80, 0.86, 380, 780, 240, 560);
+        FlowLayout card = AdaptiveContainer.autoCard(0.80, 0.86, 380, 780, 240, 560);
         card.surface(Surface.flat(0xEE16161A));
         card.padding(Insets.of(12));
         card.gap(10);
