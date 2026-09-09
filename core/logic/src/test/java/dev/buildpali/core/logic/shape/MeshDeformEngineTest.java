@@ -169,4 +169,66 @@ class MeshDeformEngineTest {
         }
         assertTrue(stonePlaced, "Steep cliff surface must be textured with stone");
     }
+
+    @Test
+    @DisplayName("ROCK brush generates craggy boulder additions and cracks")
+    void testRockBrushOperation() {
+        Map<BlockPos3i, String> world = new HashMap<>();
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                world.put(new BlockPos3i(x, 0, z), "minecraft:stone");
+            }
+        }
+
+        BiFunction<BlockPos3i, String, String> accessor = (pos, def) ->
+            world.getOrDefault(pos, "minecraft:air");
+
+        List<MeshDeformEngine.BlockChange> changes = MeshDeformEngine.compute(
+            null, accessor, new BlockPos3i(0, 1, 0), 3, 5.0,
+            MeshDeformEngine.Op.ROCK, MeshDeformEngine.Falloff.COSINE,
+            "minecraft:stone", 0, MeshDeformEngine.BrushShape.SPHERE, ""
+        );
+
+        assertFalse(changes.isEmpty(), "Rock brush should generate changes");
+    }
+
+    @Test
+    @DisplayName("CUBE shape affects corners outside sphere radius")
+    void testCubeBrushShape() {
+        Map<BlockPos3i, String> world = new HashMap<>();
+        world.put(new BlockPos3i(0, 0, 0), "minecraft:stone");
+
+        BiFunction<BlockPos3i, String, String> accessor = (pos, def) ->
+            world.getOrDefault(pos, "minecraft:air");
+
+        // Corner at (2, 2, 2): for radius 2, sphere dist = sqrt(12) ~ 3.46 > 2 (outside)
+        // For cube: max(|2|, |2|, |2|) = 2 <= 2 (inside)
+        double sphereCorner = MeshDeformEngine.BrushShape.SPHERE.computeDistanceSq(2, 2, 2, 2);
+        double cubeCorner   = MeshDeformEngine.BrushShape.CUBE.computeDistanceSq(2, 2, 2, 2);
+
+        assertTrue(sphereCorner > 1.0, "Sphere should exclude corner");
+        assertTrue(cubeCorner <= 1.0, "Cube should include corner");
+    }
+
+    @Test
+    @DisplayName("MaskFilter #natural protects architectural blocks like oak planks")
+    void testMaskFilterProtectsBuildings() {
+        Map<BlockPos3i, String> world = new HashMap<>();
+        world.put(new BlockPos3i(0, 0, 0), "minecraft:oak_planks"); // Building block
+        world.put(new BlockPos3i(1, 0, 0), "minecraft:stone");      // Natural block
+
+        BiFunction<BlockPos3i, String, String> accessor = (pos, def) ->
+            world.getOrDefault(pos, "minecraft:air");
+
+        List<MeshDeformEngine.BlockChange> changes = MeshDeformEngine.compute(
+            null, accessor, new BlockPos3i(0, 0, 0), 2, 5.0,
+            MeshDeformEngine.Op.CARVE, MeshDeformEngine.Falloff.COSINE,
+            "minecraft:air", 0, MeshDeformEngine.BrushShape.SPHERE, "#natural"
+        );
+
+        for (MeshDeformEngine.BlockChange c : changes) {
+            assertNotEquals(new BlockPos3i(0, 0, 0), c.pos(),
+                "Architectural block (oak planks) must not be carved when #natural mask is active");
+        }
+    }
 }

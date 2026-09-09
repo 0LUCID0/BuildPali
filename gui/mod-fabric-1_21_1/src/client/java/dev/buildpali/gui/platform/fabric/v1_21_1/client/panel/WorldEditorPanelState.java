@@ -170,16 +170,21 @@ public class WorldEditorPanelState {
     // ═══════════════════════════════════════════════════
     //  MESH DEFORM 패널 상태
     // ═══════════════════════════════════════════════════
-    public static final String[] MESH_OP_IDS      = {"raise","lower","smooth","spike","flatten","inflate","pinch","carve","slope_paint"};
+    public static final String[] MESH_OP_IDS      = {"raise","lower","smooth","spike","flatten","inflate","pinch","carve","slope_paint","rock"};
     public static final String[] MESH_FALLOFF_IDS = {"cosine","gaussian","linear","sharp"};
+    public static final String[] MESH_SHAPE_IDS   = {"sphere","cube","cylinder"};
 
     public int     meshDeformOpIndex      = 0;   // raise by default
     public int     meshDeformFalloffIndex = 0;   // cosine by default
+    public int     meshDeformShapeIndex   = 0;   // sphere by default
     public double  meshDeformRadius       = 10.0;
     public double  meshDeformStrength     = 5.0;
     public String  meshDeformMaterial     = "grass_block";
     public boolean meshDeformMatFocused   = false;
     public int     meshDeformMatCursor    = 11;
+    public String  meshDeformMask         = "";
+    public boolean meshDeformMaskFocused  = false;
+    public int     meshDeformMaskCursor   = 0;
 
     // ═══════════════════════════════════════════════════
     //  공통: 스크롤 오프셋

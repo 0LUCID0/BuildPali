@@ -50,10 +50,19 @@ public final class SculptPacketSender {
      */
     public static void send(String op, String falloff, BlockPos center,
                             int radius, float strength, String material) {
+        send(op, falloff, center, radius, strength, material, "sphere", "");
+    }
+
+    /**
+     * Sends a sculpt action with specific brush shape and mask filter to the server.
+     */
+    public static void send(String op, String falloff, BlockPos center,
+                            int radius, float strength, String material,
+                            String shape, String mask) {
         try {
             ClientPlayNetworking.send(
                 new SculptActionPayload(
-                    op, falloff, center, radius, strength, material));
+                    op, falloff, center, radius, strength, material, shape, mask));
         } catch (Exception e) {
             // Packet not yet registered or connection not active — silently ignore
         }

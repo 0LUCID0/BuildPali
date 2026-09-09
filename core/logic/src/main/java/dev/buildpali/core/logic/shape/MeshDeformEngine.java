@@ -62,7 +62,103 @@ public final class MeshDeformEngine {
         /** 3D Volume Carve: smoothly hollow out or carve away matter with falloff. */
         CARVE,
         /** Slope-aware auto terrain texturing: paints steep slopes with stone and flat areas with grass/material. */
-        SLOPE_PAINT
+        SLOPE_PAINT,
+        /** 3D Fractal Rock/Noise sculpting: synthesizes organic craggy rock crevices and natural boulders. */
+        ROCK
+    }
+
+    public enum BrushShape {
+        SPHERE,
+        CUBE,
+        CYLINDER;
+
+        /**
+         * Calculates normalized squared distance tSq ∈ [0, 1] or >1.0 if outside brush boundary.
+         */
+        public double computeDistanceSq(double dx, double dy, double dz, double radius) {
+            double r = Math.max(1.0, radius);
+            switch (this) {
+                case CUBE: {
+                    double maxD = Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz)));
+                    double norm = maxD / r;
+                    return norm * norm;
+                }
+                case CYLINDER: {
+                    double horizSq = (dx * dx + dz * dz) / (r * r);
+                    double vertNorm = Math.abs(dy) / r;
+                    if (vertNorm > 1.0) return 2.0;
+                    return horizSq;
+                }
+                case SPHERE:
+                default: {
+                    return (dx * dx + dy * dy + dz * dz) / (r * r);
+                }
+            }
+        }
+    }
+
+    /**
+     * Block mask and protection filter for sculpt operations.
+     */
+    public static final class MaskFilter {
+        private final String rawMask;
+        private final boolean onlyNatural;
+        private final java.util.Set<String> targetIds;
+        private final boolean invert;
+
+        private static final java.util.Set<String> NATURAL_BLOCKS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "stone", "granite", "diorite", "andesite", "deepslate", "tuff", "dirt", "coarse_dirt",
+            "rooted_dirt", "grass_block", "podzol", "mycelium", "sand", "red_sand", "gravel",
+            "clay", "mud", "sandstone", "red_sandstone", "calcite", "dripstone_block", "ice",
+            "packed_ice", "blue_ice", "snow_block", "moss_block", "netherrack", "blackstone",
+            "basalt", "end_stone"
+        ));
+
+        public MaskFilter(String mask) {
+            if (mask == null || mask.trim().isEmpty()) {
+                this.rawMask = "";
+                this.onlyNatural = false;
+                this.targetIds = null;
+                this.invert = false;
+            } else {
+                String m = mask.trim().toLowerCase(java.util.Locale.ROOT);
+                if (m.startsWith("!")) {
+                    this.invert = true;
+                    m = m.substring(1).trim();
+                } else {
+                    this.invert = false;
+                }
+                this.rawMask = m;
+                if (m.equals("#natural")) {
+                    this.onlyNatural = true;
+                    this.targetIds = null;
+                } else {
+                    this.onlyNatural = false;
+                    this.targetIds = new java.util.HashSet<>();
+                    for (String token : m.split(",")) {
+                        String id = token.trim();
+                        if (id.startsWith("minecraft:")) id = id.substring(10);
+                        if (!id.isEmpty()) this.targetIds.add(id);
+                    }
+                }
+            }
+        }
+
+        public boolean allows(String blockId) {
+            if (rawMask.isEmpty()) return true;
+            if (blockId == null || blockId.isEmpty()) return true;
+
+            String baseId = blockId.contains(":") ? blockId.substring(blockId.indexOf(':') + 1) : blockId;
+            boolean match;
+            if (onlyNatural) {
+                match = NATURAL_BLOCKS.contains(baseId);
+            } else if (targetIds != null) {
+                match = targetIds.contains(baseId);
+            } else {
+                match = true;
+            }
+            return invert ? !match : match;
+        }
     }
 
     public enum Falloff {
@@ -168,10 +264,25 @@ public final class MeshDeformEngine {
             Falloff falloff,
             String material,
             int targetY) {
+        return compute(surfaceFinder, worldAccess, center, radius, strength, op, falloff, material, targetY, BrushShape.SPHERE, "");
+    }
+
+    public static List<BlockChange> compute(
+            BiFunction<Integer, Integer, Integer> surfaceFinder,
+            BiFunction<BlockPos3i, String, String> worldAccess,
+            BlockPos3i center,
+            int radius,
+            double strength,
+            Op op,
+            Falloff falloff,
+            String material,
+            int targetY,
+            BrushShape shape,
+            String mask) {
         BlockAccessor3i accessor = worldAccess != null
             ? (x, y, z) -> worldAccess.apply(new BlockPos3i(x, y, z), null)
             : (x, y, z) -> "minecraft:air";
-        return compute(surfaceFinder, accessor, center, radius, strength, op, falloff, material, targetY);
+        return compute(surfaceFinder, accessor, center, radius, strength, op, falloff, material, targetY, shape, mask);
     }
 
     /**
@@ -187,25 +298,51 @@ public final class MeshDeformEngine {
             Falloff falloff,
             String material,
             int targetY) {
+        return compute(surfaceFinder, worldAccess, center, radius, strength, op, falloff, material, targetY, BrushShape.SPHERE, "");
+    }
+
+    /**
+     * High-performance compute entry point with BrushShape and Mask filtering.
+     */
+    public static List<BlockChange> compute(
+            BiFunction<Integer, Integer, Integer> surfaceFinder,
+            BlockAccessor3i worldAccess,
+            BlockPos3i center,
+            int radius,
+            double strength,
+            Op op,
+            Falloff falloff,
+            String material,
+            int targetY,
+            BrushShape shape,
+            String mask) {
 
         List<BlockChange> changes = new ArrayList<>();
+        BrushShape activeShape = shape != null ? shape : BrushShape.SPHERE;
+        MaskFilter maskFilter = new MaskFilter(mask);
 
         int cx = center.getX(), cy = center.getY(), cz = center.getZ();
 
+        // 3D Fractal rock sculpting
+        if (op == Op.ROCK) {
+            computeRock3D(worldAccess, center, radius, strength, falloff, activeShape, maskFilter, material, changes);
+            return changes;
+        }
+
         // 3D Volume sculpting operations
         if (op == Op.INFLATE || op == Op.CARVE || op == Op.PINCH) {
-            compute3D(worldAccess, center, radius, strength, op, falloff, material, changes);
+            compute3D(worldAccess, center, radius, strength, op, falloff, activeShape, maskFilter, material, changes);
             return changes;
         }
 
         if (op == Op.SMOOTH) {
             computeSmooth3D(worldAccess, surfaceFinder, center, radius, strength,
-                          falloff, material, changes);
+                          falloff, activeShape, maskFilter, material, changes);
             return changes;
         }
 
         if (op == Op.SLOPE_PAINT) {
-            computeSlopePaint(worldAccess, surfaceFinder, center, radius, strength, falloff, material, changes);
+            computeSlopePaint(worldAccess, surfaceFinder, center, radius, strength, falloff, activeShape, maskFilter, material, changes);
             return changes;
         }
 
@@ -219,10 +356,9 @@ public final class MeshDeformEngine {
         // For heightmap-oriented ops (RAISE, LOWER, SPIKE, FLATTEN with surfaceFinder)
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
-                double distXZSq = (double) dx * dx + (double) dz * dz;
-                if (distXZSq > rSq) continue;
+                double tSq = activeShape.computeDistanceSq(dx, 0, dz, radius);
+                if (tSq > 1.0) continue;
 
-                double tSq = distXZSq / rSq;
                 double weight = falloff.weightFromSq(tSq);
                 if (weight < 0.005) continue;
 
@@ -294,11 +430,10 @@ public final class MeshDeformEngine {
     private static void compute3D(
             BlockAccessor3i worldAccess,
             BlockPos3i center, int radius, double strength,
-            Op op, Falloff falloff, String material,
+            Op op, Falloff falloff, BrushShape shape, MaskFilter mask, String material,
             List<BlockChange> changes) {
 
         int cx = center.getX(), cy = center.getY(), cz = center.getZ();
-        double rSq = (double) radius * radius;
         double strengthNorm = MathUtil.clamp(strength / 3.0, 0.2, 5.0);
 
         for (int dx = -radius; dx <= radius; dx++) {
@@ -306,10 +441,9 @@ public final class MeshDeformEngine {
             for (int dy = -radius; dy <= radius; dy++) {
                 int py = cy + dy;
                 for (int dz = -radius; dz <= radius; dz++) {
-                    double distSq = (double) dx * dx + (double) dy * dy + (double) dz * dz;
-                    if (distSq > rSq) continue;
+                    double tSq = shape.computeDistanceSq(dx, dy, dz, radius);
+                    if (tSq > 1.0) continue;
 
-                    double tSq = distSq / rSq;
                     double weight = falloff.weightFromSq(tSq);
                     if (weight < 0.01) continue;
 
@@ -331,8 +465,8 @@ public final class MeshDeformEngine {
                             break;
                         }
                         case CARVE: {
-                            // Hollow out: remove solid blocks within the falloff envelope
-                            if (!curIsAir) {
+                            // Hollow out: remove solid blocks within the falloff envelope if allowed by mask
+                            if (!curIsAir && mask.allows(curId)) {
                                 double threshold = 0.15 + (1.0 - strengthNorm * weight) * 0.35;
                                 if (weight * strengthNorm >= Math.min(threshold, 0.4)) {
                                     changes.add(new BlockChange(new BlockPos3i(px, py, pz), "air"));
@@ -341,8 +475,8 @@ public final class MeshDeformEngine {
                             break;
                         }
                         case PINCH: {
-                            // Crease / pinch: sharper falloff carving toward centre
-                            if (!curIsAir) {
+                            // Crease / pinch: sharper falloff carving toward centre if allowed by mask
+                            if (!curIsAir && mask.allows(curId)) {
                                 double pinchWeight = weight * weight;
                                 if (pinchWeight * strengthNorm >= 0.25) {
                                     changes.add(new BlockChange(new BlockPos3i(px, py, pz), "air"));
@@ -352,6 +486,57 @@ public final class MeshDeformEngine {
                         }
                         default:
                             break;
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * 3D Fractal Rock sculpting: synthesizes organic craggy rock crevices and natural boulders.
+     */
+    private static void computeRock3D(
+            BlockAccessor3i worldAccess,
+            BlockPos3i center, int radius, double strength,
+            Falloff falloff, BrushShape shape, MaskFilter mask, String material,
+            List<BlockChange> changes) {
+
+        int cx = center.getX(), cy = center.getY(), cz = center.getZ();
+        double strengthNorm = MathUtil.clamp(strength / 4.0, 0.3, 4.0);
+        String placeMat = (material == null || material.isEmpty()) ? "minecraft:stone" : material;
+
+        for (int dx = -radius; dx <= radius; dx++) {
+            int px = cx + dx;
+            for (int dy = -radius; dy <= radius; dy++) {
+                int py = cy + dy;
+                for (int dz = -radius; dz <= radius; dz++) {
+                    double tSq = shape.computeDistanceSq(dx, dy, dz, radius);
+                    if (tSq > 1.0) continue;
+
+                    double weight = falloff.weightFromSq(tSq);
+                    if (weight < 0.01) continue;
+
+                    int pz = cz + dz;
+                    String curId = worldAccess.getBlock(px, py, pz);
+                    boolean curIsAir = isAir(curId);
+
+                    // 3D Fractal noise sample (frequency ~ 0.35)
+                    double n1 = noise3D(px * 0.35, py * 0.35, pz * 0.35);
+                    double n2 = noise3D(px * 0.7 + 13.5, py * 0.7 + 27.1, pz * 0.7 + 53.3) * 0.5;
+                    double rockNoise = (n1 + n2) / 1.5; // [-1.0, 1.0]
+
+                    double rockEff = weight * (0.6 + rockNoise * 0.9) * strengthNorm;
+
+                    if (curIsAir) {
+                        // Place craggy boulder matter on solid boundary
+                        if (rockEff >= 0.18 && hasAdjacentSolid(worldAccess, px, py, pz)) {
+                            changes.add(new BlockChange(new BlockPos3i(px, py, pz), placeMat));
+                        }
+                    } else {
+                        // Carve crevices/cracks into existing matter if allowed by mask
+                        if (rockEff <= -0.15 && mask.allows(curId)) {
+                            changes.add(new BlockChange(new BlockPos3i(px, py, pz), "air"));
+                        }
                     }
                 }
             }
@@ -403,11 +588,10 @@ public final class MeshDeformEngine {
             BlockAccessor3i worldAccess,
             BiFunction<Integer, Integer, Integer> surfaceFinder,
             BlockPos3i center, int radius, double strength,
-            Falloff falloff, String material,
+            Falloff falloff, BrushShape shape, MaskFilter mask, String material,
             List<BlockChange> changes) {
 
         int cx = center.getX(), cy = center.getY(), cz = center.getZ();
-        double rSq = (double) radius * radius;
         double strengthNorm = MathUtil.clamp(strength / 3.0, 0.2, 5.0);
 
         for (int dx = -radius; dx <= radius; dx++) {
@@ -415,10 +599,9 @@ public final class MeshDeformEngine {
             for (int dy = -radius; dy <= radius; dy++) {
                 int py = cy + dy;
                 for (int dz = -radius; dz <= radius; dz++) {
-                    double distSq = (double) dx * dx + (double) dy * dy + (double) dz * dz;
-                    if (distSq > rSq) continue;
+                    double tSq = shape.computeDistanceSq(dx, dy, dz, radius);
+                    if (tSq > 1.0) continue;
 
-                    double tSq = distSq / rSq;
                     double weight = falloff.weightFromSq(tSq);
                     if (weight < 0.02) continue;
 
@@ -462,8 +645,8 @@ public final class MeshDeformEngine {
 
                     if (skip) continue;
 
-                    // Erode sharp protruding corners / floating voxels
-                    if (!curIsAir && solidNeighbours <= 9) {
+                    // Erode sharp protruding corners / floating voxels if allowed by mask
+                    if (!curIsAir && solidNeighbours <= 9 && mask.allows(curId)) {
                         if (weight * strengthNorm >= 0.2) {
                             changes.add(new BlockChange(new BlockPos3i(px, py, pz), "air"));
                         }
@@ -500,20 +683,21 @@ public final class MeshDeformEngine {
             int radius,
             double strength,
             Falloff falloff,
+            BrushShape shape,
+            MaskFilter mask,
             String flatMaterial,
             List<BlockChange> changes) {
         if (surfaceFinder == null) return;
 
         int cx = center.getX(), cz = center.getZ();
-        double rSq = (double) radius * radius;
         String baseMaterial = (flatMaterial == null || flatMaterial.isEmpty()) ? "minecraft:grass_block" : flatMaterial;
 
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
-                double distSq = (double) dx * dx + (double) dz * dz;
-                if (distSq > rSq) continue;
+                double tSq = shape.computeDistanceSq(dx, 0, dz, radius);
+                if (tSq > 1.0) continue;
 
-                double weight = falloff.weightFromSq(distSq / rSq);
+                double weight = falloff.weightFromSq(tSq);
                 if (weight < 0.01) continue;
 
                 int bx = cx + dx;
@@ -558,9 +742,9 @@ public final class MeshDeformEngine {
                     subDepth = 2;
                 }
 
-                // Check surface block and replace if different
+                // Check surface block and replace if different and allowed by mask
                 String curSurf = worldAccess.getBlock(bx, surfY, bz);
-                if (!isAir(curSurf) && !curSurf.equals(surfaceBlock)) {
+                if (!isAir(curSurf) && mask.allows(curSurf) && !curSurf.equals(surfaceBlock)) {
                     changes.add(new BlockChange(new BlockPos3i(bx, surfY, bz), surfaceBlock));
                 }
 
@@ -568,12 +752,58 @@ public final class MeshDeformEngine {
                 for (int d = 1; d <= subDepth; d++) {
                     int subY = surfY - d;
                     String curSub = worldAccess.getBlock(bx, subY, bz);
-                    if (!isAir(curSub) && !curSub.equals(subSurfaceBlock)) {
+                    if (!isAir(curSub) && mask.allows(curSub) && !curSub.equals(subSurfaceBlock)) {
                         changes.add(new BlockChange(new BlockPos3i(bx, subY, bz), subSurfaceBlock));
                     }
                 }
             }
         }
+    }
+
+    // =========================================================================
+    // Ultra-fast zero-allocation 3D hash-based gradient noise
+    // =========================================================================
+
+    private static double noise3D(double x, double y, double z) {
+        int ix = (int) Math.floor(x);
+        int iy = (int) Math.floor(y);
+        int iz = (int) Math.floor(z);
+
+        double fx = x - ix;
+        double fy = y - iy;
+        double fz = z - iz;
+
+        // Smoothstep fade curve: 3t^2 - 2t^3
+        double u = fx * fx * (3.0 - 2.0 * fx);
+        double v = fy * fy * (3.0 - 2.0 * fy);
+        double w = fz * fz * (3.0 - 2.0 * fz);
+
+        // 8 cube corners hash
+        double c000 = gradHash(ix, iy, iz);
+        double c100 = gradHash(ix + 1, iy, iz);
+        double c010 = gradHash(ix, iy + 1, iz);
+        double c110 = gradHash(ix + 1, iy + 1, iz);
+        double c001 = gradHash(ix, iy, iz + 1);
+        double c101 = gradHash(ix + 1, iy, iz + 1);
+        double c011 = gradHash(ix, iy + 1, iz + 1);
+        double c111 = gradHash(ix + 1, iy + 1, iz + 1);
+
+        // Trilinear interpolation
+        double x00 = c000 + u * (c100 - c000);
+        double x10 = c010 + u * (c110 - c010);
+        double x01 = c001 + u * (c101 - c001);
+        double x11 = c011 + u * (c111 - c011);
+
+        double y0 = x00 + v * (x10 - x00);
+        double y1 = x01 + v * (x11 - x01);
+
+        return y0 + w * (y1 - y0);
+    }
+
+    private static double gradHash(int x, int y, int z) {
+        int h = (x * 374761393 + y * 668265263 + z * 982451653);
+        h = (h ^ (h >> 13)) * 1274126177;
+        return ((h & 0x7fffffff) % 10000) / 5000.0 - 1.0; // [-1.0, 1.0]
     }
 
     // =========================================================================

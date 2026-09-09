@@ -130,11 +130,22 @@ public final class ServerSculptHandler {
             MeshDeformEngine.BlockAccessor3i accessor = (x, y, z) -> Registries.BLOCK
                 .getId(world.getBlockState(mutablePos.set(x, y, z)).getBlock()).toString();
 
+            MeshDeformEngine.BrushShape shape;
+            try {
+                shape = MeshDeformEngine.BrushShape.valueOf(
+                    payload.shape() != null ? payload.shape().toUpperCase(Locale.ROOT) : "SPHERE");
+            } catch (IllegalArgumentException e) {
+                shape = MeshDeformEngine.BrushShape.SPHERE;
+            }
+
+            String mask = payload.mask() != null ? payload.mask() : "";
+
             // ── 6. Compute deformation ────────────────────────────────────────
             List<MeshDeformEngine.BlockChange> changes =
                 MeshDeformEngine.compute(
                     surfaceFinder, accessor, centerBp,
-                    radius, strength, op, falloff, material, centre.getY());
+                    radius, strength, op, falloff, material, centre.getY(),
+                    shape, mask);
 
             // ── 7. Stroke session retrieval (grouping rapid packets into 1 undo entry)
             UUID playerUuid = player.getUuid();

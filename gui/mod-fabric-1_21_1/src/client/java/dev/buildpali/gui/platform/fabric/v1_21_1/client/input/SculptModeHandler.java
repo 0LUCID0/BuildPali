@@ -125,10 +125,23 @@ public final class SculptModeHandler {
     // ── Brush Modes ─────────────────────────────────────────────────────────
 
     public static final String[] BRUSH_MODES = {
-        "inflate", "carve", "smooth", "flatten", "pinch", "raise", "lower", "slope_paint"
+        "inflate", "carve", "smooth", "flatten", "pinch", "raise", "lower", "slope_paint", "rock"
     };
     private static int currentBrushModeIndex = 0; // default: inflate
     private static float sculptStrength = 3.0f; // default strength: 3.0
+
+    private static String brushShape = "sphere";
+    private static String brushMask  = "";
+
+    public static String getBrushShape() { return brushShape; }
+    public static void setBrushShape(String shape) {
+        brushShape = (shape != null && !shape.isBlank()) ? shape.toLowerCase(java.util.Locale.ROOT) : "sphere";
+    }
+
+    public static String getBrushMask() { return brushMask; }
+    public static void setBrushMask(String mask) {
+        brushMask = mask != null ? mask.trim() : "";
+    }
 
     public static float getStrength() {
         return sculptStrength;
@@ -208,6 +221,7 @@ public final class SculptModeHandler {
                     case "lower"       -> "raise";
                     case "pinch"       -> "inflate";
                     case "slope_paint" -> "slope_paint";
+                    case "rock"        -> "carve";
                     default            -> mode;
                 };
             } else {
@@ -220,11 +234,21 @@ public final class SculptModeHandler {
             try {
                 Class<?> senderClass = Class.forName(
                     "dev.buildpali.core.platform.fabric.v1_21_1.client.SculptPacketSender");
-                senderClass.getMethod("send",
-                    String.class, String.class,
-                    net.minecraft.util.math.BlockPos.class,
-                    int.class, float.class, String.class)
-                    .invoke(null, op, falloff, target, radius, sculptStrength, mat);
+                try {
+                    senderClass.getMethod("send",
+                        String.class, String.class,
+                        net.minecraft.util.math.BlockPos.class,
+                        int.class, float.class, String.class,
+                        String.class, String.class)
+                        .invoke(null, op, falloff, target, radius, sculptStrength, mat, brushShape, brushMask);
+                } catch (NoSuchMethodException nsme) {
+                    // Fallback to 6-arg version if 8-arg not available
+                    senderClass.getMethod("send",
+                        String.class, String.class,
+                        net.minecraft.util.math.BlockPos.class,
+                        int.class, float.class, String.class)
+                        .invoke(null, op, falloff, target, radius, sculptStrength, mat);
+                }
             } catch (Exception e) {
                 // Fallback to command string if core module unavailable
                 sendCommandFallback(mc, op, radius, mat, target);

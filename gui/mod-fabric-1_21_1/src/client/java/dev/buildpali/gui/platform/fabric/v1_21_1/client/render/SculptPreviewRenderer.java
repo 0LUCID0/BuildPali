@@ -173,13 +173,23 @@ public final class SculptPreviewRenderer {
                 opEnum = MeshDeformEngine.Op.RAISE;
             }
 
+            MeshDeformEngine.BrushShape shape;
+            try {
+                shape = MeshDeformEngine.BrushShape.valueOf(
+                    SculptModeHandler.getBrushShape().toUpperCase(Locale.ROOT));
+            } catch (Exception e) {
+                shape = MeshDeformEngine.BrushShape.SPHERE;
+            }
+            String mask = SculptModeHandler.getBrushMask();
+
             double strength = (double) SculptModeHandler.getStrength();
             List<MeshDeformEngine.BlockChange> changes =
                 MeshDeformEngine.compute(
                     surfaceFinder, accessor, centerBp,
                     radius, strength, opEnum,
                     MeshDeformEngine.Falloff.COSINE,
-                    material, center.getY());
+                    material, center.getY(),
+                    shape, mask);
 
             List<PreviewBlock> preview = new ArrayList<>();
             for (MeshDeformEngine.BlockChange c : changes) {

@@ -68,9 +68,10 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
             Text.translatable("gui.terrain.mesh.inflate").getString(),
             Text.translatable("gui.terrain.mesh.pinch").getString(),
             Text.translatable("gui.terrain.mesh.carve").getString(),
-            Text.translatable("gui.terrain.mesh.slope_paint").getString()
+            Text.translatable("gui.terrain.mesh.slope_paint").getString(),
+            Text.translatable("gui.terrain.mesh.rock").getString()
         };
-        int cols = 3;
+        int cols = 5;
         int opW = (cw - ROW_GAP * (cols - 1)) / cols;
         for (int i = 0; i < opLabels.length; i++) {
             int col = i % cols;
@@ -81,7 +82,7 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
             boolean hovOp = !selOp && isOver(mouseX, mouseY, bx, by, opW, BTN_H);
             drawButton(ctx, tr, bx, by, opW, BTN_H, opLabels[i], selOp, hovOp, false);
         }
-        sy += 3 * (BTN_H + ROW_GAP);
+        sy += 2 * (BTN_H + ROW_GAP);
 
         String[] falloffLabels = {
             Text.translatable("gui.terrain.falloff.cosine").getString(),
@@ -98,12 +99,31 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
         }
         sy += BTN_H + ROW_GAP;
 
+        String[] shapeLabels = {
+            Text.translatable("gui.terrain.shape.sphere").getString(),
+            Text.translatable("gui.terrain.shape.cube").getString(),
+            Text.translatable("gui.terrain.shape.cylinder").getString()
+        };
+        int sW = (cw - ROW_GAP * 2) / 3;
+        for (int i = 0; i < shapeLabels.length; i++) {
+            int bx = cx + i * (sW + ROW_GAP);
+            boolean selS = s.meshDeformShapeIndex == i;
+            boolean hovS = !selS && isOver(mouseX, mouseY, bx, sy, sW, BTN_H);
+            drawButton(ctx, tr, bx, sy, sW, BTN_H, shapeLabels[i], selS, hovS, false);
+        }
+        sy += BTN_H + ROW_GAP;
+
         sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, Text.translatable("gui.terrain.stepper.radius").getString(), s.meshDeformRadius, 1, 64, 1);
         sy = drawStepper(ctx, tr, mouseX, mouseY, cx, sy, cw, Text.translatable("gui.terrain.stepper.intensity").getString(), s.meshDeformStrength, 0.5, 30.0, 0.5);
 
         ctx.drawTextWithShadow(tr, Text.translatable("gui.terrain.label.material").getString(), cx, sy + (BTN_H-8)/2, colText());
         drawInputField(ctx, tr, cx + 36, sy, cw - 36, BTN_H,
             s.meshDeformMaterial, s.meshDeformMatFocused, s.meshDeformMatCursor, -1, -1);
+        sy += BTN_H + ROW_GAP;
+
+        ctx.drawTextWithShadow(tr, Text.translatable("gui.terrain.label.mask").getString(), cx, sy + (BTN_H-8)/2, colText());
+        drawInputField(ctx, tr, cx + 36, sy, cw - 36, BTN_H,
+            s.meshDeformMask, s.meshDeformMaskFocused, s.meshDeformMaskCursor, -1, -1);
         sy += BTN_H + ROW_GAP;
 
         // AXIOM 스타일: 도구 활성 시 크로스헤어에 반경 원(BrushCircleRenderer) 이 그려지고
@@ -176,7 +196,7 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
         sy += LABEL_H + ROW_GAP; // 설명 줄
 
         String[] opIds = WorldEditorPanelState.MESH_OP_IDS;
-        int cols = 3;
+        int cols = 5;
         int opW = (cw - ROW_GAP * (cols - 1)) / cols;
         for (int i = 0; i < opIds.length; i++) {
             int col = i % cols;
@@ -187,13 +207,24 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
                 s.meshDeformOpIndex = i; return true;
             }
         }
-        sy += 3 * (BTN_H + ROW_GAP);
+        sy += 2 * (BTN_H + ROW_GAP);
 
         String[] falloffIds = WorldEditorPanelState.MESH_FALLOFF_IDS;
         int fW = (cw - ROW_GAP * (falloffIds.length - 1)) / falloffIds.length;
         for (int i = 0; i < falloffIds.length; i++) {
             if (isOver(mx, my, cx + i * (fW + ROW_GAP), sy, fW, BTN_H)) {
                 s.meshDeformFalloffIndex = i; return true;
+            }
+        }
+        sy += BTN_H + ROW_GAP;
+
+        String[] shapeIds = WorldEditorPanelState.MESH_SHAPE_IDS;
+        int sW = (cw - ROW_GAP * 2) / 3;
+        for (int i = 0; i < shapeIds.length; i++) {
+            if (isOver(mx, my, cx + i * (sW + ROW_GAP), sy, sW, BTN_H)) {
+                s.meshDeformShapeIndex = i;
+                SculptModeHandler.setBrushShape(shapeIds[i]);
+                return true;
             }
         }
         sy += BTN_H + ROW_GAP;
@@ -211,6 +242,12 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
             s.meshDeformMatFocused = true; return true;
         }
         s.meshDeformMatFocused = false;
+        sy += BTN_H + ROW_GAP;
+
+        if (isOver(mx, my, cx + 36, sy, cw - 36, BTN_H)) {
+            s.meshDeformMaskFocused = true; return true;
+        }
+        s.meshDeformMaskFocused = false;
         sy += BTN_H + ROW_GAP;
 
         if (isOver(mx, my, cx, sy, cw, BTN_H)) {

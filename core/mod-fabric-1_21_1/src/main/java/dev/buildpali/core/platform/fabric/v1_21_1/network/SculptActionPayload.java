@@ -12,8 +12,14 @@ public record SculptActionPayload(
     BlockPos center,
     int radius,
     float strength,
-    String material
+    String material,
+    String shape,
+    String mask
 ) implements CustomPayload {
+
+    public SculptActionPayload(String op, String falloff, BlockPos center, int radius, float strength, String material) {
+        this(op, falloff, center, radius, strength, material, "sphere", "");
+    }
 
     public static final Id<SculptActionPayload> ID =
         new Id<>(Identifier.of("buildpali", "sculpt_action"));
@@ -28,6 +34,8 @@ public record SculptActionPayload(
                     buf.writeInt(payload != null ? payload.radius() : 0);
                     buf.writeFloat(payload != null ? payload.strength() : 0f);
                     buf.writeString(payload != null && payload.material() != null ? payload.material() : "", 256);
+                    buf.writeString(payload != null && payload.shape() != null ? payload.shape() : "sphere", 32);
+                    buf.writeString(payload != null && payload.mask() != null ? payload.mask() : "", 128);
                 } catch (Throwable t) {
                     buf.writeString("", 32);
                     buf.writeString("", 32);
@@ -35,6 +43,8 @@ public record SculptActionPayload(
                     buf.writeInt(0);
                     buf.writeFloat(0f);
                     buf.writeString("", 256);
+                    buf.writeString("sphere", 32);
+                    buf.writeString("", 128);
                 }
             },
             buf -> {
@@ -45,13 +55,21 @@ public record SculptActionPayload(
                     int radius = buf.readInt();
                     float strength = buf.readFloat();
                     String material = buf.readString(256);
+                    String shape = "sphere";
+                    String mask = "";
+                    if (buf.readableBytes() > 0) {
+                        shape = buf.readString(32);
+                    }
+                    if (buf.readableBytes() > 0) {
+                        mask = buf.readString(128);
+                    }
                     int remaining = buf.readableBytes();
                     if (remaining > 0) {
                         buf.skipBytes(remaining);
                     }
-                    return new SculptActionPayload(op, falloff, center, radius, strength, material);
+                    return new SculptActionPayload(op, falloff, center, radius, strength, material, shape, mask);
                 } catch (Throwable t) {
-                    return new SculptActionPayload("", "", BlockPos.ORIGIN, 0, 0f, "");
+                    return new SculptActionPayload("", "", BlockPos.ORIGIN, 0, 0f, "", "sphere", "");
                 }
             }
         );
