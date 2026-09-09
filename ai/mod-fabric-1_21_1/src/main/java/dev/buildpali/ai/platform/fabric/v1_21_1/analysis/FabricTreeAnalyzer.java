@@ -23,9 +23,9 @@ public class FabricTreeAnalyzer {
      * Minecraft BlockState를 TreeAnalyzer.BlockInfo로 변환.
      */
     private static class FabricBlockInfo implements TreeAnalyzer.BlockInfo {
-        private final BlockState state;
+        private BlockState state;
 
-        public FabricBlockInfo(BlockState state) {
+        public void setState(BlockState state) {
             this.state = state;
         }
 
@@ -33,7 +33,6 @@ public class FabricTreeAnalyzer {
         public String getBlockType() {
             return Registries.BLOCK.getId(state.getBlock()).toString();
         }
-
 
         @Override
         public boolean isLog() {
@@ -87,6 +86,8 @@ public class FabricTreeAnalyzer {
      */
     private static class FabricBlockAccessor implements TreeAnalyzer.BlockAccessor {
         private final ServerWorld world;
+        private final BlockPos.Mutable mut = new BlockPos.Mutable();
+        private final FabricBlockInfo info = new FabricBlockInfo();
 
         public FabricBlockAccessor(ServerWorld world) {
             this.world = world;
@@ -94,9 +95,9 @@ public class FabricTreeAnalyzer {
 
         @Override
         public TreeAnalyzer.BlockInfo getBlock(TreeAnalyzer.Position pos) {
-            BlockPos blockPos = new BlockPos(pos.x, pos.y, pos.z);
-            BlockState state = world.getBlockState(blockPos);
-            return new FabricBlockInfo(state);
+            mut.set(pos.x, pos.y, pos.z);
+            info.setState(world.getBlockState(mut));
+            return info;
         }
     }
 

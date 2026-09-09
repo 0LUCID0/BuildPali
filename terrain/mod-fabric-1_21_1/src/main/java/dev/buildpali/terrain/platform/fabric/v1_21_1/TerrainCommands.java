@@ -164,11 +164,12 @@ public class TerrainCommands {
             BlockPos playerPos = player.getBlockPos();
             BlockPos3i center = BlockPos3i.of(playerPos.getX(), playerPos.getY() - 1, playerPos.getZ());
 
-            // 높이 제공자 (월드에서 최상단 블록 찾기)
+            // 높이 제공자 (월드에서 최상단 블록 찾기) - BlockPos.Mutable로 할당 제거
+            BlockPos.Mutable scanPos = new BlockPos.Mutable();
             TerrainBrush.HeightProvider heightProvider = (x, z) -> {
                 for (int y = world.getTopY(); y >= world.getBottomY(); y--) {
-                    BlockPos pos = new BlockPos(x, y, z);
-                    if (!world.getBlockState(pos).isAir()) {
+                    scanPos.set(x, y, z);
+                    if (!world.getBlockState(scanPos).isAir()) {
                         return y;
                     }
                 }
@@ -181,8 +182,9 @@ public class TerrainCommands {
             );
 
             int count = 0;
+            BlockPos.Mutable changePos = new BlockPos.Mutable();
             for (TerrainBrush.TerrainChange change : changes) {
-                BlockPos pos = new BlockPos(
+                changePos.set(
                     change.getPosition().getX(),
                     change.getPosition().getY(),
                     change.getPosition().getZ()
@@ -192,10 +194,10 @@ public class TerrainCommands {
                     case PLACE:
                     case REPLACE:
                         BlockState state = parseBlockState(change.getBlockId());
-                        world.setBlockState(pos, state);
+                        world.setBlockState(changePos, state);
                         break;
                     case REMOVE:
-                        world.setBlockState(pos, Blocks.AIR.getDefaultState());
+                        world.setBlockState(changePos, Blocks.AIR.getDefaultState());
                         break;
                 }
                 count++;
@@ -238,6 +240,7 @@ public class TerrainCommands {
 
             int baseY = playerPos.getY();
             int blocksPlaced = 0;
+            BlockPos.Mutable pos = new BlockPos.Mutable();
 
             for (int dx = -radius; dx <= radius; dx++) {
                 for (int dz = -radius; dz <= radius; dz++) {
@@ -256,7 +259,7 @@ public class TerrainCommands {
 
                     // 기둥 생성
                     for (int y = baseY - 5; y <= height; y++) {
-                        BlockPos pos = new BlockPos(x, y, z);
+                        pos.set(x, y, z);
                         if (y == height) {
                             world.setBlockState(pos, Blocks.GRASS_BLOCK.getDefaultState());
                         } else if (y > height - 3) {

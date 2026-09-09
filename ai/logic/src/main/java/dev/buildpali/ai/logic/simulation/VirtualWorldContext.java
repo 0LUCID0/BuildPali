@@ -15,7 +15,7 @@ public class VirtualWorldContext {
      * 3D 좌표 (X, Y, Z)
      */
     public static class BlockPos {
-        public final int x, y, z;
+        public int x, y, z;
 
         public BlockPos(int x, int y, int z) {
             this.x = x;
@@ -25,6 +25,7 @@ public class VirtualWorldContext {
 
         @Override
         public boolean equals(Object o) {
+            if (this == o) return true;
             if (!(o instanceof BlockPos)) return false;
             BlockPos p = (BlockPos) o;
             return x == p.x && y == p.y && z == p.z;
@@ -32,12 +33,21 @@ public class VirtualWorldContext {
 
         @Override
         public int hashCode() {
-            return Objects.hash(x, y, z);
+            return (x * 31 + y) * 31 + z;
         }
 
         @Override
         public String toString() {
             return String.format("(%d,%d,%d)", x, y, z);
+        }
+
+        public static class Mutable extends BlockPos {
+            public Mutable() { super(0, 0, 0); }
+            public void set(int x, int y, int z) {
+                this.x = x;
+                this.y = y;
+                this.z = z;
+            }
         }
     }
 
@@ -45,6 +55,8 @@ public class VirtualWorldContext {
      * 가상 블록 상태
      */
     public static class VirtualBlockState {
+        public static final VirtualBlockState AIR = new VirtualBlockState("air");
+
         public final String blockType;  // "stone", "oak_log", etc.
         public final Map<String, String> properties;  // {"facing": "north", ...}
 
@@ -80,13 +92,14 @@ public class VirtualWorldContext {
 
         @Override
         public int hashCode() {
-            return Objects.hash(blockType, properties);
+            return 31 * blockType.hashCode() + properties.hashCode();
         }
     }
 
     // 월드 데이터
     private final Map<BlockPos, VirtualBlockState> blockMap;
     private final Map<String, Integer> blockCount;
+    private final BlockPos.Mutable queryPos = new BlockPos.Mutable();
 
     // 선택 영역
     private BlockPos minPoint;
@@ -132,7 +145,14 @@ public class VirtualWorldContext {
      * 블록 조회
      */
     public VirtualBlockState getBlock(BlockPos pos) {
-        return blockMap.getOrDefault(pos, new VirtualBlockState("air"));
+        VirtualBlockState state = blockMap.get(pos);
+        return state != null ? state : VirtualBlockState.AIR;
+    }
+
+    public synchronized VirtualBlockState getBlock(int x, int y, int z) {
+        queryPos.set(x, y, z);
+        VirtualBlockState state = blockMap.get(queryPos);
+        return state != null ? state : VirtualBlockState.AIR;
     }
 
     /**
@@ -231,7 +251,7 @@ public class VirtualWorldContext {
         for (int x = minPoint.x; x <= maxPoint.x; x++) {
             for (int y = minPoint.y; y <= maxPoint.y; y++) {
                 for (int z = minPoint.z; z <= maxPoint.z; z++) {
-                    VirtualBlockState state = getBlock(new BlockPos(x, y, z));
+                    VirtualBlockState state = getBlock(x, y, z);
                     if (!state.blockType.equals("air")) {
                         result.compute(state.blockType, (k, v) -> v == null ? 1 : v + 1);
                     }
@@ -255,8 +275,8 @@ public class VirtualWorldContext {
             int mirrorX = centerX - (x - centerX);
             for (int y = minPoint.y; y <= maxPoint.y; y++) {
                 for (int z = minPoint.z; z <= maxPoint.z; z++) {
-                    VirtualBlockState left = getBlock(new BlockPos(x, y, z));
-                    VirtualBlockState right = getBlock(new BlockPos(mirrorX, y, z));
+                    VirtualBlockState left = getBlock(x, y, z);
+                    VirtualBlockState right = getBlock(mirrorX, y, z);
                     if (!left.equals(right)) differences++;
                     checks++;
                 }

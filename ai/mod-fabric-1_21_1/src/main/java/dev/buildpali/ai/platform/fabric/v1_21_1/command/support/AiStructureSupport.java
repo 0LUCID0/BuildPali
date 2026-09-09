@@ -1,6 +1,7 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.support;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.block.BlockState;
 import net.minecraft.registry.Registries;
 
 
@@ -366,19 +367,19 @@ public final class AiStructureSupport {
                 ? LARGE_SELECTION_SAMPLE_RATE
                 : DEFAULT_SELECTION_SAMPLE_RATE;
 
-        Map<String, Integer> blockCounts = new HashMap<>();
+        Map<net.minecraft.block.Block, Integer> rawCounts = new HashMap<>();
         long filledBlocks = 0;
+        BlockPos.Mutable blockPos = new BlockPos.Mutable();
 
         for (int x = minX; x <= maxX; x += sampleRate) {
             for (int y = minY; y <= maxY; y += sampleRate) {
                 for (int z = minZ; z <= maxZ; z += sampleRate) {
-                    BlockPos blockPos = new BlockPos(x, y, z);
+                    blockPos.set(x, y, z);
                     var blockState = world.getBlockState(blockPos);
 
                     if (!blockState.isAir()) {
-                        String blockName = blockState.getBlock().getName().getString()
-                                .replace(BLOCK_NAME_PREFIX, STRING_EMPTY);
-                        blockCounts.put(blockName, blockCounts.getOrDefault(blockName, 0) + 1);
+                        net.minecraft.block.Block b = blockState.getBlock();
+                        rawCounts.put(b, rawCounts.getOrDefault(b, 0) + 1);
                         filledBlocks++;
                     }
                 }
@@ -389,10 +390,9 @@ public final class AiStructureSupport {
         StringBuilder sb = new StringBuilder();
         sb.append("filled(").append(fillPercent).append("%)");
 
-        Map<String, Integer> fullBlockNames = new HashMap<>();
-        for (Map.Entry<String, Integer> entry : blockCounts.entrySet()) {
-            String fullName = BLOCK_NAME_PREFIX + entry.getKey();
-            fullBlockNames.put(fullName, entry.getValue());
+        Map<String, Integer> fullBlockNames = new HashMap<>(rawCounts.size());
+        for (Map.Entry<net.minecraft.block.Block, Integer> entry : rawCounts.entrySet()) {
+            fullBlockNames.put(entry.getKey().getTranslationKey(), entry.getValue());
         }
 
         Map<MaterialClassifier.MaterialType, Integer> materialCounts =
@@ -429,16 +429,21 @@ public final class AiStructureSupport {
     public static SymmetryAnalysis.Result analyzeSymmetry(ServerWorld world,
                                                           int minX, int minY, int minZ,
                                                           int maxX, int maxY, int maxZ) {
+        BlockPos.Mutable mut = new BlockPos.Mutable();
+        class ReusableBlockInfo implements SymmetryAnalysis.BlockInfo {
+            BlockState state;
+            @Override public String getBlockType() {
+                return Registries.BLOCK.getId(state.getBlock()).toString();
+            }
+            @Override public boolean isAir() {
+                return state.isAir();
+            }
+        }
+        ReusableBlockInfo info = new ReusableBlockInfo();
         SymmetryAnalysis.BlockAccessor accessor = (x, y, z) -> {
-            var blockState = world.getBlockState(new BlockPos(x, y, z));
-            return new SymmetryAnalysis.BlockInfo() {
-                @Override public String getBlockType() {
-                    return Registries.BLOCK.getId(blockState.getBlock()).toString();
-                }
-                @Override public boolean isAir() {
-                    return blockState.isAir();
-                }
-            };
+            mut.set(x, y, z);
+            info.state = world.getBlockState(mut);
+            return info;
         };
         return SymmetryAnalysis.analyzeSymmetry(accessor, minX, minY, minZ, maxX, maxY, maxZ);
     }
@@ -446,16 +451,21 @@ public final class AiStructureSupport {
     public static PatternRecognition.Result analyzePattern(ServerWorld world,
                                                            int minX, int minY, int minZ,
                                                            int maxX, int maxY, int maxZ) {
+        BlockPos.Mutable mut = new BlockPos.Mutable();
+        class ReusableBlockInfo implements PatternRecognition.BlockInfo {
+            BlockState state;
+            @Override public String getBlockType() {
+                return Registries.BLOCK.getId(state.getBlock()).toString();
+            }
+            @Override public boolean isAir() {
+                return state.isAir();
+            }
+        }
+        ReusableBlockInfo info = new ReusableBlockInfo();
         PatternRecognition.BlockAccessor accessor = (x, y, z) -> {
-            var blockState = world.getBlockState(new BlockPos(x, y, z));
-            return new PatternRecognition.BlockInfo() {
-                @Override public String getBlockType() {
-                    return Registries.BLOCK.getId(blockState.getBlock()).toString();
-                }
-                @Override public boolean isAir() {
-                    return blockState.isAir();
-                }
-            };
+            mut.set(x, y, z);
+            info.state = world.getBlockState(mut);
+            return info;
         };
         return PatternRecognition.analyzePattern(accessor, minX, minY, minZ, maxX, maxY, maxZ);
     }
@@ -486,14 +496,17 @@ public final class AiStructureSupport {
 
                         List<String> blockIds = new ArrayList<>();
                         ServerWorld world = player.getServerWorld();
+                        BlockPos.Mutable blockPos = new BlockPos.Mutable();
+                        Map<net.minecraft.block.Block, String> idCache = new HashMap<>();
 
                         for (int x = minX; x <= maxX; x++) {
                             for (int y = minY; y <= maxY; y++) {
                                 for (int z = minZ; z <= maxZ; z++) {
-                                    BlockPos blockPos = new BlockPos(x, y, z);
+                                    blockPos.set(x, y, z);
                                     var state = world.getBlockState(blockPos);
                                     if (!state.isAir()) {
-                                        String blockId = Registries.BLOCK.getId(state.getBlock()).toString();
+                                        net.minecraft.block.Block b = state.getBlock();
+                                        String blockId = idCache.computeIfAbsent(b, k -> Registries.BLOCK.getId(k).toString());
                                         blockIds.add(blockId);
                                     }
                                 }

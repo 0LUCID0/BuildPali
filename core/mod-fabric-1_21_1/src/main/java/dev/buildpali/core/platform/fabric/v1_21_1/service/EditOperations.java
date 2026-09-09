@@ -59,12 +59,19 @@ public final class EditOperations {
 
     public static int drain(ServerWorld world, BlockPos center, SelectionService sel, int radius) {
         int removed = 0;
+        BlockPos.Mutable p = new BlockPos.Mutable();
         if (radius > 0) {
+            int cx = center.getX(), cy = center.getY(), cz = center.getZ();
+            long r2 = (long) radius * radius;
             for (int dx = -radius; dx <= radius; dx++) {
+                int px = cx + dx;
+                long dx2 = (long) dx * dx;
                 for (int dy = -radius; dy <= radius; dy++) {
+                    int py = cy + dy;
+                    long dy2 = (long) dy * dy;
                     for (int dz = -radius; dz <= radius; dz++) {
-                        if ((long)dx*dx + (long)dy*dy + (long)dz*dz > (long)radius*radius) continue;
-                        BlockPos p = center.add(dx, dy, dz);
+                        if (dx2 + dy2 + (long) dz * dz > r2) continue;
+                        p.set(px, py, cz + dz);
                         if (isFluid(world, p)) {
                             world.setBlockState(p, Blocks.AIR.getDefaultState());
                             removed++;
@@ -78,7 +85,7 @@ public final class EditOperations {
             for (int x = min.getX(); x <= max.getX(); x++) {
                 for (int y = min.getY(); y <= max.getY(); y++) {
                     for (int z = min.getZ(); z <= max.getZ(); z++) {
-                        BlockPos p = new BlockPos(x, y, z);
+                        p.set(x, y, z);
                         if (isFluid(world, p)) {
                             world.setBlockState(p, Blocks.AIR.getDefaultState());
                             removed++;
@@ -127,10 +134,14 @@ public final class EditOperations {
 
     public static int removeAbove(ServerWorld world, BlockPos origin, int size, int height) {
         int removed = 0;
+        BlockPos.Mutable p = new BlockPos.Mutable();
+        int ox = origin.getX(), oy = origin.getY(), oz = origin.getZ();
         for (int dx = -size; dx <= size; dx++) {
+            int px = ox + dx;
             for (int dz = -size; dz <= size; dz++) {
+                int pz = oz + dz;
                 for (int dy = 1; dy <= height; dy++) {
-                    BlockPos p = origin.add(dx, dy, dz);
+                    p.set(px, oy + dy, pz);
                     if (!world.isInBuildLimit(p)) continue;
                     if (!world.getBlockState(p).isAir()) {
                         world.setBlockState(p, Blocks.AIR.getDefaultState());
@@ -144,10 +155,14 @@ public final class EditOperations {
 
     public static int removeBelow(ServerWorld world, BlockPos origin, int size, int depth) {
         int removed = 0;
+        BlockPos.Mutable p = new BlockPos.Mutable();
+        int ox = origin.getX(), oy = origin.getY(), oz = origin.getZ();
         for (int dx = -size; dx <= size; dx++) {
+            int px = ox + dx;
             for (int dz = -size; dz <= size; dz++) {
+                int pz = oz + dz;
                 for (int dy = 1; dy <= depth; dy++) {
-                    BlockPos p = origin.add(dx, -dy, dz);
+                    p.set(px, oy - dy, pz);
                     if (!world.isInBuildLimit(p)) continue;
                     if (!world.getBlockState(p).isAir()) {
                         world.setBlockState(p, Blocks.AIR.getDefaultState());
@@ -161,12 +176,19 @@ public final class EditOperations {
 
     public static int extinguish(ServerWorld world, BlockPos center, SelectionService sel, int radius) {
         int removed = 0;
+        BlockPos.Mutable p = new BlockPos.Mutable();
         if (radius > 0) {
+            int cx = center.getX(), cy = center.getY(), cz = center.getZ();
+            long r2 = (long) radius * radius;
             for (int dx = -radius; dx <= radius; dx++) {
+                int px = cx + dx;
+                long dx2 = (long) dx * dx;
                 for (int dy = -radius; dy <= radius; dy++) {
+                    int py = cy + dy;
+                    long dy2 = (long) dy * dy;
                     for (int dz = -radius; dz <= radius; dz++) {
-                        if ((long)dx*dx + (long)dy*dy + (long)dz*dz > (long)radius*radius) continue;
-                        BlockPos p = center.add(dx, dy, dz);
+                        if (dx2 + dy2 + (long) dz * dz > r2) continue;
+                        p.set(px, py, cz + dz);
                         if (isFire(world, p)) {
                             world.setBlockState(p, Blocks.AIR.getDefaultState());
                             removed++;
@@ -180,7 +202,7 @@ public final class EditOperations {
             for (int x = min.getX(); x <= max.getX(); x++) {
                 for (int y = min.getY(); y <= max.getY(); y++) {
                     for (int z = min.getZ(); z <= max.getZ(); z++) {
-                        BlockPos p = new BlockPos(x, y, z);
+                        p.set(x, y, z);
                         if (isFire(world, p)) {
                             world.setBlockState(p, Blocks.AIR.getDefaultState());
                             removed++;
@@ -194,16 +216,19 @@ public final class EditOperations {
 
     public static int fall(ServerWorld world, BlockPos3i min, BlockPos3i max, boolean reverse) {
         int moved = 0;
+        BlockPos.Mutable p = new BlockPos.Mutable();
+        BlockPos.Mutable targetPos = new BlockPos.Mutable();
         for (int x = min.getX(); x <= max.getX(); x++) {
             for (int z = min.getZ(); z <= max.getZ(); z++) {
                 if (!reverse) {
                     int emptyY = min.getY();
                     for (int y = min.getY(); y <= max.getY(); y++) {
-                        BlockPos p = new BlockPos(x, y, z);
+                        p.set(x, y, z);
                         BlockState state = world.getBlockState(p);
                         if (!state.isAir()) {
                             if (y > emptyY) {
-                                world.setBlockState(new BlockPos(x, emptyY, z), state);
+                                targetPos.set(x, emptyY, z);
+                                world.setBlockState(targetPos, state);
                                 world.setBlockState(p, Blocks.AIR.getDefaultState());
                                 moved++;
                             }
@@ -213,11 +238,12 @@ public final class EditOperations {
                 } else {
                     int emptyY = max.getY();
                     for (int y = max.getY(); y >= min.getY(); y--) {
-                        BlockPos p = new BlockPos(x, y, z);
+                        p.set(x, y, z);
                         BlockState state = world.getBlockState(p);
                         if (!state.isAir()) {
                             if (y < emptyY) {
-                                world.setBlockState(new BlockPos(x, emptyY, z), state);
+                                targetPos.set(x, emptyY, z);
+                                world.setBlockState(targetPos, state);
                                 world.setBlockState(p, Blocks.AIR.getDefaultState());
                                 moved++;
                             }
@@ -255,10 +281,11 @@ public final class EditOperations {
 
     public static int fixLighting(ServerWorld world, BlockPos3i min, BlockPos3i max) {
         int updated = 0;
+        BlockPos.Mutable p = new BlockPos.Mutable();
         for (int x = min.getX(); x <= max.getX(); x++) {
             for (int y = min.getY(); y <= max.getY(); y++) {
                 for (int z = min.getZ(); z <= max.getZ(); z++) {
-                    BlockPos p = new BlockPos(x, y, z);
+                    p.set(x, y, z);
                     BlockState state = world.getBlockState(p);
                     world.setBlockState(p, state,
                         Block.NOTIFY_LISTENERS | Block.FORCE_STATE);

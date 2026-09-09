@@ -38,6 +38,7 @@ import dev.buildpali.api.platform.PermissionUtil;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -470,16 +471,29 @@ public class SchematicCommands {
         // Convert to MC BlockPos + raw state ID map
         ServerWorld world = player.getServerWorld();
         Map<BlockPos, Integer> rawMap = new LinkedHashMap<>();
+        Map<String, Integer> rawIdCache = new HashMap<>();
+
         for (Entry<BlockPos3i, String> e : blocks.entrySet()) {
             if (rawMap.size() >= MAX_VERIFY_BLOCKS) break;
             BlockPos3i rel = e.getKey();
             try {
-                String id = e.getValue().contains(":") ? e.getValue() : "minecraft:" + e.getValue();
-                net.minecraft.block.Block block = Registries.BLOCK
-                    .getOrEmpty(Identifier.of(id)).orElse(null);
-                if (block == null) continue;
-                int rawId = net.minecraft.block.Block.STATE_IDS.getRawId(block.getDefaultState());
-                rawMap.put(new BlockPos(rel.getX(), rel.getY(), rel.getZ()), rawId);
+                String rawBlockStr = e.getValue();
+                Integer cachedRawId = rawIdCache.get(rawBlockStr);
+                if (cachedRawId == null) {
+                    String id = rawBlockStr.contains(":") ? rawBlockStr : "minecraft:" + rawBlockStr;
+                    net.minecraft.block.Block block = Registries.BLOCK
+                        .getOrEmpty(Identifier.of(id)).orElse(null);
+                    if (block == null) {
+                        rawIdCache.put(rawBlockStr, -1);
+                        continue;
+                    }
+                    cachedRawId = net.minecraft.block.Block.STATE_IDS.getRawId(block.getDefaultState());
+                    rawIdCache.put(rawBlockStr, cachedRawId);
+                } else if (cachedRawId == -1) {
+                    continue;
+                }
+
+                rawMap.put(new BlockPos(rel.getX(), rel.getY(), rel.getZ()), cachedRawId);
             } catch (Exception ex) { /* skip */ }
         }
 
