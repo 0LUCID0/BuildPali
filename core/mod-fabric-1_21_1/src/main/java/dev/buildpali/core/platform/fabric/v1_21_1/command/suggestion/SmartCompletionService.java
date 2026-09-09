@@ -18,6 +18,7 @@ public final class SmartCompletionService {
 
     // Standard step values used for secondary suggestions
     private static final int[] STANDARD_STEPS = new int[] {1,2,5,10,15,20,25,30,33,40,50,60,70,75,80,90,95};
+    private static final Pattern PERCENTAGE_TOKEN_PATTERN = Pattern.compile("(?:%\\s*)?(\\d+)\\s*%?");
 
     /**
      * Feature 1 (percentage suggestions) — accepts a current total (sum of existing integer percents).
@@ -48,8 +49,7 @@ public final class SmartCompletionService {
         if (patternFragment == null) patternFragment = "";
         int sum = 0;
         // Accept both '70%' and '%70' token styles. Capture digits regardless of leading/trailing '%'.
-        Pattern token = Pattern.compile("(?:%\\s*)?(\\d+)\\s*%?");
-        Matcher m = token.matcher(patternFragment);
+        Matcher m = PERCENTAGE_TOKEN_PATTERN.matcher(patternFragment);
         while (m.find()) {
             try {
                 sum += Integer.parseInt(m.group(1));

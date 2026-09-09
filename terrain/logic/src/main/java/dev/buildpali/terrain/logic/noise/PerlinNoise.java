@@ -81,10 +81,12 @@ public class PerlinNoise implements NoiseGenerator {
         double v = fade(y);
 
         // Hash coordinates of the 4 corners
-        int aa = perm[perm[X] + Y];
-        int ab = perm[perm[X] + Y + 1];
-        int ba = perm[perm[X + 1] + Y];
-        int bb = perm[perm[X + 1] + Y + 1];
+        int A = perm[X] + Y;
+        int B = perm[X + 1] + Y;
+        int aa = perm[A];
+        int ab = perm[A + 1];
+        int ba = perm[B];
+        int bb = perm[B + 1];
 
         // Blend results from 4 corners
 
@@ -114,15 +116,22 @@ public class PerlinNoise implements NoiseGenerator {
         double v = fade(y);
         double w = fade(z);
 
-        // Hash coordinates of the 8 corners
-        int aaa = perm[perm[perm[X] + Y] + Z];
-        int aab = perm[perm[perm[X] + Y] + Z + 1];
-        int aba = perm[perm[perm[X] + Y + 1] + Z];
-        int abb = perm[perm[perm[X] + Y + 1] + Z + 1];
-        int baa = perm[perm[perm[X + 1] + Y] + Z];
-        int bab = perm[perm[perm[X + 1] + Y] + Z + 1];
-        int bba = perm[perm[perm[X + 1] + Y + 1] + Z];
-        int bbb = perm[perm[perm[X + 1] + Y + 1] + Z + 1];
+        // Hash coordinates of the 8 corners (Ken Perlin standard factored lookup)
+        int A  = perm[X] + Y;
+        int B  = perm[X + 1] + Y;
+        int AA = perm[A] + Z;
+        int AB = perm[A + 1] + Z;
+        int BA = perm[B] + Z;
+        int BB = perm[B + 1] + Z;
+
+        int aaa = perm[AA];
+        int aab = perm[AA + 1];
+        int aba = perm[AB];
+        int abb = perm[AB + 1];
+        int baa = perm[BA];
+        int bab = perm[BA + 1];
+        int bba = perm[BB];
+        int bbb = perm[BB + 1];
 
         // Blend results from 8 corners
         double res = lerp(w,

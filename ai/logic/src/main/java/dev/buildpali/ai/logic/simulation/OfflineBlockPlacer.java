@@ -14,6 +14,8 @@ import java.util.regex.Pattern;
  */
 public class OfflineBlockPlacer {
 
+    private static final Pattern PATTERN_SPEC = Pattern.compile("(\\d+)%([a-z_]+)");
+
     private final VirtualWorldContext context;
     private final SimulationMetrics metrics;
 
@@ -31,20 +33,27 @@ public class OfflineBlockPlacer {
         int count = 0;
 
         int radiusSquared = radius * radius;
-        for (int x = center.x - radius; x <= center.x + radius; x++) {
-            for (int y = center.y - radius; y <= center.y + radius; y++) {
-                for (int z = center.z - radius; z <= center.z + radius; z++) {
-                    int dx = x - center.x;
-                    int dy = y - center.y;
-                    int dz = z - center.z;
+        VirtualWorldContext.VirtualBlockState state = new VirtualWorldContext.VirtualBlockState(material);
 
-                    if (dx * dx + dy * dy + dz * dz <= radiusSquared) {
-                        context.setBlock(
-                            new VirtualWorldContext.BlockPos(x, y, z),
-                            new VirtualWorldContext.VirtualBlockState(material)
-                        );
-                        count++;
-                    }
+        for (int dx = -radius; dx <= radius; dx++) {
+            int remY2 = radiusSquared - dx * dx;
+            if (remY2 < 0) continue;
+            int maxDy = (int) Math.sqrt(remY2);
+            int x = center.x + dx;
+
+            for (int dy = -maxDy; dy <= maxDy; dy++) {
+                int remZ2 = remY2 - dy * dy;
+                if (remZ2 < 0) continue;
+                int maxDz = (int) Math.sqrt(remZ2);
+                int y = center.y + dy;
+
+                for (int dz = -maxDz; dz <= maxDz; dz++) {
+                    int z = center.z + dz;
+                    context.setBlock(
+                        new VirtualWorldContext.BlockPos(x, y, z),
+                        state
+                    );
+                    count++;
                 }
             }
         }
@@ -201,8 +210,7 @@ public class OfflineBlockPlacer {
      */
     private Map<String, Integer> parsePattern(String pattern) {
         Map<String, Integer> result = new LinkedHashMap<>();
-        Pattern p = Pattern.compile("(\\d+)%([a-z_]+)");
-        Matcher m = p.matcher(pattern);
+        Matcher m = PATTERN_SPEC.matcher(pattern);
 
         while (m.find()) {
             int percentage = Integer.parseInt(m.group(1));

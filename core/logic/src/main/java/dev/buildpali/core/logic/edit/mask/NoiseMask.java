@@ -82,12 +82,15 @@ public class NoiseMask implements Mask {
     // -------------------------------------------------------------------------
 
     private static double perlin(double x, double y, double z) {
-        int xi = (int) Math.floor(x) & 255;
-        int yi = (int) Math.floor(y) & 255;
-        int zi = (int) Math.floor(z) & 255;
-        double xf = x - Math.floor(x);
-        double yf = y - Math.floor(y);
-        double zf = z - Math.floor(z);
+        int flX = (int) Math.floor(x);
+        int flY = (int) Math.floor(y);
+        int flZ = (int) Math.floor(z);
+        int xi = flX & 255;
+        int yi = flY & 255;
+        int zi = flZ & 255;
+        double xf = x - flX;
+        double yf = y - flY;
+        double zf = z - flZ;
         double u = fade(xf), v = fade(yf), w = fade(zf);
         int a  = PERM[xi]     + yi, aa = PERM[a] + zi, ab = PERM[a + 1] + zi;
         int b  = PERM[xi + 1] + yi, ba = PERM[b] + zi, bb = PERM[b + 1] + zi;

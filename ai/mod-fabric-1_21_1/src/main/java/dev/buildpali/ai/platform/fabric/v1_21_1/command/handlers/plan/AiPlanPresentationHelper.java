@@ -17,6 +17,19 @@ import java.util.List;
 public final class AiPlanPresentationHelper {
     private AiPlanPresentationHelper() {}
 
+    private static final java.util.regex.Pattern KO_PLAN_REPLACE_PATTERN =
+            java.util.regex.Pattern.compile(",\\s*\\d+-\\d+\\s*단계\\s*계획");
+    private static final java.util.regex.Pattern EN_PLAN_REPLACE_PATTERN =
+            java.util.regex.Pattern.compile(",\\s*\\d+-\\d+\\s*step\\s*plan");
+    private static final java.util.regex.Pattern NEWLINE_PATTERN =
+            java.util.regex.Pattern.compile("\\r?\\n");
+    private static final java.util.regex.Pattern PLAN_STEP_HEADER_PATTERN =
+            java.util.regex.Pattern.compile("^(PHASE|단계|Step)\\s*\\d+.*");
+    private static final java.util.regex.Pattern PLAN_NUMBERED_ITEM_PATTERN =
+            java.util.regex.Pattern.compile("^\\d+[\\.\\)].*");
+    private static final java.util.regex.Pattern PLAN_STEP_HEADER_REPLACE_PATTERN =
+            java.util.regex.Pattern.compile("^(PHASE|단계|Step)\\s*\\d+[:\\-\\.]?\\s*");
+
     public static MutableText apiMissing(AiConfig cfg, AiRuntime r) {
         return Text.translatable(
                 cfg.isUseLocalLlm() ? "ai.common.api_local_missing" : "ai.common.api_openai_missing",
@@ -25,8 +38,8 @@ public final class AiPlanPresentationHelper {
 
     public static String extractGoalFromPrompt(String prompt) {
         String cleaned = prompt.replace("[대규모 계획]", "").trim();
-        cleaned = cleaned.replaceAll(",\\s*\\d+-\\d+\\s*단계\\s*계획", "");
-        cleaned = cleaned.replaceAll(",\\s*\\d+-\\d+\\s*step\\s*plan", "");
+        cleaned = KO_PLAN_REPLACE_PATTERN.matcher(cleaned).replaceAll("");
+        cleaned = EN_PLAN_REPLACE_PATTERN.matcher(cleaned).replaceAll("");
 
         if (cleaned.contains(" - ")) {
             String[] parts = cleaned.split(" - ");
@@ -43,22 +56,22 @@ public final class AiPlanPresentationHelper {
             return steps;
         }
 
-        String[] lines = planText.split("\\r?\\n");
+        String[] lines = NEWLINE_PATTERN.split(planText);
         StringBuilder currentStep = new StringBuilder();
 
         for (String line : lines) {
             String trimmed = line.trim();
             if (trimmed.isEmpty()) continue;
 
-            if (trimmed.matches("^(PHASE|단계|Step)\\s*\\d+.*") ||
-                trimmed.matches("^\\d+[\\.\\)].*")) {
+            if (PLAN_STEP_HEADER_PATTERN.matcher(trimmed).matches() ||
+                PLAN_NUMBERED_ITEM_PATTERN.matcher(trimmed).matches()) {
 
                 if (currentStep.length() > 0) {
                     steps.add(currentStep.toString().trim());
                     currentStep = new StringBuilder();
                 }
 
-                currentStep.append(trimmed.replaceFirst("^(PHASE|단계|Step)\\s*\\d+[:\\-\\.]?\\s*", ""));
+                currentStep.append(PLAN_STEP_HEADER_REPLACE_PATTERN.matcher(trimmed).replaceFirst(""));
             } else if (trimmed.startsWith("MATERIALS") || trimmed.startsWith("재료")) {
                 break;
             } else if (currentStep.length() > 0 && trimmed.startsWith("-")) {
@@ -96,7 +109,7 @@ public final class AiPlanPresentationHelper {
             player.sendMessage(Text.translatable("ai.plan.summary.empty"), false);
             return;
         }
-        for (String line : planText.split("\\r?\\n")) {
+        for (String line : NEWLINE_PATTERN.split(planText)) {
             String trimmed = line.trim();
             if (trimmed.isEmpty()) continue;
             player.sendMessage(Text.translatable("ai.plan.summary.line", trimmed), false);

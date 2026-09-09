@@ -11,13 +11,18 @@ import java.util.List;
  */
 public final class AiPromptSupport {
 
-    private static final String PLAN_STEP_HEADER_REGEX = "^(PHASE|단계|Step)\\s*\\d+.*";
-    private static final String PLAN_NUMBERED_ITEM_REGEX = "^\\d+[.)].*";
-    private static final String PLAN_STEP_HEADER_REPLACE_REGEX = "^(PHASE|단계|Step)\\s*\\d+[-:.]?\\s*";
-    private static final String PLAN_SECTION_NUMBER_EXTRACT_REGEX = "^(PHASE|단계|Step)\\s*(\\d+).*";
-    private static final String PLAN_SECTION_NUMBER_REPLACE_REGEX = "^(PHASE|단계|Step)\\s*(\\d+).*";
-    private static final String NUMBERED_LINE_EXTRACT_REGEX = "^(\\d+)[.)].*";
-    private static final String NUMBERED_LINE_REPLACE_REGEX = "^(\\d+)[.)].*";
+    private static final java.util.regex.Pattern PLAN_STEP_HEADER_PATTERN =
+            java.util.regex.Pattern.compile("^(PHASE|단계|Step)\\s*\\d+.*");
+    private static final java.util.regex.Pattern PLAN_NUMBERED_ITEM_PATTERN =
+            java.util.regex.Pattern.compile("^\\d+[.)].*");
+    private static final java.util.regex.Pattern PLAN_STEP_HEADER_REPLACE_PATTERN =
+            java.util.regex.Pattern.compile("^(PHASE|단계|Step)\\s*\\d+[-:.]?\\s*");
+    private static final java.util.regex.Pattern PLAN_SECTION_NUMBER_PATTERN =
+            java.util.regex.Pattern.compile("^(PHASE|단계|Step)\\s*(\\d+).*");
+    private static final java.util.regex.Pattern NUMBERED_LINE_PATTERN =
+            java.util.regex.Pattern.compile("^(\\d+)[.)].*");
+    private static final java.util.regex.Pattern NEWLINE_PATTERN =
+            java.util.regex.Pattern.compile("\\r?\\n");
 
     private static final String MATERIALS_HEADER_EN = "MATERIALS";
     private static final String MATERIALS_HEADER_KO = "재료";
@@ -63,20 +68,20 @@ public final class AiPromptSupport {
         List<String> steps = new ArrayList<>();
         if (planText == null || planText.isBlank()) return steps;
 
-        String[] lines = planText.split("\\r?\\n");
+        String[] lines = NEWLINE_PATTERN.split(planText);
         StringBuilder currentStep = new StringBuilder();
 
         for (String line : lines) {
             String trimmed = line.trim();
             if (trimmed.isEmpty()) continue;
 
-            if (trimmed.matches(PLAN_STEP_HEADER_REGEX) ||
-                trimmed.matches(PLAN_NUMBERED_ITEM_REGEX)) {
+            if (PLAN_STEP_HEADER_PATTERN.matcher(trimmed).matches() ||
+                PLAN_NUMBERED_ITEM_PATTERN.matcher(trimmed).matches()) {
                 if (!currentStep.isEmpty()) {
                     steps.add(currentStep.toString().trim());
                     currentStep = new StringBuilder();
                 }
-                currentStep.append(trimmed.replaceFirst(PLAN_STEP_HEADER_REPLACE_REGEX, ""));
+                currentStep.append(PLAN_STEP_HEADER_REPLACE_PATTERN.matcher(trimmed).replaceFirst(""));
             } else if (trimmed.startsWith(MATERIALS_HEADER_EN) || trimmed.startsWith(MATERIALS_HEADER_KO)) {
                 break;
             } else if (!currentStep.isEmpty() && trimmed.startsWith("-")) {
@@ -111,7 +116,7 @@ public final class AiPromptSupport {
     public static String extractRelevantPlanSection(String fullPlan, int currentStep, int totalSteps) {
         if (fullPlan == null || fullPlan.isEmpty()) return fullPlan;
 
-        String[] lines = fullPlan.split("\\r?\\n");
+        String[] lines = NEWLINE_PATTERN.split(fullPlan);
         StringBuilder result = new StringBuilder();
 
         int startStep = Math.max(1, currentStep - RELEVANT_PLAN_WINDOW_SIZE);
@@ -122,18 +127,20 @@ public final class AiPromptSupport {
 
         for (String line : lines) {
             String trimmed = line.trim();
-            if (trimmed.matches(PLAN_SECTION_NUMBER_EXTRACT_REGEX)) {
+            java.util.regex.Matcher mSection = PLAN_SECTION_NUMBER_PATTERN.matcher(trimmed);
+            if (mSection.matches()) {
                 try {
-                    String numStr = trimmed.replaceFirst(PLAN_SECTION_NUMBER_REPLACE_REGEX, "$2");
-                    lineStepNum = Integer.parseInt(numStr);
+                    lineStepNum = Integer.parseInt(mSection.group(2));
                     inRelevantSection = (lineStepNum >= startStep && lineStepNum <= endStep);
                 } catch (NumberFormatException ignored) { }
-            } else if (trimmed.matches(NUMBERED_LINE_EXTRACT_REGEX)) {
-                try {
-                    String numStr = trimmed.replaceFirst(NUMBERED_LINE_REPLACE_REGEX, "$1");
-                    lineStepNum = Integer.parseInt(numStr);
-                    inRelevantSection = (lineStepNum >= startStep && lineStepNum <= endStep);
-                } catch (NumberFormatException ignored) { }
+            } else {
+                java.util.regex.Matcher mNumbered = NUMBERED_LINE_PATTERN.matcher(trimmed);
+                if (mNumbered.matches()) {
+                    try {
+                        lineStepNum = Integer.parseInt(mNumbered.group(1));
+                        inRelevantSection = (lineStepNum >= startStep && lineStepNum <= endStep);
+                    } catch (NumberFormatException ignored) { }
+                }
             }
             if (trimmed.startsWith(MATERIALS_HEADER_EN) || trimmed.startsWith(MATERIALS_HEADER_KO) ||
                 trimmed.startsWith(GOAL_HEADER_EN) || trimmed.startsWith(GOAL_HEADER_KO)) {
@@ -147,7 +154,7 @@ public final class AiPromptSupport {
     public static String summarizePreviousContext(String fullContext, int currentStep) {
         if (fullContext == null || fullContext.isEmpty()) return fullContext;
 
-        String[] lines = fullContext.split("\\r?\\n");
+        String[] lines = NEWLINE_PATTERN.split(fullContext);
         StringBuilder result = new StringBuilder();
         result.append(CONTEXT_SUMMARY_PREFIX)
                 .append(Math.max(0, currentStep - CONTEXT_KEEP_RECENT_LINES))

@@ -33,6 +33,7 @@ public class NoisePattern implements Pattern {
 
     private final double scale;
     private final List<Pattern> patterns;
+    private final Pattern[] patternArray;
 
     // ── Perlin permutation table (same as NoiseMask) ────────────────────────
     private static final int[] PERM;
@@ -66,8 +67,9 @@ public class NoisePattern implements Pattern {
     public NoisePattern(double scale, List<Pattern> patterns) {
         if (patterns == null || patterns.isEmpty())
             throw new IllegalArgumentException("NoisePattern requires at least one pattern");
-        this.scale    = scale;
-        this.patterns = Collections.unmodifiableList(patterns);
+        this.scale        = scale;
+        this.patterns     = Collections.unmodifiableList(patterns);
+        this.patternArray = patterns.toArray(new Pattern[0]);
     }
 
     @Override
@@ -77,9 +79,9 @@ public class NoisePattern implements Pattern {
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
         double n = perlin(pos.getX() * scale, pos.getY() * scale, pos.getZ() * scale);
         double normalized = (n + 1.0) * 0.5;                       // [-1,1] → [0,1]
-        int idx = (int)(normalized * patterns.size());
-        idx = MathUtil.clamp(idx, 0, patterns.size() - 1);
-        return patterns.get(idx).apply(ctx, pos, currentBlock);
+        int idx = (int)(normalized * patternArray.length);
+        idx = MathUtil.clamp(idx, 0, patternArray.length - 1);
+        return patternArray[idx].apply(ctx, pos, currentBlock);
     }
 
     @Override
@@ -90,9 +92,11 @@ public class NoisePattern implements Pattern {
     // ── Perlin ──────────────────────────────────────────────────────────────
 
     private static double perlin(double x, double y, double z) {
-        int xi = (int)Math.floor(x) & 255, yi = (int)Math.floor(y) & 255,
-            zi = (int)Math.floor(z) & 255;
-        double xf = x-Math.floor(x), yf = y-Math.floor(y), zf = z-Math.floor(z);
+        int flX = (int) Math.floor(x);
+        int flY = (int) Math.floor(y);
+        int flZ = (int) Math.floor(z);
+        int xi = flX & 255, yi = flY & 255, zi = flZ & 255;
+        double xf = x - flX, yf = y - flY, zf = z - flZ;
         double u = fade(xf), v = fade(yf), w = fade(zf);
         int a = PERM[xi]+yi, aa = PERM[a]+zi, ab = PERM[a+1]+zi;
         int b = PERM[xi+1]+yi, ba = PERM[b]+zi, bb = PERM[b+1]+zi;

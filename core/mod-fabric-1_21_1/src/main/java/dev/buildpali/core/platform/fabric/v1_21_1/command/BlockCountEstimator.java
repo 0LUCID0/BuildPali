@@ -12,12 +12,15 @@ import dev.buildpali.api.world.BlockPos3i;
  * Extracted from BuildPaliCommandRegistry for modularity.
  */
 public final class BlockCountEstimator {
+    private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
+    private static final java.util.regex.Pattern COMMA_OR_X_PATTERN = java.util.regex.Pattern.compile("[,x]");
+
     private BlockCountEstimator() {}
 
     public static int estimate(String command, SelectionService sel) {
         if (command == null || command.isEmpty()) return 0;
 
-        String[] parts = command.trim().split("\\s+");
+        String[] parts = WHITESPACE_PATTERN.split(command.trim());
         if (parts.length == 0) return 0;
 
         String cmdName = parts[0].toLowerCase(Locale.ROOT);
@@ -189,6 +192,14 @@ public final class BlockCountEstimator {
         return sizeX * sizeY * sizeZ;
     }
 
+    private static boolean containsDigit(String s) {
+        if (s == null || s.isEmpty()) return false;
+        for (int i = 0; i < s.length(); i++) {
+            if (Character.isDigit(s.charAt(i))) return true;
+        }
+        return false;
+    }
+
     private static int estimateMazeBlocks(String[] parts, SelectionService sel) {
         BlockPos3i p1 = sel.getPos1();
         BlockPos3i p2 = sel.getPos2();
@@ -203,12 +214,12 @@ public final class BlockCountEstimator {
         if (parts.length >= 3) {
             try {
                 String sizeSpec = parts[2];
-                if (sizeSpec.matches(".*\\d.*")) {
+                if (containsDigit(sizeSpec)) {
                     if (sizeSpec.contains("-")) {
                         String[] range = sizeSpec.split("-");
                         roomSize = (Integer.parseInt(range[0]) + Integer.parseInt(range[1])) / 2;
                     } else if (sizeSpec.contains(",") || sizeSpec.contains("x")) {
-                        String[] dims = sizeSpec.split("[,x]");
+                        String[] dims = COMMA_OR_X_PATTERN.split(sizeSpec);
                         roomSize = (Integer.parseInt(dims[0]) + Integer.parseInt(dims[1])) / 2;
                     } else {
                         roomSize = Integer.parseInt(sizeSpec);

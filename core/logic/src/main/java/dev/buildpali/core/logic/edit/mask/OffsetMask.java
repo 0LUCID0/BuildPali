@@ -59,10 +59,14 @@ public class OffsetMask implements WorldAwareMask {
         return world != null;
     }
 
+    private final ThreadLocal<BlockPos3i.Mutable> queryPos =
+        ThreadLocal.withInitial(BlockPos3i.Mutable::new);
+
     @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
         if (world == null) return true; // safe fallback
-        BlockPos3i offset = pos.add(dx, dy, dz);
+        BlockPos3i.Mutable offset = queryPos.get();
+        offset.set(pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz);
         String offsetBlock = world.getBlockAt(offset);
         return inner.test(offset, offsetBlock != null ? offsetBlock : "air");
     }

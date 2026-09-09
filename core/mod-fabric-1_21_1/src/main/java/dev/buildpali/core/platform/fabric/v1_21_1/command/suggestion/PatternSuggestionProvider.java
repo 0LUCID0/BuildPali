@@ -31,6 +31,7 @@ import java.util.logging.Logger;
 public class PatternSuggestionProvider {
 
     private static final Logger LOGGER = Logger.getLogger(PatternSuggestionProvider.class.getName());
+    private static final java.util.regex.Pattern PERCENT_DIGITS_PATTERN = java.util.regex.Pattern.compile("^%?\\d+$");
 
     // Cached list of block ids (string form). Populated once when registry is available.
     private static final List<String> CACHED_BLOCK_IDS = new CopyOnWriteArrayList<>();
@@ -168,7 +169,7 @@ public class PatternSuggestionProvider {
 
         // Step 2: If only digits (for percentage), suggest percentage completion
         // Accept digits or leading '%' then digits (e.g., '%70' or '70')
-        if (currentPart.matches("%?\\d+")) {
+        if (PERCENT_DIGITS_PATTERN.matcher(currentPart).matches()) {
             // Offer typed-percentage completion plus smart suggestions
             String normalized = currentPart.startsWith("%") ? currentPart.substring(1) : currentPart;
             builder.suggest(finalPrefix + normalized + "%");

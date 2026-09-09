@@ -51,12 +51,16 @@ public class BlockMask implements Mask {
      * @param normalizeIds whether to normalize IDs (add minecraft: prefix if missing)
      */
     public BlockMask(Collection<String> blockIds, boolean normalizeIds) {
-        this.allowedBlocks = new HashSet<>();
+        this.allowedBlocks = new HashSet<>(blockIds.size() * 2);
         this.normalizeIds = normalizeIds;
 
         for (String id : blockIds) {
             if (id != null && !id.isEmpty()) {
-                allowedBlocks.add(normalizeBlockId(id));
+                String norm = normalizeBlockId(id);
+                allowedBlocks.add(norm);
+                if (norm.startsWith("minecraft:")) {
+                    allowedBlocks.add(norm.substring(10));
+                }
             }
         }
     }
@@ -65,7 +69,11 @@ public class BlockMask implements Mask {
     public boolean test(BlockPos3i pos, String currentBlockId) {
         if (currentBlockId == null) return false;
 
-        String normalizedId = normalizeIds ? normalizeBlockId(currentBlockId) : currentBlockId;
+        // Fast path: direct match without string allocation (handles both namespaced and short IDs)
+        if (allowedBlocks.contains(currentBlockId)) return true;
+        if (!normalizeIds) return false;
+
+        String normalizedId = normalizeBlockId(currentBlockId);
         return allowedBlocks.contains(normalizedId);
     }
 

@@ -81,6 +81,15 @@ public final class AliasParameterParser {
         }
     }
 
+    private static boolean isDigits(String s) {
+        if (s.isEmpty()) return false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c < '0' || c > '9') return false;
+        }
+        return true;
+    }
+
     public static String substituteParameters(String commandPhrase, String... args) {
         String result = substitutePositionalArgs(commandPhrase, args);
 
@@ -93,7 +102,7 @@ public final class AliasParameterParser {
         while (matcher.find()) {
             String paramContent = matcher.group(1);
 
-            if (paramContent.matches("\\d+")) {
+            if (isDigits(paramContent)) {
                 matcher.appendReplacement(sb, Matcher.quoteReplacement("{" + paramContent + "}"));
                 continue;
             }

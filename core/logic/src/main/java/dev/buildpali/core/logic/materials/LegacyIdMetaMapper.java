@@ -32,6 +32,7 @@ import java.util.logging.Logger;
  */
 public class LegacyIdMetaMapper implements MaterialMapper {
     private static final Logger LOGGER = Logger.getLogger(LegacyIdMetaMapper.class.getName());
+    private static final java.util.regex.Pattern NUMERIC_LEGACY_PATTERN = java.util.regex.Pattern.compile("^\\d+:\\d+$");
 
     private final Map<String, String> table = new HashMap<>();
     private final UnknownMappingPolicy policy;
@@ -116,7 +117,7 @@ public class LegacyIdMetaMapper implements MaterialMapper {
 
         // If numeric legacy pattern (id:meta) and policy allows fallback, generate on-demand placeholder
         try {
-            if (norm.matches("\\d+:\\d+")) {
+            if (NUMERIC_LEGACY_PATTERN.matcher(norm).matches()) {
                 if (policy != UnknownMappingPolicy.REJECT) {
                     String placeholder = "legacy:" + norm.replace(':', '_');
                     table.put(norm, placeholder);

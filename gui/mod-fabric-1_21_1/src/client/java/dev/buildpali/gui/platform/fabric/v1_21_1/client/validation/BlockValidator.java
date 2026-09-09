@@ -23,7 +23,7 @@ public class BlockValidator {
         // 네임스페이스 포함 형식 검사
         if (!trimmed.contains(":")) {
             // Shorthand 형식 검사 (알파벳, 숫자, 언더스코어만 허용)
-            return trimmed.matches("^[a-z0-9_]+$");
+            return isAlphaNumericUnder(trimmed);
         }
 
         try {
@@ -34,11 +34,42 @@ public class BlockValidator {
 
             // 네임스페이스와 경로가 비어있지 않고 유효한 문자만 포함
             return !namespace.isEmpty() && !path.isEmpty()
-                && namespace.matches("^[a-z0-9_\\-]*$")
-                && path.matches("^[a-z0-9_/\\-]*$");
+                && isValidNamespace(namespace)
+                && isValidPath(path);
         } catch (Exception e) {
             return false;
         }
+    }
+
+    private static boolean isAlphaNumericUnder(String s) {
+        if (s.isEmpty()) return false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_')) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isValidNamespace(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-')) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isValidPath(String s) {
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-' || c == '/')) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -94,6 +125,9 @@ public class BlockValidator {
         return BlockAutocomplete.suggest(partial);
     }
 
+    private static final java.util.regex.Pattern PROPERTY_PAIR_PATTERN =
+            java.util.regex.Pattern.compile("^[a-z_]+=.+$");
+
     /**
      * Block properties 유효성 검사 (향후 확장용).
      * 예: "powered=true,facing=north"
@@ -106,7 +140,7 @@ public class BlockValidator {
         // 기본 형식 검사 (key=value,key2=value2)
         String[] pairs = properties.split(",");
         for (String pair : pairs) {
-            if (!pair.matches("^[a-z_]+=.+$")) {
+            if (!PROPERTY_PAIR_PATTERN.matcher(pair).matches()) {
                 return false;
             }
         }

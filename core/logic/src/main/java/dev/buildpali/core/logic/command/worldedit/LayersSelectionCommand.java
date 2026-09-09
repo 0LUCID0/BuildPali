@@ -27,6 +27,9 @@ public class LayersSelectionCommand implements SelectionCommand {
         return "^layers\\s+(.+)$";
     }
 
+    private static final java.util.regex.Pattern LAYER_SPEC_PATTERN =
+            java.util.regex.Pattern.compile("(?:y\\s*=\\s*)?(\\d+)-(\\d+)\\s*:\\s*(.+)");
+
     @Override
     public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
         if (!context.hasSelection()) {
@@ -40,8 +43,7 @@ public class LayersSelectionCommand implements SelectionCommand {
 
         for (String part : spec.split(",")) {
             part = part.trim();
-            Matcher m = java.util.regex.Pattern.compile(
-                    "(?:y\\s*=\\s*)?(\\d+)-(\\d+)\\s*:\\s*(.+)").matcher(part);
+            Matcher m = LAYER_SPEC_PATTERN.matcher(part);
             if (!m.matches()) {
                 return CompletableFuture.completedFuture(
                     new CommandResult(false, "Invalid layer spec: '" + part + "'. Expected y=start-end:block")

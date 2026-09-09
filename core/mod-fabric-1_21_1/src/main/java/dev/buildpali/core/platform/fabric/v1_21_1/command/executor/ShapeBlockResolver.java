@@ -20,6 +20,7 @@ import java.util.logging.Logger;
  */
 public final class ShapeBlockResolver {
     private static final Logger LOGGER = Logger.getLogger(ShapeBlockResolver.class.getName());
+    private static final java.util.regex.Pattern NUMERIC_LEGACY_PATTERN = java.util.regex.Pattern.compile("^\\d+:\\d+$");
 
     private ShapeBlockResolver() {}
 
@@ -62,7 +63,7 @@ public final class ShapeBlockResolver {
         }
 
         try {
-            if (blockName.matches("\\d+:\\d+")) {
+            if (NUMERIC_LEGACY_PATTERN.matcher(blockName).matches()) {
                 UnknownMappingPolicy policy = UnknownMappingPolicy.WARN_AND_FALLBACK;
                 String fallback = "minecraft:air";
                 try {

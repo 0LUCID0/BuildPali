@@ -26,6 +26,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public class PercentMask implements Mask {
 
     private final double percent; // 0.0 – 100.0
+    private final double threshold; // 0.0 – 1.0
 
     /**
      * Creates a percentage mask.
@@ -33,12 +34,13 @@ public class PercentMask implements Mask {
      * @param percent probability (0–100) that a block passes the mask
      */
     public PercentMask(double percent) {
-        this.percent = MathUtil.clamp(percent, 0.0, 100.0);
+        this.percent   = MathUtil.clamp(percent, 0.0, 100.0);
+        this.threshold = this.percent * 0.01;
     }
 
     @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
-        return ThreadLocalRandom.current().nextDouble() * 100.0 < percent;
+        return ThreadLocalRandom.current().nextDouble() < threshold;
     }
 
     @Override

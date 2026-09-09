@@ -17,13 +17,12 @@ public class BlockStateTransformer {
     private static final Pattern SHAPE_PATTERN = Pattern.compile("shape=(straight|inner_left|inner_right|outer_left|outer_right)");
     private static final Pattern TYPE_PATTERN = Pattern.compile("type=(top|bottom|double)");
     private static final Pattern RAIL_SHAPE_PATTERN = Pattern.compile("shape=(north_south|east_west|north_east|north_west|south_east|south_west|ascending_north|ascending_south|ascending_east|ascending_west)");
-    private static final Pattern MODE_PATTERN = Pattern.compile("mode=(compare|subtract)");
-    private static final Pattern DELAY_PATTERN = Pattern.compile("delay=(\\d+)");
     /**
      * Rotate a block state by the given angle (90, 180, 270).
      */
     public static String rotateBlockState(String blockId, int angle) {
-        if (angle == 0 || angle == 360) return blockId;
+        if (blockId == null || angle == 0 || angle == 360) return blockId;
+        if (blockId.indexOf('[') < 0) return blockId; // Simple block with no properties
 
         String result = blockId;
 
@@ -67,16 +66,6 @@ public class BlockStateTransformer {
             result = result.replace("shape=" + rshape, "shape=" + newRail);
         }
 
-        // Ensure comparator/repeater mode/delay preserved (no-op) but included for clarity
-        Matcher modeMatcher = MODE_PATTERN.matcher(result);
-        if (modeMatcher.find()) {
-            // leave as-is
-        }
-        Matcher delayMatcher = DELAY_PATTERN.matcher(result);
-        if (delayMatcher.find()) {
-            // leave as-is
-        }
-
         // Preserve waterlogged/open/powered etc. (no change on rotation)
         // Hinge handling: generally hinge stays the same on pure rotation around Y,
         // but for flips the hinge may invert (handled in flipBlockState).
@@ -88,6 +77,8 @@ public class BlockStateTransformer {
      * Flip a block state along the given direction.
      */
     public static String flipBlockState(String blockId, String direction) {
+        if (blockId == null || blockId.indexOf('[') < 0) return blockId; // Simple block with no properties
+
         String result = blockId;
 
         // Flip facing property
@@ -147,16 +138,6 @@ public class BlockStateTransformer {
             int rotation = Integer.parseInt(rotationMatcher.group(1));
             int newRotation = flipRotationValue(rotation, direction);
             result = result.replace("rotation=" + rotation, "rotation=" + newRotation);
-        }
-
-        // Preserve comparator mode and repeater delay explicitly (no-op preserved)
-        Matcher modeMatcher2 = MODE_PATTERN.matcher(result);
-        if (modeMatcher2.find()) {
-            // no-op
-        }
-        Matcher delayMatcher2 = DELAY_PATTERN.matcher(result);
-        if (delayMatcher2.find()) {
-            // no-op
         }
 
         return result;

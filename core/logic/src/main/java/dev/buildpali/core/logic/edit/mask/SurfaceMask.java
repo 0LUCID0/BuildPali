@@ -56,6 +56,9 @@ public class SurfaceMask implements WorldAwareMask {
         return world != null;
     }
 
+    private final ThreadLocal<BlockPos3i.Mutable> queryPos =
+        ThreadLocal.withInitial(BlockPos3i.Mutable::new);
+
     @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
         // If the current block is air, it is never a "surface" block
@@ -64,10 +67,15 @@ public class SurfaceMask implements WorldAwareMask {
         // Without world access, fall back to pass-all
         if (world == null) return true;
 
+        BlockPos3i.Mutable q = queryPos.get();
+        int px = pos.getX();
+        int py = pos.getY();
+        int pz = pos.getZ();
+
         for (int[] d : FACES) {
             if (horizontalOnly && d[1] != 0) continue; // skip vertical faces
-            BlockPos3i neighbour = pos.add(d[0], d[1], d[2]);
-            String neighbourId = world.getBlockAt(neighbour);
+            q.set(px + d[0], py + d[1], pz + d[2]);
+            String neighbourId = world.getBlockAt(q);
             if (Mask.isAir(neighbourId)) return true;
         }
         return false;

@@ -589,11 +589,17 @@ public final class OmniChatManager {
         if (prefix.startsWith("/")) {
             String cmd = prefix.substring(1).trim();
             client.player.networkHandler.sendChatCommand(cmd + " " + text);
-        } else if (prefix.matches("^[a-zA-Z0-9_]+.*")) {
+        } else if (isWordStart(prefix)) {
             client.player.networkHandler.sendChatCommand(prefix + " " + text);
         } else {
             client.player.networkHandler.sendChatMessage(prefix + text);
         }
+    }
+
+    private static boolean isWordStart(String s) {
+        if (s.isEmpty()) return false;
+        char c = s.charAt(0);
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
     }
 
     private void sendGlobalChat(String text) {
