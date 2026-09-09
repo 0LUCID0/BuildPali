@@ -59,6 +59,7 @@ public class PanelInputHandler {
             case IO        -> WorldEditorPanelRenderer.handleIoClick(mouseX, mouseY, panel.x, panel.y, panel.width, state);
             case AI        -> WorldEditorPanelRenderer.handleAiClick(mouseX, mouseY, panel.x, panel.y, panel.width, state);
             case SETTINGS  -> WorldEditorPanelRenderer.handleSettingsClick(mouseX, mouseY, panel.x, panel.y, panel.width, state);
+            case OBJECT    -> WorldEditorPanelRenderer.handleObjectClick(mouseX, mouseY, panel.x, panel.y, panel.width, state);
             default        -> false;
         };
     }

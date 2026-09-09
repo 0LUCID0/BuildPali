@@ -62,6 +62,9 @@ public final class PanelWorldEditorRenderer {
             case SETTINGS:
                 WorldEditorPanelRenderer.renderSettings(context, textRenderer, panel.x, startY, panel.width, panel.height, mouseX, mouseY, state);
                 break;
+            case OBJECT:
+                WorldEditorPanelRenderer.renderObject(context, textRenderer, panel.x, startY, panel.width, panel.height, mouseX, mouseY, state);
+                break;
             default:
                 break;
         }

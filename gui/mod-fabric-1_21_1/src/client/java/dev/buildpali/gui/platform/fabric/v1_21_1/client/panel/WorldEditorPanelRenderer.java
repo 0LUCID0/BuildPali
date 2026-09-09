@@ -4,6 +4,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.section.A
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.section.ClipboardSectionRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.section.HistorySectionRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.section.IoSectionRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.section.ObjectSectionRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.section.SelectionSectionRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.section.SettingsSectionRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.section.ShapeSectionRenderer;
@@ -40,6 +41,7 @@ public final class WorldEditorPanelRenderer {
     public static final int IO_CONTENT_H        = IoSectionRenderer.CONTENT_H;
     public static final int AI_CONTENT_H        = AiSectionRenderer.CONTENT_H;
     public static final int SETTINGS_CONTENT_H  = SettingsSectionRenderer.CONTENT_H;
+    public static final int OBJECT_CONTENT_H    = ObjectSectionRenderer.CONTENT_H;
     // ══════════════ 섹션 렌더러 싱글턴 ══════════════
     private static final WorldEditorSectionRenderer SHAPE     = new ShapeSectionRenderer();
     private static final WorldEditorSectionRenderer SELECTION = new SelectionSectionRenderer();
@@ -49,6 +51,7 @@ public final class WorldEditorPanelRenderer {
     private static final WorldEditorSectionRenderer IO        = new IoSectionRenderer();
     private static final WorldEditorSectionRenderer AI        = new AiSectionRenderer();
     private static final WorldEditorSectionRenderer SETTINGS  = new SettingsSectionRenderer();
+    private static final WorldEditorSectionRenderer OBJECT    = new ObjectSectionRenderer();
     // ══════════════ 위임 API ══════════════
     public static void renderShape(DrawContext ctx, TextRenderer tr, int px, int py, int pw, int ph, int mouseX, int mouseY, WorldEditorPanelState s) { SHAPE.render(ctx, tr, px, py, pw, ph, mouseX, mouseY, s); }
     public static boolean handleShapeClick(double mx, double my, int px, int py, int pw, WorldEditorPanelState s) { return SHAPE.handleClick(mx, my, px, py, pw, s); }
@@ -66,6 +69,8 @@ public final class WorldEditorPanelRenderer {
     public static boolean handleAiClick(double mx, double my, int px, int py, int pw, WorldEditorPanelState s) { return AI.handleClick(mx, my, px, py, pw, s); }
     public static void renderSettings(DrawContext ctx, TextRenderer tr, int px, int py, int pw, int ph, int mouseX, int mouseY, WorldEditorPanelState s) { SETTINGS.render(ctx, tr, px, py, pw, ph, mouseX, mouseY, s); }
     public static boolean handleSettingsClick(double mx, double my, int px, int py, int pw, WorldEditorPanelState s) { return SETTINGS.handleClick(mx, my, px, py, pw, s); }
+    public static void renderObject(DrawContext ctx, TextRenderer tr, int px, int py, int pw, int ph, int mouseX, int mouseY, WorldEditorPanelState s) { OBJECT.render(ctx, tr, px, py, pw, ph, mouseX, mouseY, s); }
+    public static boolean handleObjectClick(double mx, double my, int px, int py, int pw, WorldEditorPanelState s) { return OBJECT.handleClick(mx, my, px, py, pw, s); }
     // ══════════════ 하위 호환용 유틸 ══════════════
     /** @deprecated {@link PanelUiToolkit#isOver} 사용을 권장. */
     @Deprecated

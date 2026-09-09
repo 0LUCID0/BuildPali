@@ -473,5 +473,15 @@ public class WorldEditorPanelState {
     public List<String> regionDistrLines = new ArrayList<String>(Arrays.asList(
         "stone: 42%", "dirt: 18%", "gravel: 10%", "other: 30%"
     ));
+
+    // ═══════════════════════════════════════════════════
+    //  OBJECT 패널 상태
+    // ═══════════════════════════════════════════════════
+    public int objMoveStep = 1;
+    public int objRepeatCount = 4;
+    public String objReplaceFrom = "stone";
+    public String objReplaceTo = "deepslate";
+    public boolean objReplaceFromFocused = false;
+    public boolean objReplaceToFocused = false;
 }
 

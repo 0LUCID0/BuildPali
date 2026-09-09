@@ -99,7 +99,7 @@ public final class ModuleAvailabilityRegistry {
     public static boolean isOwoPanelAvailable(String panelKey) {
         return switch (panelKey) {
             // Core 의존 → 항상 활성
-            case "sel", "shape", "ops", "brush", "pat", "mask", "hist" -> true;
+            case "sel", "shape", "ops", "brush", "pat", "mask", "hist", "obj", "object" -> true;
             // 인벤토리/크리에이티브 → 항상 활성
             case "inv", "creative" -> true;
             // 선택적 모듈

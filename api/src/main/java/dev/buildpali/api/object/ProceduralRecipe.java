@@ -32,4 +32,26 @@ public interface ProceduralRecipe {
      * Serializes this procedural rule to an AI/engine friendly summary string.
      */
     String toSummaryString();
+
+    /**
+     * Sub-interface for periodic shape grammar rules.
+     */
+    interface ShapeGrammarRecipe extends ProceduralRecipe {
+        int getPeriodX();
+        int getPeriodZ();
+        int getRepeatCountX();
+        int getRepeatCountZ();
+        ShapeGrammarRecipe withRepeatCount(int newRepeatX, int newRepeatZ);
+    }
+
+    /**
+     * Sub-interface for procedural noise terrain profiles.
+     */
+    interface NoiseTerrainRecipe extends ProceduralRecipe {
+        String getNoiseType();
+        double getFrequency();
+        double getAmplitude();
+        int getOctaves();
+        double getRoughness();
+    }
 }

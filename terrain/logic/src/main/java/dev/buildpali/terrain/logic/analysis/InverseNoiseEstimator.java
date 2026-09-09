@@ -12,7 +12,7 @@ import java.util.*;
  */
 public final class InverseNoiseEstimator {
 
-    public static class NoiseProfile implements ProceduralRecipe {
+    public static class NoiseProfile implements ProceduralRecipe.NoiseTerrainRecipe {
         private final String noiseType;
         private final double frequency;
         private final double amplitude;

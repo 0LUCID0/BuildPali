@@ -37,7 +37,15 @@ public enum VoxelObjectType {
         return id;
     }
 
+    public String id() {
+        return id;
+    }
+
     public String getDisplayName() {
+        return displayName;
+    }
+
+    public String displayName() {
         return displayName;
     }
 }

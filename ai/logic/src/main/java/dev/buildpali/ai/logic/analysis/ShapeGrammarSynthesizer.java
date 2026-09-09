@@ -13,7 +13,7 @@ import java.util.*;
  */
 public final class ShapeGrammarSynthesizer {
 
-    public static class GrammarRecipe implements ProceduralRecipe {
+    public static class GrammarRecipe implements ProceduralRecipe.ShapeGrammarRecipe {
         private final String ruleType;
         private final int periodX;
         private final int periodZ;
@@ -52,10 +52,17 @@ public final class ShapeGrammarSynthesizer {
             return summary;
         }
 
-        public int getPeriodX() { return periodX; }
-        public int getPeriodZ() { return periodZ; }
-        public int getRepeatCountX() { return repeatCountX; }
-        public int getRepeatCountZ() { return repeatCountZ; }
+        @Override public int getPeriodX() { return periodX; }
+        @Override public int getPeriodZ() { return periodZ; }
+        @Override public int getRepeatCountX() { return repeatCountX; }
+        @Override public int getRepeatCountZ() { return repeatCountZ; }
+
+        @Override
+        public ShapeGrammarRecipe withRepeatCount(int newRepeatX, int newRepeatZ) {
+            String newSummary = String.format(Locale.ROOT, "%s(periodX=%d, periodZ=%d, repX=%d, repZ=%d, conf=%.0f%%)",
+                    ruleType, periodX, periodZ, newRepeatX, newRepeatZ, confidence * 100);
+            return new GrammarRecipe(ruleType, periodX, periodZ, newRepeatX, newRepeatZ, confidence, newSummary);
+        }
     }
 
     private ShapeGrammarSynthesizer() {}

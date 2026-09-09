@@ -118,6 +118,7 @@ public class DockablePanelContentRenderer {
             case IO:
             case AI:
             case SETTINGS:
+            case OBJECT:
                 PanelWorldEditorRenderer.renderWorldEditorContent(context, panel, mouseX, mouseY, textRenderer);
                 break;
             default:

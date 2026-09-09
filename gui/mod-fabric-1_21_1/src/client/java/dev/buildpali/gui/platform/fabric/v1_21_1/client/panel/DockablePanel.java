@@ -70,7 +70,8 @@ public class DockablePanel {
         MASK("gui.panel.type.mask"),
         PATTERN("gui.panel.type.pattern"),
         BIOME("gui.panel.type.biome"),
-        REGION_INFO("gui.panel.type.region_info");
+        REGION_INFO("gui.panel.type.region_info"),
+        OBJECT("gui.panel.type.object");
 
         public final String translationKey;
 
@@ -237,7 +238,7 @@ public class DockablePanel {
     public boolean isWorldEditorPanel() {
         return switch (panelType) {
             case SHAPE, SELECTION, CLIPBOARD, HISTORY, TERRAIN, IO, AI, SETTINGS,
-                 OPERATIONS, BRUSH, GENERATE, MASK, PATTERN, BIOME, REGION_INFO -> true;
+                 OPERATIONS, BRUSH, GENERATE, MASK, PATTERN, BIOME, REGION_INFO, OBJECT -> true;
             default -> false;
         };
     }
@@ -255,6 +256,7 @@ public class DockablePanel {
             case IO        -> WorldEditorPanelRenderer.IO_CONTENT_H;
             case AI        -> WorldEditorPanelRenderer.AI_CONTENT_H;
             case SETTINGS  -> WorldEditorPanelRenderer.SETTINGS_CONTENT_H;
+            case OBJECT    -> WorldEditorPanelRenderer.OBJECT_CONTENT_H;
             default        -> 400;
         };
     }
@@ -454,7 +456,7 @@ public class DockablePanel {
             case MONITORING: return MONITORING_CONTENT_WIDTH;
             case PROPERTIES: return 280;
             case SHAPE: case SELECTION: case CLIPBOARD: case HISTORY:
-            case TERRAIN: case IO: case AI: case SETTINGS:
+            case TERRAIN: case IO: case AI: case SETTINGS: case OBJECT:
                 return 220;
             default: return 250;
         }
@@ -477,6 +479,7 @@ public class DockablePanel {
             case IO:        return WorldEditorPanelRenderer.IO_CONTENT_H;
             case AI:        return WorldEditorPanelRenderer.AI_CONTENT_H;
             case SETTINGS:  return WorldEditorPanelRenderer.SETTINGS_CONTENT_H;
+            case OBJECT:    return WorldEditorPanelRenderer.OBJECT_CONTENT_H;
             default: return 400;
         }
     }

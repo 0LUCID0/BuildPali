@@ -181,7 +181,7 @@ public final class ClipboardTransform {
     /**
      * Rotates directional block state properties.
      */
-    private static String rotateBlockState(String blockState, Rotation rotation) {
+    public static String rotateBlockState(String blockState, Rotation rotation) {
         if (rotation == Rotation.NONE) return blockState;
 
         // Parse block state
@@ -345,7 +345,7 @@ public final class ClipboardTransform {
     /**
      * Flips directional block state properties.
      */
-    private static String flipBlockState(String blockState, FlipAxis axis) {
+    public static String flipBlockState(String blockState, FlipAxis axis) {
         int bracketStart = blockState.indexOf('[');
         if (bracketStart < 0) return blockState;
 

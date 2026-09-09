@@ -105,6 +105,28 @@ public final class VoxelObject {
         return blocks.size();
     }
 
+    public BlockPos3i minBound() {
+        if (blocks.isEmpty()) return pivot;
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+        for (BlockPos3i rel : blocks.keySet()) {
+            if (rel.getX() < minX) minX = rel.getX();
+            if (rel.getY() < minY) minY = rel.getY();
+            if (rel.getZ() < minZ) minZ = rel.getZ();
+        }
+        return new BlockPos3i(pivot.getX() + minX, pivot.getY() + minY, pivot.getZ() + minZ);
+    }
+
+    public BlockPos3i maxBound() {
+        if (blocks.isEmpty()) return pivot;
+        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+        for (BlockPos3i rel : blocks.keySet()) {
+            if (rel.getX() > maxX) maxX = rel.getX();
+            if (rel.getY() > maxY) maxY = rel.getY();
+            if (rel.getZ() > maxZ) maxZ = rel.getZ();
+        }
+        return new BlockPos3i(pivot.getX() + maxX, pivot.getY() + maxY, pivot.getZ() + maxZ);
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

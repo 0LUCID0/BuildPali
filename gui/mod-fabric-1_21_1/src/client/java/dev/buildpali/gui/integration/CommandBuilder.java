@@ -409,4 +409,54 @@ public class CommandBuilder {
     public static void sendSculptToggle() {
         SculptModeHandler.toggle();
     }
+
+    // ═══════════════ OBJECT COMMANDS ═══════════════
+
+    public static void sendObjectScanCommand(int radius) {
+        sendCommand("object scan " + radius);
+    }
+
+    public static void sendObjectTargetCommand() {
+        sendCommand("object target");
+    }
+
+    public static void sendObjectSelectCommand(String id) {
+        sendCommand("object select " + id);
+    }
+
+    public static void sendObjectDeselectCommand() {
+        sendCommand("object deselect");
+    }
+
+    public static void sendObjectInfoCommand() {
+        sendCommand("object info");
+    }
+
+    public static void sendObjectMoveCommand(int dx, int dy, int dz, boolean isCopy) {
+        sendCommand("object move " + dx + " " + dy + " " + dz + (isCopy ? " -copy" : ""));
+    }
+
+    public static void sendObjectRotateCommand(int deg) {
+        sendCommand("object rotate " + deg);
+    }
+
+    public static void sendObjectFlipCommand(String axis) {
+        sendCommand("object flip " + axis);
+    }
+
+    public static void sendObjectCloneCommand() {
+        sendCommand("object clone");
+    }
+
+    public static void sendObjectDeleteCommand() {
+        sendCommand("object delete");
+    }
+
+    public static void sendObjectReplaceCommand(String from, String to) {
+        sendCommand("object replace " + from + " " + to);
+    }
+
+    public static void sendObjectRecipeRepeatCommand(int count) {
+        sendCommand("object recipe repeat " + count);
+    }
 }
