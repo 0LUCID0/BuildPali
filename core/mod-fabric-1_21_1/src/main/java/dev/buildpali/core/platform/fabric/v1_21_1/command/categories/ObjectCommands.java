@@ -60,6 +60,14 @@ public final class ObjectCommands {
         obj.then(CommandManager.literal("target")
             .executes(ObjectCommands::executeTarget));
 
+        // /bp object next
+        obj.then(CommandManager.literal("next")
+            .executes(ObjectCommands::executeNext));
+
+        // /bp object prev
+        obj.then(CommandManager.literal("prev")
+            .executes(ObjectCommands::executePrev));
+
         // /bp object deselect
         obj.then(CommandManager.literal("deselect")
             .executes(ObjectCommands::executeDeselect));
@@ -245,6 +253,34 @@ public final class ObjectCommands {
         ctx.getSource().sendMessage(Text.literal(String.format(Locale.ROOT,
                 "§a[타겟 선택 성공] §e%s [%s] §7(타입: %s, %,d blocks)",
                 found.getKey(), obj.name(), obj.objectType().displayName(), obj.blockCount())));
+        return 1;
+    }
+
+    private static int executeNext(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        Map.Entry<String, VoxelObject> next = VoxelObjectSessionManager.getInstance().selectNext(player.getUuidAsString());
+        if (next == null) {
+            ctx.getSource().sendMessage(Text.literal("§c등록된 객체가 없습니다. /bp object scan 을 실행하세요."));
+            return 0;
+        }
+        ctx.getSource().sendMessage(Text.literal(String.format(Locale.ROOT,
+                "§a[다음 객체 선택] §e%s [%s] §7(타입: %s, %,d blocks)",
+                next.getKey(), next.getValue().name(), next.getValue().objectType().displayName(), next.getValue().blockCount())));
+        return 1;
+    }
+
+    private static int executePrev(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        Map.Entry<String, VoxelObject> prev = VoxelObjectSessionManager.getInstance().selectPrev(player.getUuidAsString());
+        if (prev == null) {
+            ctx.getSource().sendMessage(Text.literal("§c등록된 객체가 없습니다. /bp object scan 을 실행하세요."));
+            return 0;
+        }
+        ctx.getSource().sendMessage(Text.literal(String.format(Locale.ROOT,
+                "§a[이전 객체 선택] §e%s [%s] §7(타입: %s, %,d blocks)",
+                prev.getKey(), prev.getValue().name(), prev.getValue().objectType().displayName(), prev.getValue().blockCount())));
         return 1;
     }
 

@@ -420,6 +420,14 @@ public class CommandBuilder {
         sendCommand("object target");
     }
 
+    public static void sendObjectNextCommand() {
+        sendCommand("object next");
+    }
+
+    public static void sendObjectPrevCommand() {
+        sendCommand("object prev");
+    }
+
     public static void sendObjectSelectCommand(String id) {
         sendCommand("object select " + id);
     }

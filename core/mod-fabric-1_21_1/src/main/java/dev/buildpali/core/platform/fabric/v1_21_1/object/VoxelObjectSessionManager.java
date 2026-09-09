@@ -109,6 +109,30 @@ public final class VoxelObjectSessionManager {
         selectedObjects.remove(playerUuid);
     }
 
+    public Map.Entry<String, VoxelObject> selectNext(String playerUuid) {
+        Map<String, VoxelObject> map = playerObjects.get(playerUuid);
+        if (map == null || map.isEmpty()) return null;
+        List<String> keys = new ArrayList<>(map.keySet());
+        String cur = selectedObjects.get(playerUuid);
+        int idx = cur != null ? keys.indexOf(cur) : -1;
+        int nextIdx = (idx + 1) % keys.size();
+        String nextKey = keys.get(nextIdx);
+        selectedObjects.put(playerUuid, nextKey);
+        return new AbstractMap.SimpleEntry<>(nextKey, map.get(nextKey));
+    }
+
+    public Map.Entry<String, VoxelObject> selectPrev(String playerUuid) {
+        Map<String, VoxelObject> map = playerObjects.get(playerUuid);
+        if (map == null || map.isEmpty()) return null;
+        List<String> keys = new ArrayList<>(map.keySet());
+        String cur = selectedObjects.get(playerUuid);
+        int idx = cur != null ? keys.indexOf(cur) : 0;
+        int prevIdx = (idx - 1 + keys.size()) % keys.size();
+        String prevKey = keys.get(prevIdx);
+        selectedObjects.put(playerUuid, prevKey);
+        return new AbstractMap.SimpleEntry<>(prevKey, map.get(prevKey));
+    }
+
     /**
      * Finds which registered object is at or encompasses the given target block position.
      */
