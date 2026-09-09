@@ -72,6 +72,8 @@ public class ToolEventHandler {
     private static final Map<String, Map<String, ToolBinding>> playerTools = new ConcurrentHashMap<>();
     private static final Map<String, Long> toolCooldowns = new ConcurrentHashMap<>();
     private static final long COOLDOWN_MS = 350L;
+    private static final Direction[] ALL_DIRECTIONS = Direction.values();
+    private static final int MAX_TREE_BLOCKS = 500;
 
     public static void register() {
         AttackBlockCallback.EVENT.register(ToolEventHandler::onAttackBlock);
@@ -338,7 +340,7 @@ public class ToolEventHandler {
                 toRemove.add(current);
 
                 // Check neighbors
-                for (Direction dir : Direction.values()) {
+                for (Direction dir : ALL_DIRECTIONS) {
                     BlockPos neighbor = current.offset(dir);
                     if (!visited.contains(neighbor)) {
                         visited.add(neighbor);
@@ -454,7 +456,7 @@ public class ToolEventHandler {
                 toRemove.add(current);
 
                 // Check orthogonal neighbors
-                for (Direction dir : Direction.values()) {
+                for (Direction dir : ALL_DIRECTIONS) {
                     BlockPos neighbor = current.offset(dir);
                     if (!visited.contains(neighbor)) {
                         visited.add(neighbor);

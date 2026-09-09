@@ -1,6 +1,4 @@
 package dev.buildpali.core.logic.history;
-import java.text.SimpleDateFormat;
-import java.util.Date;
 
 
 import dev.buildpali.api.world.BlockPos3i;
@@ -124,10 +122,11 @@ public final class SnapshotManager {
 
         public int size() { return blocks.size(); }
 
+        private static final java.time.format.DateTimeFormatter TIME_FORMATTER =
+                java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss").withZone(java.time.ZoneId.systemDefault());
+
         public String formattedTime() {
-            SimpleDateFormat sdf =
-                new SimpleDateFormat("HH:mm:ss");
-            return sdf.format(new Date(timestamp));
+            return TIME_FORMATTER.format(java.time.Instant.ofEpochMilli(timestamp));
         }
     }
 }

@@ -28,6 +28,8 @@ import net.minecraft.util.math.BlockPos;
  */
 public final class EditOperations {
 
+    private static final Direction[] DIRECTIONS = Direction.values();
+
     private EditOperations() {}
 
     // ========== Helpers ==========
@@ -121,7 +123,7 @@ public final class EditOperations {
             world.setBlockState(cur, block.getDefaultState());
             filled++;
 
-            for (Direction dir : Direction.values()) {
+            for (Direction dir : DIRECTIONS) {
                 BlockPos nb = cur.offset(dir);
                 if (!visited.contains(nb)) {
                     visited.add(nb);
