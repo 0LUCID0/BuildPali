@@ -19,6 +19,7 @@ import net.minecraft.entity.vehicle.AbstractMinecartEntity;
 import net.minecraft.entity.vehicle.BoatEntity;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
+import java.util.Locale;
 import net.minecraft.util.math.Box;
 
 /**
@@ -70,7 +71,7 @@ public final class UtilEntityCleanupHandler {
         ServerCommandSource source = ctx.getSource();
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
-            String type = StringArgumentType.getString(ctx, "type").toLowerCase();
+            String type = StringArgumentType.getString(ctx, "type").toLowerCase(Locale.ROOT);
             int radius = IntegerArgumentType.getInteger(ctx, "radius");
 
             var world = source.getWorld();

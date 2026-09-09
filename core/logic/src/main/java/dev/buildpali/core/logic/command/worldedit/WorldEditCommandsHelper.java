@@ -145,7 +145,7 @@ public class WorldEditCommandsHelper {
     // ========== Noise Generation Helpers ==========
 
     public static double sampleNoise(String type, double x, double z, long seed) {
-        switch (type.toLowerCase()) {
+        switch (type.toLowerCase(java.util.Locale.ROOT)) {
             case "ridged":
                 return 1.0 - 2.0 * Math.abs(valueNoise2D(x, z, seed));
             case "billow":

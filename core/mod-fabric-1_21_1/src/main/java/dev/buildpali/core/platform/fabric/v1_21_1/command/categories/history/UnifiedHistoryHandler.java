@@ -5,6 +5,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushHistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionHistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.UnifiedHistoryService;
+import java.util.Locale;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 
@@ -28,7 +29,7 @@ public final class UnifiedHistoryHandler {
 
         if (times < 1) return 0;
 
-        switch (type.toLowerCase()) {
+        switch (type.toLowerCase(Locale.ROOT)) {
             case "auto": {
                 // Smart detection: try in order: sel, block
                 UnifiedHistoryService.HistoryEntry.Type lastType = UnifiedHistoryService.getUndoType(playerId);
@@ -78,7 +79,7 @@ public final class UnifiedHistoryHandler {
 
         if (times < 1) return 0;
 
-        switch (type.toLowerCase()) {
+        switch (type.toLowerCase(Locale.ROOT)) {
             case "auto": {
                 UnifiedHistoryService.HistoryEntry.Type lastType = UnifiedHistoryService.getUndoType(playerId);
                 if (lastType != null) {

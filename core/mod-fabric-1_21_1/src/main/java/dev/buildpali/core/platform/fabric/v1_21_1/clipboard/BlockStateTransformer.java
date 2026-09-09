@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.clipboard;
 
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -195,7 +196,7 @@ public class BlockStateTransformer {
     }
 
     private static String flipFacing(String facing, String direction) {
-        switch (direction.toLowerCase()) {
+        switch (direction.toLowerCase(Locale.ROOT)) {
             case "north":
             case "south":
                 // Flip north/south
@@ -233,7 +234,7 @@ public class BlockStateTransformer {
 
     private static int flipRotationValue(int rotation, String direction) {
         // Rotation 0 = south, 4 = west, 8 = north, 12 = east
-        switch (direction.toLowerCase()) {
+        switch (direction.toLowerCase(Locale.ROOT)) {
             case "north":
             case "south":
                 // Mirror along north-south axis: rotation becomes (16 - rotation) % 16

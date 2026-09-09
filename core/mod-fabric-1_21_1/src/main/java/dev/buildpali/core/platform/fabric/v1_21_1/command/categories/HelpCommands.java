@@ -14,6 +14,7 @@ import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistry.CATEGORY_HELP;
@@ -88,7 +89,7 @@ public final class HelpCommands {
                     .withColor(0xFFFF55)
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/bp help " + category))
                     .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                        BuildPaliCoreFabricMod.msg("help.category.hover", "category", category.toUpperCase(), "desc", description)))))
+                        BuildPaliCoreFabricMod.msg("help.category.hover", "category", category.toUpperCase(Locale.ROOT), "desc", description)))))
             .append(Text.literal(" §7- " + description));
     }
 
@@ -102,7 +103,7 @@ public final class HelpCommands {
     private static final SuggestionProvider<ServerCommandSource> SUBCATEGORY_SUGGESTIONS = (ctx, builder) -> {
         try {
             String topic = StringArgumentType.getString(ctx, "topic");
-            CategoryHelp cat = CATEGORY_HELP.get(topic.toLowerCase());
+            CategoryHelp cat = CATEGORY_HELP.get(topic.toLowerCase(Locale.ROOT));
             if (cat != null && cat.subCategories() != null) {
                 cat.subCategories().keySet().forEach(builder::suggest);
             }
@@ -123,7 +124,7 @@ public final class HelpCommands {
      * @return 성공 시 1
      */
     public static int showIncompleteCommandHelp(ServerCommandSource source, String category) {
-        CategoryHelp ch = CATEGORY_HELP.get(category.toLowerCase());
+        CategoryHelp ch = CATEGORY_HELP.get(category.toLowerCase(Locale.ROOT));
         if (ch == null) {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.unknown_category", "topic", category), false);
             return 0;
@@ -133,7 +134,7 @@ public final class HelpCommands {
         source.sendFeedback(() -> Text.literal(""), false);
 
         // Show category header
-        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.category.usage", "category", category.toUpperCase()), false);
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.category.usage", "category", category.toUpperCase(Locale.ROOT)), false);
         source.sendFeedback(() -> Text.literal("§7" + BuildPaliCoreFabricMod.getLocalizedString(ch.description())), false);
         source.sendFeedback(() -> Text.literal(""), false);
 
@@ -184,19 +185,19 @@ public final class HelpCommands {
      * 서브카테고리 명령어가 미완성일 때 도움말을 표시합니다.
      */
     public static int showIncompleteSubCommandHelp(ServerCommandSource source, String category, String subCategory) {
-        CategoryHelp ch = CATEGORY_HELP.get(category.toLowerCase());
+        CategoryHelp ch = CATEGORY_HELP.get(category.toLowerCase(Locale.ROOT));
         if (ch == null || ch.subCategories() == null) {
             return showIncompleteCommandHelp(source, category);
         }
 
-        CategoryHelp sub = ch.subCategories().get(subCategory.toLowerCase());
+        CategoryHelp sub = ch.subCategories().get(subCategory.toLowerCase(Locale.ROOT));
         if (sub == null) {
             return showIncompleteCommandHelp(source, category);
         }
 
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.incomplete.warning"), false);
         source.sendFeedback(() -> Text.literal(""), false);
-        source.sendFeedback(() -> Text.literal("§6§l━━━ " + category.toUpperCase() + " / " + subCategory.toUpperCase() + " ━━━"), false);
+        source.sendFeedback(() -> Text.literal("§6§l━━━ " + category.toUpperCase(Locale.ROOT) + " / " + subCategory.toUpperCase(Locale.ROOT) + " ━━━"), false);
         source.sendFeedback(() -> Text.literal("§7" + BuildPaliCoreFabricMod.getLocalizedString(sub.description())), false);
         source.sendFeedback(() -> Text.literal(""), false);
 
@@ -220,13 +221,14 @@ public final class HelpCommands {
     private static CommandHelp findCommandInCategory(CategoryHelp ch, String cmdName, String categoryName) {
         if (ch.commands() == null) return null;
 
-        String searchLower = cmdName.toLowerCase();
+        String searchLower = cmdName.toLowerCase(Locale.ROOT);
+        String categoryPrefix = categoryName.toLowerCase(Locale.ROOT) + " ";
         for (CommandHelp cmd : ch.commands()) {
-            String name = cmd.name().toLowerCase();
+            String name = cmd.name().toLowerCase(Locale.ROOT);
             // 정확히 일치
             if (name.equals(searchLower)) return cmd;
             // "category cmdname" 형태에서 cmdname만 일치
-            if (name.startsWith(categoryName.toLowerCase() + " ") &&
+            if (name.startsWith(categoryPrefix) &&
                 firstWord(name.substring(categoryName.length() + 1)).equals(searchLower)) {
                 return cmd;
             }
@@ -240,9 +242,9 @@ public final class HelpCommands {
      * 개별 명령어 상세 도움말 표시
      */
     private static int showSingleCommandHelp(ServerCommandSource source, String category, CommandHelp cmd) {
-        String cmdDisplayName = firstWord(cmd.name()).toUpperCase();
+        String cmdDisplayName = firstWord(cmd.name()).toUpperCase(Locale.ROOT);
 
-        source.sendFeedback(() -> Text.literal("§6§l━━━ " + category.toUpperCase() + " " + cmdDisplayName + " ━━━"), false);
+        source.sendFeedback(() -> Text.literal("§6§l━━━ " + category.toUpperCase(Locale.ROOT) + " " + cmdDisplayName + " ━━━"), false);
         source.sendFeedback(() -> Text.literal("§7" + BuildPaliCoreFabricMod.getLocalizedString(cmd.description())), false);
         source.sendFeedback(() -> Text.literal(""), false);
 
@@ -377,7 +379,7 @@ public final class HelpCommands {
     }
 
     private static int showCategoryHelp(ServerCommandSource source, String topic, String subtopic) {
-        CategoryHelp ch = CATEGORY_HELP.get(topic.toLowerCase());
+        CategoryHelp ch = CATEGORY_HELP.get(topic.toLowerCase(Locale.ROOT));
         if (ch == null) {
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.unknown_category", "topic", topic), false);
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.available", "list", String.join(", ", CATEGORY_HELP.keySet())), false);
@@ -386,11 +388,14 @@ public final class HelpCommands {
 
         // If subtopic requested
         if (subtopic != null) {
-            String subLower = subtopic.toLowerCase();
+            String subLower = subtopic.toLowerCase(Locale.ROOT);
 
             // 1. 먼저 서브카테고리 확인
-            if (ch.subCategories() != null && ch.subCategories().containsKey(subLower)) {
-                return showSubCategoryHelp(source, topic, subtopic, ch.subCategories().get(subLower));
+            if (ch.subCategories() != null) {
+                CategoryHelp subHelp = ch.subCategories().get(subLower);
+                if (subHelp != null) {
+                    return showSubCategoryHelp(source, topic, subtopic, subHelp);
+                }
             }
 
             // 2. 서브카테고리에 없으면 개별 명령어 검색
@@ -400,10 +405,12 @@ public final class HelpCommands {
             }
 
             // 3. 서브카테고리 내의 명령어도 검색
-            for (Map.Entry<String, CategoryHelp> subEntry : ch.subCategories().entrySet()) {
-                CommandHelp subCmd = findCommandInCategory(subEntry.getValue(), subLower, topic);
-                if (subCmd != null) {
-                    return showSingleCommandHelp(source, topic + "/" + subEntry.getKey(), subCmd);
+            if (ch.subCategories() != null) {
+                for (Map.Entry<String, CategoryHelp> subEntry : ch.subCategories().entrySet()) {
+                    CommandHelp subCmd = findCommandInCategory(subEntry.getValue(), subLower, topic);
+                    if (subCmd != null) {
+                        return showSingleCommandHelp(source, topic + "/" + subEntry.getKey(), subCmd);
+                    }
                 }
             }
 
@@ -424,7 +431,7 @@ public final class HelpCommands {
         }
 
         // Show main category help
-        source.sendFeedback(() -> Text.literal("§6§l━━━ " + topic.toUpperCase() + " ━━━"), false);
+        source.sendFeedback(() -> Text.literal("§6§l━━━ " + topic.toUpperCase(Locale.ROOT) + " ━━━"), false);
         source.sendFeedback(() -> Text.literal("§7" + BuildPaliCoreFabricMod.getLocalizedString(ch.description())), false);
         source.sendFeedback(() -> Text.literal(""), false);
 
@@ -467,7 +474,7 @@ public final class HelpCommands {
     }
 
     private static int showSubCategoryHelp(ServerCommandSource source, String parent, String subName, CategoryHelp sub) {
-        source.sendFeedback(() -> Text.literal("§6§l━━━ " + parent.toUpperCase() + " / " + subName.toUpperCase() + " ━━━"), false);
+        source.sendFeedback(() -> Text.literal("§6§l━━━ " + parent.toUpperCase(Locale.ROOT) + " / " + subName.toUpperCase(Locale.ROOT) + " ━━━"), false);
         source.sendFeedback(() -> Text.literal("§7" + BuildPaliCoreFabricMod.getLocalizedString(sub.description())), false);
         source.sendFeedback(() -> Text.literal(""), false);
 

@@ -6,6 +6,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -83,9 +84,10 @@ public final class HelpRegistry {
     }
 
     public static void registerCategory(String name, CategoryHelp help, boolean isMain) {
-        CATEGORY_HELP.put(name.toLowerCase(), help);
-        if (isMain && !MAIN_CATEGORIES.contains(name.toLowerCase())) {
-            MAIN_CATEGORIES.add(name.toLowerCase());
+        String lower = name.toLowerCase(Locale.ROOT);
+        CATEGORY_HELP.put(lower, help);
+        if (isMain && !MAIN_CATEGORIES.contains(lower)) {
+            MAIN_CATEGORIES.add(lower);
         }
     }
 

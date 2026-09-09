@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Erode 브러시 - 지형을 침식시킨다.
@@ -23,9 +23,6 @@ public class ErodeBrush implements TerrainBrush {
 
     /** 상단 블록 (기본: 잔디) */
     private String topBlock = "minecraft:grass_block";
-
-    /** 랜덤 시드 */
-    private final Random random = new Random();
 
     @Override
     public String getId() {
@@ -136,7 +133,7 @@ public class ErodeBrush implements TerrainBrush {
                     // intensity와 falloff에 따라 침식량 결정
                     double erosionChance = intensity * falloff * (heightDiff / 10.0);
 
-                    if (random.nextDouble() < erosionChance) {
+                    if (ThreadLocalRandom.current().nextDouble() < erosionChance) {
                         // 현재 위치에서 블록 제거
                         changes.add(new TerrainChange(
                             BlockPos3i.of(x, currentHeight, z),

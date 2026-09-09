@@ -13,6 +13,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
 
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -105,7 +106,7 @@ public final class SelGeometryHandler {
             return 1;
         }
 
-        String normalized = type.toLowerCase();
+        String normalized = type.toLowerCase(Locale.ROOT);
         switch (normalized) {
             case "sphere", "cylinder", "ellipsoid" -> {
                 PLAYER_SEL_MODE.put(playerId, normalized);

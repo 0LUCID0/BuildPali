@@ -63,19 +63,20 @@ public class ArgsService {
      */
     public void setArg(String playerId, String name, String value) {
         playerArgs.computeIfAbsent(playerId, k -> new ConcurrentHashMap<>())
-            .put(name.toLowerCase(), value);
+            .put(name.toLowerCase(Locale.ROOT), value);
     }
 
     /**
      * 인자 가져오기
      */
     public String getArg(String playerId, String name) {
-        String nameLower = name.toLowerCase();
+        String nameLower = name.toLowerCase(Locale.ROOT);
 
         // 플레이어 인자 먼저 확인
         Map<String, String> playerArg = playerArgs.get(playerId);
-        if (playerArg != null && playerArg.containsKey(nameLower)) {
-            return playerArg.get(nameLower);
+        if (playerArg != null) {
+            String val = playerArg.get(nameLower);
+            if (val != null) return val;
         }
 
         // 전역 인자 확인
@@ -88,7 +89,7 @@ public class ArgsService {
     public boolean removeArg(String playerId, String name) {
         Map<String, String> playerArg = playerArgs.get(playerId);
         if (playerArg != null) {
-            return playerArg.remove(name.toLowerCase()) != null;
+            return playerArg.remove(name.toLowerCase(Locale.ROOT)) != null;
         }
         return false;
     }
@@ -130,14 +131,14 @@ public class ArgsService {
      * 전역 인자 추가 (admin)
      */
     public void setGlobalArg(String name, String value) {
-        globalArgs.put(name.toLowerCase(), value);
+        globalArgs.put(name.toLowerCase(Locale.ROOT), value);
     }
 
     /**
      * 전역 인자 삭제 (admin)
      */
     public boolean removeGlobalArg(String name) {
-        return globalArgs.remove(name.toLowerCase()) != null;
+        return globalArgs.remove(name.toLowerCase(Locale.ROOT)) != null;
     }
 
     /**
@@ -180,15 +181,19 @@ public class ArgsService {
      * 인자 정보
      */
     public ArgInfo getArgInfo(String playerId, String name) {
-        String nameLower = name.toLowerCase();
+        String nameLower = name.toLowerCase(Locale.ROOT);
 
         Map<String, String> playerArg = playerArgs.get(playerId);
-        if (playerArg != null && playerArg.containsKey(nameLower)) {
-            return new ArgInfo(name, playerArg.get(nameLower), false);
+        if (playerArg != null) {
+            String val = playerArg.get(nameLower);
+            if (val != null) {
+                return new ArgInfo(name, val, false);
+            }
         }
 
-        if (globalArgs.containsKey(nameLower)) {
-            return new ArgInfo(name, globalArgs.get(nameLower), true);
+        String globalVal = globalArgs.get(nameLower);
+        if (globalVal != null) {
+            return new ArgInfo(name, globalVal, true);
         }
 
         return null;

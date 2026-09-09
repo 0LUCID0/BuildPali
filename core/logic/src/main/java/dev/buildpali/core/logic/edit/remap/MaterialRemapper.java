@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -149,6 +150,7 @@ public class MaterialRemapper {
 
     private final String fromToken;
     private final String toToken;
+    private final String searchToken;
     private final Predicate<String> registryChecker;
     private final Function<String, Set<String>> propertyGetter;
     private final Set<String> excludedBlocks;
@@ -183,6 +185,7 @@ public class MaterialRemapper {
                            boolean caseSensitive) {
         this.fromToken = fromToken;
         this.toToken = toToken;
+        this.searchToken = caseSensitive ? fromToken : (fromToken != null ? fromToken.toLowerCase(Locale.ROOT) : "");
         this.registryChecker = registryChecker;
         this.propertyGetter = propertyGetter;
         this.excludedBlocks = excludedBlocks != null ? excludedBlocks : Collections.emptySet();
@@ -209,10 +212,9 @@ public class MaterialRemapper {
         }
 
         // Check if block ID contains the from_token
-        String idToCheck = caseSensitive ? blockId : blockId.toLowerCase();
-        String tokenToFind = caseSensitive ? fromToken : fromToken.toLowerCase();
+        String idToCheck = caseSensitive ? blockId : blockId.toLowerCase(Locale.ROOT);
 
-        if (!idToCheck.contains(tokenToFind)) {
+        if (!idToCheck.contains(searchToken)) {
             stats.recordSkip(SkipReason.NO_MATCH, null);
             return RemapResult.skipped(blockId, SkipReason.NO_MATCH);
         }
@@ -250,8 +252,8 @@ public class MaterialRemapper {
      */
     private static String replaceIgnoreCase(String source, String target, String replacement) {
         StringBuilder result = new StringBuilder();
-        String lowerSource = source.toLowerCase();
-        String lowerTarget = target.toLowerCase();
+        String lowerSource = source.toLowerCase(Locale.ROOT);
+        String lowerTarget = target.toLowerCase(Locale.ROOT);
 
         int lastEnd = 0;
         int index;
@@ -478,7 +480,7 @@ public class MaterialRemapper {
      * Checks if a block ID likely has state properties that need preservation.
      */
     public static boolean hasStateProperties(String blockId) {
-        String lower = blockId.toLowerCase();
+        String lower = blockId.toLowerCase(Locale.ROOT);
         for (String suffix : STATEFUL_SUFFIXES) {
             if (lower.endsWith(suffix)) {
                 return true;

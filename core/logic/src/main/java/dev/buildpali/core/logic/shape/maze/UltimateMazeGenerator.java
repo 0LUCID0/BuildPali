@@ -55,7 +55,7 @@ public class UltimateMazeGenerator {
         MazeAlgorithm algorithm = MazeAlgorithmFactory.getAlgorithm(spec, algorithmOverride);
 
         // Create RNG
-        Random random = (seed != 0) ? new Random(seed) : new Random();
+        Random random = (seed != 0) ? new Random(seed) : java.util.concurrent.ThreadLocalRandom.current();
 
         // Generate maze
         return algorithm.generate(minX, minY, minZ, maxX, maxY, maxZ, spec, wallThickness, random);
@@ -73,7 +73,7 @@ public class UltimateMazeGenerator {
             long seed) {
 
         MazeAlgorithm algorithm = MazeAlgorithmFactory.getAlgorithm(spec, algorithmOverride);
-        Random random = (seed != 0) ? new Random(seed) : new Random();
+        Random random = (seed != 0) ? new Random(seed) : java.util.concurrent.ThreadLocalRandom.current();
 
         return algorithm.generate(minX, minY, minZ, maxX, maxY, maxZ, spec, wallThickness, random);
     }

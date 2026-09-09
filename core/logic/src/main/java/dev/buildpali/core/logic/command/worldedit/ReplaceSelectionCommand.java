@@ -65,6 +65,7 @@ public class ReplaceSelectionCommand implements SelectionCommand {
 
         SelectionCommandContext.SelectionBounds bounds = context.getBounds();
         int replacedCount = 0;
+        final String lowerFromPattern = fromPattern.toLowerCase(java.util.Locale.ROOT);
 
         // Replace matching blocks
         for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
@@ -74,7 +75,7 @@ public class ReplaceSelectionCommand implements SelectionCommand {
                     Block currentBlock = context.getWorldAccess().getBlock(pos);
 
                     // Check if current block matches fromPattern
-                    if (matchesPattern(currentBlock, fromPattern)) {
+                    if (matchesPattern(currentBlock, lowerFromPattern)) {
                         context.getSession().setBlockWithPattern(pos, toPatternParsed);
                         replacedCount++;
                     }
@@ -93,9 +94,9 @@ public class ReplaceSelectionCommand implements SelectionCommand {
     /**
      * Simple pattern matching - checks if block ID contains the pattern.
      */
-    private boolean matchesPattern(Block block, String pattern) {
+    private boolean matchesPattern(Block block, String lowerPattern) {
         if (block == null) return false;
-        String blockId = block.getId().toLowerCase();
-        return blockId.contains(pattern.toLowerCase());
+        String blockId = block.getId().toLowerCase(java.util.Locale.ROOT);
+        return blockId.contains(lowerPattern);
     }
 }

@@ -354,27 +354,27 @@ public class EnvironmentCommandHandler extends BaseCommandHandler {
     }
 
     private boolean isIceOrSnow(Object block) {
-        String blockStr = block != null ? block.toString().toLowerCase() : "";
+        String blockStr = block != null ? block.toString().toLowerCase(java.util.Locale.ROOT) : "";
         return blockStr.contains("ice") || blockStr.contains("snow");
     }
 
     private boolean isGrass(Object block) {
-        String blockStr = block != null ? block.toString().toLowerCase() : "";
+        String blockStr = block != null ? block.toString().toLowerCase(java.util.Locale.ROOT) : "";
         return blockStr.contains("grass") || blockStr.contains("dirt");
     }
 
     private boolean isDirt(Object block) {
-        String blockStr = block != null ? block.toString().toLowerCase() : "";
+        String blockStr = block != null ? block.toString().toLowerCase(java.util.Locale.ROOT) : "";
         return blockStr.contains("dirt") || blockStr.contains("mud");
     }
 
     private boolean isStone(Object block) {
-        String blockStr = block != null ? block.toString().toLowerCase() : "";
+        String blockStr = block != null ? block.toString().toLowerCase(java.util.Locale.ROOT) : "";
         return blockStr.contains("stone") || blockStr.contains("rock");
     }
 
     private boolean isLiquid(Object block) {
-        String blockStr = block != null ? block.toString().toLowerCase() : "";
+        String blockStr = block != null ? block.toString().toLowerCase(java.util.Locale.ROOT) : "";
         return blockStr.contains("water") || blockStr.contains("lava");
     }
 }

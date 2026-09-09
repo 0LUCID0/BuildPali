@@ -59,7 +59,7 @@ public class TreeShapeCommand implements ShapeCommand {
 
         String logId, leafId;
         int height;
-        switch (treeType.toLowerCase()) {
+        switch (treeType.toLowerCase(java.util.Locale.ROOT)) {
             case "birch":
                 logId = "minecraft:birch_log"; leafId = "minecraft:birch_leaves"; height = 6; break;
             case "spruce":

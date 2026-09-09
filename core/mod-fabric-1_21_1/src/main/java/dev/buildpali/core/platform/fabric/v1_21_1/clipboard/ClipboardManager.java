@@ -214,6 +214,11 @@ public class ClipboardManager {
 
         if (data.positions == null) return;
 
+        final String dirLower = direction != null ? direction.toLowerCase(Locale.ROOT) : "";
+        final boolean flipZ = dirLower.equals("north") || dirLower.equals("south");
+        final boolean flipX = dirLower.equals("east") || dirLower.equals("west");
+        final boolean flipY = dirLower.equals("up") || dirLower.equals("down");
+
         // Flip positions
         for (int i = 0; i < data.positions.length; i++) {
             long packed = data.positions[i];
@@ -221,11 +226,9 @@ public class ClipboardManager {
             int y = unpackY(packed);
             int z = unpackZ(packed);
 
-            switch (direction.toLowerCase()) {
-                case "north": case "south": z = -z; break;
-                case "east":  case "west":  x = -x; break;
-                case "up":    case "down":  y = -y; break;
-            }
+            if (flipZ) z = -z;
+            else if (flipX) x = -x;
+            else if (flipY) y = -y;
 
             data.positions[i] = packPosition(x, y, z);
         }

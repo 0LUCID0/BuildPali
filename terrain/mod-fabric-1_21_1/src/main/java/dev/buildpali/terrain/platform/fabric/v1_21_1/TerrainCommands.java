@@ -24,6 +24,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.block.Blocks;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -223,7 +224,7 @@ public class TerrainCommands {
             BlockPos playerPos = player.getBlockPos();
 
             NoiseGenerator noise;
-            switch (type.toLowerCase()) {
+            switch (type.toLowerCase(Locale.ROOT)) {
                 case "perlin":
                     noise = new PerlinNoise(seed);
                     break;

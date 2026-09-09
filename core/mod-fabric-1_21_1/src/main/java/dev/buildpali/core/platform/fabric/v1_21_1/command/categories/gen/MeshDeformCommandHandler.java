@@ -22,6 +22,7 @@ import net.minecraft.world.RaycastContext.FluidHandling;
 import net.minecraft.world.RaycastContext.ShapeType;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.function.BiFunction;
 
 /**
@@ -59,7 +60,7 @@ public final class MeshDeformCommandHandler {
 
         MeshDeformEngine.Op op;
         try {
-            op = MeshDeformEngine.Op.valueOf(opName.toUpperCase());
+            op = MeshDeformEngine.Op.valueOf(opName.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             op = MeshDeformEngine.Op.RAISE;
         }
@@ -67,7 +68,7 @@ public final class MeshDeformCommandHandler {
         MeshDeformEngine.Falloff falloff;
         try {
             falloff = MeshDeformEngine.Falloff.valueOf(
-                    (falloffName != null ? falloffName : "cosine").toUpperCase());
+                    (falloffName != null ? falloffName : "cosine").toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             falloff = MeshDeformEngine.Falloff.COSINE;
         }

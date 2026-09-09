@@ -81,7 +81,7 @@ public class PatternSuggestionProvider {
             ServerCommandSource source,
             SuggestionsBuilder builder) {
 
-        String input = builder.getRemaining().toLowerCase();
+        String input = builder.getRemaining().toLowerCase(java.util.Locale.ROOT);
         LOGGER.fine(() -> "PatternSuggestionProvider.suggestPattern input='" + input + "'");
         // Also print to stdout so it's visible in environments where JUL/FINE is not shown
         try { System.out.println("PatternSuggestionProvider.suggestPattern input='" + input + "'"); } catch (Throwable ignore) {}

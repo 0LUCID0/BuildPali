@@ -89,7 +89,7 @@ public class StackSelectionCommand implements SelectionCommand {
 
     private static int[] directionVector(String dir) {
         if (dir == null) dir = "south";
-        switch (dir.toLowerCase()) {
+        switch (dir.toLowerCase(java.util.Locale.ROOT)) {
             case "north": case "n": return new int[]{0, 0, -1};
             case "south": case "s": return new int[]{0, 0, 1};
             case "east":  case "e": return new int[]{1, 0, 0};

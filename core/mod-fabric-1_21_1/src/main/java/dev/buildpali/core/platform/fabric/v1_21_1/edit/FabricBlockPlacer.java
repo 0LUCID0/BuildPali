@@ -18,6 +18,7 @@ import net.minecraft.world.chunk.light.LightingProvider;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -141,7 +142,7 @@ public class FabricBlockPlacer {
              String blockId = "";
              try {
                  Block b = change.getBlock();
-                 if (b != null && b.getId() != null) blockId = b.getId().toLowerCase();
+                 if (b != null && b.getId() != null) blockId = b.getId().toLowerCase(Locale.ROOT);
              } catch (Throwable t) {
                  // Defensive: avoid crashing placement for malformed Block objects
                  LOGGER.log(Level.FINE, "Failed reading block id from change", t);

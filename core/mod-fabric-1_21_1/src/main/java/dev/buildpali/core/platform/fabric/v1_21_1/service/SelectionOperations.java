@@ -9,6 +9,7 @@ import net.minecraft.util.math.Vec3d;
 
 
 import dev.buildpali.api.world.BlockPos3i;
+import java.util.Locale;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
@@ -33,11 +34,11 @@ public final class SelectionOperations {
             if (yaw >= 135 && yaw < 225) return "north";
             return "east";
         }
-        return direction.toLowerCase();
+        return direction.toLowerCase(Locale.ROOT);
     }
 
     public static int[] getDirectionDelta(String direction, int amount) {
-        return switch (direction.toLowerCase()) {
+        return switch (direction.toLowerCase(Locale.ROOT)) {
             case "up", "u" -> new int[]{0, amount, 0};
             case "down", "d" -> new int[]{0, -amount, 0};
             case "north", "n" -> new int[]{0, 0, -amount};

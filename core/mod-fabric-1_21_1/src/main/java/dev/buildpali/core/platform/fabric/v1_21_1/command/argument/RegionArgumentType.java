@@ -97,11 +97,11 @@ public class RegionArgumentType implements ArgumentType<RegionArgumentType.Parse
         reader.skip();
 
         // Read identifier (until '[', space, or end)
-        StringBuilder identifierBuilder = new StringBuilder();
+        int idStart = reader.getCursor();
         while (reader.canRead() && isIdentifierChar(reader.peek())) {
-            identifierBuilder.append(reader.read());
+            reader.skip();
         }
-        String identifier = identifierBuilder.toString().toLowerCase();
+        String identifier = reader.getString().substring(idStart, reader.getCursor()).toLowerCase(Locale.ROOT);
 
         if (identifier.isEmpty()) {
             throw UNKNOWN_SELECTOR.create("");
@@ -111,11 +111,11 @@ public class RegionArgumentType implements ArgumentType<RegionArgumentType.Parse
         String targetPlayer = null;
         if (reader.canRead() && reader.peek() == ':') {
             reader.skip(); // Consume ':'
-            StringBuilder playerBuilder = new StringBuilder();
+            int playerStart = reader.getCursor();
             while (reader.canRead() && isPlayerNameChar(reader.peek())) {
-                playerBuilder.append(reader.read());
+                reader.skip();
             }
-            targetPlayer = playerBuilder.toString();
+            targetPlayer = reader.getString().substring(playerStart, reader.getCursor());
             if (targetPlayer.isEmpty()) {
                 throw INVALID_ARGUMENT.create("empty player name after ':'");
             }
@@ -238,7 +238,7 @@ public class RegionArgumentType implements ArgumentType<RegionArgumentType.Parse
 
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-        String remaining = builder.getRemaining().toLowerCase();
+        String remaining = builder.getRemaining().toLowerCase(Locale.ROOT);
 
         if (remaining.isEmpty() || remaining.startsWith("@")) {
             // Suggest selectors

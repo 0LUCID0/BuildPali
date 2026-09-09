@@ -81,7 +81,7 @@ public class RecursiveBacktrackerMazeGenerator implements MazeGenerator {
         }
 
         // Generate maze using recursive backtracker
-        Random random = seed != 0 ? new Random(seed) : new Random();
+        Random random = seed != 0 ? new Random(seed) : java.util.concurrent.ThreadLocalRandom.current();
         generateMaze(walls, gridW, gridH, 1, 1, random);
 
         return new ArrayMazeLayout(walls, gridW, gridH);
@@ -121,7 +121,7 @@ public class RecursiveBacktrackerMazeGenerator implements MazeGenerator {
         if (gridStartX % 2 == 0) gridStartX++;
         if (gridStartZ % 2 == 0) gridStartZ++;
 
-        Random random = seed != 0 ? new Random(seed) : new Random();
+        Random random = seed != 0 ? new Random(seed) : java.util.concurrent.ThreadLocalRandom.current();
         generateMaze(walls, gridW, gridH, gridStartX, gridStartZ, random);
 
         return new ArrayMazeLayout(walls, gridW, gridH);
