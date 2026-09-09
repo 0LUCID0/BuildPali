@@ -30,6 +30,8 @@ public class LayersSelectionCommand implements SelectionCommand {
     private static final java.util.regex.Pattern LAYER_SPEC_PATTERN =
             java.util.regex.Pattern.compile("(?:y\\s*=\\s*)?(\\d+)-(\\d+)\\s*:\\s*(.+)");
 
+    private static final java.util.regex.Pattern COMMA_PATTERN = java.util.regex.Pattern.compile(",");
+
     @Override
     public CompletableFuture<CommandResult> execute(SelectionCommandContext context) {
         if (!context.hasSelection()) {
@@ -41,7 +43,7 @@ public class LayersSelectionCommand implements SelectionCommand {
         List<int[]> ranges = new ArrayList<>();
         List<dev.buildpali.api.edit.pattern.Pattern> patterns = new ArrayList<>();
 
-        for (String part : spec.split(",")) {
+        for (String part : COMMA_PATTERN.split(spec)) {
             part = part.trim();
             Matcher m = LAYER_SPEC_PATTERN.matcher(part);
             if (!m.matches()) {

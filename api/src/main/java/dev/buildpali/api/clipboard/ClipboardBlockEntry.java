@@ -48,7 +48,10 @@ public final class ClipboardBlockEntry {
 
     @Override
     public int hashCode() {
-        return Objects.hash(position, block, entityData);
+        int result = position != null ? position.hashCode() : 0;
+        result = 31 * result + (block != null ? block.hashCode() : 0);
+        result = 31 * result + (entityData != null ? entityData.hashCode() : 0);
+        return result;
     }
 }
 

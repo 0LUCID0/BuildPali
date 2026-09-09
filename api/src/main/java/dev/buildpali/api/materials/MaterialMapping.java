@@ -64,6 +64,8 @@ public final class MaterialMapping {
 
     @Override
     public int hashCode() {
-        return Objects.hash(category, blockIds);
+        int result = category.hashCode();
+        result = 31 * result + blockIds.hashCode();
+        return result;
     }
 }

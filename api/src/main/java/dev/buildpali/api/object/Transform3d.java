@@ -58,7 +58,10 @@ public final class Transform3d {
 
     @Override
     public int hashCode() {
-        return Objects.hash(offset, rotationY, scale);
+        int result = offset.hashCode();
+        result = 31 * result + rotationY;
+        result = 31 * result + scale.hashCode();
+        return result;
     }
 
     @Override

@@ -51,10 +51,10 @@ public final class PermissionMapper {
                 while ((line = r.readLine()) != null) {
                     line = line.trim();
                     if (line.isEmpty() || line.startsWith("#")) continue;
-                    String[] parts = line.split(",", 2);
-                    if (parts.length < 2) continue;
-                    String key = parts[0].trim();
-                    String perm = parts[1].trim();
+                    int commaIdx = line.indexOf(',');
+                    if (commaIdx == -1) continue;
+                    String key = line.substring(0, commaIdx).trim();
+                    String perm = line.substring(commaIdx + 1).trim();
                     if (!key.isEmpty() && !perm.isEmpty()) {
                         collected.put(key, perm);
                     }

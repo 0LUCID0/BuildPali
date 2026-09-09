@@ -59,6 +59,10 @@ public final class VoxelObjectMetadata {
 
     @Override
     public int hashCode() {
-        return Objects.hash(layerName, visible, locked, createdAt);
+        int result = layerName != null ? layerName.hashCode() : 0;
+        result = 31 * result + (visible ? 1231 : 1237);
+        result = 31 * result + (locked ? 1231 : 1237);
+        result = 31 * result + (int) (createdAt ^ (createdAt >>> 32));
+        return result;
     }
 }

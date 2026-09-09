@@ -89,6 +89,12 @@ public final class VoxelObject {
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, pivot, blocks, transform, metadata);
+        int result = id != null ? id.hashCode() : 0;
+        result = 31 * result + (name != null ? name.hashCode() : 0);
+        result = 31 * result + (pivot != null ? pivot.hashCode() : 0);
+        result = 31 * result + (blocks != null ? blocks.hashCode() : 0);
+        result = 31 * result + (transform != null ? transform.hashCode() : 0);
+        result = 31 * result + (metadata != null ? metadata.hashCode() : 0);
+        return result;
     }
 }

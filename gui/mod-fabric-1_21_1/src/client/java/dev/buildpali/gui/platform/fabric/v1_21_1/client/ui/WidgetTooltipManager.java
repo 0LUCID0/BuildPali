@@ -39,11 +39,13 @@ public class WidgetTooltipManager {
             this(text, type, TOOLTIP_WIDTH_MAX);
         }
 
+        private static final java.util.regex.Pattern NEWLINE_PATTERN = java.util.regex.Pattern.compile("\n");
+
         public TooltipInfo(String text, TooltipType type, int width) {
             this.text = text;
             this.type = type;
             this.width = Math.min(width, TOOLTIP_WIDTH_MAX);
-            this.lines = (text != null && !text.isEmpty()) ? text.split("\n") : new String[0];
+            this.lines = (text != null && !text.isEmpty()) ? NEWLINE_PATTERN.split(text) : new String[0];
         }
     }
 

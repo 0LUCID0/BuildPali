@@ -69,7 +69,11 @@ public final class MacroExecutionResult {
 
     @Override
     public int hashCode() {
-        return Objects.hash(success, errorMessage, durationMillis, producedMessages);
+        int result = success ? 1231 : 1237;
+        result = 31 * result + (errorMessage != null ? errorMessage.hashCode() : 0);
+        result = 31 * result + (int) (durationMillis ^ (durationMillis >>> 32));
+        result = 31 * result + (producedMessages != null ? producedMessages.hashCode() : 0);
+        return result;
     }
 
     @Override

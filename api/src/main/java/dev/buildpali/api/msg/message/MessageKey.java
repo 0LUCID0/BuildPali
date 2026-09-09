@@ -39,7 +39,7 @@ public final class MessageKey {
 
     @Override
     public int hashCode() {
-        return Objects.hash(key);
+        return key != null ? key.hashCode() : 0;
     }
 }
 

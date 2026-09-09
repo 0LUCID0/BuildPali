@@ -59,7 +59,12 @@ public final class CommandMeta {
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, aliases, description, permission, usage);
+        int result = name != null ? name.hashCode() : 0;
+        result = 31 * result + (aliases != null ? aliases.hashCode() : 0);
+        result = 31 * result + (description != null ? description.hashCode() : 0);
+        result = 31 * result + (permission != null ? permission.hashCode() : 0);
+        result = 31 * result + (usage != null ? usage.hashCode() : 0);
+        return result;
     }
 }
 

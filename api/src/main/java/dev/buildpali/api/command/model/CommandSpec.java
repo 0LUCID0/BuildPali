@@ -49,7 +49,10 @@ public final class CommandSpec {
 
     @Override
     public int hashCode() {
-        return Objects.hash(meta, arguments, suggestionProviders);
+        int result = meta != null ? meta.hashCode() : 0;
+        result = 31 * result + (arguments != null ? arguments.hashCode() : 0);
+        result = 31 * result + (suggestionProviders != null ? suggestionProviders.hashCode() : 0);
+        return result;
     }
 }
 

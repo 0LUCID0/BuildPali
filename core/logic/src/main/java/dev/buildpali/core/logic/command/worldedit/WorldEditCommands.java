@@ -30,6 +30,7 @@ public class WorldEditCommands {
     private static final Pattern MASK_PATTERN   = Pattern.compile("^mask(?:\\s+(.+))?$");
     private static final Pattern UNMASK_PATTERN = Pattern.compile("^unmask$");
     private static final Pattern GMASK_PATTERN  = Pattern.compile("^gmask(?:\\s+(.+))?$");
+    private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
 
     private final AsyncEditSession session;
     private final BlockProvider blockProvider;
@@ -248,7 +249,7 @@ public class WorldEditCommands {
             }
 
             // Try to give helpful error message for missing arguments
-            String[] parts = cmd.split("\\s+");
+            String[] parts = WHITESPACE_PATTERN.split(cmd);
             if (parts.length > 0) {
                 String cmdName = parts[0];
                 if (parts.length < 2) {

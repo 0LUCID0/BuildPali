@@ -89,7 +89,10 @@ public final class Transform3f {
 
     @Override
     public int hashCode() {
-        return Objects.hash(translation, rotation, scale);
+        int result = translation != null ? translation.hashCode() : 0;
+        result = 31 * result + (rotation != null ? rotation.hashCode() : 0);
+        result = 31 * result + (scale != null ? scale.hashCode() : 0);
+        return result;
     }
 
     @Override

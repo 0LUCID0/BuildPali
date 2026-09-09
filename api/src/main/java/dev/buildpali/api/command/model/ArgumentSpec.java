@@ -65,7 +65,11 @@ public final class ArgumentSpec {
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, type, required, defaultValue);
+        int result = name != null ? name.hashCode() : 0;
+        result = 31 * result + (type != null ? type.hashCode() : 0);
+        result = 31 * result + (required ? 1231 : 1237);
+        result = 31 * result + (defaultValue != null ? defaultValue.hashCode() : 0);
+        return result;
     }
 }
 
