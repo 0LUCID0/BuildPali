@@ -180,15 +180,13 @@ public class SymmetryAnalysis {
         if (checkXAxis) {
             // X축 대칭 (Z축을 기준으로 좌우 반전)
             int maxDz = Math.min(sizeZ / 2, Math.min(maxZ - centerZ, centerZ - minZ) + 1);
+            int outerSteps = ((maxX - minX) / sampleRate + 1) * ((maxY - minY) / sampleRate + 1);
+            matchCount += outerSteps; // dz == 0 always matches
+            totalPairs += outerSteps;
+
             for (int x = minX; x <= maxX; x += sampleRate) {
                 for (int y = minY; y <= maxY; y += sampleRate) {
-                    for (int dz = 0; dz < maxDz; dz += sampleRate) {
-                        if (dz == 0) {
-                            matchCount++;
-                            totalPairs++;
-                            continue;
-                        }
-
+                    for (int dz = sampleRate; dz < maxDz; dz += sampleRate) {
                         BlockInfo block1 = accessor.getBlock(x, y, centerZ + dz);
                         BlockInfo block2 = accessor.getBlock(x, y, centerZ - dz);
 
@@ -202,15 +200,13 @@ public class SymmetryAnalysis {
         } else {
             // Z축 대칭 (X축을 기준으로 좌우 반전)
             int maxDx = Math.min(sizeX / 2, Math.min(maxX - centerX, centerX - minX) + 1);
+            int outerSteps = ((maxZ - minZ) / sampleRate + 1) * ((maxY - minY) / sampleRate + 1);
+            matchCount += outerSteps; // dx == 0 always matches
+            totalPairs += outerSteps;
+
             for (int z = minZ; z <= maxZ; z += sampleRate) {
                 for (int y = minY; y <= maxY; y += sampleRate) {
-                    for (int dx = 0; dx < maxDx; dx += sampleRate) {
-                        if (dx == 0) {
-                            matchCount++;
-                            totalPairs++;
-                            continue;
-                        }
-
+                    for (int dx = sampleRate; dx < maxDx; dx += sampleRate) {
                         BlockInfo block1 = accessor.getBlock(centerX + dx, y, z);
                         BlockInfo block2 = accessor.getBlock(centerX - dx, y, z);
 
@@ -230,17 +226,16 @@ public class SymmetryAnalysis {
      * 두 블록이 대칭적으로 일치하는지 확인
      */
     private static boolean blocksMatch(BlockInfo block1, BlockInfo block2) {
-        // 둘 다 공기
-        if (block1.isAir() && block2.isAir()) {
-            return true;
-        }
+        if (block1 == block2) return true;
+        if (block1 == null || block2 == null) return false;
 
-        // 하나만 공기
-        if (block1.isAir() || block2.isAir()) {
-            return false;
-        }
+        boolean air1 = block1.isAir();
+        boolean air2 = block2.isAir();
+        if (air1 && air2) return true;
+        if (air1 != air2) return false;
 
-        // 블록 타입 비교
-        return block1.getBlockType().equals(block2.getBlockType());
+        String t1 = block1.getBlockType();
+        String t2 = block2.getBlockType();
+        return t1 == t2 || (t1 != null && t1.equals(t2));
     }
 }

@@ -47,58 +47,66 @@ public class CuboidShape extends AbstractShape {
             return generateSurface();
         }
 
-        List<BlockPos3i> positions = new ArrayList<>();
+        List<BlockPos3i> positions = positions();
+        positions.clear();
+        ensureCapacity(width * height * depth);
 
         // Center the cuboid properly around the origin
-        // For odd dimensions: symmetric around 0 (e.g., -2, -1, 0, 1, 2 for width=5)
-        // For even dimensions: symmetric with offset (e.g., -2, -1, 0, 1 for width=4)
         int startX = -(width / 2);
         int endX = startX + width;
-
         int startZ = -(depth / 2);
         int endZ = startZ + depth;
 
+        int cx = center.getX(), cy = center.getY(), cz = center.getZ();
+
         for (int x = startX; x < endX; x++) {
+            int px = cx + x;
             for (int y = 0; y < height; y++) {
+                int py = cy + y;
                 for (int z = startZ; z < endZ; z++) {
-                    positions.add(center.add(x, y, z));
+                    positions.add(BlockPos3i.of(px, py, cz + z));
                 }
             }
         }
 
-        return positions.stream();
+        return stream();
     }
 
     @Override
     public Stream<BlockPos3i> generateSurface() {
-        List<BlockPos3i> positions = new ArrayList<>();
+        List<BlockPos3i> positions = positions();
+        positions.clear();
+        ensureCapacity((int) Math.min(10_000_000, estimateBlockCount()));
 
         // Center the cuboid properly around the origin
         int startX = -(width / 2);
         int endX = startX + width;
-
         int startZ = -(depth / 2);
         int endZ = startZ + depth;
-
         int topY = height - 1;
 
-        for (int x = startX; x < endX; x++) {
-            for (int y = 0; y < height; y++) {
-                for (int z = startZ; z < endZ; z++) {
-                    // Check if on surface (any coordinate at boundary)
-                    boolean onSurface =
-                        x == startX || x == endX - 1 ||       // Left or right face
-                        y == 0 || y == topY ||                 // Bottom or top face
-                        z == startZ || z == endZ - 1;          // Front or back face
+        int cx = center.getX(), cy = center.getY(), cz = center.getZ();
 
-                    if (onSurface) {
-                        positions.add(center.add(x, y, z));
+        for (int x = startX; x < endX; x++) {
+            boolean isEdgeX = (x == startX || x == endX - 1);
+            int px = cx + x;
+            for (int y = 0; y < height; y++) {
+                boolean isEdgeY = (y == 0 || y == topY);
+                int py = cy + y;
+                if (isEdgeX || isEdgeY) {
+                    for (int z = startZ; z < endZ; z++) {
+                        positions.add(BlockPos3i.of(px, py, cz + z));
+                    }
+                } else {
+                    positions.add(BlockPos3i.of(px, py, cz + startZ));
+                    if (depth > 1) {
+                        positions.add(BlockPos3i.of(px, py, cz + endZ - 1));
                     }
                 }
             }
         }
 
-        return positions.stream();
+        return stream();
     }
 
     @Override

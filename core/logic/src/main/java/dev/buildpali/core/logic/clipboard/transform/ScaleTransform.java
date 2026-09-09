@@ -18,23 +18,28 @@ public final class ScaleTransform implements ITransform {
     @Override
     public Clipboard apply(Clipboard clipboard) {
         if (clipboard == null) return null;
-        // Read all blocks
-        Map<BlockPos3i, String> map = new HashMap<>();
-        clipboard.streamBlocks().forEach(entry -> map.put(entry.position(), entry.block().toString()));
+        // Stream blocks directly into output map without intermediate buffering map
+        int blockCount = clipboard.getBlockCount();
+        int factorCubed = factor * factor * factor;
+        int initialCapacity = (int) Math.min(10_000_000, Math.max(16, ((long) blockCount * factorCubed) / 0.75f + 1));
+        Map<BlockPos3i, String> out = new HashMap<>(initialCapacity);
 
-        Map<BlockPos3i, String> out = new HashMap<>();
-        for (Map.Entry<BlockPos3i, String> e : map.entrySet()) {
-            BlockPos3i p = e.getKey();
-            String bs = e.getValue();
+        clipboard.streamBlocks().forEach(entry -> {
+            BlockPos3i p = entry.position();
+            String bs = entry.block().toString();
+            int baseX = p.getX() * factor;
+            int baseY = p.getY() * factor;
+            int baseZ = p.getZ() * factor;
+
             for (int dx = 0; dx < factor; dx++) {
                 for (int dy = 0; dy < factor; dy++) {
                     for (int dz = 0; dz < factor; dz++) {
-                        BlockPos3i np = BlockPos3i.of(p.getX() * factor + dx, p.getY() * factor + dy, p.getZ() * factor + dz);
+                        BlockPos3i np = BlockPos3i.of(baseX + dx, baseY + dy, baseZ + dz);
                         out.put(np, bs);
                     }
                 }
             }
-        }
+        });
 
         // Origin scaled
         BlockPos3i origin = clipboard.getOrigin();

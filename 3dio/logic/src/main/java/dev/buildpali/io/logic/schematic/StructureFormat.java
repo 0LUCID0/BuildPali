@@ -83,30 +83,33 @@ public class StructureFormat {
     public static void save(Map<BlockPos3i, String> blocks, BlockPos3i origin, Path path)
             throws IOException {
 
-        // Compute bounding box relative to origin
+        // Compute bounding box and build palette in a single pass
+        int originX = origin.getX();
+        int originY = origin.getY();
+        int originZ = origin.getZ();
+
         int maxX = 0, maxY = 0, maxZ = 0;
-        for (BlockPos3i pos : blocks.keySet()) {
-            int rx = pos.getX() - origin.getX();
-            int ry = pos.getY() - origin.getY();
-            int rz = pos.getZ() - origin.getZ();
+        List<String> palette = new ArrayList<>();
+        Map<String, Integer> paletteIndex = new LinkedHashMap<>();
+
+        for (Map.Entry<BlockPos3i, String> entry : blocks.entrySet()) {
+            BlockPos3i pos = entry.getKey();
+            int rx = pos.getX() - originX;
+            int ry = pos.getY() - originY;
+            int rz = pos.getZ() - originZ;
             if (rx > maxX) maxX = rx;
             if (ry > maxY) maxY = ry;
             if (rz > maxZ) maxZ = rz;
-        }
-        int width  = maxX + 1;
-        int height = maxY + 1;
-        int depth  = maxZ + 1;
 
-        // Build palette
-        List<String> palette = new ArrayList<>();
-        Map<String, Integer> paletteIndex = new LinkedHashMap<>();
-        for (String id : blocks.values()) {
-            String normalized = normalizeId(id);
+            String normalized = normalizeId(entry.getValue());
             if (!paletteIndex.containsKey(normalized)) {
                 paletteIndex.put(normalized, palette.size());
                 palette.add(normalized);
             }
         }
+        int width  = maxX + 1;
+        int height = maxY + 1;
+        int depth  = maxZ + 1;
 
         Files.createDirectories(path.getParent() != null ? path.getParent() : path.toAbsolutePath().getParent());
         try (DataOutputStream dos = new DataOutputStream(
@@ -136,9 +139,9 @@ public class StructureFormat {
             dos.writeByte(TAG_COMPOUND); dos.writeInt(blocks.size());
             for (Map.Entry<BlockPos3i, String> entry : blocks.entrySet()) {
                 BlockPos3i p = entry.getKey();
-                int rx = p.getX() - origin.getX();
-                int ry = p.getY() - origin.getY();
-                int rz = p.getZ() - origin.getZ();
+                int rx = p.getX() - originX;
+                int ry = p.getY() - originY;
+                int rz = p.getZ() - originZ;
                 int state = paletteIndex.get(normalizeId(entry.getValue()));
                 writeBlockEntry(dos, rx, ry, rz, state);
             }

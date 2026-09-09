@@ -13,10 +13,14 @@ import java.util.stream.Stream;
  * add points and override {@link #generatePositions()} to fill them.
  */
 public abstract class AbstractShape implements Shape {
-    private final List<BlockPos3i> positions = new ArrayList<>();
+    private final ArrayList<BlockPos3i> positions = new ArrayList<>();
 
     protected List<BlockPos3i> positions() {
         return positions;
+    }
+
+    protected void ensureCapacity(int minCapacity) {
+        positions.ensureCapacity(minCapacity);
     }
 
     protected Stream<BlockPos3i> stream() {

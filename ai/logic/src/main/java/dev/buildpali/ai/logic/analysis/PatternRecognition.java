@@ -154,36 +154,49 @@ public class PatternRecognition {
         int sizeY = maxY - minY + 1;
         if (sizeY < 3) return 0.0;
 
+        int numX = (maxX - minX) / 2 + 1;
+        int numZ = (maxZ - minZ) / 2 + 1;
+        int numSamples = numX * numZ;
+        String[][] layerData = new String[sizeY][numSamples];
+
+        // Cache each layer's block types in 1 pass instead of O(H^2) re-querying
+        for (int y = minY; y <= maxY; y++) {
+            int idx = 0;
+            int yOffset = y - minY;
+            for (int x = minX; x <= maxX; x += 2) {
+                for (int z = minZ; z <= maxZ; z += 2) {
+                    BlockInfo bi = accessor.getBlock(x, y, z);
+                    layerData[yOffset][idx++] = (bi != null) ? bi.getBlockType() : "";
+                }
+            }
+        }
+
         int matchCount = 0;
         int totalComparisons = 0;
 
-        // 각 층을 비교
-        for (int y1 = minY; y1 < maxY - 1; y1++) {
-            for (int y2 = y1 + 1; y2 <= maxY; y2++) {
-                // 두 층이 얼마나 비슷한지 비교
+        // Compare pre-cached layers
+        for (int y1 = 0; y1 < sizeY - 1; y1++) {
+            String[] row1 = layerData[y1];
+            for (int y2 = y1 + 1; y2 < sizeY; y2++) {
+                String[] row2 = layerData[y2];
                 int layerMatch = 0;
-                int layerTotal = 0;
 
-                for (int x = minX; x <= maxX; x += 2) {
-                    for (int z = minZ; z <= maxZ; z += 2) {
-                        BlockInfo block1 = accessor.getBlock(x, y1, z);
-                        BlockInfo block2 = accessor.getBlock(x, y2, z);
-
-                        if (block1.getBlockType().equals(block2.getBlockType())) {
-                            layerMatch++;
-                        }
-                        layerTotal++;
+                for (int i = 0; i < numSamples; i++) {
+                    String t1 = row1[i];
+                    String t2 = row2[i];
+                    if (t1 == t2 || (t1 != null && t1.equals(t2))) {
+                        layerMatch++;
                     }
                 }
 
-                if (layerTotal > 0 && (double)layerMatch / layerTotal > 0.7) {
+                if (numSamples > 0 && (double) layerMatch / numSamples > 0.7) {
                     matchCount++;
                 }
                 totalComparisons++;
             }
         }
 
-        return totalComparisons > 0 ? (double)matchCount / totalComparisons : 0.0;
+        return totalComparisons > 0 ? (double) matchCount / totalComparisons : 0.0;
     }
 
     /**
@@ -256,7 +269,18 @@ public class PatternRecognition {
                 BlockInfo block1 = accessor.getBlock(px1, y1, z1 + dz);
                 BlockInfo block2 = accessor.getBlock(px2, y2, z2 + dz);
 
-                if (block1.getBlockType().equals(block2.getBlockType())) {
+                boolean match;
+                if (block1 == block2) {
+                    match = true;
+                } else if (block1 == null || block2 == null) {
+                    match = false;
+                } else {
+                    String t1 = block1.getBlockType();
+                    String t2 = block2.getBlockType();
+                    match = (t1 == t2) || (t1 != null && t1.equals(t2));
+                }
+
+                if (match) {
                     matchCount++;
                 } else {
                     mismatches++;
@@ -267,7 +291,7 @@ public class PatternRecognition {
             }
         }
 
-        return (double)matchCount / total > 0.85;
+        return (double) matchCount / total > 0.85;
     }
 
     /**

@@ -43,30 +43,38 @@ public class PyramidShape extends AbstractShape {
     public Stream<BlockPos3i> generatePositions() {
         List<BlockPos3i> positions = positions();
         positions.clear();
+        ensureCapacity((int) Math.min(10_000_000, estimateBlockCount()));
+
+        double invHeight = (height > 1) ? 1.0 / (height - 1) : 0.0;
+        int cx = center.getX(), cy = center.getY(), cz = center.getZ();
 
         for (int y = 0; y < height; y++) {
             // Normalize y to 0.0 ~ 1.0 range, where 0 is base and 1.0 is top
-            double normalizedY = (height > 1) ? (double) y / (height - 1) : 0.0;
+            double normalizedY = y * invHeight;
             double progress = 1.0 - normalizedY;  // Reverse for pyramid (0 at top, 1 at base)
             int currentSize = Math.max(1, (int) Math.round(baseSize * progress));
 
             int halfSize = currentSize / 2;
+            int py = cy + y;
 
             if (hollow && y > 0 && y < height - 1) {
                 // Hollow - only edges
                 for (int x = -halfSize; x <= halfSize; x++) {
-                    positions.add(center.add(x, y, -halfSize));
-                    positions.add(center.add(x, y, halfSize));
+                    int px = cx + x;
+                    positions.add(BlockPos3i.of(px, py, cz - halfSize));
+                    positions.add(BlockPos3i.of(px, py, cz + halfSize));
                 }
                 for (int z = -halfSize + 1; z < halfSize; z++) {
-                    positions.add(center.add(-halfSize, y, z));
-                    positions.add(center.add(halfSize, y, z));
+                    int pz = cz + z;
+                    positions.add(BlockPos3i.of(cx - halfSize, py, pz));
+                    positions.add(BlockPos3i.of(cx + halfSize, py, pz));
                 }
             } else {
                 // Solid or base
                 for (int x = -halfSize; x <= halfSize; x++) {
+                    int px = cx + x;
                     for (int z = -halfSize; z <= halfSize; z++) {
-                        positions.add(center.add(x, y, z));
+                        positions.add(BlockPos3i.of(px, py, cz + z));
                     }
                 }
             }
@@ -77,38 +85,47 @@ public class PyramidShape extends AbstractShape {
 
     @Override
     public Stream<BlockPos3i> generateSurface() {
-        List<BlockPos3i> positions = new ArrayList<>();
+        List<BlockPos3i> positions = positions();
+        positions.clear();
+        ensureCapacity((int) Math.min(10_000_000, estimateBlockCount()));
+
+        double invHeight = (height > 1) ? 1.0 / (height - 1) : 0.0;
+        int cx = center.getX(), cy = center.getY(), cz = center.getZ();
 
         for (int y = 0; y < height; y++) {
             // Normalize y to 0.0 ~ 1.0 range
-            double normalizedY = (height > 1) ? (double) y / (height - 1) : 0.0;
+            double normalizedY = y * invHeight;
             double progress = 1.0 - normalizedY;
             int currentSize = Math.max(1, (int) Math.round(baseSize * progress));
 
             int halfSize = currentSize / 2;
+            int py = cy + y;
 
             // Only outer edges and base
             if (y == 0) {
                 // Base - full square
                 for (int x = -halfSize; x <= halfSize; x++) {
+                    int px = cx + x;
                     for (int z = -halfSize; z <= halfSize; z++) {
-                        positions.add(center.add(x, y, z));
+                        positions.add(BlockPos3i.of(px, py, cz + z));
                     }
                 }
             } else {
                 // Walls - perimeter only
                 for (int x = -halfSize; x <= halfSize; x++) {
-                    positions.add(center.add(x, y, -halfSize));
-                    positions.add(center.add(x, y, halfSize));
+                    int px = cx + x;
+                    positions.add(BlockPos3i.of(px, py, cz - halfSize));
+                    positions.add(BlockPos3i.of(px, py, cz + halfSize));
                 }
                 for (int z = -halfSize + 1; z < halfSize; z++) {
-                    positions.add(center.add(-halfSize, y, z));
-                    positions.add(center.add(halfSize, y, z));
+                    int pz = cz + z;
+                    positions.add(BlockPos3i.of(cx - halfSize, py, pz));
+                    positions.add(BlockPos3i.of(cx + halfSize, py, pz));
                 }
             }
         }
 
-        return positions.stream();
+        return stream();
     }
 
     @Override

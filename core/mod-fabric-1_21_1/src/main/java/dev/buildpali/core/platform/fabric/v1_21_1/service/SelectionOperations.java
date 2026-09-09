@@ -135,6 +135,14 @@ public final class SelectionOperations {
         }
     }
 
+    private static final int[][] DIRS_Y = {{1,0,0},{-1,0,0},{0,0,1},{0,0,-1}};
+    private static final int[][] DIRS_X = {{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
+    private static final int[][] DIRS_Z = {{1,0,0},{-1,0,0},{0,1,0},{0,-1,0}};
+
+    private static final int[] FACE_DX = {1,-1,0,0,0,0};
+    private static final int[] FACE_DY = {0,0,1,-1,0,0};
+    private static final int[] FACE_DZ = {0,0,0,0,1,-1};
+
     public static FaceResult computeSmartFace(ServerWorld world, BlockPos3i target, ServerPlayerEntity player, int maxBlocks) {
         BlockPos tpos = new BlockPos(target.getX(), target.getY(), target.getZ());
         BlockState targetState = world.getBlockState(tpos);
@@ -147,14 +155,12 @@ public final class SelectionOperations {
         double ax = Math.abs(look.x), ay = Math.abs(look.y), az = Math.abs(look.z);
         int axis = (ax >= ay && ax >= az) ? 0 : (ay >= az) ? 1 : 2;
 
-        int[][] dirs = axis == 1 ? new int[][]{{1,0,0},{-1,0,0},{0,0,1},{0,0,-1}}
-                     : axis == 0 ? new int[][]{{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}}
-                                 : new int[][]{{1,0,0},{-1,0,0},{0,1,0},{0,-1,0}};
+        int[][] dirs = axis == 1 ? DIRS_Y : axis == 0 ? DIRS_X : DIRS_Z;
 
         Set<BlockPos> visited = new HashSet<>();
         Queue<BlockPos> queue = new LinkedList<>();
         queue.add(tpos); visited.add(tpos);
-        String targetId = Registries.BLOCK.getId(targetState.getBlock()).toString();
+        net.minecraft.block.Block targetBlock = targetState.getBlock();
         int minX = tpos.getX(), minY = tpos.getY(), minZ = tpos.getZ();
         int maxX = minX, maxY = minY, maxZ = minZ;
 
@@ -167,11 +173,12 @@ public final class SelectionOperations {
                 BlockPos next = cur.add(d[0], d[1], d[2]);
                 if (visited.contains(next)) continue;
                 BlockState ns = world.getBlockState(next);
-                if (!targetId.equals(Registries.BLOCK.getId(ns.getBlock()).toString())) continue;
+                if (ns.getBlock() != targetBlock) continue;
                 visited.add(next); queue.add(next);
             }
         }
 
+        String targetId = Registries.BLOCK.getId(targetBlock).toString();
         BlockPos3i p1 = new BlockPos3i(minX, minY, minZ);
         BlockPos3i p2 = new BlockPos3i(maxX, maxY, maxZ);
         return new FaceResult(p1, p2, visited.size(), targetId);
@@ -180,20 +187,22 @@ public final class SelectionOperations {
     // ========== Grow Selection ==========
 
     public static BlockPos3i[] growSelection(ServerWorld world, BlockPos3i min, BlockPos3i max, int amount) {
-        int[][] faces = {{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
         int newMinX = min.getX(), newMinY = min.getY(), newMinZ = min.getZ();
         int newMaxX = max.getX(), newMaxY = max.getY(), newMaxZ = max.getZ();
+
+        BlockPos.Mutable p = new BlockPos.Mutable();
+        BlockPos.Mutable np = new BlockPos.Mutable();
 
         for (int step = 0; step < amount; step++) {
             for (int x = newMinX; x <= newMaxX; x++) {
                 for (int y = newMinY; y <= newMaxY; y++) {
                     for (int z = newMinZ; z <= newMaxZ; z++) {
                         if (x > newMinX && x < newMaxX && y > newMinY && y < newMaxY && z > newMinZ && z < newMaxZ) continue;
-                        BlockPos p = new BlockPos(x, y, z);
+                        p.set(x, y, z);
                         if (world.getBlockState(p).isAir()) continue;
-                        for (int[] d : faces) {
-                            int nx = x + d[0], ny = y + d[1], nz = z + d[2];
-                            BlockPos np = new BlockPos(nx, ny, nz);
+                        for (int i = 0; i < 6; i++) {
+                            int nx = x + FACE_DX[i], ny = y + FACE_DY[i], nz = z + FACE_DZ[i];
+                            np.set(nx, ny, nz);
                             if (!world.getBlockState(np).isAir()) {
                                 if (nx < newMinX) newMinX = nx;
                                 if (ny < newMinY) newMinY = ny;

@@ -110,21 +110,38 @@ public final class ClipboardTransform {
         }
 
         TransformedClipboard result = new TransformedClipboard(newWidth, srcHeight, newLength);
+        Map<String, String> stateCache = new HashMap<>();
 
-        // Transform each block
+        // Transform each block with inlined coordinate calculation and state caching
         for (int y = 0; y < srcHeight; y++) {
             for (int z = 0; z < srcLength; z++) {
                 for (int x = 0; x < srcWidth; x++) {
                     String blockState = source.getBlock(x, y, z);
                     if (blockState == null || isAir(blockState)) continue;
 
-                    // Calculate rotated position
-                    int[] rotated = rotatePosition(x, z, srcWidth, srcLength, rotation);
-                    int newX = rotated[0];
-                    int newZ = rotated[1];
+                    // Calculate rotated position without allocating int[]
+                    int newX, newZ;
+                    switch (rotation) {
+                        case CW_90:
+                            newX = srcLength - 1 - z;
+                            newZ = x;
+                            break;
+                        case CW_180:
+                            newX = srcWidth - 1 - x;
+                            newZ = srcLength - 1 - z;
+                            break;
+                        case CW_270:
+                            newX = z;
+                            newZ = srcWidth - 1 - x;
+                            break;
+                        default:
+                            newX = x;
+                            newZ = z;
+                            break;
+                    }
 
-                    // Rotate block state properties
-                    String rotatedState = rotateBlockState(blockState, rotation);
+                    // Rotate block state properties (cached)
+                    String rotatedState = stateCache.computeIfAbsent(blockState, bs -> rotateBlockState(bs, rotation));
                     result.setBlock(newX, y, newZ, rotatedState);
                 }
             }
@@ -277,6 +294,7 @@ public final class ClipboardTransform {
         int length = source.getLength();
 
         TransformedClipboard result = new TransformedClipboard(width, height, length);
+        Map<String, String> stateCache = new HashMap<>();
 
         // Transform each block
         for (int y = 0; y < height; y++) {
@@ -293,8 +311,8 @@ public final class ClipboardTransform {
                         case Z: newZ = length - 1 - z; break;
                     }
 
-                    // Flip block state properties
-                    String flippedState = flipBlockState(blockState, axis);
+                    // Flip block state properties (cached)
+                    String flippedState = stateCache.computeIfAbsent(blockState, bs -> flipBlockState(bs, axis));
                     result.setBlock(newX, newY, newZ, flippedState);
                 }
             }
