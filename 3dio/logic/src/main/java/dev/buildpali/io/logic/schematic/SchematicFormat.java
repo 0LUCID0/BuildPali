@@ -97,14 +97,19 @@ public class SchematicFormat {
         byte[] blockData = new byte[width * height * length];
         Arrays.fill(blockData, (byte) 0);
 
+        int minX = min.getX();
+        int minY = min.getY();
+        int minZ = min.getZ();
+        int wl = width * length;
+
         for (ClipboardBlockEntry entry : entries) {
             BlockPos3i pos = entry.position();
-            int x = pos.getX() - min.getX();
-            int y = pos.getY() - min.getY();
-            int z = pos.getZ() - min.getZ();
+            int x = pos.getX() - minX;
+            int y = pos.getY() - minY;
+            int z = pos.getZ() - minZ;
 
             // YZX ordering (Sponge format)
-            int index = (y * length + z) * width + x;
+            int index = y * wl + z * width + x;
             if (index >= 0 && index < blockData.length) {
                 Integer paletteIndex = palette.get(entry.block().getId());
                 blockData[index] = (byte) (paletteIndex != null ? paletteIndex : 0);
@@ -295,18 +300,47 @@ public class SchematicFormat {
             } catch (Exception ignored) {}
 
             MutableClipboard clipboard = clipboardFactory.createClipboard(new SimpleMetadata(author, properties));
-            clipboard.setOrigin(new BlockPos3i(-offset[0], -offset[1], -offset[2]));
+            int offX = offset[0];
+            int offY = offset[1];
+            int offZ = offset[2];
+            clipboard.setOrigin(new BlockPos3i(-offX, -offY, -offZ));
 
+            // Pre-resolve palette into Block[] to avoid Map lookups and factory re-creations
+            int maxPaletteIdx = -1;
+            for (int idx : palette.keySet()) {
+                if (idx > maxPaletteIdx) maxPaletteIdx = idx;
+            }
+
+            Block[] paletteBlocks = null;
+            if (maxPaletteIdx >= 0 && maxPaletteIdx < 65536) {
+                paletteBlocks = new Block[maxPaletteIdx + 1];
+                for (Map.Entry<Integer, String> entry : palette.entrySet()) {
+                    String blockId = entry.getValue();
+                    if (blockId != null && !blockId.equals("minecraft:air") && !blockId.equals("air")) {
+                        paletteBlocks[entry.getKey()] = blockFactory.createBlock(blockId);
+                    }
+                }
+            }
+
+            int index = 0;
             for (int y = 0; y < height; y++) {
+                int posY = y - offY;
                 for (int z = 0; z < length; z++) {
-                    for (int x = 0; x < width; x++) {
-                        int index = (y * length + z) * width + x;
+                    int posZ = z - offZ;
+                    for (int x = 0; x < width; x++, index++) {
                         int paletteIndex = decodedBlocks[index];
-                        String blockId = palette.getOrDefault(paletteIndex, "minecraft:air");
+                        Block block = null;
+                        if (paletteBlocks != null && paletteIndex >= 0 && paletteIndex < paletteBlocks.length) {
+                            block = paletteBlocks[paletteIndex];
+                        } else {
+                            String blockId = palette.get(paletteIndex);
+                            if (blockId != null && !blockId.equals("minecraft:air") && !blockId.equals("air")) {
+                                block = blockFactory.createBlock(blockId);
+                            }
+                        }
 
-                        if (!blockId.equals("minecraft:air")) {
-                            Block block = blockFactory.createBlock(blockId);
-                            BlockPos3i pos = new BlockPos3i(x - offset[0], y - offset[1], z - offset[2]);
+                        if (block != null) {
+                            BlockPos3i pos = new BlockPos3i(x - offX, posY, posZ);
                             clipboard.set(pos, block);
                         }
                     }

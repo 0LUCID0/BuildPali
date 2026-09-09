@@ -82,17 +82,24 @@ public final class ResourcePackColorVarianceDetector {
     }
 
     private double averagePairwiseDistance(Map<String, Integer> colorsByPack) {
-        if (colorsByPack.size() < 2) {
+        int size = colorsByPack.size();
+        if (size < 2) {
             return 0.0;
         }
 
         double totalDistance = 0.0;
         int pairCount = 0;
 
-        Integer[] colors = colorsByPack.values().toArray(new Integer[0]);
-        for (int i = 0; i < colors.length; i++) {
-            for (int j = i + 1; j < colors.length; j++) {
-                totalDistance += rgbDistance(colors[i], colors[j]);
+        int[] colors = new int[size];
+        int idx = 0;
+        for (Integer color : colorsByPack.values()) {
+            colors[idx++] = color != null ? color : 0;
+        }
+
+        for (int i = 0; i < size; i++) {
+            int ci = colors[i];
+            for (int j = i + 1; j < size; j++) {
+                totalDistance += rgbDistance(ci, colors[j]);
                 pairCount++;
             }
         }

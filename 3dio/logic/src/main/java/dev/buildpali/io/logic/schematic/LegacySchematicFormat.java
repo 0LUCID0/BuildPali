@@ -95,24 +95,29 @@ public class LegacySchematicFormat {
             Map<BlockPos3i, String> result = new LinkedHashMap<>();
             int size = width * height * length;
 
+            int x = 0, y = 0, z = 0;
             for (int i = 0; i < size; i++) {
                 int legacyId = blocksArr[i] & 0xFF;
                 if (addArr != null) {
-                    int addByte = addArr[i / 2] & 0xFF;
+                    int addByte = addArr[i >> 1] & 0xFF;
                     if ((i & 1) == 0) legacyId |= (addByte & 0x0F) << 8;
                     else              legacyId |= (addByte & 0xF0) << 4;
                 }
 
-                // YZX order: index = y*length*width + z*width + x
-                int y = i / (width * length);
-                int rem = i % (width * length);
-                int z = rem / width;
-                int x = rem % width;
+                if (legacyId != 0) {
+                    String modernId = legacyToModern(legacyId);
+                    if (modernId != null) {
+                        result.put(new BlockPos3i(x, y, z), modernId);
+                    }
+                }
 
-                if (legacyId == 0) continue; // air
-                String modernId = legacyToModern(legacyId);
-                if (modernId != null) {
-                    result.put(new BlockPos3i(x, y, z), modernId);
+                // YZX order: increment x, then z, then y
+                if (++x == width) {
+                    x = 0;
+                    if (++z == length) {
+                        z = 0;
+                        y++;
+                    }
                 }
             }
 
@@ -135,14 +140,17 @@ public class LegacySchematicFormat {
         short width  = (short)(maxX + 1);
         short height = (short)(maxY + 1);
         short length = (short)(maxZ + 1);
-        int size = (width & 0xFFFF) * (height & 0xFFFF) * (length & 0xFFFF);
+        int w = width & 0xFFFF;
+        int h = height & 0xFFFF;
+        int l = length & 0xFFFF;
+        int wl = w * l;
+        int size = wl * h;
 
         byte[] blockData = new byte[size];
 
         for (Map.Entry<BlockPos3i, String> e : blocks.entrySet()) {
             BlockPos3i p = e.getKey();
-            int idx = p.getY() * (width & 0xFFFF) * (length & 0xFFFF)
-                    + p.getZ() * (width & 0xFFFF) + p.getX();
+            int idx = p.getY() * wl + p.getZ() * w + p.getX();
             int legacyId = modernToLegacy(e.getValue());
             if (legacyId > 0 && legacyId <= 255 && idx < size) {
                 blockData[idx] = (byte) legacyId;

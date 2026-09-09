@@ -18,11 +18,9 @@ public class SimplexNoise implements NoiseGenerator {
     private static final double F3 = 1.0 / 3.0;
     private static final double G3 = 1.0 / 6.0;
 
-    private static final int[][] GRAD3 = {
-        {1, 1, 0}, {-1, 1, 0}, {1, -1, 0}, {-1, -1, 0},
-        {1, 0, 1}, {-1, 0, 1}, {1, 0, -1}, {-1, 0, -1},
-        {0, 1, 1}, {0, -1, 1}, {0, 1, -1}, {0, -1, -1}
-    };
+    private static final int[] GRAD_X = {1, -1, 1, -1, 1, -1, 1, -1, 0, 0, 0, 0};
+    private static final int[] GRAD_Y = {1, 1, -1, -1, 0, 0, 0, 0, 1, -1, 1, -1};
+    private static final int[] GRAD_Z = {0, 0, 0, 0, 1, 1, -1, -1, 1, 1, -1, -1};
 
     private final short[] perm = new short[512];
     private final short[] permMod12 = new short[512];
@@ -118,7 +116,7 @@ public class SimplexNoise implements NoiseGenerator {
             n0 = 0.0;
         } else {
             t0 *= t0;
-            n0 = t0 * t0 * dot2D(GRAD3[gi0], x0, y0);
+            n0 = t0 * t0 * dot2D(gi0, x0, y0);
         }
 
         double t1 = 0.5 - x1 * x1 - y1 * y1;
@@ -126,7 +124,7 @@ public class SimplexNoise implements NoiseGenerator {
             n1 = 0.0;
         } else {
             t1 *= t1;
-            n1 = t1 * t1 * dot2D(GRAD3[gi1], x1, y1);
+            n1 = t1 * t1 * dot2D(gi1, x1, y1);
         }
 
         double t2 = 0.5 - x2 * x2 - y2 * y2;
@@ -134,7 +132,7 @@ public class SimplexNoise implements NoiseGenerator {
             n2 = 0.0;
         } else {
             t2 *= t2;
-            n2 = t2 * t2 * dot2D(GRAD3[gi2], x2, y2);
+            n2 = t2 * t2 * dot2D(gi2, x2, y2);
         }
 
         // Scale to [-1, 1]
@@ -204,7 +202,7 @@ public class SimplexNoise implements NoiseGenerator {
             n0 = 0.0;
         } else {
             t0 *= t0;
-            n0 = t0 * t0 * dot3D(GRAD3[gi0], x0, y0, z0);
+            n0 = t0 * t0 * dot3D(gi0, x0, y0, z0);
         }
 
         double t1 = 0.6 - x1 * x1 - y1 * y1 - z1 * z1;
@@ -212,7 +210,7 @@ public class SimplexNoise implements NoiseGenerator {
             n1 = 0.0;
         } else {
             t1 *= t1;
-            n1 = t1 * t1 * dot3D(GRAD3[gi1], x1, y1, z1);
+            n1 = t1 * t1 * dot3D(gi1, x1, y1, z1);
         }
 
         double t2 = 0.6 - x2 * x2 - y2 * y2 - z2 * z2;
@@ -220,7 +218,7 @@ public class SimplexNoise implements NoiseGenerator {
             n2 = 0.0;
         } else {
             t2 *= t2;
-            n2 = t2 * t2 * dot3D(GRAD3[gi2], x2, y2, z2);
+            n2 = t2 * t2 * dot3D(gi2, x2, y2, z2);
         }
 
         double t3 = 0.6 - x3 * x3 - y3 * y3 - z3 * z3;
@@ -228,7 +226,7 @@ public class SimplexNoise implements NoiseGenerator {
             n3 = 0.0;
         } else {
             t3 *= t3;
-            n3 = t3 * t3 * dot3D(GRAD3[gi3], x3, y3, z3);
+            n3 = t3 * t3 * dot3D(gi3, x3, y3, z3);
         }
 
         // Scale to [-1, 1]
@@ -240,12 +238,12 @@ public class SimplexNoise implements NoiseGenerator {
         return x < xi ? xi - 1 : xi;
     }
 
-    private static double dot2D(int[] g, double x, double y) {
-        return g[0] * x + g[1] * y;
+    private static double dot2D(int gi, double x, double y) {
+        return GRAD_X[gi] * x + GRAD_Y[gi] * y;
     }
 
-    private static double dot3D(int[] g, double x, double y, double z) {
-        return g[0] * x + g[1] * y + g[2] * z;
+    private static double dot3D(int gi, double x, double y, double z) {
+        return GRAD_X[gi] * x + GRAD_Y[gi] * y + GRAD_Z[gi] * z;
     }
 }
 

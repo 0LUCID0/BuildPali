@@ -49,12 +49,18 @@ public class SplatterBrush extends AbstractBrush implements BrushTool {
         double radiusSq = size * size;
 
         for (int dx = -size; dx <= size; dx++) {
-            for (int dy = -size; dy <= size; dy++) {
-                for (int dz = -size; dz <= size; dz++) {
-                    double distSq = dx * dx + dy * dy + dz * dz;
-                    if (distSq > radiusSq) continue;
+            int px = cx + dx;
+            double dxSq = dx * dx;
+            for (int dz = -size; dz <= size; dz++) {
+                double xzSq = dxSq + dz * dz;
+                if (xzSq > radiusSq) continue;
+                int pz = cz + dz;
+                int maxDy = (int) Math.sqrt(radiusSq - xzSq);
 
-                    BlockPos3i pos = BlockPos3i.of(cx + dx, cy + dy, cz + dz);
+                for (int dy = -maxDy; dy <= maxDy; dy++) {
+                    double distSq = xzSq + dy * dy;
+
+                    BlockPos3i pos = BlockPos3i.of(px, cy + dy, pz);
                     if (!context.isWithinBounds(pos)) continue;
 
                     // Probability decreases with distance from center

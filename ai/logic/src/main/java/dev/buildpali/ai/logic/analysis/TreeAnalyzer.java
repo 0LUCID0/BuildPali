@@ -76,6 +76,10 @@ public class TreeAnalyzer {
      */
     public interface BlockAccessor {
         BlockInfo getBlock(Position pos);
+
+        default BlockInfo getBlock(int x, int y, int z) {
+            return getBlock(new Position(x, y, z));
+        }
     }
 
     /**

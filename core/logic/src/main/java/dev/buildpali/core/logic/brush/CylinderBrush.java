@@ -63,24 +63,34 @@ public class CylinderBrush extends AbstractBrush implements BrushTool {
 
         // Iterate through bounding box
         for (int x = -size; x <= size; x++) {
+            int px = cx + x;
+            double xSq = x * x;
             for (int z = -size; z <= size; z++) {
-                double distSq = x * x + z * z;
+                double distSq = xSq + z * z;
 
                 // Check if within cylinder radius
                 if (distSq <= radiusSq) {
+                    int pz = cz + z;
                     // For hollow, skip inner cylinder (but not top/bottom caps)
                     boolean isInner = hollow && distSq < innerRadiusSq;
 
-                    for (int y = startY; y <= endY; y++) {
-                        // For hollow cylinders, only place on walls or caps
-                        if (isInner && y != startY && y != endY) {
-                            continue;
+                    if (isInner) {
+                        BlockPos3i cap1 = BlockPos3i.of(px, startY, pz);
+                        if (context.isWithinBounds(cap1)) {
+                            context.setBlock(cap1);
                         }
-
-                        BlockPos3i pos = BlockPos3i.of(cx + x, y, cz + z);
-
-                        if (context.isWithinBounds(pos)) {
-                            context.setBlock(pos);
+                        if (endY != startY) {
+                            BlockPos3i cap2 = BlockPos3i.of(px, endY, pz);
+                            if (context.isWithinBounds(cap2)) {
+                                context.setBlock(cap2);
+                            }
+                        }
+                    } else {
+                        for (int y = startY; y <= endY; y++) {
+                            BlockPos3i pos = BlockPos3i.of(px, y, pz);
+                            if (context.isWithinBounds(pos)) {
+                                context.setBlock(pos);
+                            }
                         }
                     }
                 }

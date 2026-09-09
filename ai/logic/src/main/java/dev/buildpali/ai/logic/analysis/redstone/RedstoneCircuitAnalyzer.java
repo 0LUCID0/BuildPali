@@ -55,14 +55,12 @@ public final class RedstoneCircuitAnalyzer {
         int length = max.getZ() - min.getZ() + 1;
 
         List<String> blockIds = new ArrayList<>();
-        List<ClipboardBlockEntry> entries = new ArrayList<>();
-        clipboard.streamBlocks().forEach(entries::add);
-        for (ClipboardBlockEntry entry : entries) {
+        clipboard.streamBlocks().forEach(entry -> {
             Block block = entry.block();
             if (block != null && block.getId() != null) {
                 blockIds.add(block.getId());
             }
-        }
+        });
         return analyze(blockIds, width, height, length);
     }
 

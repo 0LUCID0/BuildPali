@@ -211,7 +211,8 @@ public final class NbtCompat {
 
     // Varint encode/decode helpers used by schematic block data encoding
     public static byte[] encodeVarint(byte[] data) {
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        if (data == null || data.length == 0) return new byte[0];
+        ByteArrayOutputStream baos = new ByteArrayOutputStream(data.length);
         for (byte b : data) {
             int value = b & 0xFF;
             while ((value & ~0x7F) != 0) {

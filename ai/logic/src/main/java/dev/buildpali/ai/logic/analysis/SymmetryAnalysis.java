@@ -179,17 +179,18 @@ public class SymmetryAnalysis {
 
         if (checkXAxis) {
             // X축 대칭 (Z축을 기준으로 좌우 반전)
-            int halfSize = sizeZ / 2;
+            int maxDz = Math.min(sizeZ / 2, Math.min(maxZ - centerZ, centerZ - minZ) + 1);
             for (int x = minX; x <= maxX; x += sampleRate) {
                 for (int y = minY; y <= maxY; y += sampleRate) {
-                    for (int dz = 0; dz < halfSize; dz += sampleRate) {
-                        int z1 = centerZ + dz;
-                        int z2 = centerZ - dz;
+                    for (int dz = 0; dz < maxDz; dz += sampleRate) {
+                        if (dz == 0) {
+                            matchCount++;
+                            totalPairs++;
+                            continue;
+                        }
 
-                        if (z1 > maxZ || z2 < minZ) continue;
-
-                        BlockInfo block1 = accessor.getBlock(x, y, z1);
-                        BlockInfo block2 = accessor.getBlock(x, y, z2);
+                        BlockInfo block1 = accessor.getBlock(x, y, centerZ + dz);
+                        BlockInfo block2 = accessor.getBlock(x, y, centerZ - dz);
 
                         if (blocksMatch(block1, block2)) {
                             matchCount++;
@@ -200,17 +201,18 @@ public class SymmetryAnalysis {
             }
         } else {
             // Z축 대칭 (X축을 기준으로 좌우 반전)
-            int halfSize = sizeX / 2;
+            int maxDx = Math.min(sizeX / 2, Math.min(maxX - centerX, centerX - minX) + 1);
             for (int z = minZ; z <= maxZ; z += sampleRate) {
                 for (int y = minY; y <= maxY; y += sampleRate) {
-                    for (int dx = 0; dx < halfSize; dx += sampleRate) {
-                        int x1 = centerX + dx;
-                        int x2 = centerX - dx;
+                    for (int dx = 0; dx < maxDx; dx += sampleRate) {
+                        if (dx == 0) {
+                            matchCount++;
+                            totalPairs++;
+                            continue;
+                        }
 
-                        if (x1 > maxX || x2 < minX) continue;
-
-                        BlockInfo block1 = accessor.getBlock(x1, y, z);
-                        BlockInfo block2 = accessor.getBlock(x2, y, z);
+                        BlockInfo block1 = accessor.getBlock(centerX + dx, y, z);
+                        BlockInfo block2 = accessor.getBlock(centerX - dx, y, z);
 
                         if (blocksMatch(block1, block2)) {
                             matchCount++;

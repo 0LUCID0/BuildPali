@@ -212,15 +212,6 @@ public class PatternRecognition {
         // 패턴 비교
         for (int x = minX; x <= maxX - patternSize; x += patternSize) {
             for (int z = minZ; z <= maxZ - patternSize; z += patternSize) {
-                // 기준 패턴
-                List<String> basePattern = new ArrayList<>();
-                for (int dx = 0; dx < patternSize; dx++) {
-                    for (int dz = 0; dz < patternSize; dz++) {
-                        BlockInfo block = accessor.getBlock(x + dx, midY, z + dz);
-                        basePattern.add(block.getBlockType());
-                    }
-                }
-
                 // 다음 패턴과 비교
                 int nextX = x + patternSize;
                 int nextZ = z + patternSize;
@@ -255,14 +246,23 @@ public class PatternRecognition {
     ) {
         int matchCount = 0;
         int total = size * size;
+        int maxMismatches = total - (int) Math.ceil(total * 0.85);
+        int mismatches = 0;
 
         for (int dx = 0; dx < size; dx++) {
+            int px1 = x1 + dx;
+            int px2 = x2 + dx;
             for (int dz = 0; dz < size; dz++) {
-                BlockInfo block1 = accessor.getBlock(x1 + dx, y1, z1 + dz);
-                BlockInfo block2 = accessor.getBlock(x2 + dx, y2, z2 + dz);
+                BlockInfo block1 = accessor.getBlock(px1, y1, z1 + dz);
+                BlockInfo block2 = accessor.getBlock(px2, y2, z2 + dz);
 
                 if (block1.getBlockType().equals(block2.getBlockType())) {
                     matchCount++;
+                } else {
+                    mismatches++;
+                    if (mismatches > maxMismatches) {
+                        return false;
+                    }
                 }
             }
         }
@@ -287,8 +287,9 @@ public class PatternRecognition {
         int midY = (minY + maxY) / 2;
 
         for (int x = minX; x <= maxX; x++) {
+            boolean isXEdge = (x == minX || x == maxX);
             for (int z = minZ; z <= maxZ; z++) {
-                boolean isEdge = (x == minX || x == maxX || z == minZ || z == maxZ);
+                boolean isEdge = isXEdge || (z == minZ || z == maxZ);
                 BlockInfo block = accessor.getBlock(x, midY, z);
 
                 if (isEdge) {

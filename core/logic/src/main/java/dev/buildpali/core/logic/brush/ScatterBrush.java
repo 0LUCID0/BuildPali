@@ -39,18 +39,22 @@ public class ScatterBrush extends AbstractBrush implements BrushTool {
         if (material == null) return;
         BlockPos3i center = ctx.getTargetPos();
         int cx = center.getX(), cy = center.getY(), cz = center.getZ();
+        int radiusSq = size * size;
 
         for (int x = -size; x <= size; x++) {
+            int px = cx + x;
+            int xSq = x * x;
             for (int z = -size; z <= size; z++) {
-                if (x*x + z*z > size*size) continue;
+                if (xSq + z * z > radiusSq) continue;
                 if (random.nextDouble() > density) continue;
+                int pz = cz + z;
                 // Find top of surface in this column
                 for (int dy = size; dy >= -size - 1; dy--) {
-                    BlockPos3i pos = BlockPos3i.of(cx+x, cy+dy, cz+z);
+                    BlockPos3i pos = BlockPos3i.of(px, cy + dy, pz);
                     Block cur = ctx.getBlock(pos);
                     if (cur != null && !isAir(cur)) {
                         // Place material one block above this
-                        BlockPos3i above = BlockPos3i.of(cx+x, cy+dy+1, cz+z);
+                        BlockPos3i above = BlockPos3i.of(px, cy + dy + 1, pz);
                         if (ctx.isWithinBounds(above)) {
                             Block aboveBlock = ctx.getBlock(above);
                             if (aboveBlock == null || isAir(aboveBlock)) {

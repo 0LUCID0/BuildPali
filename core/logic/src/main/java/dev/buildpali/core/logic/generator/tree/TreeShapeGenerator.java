@@ -330,14 +330,21 @@ public final class TreeShapeGenerator {
         abstract void place(int ax, int ay, int az, boolean giantTrunk,
                             List<int[]> leaves, Random rng);
 
-        /** vanilla {@code generateSquare} — 사각형 층 + 코너 컷. */
         void generateSquare(int cx, int cy, int cz, int radius, boolean giantTrunk,
                             List<int[]> leaves, Random rng) {
             int ext = giantTrunk ? 1 : 0;
-            for (int dx = -radius; dx <= radius + ext; dx++) {
-                for (int dz = -radius; dz <= radius + ext; dz++) {
-                    if (isPositionInvalid(rng, dx, dz, radius, giantTrunk)) continue;
-                    leaves.add(new int[]{cx + dx, cy, cz + dz});
+            int maxCoord = radius + ext;
+            for (int dx = -radius; dx <= maxCoord; dx++) {
+                int px = cx + dx;
+                int ax = giantTrunk ? Math.min(Math.abs(dx), Math.abs(dx - 1)) : Math.abs(dx);
+                boolean isCornerX = (ax == radius && radius > 0);
+
+                for (int dz = -radius; dz <= maxCoord; dz++) {
+                    if (isCornerX) {
+                        int az = giantTrunk ? Math.min(Math.abs(dz), Math.abs(dz - 1)) : Math.abs(dz);
+                        if (az == radius && rng.nextInt(2) == 0) continue;
+                    }
+                    leaves.add(new int[]{px, cy, cz + dz});
                 }
             }
         }

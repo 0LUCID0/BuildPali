@@ -144,12 +144,20 @@ public class TreeNaturalnessScorer {
     public static int countNearbyBlocks(BlockAccessor accessor, TreeAnalyzer.Position center, int radius,
                                         Predicate<BlockInfo> predicate) {
         int count = 0;
+        int cx = center.x;
+        int cy = center.y;
+        int cz = center.z;
+        int radiusSq = radius * radius;
+
         for (int dx = -radius; dx <= radius; dx++) {
-            for (int dy = -radius; dy <= radius; dy++) {
-                for (int dz = -radius; dz <= radius; dz++) {
+            int x = cx + dx;
+            int dxSq = dx * dx;
+            for (int dz = -radius; dz <= radius; dz++) {
+                int xzSq = dxSq + dz * dz;
+                int z = cz + dz;
+                for (int dy = -radius; dy <= radius; dy++) {
                     if (dx == 0 && dy == 0 && dz == 0) continue;
-                    TreeAnalyzer.Position pos = center.offset(dx, dy, dz);
-                    BlockInfo block = accessor.getBlock(pos);
+                    BlockInfo block = accessor.getBlock(x, cy + dy, z);
                     if (predicate.test(block)) count++;
                 }
             }
@@ -159,17 +167,20 @@ public class TreeNaturalnessScorer {
 
     public static int countVerticalConnectedLogs(BlockAccessor accessor, TreeAnalyzer.Position start) {
         int count = 1;
+        int x = start.x;
+        int y = start.y;
+        int z = start.z;
 
-        TreeAnalyzer.Position pos = start.offset(0, 1, 0);
-        while (accessor.getBlock(pos).isLog() && count < 30) {
+        int curY = y + 1;
+        while (accessor.getBlock(x, curY, z).isLog() && count < 30) {
             count++;
-            pos = pos.offset(0, 1, 0);
+            curY++;
         }
 
-        pos = start.offset(0, -1, 0);
-        while (accessor.getBlock(pos).isLog() && count < 30) {
+        curY = y - 1;
+        while (accessor.getBlock(x, curY, z).isLog() && count < 30) {
             count++;
-            pos = pos.offset(0, -1, 0);
+            curY--;
         }
 
         return count;
@@ -177,11 +188,15 @@ public class TreeNaturalnessScorer {
 
     public static int countHorizontalLogs(BlockAccessor accessor, TreeAnalyzer.Position center, int radius) {
         int count = 0;
+        int cx = center.x;
+        int cy = center.y;
+        int cz = center.z;
+
         for (int dx = -radius; dx <= radius; dx++) {
+            int x = cx + dx;
             for (int dz = -radius; dz <= radius; dz++) {
                 if (dx == 0 && dz == 0) continue;
-                TreeAnalyzer.Position pos = center.offset(dx, 0, dz);
-                if (accessor.getBlock(pos).isLog()) count++;
+                if (accessor.getBlock(x, cy, cz + dz).isLog()) count++;
             }
         }
         return count;
@@ -190,19 +205,22 @@ public class TreeNaturalnessScorer {
     public static double calculateSymmetry(BlockAccessor accessor, TreeAnalyzer.Position center) {
         int matchCount = 0;
         int totalPairs = 0;
+        int cx = center.x;
+        int cy = center.y;
+        int cz = center.z;
 
         // X축 대칭
         for (int dist = 1; dist <= 3; dist++) {
-            boolean left = accessor.getBlock(center.offset(-dist, 0, 0)).isLog();
-            boolean right = accessor.getBlock(center.offset(dist, 0, 0)).isLog();
+            boolean left = accessor.getBlock(cx - dist, cy, cz).isLog();
+            boolean right = accessor.getBlock(cx + dist, cy, cz).isLog();
             if (left == right) matchCount++;
             totalPairs++;
         }
 
         // Z축 대칭
         for (int dist = 1; dist <= 3; dist++) {
-            boolean front = accessor.getBlock(center.offset(0, 0, -dist)).isLog();
-            boolean back = accessor.getBlock(center.offset(0, 0, dist)).isLog();
+            boolean front = accessor.getBlock(cx, cy, cz - dist).isLog();
+            boolean back = accessor.getBlock(cx, cy, cz + dist).isLog();
             if (front == back) matchCount++;
             totalPairs++;
         }
@@ -211,16 +229,18 @@ public class TreeNaturalnessScorer {
     }
 
     public static BlockInfo findBase(BlockAccessor accessor, TreeAnalyzer.Position start) {
-        TreeAnalyzer.Position pos = start;
+        int x = start.x;
+        int y = start.y;
+        int z = start.z;
         int maxDepth = 30;
         int depth = 0;
 
-        while (accessor.getBlock(pos).isLog() && depth < maxDepth) {
-            pos = pos.offset(0, -1, 0);
+        while (accessor.getBlock(x, y, z).isLog() && depth < maxDepth) {
+            y--;
             depth++;
         }
 
-        BlockInfo baseBlock = accessor.getBlock(pos);
+        BlockInfo baseBlock = accessor.getBlock(x, y, z);
         return baseBlock.isAir() ? null : baseBlock;
     }
 }
