@@ -61,95 +61,107 @@ public class SmoothBrush implements TerrainBrush {
 
         List<TerrainChange> changes = new ArrayList<>();
 
-        // 1. 반경 내 모든 위치의 현재 높이 수집
-        Map<Long, Integer> heights = new HashMap<>();
+        int diam = 2 * radius + 1;
+        int[] heightGrid = new int[diam * diam];
+        java.util.Arrays.fill(heightGrid, -1);
+
         int centerX = center.getX();
         int centerZ = center.getZ();
+        int radiusSq = radius * radius;
+        boolean hasHeights = false;
 
+        // 1. 반경 내 모든 위치의 현재 높이 수집 (Zero Allocation 플랫 배열)
         for (int dx = -radius; dx <= radius; dx++) {
+            int dxSq = dx * dx;
+            int rowOffset = (dx + radius) * diam;
             for (int dz = -radius; dz <= radius; dz++) {
-                // 원형 브러시
-                if (dx * dx + dz * dz > radius * radius) {
-                    continue;
-                }
+                if (dxSq + dz * dz > radiusSq) continue;
 
                 int x = centerX + dx;
                 int z = centerZ + dz;
                 int height = heightProvider.getTopBlockY(x, z);
 
                 if (height >= 0) {
-                    heights.put(packXZ(x, z), height);
+                    heightGrid[rowOffset + (dz + radius)] = height;
+                    hasHeights = true;
                 }
             }
         }
 
-        if (heights.isEmpty()) {
+        if (!hasHeights) {
             return changes;
         }
 
         // 2. 각 위치에 대해 주변 높이의 가중 평균 계산
-        for (Map.Entry<Long, Integer> entry : heights.entrySet()) {
-            long packed = entry.getKey();
-            int x = unpackX(packed);
-            int z = unpackZ(packed);
-            int currentHeight = entry.getValue();
+        for (int dx = -radius; dx <= radius; dx++) {
+            int rowOffset = (dx + radius) * diam;
+            for (int dz = -radius; dz <= radius; dz++) {
+                int currentHeight = heightGrid[rowOffset + (dz + radius)];
+                if (currentHeight < 0) continue;
 
-            // 주변 3x3 영역의 높이 평균 계산
-            double sum = 0;
-            int count = 0;
+                int x = centerX + dx;
+                int z = centerZ + dz;
 
-            for (int nx = x - 1; nx <= x + 1; nx++) {
-                for (int nz = z - 1; nz <= z + 1; nz++) {
-                    Integer neighborHeight = heights.get(packXZ(nx, nz));
-                    if (neighborHeight != null) {
-                        sum += neighborHeight;
-                        count++;
+                // 주변 3x3 영역의 높이 평균 계산 (O(1) 플랫 배열 직접 인덱싱)
+                double sum = 0;
+                int count = 0;
+
+                for (int ndx = dx - 1; ndx <= dx + 1; ndx++) {
+                    if (ndx < -radius || ndx > radius) continue;
+                    int nRow = (ndx + radius) * diam;
+                    for (int ndz = dz - 1; ndz <= dz + 1; ndz++) {
+                        if (ndz < -radius || ndz > radius) continue;
+                        int neighborHeight = heightGrid[nRow + (ndz + radius)];
+                        if (neighborHeight >= 0) {
+                            sum += neighborHeight;
+                            count++;
+                        }
                     }
                 }
-            }
 
-            if (count == 0) continue;
+                if (count == 0) continue;
 
-            double avgHeight = sum / count;
+                double avgHeight = sum / count;
 
-            // intensity에 따라 현재 높이와 평균 높이 사이를 보간
-            int targetHeight = (int) Math.round(
-                currentHeight + (avgHeight - currentHeight) * intensity
-            );
+                // intensity에 따라 현재 높이와 평균 높이 사이를 보간
+                int targetHeight = (int) Math.round(
+                    currentHeight + (avgHeight - currentHeight) * intensity
+                );
 
-            // 3. 높이 변경 적용
-            if (targetHeight > currentHeight) {
-                // 높이 올리기 - 블록 추가
-                for (int y = currentHeight + 1; y <= targetHeight; y++) {
-                    String block = (y == targetHeight) ? topBlock : fillBlock;
+                // 3. 높이 변경 적용
+                if (targetHeight > currentHeight) {
+                    // 높이 올리기 - 블록 추가
+                    for (int y = currentHeight + 1; y <= targetHeight; y++) {
+                        String block = (y == targetHeight) ? topBlock : fillBlock;
+                        changes.add(new TerrainChange(
+                            BlockPos3i.of(x, y, z),
+                            block,
+                            TerrainChange.ChangeType.PLACE
+                        ));
+                    }
+                    // 이전 최상단을 흙으로 교체 (잔디였다면)
                     changes.add(new TerrainChange(
-                        BlockPos3i.of(x, y, z),
-                        block,
-                        TerrainChange.ChangeType.PLACE
-                    ));
-                }
-                // 이전 최상단을 흙으로 교체 (잔디였다면)
-                changes.add(new TerrainChange(
-                    BlockPos3i.of(x, currentHeight, z),
-                    fillBlock,
-                    TerrainChange.ChangeType.REPLACE
-                ));
-            } else if (targetHeight < currentHeight) {
-                // 높이 낮추기 - 블록 제거
-                for (int y = currentHeight; y > targetHeight; y--) {
-                    changes.add(new TerrainChange(
-                        BlockPos3i.of(x, y, z),
-                        "minecraft:air",
-                        TerrainChange.ChangeType.REMOVE
-                    ));
-                }
-                // 새 최상단을 잔디로 교체
-                if (targetHeight >= 0) {
-                    changes.add(new TerrainChange(
-                        BlockPos3i.of(x, targetHeight, z),
-                        topBlock,
+                        BlockPos3i.of(x, currentHeight, z),
+                        fillBlock,
                         TerrainChange.ChangeType.REPLACE
                     ));
+                } else if (targetHeight < currentHeight) {
+                    // 높이 낮추기 - 블록 제거
+                    for (int y = currentHeight; y > targetHeight; y--) {
+                        changes.add(new TerrainChange(
+                            BlockPos3i.of(x, y, z),
+                            "minecraft:air",
+                            TerrainChange.ChangeType.REMOVE
+                        ));
+                    }
+                    // 새 최상단을 잔디로 교체
+                    if (targetHeight >= 0) {
+                        changes.add(new TerrainChange(
+                            BlockPos3i.of(x, targetHeight, z),
+                            topBlock,
+                            TerrainChange.ChangeType.REPLACE
+                        ));
+                    }
                 }
             }
         }

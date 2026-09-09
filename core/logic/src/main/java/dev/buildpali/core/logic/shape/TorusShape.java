@@ -48,16 +48,20 @@ public class TorusShape extends AbstractShape {
         }
 
         List<BlockPos3i> positions = positions();
+        positions.clear();
         int maxR = (int) Math.ceil(majorRadius + minorRadius);
-        int maxY = (int) Math.ceil(minorRadius);
+        double minorRadiusSq = minorRadius * minorRadius;
 
         for (int x = -maxR; x <= maxR; x++) {
-            for (int y = -maxY; y <= maxY; y++) {
-                for (int z = -maxR; z <= maxR; z++) {
-                    BlockPos3i pos = center.add(x, y, z);
-                    if (contains(pos)) {
-                        positions.add(pos);
-                    }
+            for (int z = -maxR; z <= maxR; z++) {
+                double distToAxis = Math.sqrt((double) x * x + (double) z * z);
+                double distFromTubeCenter = distToAxis - majorRadius;
+                double distFromCenterSq = distFromTubeCenter * distFromTubeCenter;
+                if (distFromCenterSq > minorRadiusSq) continue; // Prune columns outside the torus tube
+
+                int maxY = (int) Math.sqrt(minorRadiusSq - distFromCenterSq);
+                for (int y = -maxY; y <= maxY; y++) {
+                    positions.add(center.add(x, y, z));
                 }
             }
         }
@@ -70,21 +74,19 @@ public class TorusShape extends AbstractShape {
         List<BlockPos3i> positions = new ArrayList<>();
         int maxR = (int) Math.ceil(majorRadius + minorRadius);
         int maxY = (int) Math.ceil(minorRadius);
+        double minorRadiusSq = minorRadius * minorRadius;
         double innerMinorRadiusSquared = (minorRadius - 1) * (minorRadius - 1);
 
         for (int x = -maxR; x <= maxR; x++) {
-            for (int y = -maxY; y <= maxY; y++) {
-                for (int z = -maxR; z <= maxR; z++) {
-                    int dx = x;
-                    int dy = y;
-                    int dz = z;
+            for (int z = -maxR; z <= maxR; z++) {
+                double distToAxis = Math.sqrt((double) x * x + (double) z * z);
+                double distFromTubeCenter = distToAxis - majorRadius;
+                double distFromCenterSq = distFromTubeCenter * distFromTubeCenter;
+                if (distFromCenterSq > minorRadiusSq) continue;
 
-                    double distToAxis = Math.sqrt(dx * dx + dz * dz);
-                    double distFromTubeCenter = distToAxis - majorRadius;
-                    double tubeDistSquared = distFromTubeCenter * distFromTubeCenter + dy * dy;
-
-                    if (tubeDistSquared <= minorRadius * minorRadius &&
-                        tubeDistSquared > innerMinorRadiusSquared) {
+                for (int y = -maxY; y <= maxY; y++) {
+                    double tubeDistSquared = distFromCenterSq + (double) y * y;
+                    if (tubeDistSquared <= minorRadiusSq && tubeDistSquared > innerMinorRadiusSquared) {
                         positions.add(center.add(x, y, z));
                     }
                 }

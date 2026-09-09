@@ -54,16 +54,21 @@ public class ErodeBrush implements TerrainBrush {
 
         List<TerrainChange> changes = new ArrayList<>();
 
+        int diam = 2 * radius + 1;
+        int[] heightGrid = new int[diam * diam];
+        java.util.Arrays.fill(heightGrid, -1);
+
         int centerX = center.getX();
         int centerZ = center.getZ();
+        int radiusSq = radius * radius;
+        boolean hasHeights = false;
 
-        // 반경 내 모든 위치의 현재 높이 수집
-        Map<Long, Integer> heights = new HashMap<>();
-
+        // 반경 내 모든 위치의 현재 높이 수집 (Zero Allocation 플랫 배열)
         for (int dx = -radius; dx <= radius; dx++) {
+            int dxSq = dx * dx;
+            int rowOffset = (dx + radius) * diam;
             for (int dz = -radius; dz <= radius; dz++) {
-                double distSq = dx * dx + dz * dz;
-                if (distSq > radius * radius) {
+                if (dxSq + dz * dz > radiusSq) {
                     continue;
                 }
 
@@ -72,63 +77,73 @@ public class ErodeBrush implements TerrainBrush {
                 int height = heightProvider.getTopBlockY(x, z);
 
                 if (height >= 0) {
-                    heights.put(packXZ(x, z), height);
+                    heightGrid[rowOffset + (dz + radius)] = height;
+                    hasHeights = true;
                 }
             }
         }
 
-        if (heights.isEmpty()) {
+        if (!hasHeights) {
             return changes;
         }
 
-        // 침식 시뮬레이션: 높은 곳에서 낮은 곳으로 블록 이동
-        for (Map.Entry<Long, Integer> entry : heights.entrySet()) {
-            long packed = entry.getKey();
-            int x = unpackX(packed);
-            int z = unpackZ(packed);
-            int currentHeight = entry.getValue();
+        // 침식 시뮬레이션: 높은 곳에서 낮은 곳으로 블록 이동 (O(1) 인덱스 및 제로 할당)
+        for (int dx = -radius; dx <= radius; dx++) {
+            int rowOffset = (dx + radius) * diam;
+            for (int dz = -radius; dz <= radius; dz++) {
+                int currentHeight = heightGrid[rowOffset + (dz + radius)];
+                if (currentHeight < 0) continue;
 
-            // 중심에서의 거리 기반 감쇠
-            double dx = x - centerX;
-            double dz = z - centerZ;
-            double dist = Math.sqrt(dx * dx + dz * dz);
-            double falloff = 1.0 - (dist / radius);
-            if (falloff <= 0) continue;
+                int x = centerX + dx;
+                int z = centerZ + dz;
 
-            // 주변에서 가장 낮은 이웃 찾기
-            int lowestNeighborHeight = currentHeight;
-            int[][] neighbors = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
-            for (int[] dir : neighbors) {
-                int nx = x + dir[0];
-                int nz = z + dir[1];
-                Integer neighborHeight = heights.get(packXZ(nx, nz));
+                // 중심에서의 거리 기반 감쇠
+                double dist = Math.sqrt((double) dx * dx + (double) dz * dz);
+                double falloff = 1.0 - (dist / radius);
+                if (falloff <= 0) continue;
 
-                if (neighborHeight != null && neighborHeight < lowestNeighborHeight) {
-                    lowestNeighborHeight = neighborHeight;
+                // 주변 4방향에서 가장 낮은 이웃 찾기 (배열 할당 없이 직접 검사)
+                int lowestNeighborHeight = currentHeight;
+
+                if (dx > -radius) {
+                    int h = heightGrid[(dx - 1 + radius) * diam + (dz + radius)];
+                    if (h >= 0 && h < lowestNeighborHeight) lowestNeighborHeight = h;
                 }
-            }
+                if (dx < radius) {
+                    int h = heightGrid[(dx + 1 + radius) * diam + (dz + radius)];
+                    if (h >= 0 && h < lowestNeighborHeight) lowestNeighborHeight = h;
+                }
+                if (dz > -radius) {
+                    int h = heightGrid[rowOffset + (dz - 1 + radius)];
+                    if (h >= 0 && h < lowestNeighborHeight) lowestNeighborHeight = h;
+                }
+                if (dz < radius) {
+                    int h = heightGrid[rowOffset + (dz + 1 + radius)];
+                    if (h >= 0 && h < lowestNeighborHeight) lowestNeighborHeight = h;
+                }
 
-            // 높이 차이가 있으면 침식 적용
-            int heightDiff = currentHeight - lowestNeighborHeight;
-            if (heightDiff > 1) {
-                // intensity와 falloff에 따라 침식량 결정
-                double erosionChance = intensity * falloff * (heightDiff / 10.0);
+                // 높이 차이가 있으면 침식 적용
+                int heightDiff = currentHeight - lowestNeighborHeight;
+                if (heightDiff > 1) {
+                    // intensity와 falloff에 따라 침식량 결정
+                    double erosionChance = intensity * falloff * (heightDiff / 10.0);
 
-                if (random.nextDouble() < erosionChance) {
-                    // 현재 위치에서 블록 제거
-                    changes.add(new TerrainChange(
-                        BlockPos3i.of(x, currentHeight, z),
-                        "minecraft:air",
-                        TerrainChange.ChangeType.REMOVE
-                    ));
-
-                    // 새 최상단에 잔디 배치
-                    if (currentHeight > 0) {
+                    if (random.nextDouble() < erosionChance) {
+                        // 현재 위치에서 블록 제거
                         changes.add(new TerrainChange(
-                            BlockPos3i.of(x, currentHeight - 1, z),
-                            topBlock,
-                            TerrainChange.ChangeType.REPLACE
+                            BlockPos3i.of(x, currentHeight, z),
+                            "minecraft:air",
+                            TerrainChange.ChangeType.REMOVE
                         ));
+
+                        // 새 최상단에 잔디 배치
+                        if (currentHeight > 0) {
+                            changes.add(new TerrainChange(
+                                BlockPos3i.of(x, currentHeight - 1, z),
+                                topBlock,
+                                TerrainChange.ChangeType.REPLACE
+                            ));
+                        }
                     }
                 }
             }

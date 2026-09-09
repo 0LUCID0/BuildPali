@@ -67,12 +67,14 @@ public class PerlinNoise implements NoiseGenerator {
     @Override
     public double noise2D(double x, double y) {
         // Find unit grid cell
-        int X = fastFloor(x) & 255;
-        int Y = fastFloor(y) & 255;
+        int xi = fastFloor(x);
+        int yi = fastFloor(y);
+        int X = xi & 255;
+        int Y = yi & 255;
 
         // Relative position in cell
-        x -= fastFloor(x);
-        y -= fastFloor(y);
+        x -= xi;
+        y -= yi;
 
         // Fade curves
         double u = fade(x);
@@ -95,14 +97,17 @@ public class PerlinNoise implements NoiseGenerator {
     @Override
     public double noise3D(double x, double y, double z) {
         // Find unit grid cell
-        int X = fastFloor(x) & 255;
-        int Y = fastFloor(y) & 255;
-        int Z = fastFloor(z) & 255;
+        int xi = fastFloor(x);
+        int yi = fastFloor(y);
+        int zi = fastFloor(z);
+        int X = xi & 255;
+        int Y = yi & 255;
+        int Z = zi & 255;
 
         // Relative position in cell
-        x -= fastFloor(x);
-        y -= fastFloor(y);
-        z -= fastFloor(z);
+        x -= xi;
+        y -= yi;
+        z -= zi;
 
         // Fade curves
         double u = fade(x);

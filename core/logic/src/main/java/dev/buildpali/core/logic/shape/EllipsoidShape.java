@@ -41,32 +41,44 @@ public class EllipsoidShape extends AbstractShape {
     @Override
     public Stream<BlockPos3i> generatePositions() {
         List<BlockPos3i> positions = positions();
+        positions.clear();
         int rx = (int) Math.ceil(radiusX);
         int ry = (int) Math.ceil(radiusY);
         int rz = (int) Math.ceil(radiusZ);
 
+        double invRx2 = 1.0 / (radiusX * radiusX);
+        double invRy2 = 1.0 / (radiusY * radiusY);
+        double invRz2 = 1.0 / (radiusZ * radiusZ);
+
+        double innerRadiusX = Math.max(0.5, radiusX - 1);
+        double innerRadiusY = Math.max(0.5, radiusY - 1);
+        double innerRadiusZ = Math.max(0.5, radiusZ - 1);
+        double innerInvRx2 = 1.0 / (innerRadiusX * innerRadiusX);
+        double innerInvRy2 = 1.0 / (innerRadiusY * innerRadiusY);
+        double innerInvRz2 = 1.0 / (innerRadiusZ * innerRadiusZ);
+
         for (int x = -rx; x <= rx; x++) {
-            for (int y = -ry; y <= ry; y++) {
-                for (int z = -rz; z <= rz; z++) {
-                    // Ellipsoid equation: (x/rx)^2 + (y/ry)^2 + (z/rz)^2 <= 1
-                    double dist = (x * x) / (radiusX * radiusX) +
-                                  (y * y) / (radiusY * radiusY) +
-                                  (z * z) / (radiusZ * radiusZ);
+            double dx2 = (double) (x * x) * invRx2;
+            double inDx2 = (double) (x * x) * innerInvRx2;
 
-                    if (dist <= 1.0) {
-                        if (!hollow) {
-                            positions.add(center.add(x, y, z));
-                        } else {
-                            // For hollow ellipsoid, check inner boundary
-                            double innerRadiusX = Math.max(0.5, radiusX - 1);
-                            double innerRadiusY = Math.max(0.5, radiusY - 1);
-                            double innerRadiusZ = Math.max(0.5, radiusZ - 1);
+            for (int z = -rz; z <= rz; z++) {
+                double dz2 = (double) (z * z) * invRz2;
+                double horiz = dx2 + dz2;
+                if (horiz > 1.0) continue; // Column pruning: skip entire Y column
 
-                            double innerDist = (x * x) / (innerRadiusX * innerRadiusX) +
-                                               (y * y) / (innerRadiusY * innerRadiusY) +
-                                               (z * z) / (innerRadiusZ * innerRadiusZ);
+                if (!hollow) {
+                    int maxY = (int) Math.sqrt((1.0 - horiz) / invRy2);
+                    for (int y = -maxY; y <= maxY; y++) {
+                        positions.add(center.add(x, y, z));
+                    }
+                } else {
+                    double inDz2 = (double) (z * z) * innerInvRz2;
+                    double inHoriz = inDx2 + inDz2;
 
-                            // Include if on surface (between inner and outer)
+                    for (int y = -ry; y <= ry; y++) {
+                        double dist = horiz + (double) (y * y) * invRy2;
+                        if (dist <= 1.0) {
+                            double innerDist = inHoriz + (double) (y * y) * innerInvRy2;
                             if (innerDist >= 1.0) {
                                 positions.add(center.add(x, y, z));
                             }
@@ -91,17 +103,36 @@ public class EllipsoidShape extends AbstractShape {
         int ry = (int) Math.ceil(radiusY);
         int rz = (int) Math.ceil(radiusZ);
 
+        double invRx2 = 1.0 / (radiusX * radiusX);
+        double invRy2 = 1.0 / (radiusY * radiusY);
+        double invRz2 = 1.0 / (radiusZ * radiusZ);
+
+        double innerRadiusX = Math.max(0.5, radiusX - 1);
+        double innerRadiusY = Math.max(0.5, radiusY - 1);
+        double innerRadiusZ = Math.max(0.5, radiusZ - 1);
+        double innerInvRx2 = 1.0 / (innerRadiusX * innerRadiusX);
+        double innerInvRy2 = 1.0 / (innerRadiusY * innerRadiusY);
+        double innerInvRz2 = 1.0 / (innerRadiusZ * innerRadiusZ);
+
         for (int x = -rx; x <= rx; x++) {
-            for (int y = -ry; y <= ry; y++) {
-                for (int z = -rz; z <= rz; z++) {
-                    double dist = (x * x) / (radiusX * radiusX) +
-                                  (y * y) / (radiusY * radiusY) +
-                                  (z * z) / (radiusZ * radiusZ);
-                    double innerDist = (x * x) / ((radiusX - 1) * (radiusX - 1)) +
-                                       (y * y) / ((radiusY - 1) * (radiusY - 1)) +
-                                       (z * z) / ((radiusZ - 1) * (radiusZ - 1));
-                    if (dist <= 1.0 && innerDist >= 1.0) {
-                        positions.add(center.add(x, y, z));
+            double dx2 = (double) (x * x) * invRx2;
+            double inDx2 = (double) (x * x) * innerInvRx2;
+
+            for (int z = -rz; z <= rz; z++) {
+                double dz2 = (double) (z * z) * invRz2;
+                double horiz = dx2 + dz2;
+                if (horiz > 1.0) continue;
+
+                double inDz2 = (double) (z * z) * innerInvRz2;
+                double inHoriz = inDx2 + inDz2;
+
+                for (int y = -ry; y <= ry; y++) {
+                    double dist = horiz + (double) (y * y) * invRy2;
+                    if (dist <= 1.0) {
+                        double innerDist = inHoriz + (double) (y * y) * innerInvRy2;
+                        if (innerDist >= 1.0) {
+                            positions.add(center.add(x, y, z));
+                        }
                     }
                 }
             }

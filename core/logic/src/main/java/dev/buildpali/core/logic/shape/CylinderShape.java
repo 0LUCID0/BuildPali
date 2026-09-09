@@ -55,16 +55,17 @@ public class CylinderShape extends AbstractShape {
         }
 
         List<BlockPos3i> positions = positions();
+        positions.clear();
         int r = (int) Math.ceil(radius);
         double radiusSquared = radius * radius;
 
         switch (axis) {
             case "x": // Cylinder along X axis
-                for (int x = 0; x < height; x++) {
-                    for (int y = -r; y <= r; y++) {
-                        for (int z = -r; z <= r; z++) {
-                            double distSquared = y * y + z * z;
-                            if (distSquared <= radiusSquared) {
+                for (int y = -r; y <= r; y++) {
+                    for (int z = -r; z <= r; z++) {
+                        double distSquared = (double) y * y + (double) z * z;
+                        if (distSquared <= radiusSquared) {
+                            for (int x = 0; x < height; x++) {
                                 positions.add(center.add(x, y, z));
                             }
                         }
@@ -72,11 +73,11 @@ public class CylinderShape extends AbstractShape {
                 }
                 break;
             case "z": // Cylinder along Z axis
-                for (int z = 0; z < height; z++) {
-                    for (int x = -r; x <= r; x++) {
-                        for (int y = -r; y <= r; y++) {
-                            double distSquared = x * x + y * y;
-                            if (distSquared <= radiusSquared) {
+                for (int x = -r; x <= r; x++) {
+                    for (int y = -r; y <= r; y++) {
+                        double distSquared = (double) x * x + (double) y * y;
+                        if (distSquared <= radiusSquared) {
+                            for (int z = 0; z < height; z++) {
                                 positions.add(center.add(x, y, z));
                             }
                         }
@@ -84,11 +85,11 @@ public class CylinderShape extends AbstractShape {
                 }
                 break;
             default: // "y" - Cylinder along Y axis (default)
-                for (int y = 0; y < height; y++) {
-                    for (int x = -r; x <= r; x++) {
-                        for (int z = -r; z <= r; z++) {
-                            double distSquared = x * x + z * z;
-                            if (distSquared <= radiusSquared) {
+                for (int x = -r; x <= r; x++) {
+                    for (int z = -r; z <= r; z++) {
+                        double distSquared = (double) x * x + (double) z * z;
+                        if (distSquared <= radiusSquared) {
+                            for (int y = 0; y < height; y++) {
                                 positions.add(center.add(x, y, z));
                             }
                         }
@@ -103,6 +104,7 @@ public class CylinderShape extends AbstractShape {
     @Override
     public Stream<BlockPos3i> generateSurface() {
         List<BlockPos3i> positions = positions();
+        positions.clear();
         int r = (int) Math.ceil(radius);
         double radiusSquared = radius * radius;
         double innerRadiusSquared = (radius - 1) * (radius - 1);

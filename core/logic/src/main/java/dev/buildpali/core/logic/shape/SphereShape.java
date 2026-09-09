@@ -40,16 +40,18 @@ public class SphereShape extends AbstractShape {
         }
 
         List<BlockPos3i> positions = positions();
+        positions.clear();
         int r = (int) Math.ceil(radius);
         double radiusSquared = radius * radius;
 
         for (int x = -r; x <= r; x++) {
-            for (int y = -r; y <= r; y++) {
-                for (int z = -r; z <= r; z++) {
-                    double distSquared = x * x + y * y + z * z;
-                    if (distSquared <= radiusSquared) {
-                        positions.add(center.add(x, y, z));
-                    }
+            for (int z = -r; z <= r; z++) {
+                double xzSq = (double) x * x + (double) z * z;
+                if (xzSq > radiusSquared) continue; // Column pruning: 21.5% skip
+
+                int maxY = (int) Math.sqrt(radiusSquared - xzSq);
+                for (int y = -maxY; y <= maxY; y++) {
+                    positions.add(center.add(x, y, z));
                 }
             }
         }
@@ -60,14 +62,18 @@ public class SphereShape extends AbstractShape {
     @Override
     public Stream<BlockPos3i> generateSurface() {
         List<BlockPos3i> positions = positions();
+        positions.clear();
         int r = (int) Math.ceil(radius);
         double radiusSquared = radius * radius;
         double innerRadiusSquared = (radius - 1) * (radius - 1);
 
         for (int x = -r; x <= r; x++) {
-            for (int y = -r; y <= r; y++) {
-                for (int z = -r; z <= r; z++) {
-                    double distSquared = x * x + y * y + z * z;
+            for (int z = -r; z <= r; z++) {
+                double xzSq = (double) x * x + (double) z * z;
+                if (xzSq > radiusSquared) continue;
+
+                for (int y = -r; y <= r; y++) {
+                    double distSquared = xzSq + (double) y * y;
                     if (distSquared <= radiusSquared && distSquared > innerRadiusSquared) {
                         positions.add(center.add(x, y, z));
                     }

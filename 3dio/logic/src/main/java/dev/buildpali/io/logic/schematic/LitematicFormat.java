@@ -127,22 +127,41 @@ public class LitematicFormat {
                 int blocksPerLong = 64 / bits;
 
                 int total = sizeX * sizeY * sizeZ;
+                int longIdx = 0;
+                int blockInLong = 0;
+                long packed = blockStates.length > 0 ? blockStates[0] : 0L;
+
+                int x = 0, y = 0, z = 0;
                 for (int i = 0; i < total; i++) {
-                    int longIdx   = i / blocksPerLong;
-                    int bitOffset = (i % blocksPerLong) * bits;
                     if (longIdx >= blockStates.length) break;
-                    int paletteIdx = (int)((blockStates[longIdx] >> bitOffset) & mask);
-                    if (paletteIdx < 0 || paletteIdx >= palette.size()) continue;
-                    String blockId = palette.get(paletteIdx);
-                    if (isAir(blockId)) continue;
+                    int paletteIdx = (int) ((packed >> (blockInLong * bits)) & mask);
 
-                    // Litematica index: x + z*sizeX + y*sizeX*sizeZ
-                    int y = i / (sizeX * sizeZ);
-                    int rem = i % (sizeX * sizeZ);
-                    int z = rem / sizeX;
-                    int x = rem % sizeX;
+                    blockInLong++;
+                    if (blockInLong == blocksPerLong) {
+                        blockInLong = 0;
+                        longIdx++;
+                        if (longIdx < blockStates.length) {
+                            packed = blockStates[longIdx];
+                        }
+                    }
 
-                    allBlocks.put(new BlockPos3i(x, y, z), blockId);
+                    if (paletteIdx >= 0 && paletteIdx < palette.size()) {
+                        String blockId = palette.get(paletteIdx);
+                        if (!isAir(blockId)) {
+                            allBlocks.put(new BlockPos3i(x, y, z), blockId);
+                        }
+                    }
+
+                    // Incremental coordinate advance: x + z*sizeX + y*sizeX*sizeZ
+                    x++;
+                    if (x == sizeX) {
+                        x = 0;
+                        z++;
+                        if (z == sizeZ) {
+                            z = 0;
+                            y++;
+                        }
+                    }
                 }
 
                 if (sizeX > maxW) maxW = sizeX;
@@ -183,7 +202,7 @@ public class LitematicFormat {
             }
         }
 
-        // Pack block states
+        // Pack block states (Zero division stride packing)
         int bits = Math.max(4, requiredBits(palette.size()));
         int total = sizeX * sizeY * sizeZ;
         int blocksPerLong = 64 / bits;
@@ -191,21 +210,33 @@ public class LitematicFormat {
         int longCount = (total + blocksPerLong - 1) / blocksPerLong;
         long[] blockStates = new long[longCount];
 
-        for (int i = 0; i < total; i++) {
-            // index: x + z*sizeX + y*sizeX*sizeZ
-            int y = i / (sizeX * sizeZ);
-            int rem = i % (sizeX * sizeZ);
-            int z = rem / sizeX;
-            int x = rem % sizeX;
+        int saveLongIdx = 0;
+        int saveBlockInLong = 0;
+        int sx = 0, sy = 0, sz = 0;
 
-            String blockId = blocks.get(new BlockPos3i(x, y, z));
+        for (int i = 0; i < total; i++) {
+            String blockId = blocks.get(new BlockPos3i(sx, sy, sz));
             int pIdx = blockId != null
                 ? paletteIndex.getOrDefault(normalizeId(blockId), 0)
                 : 0;
 
-            int longIdx   = i / blocksPerLong;
-            int bitOffset = (i % blocksPerLong) * bits;
-            blockStates[longIdx] |= ((long)(pIdx & mask)) << bitOffset;
+            blockStates[saveLongIdx] |= ((long)(pIdx & mask)) << (saveBlockInLong * bits);
+
+            saveBlockInLong++;
+            if (saveBlockInLong == blocksPerLong) {
+                saveBlockInLong = 0;
+                saveLongIdx++;
+            }
+
+            sx++;
+            if (sx == sizeX) {
+                sx = 0;
+                sz++;
+                if (sz == sizeZ) {
+                    sz = 0;
+                    sy++;
+                }
+            }
         }
 
         Files.createDirectories(path.getParent() != null
