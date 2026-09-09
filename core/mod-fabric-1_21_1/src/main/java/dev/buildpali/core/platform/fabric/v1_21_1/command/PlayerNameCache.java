@@ -4,9 +4,11 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
+import java.io.Reader;
+import java.io.Writer;
 import java.lang.reflect.Type;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.HashMap;
@@ -78,7 +80,7 @@ public final class PlayerNameCache {
     private synchronized void load() {
         try {
             if (!storageFile.exists()) return;
-            try (FileReader fr = new FileReader(storageFile)) {
+            try (Reader fr = Files.newBufferedReader(storageFile.toPath(), StandardCharsets.UTF_8)) {
                 Map<String, PlayerEntry> loaded = GSON.fromJson(fr, MAP_TYPE);
                 if (loaded != null) {
                     map.clear();
@@ -94,7 +96,7 @@ public final class PlayerNameCache {
         try {
             File parent = storageFile.getParentFile();
             if (parent != null && !parent.exists()) parent.mkdirs();
-            try (FileWriter fw = new FileWriter(storageFile)) {
+            try (Writer fw = Files.newBufferedWriter(storageFile.toPath(), StandardCharsets.UTF_8)) {
                 GSON.toJson(map, MAP_TYPE, fw);
             }
         } catch (Exception e) {

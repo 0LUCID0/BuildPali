@@ -2,6 +2,7 @@ package dev.buildpali.core.logic.command.worldedit;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 
@@ -77,7 +78,7 @@ public class RemapSelectionCommand implements SelectionCommand {
             Block toBlockObj = context.getBlockProvider().getBlock(toBlock);
 
             if (fromBlockObj != null && toBlockObj != null) {
-                remapTable.put(fromBlock.toLowerCase(), toBlockObj);
+                remapTable.put(fromBlock.toLowerCase(Locale.ROOT), toBlockObj);
                 mappingCount++;
             }
         }
@@ -97,9 +98,10 @@ public class RemapSelectionCommand implements SelectionCommand {
                     Block currentBlock = context.getWorldAccess().getBlock(pos);
 
                     if (currentBlock != null) {
-                        String blockId = currentBlock.getId().toLowerCase();
-                        if (remapTable.containsKey(blockId)) {
-                            context.getSession().setBlock(pos, remapTable.get(blockId));
+                        String blockId = currentBlock.getId().toLowerCase(Locale.ROOT);
+                        Block target = remapTable.get(blockId);
+                        if (target != null) {
+                            context.getSession().setBlock(pos, target);
                             remappedCount++;
                         }
                     }

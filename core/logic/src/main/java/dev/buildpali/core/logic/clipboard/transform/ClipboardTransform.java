@@ -193,23 +193,27 @@ public final class ClipboardTransform {
         Map<String, String> props = parseProperties(propsStr);
 
         // Rotate facing property
-        if (props.containsKey("facing")) {
-            props.put("facing", rotateFacing(props.get("facing"), rotation));
+        String facing = props.get("facing");
+        if (facing != null) {
+            props.put("facing", rotateFacing(facing, rotation));
         }
 
         // Rotate axis property (logs, pillars)
-        if (props.containsKey("axis")) {
-            props.put("axis", rotateAxis(props.get("axis"), rotation));
+        String axis = props.get("axis");
+        if (axis != null) {
+            props.put("axis", rotateAxis(axis, rotation));
         }
 
         // Rotate rotation property (signs, banners, skulls - 0-15)
-        if (props.containsKey("rotation")) {
-            props.put("rotation", rotateSignRotation(props.get("rotation"), rotation));
+        String rot = props.get("rotation");
+        if (rot != null) {
+            props.put("rotation", rotateSignRotation(rot, rotation));
         }
 
         // Rotate shape property (stairs)
-        if (props.containsKey("shape")) {
-            props.put("shape", rotateStairShape(props.get("shape"), rotation));
+        String shape = props.get("shape");
+        if (shape != null) {
+            props.put("shape", rotateStairShape(shape, rotation));
         }
 
         // Rotate hinge property (doors)
@@ -350,32 +354,39 @@ public final class ClipboardTransform {
         Map<String, String> props = parseProperties(propsStr);
 
         // Flip facing property
-        if (props.containsKey("facing")) {
-            props.put("facing", flipFacing(props.get("facing"), axis));
+        String facing = props.get("facing");
+        if (facing != null) {
+            props.put("facing", flipFacing(facing, axis));
         }
 
         // Flip hinge property (doors)
-        if (props.containsKey("hinge") && axis != FlipAxis.Y) {
+        if (axis != FlipAxis.Y) {
             String hinge = props.get("hinge");
-            props.put("hinge", hinge.equals("left") ? "right" : "left");
+            if (hinge != null) {
+                props.put("hinge", hinge.equals("left") ? "right" : "left");
+            }
         }
 
         // Flip half property for vertical flip
-        if (props.containsKey("half") && axis == FlipAxis.Y) {
+        if (axis == FlipAxis.Y) {
             String half = props.get("half");
-            if (half.equals("top")) props.put("half", "bottom");
-            else if (half.equals("bottom")) props.put("half", "top");
-            else if (half.equals("upper")) props.put("half", "lower");
-            else if (half.equals("lower")) props.put("half", "upper");
+            if (half != null) {
+                if (half.equals("top")) props.put("half", "bottom");
+                else if (half.equals("bottom")) props.put("half", "top");
+                else if (half.equals("upper")) props.put("half", "lower");
+                else if (half.equals("lower")) props.put("half", "upper");
+            }
         }
 
         // Flip shape property (stairs)
-        if (props.containsKey("shape") && axis != FlipAxis.Y) {
+        if (axis != FlipAxis.Y) {
             String shape = props.get("shape");
-            if (shape.contains("left")) {
-                props.put("shape", shape.replace("left", "right"));
-            } else if (shape.contains("right")) {
-                props.put("shape", shape.replace("right", "left"));
+            if (shape != null) {
+                if (shape.contains("left")) {
+                    props.put("shape", shape.replace("left", "right"));
+                } else if (shape.contains("right")) {
+                    props.put("shape", shape.replace("right", "left"));
+                }
             }
         }
 

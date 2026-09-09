@@ -3,6 +3,7 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 
 import java.util.concurrent.CompletableFuture;
@@ -59,6 +60,9 @@ public class SwapSelectionCommand implements SelectionCommand {
         List<BlockPos3i> block2Positions = new ArrayList<>();
 
         // First pass: identify blocks to swap
+        String p1 = block1Pattern.toLowerCase(Locale.ROOT);
+        String p2 = block2Pattern.toLowerCase(Locale.ROOT);
+
         for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
             for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
                 for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
@@ -66,10 +70,10 @@ public class SwapSelectionCommand implements SelectionCommand {
                     Block currentBlock = context.getWorldAccess().getBlock(pos);
 
                     if (currentBlock != null) {
-                        String blockId = currentBlock.getId().toLowerCase();
-                        if (blockId.contains(block1Pattern.toLowerCase())) {
+                        String blockId = currentBlock.getId().toLowerCase(Locale.ROOT);
+                        if (blockId.contains(p1)) {
                             block1Positions.add(pos);
-                        } else if (blockId.contains(block2Pattern.toLowerCase())) {
+                        } else if (blockId.contains(p2)) {
                             block2Positions.add(pos);
                         }
                     }
