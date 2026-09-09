@@ -59,7 +59,7 @@ public class CircleShapeCommand implements ShapeCommand {
 
         return WorldEditCommandsHelper.applyShape(context, circle, parse.pattern(), count ->
             String.format("%s circle created with radius %.1f on %s axis (%d blocks)",
-                hollow ? "Hollow" : "Solid", radius, axis.toUpperCase(), count)
+                hollow ? "Hollow" : "Solid", radius, axis.toUpperCase(java.util.Locale.ROOT), count)
         );
     }
 }

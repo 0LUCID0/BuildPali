@@ -14,6 +14,7 @@ import net.minecraft.util.math.BlockPos;
 
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -205,7 +206,7 @@ public final class AiStructureSupport {
     }
 
     public static boolean isNaturalBlock(String blockName) {
-        String lower = blockName.toLowerCase();
+        String lower = blockName.toLowerCase(java.util.Locale.ROOT);
 
         if (lower.contains("dirt") || lower.contains("grass") || lower.contains("podzol") || lower.contains("mycelium")) {
             return true;
@@ -277,8 +278,9 @@ public final class AiStructureSupport {
     }
 
     public static String determineBuildingType(StructureInfo info) {
-        String primaryMaterial = info.materials.keySet().iterator().hasNext()
-                ? info.materials.keySet().iterator().next().toLowerCase()
+        Iterator<String> it = info.materials.keySet().iterator();
+        String primaryMaterial = it.hasNext()
+                ? it.next().toLowerCase(java.util.Locale.ROOT)
                 : STRING_EMPTY;
 
         int volume = info.width * info.height * info.depth;

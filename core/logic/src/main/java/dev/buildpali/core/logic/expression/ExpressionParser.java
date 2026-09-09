@@ -83,7 +83,7 @@ public class ExpressionParser {
     }
 
     private static String normalizeExpression(String expression) {
-        return expression.toLowerCase().trim();
+        return expression.toLowerCase(java.util.Locale.ROOT).trim();
     }
 
     /**
@@ -251,17 +251,18 @@ public class ExpressionParser {
             sb.append((char) ch);
             nextChar();
         }
-        String name = sb.toString().toLowerCase();
+        String name = sb.toString().toLowerCase(java.util.Locale.ROOT);
 
         // Check for function call
         if (eat('(')) {
             // Unary function
-            if (FUNCTIONS.containsKey(name)) {
+            java.util.function.DoubleUnaryOperator fn = FUNCTIONS.get(name);
+            if (fn != null) {
                 double arg = parseExpression();
                 if (!eat(')')) {
                     throw new RuntimeException("Missing closing parenthesis for function " + name);
                 }
-                return FUNCTIONS.get(name).applyAsDouble(arg);
+                return fn.applyAsDouble(arg);
             }
 
             // Binary function

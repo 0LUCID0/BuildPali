@@ -121,7 +121,7 @@ public class SelectionCommandHandler extends BaseCommandHandler {
     }
 
     private String normalizeCommand(String command) {
-        String cmd = command.trim().toLowerCase();
+        String cmd = command.trim().toLowerCase(java.util.Locale.ROOT);
         if (cmd.startsWith("bp ")) cmd = cmd.substring(3).trim();
         else if (cmd.startsWith("/bp ")) cmd = cmd.substring(4).trim();
         else if (cmd.startsWith("/")) cmd = cmd.substring(1).trim();

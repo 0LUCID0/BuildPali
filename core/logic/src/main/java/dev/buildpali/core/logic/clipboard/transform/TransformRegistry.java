@@ -21,7 +21,7 @@ public final class TransformRegistry {
 
     public void register(String name, TransformParser parser) {
         if (name == null || parser == null) return;
-        parsers.put(name.toLowerCase(), parser);
+        parsers.put(name.toLowerCase(java.util.Locale.ROOT), parser);
     }
 
     public Set<String> getAvailableTransforms() {
@@ -44,10 +44,10 @@ public final class TransformRegistry {
         if (idx >= 0) {
             int end = s.indexOf(']', idx);
             if (end < 0) throw new IllegalArgumentException("Missing closing ']' in transform args");
-            name = s.substring(1, idx).trim().toLowerCase(); // skip '#'
+            name = s.substring(1, idx).trim().toLowerCase(java.util.Locale.ROOT); // skip '#'
             args = s.substring(idx + 1, end).trim();
         } else {
-            name = s.substring(1).trim().toLowerCase(); // skip '#'
+            name = s.substring(1).trim().toLowerCase(java.util.Locale.ROOT); // skip '#'
         }
 
         TransformParser parser = parsers.get(name);

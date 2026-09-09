@@ -24,6 +24,37 @@ public final class AiSpatialAnchorHelper {
     private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
     private static final java.util.regex.Pattern COMMA_PATTERN = java.util.regex.Pattern.compile(",");
 
+    private static final String[] AERIAL_KEYWORDS = {
+        "공중", "하늘", "떠있는", "떠 있는", "floating", "aerial", "sky", "flying",
+        "구름", "cloud", "부유", "levitat", "airborne",
+        "공중 도시", "하늘 섬", "sky island", "floating island",
+        "비행", "flight", "hover"
+    };
+
+    private static final String[] GROUND_KEYWORDS = {
+        "지상", "땅", "바닥", "ground", "floor", "base",
+        "기초", "foundation", "underground", "지하"
+    };
+
+    private static final String[] GROUND_STRUCTURES = {
+        "집", "house", "home", "건물", "building",
+        "성", "castle", "fort", "fortress", "요새",
+        "탑", "tower", "타워",
+        "궁전", "palace", "저택", "mansion",
+        "신전", "temple", "shrine", "사원",
+        "피라미드", "pyramid",
+        "다리", "bridge", "교량",
+        "벽", "wall", "담",
+        "문", "gate", "door",
+        "마을", "village", "town", "도시", "city"
+    };
+
+    private static final String[] POSSIBLE_AERIAL_STRUCTURES = {
+        "플랫폼", "platform",
+        "전망대", "observatory", "lookout",
+        "등대", "lighthouse", "beacon"
+    };
+
     private AiSpatialAnchorHelper() {}
 
     public static String applyOffsetCommand(String cmd, String playerId) {
@@ -31,7 +62,7 @@ public final class AiSpatialAnchorHelper {
         String trimmed = cmd.trim();
         if (trimmed.isEmpty()) return cmd;
 
-        String lower = trimmed.toLowerCase();
+        String lower = trimmed.toLowerCase(java.util.Locale.ROOT);
         if (!lower.startsWith("@offset ")) {
             LOG.warn("Missing @offset, skipping command: {}", cmd);
             return null;
@@ -165,48 +196,21 @@ public final class AiSpatialAnchorHelper {
 
     public static boolean isAerialStructure(String prompt) {
         if (prompt == null) return false;
-        String lower = prompt.toLowerCase();
+        String lower = prompt.toLowerCase(java.util.Locale.ROOT);
 
-        String[] aerialKeywords = {
-            "공중", "하늘", "떠있는", "떠 있는", "floating", "aerial", "sky", "flying",
-            "구름", "cloud", "부유", "levitat", "airborne",
-            "공중 도시", "하늘 섬", "sky island", "floating island",
-            "비행", "flight", "hover"
-        };
-        for (String keyword : aerialKeywords) {
+        for (String keyword : AERIAL_KEYWORDS) {
             if (lower.contains(keyword)) return true;
         }
 
-        String[] groundKeywords = {
-            "지상", "땅", "바닥", "ground", "floor", "base",
-            "기초", "foundation", "underground", "지하"
-        };
-        for (String keyword : groundKeywords) {
+        for (String keyword : GROUND_KEYWORDS) {
             if (lower.contains(keyword)) return false;
         }
 
-        String[] groundStructures = {
-            "집", "house", "home", "건물", "building",
-            "성", "castle", "fort", "fortress", "요새",
-            "탑", "tower", "타워",
-            "궁전", "palace", "저택", "mansion",
-            "신전", "temple", "shrine", "사원",
-            "피라미드", "pyramid",
-            "다리", "bridge", "교량",
-            "벽", "wall", "담",
-            "문", "gate", "door",
-            "마을", "village", "town", "도시", "city"
-        };
-        for (String s : groundStructures) {
+        for (String s : GROUND_STRUCTURES) {
             if (lower.contains(s)) return false;
         }
 
-        String[] possibleAerialStructures = {
-            "플랫폼", "platform",
-            "전망대", "observatory", "lookout",
-            "등대", "lighthouse", "beacon"
-        };
-        for (String s : possibleAerialStructures) {
+        for (String s : POSSIBLE_AERIAL_STRUCTURES) {
             if (lower.contains(s)) return false;
         }
         return false;

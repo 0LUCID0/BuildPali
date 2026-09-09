@@ -18,7 +18,7 @@ public class AliasMemoryStore {
     private final Map<String, Set<String>> sharedWith = new ConcurrentHashMap<>();
 
     public String normalizeAlias(String aliasName) {
-        return aliasName == null ? null : aliasName.toLowerCase();
+        return aliasName == null ? null : aliasName.toLowerCase(java.util.Locale.ROOT);
     }
 
     public boolean registerAlias(String ownerId, String aliasName, String commandPhrase) {

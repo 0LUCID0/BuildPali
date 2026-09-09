@@ -35,7 +35,7 @@ public class DomeShape extends AbstractShape {
         }
         this.radius = radius;
         this.hollow = hollow;
-        this.direction = direction != null ? direction.toLowerCase() : "up";
+        this.direction = direction != null ? direction.toLowerCase(java.util.Locale.ROOT) : "up";
         this.center = center;
     }
 

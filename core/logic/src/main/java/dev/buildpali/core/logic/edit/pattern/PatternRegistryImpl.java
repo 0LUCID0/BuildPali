@@ -59,9 +59,9 @@ public class PatternRegistryImpl extends AbstractStringRegistry<Pattern> impleme
 
     public List<String> suggestPattern(String input) {
         if (input == null) input = "";
-        final String q = input.toLowerCase();
+        final String q = input.toLowerCase(java.util.Locale.ROOT);
         return keysSnapshot().stream()
-            .filter(id -> id.toLowerCase().startsWith(q))
+            .filter(id -> id.toLowerCase(java.util.Locale.ROOT).startsWith(q))
             .sorted()
             .collect(Collectors.toList());
     }

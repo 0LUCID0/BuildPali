@@ -3,7 +3,7 @@ package dev.buildpali.core.logic.brush;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import dev.buildpali.api.math.MathUtil;
 
 
@@ -17,7 +17,6 @@ public class ScatterBrush extends AbstractBrush implements BrushTool {
     private double density; // 0.0 – 1.0; fraction of surface blocks to place
     private boolean surfaceOnly = true;
     private String mask;
-    private final Random random = new Random();
 
     public ScatterBrush(int radius, Block material, double density) {
         this.size     = Math.max(1, radius);
@@ -46,7 +45,7 @@ public class ScatterBrush extends AbstractBrush implements BrushTool {
             int xSq = x * x;
             for (int z = -size; z <= size; z++) {
                 if (xSq + z * z > radiusSq) continue;
-                if (random.nextDouble() > density) continue;
+                if (ThreadLocalRandom.current().nextDouble() > density) continue;
                 int pz = cz + z;
                 // Find top of surface in this column
                 for (int dy = size; dy >= -size - 1; dy--) {

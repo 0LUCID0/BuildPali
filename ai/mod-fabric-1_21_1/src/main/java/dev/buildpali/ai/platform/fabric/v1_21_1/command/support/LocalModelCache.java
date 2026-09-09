@@ -10,6 +10,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.LongSupplier;
 
@@ -80,7 +81,7 @@ public final class LocalModelCache {
             return List.of();
         }
 
-        if (!lines.isEmpty() && lines.get(0).toLowerCase().startsWith("name")) {
+        if (!lines.isEmpty() && lines.get(0).toLowerCase(Locale.ROOT).startsWith("name")) {
             lines.remove(0);
         }
         List<String> names = new ArrayList<>(lines.size());

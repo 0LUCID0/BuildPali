@@ -39,7 +39,7 @@ public class ConeShape extends AbstractShape {
         this.baseRadius = baseRadius;
         this.height = height;
         this.hollow = hollow;
-        this.axis = axis != null ? axis.toLowerCase() : "y";
+        this.axis = axis != null ? axis.toLowerCase(java.util.Locale.ROOT) : "y";
         this.center = center;
     }
 

@@ -74,13 +74,14 @@ public class PatternParser {
 
         // #perlin[scale](pat1,pat2,...) or #perlin(pat1,pat2,...)
         // e.g. #perlin[0.05](stone,dirt,grass_block)
-        if (trimmed.toLowerCase().startsWith("#perlin")) {
+        String lower = trimmed.toLowerCase(java.util.Locale.ROOT);
+        if (lower.startsWith("#perlin")) {
             return parseNoisePattern(trimmed, blockResolver);
         }
 
         // #scatter[density](pattern)  — FAWE-style scatter
         // e.g. #scatter[0.3](stone)  or  #scatter[0.1](stone,dirt)
-        if (trimmed.toLowerCase().startsWith("#scatter")) {
+        if (lower.startsWith("#scatter")) {
             return parseScatterPattern(trimmed, blockResolver);
         }
 

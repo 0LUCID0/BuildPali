@@ -3,7 +3,7 @@ package dev.buildpali.core.logic.brush;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import dev.buildpali.api.math.MathUtil;
 
 
@@ -15,7 +15,6 @@ public class GradientBrush extends AbstractBrush implements BrushTool {
 
     private Block innerBlock;
     private Block outerBlock;
-    private final Random random = new Random();
 
     public GradientBrush(int radius, Block innerBlock, Block outerBlock) {
         this.size = Math.max(1, radius);
@@ -64,7 +63,7 @@ public class GradientBrush extends AbstractBrush implements BrushTool {
                     double factor = Math.sqrt(distSq) * invSize;
 
                     // Add some noise for natural look
-                    factor += (random.nextDouble() - 0.5) * 0.2;
+                    factor += (ThreadLocalRandom.current().nextDouble() - 0.5) * 0.2;
                     factor = MathUtil.clamp(factor, 0.0, 1.0);
 
                     // Choose block based on factor

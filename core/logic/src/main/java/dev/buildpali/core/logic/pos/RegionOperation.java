@@ -100,7 +100,7 @@ public final class RegionOperation {
                 return null;
             }
 
-            switch (input.toLowerCase()) {
+            switch (input.toLowerCase(java.util.Locale.ROOT)) {
                 case "up":
                 case "u":
                 case "y":

@@ -25,7 +25,7 @@ public class CircleShape extends AbstractShape {
             throw new IllegalArgumentException("Radius must be positive");
         }
         this.radius = radius;
-        this.axis = axis != null ? axis.toLowerCase() : "y";
+        this.axis = axis != null ? axis.toLowerCase(java.util.Locale.ROOT) : "y";
         this.hollow = hollow;
         this.center = center;
     }

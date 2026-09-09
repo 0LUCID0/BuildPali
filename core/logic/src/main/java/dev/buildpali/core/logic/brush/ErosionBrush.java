@@ -3,7 +3,7 @@ package dev.buildpali.core.logic.brush;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import dev.buildpali.api.math.MathUtil;
 
 
@@ -15,7 +15,6 @@ public class ErosionBrush extends AbstractBrush implements BrushTool {
 
     private int iterations;
     private Block material; // Not used directly, erosion works on existing terrain
-    private final Random random = new Random();
 
     public ErosionBrush(int radius) {
         this.size = Math.max(1, radius);
@@ -80,7 +79,7 @@ public class ErosionBrush extends AbstractBrush implements BrushTool {
                             // More exposed = more likely to erode
                             double erodeChance = exposedFaces * 0.15 * distFactor;
 
-                            if (random.nextDouble() < erodeChance) {
+                            if (ThreadLocalRandom.current().nextDouble() < erodeChance) {
                                 context.setBlock(pos, null); // Set to air
                                 changed++;
                             }

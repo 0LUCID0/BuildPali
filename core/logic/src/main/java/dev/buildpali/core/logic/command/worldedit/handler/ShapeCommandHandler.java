@@ -170,7 +170,7 @@ public class ShapeCommandHandler extends BaseCommandHandler {
     }
 
     private String normalizeCommand(String command) {
-        String cmd = command.trim().toLowerCase();
+        String cmd = command.trim().toLowerCase(java.util.Locale.ROOT);
         if (cmd.startsWith("bp ")) cmd = cmd.substring(3).trim();
         else if (cmd.startsWith("/bp ")) cmd = cmd.substring(4).trim();
         else if (cmd.startsWith("/")) cmd = cmd.substring(1).trim();
@@ -284,7 +284,7 @@ public class ShapeCommandHandler extends BaseCommandHandler {
         Shape circle = new CircleShape(radius, axis, hollow, position);
         return applyShape(circle, blockPattern, count ->
             String.format("%s circle created with radius %.1f on %s axis (%d blocks)",
-                hollow ? "Hollow" : "Solid", radius, axis.toUpperCase(), count));
+                hollow ? "Hollow" : "Solid", radius, axis.toUpperCase(java.util.Locale.ROOT), count));
     }
 
     private CompletableFuture<CommandResult> applyShape(Shape shape, String blockPattern, IntFunction<String> messageBuilder) {

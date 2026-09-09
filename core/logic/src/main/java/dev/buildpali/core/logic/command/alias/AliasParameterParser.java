@@ -52,7 +52,7 @@ public final class AliasParameterParser {
             return CommandAliasRegistry.ParamType.STRING;
         }
 
-        switch (typeStr.toLowerCase()) {
+        switch (typeStr.toLowerCase(java.util.Locale.ROOT)) {
             case "int":
             case "integer":
             case "i":

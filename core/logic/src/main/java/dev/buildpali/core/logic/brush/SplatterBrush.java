@@ -3,7 +3,7 @@ package dev.buildpali.core.logic.brush;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import dev.buildpali.api.math.MathUtil;
 
 
@@ -15,7 +15,6 @@ public class SplatterBrush extends AbstractBrush implements BrushTool {
 
     private Block material;
     private double intensity = 0.5; // 0-1, higher = more blocks
-    private final Random random = new Random();
 
     public SplatterBrush(int radius, Block material) {
         this.size = Math.max(1, radius);
@@ -69,9 +68,9 @@ public class SplatterBrush extends AbstractBrush implements BrushTool {
                     double probability = intensity * (1.0 - (distance * invSize));
 
                     // Add randomness
-                    probability *= (0.5 + random.nextDouble());
+                    probability *= (0.5 + ThreadLocalRandom.current().nextDouble());
 
-                    if (random.nextDouble() < probability) {
+                    if (ThreadLocalRandom.current().nextDouble() < probability) {
                         context.setBlock(pos, material);
                         changed++;
                     }

@@ -320,7 +320,7 @@ public final class MaskParser {
     }
 
     private static String normalizeKeyword(String keyword) {
-        return keyword == null ? "" : keyword.trim().toLowerCase();
+        return keyword == null ? "" : keyword.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
     /**

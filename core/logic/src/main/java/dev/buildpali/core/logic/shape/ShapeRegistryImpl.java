@@ -130,7 +130,7 @@ public class ShapeRegistryImpl implements ShapeRegistry {
     }
 
     private String normalize(String shapeType) {
-        return shapeType == null ? null : shapeType.toLowerCase();
+        return shapeType == null ? null : shapeType.toLowerCase(java.util.Locale.ROOT);
     }
 
     /**

@@ -38,11 +38,11 @@ public class CommandAliasRegistry {
         public final String defaultValue;
 
         public ParamInfo(String name, ParamType type) {
-            this(name, type, type.name().toLowerCase(), null);
+            this(name, type, type.name().toLowerCase(Locale.ROOT), null);
         }
 
         public ParamInfo(String name, ParamType type, String defaultValue) {
-            this(name, type, type.name().toLowerCase(), defaultValue);
+            this(name, type, type.name().toLowerCase(Locale.ROOT), defaultValue);
         }
 
         public ParamInfo(String name, ParamType type, String rawTypeName, String defaultValue) {
@@ -58,7 +58,7 @@ public class CommandAliasRegistry {
 
         public boolean isCustomArg() {
             if (rawTypeName == null) return false;
-            return !AliasParameterParser.BUILT_IN_TYPES.contains(rawTypeName.toLowerCase());
+            return !AliasParameterParser.BUILT_IN_TYPES.contains(rawTypeName.toLowerCase(Locale.ROOT));
         }
 
         @Override

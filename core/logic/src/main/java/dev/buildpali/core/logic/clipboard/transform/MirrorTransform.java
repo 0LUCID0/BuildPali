@@ -13,7 +13,7 @@ public final class MirrorTransform implements ITransform {
     private final String axis;
 
     public MirrorTransform(String axis) {
-        this.axis = axis == null ? "x" : axis.toLowerCase();
+        this.axis = axis == null ? "x" : axis.toLowerCase(java.util.Locale.ROOT);
     }
 
     public String getAxis() { return axis; }

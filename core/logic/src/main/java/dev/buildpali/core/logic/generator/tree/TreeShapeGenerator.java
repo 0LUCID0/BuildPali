@@ -53,7 +53,7 @@ public final class TreeShapeGenerator {
 
         public static Type from(String s) {
             if (s == null) return OAK;
-            switch (s.toLowerCase()) {
+            switch (s.toLowerCase(java.util.Locale.ROOT)) {
                 case "oak":      return OAK;
                 case "birch":    return BIRCH;
                 case "spruce":   return SPRUCE;

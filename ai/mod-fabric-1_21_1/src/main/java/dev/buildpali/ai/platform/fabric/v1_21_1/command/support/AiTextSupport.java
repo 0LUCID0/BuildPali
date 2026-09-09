@@ -1,5 +1,6 @@
 package dev.buildpali.ai.platform.fabric.v1_21_1.command.support;
 
+import java.util.Locale;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 
@@ -24,11 +25,11 @@ public final class AiTextSupport {
     private static final String ACTION_BUILDING_STRUCTURE = "Building structure";
     private static final String ACTION_BUILDING_ROOF = "Building roof";
     private static final String ACTION_BUILDING_DOME_ROOF = "Building dome roof";
-    private static final String ACTION_BUILDING_STAIRS_STYLE = "Building stepped structure";
-    private static final String ACTION_ADDING_DECOR = "Adding decorations";
-    private static final String ACTION_HOLLOWING = "Hollowing interior";
-    private static final String ACTION_FILLING = "Filling interior";
-    private static final String ACTION_APPLYING_FINISH = "Applying finishing touches";
+    private static final String ACTION_BUILDING_STAIRS_STYLE = "Building stairs-style structure";
+    private static final String ACTION_ADDING_DECOR = "Adding decorative shape";
+    private static final String ACTION_HOLLOWING = "Hollowing structure";
+    private static final String ACTION_FILLING = "Filling region";
+    private static final String ACTION_APPLYING_FINISH = "Applying surface finish";
     private static final String ACTION_GENERATING_MAZE = "Generating maze";
     private static final String ACTION_GENERATING_TERRAIN = "Generating terrain";
 
@@ -57,7 +58,7 @@ public final class AiTextSupport {
     /** 진행 단계 메시지: "[AI] (n/m) <설명>... /bp <cmd>". */
     public static String getProgressMessage(String cmd, int stepNum, int totalSteps) {
         String action = ACTION_IN_PROGRESS;
-        String n = cmd == null ? "" : cmd.toLowerCase();
+        String n = cmd == null ? "" : cmd.toLowerCase(Locale.ROOT);
 
         if (n.contains(TOKEN_SHAPE) && n.contains(TOKEN_SPHERE) && stepNum == 1) action = ACTION_MAKING_FOUNDATION;
         else if (n.contains(TOKEN_SHAPE) && n.contains(TOKEN_CYLINDER) && stepNum <= totalSteps / 2) action = ACTION_BUILDING_STRUCTURE;
@@ -71,7 +72,7 @@ public final class AiTextSupport {
         else if (n.contains(TOKEN_GEN) && n.contains(TOKEN_MAZE)) action = ACTION_GENERATING_MAZE;
         else if (n.contains(TOKEN_GEN)) action = ACTION_GENERATING_TERRAIN;
 
-        return String.format("[AI] (%d/%d) %s... /bp %s", stepNum, totalSteps, action, cmd);
+        return String.format(Locale.ROOT, "[AI] (%d/%d) %s... /bp %s", stepNum, totalSteps, action, cmd);
     }
 
     public static int findGroundLevel(ServerWorld world, BlockPos pos) {

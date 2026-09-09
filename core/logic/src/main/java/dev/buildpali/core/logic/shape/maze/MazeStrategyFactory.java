@@ -80,7 +80,7 @@ public class MazeStrategyFactory {
         if (id == null || id.isEmpty()) {
             return null;
         }
-        return id.trim().toLowerCase();
+        return id.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
     private static MazeStrategy defaultStrategy() {

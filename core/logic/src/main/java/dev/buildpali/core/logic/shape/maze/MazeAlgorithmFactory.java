@@ -52,7 +52,7 @@ public class MazeAlgorithmFactory {
             return autoSelect(spec);
         }
 
-        switch (name.toLowerCase()) {
+        switch (name.toLowerCase(java.util.Locale.ROOT)) {
             case ALGO_BACKTRACKER:
             case ALGO_DFS:
                 warnIfRandom(spec, "Backtracker works best with fixed sizes. Using min values.");
@@ -126,7 +126,7 @@ public class MazeAlgorithmFactory {
         if (name == null || name.isEmpty()) {
             return null;
         }
-        return name.trim().toLowerCase();
+        return name.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
     private static MazeAlgorithm autoSelect(RoomSizeSpec spec) {

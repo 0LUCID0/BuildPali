@@ -95,7 +95,7 @@ public class BlockMask implements Mask {
     }
 
     private static String normalizeToken(String token) {
-        return token == null ? null : token.toLowerCase().trim();
+        return token == null ? null : token.toLowerCase(java.util.Locale.ROOT).trim();
     }
 
     /**

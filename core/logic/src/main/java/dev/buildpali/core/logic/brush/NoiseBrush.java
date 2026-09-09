@@ -2,16 +2,16 @@ package dev.buildpali.core.logic.brush;
 
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import java.util.Locale;
 
 /**
- * Noise brush — deforms the terrain surface using value noise.
- * Raises/lowers blocks within the radius by a noise-driven amount.
+ * Procedural noise brush that deforms terrain using various noise algorithms.
  *
- * <p>Type parameter selects the noise variant:</p>
+ * <p>Algorithms:
  * <ul>
- *   <li>"perlin" / default — smooth Perlin-like value noise</li>
- *   <li>"ridged"  — ridge noise (sharp mountain ridges)</li>
- *   <li>"billow"  — billow noise (cloud-like bumps)</li>
+ *   <li>"perlin" — smooth gradient-based terrain modulation</li>
+ *   <li>"ridged" — sharp ridge features (mountains, canyons)</li>
+ *   <li>"billow" — puffed/cloud-like rolling hills</li>
  *   <li>"cellular"/"voronoi" — Worley cellular pattern</li>
  * </ul>
  */
@@ -26,7 +26,7 @@ public class NoiseBrush extends AbstractBrush implements BrushTool {
 
     public NoiseBrush(int radius, String type, double scale) {
         this.size  = Math.max(1, radius);
-        this.type  = type != null ? type.toLowerCase() : "perlin";
+        this.type  = type != null ? type.toLowerCase(Locale.ROOT) : "perlin";
         this.scale = Math.max(0.01, scale);
     }
 

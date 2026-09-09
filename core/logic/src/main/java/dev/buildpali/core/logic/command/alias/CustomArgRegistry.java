@@ -267,7 +267,7 @@ public class CustomArgRegistry {
     }
 
     private String normalize(String argName) {
-        return argName == null ? null : argName.toLowerCase();
+        return argName == null ? null : argName.toLowerCase(java.util.Locale.ROOT);
     }
 
     private Map<String, CustomArg> getOrCreatePlayerMap(String ownerId) {

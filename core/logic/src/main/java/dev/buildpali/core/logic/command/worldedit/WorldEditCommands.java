@@ -321,7 +321,7 @@ public class WorldEditCommands {
      * Converts "/bp sphere stone 10" → "sphere stone 10"
      */
     private String normalizeCommand(String command) {
-        String cmd = command.trim().toLowerCase();
+        String cmd = command.trim().toLowerCase(java.util.Locale.ROOT);
 
         if (cmd.startsWith("bp ")) {
             cmd = cmd.substring(3).trim();

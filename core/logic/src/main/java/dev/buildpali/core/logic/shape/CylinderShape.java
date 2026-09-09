@@ -39,7 +39,7 @@ public class CylinderShape extends AbstractShape {
         this.radius = radius;
         this.height = height;
         this.hollow = hollow;
-        this.axis = axis != null ? axis.toLowerCase() : "y";
+        this.axis = axis != null ? axis.toLowerCase(java.util.Locale.ROOT) : "y";
         this.center = center;
     }
 

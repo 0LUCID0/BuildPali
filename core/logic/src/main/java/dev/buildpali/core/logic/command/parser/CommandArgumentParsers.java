@@ -8,7 +8,7 @@ public final class CommandArgumentParsers {
     private CommandArgumentParsers() {}
 
     public static boolean parseBoolean(String raw) {
-        String lowerValue = raw.toLowerCase();
+        String lowerValue = raw.toLowerCase(java.util.Locale.ROOT);
         switch (lowerValue) {
             case "true":
             case "yes":
