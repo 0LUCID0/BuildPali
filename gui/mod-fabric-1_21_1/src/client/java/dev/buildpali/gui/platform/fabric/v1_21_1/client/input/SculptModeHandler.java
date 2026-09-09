@@ -92,8 +92,6 @@ public final class SculptModeHandler {
         BlockPos target = raytrace(mc.player, MAX_RANGE);
         if (target == null) return;
 
-        // Skip if same position as last tick (nothing changed)
-        if (target.equals(lastTarget)) return;
         lastTarget   = target;
         tickCooldown = TICK_INTERVAL;
 
@@ -125,13 +123,14 @@ public final class SculptModeHandler {
     // ── Brush Modes ─────────────────────────────────────────────────────────
 
     public static final String[] BRUSH_MODES = {
-        "inflate", "carve", "smooth", "flatten", "pinch", "raise", "lower", "slope_paint", "rock"
+        "raise", "lower", "smooth", "spike", "flatten", "inflate", "pinch", "carve", "slope_paint", "rock"
     };
-    private static int currentBrushModeIndex = 0; // default: inflate
+    private static int currentBrushModeIndex = 0; // default: raise
     private static float sculptStrength = 3.0f; // default strength: 3.0
 
-    private static String brushShape = "sphere";
-    private static String brushMask  = "";
+    private static String brushShape   = "sphere";
+    private static String brushMask    = "";
+    private static String brushFalloff = "cosine";
 
     public static String getBrushShape() { return brushShape; }
     public static void setBrushShape(String shape) {
@@ -141,6 +140,11 @@ public final class SculptModeHandler {
     public static String getBrushMask() { return brushMask; }
     public static void setBrushMask(String mask) {
         brushMask = mask != null ? mask.trim() : "";
+    }
+
+    public static String getBrushFalloff() { return brushFalloff; }
+    public static void setBrushFalloff(String falloff) {
+        brushFalloff = (falloff != null && !falloff.isBlank()) ? falloff.toLowerCase(java.util.Locale.ROOT) : "cosine";
     }
 
     public static float getStrength() {
@@ -219,6 +223,7 @@ public final class SculptModeHandler {
                     case "carve"       -> "inflate";
                     case "raise"       -> "lower";
                     case "lower"       -> "raise";
+                    case "spike"       -> "lower";
                     case "pinch"       -> "inflate";
                     case "slope_paint" -> "slope_paint";
                     case "rock"        -> "carve";
@@ -230,7 +235,7 @@ public final class SculptModeHandler {
 
             boolean isRemovalOp = "carve".equals(op) || "lower".equals(op) || "pinch".equals(op);
             String mat     = isRemovalOp ? "minecraft:air" : sanitize(material);
-            String falloff = "cosine";
+            String falloff = brushFalloff;
             try {
                 Class<?> senderClass = Class.forName(
                     "dev.buildpali.core.platform.fabric.v1_21_1.client.SculptPacketSender");

@@ -68,14 +68,31 @@ public final class SculptPreviewRenderer {
         WorldRenderEvents.AFTER_ENTITIES.register(SculptPreviewRenderer::render);
     }
 
+    private static volatile BlockPos hoveredTarget = null;
+    private static volatile int hoveredRadius      = 10;
+    private static volatile String hoveredShape    = "sphere";
+
     public static void setEnabled(boolean e) { enabled = e; }
     public static boolean isEnabled()        { return enabled; }
 
     // ── Tick ─────────────────────────────────────────────────────────────────
 
     public static void onClientTick(MinecraftClient mc) {
-        if (!enabled || !SculptModeHandler.isActive()) { PREVIEW.set(List.of()); return; }
-        if (mc.player == null || mc.world == null) return;
+        if (!enabled || !SculptModeHandler.isActive()) {
+            PREVIEW.set(List.of());
+            hoveredTarget = null;
+            return;
+        }
+        if (mc.player == null || mc.world == null || mc.currentScreen != null) {
+            hoveredTarget = null;
+            return;
+        }
+
+        BlockPos target = crosshairTarget(mc);
+        hoveredTarget = target;
+        EditorState f = EditorState.get();
+        hoveredRadius = Math.max(1, f.brushRadius);
+        hoveredShape  = SculptModeHandler.getBrushShape();
 
         boolean leftHeld  = mc.options.attackKey.isPressed();
         boolean rightHeld = mc.options.useKey.isPressed();
@@ -84,11 +101,9 @@ public final class SculptPreviewRenderer {
         if (--previewCooldown > 0) return;
         previewCooldown = PREVIEW_TICKS;
 
-        BlockPos target = crosshairTarget(mc);
         if (target == null) { PREVIEW.set(List.of()); return; }
 
-        EditorState f     = EditorState.get();
-        int    radius     = Math.max(1, f.brushRadius);
+        int    radius     = hoveredRadius;
         boolean remove    = rightHeld;
         String material   = SculptModeHandler.getSculptMaterial();
         String mode       = SculptModeHandler.getBrushMode();
@@ -207,30 +222,133 @@ public final class SculptPreviewRenderer {
     // ── Render ────────────────────────────────────────────────────────────────
 
     private static void render(WorldRenderContext context) {
-        if (!enabled) return;
-        List<PreviewBlock> preview = PREVIEW.get();
-        if (preview.isEmpty()) return;
+        if (!enabled || !SculptModeHandler.isActive()) return;
 
         Vec3d cam                     = context.camera().getPos();
         MatrixStack matrices          = context.matrixStack();
         VertexConsumerProvider consumers = context.consumers();
         if (matrices == null || consumers == null) return;
 
-        VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+        List<PreviewBlock> preview = PREVIEW.get();
+        BlockPos hover = hoveredTarget;
+
+        if (preview.isEmpty() && hover == null) return;
+
         matrices.push();
         matrices.translate(-cam.x, -cam.y, -cam.z);
+        VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
 
-        for (PreviewBlock pb : preview) {
-            BlockPos p = pb.pos();
-            Box box    = new Box(p.getX(), p.getY(), p.getZ(),
-                                 p.getX() + 1, p.getY() + 1, p.getZ() + 1);
-            if (pb.add())
-                WorldRenderer.drawBox(matrices, lines, box, 0.1f, 1.0f, 0.1f, 0.7f);
-            else
-                WorldRenderer.drawBox(matrices, lines, box, 1.0f, 0.1f, 0.1f, 0.7f);
+        // 1. Hover 3D Brush Cursor Outline (Wireframe)
+        if (hover != null) {
+            renderBrushCursor(matrices, lines, hover, hoveredRadius, hoveredShape);
+        }
+
+        // 2. Active block changes preview (when holding click)
+        if (!preview.isEmpty()) {
+            for (PreviewBlock pb : preview) {
+                BlockPos p = pb.pos();
+                Box box    = new Box(p.getX(), p.getY(), p.getZ(),
+                                     p.getX() + 1, p.getY() + 1, p.getZ() + 1);
+                if (pb.add())
+                    WorldRenderer.drawBox(matrices, lines, box, 0.1f, 1.0f, 0.1f, 0.7f);
+                else
+                    WorldRenderer.drawBox(matrices, lines, box, 1.0f, 0.1f, 0.1f, 0.7f);
+            }
         }
 
         matrices.pop();
+    }
+
+    private static void renderBrushCursor(MatrixStack matrices, VertexConsumer lines,
+                                          BlockPos center, int radius, String shape) {
+        double cx = center.getX() + 0.5;
+        double cy = center.getY() + 0.5;
+        double cz = center.getZ() + 0.5;
+        double r  = radius + 0.5;
+
+        float cr = 0.2f, cg = 0.85f, cb = 1.0f, ca = 0.85f; // Vibrant Cyan
+
+        switch (shape != null ? shape.toLowerCase(Locale.ROOT) : "sphere") {
+            case "cube" -> {
+                Box box = new Box(cx - r, cy - r, cz - r, cx + r, cy + r, cz + r);
+                WorldRenderer.drawBox(matrices, lines, box, cr, cg, cb, ca);
+            }
+            case "cylinder" -> {
+                // Top, bottom, center horizontal rings
+                drawCircleRing(matrices, lines, cx, cy + r, cz, r, 0, cr, cg, cb, ca);
+                drawCircleRing(matrices, lines, cx, cy,     cz, r, 0, cr, cg, cb, ca * 0.4f);
+                drawCircleRing(matrices, lines, cx, cy - r, cz, r, 0, cr, cg, cb, ca);
+                // 4 vertical connecting lines
+                drawLine(matrices, lines, cx + r, cy - r, cz, cx + r, cy + r, cz, cr, cg, cb, ca);
+                drawLine(matrices, lines, cx - r, cy - r, cz, cx - r, cy + r, cz, cr, cg, cb, ca);
+                drawLine(matrices, lines, cx, cy - r, cz + r, cx, cy + r, cz + r, cr, cg, cb, ca);
+                drawLine(matrices, lines, cx, cy - r, cz - r, cx, cy + r, cz - r, cr, cg, cb, ca);
+            }
+            default -> { // SPHERE
+                // 3 orthogonal rings
+                drawCircleRing(matrices, lines, cx, cy, cz, r, 0, cr, cg, cb, ca); // XZ (horizontal)
+                drawCircleRing(matrices, lines, cx, cy, cz, r, 1, cr, cg, cb, ca); // XY (vertical)
+                drawCircleRing(matrices, lines, cx, cy, cz, r, 2, cr, cg, cb, ca); // YZ (vertical)
+                // Subtle bounding box
+                Box box = new Box(cx - r, cy - r, cz - r, cx + r, cy + r, cz + r);
+                WorldRenderer.drawBox(matrices, lines, box, cr, cg, cb, 0.15f);
+            }
+        }
+    }
+
+    private static void drawCircleRing(MatrixStack matrices, VertexConsumer lines,
+                                       double cx, double cy, double cz,
+                                       double r, int plane,
+                                       float red, float green, float blue, float alpha) {
+        int segments = 32;
+        double step = (2.0 * Math.PI) / segments;
+        var mat = matrices.peek().getPositionMatrix();
+        var normalMat = matrices.peek();
+        for (int i = 0; i < segments; i++) {
+            double a1 = i * step;
+            double a2 = (i + 1) * step;
+            double cos1 = Math.cos(a1) * r, sin1 = Math.sin(a1) * r;
+            double cos2 = Math.cos(a2) * r, sin2 = Math.sin(a2) * r;
+
+            double x1 = cx, y1 = cy, z1 = cz;
+            double x2 = cx, y2 = cy, z2 = cz;
+            double nx = 0, ny = 0, nz = 0;
+
+            if (plane == 0) { // XZ
+                x1 += cos1; z1 += sin1;
+                x2 += cos2; z2 += sin2;
+                ny = 1.0;
+            } else if (plane == 1) { // XY
+                x1 += cos1; y1 += sin1;
+                x2 += cos2; y2 += sin2;
+                nz = 1.0;
+            } else { // YZ
+                y1 += cos1; z1 += sin1;
+                y2 += cos2; z2 += sin2;
+                nx = 1.0;
+            }
+
+            lines.vertex(mat, (float) x1, (float) y1, (float) z1)
+                 .color(red, green, blue, alpha)
+                 .normal(normalMat, (float) nx, (float) ny, (float) nz);
+            lines.vertex(mat, (float) x2, (float) y2, (float) z2)
+                 .color(red, green, blue, alpha)
+                 .normal(normalMat, (float) nx, (float) ny, (float) nz);
+        }
+    }
+
+    private static void drawLine(MatrixStack matrices, VertexConsumer lines,
+                                 double x1, double y1, double z1,
+                                 double x2, double y2, double z2,
+                                 float r, float g, float b, float a) {
+        var mat = matrices.peek().getPositionMatrix();
+        var normalMat = matrices.peek();
+        lines.vertex(mat, (float) x1, (float) y1, (float) z1)
+             .color(r, g, b, a)
+             .normal(normalMat, 0f, 1f, 0f);
+        lines.vertex(mat, (float) x2, (float) y2, (float) z2)
+             .color(r, g, b, a)
+             .normal(normalMat, 0f, 1f, 0f);
     }
 
     // ── Helper ────────────────────────────────────────────────────────────────

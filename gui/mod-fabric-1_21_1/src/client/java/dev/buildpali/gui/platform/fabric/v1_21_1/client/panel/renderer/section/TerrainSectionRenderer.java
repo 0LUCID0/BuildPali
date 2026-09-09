@@ -15,7 +15,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.ui
 /** TERRAIN 섹션: 브러시 종류/크기/강도/빠른 실행/메시 변형. */
 public final class TerrainSectionRenderer implements WorldEditorSectionRenderer {
 
-    public static final int CONTENT_H = 300;
+    public static final int CONTENT_H = 330;
 
     @Override
     public void render(DrawContext ctx, TextRenderer tr,
@@ -126,6 +126,18 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
             s.meshDeformMask, s.meshDeformMaskFocused, s.meshDeformMaskCursor, -1, -1);
         sy += BTN_H + ROW_GAP;
 
+        // Quick Mask Chips
+        String[] chipLabels = {"#natural", "!#natural", "!air", "Clear"};
+        String[] chipValues = {"#natural", "!#natural", "!minecraft:air", ""};
+        int chipW = (cw - ROW_GAP * 3) / 4;
+        for (int i = 0; i < 4; i++) {
+            int bx = cx + i * (chipW + ROW_GAP);
+            boolean selChip = chipValues[i].isEmpty() ? s.meshDeformMask.isEmpty() : s.meshDeformMask.equalsIgnoreCase(chipValues[i]);
+            boolean hovChip = !selChip && isOver(mouseX, mouseY, bx, sy, chipW, BTN_H);
+            drawButton(ctx, tr, bx, sy, chipW, BTN_H, chipLabels[i], selChip, hovChip, false);
+        }
+        sy += BTN_H + ROW_GAP;
+
         // AXIOM 스타일: 도구 활성 시 크로스헤어에 반경 원(BrushCircleRenderer) 이 그려지고
         // 월드 좌클릭(ClickInteractionHandler) 마다 gen deform 명령이 실행된다. 연속 사용 가능.
         boolean meshToolActive = EditorState.get().meshDeformToolActive;
@@ -204,7 +216,9 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
             int bx = cx + col * (opW + ROW_GAP);
             int by = sy + row * (BTN_H + ROW_GAP);
             if (isOver(mx, my, bx, by, opW, BTN_H)) {
-                s.meshDeformOpIndex = i; return true;
+                s.meshDeformOpIndex = i;
+                SculptModeHandler.setBrushMode(opIds[i]);
+                return true;
             }
         }
         sy += 2 * (BTN_H + ROW_GAP);
@@ -213,7 +227,9 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
         int fW = (cw - ROW_GAP * (falloffIds.length - 1)) / falloffIds.length;
         for (int i = 0; i < falloffIds.length; i++) {
             if (isOver(mx, my, cx + i * (fW + ROW_GAP), sy, fW, BTN_H)) {
-                s.meshDeformFalloffIndex = i; return true;
+                s.meshDeformFalloffIndex = i;
+                SculptModeHandler.setBrushFalloff(falloffIds[i]);
+                return true;
             }
         }
         sy += BTN_H + ROW_GAP;
@@ -248,6 +264,20 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
             s.meshDeformMaskFocused = true; return true;
         }
         s.meshDeformMaskFocused = false;
+        sy += BTN_H + ROW_GAP;
+
+        // Quick Mask Chips Click
+        String[] chipValues = {"#natural", "!#natural", "!minecraft:air", ""};
+        int chipW = (cw - ROW_GAP * 3) / 4;
+        for (int i = 0; i < 4; i++) {
+            int bx = cx + i * (chipW + ROW_GAP);
+            if (isOver(mx, my, bx, sy, chipW, BTN_H)) {
+                s.meshDeformMask = chipValues[i];
+                s.meshDeformMaskCursor = s.meshDeformMask.length();
+                SculptModeHandler.setBrushMask(s.meshDeformMask);
+                return true;
+            }
+        }
         sy += BTN_H + ROW_GAP;
 
         if (isOver(mx, my, cx, sy, cw, BTN_H)) {
