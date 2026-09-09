@@ -33,6 +33,7 @@ import java.util.concurrent.CompletableFuture;
 public final class ModuleCommands {
 
     private static final int DEFAULT_RECURSIVE_CYCLES = 5;
+    private static final java.util.regex.Pattern NEWLINE_PATTERN = java.util.regex.Pattern.compile("\\r?\\n");
 
     private ModuleCommands() {}
 
@@ -178,7 +179,7 @@ public final class ModuleCommands {
         // 빈 컨텍스트로 시스템 프롬프트만 조회
         String text = m.buildSystemPrompt(BuildContext.builder().build());
         src.sendFeedback(() -> Text.translatable("ai.prompts.module_prompt_header", id, text.length()), false);
-        for (String line : text.split("\\r?\\n")) {
+        for (String line : NEWLINE_PATTERN.split(text)) {
             src.sendFeedback(() -> Text.translatable("ai.prompts.prompt_line", line), false);
         }
         return Command.SINGLE_SUCCESS;

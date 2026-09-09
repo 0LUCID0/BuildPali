@@ -66,21 +66,26 @@ public class PrimsMazeStrategy implements MazeStrategy {
             if (inMaze[grid.index(fx, fz)]) continue;
 
             // Find neighbors that are in maze
-            List<int[]> inMazeNeighbors = new ArrayList<>();
+            int inMazeCount = 0;
+            int d0 = -1, d1 = -1, d2 = -1, d3 = -1;
             for (int d = 0; d < 4; d++) {
                 int nx = fx + DX[d];
                 int nz = fz + DZ[d];
                 if (nx >= 0 && nx < gridWidth && nz >= 0 && nz < gridHeight) {
                     if (inMaze[grid.index(nx, nz)]) {
-                        inMazeNeighbors.add(new int[]{nx, nz, d});
+                        if (inMazeCount == 0) d0 = d;
+                        else if (inMazeCount == 1) d1 = d;
+                        else if (inMazeCount == 2) d2 = d;
+                        else d3 = d;
+                        inMazeCount++;
                     }
                 }
             }
 
-            if (!inMazeNeighbors.isEmpty()) {
+            if (inMazeCount > 0) {
                 // Connect to random in-maze neighbor
-                int[] neighbor = inMazeNeighbors.get(random.nextInt(inMazeNeighbors.size()));
-                int d = neighbor[2];
+                int choice = random.nextInt(inMazeCount);
+                int d = (choice == 0) ? d0 : (choice == 1) ? d1 : (choice == 2) ? d2 : d3;
 
                 // Remove wall between frontier cell and neighbor
                 removeWall(grid, fx, fz, d);

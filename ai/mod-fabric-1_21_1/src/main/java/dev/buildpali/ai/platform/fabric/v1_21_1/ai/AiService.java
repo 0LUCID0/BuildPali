@@ -22,6 +22,7 @@ import java.util.stream.Collectors;
  */
 public final class AiService {
     private static final Logger LOG = LoggerFactory.getLogger(AiService.class);
+    private static final java.util.regex.Pattern NEWLINE_PATTERN = java.util.regex.Pattern.compile("\\r?\\n");
 
     private final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
@@ -231,7 +232,7 @@ public final class AiService {
         }
 
         int lineNum = 0;
-        for (String line : raw.split("\\r?\\n")) {
+        for (String line : NEWLINE_PATTERN.split(raw)) {
             lineNum++;
             String trimmed = line.trim();
             if (trimmed.isEmpty()) {

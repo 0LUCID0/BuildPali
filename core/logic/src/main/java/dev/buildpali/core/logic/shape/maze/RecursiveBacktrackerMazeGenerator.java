@@ -132,38 +132,47 @@ public class RecursiveBacktrackerMazeGenerator implements MazeGenerator {
      */
     private void generateMaze(boolean[][] walls, int gridW, int gridH,
                                int startX, int startZ, Random random) {
-        Deque<int[]> stack = new ArrayDeque<>();
+        int[] stack = new int[gridW * gridH];
+        int stackSize = 0;
 
         // Mark start as passage
         walls[startX][startZ] = false;
-        stack.push(new int[]{startX, startZ});
+        stack[stackSize++] = (startX << 16) | (startZ & 0xFFFF);
 
-        while (!stack.isEmpty()) {
-            int[] current = stack.peek();
-            int cx = current[0];
-            int cz = current[1];
+        while (stackSize > 0) {
+            int current = stack[stackSize - 1];
+            int cx = (current >> 16) & 0xFFFF;
+            int cz = current & 0xFFFF;
 
             // Find unvisited neighbors
-            List<int[]> neighbors = new ArrayList<>(4);
+            int neighborCount = 0;
+            int c0 = -1, c1 = -1, c2 = -1, c3 = -1;
 
-            for (int[] dir : DIRECTIONS) {
+            for (int i = 0; i < 4; i++) {
+                int[] dir = DIRECTIONS[i];
                 int nx = cx + dir[0];
                 int nz = cz + dir[1];
 
                 // Check bounds and if neighbor is still a wall (unvisited)
                 if (nx > 0 && nx < gridW - 1 && nz > 0 && nz < gridH - 1
                     && walls[nx][nz]) {
-                    neighbors.add(new int[]{nx, nz, dir[0] / 2, dir[1] / 2});
+                    if (neighborCount == 0) c0 = i;
+                    else if (neighborCount == 1) c1 = i;
+                    else if (neighborCount == 2) c2 = i;
+                    else c3 = i;
+                    neighborCount++;
                 }
             }
 
-            if (!neighbors.isEmpty()) {
+            if (neighborCount > 0) {
                 // Choose random neighbor
-                int[] chosen = neighbors.get(random.nextInt(neighbors.size()));
-                int nx = chosen[0];
-                int nz = chosen[1];
-                int wallDx = chosen[2];
-                int wallDz = chosen[3];
+                int choice = random.nextInt(neighborCount);
+                int dirIdx = (choice == 0) ? c0 : (choice == 1) ? c1 : (choice == 2) ? c2 : c3;
+                int[] dir = DIRECTIONS[dirIdx];
+                int nx = cx + dir[0];
+                int nz = cz + dir[1];
+                int wallDx = dir[0] / 2;
+                int wallDz = dir[1] / 2;
 
                 // Remove wall between current and neighbor
                 walls[cx + wallDx][cz + wallDz] = false;
@@ -172,10 +181,10 @@ public class RecursiveBacktrackerMazeGenerator implements MazeGenerator {
                 walls[nx][nz] = false;
 
                 // Push neighbor to stack
-                stack.push(new int[]{nx, nz});
+                stack[stackSize++] = (nx << 16) | (nz & 0xFFFF);
             } else {
                 // Backtrack
-                stack.pop();
+                stackSize--;
             }
         }
     }

@@ -59,10 +59,16 @@ public final class FuzzyMatcher {
     // ── 내부 헬퍼 ────────────────────────────────────────────
 
     private static int matchInitials(String target, String query) {
-        String[] words = target.split("[\\s\\-_/]+");
-        StringBuilder sb = new StringBuilder();
-        for (String w : words) {
-            if (!w.isEmpty()) sb.append(w.charAt(0));
+        StringBuilder sb = new StringBuilder(target.length() / 2 + 1);
+        boolean atWordStart = true;
+        for (int i = 0; i < target.length(); i++) {
+            char c = target.charAt(i);
+            if (Character.isWhitespace(c) || c == '-' || c == '_' || c == '/') {
+                atWordStart = true;
+            } else if (atWordStart) {
+                sb.append(c);
+                atWordStart = false;
+            }
         }
         String ini = sb.toString();
         if (ini.startsWith(query)) return query.length() * 5;

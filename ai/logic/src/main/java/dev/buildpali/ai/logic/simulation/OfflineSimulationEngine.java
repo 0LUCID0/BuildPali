@@ -12,6 +12,8 @@ import java.util.Map;
  */
 public class OfflineSimulationEngine {
 
+    private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
+
     private final Map<String, VirtualWorldContext> simulationContexts = new HashMap<>();
     private VirtualWorldContext currentContext;
     private OfflineBlockPlacer blockPlacer;
@@ -94,7 +96,7 @@ public class OfflineSimulationEngine {
      */
     private void executeShapeCommand(String command) {
         // 파싱: /bp shape sphere stone 20
-        String[] parts = command.split("\\s+");
+        String[] parts = WHITESPACE_PATTERN.split(command);
         if (parts.length < 4) {
             metrics.recordFailure();
             return;
@@ -161,7 +163,7 @@ public class OfflineSimulationEngine {
      * /bp fill <pattern> or /bp fill all <material>
      */
     private void executeFillCommand(String command) {
-        String[] parts = command.split("\\s+", 3);
+        String[] parts = WHITESPACE_PATTERN.split(command, 3);
         if (parts.length < 3) {
             metrics.recordFailure();
             return;
@@ -191,7 +193,7 @@ public class OfflineSimulationEngine {
      * /bp sel expand <distance> | /bp sel contract <distance>
      */
     private void executeSelectionCommand(String command) {
-        String[] parts = command.split("\\s+");
+        String[] parts = WHITESPACE_PATTERN.split(command);
         if (parts.length < 3) {
             metrics.recordFailure();
             return;

@@ -17,6 +17,7 @@ import java.util.*;
 public final class AiContextSupport {
 
     public static final Map<String, String> initialAnchorStrings = AiSpatialAnchorHelper.initialAnchorStrings;
+    private static final java.util.regex.Pattern NEWLINE_PATTERN = java.util.regex.Pattern.compile("\\r?\\n");
 
     private AiContextSupport() {}
 
@@ -46,7 +47,7 @@ public final class AiContextSupport {
             player.sendMessage(Text.translatable("ai.chat.empty"), false);
             return;
         }
-        for (String line : raw.split("\\r?\\n")) {
+        for (String line : NEWLINE_PATTERN.split(raw)) {
             String trimmed = line.trim();
             if (trimmed.isEmpty()) continue;
             player.sendMessage(Text.translatable("ai.chat.line", trimmed), false);

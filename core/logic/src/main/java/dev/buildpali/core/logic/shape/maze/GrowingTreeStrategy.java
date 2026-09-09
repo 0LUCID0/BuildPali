@@ -51,14 +51,14 @@ public class GrowingTreeStrategy implements MazeStrategy {
         int totalCells = gridWidth * gridHeight;
         boolean[] visited = new boolean[totalCells];
 
-        // Active cells list (can select from any position)
-        List<int[]> activeCells = new ArrayList<>();
+        // Active cells list with packed coordinates (cx << 16 | cz)
+        List<Integer> activeCells = new ArrayList<>();
 
         // Start at random cell
         int startX = random.nextInt(gridWidth);
         int startZ = random.nextInt(gridHeight);
         visited[grid.index(startX, startZ)] = true;
-        activeCells.add(new int[]{startX, startZ});
+        activeCells.add((startX << 16) | (startZ & 0xFFFF));
 
         // Direction shuffle array
         int[] dirs = {0, 1, 2, 3};
@@ -66,9 +66,9 @@ public class GrowingTreeStrategy implements MazeStrategy {
         while (!activeCells.isEmpty()) {
             // Select cell based on mode
             int cellIdx = selectCell(activeCells, random);
-            int[] cell = activeCells.get(cellIdx);
-            int cx = cell[0];
-            int cz = cell[1];
+            int packed = activeCells.get(cellIdx);
+            int cx = (packed >> 16) & 0xFFFF;
+            int cz = packed & 0xFFFF;
 
             // Shuffle directions
             for (int i = 3; i > 0; i--) {
@@ -91,7 +91,7 @@ public class GrowingTreeStrategy implements MazeStrategy {
                         removeWall(grid, cx, cz, d);
 
                         visited[nIdx] = true;
-                        activeCells.add(new int[]{nx, nz});
+                        activeCells.add((nx << 16) | (nz & 0xFFFF));
                         found = true;
                         break;
                     }
@@ -107,7 +107,7 @@ public class GrowingTreeStrategy implements MazeStrategy {
         return grid;
     }
 
-    private int selectCell(List<int[]> cells, Random random) {
+    private int selectCell(List<Integer> cells, Random random) {
         int size = cells.size();
         switch (selectionMode) {
             case 0: // Newest (like DFS)

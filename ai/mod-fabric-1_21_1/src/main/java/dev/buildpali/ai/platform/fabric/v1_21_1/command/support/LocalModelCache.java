@@ -83,12 +83,16 @@ public final class LocalModelCache {
         if (!lines.isEmpty() && lines.get(0).toLowerCase().startsWith("name")) {
             lines.remove(0);
         }
-        List<String> names = new ArrayList<>();
+        List<String> names = new ArrayList<>(lines.size());
         for (String line : lines) {
-            String[] parts = line.split("\\s+");
-            if (parts.length > 0) {
-                names.add(parts[0]);
+            int ws = -1;
+            for (int i = 0; i < line.length(); i++) {
+                if (Character.isWhitespace(line.charAt(i))) {
+                    ws = i;
+                    break;
+                }
             }
+            names.add(ws >= 0 ? line.substring(0, ws) : line);
         }
         return names;
     }

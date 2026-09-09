@@ -14,6 +14,8 @@ import java.util.stream.Collectors;
  */
 public class AiDashboard {
 
+    private static final java.util.regex.Pattern NEWLINE_PATTERN = java.util.regex.Pattern.compile("\\n");
+
     /**
      * 대시보드 위젯 인터페이스
      */
@@ -268,7 +270,7 @@ public class AiDashboard {
         for (DashboardWidget widget : widgets) {
             sb.append("│\n");
             String content = widget.render();
-            for (String line : content.split("\n")) {
+            for (String line : NEWLINE_PATTERN.split(content)) {
                 sb.append("│ ").append(line).append("\n");
             }
         }
