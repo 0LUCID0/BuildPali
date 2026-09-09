@@ -64,16 +64,23 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
             Text.translatable("gui.terrain.mesh.lower").getString(),
             Text.translatable("gui.terrain.mesh.smooth").getString(),
             Text.translatable("gui.terrain.mesh.spike").getString(),
-            Text.translatable("gui.terrain.mesh.flatten").getString()
+            Text.translatable("gui.terrain.mesh.flatten").getString(),
+            Text.translatable("gui.terrain.mesh.inflate").getString(),
+            Text.translatable("gui.terrain.mesh.pinch").getString(),
+            Text.translatable("gui.terrain.mesh.carve").getString()
         };
-        int opW = (cw - ROW_GAP * (opLabels.length - 1)) / opLabels.length;
+        int cols = 4;
+        int opW = (cw - ROW_GAP * (cols - 1)) / cols;
         for (int i = 0; i < opLabels.length; i++) {
-            int bx = cx + i * (opW + ROW_GAP);
+            int col = i % cols;
+            int row = i / cols;
+            int bx = cx + col * (opW + ROW_GAP);
+            int by = sy + row * (BTN_H + ROW_GAP);
             boolean selOp = s.meshDeformOpIndex == i;
-            boolean hovOp = !selOp && isOver(mouseX, mouseY, bx, sy, opW, BTN_H);
-            drawButton(ctx, tr, bx, sy, opW, BTN_H, opLabels[i], selOp, hovOp, false);
+            boolean hovOp = !selOp && isOver(mouseX, mouseY, bx, by, opW, BTN_H);
+            drawButton(ctx, tr, bx, by, opW, BTN_H, opLabels[i], selOp, hovOp, false);
         }
-        sy += BTN_H + ROW_GAP;
+        sy += 2 * (BTN_H + ROW_GAP);
 
         String[] falloffLabels = {
             Text.translatable("gui.terrain.falloff.cosine").getString(),
@@ -168,13 +175,18 @@ public final class TerrainSectionRenderer implements WorldEditorSectionRenderer 
         sy += LABEL_H + ROW_GAP; // 설명 줄
 
         String[] opIds = WorldEditorPanelState.MESH_OP_IDS;
-        int opW = (cw - ROW_GAP * (opIds.length - 1)) / opIds.length;
+        int cols = 4;
+        int opW = (cw - ROW_GAP * (cols - 1)) / cols;
         for (int i = 0; i < opIds.length; i++) {
-            if (isOver(mx, my, cx + i * (opW + ROW_GAP), sy, opW, BTN_H)) {
+            int col = i % cols;
+            int row = i / cols;
+            int bx = cx + col * (opW + ROW_GAP);
+            int by = sy + row * (BTN_H + ROW_GAP);
+            if (isOver(mx, my, bx, by, opW, BTN_H)) {
                 s.meshDeformOpIndex = i; return true;
             }
         }
-        sy += BTN_H + ROW_GAP;
+        sy += 2 * (BTN_H + ROW_GAP);
 
         String[] falloffIds = WorldEditorPanelState.MESH_FALLOFF_IDS;
         int fW = (cw - ROW_GAP * (falloffIds.length - 1)) / falloffIds.length;

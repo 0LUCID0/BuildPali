@@ -122,6 +122,36 @@ public final class SculptModeHandler {
         return null;
     }
 
+    // ── Brush Modes ─────────────────────────────────────────────────────────
+
+    public static final String[] BRUSH_MODES = {
+        "inflate", "carve", "smooth", "flatten", "pinch", "raise", "lower"
+    };
+    private static int currentBrushModeIndex = 0; // default: inflate
+
+    public static String getBrushMode() {
+        return BRUSH_MODES[currentBrushModeIndex];
+    }
+
+    public static void setBrushMode(String mode) {
+        if (mode == null) return;
+        String m = mode.toLowerCase(java.util.Locale.ROOT);
+        for (int i = 0; i < BRUSH_MODES.length; i++) {
+            if (BRUSH_MODES[i].equals(m)) {
+                currentBrushModeIndex = i;
+                return;
+            }
+        }
+    }
+
+    public static void cycleBrushMode() {
+        currentBrushModeIndex = (currentBrushModeIndex + 1) % BRUSH_MODES.length;
+        String mode = getBrushMode();
+        String label = net.minecraft.text.Text.translatable("gui.terrain.mesh." + mode).getString();
+        EditorState.get().showToast(
+            net.minecraft.text.Text.translatable("gui.sculpt.brush_switched", label).getString(), false);
+    }
+
     private static void fireSculptCommand(MinecraftClient mc,
                                           BlockPos target,
                                           int radius,
@@ -129,14 +159,24 @@ public final class SculptModeHandler {
                                           boolean remove) {
         if (useMeshDeform) {
             // ── 메시 변형: 구조화된 C2S 패킷 전송 ─────────────────────────────
-            // 책임 분리:
-            //   GUI 모듈 (SculptModeHandler): 입력/시각화만 담당 → 파라미터 결정
-            //   Core 클라이언트 (SculptPacketSender): 패킷 생성/전송
-            //   Core 서버 (BuildPaliCoreFabricMod): 월드 변경 실행
-            //
-            // Core 모듈과의 컴파일 타임 분리를 위해 리플렉션 사용.
-            String op      = remove ? "lower" : "raise";
-            String mat     = remove ? "minecraft:air" : sanitize(material);
+            String mode = getBrushMode();
+            String op;
+            if (remove) {
+                // Complementary mode for right-click
+                op = switch (mode) {
+                    case "inflate" -> "carve";
+                    case "carve"   -> "inflate";
+                    case "raise"   -> "lower";
+                    case "lower"   -> "raise";
+                    case "pinch"   -> "inflate";
+                    default        -> mode;
+                };
+            } else {
+                op = mode;
+            }
+
+            boolean isRemovalOp = "carve".equals(op) || "lower".equals(op) || "pinch".equals(op);
+            String mat     = isRemovalOp ? "minecraft:air" : sanitize(material);
             String falloff = "cosine";
             try {
                 Class<?> senderClass = Class.forName(

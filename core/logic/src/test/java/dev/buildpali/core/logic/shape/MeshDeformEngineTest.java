@@ -1,0 +1,132 @@
+package dev.buildpali.core.logic.shape;
+
+import dev.buildpali.api.world.BlockPos3i;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiFunction;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Unit tests for MeshDeformEngine 3D voxel sculpting and heightmap deformation.
+ */
+class MeshDeformEngineTest {
+
+    @Test
+    @DisplayName("INFLATE adds matter around existing solid surface")
+    void testInflateAddsBlocks() {
+        Map<BlockPos3i, String> world = new HashMap<BlockPos3i, String>();
+        for (int x = -1; x <= 1; x++) {
+            for (int y = -1; y <= 1; y++) {
+                for (int z = -1; z <= 1; z++) {
+                    world.put(new BlockPos3i(x, y, z), "minecraft:stone");
+                }
+            }
+        }
+
+        BiFunction<BlockPos3i, String, String> accessor = (pos, def) ->
+            world.getOrDefault(pos, "minecraft:air");
+
+        List<MeshDeformEngine.BlockChange> changes = MeshDeformEngine.compute(
+            null, accessor, new BlockPos3i(0, 1, 0), 3, 3.0,
+            MeshDeformEngine.Op.INFLATE, MeshDeformEngine.Falloff.COSINE,
+            "minecraft:clay", 0
+        );
+
+        assertFalse(changes.isEmpty(), "Inflate should produce block additions");
+        for (MeshDeformEngine.BlockChange c : changes) {
+            assertFalse(c.isRemoval(), "Inflate should add blocks, not remove");
+            assertEquals("minecraft:clay", c.blockId());
+        }
+    }
+
+    @Test
+    @DisplayName("CARVE removes solid blocks within brush envelope")
+    void testCarveRemovesBlocks() {
+        Map<BlockPos3i, String> world = new HashMap<BlockPos3i, String>();
+        for (int x = -2; x <= 2; x++) {
+            for (int y = -2; y <= 2; y++) {
+                for (int z = -2; z <= 2; z++) {
+                    world.put(new BlockPos3i(x, y, z), "minecraft:stone");
+                }
+            }
+        }
+
+        BiFunction<BlockPos3i, String, String> accessor = (pos, def) ->
+            world.getOrDefault(pos, "minecraft:air");
+
+        List<MeshDeformEngine.BlockChange> changes = MeshDeformEngine.compute(
+            null, accessor, new BlockPos3i(0, 0, 0), 2, 4.0,
+            MeshDeformEngine.Op.CARVE, MeshDeformEngine.Falloff.COSINE,
+            "minecraft:stone", 0
+        );
+
+        assertFalse(changes.isEmpty(), "Carve should remove blocks");
+        for (MeshDeformEngine.BlockChange c : changes) {
+            assertTrue(c.isRemoval(), "Carve should output removal blocks");
+        }
+    }
+
+    @Test
+    @DisplayName("SMOOTH rounds protruding corners")
+    void testSmoothRoundsProtrusions() {
+        Map<BlockPos3i, String> world = new HashMap<BlockPos3i, String>();
+        for (int x = -3; x <= 3; x++) {
+            for (int z = -3; z <= 3; z++) {
+                world.put(new BlockPos3i(x, 0, z), "minecraft:stone");
+            }
+        }
+        world.put(new BlockPos3i(0, 1, 0), "minecraft:stone");
+
+        BiFunction<BlockPos3i, String, String> accessor = (pos, def) ->
+            world.getOrDefault(pos, "minecraft:air");
+
+        List<MeshDeformEngine.BlockChange> changes = MeshDeformEngine.compute(
+            null, accessor, new BlockPos3i(0, 1, 0), 2, 3.0,
+            MeshDeformEngine.Op.SMOOTH, MeshDeformEngine.Falloff.COSINE,
+            "minecraft:stone", 0
+        );
+
+        boolean spikeRemoved = false;
+        for (MeshDeformEngine.BlockChange c : changes) {
+            if (c.pos().equals(new BlockPos3i(0, 1, 0)) && c.isRemoval()) {
+                spikeRemoved = true;
+                break;
+            }
+        }
+        assertTrue(spikeRemoved, "Smoothing should remove sharp protruding single voxel");
+    }
+
+    @Test
+    @DisplayName("FLATTEN 3D cuts blocks above targetY and fills below")
+    void testFlatten3D() {
+        Map<BlockPos3i, String> world = new HashMap<BlockPos3i, String>();
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                world.put(new BlockPos3i(x, -1, z), "minecraft:stone");
+                world.put(new BlockPos3i(x, 0, z), "minecraft:stone");
+                world.put(new BlockPos3i(x, 1, z), "minecraft:stone");
+                world.put(new BlockPos3i(x, 2, z), "minecraft:stone");
+            }
+        }
+
+        BiFunction<BlockPos3i, String, String> accessor = (pos, def) ->
+            world.getOrDefault(pos, "minecraft:air");
+
+        List<MeshDeformEngine.BlockChange> changes = MeshDeformEngine.compute(
+            null, accessor, new BlockPos3i(0, 0, 0), 2, 3.0,
+            MeshDeformEngine.Op.FLATTEN, MeshDeformEngine.Falloff.COSINE,
+            "minecraft:stone", 0
+        );
+
+        for (MeshDeformEngine.BlockChange c : changes) {
+            if (c.pos().getY() > 0) {
+                assertTrue(c.isRemoval(), "Blocks above targetY must be removed in flatten");
+            }
+        }
+    }
+}

@@ -45,16 +45,22 @@ public final class MeshDeformEngine {
     // =========================================================================
 
     public enum Op {
-        /** Push the terrain surface upward. */
+        /** Push the terrain surface upward (heightmap column). */
         RAISE,
-        /** Push the terrain surface downward. */
+        /** Push the terrain surface downward (heightmap column). */
         LOWER,
-        /** Average neighbouring column heights for a smooth result. */
+        /** Average neighbouring heights/densities for a smooth organic result. */
         SMOOTH,
         /** Very tall, pointed spike at the centre (decays fast). */
         SPIKE,
-        /** Push all columns toward {@code targetY}. */
-        FLATTEN
+        /** Push all blocks/columns toward target plane. */
+        FLATTEN,
+        /** 3D Volume Inflate: swell/grow outward along surface, adding organic volume. */
+        INFLATE,
+        /** 3D Volume Pinch: shrink/pull inward toward brush centre creating creases. */
+        PINCH,
+        /** 3D Volume Carve: smoothly hollow out or carve away matter with falloff. */
+        CARVE
     }
 
     public enum Falloff {
@@ -130,13 +136,25 @@ public final class MeshDeformEngine {
 
         int cx = center.getX(), cy = center.getY(), cz = center.getZ();
 
+        // 3D Volume sculpting operations
+        if (op == Op.INFLATE || op == Op.CARVE || op == Op.PINCH) {
+            compute3D(worldAccess, center, radius, strength, op, falloff, material, changes);
+            return changes;
+        }
+
         if (op == Op.SMOOTH) {
-            computeSmooth(surfaceFinder, center, radius, (int) Math.round(strength),
+            computeSmooth3D(worldAccess, surfaceFinder, center, radius, strength,
                           falloff, material, changes);
             return changes;
         }
 
-        // For all other ops: iterate XZ columns within the cylinder
+        // For FLATTEN in 3D volume or 2D column
+        if (op == Op.FLATTEN && surfaceFinder == null) {
+            computeFlatten3D(worldAccess, center, radius, strength, falloff, material, targetY, changes);
+            return changes;
+        }
+
+        // For heightmap-oriented ops (RAISE, LOWER, SPIKE, FLATTEN with surfaceFinder)
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
                 double distXZ = Math.sqrt((double) dx * dx + (double) dz * dz);
@@ -148,7 +166,7 @@ public final class MeshDeformEngine {
 
                 int bx = cx + dx;
                 int bz = cz + dz;
-                int surfY = surfaceFinder.apply(bx, bz);
+                int surfY = surfaceFinder != null ? surfaceFinder.apply(bx, bz) : -1;
                 if (surfY < 0) continue; // no surface found — skip
 
                 switch (op) {
@@ -210,69 +228,182 @@ public final class MeshDeformEngine {
     }
 
     // =========================================================================
-    // Smooth operation (needs neighbourhood knowledge)
+    // True 3D Volume Sculpt Operations (Axiom style)
     // =========================================================================
 
-    private static void computeSmooth(
-            BiFunction<Integer, Integer, Integer> surfaceFinder,
-            BlockPos3i center, int radius, int strength,
-            Falloff falloff, String material,
+    private static void compute3D(
+            BiFunction<BlockPos3i, String, String> worldAccess,
+            BlockPos3i center, int radius, double strength,
+            Op op, Falloff falloff, String material,
+            List<BlockChange> changes) {
+
+        int cx = center.getX(), cy = center.getY(), cz = center.getZ();
+        double rSq = (double) radius * radius;
+        double strengthNorm = MathUtil.clamp(strength / 3.0, 0.2, 5.0);
+
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dy = -radius; dy <= radius; dy++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    double distSq = (double) dx * dx + (double) dy * dy + (double) dz * dz;
+                    if (distSq > rSq) continue;
+
+                    double dist = Math.sqrt(distSq);
+                    double t = dist / radius;
+                    double weight = falloff.weight(t);
+                    if (weight < 0.01) continue;
+
+                    BlockPos3i pos = new BlockPos3i(cx + dx, cy + dy, cz + dz);
+                    String curId = worldAccess.apply(pos, null);
+                    boolean curIsAir = isAir(curId);
+
+                    switch (op) {
+                        case INFLATE: {
+                            // Swell outward: add block if current is air and adjacent to solid
+                            if (curIsAir) {
+                                boolean hasSolidNeighbour = hasAdjacentSolid(worldAccess, pos);
+                                if (hasSolidNeighbour) {
+                                    double threshold = 0.5 - (strengthNorm * weight * 0.45);
+                                    if (weight >= Math.max(0.05, threshold)) {
+                                        changes.add(new BlockChange(pos, material));
+                                    }
+                                }
+                            }
+                            break;
+                        }
+                        case CARVE: {
+                            // Hollow out: remove solid blocks within the falloff envelope
+                            if (!curIsAir) {
+                                double threshold = 0.15 + (1.0 - strengthNorm * weight) * 0.35;
+                                if (weight * strengthNorm >= Math.min(threshold, 0.4)) {
+                                    changes.add(new BlockChange(pos, "air"));
+                                }
+                            }
+                            break;
+                        }
+                        case PINCH: {
+                            // Crease / pinch: sharper falloff carving toward centre
+                            if (!curIsAir) {
+                                double pinchWeight = weight * weight;
+                                if (pinchWeight * strengthNorm >= 0.25) {
+                                    changes.add(new BlockChange(pos, "air"));
+                                }
+                            }
+                            break;
+                        }
+                        default:
+                            break;
+                    }
+                }
+            }
+        }
+    }
+
+    private static void computeFlatten3D(
+            BiFunction<BlockPos3i, String, String> worldAccess,
+            BlockPos3i center, int radius, double strength,
+            Falloff falloff, String material, int targetY,
             List<BlockChange> changes) {
 
         int cx = center.getX(), cz = center.getZ();
+        double rSq = (double) radius * radius;
 
-        // Build a map of current surface heights
-        int diameter = 2 * radius + 1;
-        int[][] heights = new int[diameter][diameter];
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
-                heights[dx + radius][dz + radius] =
-                    surfaceFinder.apply(cx + dx, cz + dz);
-            }
-        }
+                for (int dy = -radius; dy <= radius; dy++) {
+                    int y = center.getY() + dy;
+                    double distSq = (double) dx * dx + (double) dy * dy + (double) dz * dz;
+                    if (distSq > rSq) continue;
 
-        // For each column, compute weighted average of neighbours within radius
-        for (int dx = -radius; dx <= radius; dx++) {
-            for (int dz = -radius; dz <= radius; dz++) {
-                double distXZ = Math.sqrt((double) dx * dx + (double) dz * dz);
-                if (distXZ > radius) continue;
+                    double t = Math.sqrt(distSq) / radius;
+                    double weight = falloff.weight(t);
+                    if (weight < 0.05) continue;
 
-                double t  = distXZ / radius;
-                double w  = falloff.weight(t);
-                if (w < 0.005) continue;
+                    BlockPos3i pos = new BlockPos3i(cx + dx, y, cz + dz);
+                    String curId = worldAccess.apply(pos, null);
+                    boolean curIsAir = isAir(curId);
 
-                int currentY = heights[dx + radius][dz + radius];
-                if (currentY < 0) continue;
-
-                // Weighted average of a smaller neighbourhood (kernelR)
-                int kernelR = Math.max(1, radius / 3);
-                double sumH = 0; double sumW = 0;
-                for (int kx = -kernelR; kx <= kernelR; kx++) {
-                    for (int kz = -kernelR; kz <= kernelR; kz++) {
-                        int nx = dx + kx, nz = dz + kz;
-                        if (nx < -radius || nx > radius || nz < -radius || nz > radius) continue;
-                        int nh = heights[nx + radius][nz + radius];
-                        if (nh < 0) continue;
-                        double kd = Math.sqrt((double) kx * kx + (double) kz * kz);
-                        double kw = falloff.weight(kd / kernelR);
-                        sumH += nh * kw; sumW += kw;
+                    if (y > targetY && !curIsAir) {
+                        changes.add(new BlockChange(pos, "air"));
+                    } else if (y <= targetY && curIsAir) {
+                        if (hasAdjacentSolid(worldAccess, pos)) {
+                            changes.add(new BlockChange(pos, material));
+                        }
                     }
                 }
-                if (sumW < 0.001) continue;
-                int avgY = (int) Math.round(sumH / sumW);
-                int delta = (int) Math.round((avgY - currentY) * w * strength);
-                if (delta == 0) continue;
+            }
+        }
+    }
 
-                int bx = cx + dx, bz = cz + dz;
-                if (delta > 0) {
-                    for (int i = 1; i <= delta; i++)
-                        changes.add(new BlockChange(new BlockPos3i(bx, currentY + i, bz), material));
-                } else {
-                    for (int i = 0; i > delta; i--)
-                        changes.add(new BlockChange(new BlockPos3i(bx, currentY + i, bz), "air"));
+    // =========================================================================
+    // 3D Smooth operation (Cellular / Density Averaging)
+    // =========================================================================
+
+    private static void computeSmooth3D(
+            BiFunction<BlockPos3i, String, String> worldAccess,
+            BiFunction<Integer, Integer, Integer> surfaceFinder,
+            BlockPos3i center, int radius, double strength,
+            Falloff falloff, String material,
+            List<BlockChange> changes) {
+
+        int cx = center.getX(), cy = center.getY(), cz = center.getZ();
+        double rSq = (double) radius * radius;
+        double strengthNorm = MathUtil.clamp(strength / 3.0, 0.2, 5.0);
+
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dy = -radius; dy <= radius; dy++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    double distSq = (double) dx * dx + (double) dy * dy + (double) dz * dz;
+                    if (distSq > rSq) continue;
+
+                    double dist = Math.sqrt(distSq);
+                    double t = dist / radius;
+                    double weight = falloff.weight(t);
+                    if (weight < 0.02) continue;
+
+                    BlockPos3i pos = new BlockPos3i(cx + dx, cy + dy, cz + dz);
+                    String curId = worldAccess.apply(pos, null);
+                    boolean curIsAir = isAir(curId);
+
+                    // Count 3x3x3 solid neighbours (26 surrounding voxels)
+                    int solidNeighbours = 0;
+                    for (int nx = -1; nx <= 1; nx++) {
+                        for (int ny = -1; ny <= 1; ny++) {
+                            for (int nz = -1; nz <= 1; nz++) {
+                                if (nx == 0 && ny == 0 && nz == 0) continue;
+                                String nid = worldAccess.apply(
+                                    new BlockPos3i(pos.getX() + nx, pos.getY() + ny, pos.getZ() + nz), null);
+                                if (!isAir(nid)) solidNeighbours++;
+                            }
+                        }
+                    }
+
+                    // Erode sharp protruding corners / floating voxels
+                    if (!curIsAir && solidNeighbours <= 9) {
+                        if (weight * strengthNorm >= 0.2) {
+                            changes.add(new BlockChange(pos, "air"));
+                        }
+                    }
+                    // Fill deep crevices / concave pockets
+                    else if (curIsAir && solidNeighbours >= 17) {
+                        if (weight * strengthNorm >= 0.2) {
+                            changes.add(new BlockChange(pos, material));
+                        }
+                    }
                 }
             }
         }
+    }
+
+    private static boolean hasAdjacentSolid(
+            BiFunction<BlockPos3i, String, String> worldAccess,
+            BlockPos3i pos) {
+        int px = pos.getX(), py = pos.getY(), pz = pos.getZ();
+        return !isAir(worldAccess.apply(new BlockPos3i(px + 1, py, pz), null))
+            || !isAir(worldAccess.apply(new BlockPos3i(px - 1, py, pz), null))
+            || !isAir(worldAccess.apply(new BlockPos3i(px, py + 1, pz), null))
+            || !isAir(worldAccess.apply(new BlockPos3i(px, py - 1, pz), null))
+            || !isAir(worldAccess.apply(new BlockPos3i(px, py, pz + 1), null))
+            || !isAir(worldAccess.apply(new BlockPos3i(px, py, pz - 1), null));
     }
 
     // =========================================================================

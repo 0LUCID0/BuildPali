@@ -286,9 +286,13 @@ public class GuiEventHandler {
                 if (mirrorZBinding.wasPressed()) MirrorModeManager.toggleZ();
             }
 
-            // V = Sculpt 모드 토글 (과거 BuildPaliGuiClientMod 의 B 바인딩을 대체)
+            // V = Sculpt 모드 토글 / Shift+V = 브러시 모드 순환
             if (sculptBinding.wasPressed()) {
-                SculptModeHandler.toggle();
+                if (shift && SculptModeHandler.isActive()) {
+                    SculptModeHandler.cycleBrushMode();
+                } else {
+                    SculptModeHandler.toggle();
+                }
             }
         }
     }

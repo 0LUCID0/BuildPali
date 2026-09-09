@@ -85,7 +85,20 @@ public final class SculptPreviewRenderer {
     private static void computePreview(ClientWorld world, BlockPos center,
                                        int radius, boolean remove, String material) {
         try {
-            String op = remove ? "lower" : "raise";
+            String mode = SculptModeHandler.getBrushMode();
+            String op;
+            if (remove) {
+                op = switch (mode) {
+                    case "inflate" -> "carve";
+                    case "carve"   -> "inflate";
+                    case "raise"   -> "lower";
+                    case "lower"   -> "raise";
+                    case "pinch"   -> "inflate";
+                    default        -> mode;
+                };
+            } else {
+                op = mode;
+            }
 
             BlockPos3i centerBp =
                 new BlockPos3i(center.getX(), center.getY(), center.getZ());
