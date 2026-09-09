@@ -11,6 +11,8 @@ import java.util.Map;
  */
 public class CommandAliasExample {
 
+    private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
+
     /**
      * Example 1: Basic alias registration and usage.
      */
@@ -132,10 +134,10 @@ public class CommandAliasExample {
         // Parse alias commands: /bp alias <action> [args...]
         if (commandInput.startsWith("/bp alias add ")) {
             // /bp alias add <name> <command>
-            String[] parts = commandInput.substring(14).split(" ", 2);
-            if (parts.length == 2) {
-                String aliasName = parts[0];
-                String commandPhrase = parts[1];
+            int spaceIdx = commandInput.indexOf(' ', 14);
+            if (spaceIdx >= 0) {
+                String aliasName = commandInput.substring(14, spaceIdx);
+                String commandPhrase = commandInput.substring(spaceIdx + 1);
 
                 boolean success = registry.registerAlias(playerId, aliasName, commandPhrase);
                 if (success) {
@@ -195,7 +197,7 @@ public class CommandAliasExample {
         }
 
         // Split input into command and args
-        String[] parts = input.split("\\s+");
+        String[] parts = WHITESPACE_PATTERN.split(input);
         String firstWord = parts[0];
 
         // Try to resolve as alias

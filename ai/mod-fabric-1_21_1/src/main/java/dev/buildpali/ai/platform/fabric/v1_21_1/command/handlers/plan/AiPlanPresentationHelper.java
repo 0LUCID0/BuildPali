@@ -10,6 +10,7 @@ import net.minecraft.text.Text;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Helper for formatting and displaying plan messages, summaries, and step parsing.
@@ -41,11 +42,9 @@ public final class AiPlanPresentationHelper {
         cleaned = KO_PLAN_REPLACE_PATTERN.matcher(cleaned).replaceAll("");
         cleaned = EN_PLAN_REPLACE_PATTERN.matcher(cleaned).replaceAll("");
 
-        if (cleaned.contains(" - ")) {
-            String[] parts = cleaned.split(" - ");
-            if (parts.length > 0) {
-                return parts[0].trim();
-            }
+        int dashIdx = cleaned.indexOf(" - ");
+        if (dashIdx >= 0) {
+            return cleaned.substring(0, dashIdx).trim();
         }
         return cleaned.trim();
     }
@@ -87,7 +86,7 @@ public final class AiPlanPresentationHelper {
     }
 
     public static String buildPlanStartPrompt(String goal, String localeCode) {
-        String language = localeCode != null && localeCode.toLowerCase().startsWith("ko") ? "Korean" : "English";
+        String language = localeCode != null && localeCode.toLowerCase(Locale.ROOT).startsWith("ko") ? "Korean" : "English";
         return "Create a detailed Minecraft build plan for the goal below. "
                 + "Return a numbered list of 10-100 steps depending on complexity. "
                 + "For simple structures use 10-30 steps, for complex structures use 30-100 steps. "

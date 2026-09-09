@@ -2,12 +2,32 @@ package dev.buildpali.ai.platform.fabric.v1_21_1.ai;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 import net.minecraft.text.Text;
 
 /**
  * Handles ambiguous prompt detection and suggestion generation
  */
 public class PromptClarification {
+
+    private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
+
+    private static final String[] VAGUE_TERMS = {
+        "건물", "집", "탑", "성", "마을", "도시", "구조물",
+        "building", "house", "tower", "castle", "village", "city", "structure"
+    };
+
+    private static final String[] SPECIFICS = {
+        "크기", "높이", "너비", "재질", "스타일", "층", "방",
+        "size", "height", "width", "material", "style", "floor", "room",
+        "작은", "큰", "거대한", "중간",
+        "small", "large", "huge", "medium", "massive",
+        "나무", "돌", "벽돌", "유리",
+        "wood", "stone", "brick", "glass",
+        "중세", "현대", "판타지", "마법",
+        "medieval", "modern", "fantasy", "magic"
+    };
 
     /**
      * Represents a clarification suggestion
@@ -35,21 +55,15 @@ public class PromptClarification {
      * Check if a prompt is ambiguous and needs clarification
      */
     public static boolean isAmbiguous(String prompt) {
-        String lower = prompt.toLowerCase().trim();
+        String lower = prompt.toLowerCase(Locale.ROOT).trim();
 
         // Too short
-        if (lower.split("\\s+").length <= 2) {
+        if (WHITESPACE_PATTERN.split(lower).length <= 2) {
             return true;
         }
 
-        // Vague terms without specifics
-        String[] vagueTerms = {
-            "건물", "집", "탑", "성", "마을", "도시", "구조물",
-            "building", "house", "tower", "castle", "village", "city", "structure"
-        };
-
         boolean hasVagueTerm = false;
-        for (String term : vagueTerms) {
+        for (String term : VAGUE_TERMS) {
             if (lower.contains(term)) {
                 hasVagueTerm = true;
                 break;
@@ -60,19 +74,7 @@ public class PromptClarification {
             return false;
         }
 
-        // Check for specifics
-        String[] specifics = {
-            "크기", "높이", "너비", "재질", "스타일", "층", "방",
-            "size", "height", "width", "material", "style", "floor", "room",
-            "작은", "큰", "거대한", "중간",
-            "small", "large", "huge", "medium", "massive",
-            "나무", "돌", "벽돌", "유리",
-            "wood", "stone", "brick", "glass",
-            "중세", "현대", "판타지", "마법",
-            "medieval", "modern", "fantasy", "magic"
-        };
-
-        for (String spec : specifics) {
+        for (String spec : SPECIFICS) {
             if (lower.contains(spec)) {
                 return false; // Has specifics, not ambiguous
             }
@@ -85,7 +87,7 @@ public class PromptClarification {
      * Detect the structure type from prompt
      */
     public static String detectStructureType(String prompt) {
-        String lower = prompt.toLowerCase();
+        String lower = prompt.toLowerCase(Locale.ROOT);
 
         if (lower.contains("집") || lower.contains("house")) return "house";
         if (lower.contains("탑") || lower.contains("tower")) return "tower";

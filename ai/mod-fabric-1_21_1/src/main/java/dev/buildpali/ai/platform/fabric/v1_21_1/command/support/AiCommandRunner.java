@@ -14,6 +14,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -225,7 +226,7 @@ public final class AiCommandRunner {
                 if (tempCmd.startsWith("bp")) {
                     tempCmd = "bp " + tempCmd.substring(2).trim();
                 } else {
-                    String lower = tempCmd.toLowerCase();
+                    String lower = tempCmd.toLowerCase(Locale.ROOT);
                     if (lower.startsWith("gen ") || lower.startsWith("edit ") || lower.startsWith("sel ") ||
                         lower.startsWith("shape ") || lower.startsWith("clip ") || lower.startsWith("terrain ") ||
                         lower.startsWith("brush ") || lower.startsWith("util ")) {

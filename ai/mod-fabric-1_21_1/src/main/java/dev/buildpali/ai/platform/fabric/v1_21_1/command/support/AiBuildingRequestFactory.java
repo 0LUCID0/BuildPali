@@ -152,7 +152,7 @@ public final class AiBuildingRequestFactory {
     }
 
     public static String inferStyle(String goal) {
-        String lower = goal == null ? "" : goal.toLowerCase();
+        String lower = goal == null ? "" : goal.toLowerCase(Locale.ROOT);
         if (containsAny(lower, "중세", "medieval", "castle", "요새")) return "medieval";
         if (containsAny(lower, "현대", "modern", "minimal")) return "modern";
         if (containsAny(lower, "일본", "japanese", "와풍")) return "japanese";
@@ -162,7 +162,7 @@ public final class AiBuildingRequestFactory {
     }
 
     public static String inferStructureType(String goal) {
-        String lower = goal == null ? "" : goal.toLowerCase();
+        String lower = goal == null ? "" : goal.toLowerCase(Locale.ROOT);
         if (containsAny(lower, "castle", "성", "fortress", "요새")) return "castle";
         if (containsAny(lower, "tower", "탑", "타워")) return "tower";
         if (containsAny(lower, "bridge", "다리", "교량")) return "bridge";
@@ -172,7 +172,7 @@ public final class AiBuildingRequestFactory {
     }
 
     public static String inferScale(String goal) {
-        String lower = goal == null ? "" : goal.toLowerCase();
+        String lower = goal == null ? "" : goal.toLowerCase(Locale.ROOT);
         if (containsAny(lower, "거대", "초대형", "huge", "massive", "giant")) return "xl";
         if (containsAny(lower, "대형", "large", "big")) return "large";
         if (containsAny(lower, "중형", "medium")) return "medium";
@@ -203,7 +203,7 @@ public final class AiBuildingRequestFactory {
             return false;
         }
         for (String k : keywords) {
-            if (k != null && !k.isEmpty() && text.contains(k.toLowerCase())) {
+            if (k != null && !k.isEmpty() && text.contains(k.toLowerCase(Locale.ROOT))) {
                 return true;
             }
         }

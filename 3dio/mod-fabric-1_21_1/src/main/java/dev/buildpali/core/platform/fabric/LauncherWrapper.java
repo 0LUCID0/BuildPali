@@ -11,8 +11,13 @@ import java.util.List;
 import java.util.jar.Attributes;
 import java.util.jar.JarFile;
 import java.util.jar.Manifest;
+import java.util.regex.Pattern;
 
 public class LauncherWrapper {
+
+    private static final Pattern PATH_SEPARATOR_PATTERN = Pattern.compile(Pattern.quote(File.pathSeparator));
+    private static final Pattern SPACE_PATTERN = Pattern.compile(" ");
+
     public static void main(String[] args) throws Throwable {
         // Diagnose FabricLauncherBase CodeSource
         try {
@@ -32,7 +37,7 @@ public class LauncherWrapper {
         String classpath = System.getProperty("java.class.path");
         System.out.println("[LauncherWrapper] Original java.class.path: " + classpath);
         if (classpath != null) {
-            String[] entries = classpath.split(File.pathSeparator);
+            String[] entries = PATH_SEPARATOR_PATTERN.split(classpath);
             List<String> expandedEntries = new ArrayList<>();
             for (String entry : entries) {
                 File file = new File(entry);
@@ -44,7 +49,7 @@ public class LauncherWrapper {
                             String classPathAttr = manifest.getMainAttributes().getValue(Attributes.Name.CLASS_PATH);
                             System.out.println("[LauncherWrapper] Class-Path attribute: " + classPathAttr);
                             if (classPathAttr != null) {
-                                String[] urlEntries = classPathAttr.split(" ");
+                                String[] urlEntries = SPACE_PATTERN.split(classPathAttr);
                                 for (String urlEntry : urlEntries) {
                                     if (urlEntry.startsWith("file:/")) {
                                         URL url = URI.create(urlEntry).toURL();

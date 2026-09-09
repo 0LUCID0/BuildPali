@@ -38,7 +38,7 @@ public class SchematicFormat {
 
     public static boolean hasValidExtension(String filename) {
         if (filename == null) return false;
-        String lower = filename.toLowerCase();
+        String lower = filename.toLowerCase(Locale.ROOT);
         return lower.endsWith(FILE_EXTENSION) || lower.endsWith(LEGACY_FILE_EXTENSION);
     }
 

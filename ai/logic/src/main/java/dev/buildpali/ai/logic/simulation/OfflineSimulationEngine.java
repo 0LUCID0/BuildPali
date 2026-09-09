@@ -2,6 +2,7 @@ package dev.buildpali.ai.logic.simulation;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -107,7 +108,7 @@ public class OfflineSimulationEngine {
         VirtualWorldContext.BlockPos center = new VirtualWorldContext.BlockPos(0, 0, 0);
 
         try {
-            switch (shapeType.toLowerCase()) {
+            switch (shapeType.toLowerCase(Locale.ROOT)) {
                 case "sphere":
                     if (parts.length >= 5) {
                         int radius = Integer.parseInt(parts[4]);
@@ -213,7 +214,7 @@ public class OfflineSimulationEngine {
      * /bp mirror <axis>
      */
     private void executeMirrorCommand(String command) {
-        String[] parts = command.split("\\s+");
+        String[] parts = WHITESPACE_PATTERN.split(command);
         if (parts.length < 3) {
             metrics.recordFailure();
             return;
@@ -228,14 +229,14 @@ public class OfflineSimulationEngine {
      * /bp clipboard copy | /bp clipboard paste
      */
     private void executeClipboardCommand(String command) {
-        String[] parts = command.split("\\s+");
+        String[] parts = WHITESPACE_PATTERN.split(command);
         if (parts.length < 3) {
             metrics.recordFailure();
             return;
         }
 
         String action = parts[2];
-        switch (action.toLowerCase()) {
+        switch (action.toLowerCase(Locale.ROOT)) {
             case "copy":
                 metrics.recordSuccess();
                 break;

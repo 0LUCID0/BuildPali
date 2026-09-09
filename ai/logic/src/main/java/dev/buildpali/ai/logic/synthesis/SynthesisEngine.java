@@ -124,14 +124,14 @@ public final class SynthesisEngine {
      * Parse natural language prompts to SystemSchema blueprint templates.
      */
     private SystemSchema parsePromptToSchema(String prompt, SynthesisContext ctx, List<String> missingFields) {
-        String lower = prompt.toLowerCase();
+        String lower = prompt.toLowerCase(Locale.ROOT);
         
-        if (lower.contains("Economy") || lower.contains("economy") || lower.contains("rpg")) {
+        if (lower.contains("economy") || lower.contains("rpg")) {
             // Check for missing data (Contextual Intelligence verification)
-            if (!lower.contains("Price") && !lower.contains("price") && !lower.contains("emerald") && !lower.contains("wood")) {
+            if (!lower.contains("price") && !lower.contains("emerald") && !lower.contains("wood")) {
                 missingFields.add("economy_prices");
             }
-            if (!lower.contains("Quest") && !lower.contains("quest")) {
+            if (!lower.contains("quest")) {
                 missingFields.add("quest_reward");
             }
             

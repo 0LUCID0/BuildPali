@@ -2,7 +2,9 @@ package dev.buildpali.ai.logic.global;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -11,6 +13,8 @@ import java.util.stream.Collectors;
  * AI 프롬프트를 언어 간 번역합니다.
  */
 public class PromptTranslator {
+
+    private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
 
     /**
      * 번역 결과
@@ -83,16 +87,17 @@ public class PromptTranslator {
         double confidence = 0.85;  // 기본 신뢰도
 
         // 단어별 번역 시도
-        String[] words = text.split("\\s+");
+        String[] words = WHITESPACE_PATTERN.split(text);
         StringBuilder result = new StringBuilder();
 
         for (String word : words) {
-            String lowerWord = word.toLowerCase();
-            if (translationMap.containsKey(lowerWord)) {
-                result.append(translationMap.get(lowerWord)).append(" ");
+            String lowerWord = word.toLowerCase(Locale.ROOT);
+            String mapped = translationMap.get(lowerWord);
+            if (mapped != null) {
+                result.append(mapped).append(' ');
                 confidence = Math.min(1.0, confidence + 0.05);
             } else {
-                result.append(word).append(" ");
+                result.append(word).append(' ');
                 confidence = Math.max(0.5, confidence - 0.02);
             }
         }

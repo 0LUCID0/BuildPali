@@ -159,9 +159,9 @@ public final class BuildSampleCollector {
     }
 
     private String generateSampleId(String style, BuildQuality quality) {
-        return String.format("%s-%s-%d",
-            style.toLowerCase(),
-            quality.name().toLowerCase(),
+        return String.format(Locale.ROOT, "%s-%s-%d",
+            style.toLowerCase(Locale.ROOT),
+            quality.name().toLowerCase(Locale.ROOT),
             System.nanoTime() % 10000);
     }
 

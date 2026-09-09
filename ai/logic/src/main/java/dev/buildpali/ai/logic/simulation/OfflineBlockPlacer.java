@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -259,7 +260,7 @@ public class OfflineBlockPlacer {
         long startTime = System.currentTimeMillis();
         int count = 0;
 
-        switch (structureType.toLowerCase()) {
+        switch (structureType.toLowerCase(Locale.ROOT)) {
             case "tower":
                 // 원기둥 타워
                 placeCylinder(basePos, "stone_bricks", size / 2, size);

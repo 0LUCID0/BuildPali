@@ -13,6 +13,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /** Strategy performance monitoring command handlers (i18n). */
@@ -265,7 +266,7 @@ public final class AiStrategyHandler {
 
     private static RewardPreset resolvePreset(String rawName) {
         if (rawName == null) return null;
-        String name = rawName.trim().toLowerCase();
+        String name = rawName.trim().toLowerCase(Locale.ROOT);
         return switch (name) {
             case "conservative", "safe", "stable" -> PRESET_CONSERVATIVE;
             case "balanced", "default", "normal" -> PRESET_BALANCED;

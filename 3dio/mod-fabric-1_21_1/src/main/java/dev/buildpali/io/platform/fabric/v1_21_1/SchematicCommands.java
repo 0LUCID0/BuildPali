@@ -41,6 +41,7 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -450,7 +451,7 @@ public class SchematicCommands {
 
         Map<BlockPos3i, String> blocks = null;
         try {
-            String name = file.getFileName().toString().toLowerCase();
+            String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
             if (name.endsWith(".nbt")) {
                 blocks = toStringMap(StructureFormat.load(file).blocks);
             } else if (name.endsWith(".litematic")) {

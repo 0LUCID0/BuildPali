@@ -32,6 +32,8 @@ import java.util.Map;
 
 /** 구조/나무 분석 명령 핸들러 (i18n). */
 public final class AiAnalysisHandler {
+    private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
+
     private AiAnalysisHandler() {}
 
     private static AiRuntime getRuntime() {
@@ -408,7 +410,7 @@ public final class AiAnalysisHandler {
 
     public static int executeEvaluateWithArgs(CommandContext<ServerCommandSource> ctx, String args) {
         ServerCommandSource source = ctx.getSource();
-        String[] split = args.trim().split("\\s+");
+        String[] split = WHITESPACE_PATTERN.split(args.trim());
 
         int aesthetics = 75;
         int functionality = 70;

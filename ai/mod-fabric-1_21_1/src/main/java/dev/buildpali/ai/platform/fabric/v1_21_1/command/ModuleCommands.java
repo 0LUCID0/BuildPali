@@ -22,6 +22,7 @@ import net.minecraft.text.Text;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -34,6 +35,7 @@ public final class ModuleCommands {
 
     private static final int DEFAULT_RECURSIVE_CYCLES = 5;
     private static final java.util.regex.Pattern NEWLINE_PATTERN = java.util.regex.Pattern.compile("\\r?\\n");
+    private static final java.util.regex.Pattern COMMA_PATTERN = java.util.regex.Pattern.compile(",");
 
     private ModuleCommands() {}
 
@@ -285,7 +287,7 @@ public final class ModuleCommands {
 
     private static int executePipelineDefine(CommandContext<ServerCommandSource> ctx, String name, String csv) {
         List<String> ids = new ArrayList<>();
-        for (String part : csv.split(",")) {
+        for (String part : COMMA_PATTERN.split(csv)) {
             String trimmed = part.trim();
             if (!trimmed.isEmpty()) ids.add(trimmed);
         }
@@ -425,7 +427,7 @@ public final class ModuleCommands {
         if (text == null) {
             return false;
         }
-        String normalized = text.toLowerCase();
+        String normalized = text.toLowerCase(Locale.ROOT);
         return normalized.contains("goal_reached")
                 || normalized.contains("goal reached")
                 || normalized.contains("목표달성")

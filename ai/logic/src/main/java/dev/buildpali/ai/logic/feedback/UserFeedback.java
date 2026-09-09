@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import dev.buildpali.api.math.MathUtil;
 
 
@@ -13,6 +14,8 @@ import dev.buildpali.api.math.MathUtil;
  * AI 명령어에 대한 사용자의 평가/의견을 저장합니다.
  */
 public class UserFeedback {
+
+    private static final Pattern WHITESPACE_PATTERN = Pattern.compile("\\s+");
 
     /**
      * 만족도 점수 (1-5)
@@ -202,7 +205,7 @@ public class UserFeedback {
 
         // 의견 상세도 (20%)
         if (comment != null && !comment.isEmpty()) {
-            int wordCount = comment.split("\\s+").length;
+            int wordCount = WHITESPACE_PATTERN.split(comment).length;
             double detailScore = Math.min(1.0, wordCount / 20.0);
             score += detailScore * 20;
         }

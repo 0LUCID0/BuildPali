@@ -81,7 +81,12 @@ public abstract class AbstractBuildModule implements BuildModule {
         }
 
         if (rawResponse != null && !rawResponse.isEmpty()) {
-            String firstLine = rawResponse.split("\\r?\\n", 2)[0].trim();
+            int nl = rawResponse.indexOf('\n');
+            int cr = rawResponse.indexOf('\r');
+            int end = rawResponse.length();
+            if (nl >= 0 && (cr < 0 || nl < cr)) end = nl;
+            else if (cr >= 0) end = cr;
+            String firstLine = rawResponse.substring(0, end).trim();
             if (!firstLine.isEmpty() && firstLine.length() < 200) {
                 b.note(firstLine);
             }

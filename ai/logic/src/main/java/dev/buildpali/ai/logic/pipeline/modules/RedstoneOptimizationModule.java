@@ -79,8 +79,12 @@ public final class RedstoneOptimizationModule extends AbstractBuildModule {
         if (rawResponse == null || rawResponse.isEmpty()) {
             return "";
         }
-        String[] lines = rawResponse.split("\\r?\\n", 2);
-        String first = lines.length > 0 ? lines[0].trim() : "";
+        int nl = rawResponse.indexOf('\n');
+        int cr = rawResponse.indexOf('\r');
+        int end = rawResponse.length();
+        if (nl >= 0 && (cr < 0 || nl < cr)) end = nl;
+        else if (cr >= 0) end = cr;
+        String first = rawResponse.substring(0, end).trim();
         return first.length() > 200 ? first.substring(0, 200) : first;
     }
 

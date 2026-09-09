@@ -12,8 +12,12 @@ import java.util.jar.JarFile;
 import java.util.jar.Manifest;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import java.util.regex.Pattern;
 
 public class LauncherWrapper {
+
+    private static final Pattern PATH_SEPARATOR_PATTERN = Pattern.compile(Pattern.quote(File.pathSeparator));
+    private static final Pattern SPACE_PATTERN = Pattern.compile(" ");
 
     // 자바 내장 로깅 프레임워크 사용 (추가 의존성 불필요)
     private static final Logger LOGGER = Logger.getLogger(LauncherWrapper.class.getName());
@@ -23,15 +27,14 @@ public class LauncherWrapper {
         try {
             Class<?> flbClass = Class.forName("net.fabricmc.loader.impl.launch.FabricLauncherBase");
             CodeSource cs = flbClass.getProtectionDomain().getCodeSource();
-
+            LOGGER.info("FabricLauncherBase CodeSource: " + (cs != null ? cs.getLocation() : "null"));
             if (cs != null) {
                 File csFile = new File(cs.getLocation().toURI());
-                LOGGER.info("FabricLauncherBase Location: " + csFile.getAbsolutePath());
-            } else {
-                LOGGER.warning("FabricLauncherBase CodeSource is null.");
+                LOGGER.info("FabricLauncherBase File: " + csFile.getAbsolutePath());
+                LOGGER.info("FabricLauncherBase Canonical: " + csFile.getCanonicalPath());
             }
         } catch (ClassNotFoundException e) {
-            LOGGER.log(Level.SEVERE, "FabricLauncherBase class not found. Please check your classpath.", e);
+            LOGGER.log(Level.SEVERE, "FabricLauncherBase not found in classpath", e);
             throw e;
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Error diagnosing FabricLauncherBase", e);
@@ -40,7 +43,7 @@ public class LauncherWrapper {
         // 2. Classpath 확장 로직
         String classpath = System.getProperty("java.class.path");
         if (classpath != null) {
-            String[] entries = classpath.split(File.pathSeparator);
+            String[] entries = PATH_SEPARATOR_PATTERN.split(classpath);
             List<String> expandedEntries = new ArrayList<>();
 
             for (String entry : entries) {
@@ -52,7 +55,7 @@ public class LauncherWrapper {
                         if (manifest != null) {
                             String classPathAttr = manifest.getMainAttributes().getValue(Attributes.Name.CLASS_PATH);
                             if (classPathAttr != null) {
-                                String[] urlEntries = classPathAttr.split(" ");
+                                String[] urlEntries = SPACE_PATTERN.split(classPathAttr);
                                 for (String urlEntry : urlEntries) {
                                     if (urlEntry.startsWith("file:/")) {
                                         URL url = URI.create(urlEntry).toURL();

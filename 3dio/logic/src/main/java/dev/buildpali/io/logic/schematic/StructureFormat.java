@@ -57,7 +57,7 @@ public class StructureFormat {
      * Checks whether the given filename has the {@code .nbt} extension.
      */
     public static boolean hasValidExtension(String filename) {
-        return filename != null && filename.toLowerCase().endsWith(FILE_EXTENSION);
+        return filename != null && filename.toLowerCase(Locale.ROOT).endsWith(FILE_EXTENSION);
     }
 
     /**
