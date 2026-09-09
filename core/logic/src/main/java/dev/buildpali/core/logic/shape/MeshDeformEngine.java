@@ -66,6 +66,22 @@ public final class MeshDeformEngine {
     public enum Falloff {
         COSINE, GAUSSIAN, LINEAR, SHARP;
 
+        private static final int LUT_SIZE = 1024;
+        private final double[] lut = new double[LUT_SIZE + 1];
+
+        static {
+            for (Falloff f : values()) {
+                f.initLut();
+            }
+        }
+
+        private void initLut() {
+            for (int i = 0; i <= LUT_SIZE; i++) {
+                double t = Math.sqrt((double) i / LUT_SIZE);
+                lut[i] = weight(t);
+            }
+        }
+
         /**
          * Evaluates the falloff weight at normalised distance {@code t} ∈ [0, 1].
          * Returns 1.0 at the centre ({@code t=0}) and 0.0 at the edge ({@code t=1}).
@@ -79,6 +95,25 @@ public final class MeshDeformEngine {
             double c = (1.0 + Math.cos(Math.PI * t)) * 0.5;
             return c * c;
         }
+
+        /**
+         * Fast O(1) LUT lookup for normalized squared distance tSq = (distSq / rSq) ∈ [0, 1].
+         * Completely eliminates Math.sqrt and trigonometric/exponential calculations in the hot loop.
+         */
+        public double weightFromSq(double tSq) {
+            if (tSq <= 0.0) return 1.0;
+            if (tSq >= 1.0) return 0.0;
+            int idx = (int) (tSq * LUT_SIZE);
+            return lut[idx];
+        }
+    }
+
+    /**
+     * Primitive int-based world accessor to achieve Zero-Allocation during voxel scanning.
+     */
+    @FunctionalInterface
+    public interface BlockAccessor3i {
+        String getBlock(int x, int y, int z);
     }
 
     /**
@@ -131,6 +166,25 @@ public final class MeshDeformEngine {
             Falloff falloff,
             String material,
             int targetY) {
+        BlockAccessor3i accessor = worldAccess != null
+            ? (x, y, z) -> worldAccess.apply(new BlockPos3i(x, y, z), null)
+            : (x, y, z) -> "minecraft:air";
+        return compute(surfaceFinder, accessor, center, radius, strength, op, falloff, material, targetY);
+    }
+
+    /**
+     * High-performance primitive-based compute entry point with Zero-Allocation during scanning.
+     */
+    public static List<BlockChange> compute(
+            BiFunction<Integer, Integer, Integer> surfaceFinder,
+            BlockAccessor3i worldAccess,
+            BlockPos3i center,
+            int radius,
+            double strength,
+            Op op,
+            Falloff falloff,
+            String material,
+            int targetY) {
 
         List<BlockChange> changes = new ArrayList<>();
 
@@ -154,14 +208,15 @@ public final class MeshDeformEngine {
             return changes;
         }
 
+        double rSq = (double) radius * radius;
         // For heightmap-oriented ops (RAISE, LOWER, SPIKE, FLATTEN with surfaceFinder)
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
-                double distXZ = Math.sqrt((double) dx * dx + (double) dz * dz);
-                if (distXZ > radius) continue;
+                double distXZSq = (double) dx * dx + (double) dz * dz;
+                if (distXZSq > rSq) continue;
 
-                double t      = distXZ / radius;
-                double weight = falloff.weight(t);
+                double tSq = distXZSq / rSq;
+                double weight = falloff.weightFromSq(tSq);
                 if (weight < 0.005) continue;
 
                 int bx = cx + dx;
@@ -181,8 +236,7 @@ public final class MeshDeformEngine {
                     case LOWER: {
                         int delta = (int) Math.round(strength * weight);
                         for (int i = 0; i < delta; i++) {
-                            String id = worldAccess.apply(
-                                new BlockPos3i(bx, surfY - i, bz), null);
+                            String id = worldAccess.getBlock(bx, surfY - i, bz);
                             if (id != null && !isAir(id)) {
                                 changes.add(new BlockChange(
                                     new BlockPos3i(bx, surfY - i, bz), "air"));
@@ -191,7 +245,7 @@ public final class MeshDeformEngine {
                         break;
                     }
                     case SPIKE: {
-                        double spikeW = Math.exp(-6.0 * t * t);
+                        double spikeW = Math.exp(-6.0 * tSq);
                         int delta = (int) Math.round(strength * spikeW);
                         for (int i = 1; i <= delta; i++) {
                             changes.add(new BlockChange(
@@ -210,8 +264,7 @@ public final class MeshDeformEngine {
                         } else if (curY > targetY) {
                             int delta = (int) Math.round((curY - targetY) * weight);
                             for (int i = 0; i < delta; i++) {
-                                String id = worldAccess.apply(
-                                    new BlockPos3i(bx, curY - i, bz), null);
+                                String id = worldAccess.getBlock(bx, curY - i, bz);
                                 if (id != null && !isAir(id)) {
                                     changes.add(new BlockChange(
                                         new BlockPos3i(bx, curY - i, bz), "air"));
@@ -228,11 +281,11 @@ public final class MeshDeformEngine {
     }
 
     // =========================================================================
-    // True 3D Volume Sculpt Operations (Axiom style)
+    // True 3D Volume Sculpt Operations (Axiom style) - Zero Allocation in hot loop
     // =========================================================================
 
     private static void compute3D(
-            BiFunction<BlockPos3i, String, String> worldAccess,
+            BlockAccessor3i worldAccess,
             BlockPos3i center, int radius, double strength,
             Op op, Falloff falloff, String material,
             List<BlockChange> changes) {
@@ -242,29 +295,29 @@ public final class MeshDeformEngine {
         double strengthNorm = MathUtil.clamp(strength / 3.0, 0.2, 5.0);
 
         for (int dx = -radius; dx <= radius; dx++) {
+            int px = cx + dx;
             for (int dy = -radius; dy <= radius; dy++) {
+                int py = cy + dy;
                 for (int dz = -radius; dz <= radius; dz++) {
                     double distSq = (double) dx * dx + (double) dy * dy + (double) dz * dz;
                     if (distSq > rSq) continue;
 
-                    double dist = Math.sqrt(distSq);
-                    double t = dist / radius;
-                    double weight = falloff.weight(t);
+                    double tSq = distSq / rSq;
+                    double weight = falloff.weightFromSq(tSq);
                     if (weight < 0.01) continue;
 
-                    BlockPos3i pos = new BlockPos3i(cx + dx, cy + dy, cz + dz);
-                    String curId = worldAccess.apply(pos, null);
+                    int pz = cz + dz;
+                    String curId = worldAccess.getBlock(px, py, pz);
                     boolean curIsAir = isAir(curId);
 
                     switch (op) {
                         case INFLATE: {
                             // Swell outward: add block if current is air and adjacent to solid
                             if (curIsAir) {
-                                boolean hasSolidNeighbour = hasAdjacentSolid(worldAccess, pos);
-                                if (hasSolidNeighbour) {
+                                if (hasAdjacentSolid(worldAccess, px, py, pz)) {
                                     double threshold = 0.5 - (strengthNorm * weight * 0.45);
                                     if (weight >= Math.max(0.05, threshold)) {
-                                        changes.add(new BlockChange(pos, material));
+                                        changes.add(new BlockChange(new BlockPos3i(px, py, pz), material));
                                     }
                                 }
                             }
@@ -275,7 +328,7 @@ public final class MeshDeformEngine {
                             if (!curIsAir) {
                                 double threshold = 0.15 + (1.0 - strengthNorm * weight) * 0.35;
                                 if (weight * strengthNorm >= Math.min(threshold, 0.4)) {
-                                    changes.add(new BlockChange(pos, "air"));
+                                    changes.add(new BlockChange(new BlockPos3i(px, py, pz), "air"));
                                 }
                             }
                             break;
@@ -285,7 +338,7 @@ public final class MeshDeformEngine {
                             if (!curIsAir) {
                                 double pinchWeight = weight * weight;
                                 if (pinchWeight * strengthNorm >= 0.25) {
-                                    changes.add(new BlockChange(pos, "air"));
+                                    changes.add(new BlockChange(new BlockPos3i(px, py, pz), "air"));
                                 }
                             }
                             break;
@@ -299,7 +352,7 @@ public final class MeshDeformEngine {
     }
 
     private static void computeFlatten3D(
-            BiFunction<BlockPos3i, String, String> worldAccess,
+            BlockAccessor3i worldAccess,
             BlockPos3i center, int radius, double strength,
             Falloff falloff, String material, int targetY,
             List<BlockChange> changes) {
@@ -308,25 +361,26 @@ public final class MeshDeformEngine {
         double rSq = (double) radius * radius;
 
         for (int dx = -radius; dx <= radius; dx++) {
+            int px = cx + dx;
             for (int dz = -radius; dz <= radius; dz++) {
+                int pz = cz + dz;
                 for (int dy = -radius; dy <= radius; dy++) {
                     int y = center.getY() + dy;
                     double distSq = (double) dx * dx + (double) dy * dy + (double) dz * dz;
                     if (distSq > rSq) continue;
 
-                    double t = Math.sqrt(distSq) / radius;
-                    double weight = falloff.weight(t);
+                    double tSq = distSq / rSq;
+                    double weight = falloff.weightFromSq(tSq);
                     if (weight < 0.05) continue;
 
-                    BlockPos3i pos = new BlockPos3i(cx + dx, y, cz + dz);
-                    String curId = worldAccess.apply(pos, null);
+                    String curId = worldAccess.getBlock(px, y, pz);
                     boolean curIsAir = isAir(curId);
 
                     if (y > targetY && !curIsAir) {
-                        changes.add(new BlockChange(pos, "air"));
+                        changes.add(new BlockChange(new BlockPos3i(px, y, pz), "air"));
                     } else if (y <= targetY && curIsAir) {
-                        if (hasAdjacentSolid(worldAccess, pos)) {
-                            changes.add(new BlockChange(pos, material));
+                        if (hasAdjacentSolid(worldAccess, px, y, pz)) {
+                            changes.add(new BlockChange(new BlockPos3i(px, y, pz), material));
                         }
                     }
                 }
@@ -339,7 +393,7 @@ public final class MeshDeformEngine {
     // =========================================================================
 
     private static void computeSmooth3D(
-            BiFunction<BlockPos3i, String, String> worldAccess,
+            BlockAccessor3i worldAccess,
             BiFunction<Integer, Integer, Integer> surfaceFinder,
             BlockPos3i center, int radius, double strength,
             Falloff falloff, String material,
@@ -350,28 +404,28 @@ public final class MeshDeformEngine {
         double strengthNorm = MathUtil.clamp(strength / 3.0, 0.2, 5.0);
 
         for (int dx = -radius; dx <= radius; dx++) {
+            int px = cx + dx;
             for (int dy = -radius; dy <= radius; dy++) {
+                int py = cy + dy;
                 for (int dz = -radius; dz <= radius; dz++) {
                     double distSq = (double) dx * dx + (double) dy * dy + (double) dz * dz;
                     if (distSq > rSq) continue;
 
-                    double dist = Math.sqrt(distSq);
-                    double t = dist / radius;
-                    double weight = falloff.weight(t);
+                    double tSq = distSq / rSq;
+                    double weight = falloff.weightFromSq(tSq);
                     if (weight < 0.02) continue;
 
-                    BlockPos3i pos = new BlockPos3i(cx + dx, cy + dy, cz + dz);
-                    String curId = worldAccess.apply(pos, null);
+                    int pz = cz + dz;
+                    String curId = worldAccess.getBlock(px, py, pz);
                     boolean curIsAir = isAir(curId);
 
-                    // Count 3x3x3 solid neighbours (26 surrounding voxels)
+                    // Count 3x3x3 solid neighbours (26 surrounding voxels) with zero allocation
                     int solidNeighbours = 0;
                     for (int nx = -1; nx <= 1; nx++) {
                         for (int ny = -1; ny <= 1; ny++) {
                             for (int nz = -1; nz <= 1; nz++) {
                                 if (nx == 0 && ny == 0 && nz == 0) continue;
-                                String nid = worldAccess.apply(
-                                    new BlockPos3i(pos.getX() + nx, pos.getY() + ny, pos.getZ() + nz), null);
+                                String nid = worldAccess.getBlock(px + nx, py + ny, pz + nz);
                                 if (!isAir(nid)) solidNeighbours++;
                             }
                         }
@@ -380,13 +434,13 @@ public final class MeshDeformEngine {
                     // Erode sharp protruding corners / floating voxels
                     if (!curIsAir && solidNeighbours <= 9) {
                         if (weight * strengthNorm >= 0.2) {
-                            changes.add(new BlockChange(pos, "air"));
+                            changes.add(new BlockChange(new BlockPos3i(px, py, pz), "air"));
                         }
                     }
                     // Fill deep crevices / concave pockets
                     else if (curIsAir && solidNeighbours >= 17) {
                         if (weight * strengthNorm >= 0.2) {
-                            changes.add(new BlockChange(pos, material));
+                            changes.add(new BlockChange(new BlockPos3i(px, py, pz), material));
                         }
                     }
                 }
@@ -395,15 +449,14 @@ public final class MeshDeformEngine {
     }
 
     private static boolean hasAdjacentSolid(
-            BiFunction<BlockPos3i, String, String> worldAccess,
-            BlockPos3i pos) {
-        int px = pos.getX(), py = pos.getY(), pz = pos.getZ();
-        return !isAir(worldAccess.apply(new BlockPos3i(px + 1, py, pz), null))
-            || !isAir(worldAccess.apply(new BlockPos3i(px - 1, py, pz), null))
-            || !isAir(worldAccess.apply(new BlockPos3i(px, py + 1, pz), null))
-            || !isAir(worldAccess.apply(new BlockPos3i(px, py - 1, pz), null))
-            || !isAir(worldAccess.apply(new BlockPos3i(px, py, pz + 1), null))
-            || !isAir(worldAccess.apply(new BlockPos3i(px, py, pz - 1), null));
+            BlockAccessor3i worldAccess,
+            int px, int py, int pz) {
+        return !isAir(worldAccess.getBlock(px + 1, py, pz))
+            || !isAir(worldAccess.getBlock(px - 1, py, pz))
+            || !isAir(worldAccess.getBlock(px, py + 1, pz))
+            || !isAir(worldAccess.getBlock(px, py - 1, pz))
+            || !isAir(worldAccess.getBlock(px, py, pz + 1))
+            || !isAir(worldAccess.getBlock(px, py, pz - 1));
     }
 
     // =========================================================================

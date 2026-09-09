@@ -111,10 +111,10 @@ public final class SculptPreviewRenderer {
                     return -1;
                 };
 
-            BiFunction<BlockPos3i, String, String> accessor =
-                (pos, ign) -> Registries.BLOCK
-                    .getId(world.getBlockState(new BlockPos(pos.getX(), pos.getY(), pos.getZ()))
-                        .getBlock()).toString();
+            net.minecraft.util.math.BlockPos.Mutable mutablePos = new net.minecraft.util.math.BlockPos.Mutable();
+            MeshDeformEngine.BlockAccessor3i accessor =
+                (x, y, z) -> Registries.BLOCK
+                    .getId(world.getBlockState(mutablePos.set(x, y, z)).getBlock()).toString();
 
             MeshDeformEngine.Op opEnum;
             try {

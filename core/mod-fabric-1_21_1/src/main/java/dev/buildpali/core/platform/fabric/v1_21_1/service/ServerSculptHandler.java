@@ -82,11 +82,10 @@ public final class ServerSculptHandler {
                 return -1;
             };
 
-            // ── 5. World accessor ─────────────────────────────────────────────
-            BiFunction<BlockPos3i, String, String> accessor =
-                (pos, ignored) -> Registries.BLOCK
-                    .getId(world.getBlockState(new BlockPos(
-                        pos.getX(), pos.getY(), pos.getZ())).getBlock()).toString();
+            // ── 5. World accessor (Zero-Allocation via MutableBlockPos) ──────
+            net.minecraft.util.math.BlockPos.Mutable mutablePos = new net.minecraft.util.math.BlockPos.Mutable();
+            MeshDeformEngine.BlockAccessor3i accessor = (x, y, z) -> Registries.BLOCK
+                .getId(world.getBlockState(mutablePos.set(x, y, z)).getBlock()).toString();
 
             // ── 6. Compute deformation ────────────────────────────────────────
             List<MeshDeformEngine.BlockChange> changes =

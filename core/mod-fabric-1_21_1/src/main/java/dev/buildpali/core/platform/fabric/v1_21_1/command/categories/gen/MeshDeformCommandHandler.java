@@ -87,8 +87,9 @@ public final class MeshDeformCommandHandler {
             return -1;
         };
 
-        BiFunction<BlockPos3i, String, String> accessor = (pos, ignored) -> {
-            BlockState bs = world.getBlockState(new BlockPos(pos.getX(), pos.getY(), pos.getZ()));
+        net.minecraft.util.math.BlockPos.Mutable mutablePos = new net.minecraft.util.math.BlockPos.Mutable();
+        MeshDeformEngine.BlockAccessor3i accessor = (x, y, z) -> {
+            BlockState bs = world.getBlockState(mutablePos.set(x, y, z));
             return Registries.BLOCK.getId(bs.getBlock()).toString();
         };
 
