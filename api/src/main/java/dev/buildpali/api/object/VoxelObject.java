@@ -10,7 +10,7 @@ import java.util.Objects;
 
 /**
  * Represents an objectified block assembly with pivot point, relative block matrix,
- * transform metadata, and layer properties.
+ * transform metadata, semantic classification, and procedural generation recipe.
  */
 public final class VoxelObject {
     private final String id;
@@ -19,6 +19,8 @@ public final class VoxelObject {
     private final Map<BlockPos3i, ClipboardBlockEntry> blocks;
     private final Transform3d transform;
     private final VoxelObjectMetadata metadata;
+    private final VoxelObjectType objectType;
+    private final ProceduralRecipe recipe;
 
     public VoxelObject(String id,
                        String name,
@@ -26,12 +28,25 @@ public final class VoxelObject {
                        Map<BlockPos3i, ClipboardBlockEntry> blocks,
                        Transform3d transform,
                        VoxelObjectMetadata metadata) {
+        this(id, name, pivot, blocks, transform, metadata, VoxelObjectType.UNKNOWN, null);
+    }
+
+    public VoxelObject(String id,
+                       String name,
+                       BlockPos3i pivot,
+                       Map<BlockPos3i, ClipboardBlockEntry> blocks,
+                       Transform3d transform,
+                       VoxelObjectMetadata metadata,
+                       VoxelObjectType objectType,
+                       ProceduralRecipe recipe) {
         this.id = Objects.requireNonNull(id, "id must not be null");
         this.name = name != null ? name : "VoxelObject-" + id;
         this.pivot = pivot != null ? pivot : new BlockPos3i(0, 0, 0);
         this.blocks = blocks != null ? Collections.unmodifiableMap(new HashMap<>(blocks)) : Collections.emptyMap();
         this.transform = transform != null ? transform : Transform3d.identity();
         this.metadata = metadata != null ? metadata : VoxelObjectMetadata.createDefault("Layer 1");
+        this.objectType = objectType != null ? objectType : VoxelObjectType.UNKNOWN;
+        this.recipe = recipe;
     }
 
     public String id() {
@@ -58,16 +73,32 @@ public final class VoxelObject {
         return metadata;
     }
 
+    public VoxelObjectType objectType() {
+        return objectType;
+    }
+
+    public ProceduralRecipe recipe() {
+        return recipe;
+    }
+
     public VoxelObject withTransform(Transform3d newTransform) {
-        return new VoxelObject(this.id, this.name, this.pivot, this.blocks, newTransform, this.metadata);
+        return new VoxelObject(this.id, this.name, this.pivot, this.blocks, newTransform, this.metadata, this.objectType, this.recipe);
     }
 
     public VoxelObject withMetadata(VoxelObjectMetadata newMetadata) {
-        return new VoxelObject(this.id, this.name, this.pivot, this.blocks, this.transform, newMetadata);
+        return new VoxelObject(this.id, this.name, this.pivot, this.blocks, this.transform, newMetadata, this.objectType, this.recipe);
     }
 
     public VoxelObject withPivot(BlockPos3i newPivot) {
-        return new VoxelObject(this.id, this.name, newPivot, this.blocks, this.transform, this.metadata);
+        return new VoxelObject(this.id, this.name, newPivot, this.blocks, this.transform, this.metadata, this.objectType, this.recipe);
+    }
+
+    public VoxelObject withObjectType(VoxelObjectType newType) {
+        return new VoxelObject(this.id, this.name, this.pivot, this.blocks, this.transform, this.metadata, newType, this.recipe);
+    }
+
+    public VoxelObject withRecipe(ProceduralRecipe newRecipe) {
+        return new VoxelObject(this.id, this.name, this.pivot, this.blocks, this.transform, this.metadata, this.objectType, newRecipe);
     }
 
     public int blockCount() {
@@ -84,7 +115,9 @@ public final class VoxelObject {
                Objects.equals(pivot, that.pivot) &&
                Objects.equals(blocks, that.blocks) &&
                Objects.equals(transform, that.transform) &&
-               Objects.equals(metadata, that.metadata);
+               Objects.equals(metadata, that.metadata) &&
+               objectType == that.objectType &&
+               Objects.equals(recipe, that.recipe);
     }
 
     @Override
@@ -95,6 +128,8 @@ public final class VoxelObject {
         result = 31 * result + (blocks != null ? blocks.hashCode() : 0);
         result = 31 * result + (transform != null ? transform.hashCode() : 0);
         result = 31 * result + (metadata != null ? metadata.hashCode() : 0);
+        result = 31 * result + (objectType != null ? objectType.hashCode() : 0);
+        result = 31 * result + (recipe != null ? recipe.hashCode() : 0);
         return result;
     }
 }

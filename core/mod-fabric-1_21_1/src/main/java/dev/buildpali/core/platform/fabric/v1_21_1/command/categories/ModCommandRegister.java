@@ -25,6 +25,9 @@ public final class ModCommandRegister {
         // Shape commands (sphere/cylinder/pyramid/...)
         ShapeCommands.register(bp, dispatcher);
 
+        // World Objectification commands (/bp object scan, analyze, reverse)
+        ObjectCommands.register(bp, dispatcher);
+
         // Creative
         GenCommands.register(bp, dispatcher);
         SchemCommands.register(bp, dispatcher);
