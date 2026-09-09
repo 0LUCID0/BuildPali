@@ -12,6 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class ArgsService {
     private static final ArgsService INSTANCE = new ArgsService();
+    private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
 
     // playerId -> argName -> value
     private final Map<String, Map<String, String>> playerArgs = new ConcurrentHashMap<>();
@@ -157,7 +158,7 @@ public class ArgsService {
         }
 
         StringBuilder result = new StringBuilder();
-        String[] parts = command.split("\\s+");
+        String[] parts = WHITESPACE_PATTERN.split(command);
 
         for (int i = 0; i < parts.length; i++) {
             if (i > 0) result.append(" ");

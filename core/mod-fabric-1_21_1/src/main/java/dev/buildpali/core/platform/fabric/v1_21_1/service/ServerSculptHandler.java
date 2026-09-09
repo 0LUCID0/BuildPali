@@ -36,6 +36,7 @@ import java.util.function.BiFunction;
 public final class ServerSculptHandler {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-sculpt");
+    private static final java.util.regex.Pattern COMMA_PATTERN = java.util.regex.Pattern.compile(",");
 
     /** Per-player sculpt rate limiter (ms timestamp of last handled packet). */
     private static final Map<UUID, Long> SCULPT_LAST_MS = new ConcurrentHashMap<>();
@@ -89,7 +90,7 @@ public final class ServerSculptHandler {
                 totalWeight = 0;
                 return;
             }
-            String[] tokens = trimmed.split(",");
+            String[] tokens = COMMA_PATTERN.split(trimmed);
             List<String> bList = new java.util.ArrayList<>(tokens.length);
             List<Double> wList = new java.util.ArrayList<>(tokens.length);
             double sum = 0;

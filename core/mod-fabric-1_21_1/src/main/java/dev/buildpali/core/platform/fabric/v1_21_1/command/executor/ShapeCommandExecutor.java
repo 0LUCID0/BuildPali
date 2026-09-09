@@ -45,6 +45,7 @@ import java.util.logging.Logger;
  */
 public final class ShapeCommandExecutor {
     private static final Logger LOGGER = Logger.getLogger(ShapeCommandExecutor.class.getName());
+    private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
 
     private ShapeCommandExecutor() {}
 
@@ -68,7 +69,7 @@ public final class ShapeCommandExecutor {
             int[] extractedCoords = null;
 
             if (coords == null && cmd.contains(" ")) {
-                String[] parts = cmd.split("\\s+");
+                String[] parts = WHITESPACE_PATTERN.split(cmd);
                 if (parts.length >= 3) {
                     try {
                         int x = Integer.parseInt(parts[parts.length - 3]);
@@ -128,7 +129,8 @@ public final class ShapeCommandExecutor {
                 final SpeedEstimator jobEstimator = new SpeedEstimator(0.2, fallbackBpsInit);
                 batchQueue.setRateLimit(fallbackBpsInit);
 
-                String jobName = command.split(" ")[0];
+                int sp = command.indexOf(' ');
+                String jobName = sp >= 0 ? command.substring(0, sp) : command;
                 scheduler.runSync(() -> workQueue.registerJob(sessionId, jobName));
 
                 final AtomicBoolean isRunning = new AtomicBoolean(true);

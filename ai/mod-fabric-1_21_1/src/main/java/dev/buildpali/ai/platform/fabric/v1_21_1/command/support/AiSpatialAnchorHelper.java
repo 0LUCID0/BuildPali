@@ -21,6 +21,8 @@ public final class AiSpatialAnchorHelper {
     private static final Logger LOG = LoggerFactory.getLogger(AiSpatialAnchorHelper.class);
 
     public static final Map<String, String> initialAnchorStrings = new ConcurrentHashMap<>();
+    private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
+    private static final java.util.regex.Pattern COMMA_PATTERN = java.util.regex.Pattern.compile(",");
 
     private AiSpatialAnchorHelper() {}
 
@@ -35,7 +37,7 @@ public final class AiSpatialAnchorHelper {
             return null;
         }
 
-        String[] tokens = trimmed.split("\\s+");
+        String[] tokens = WHITESPACE_PATTERN.split(trimmed);
         if (tokens.length < 5) {
             LOG.warn("Invalid @offset format (less than 5 tokens): {}", cmd);
             return cmd;
@@ -57,7 +59,7 @@ public final class AiSpatialAnchorHelper {
             return cmd;
         }
 
-        String[] parts = anchorString.split(",");
+        String[] parts = COMMA_PATTERN.split(anchorString);
         if (parts.length != 3) {
             LOG.warn("Invalid anchor format: {}", anchorString);
             return cmd;

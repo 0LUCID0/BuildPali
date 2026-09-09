@@ -268,15 +268,13 @@ public class BlockStateTransformer {
             prefix = "ascending_";
             core = shape.substring("ascending_".length());
         }
-        String[] parts = core.split("_");
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < parts.length; i++) {
-            String p = parts[i];
-            String rotated = rotateHorizontalFacing(p, angle);
-            if (i > 0) sb.append("_");
-            sb.append(rotated);
+        int uIdx = core.indexOf('_');
+        if (uIdx >= 0) {
+            String p1 = core.substring(0, uIdx);
+            String p2 = core.substring(uIdx + 1);
+            return prefix + rotateHorizontalFacing(p1, angle) + "_" + rotateHorizontalFacing(p2, angle);
         }
-        return prefix + sb.toString();
+        return prefix + rotateHorizontalFacing(core, angle);
     }
 
     private static String flipRailShape(String shape, String direction) {
@@ -287,14 +285,12 @@ public class BlockStateTransformer {
             prefix = "ascending_";
             core = shape.substring("ascending_".length());
         }
-        String[] parts = core.split("_");
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < parts.length; i++) {
-            String p = parts[i];
-            String flipped = flipFacing(p, direction);
-            if (i > 0) sb.append("_");
-            sb.append(flipped);
+        int uIdx = core.indexOf('_');
+        if (uIdx >= 0) {
+            String p1 = core.substring(0, uIdx);
+            String p2 = core.substring(uIdx + 1);
+            return prefix + flipFacing(p1, direction) + "_" + flipFacing(p2, direction);
         }
-        return prefix + sb.toString();
+        return prefix + flipFacing(core, direction);
     }
 }

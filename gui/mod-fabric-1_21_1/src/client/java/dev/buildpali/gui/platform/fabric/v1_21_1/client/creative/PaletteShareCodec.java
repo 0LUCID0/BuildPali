@@ -18,6 +18,7 @@ public class PaletteShareCodec {
 
     private static final String CODEC_VERSION = "v1";
     private static final String PREFIX = "BPPAL"; // BuildPali Palette
+    private static final java.util.regex.Pattern COMMA_PATTERN = java.util.regex.Pattern.compile(",");
 
     /**
      * 블록 리스트를 공유 코드로 인코딩
@@ -93,7 +94,7 @@ public class PaletteShareCodec {
             String arrayContent = json.substring(arrayStart + 1, arrayEnd);
 
             // 블록 ID 추출
-            String[] parts = arrayContent.split(",");
+            String[] parts = COMMA_PATTERN.split(arrayContent);
             for (String part : parts) {
                 String trimmed = part.trim();
                 if (trimmed.startsWith("\"") && trimmed.endsWith("\"")) {
@@ -247,7 +248,7 @@ public class PaletteShareCodec {
             String dictContent = json.substring(dictArrayStart + 1, dictArrayEnd);
             List<String> dictionary = new ArrayList<>();
 
-            for (String part : dictContent.split(",")) {
+            for (String part : COMMA_PATTERN.split(dictContent)) {
                 String trimmed = part.trim();
                 if (trimmed.startsWith("\"") && trimmed.endsWith("\"")) {
                     dictionary.add(trimmed.substring(1, trimmed.length() - 1));
@@ -262,7 +263,7 @@ public class PaletteShareCodec {
             String indicesContent = json.substring(indicesArrayStart + 1, indicesArrayEnd);
             List<Integer> indices = new ArrayList<>();
 
-            for (String part : indicesContent.split(",")) {
+            for (String part : COMMA_PATTERN.split(indicesContent)) {
                 try {
                     indices.add(Integer.parseInt(part.trim()));
                 } catch (NumberFormatException ignored) {

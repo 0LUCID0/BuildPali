@@ -263,10 +263,10 @@ public class PatternSuggestionProvider {
          }
         // Step 6: User is typing after "namespace:" - filter by path
         else if (hasColon && !endsWithColon) {
-            String[] parts = finalBlockNamePart.split(":", 2);
-            if (parts.length == 2) {
-                String inputNamespace = parts[0];
-                String inputPath = parts[1];
+            int colonIdx = finalBlockNamePart.indexOf(':');
+            if (colonIdx >= 0) {
+                String inputNamespace = finalBlockNamePart.substring(0, colonIdx);
+                String inputPath = finalBlockNamePart.substring(colonIdx + 1);
 
                 List<String> namespaceCandidates = new ArrayList<>();
                 for (String idStr : CACHED_BLOCK_IDS) {

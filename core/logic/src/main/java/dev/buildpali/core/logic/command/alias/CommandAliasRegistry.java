@@ -331,26 +331,31 @@ public class CommandAliasRegistry {
         return null;
     }
 
+    private static final Set<String> VALID_COMMANDS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+        "sphere", "hsphere",
+        "cylinder", "cyl", "hcylinder",
+        "pyramid", "hpyramid",
+        "cone", "hcone",
+        "torus",
+        "set", "fill",
+        "pos1", "pos2",
+        "wand",
+        "undo", "redo",
+        "copy", "paste", "cut",
+        "rotate", "flip",
+        "stack", "move"
+    )));
+
     public boolean isValidCommand(String commandPhrase) {
-        if (commandPhrase == null || commandPhrase.trim().isEmpty()) {
+        if (commandPhrase == null) {
             return false;
         }
-        String[] parts = commandPhrase.trim().split("\\s+");
-        String commandName = parts[0].toLowerCase();
-        Set<String> validCommands = new HashSet<>(Arrays.asList(
-            "sphere", "hsphere",
-            "cylinder", "cyl", "hcylinder",
-            "pyramid", "hpyramid",
-            "cone", "hcone",
-            "torus",
-            "set", "fill",
-            "pos1", "pos2",
-            "wand",
-            "undo", "redo",
-            "copy", "paste", "cut",
-            "rotate", "flip",
-            "stack", "move"
-        ));
-        return validCommands.contains(commandName);
+        String trimmed = commandPhrase.trim();
+        if (trimmed.isEmpty()) {
+            return false;
+        }
+        int sp = trimmed.indexOf(' ');
+        String commandName = (sp >= 0 ? trimmed.substring(0, sp) : trimmed).toLowerCase(Locale.ROOT);
+        return VALID_COMMANDS.contains(commandName);
     }
 }

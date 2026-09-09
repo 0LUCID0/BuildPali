@@ -215,9 +215,10 @@ public final class BlockCountEstimator {
             try {
                 String sizeSpec = parts[2];
                 if (containsDigit(sizeSpec)) {
-                    if (sizeSpec.contains("-")) {
-                        String[] range = sizeSpec.split("-");
-                        roomSize = (Integer.parseInt(range[0]) + Integer.parseInt(range[1])) / 2;
+                    int dash = sizeSpec.indexOf('-');
+                    if (dash > 0) {
+                        roomSize = (Integer.parseInt(sizeSpec.substring(0, dash)) +
+                                    Integer.parseInt(sizeSpec.substring(dash + 1))) / 2;
                     } else if (sizeSpec.contains(",") || sizeSpec.contains("x")) {
                         String[] dims = COMMA_OR_X_PATTERN.split(sizeSpec);
                         roomSize = (Integer.parseInt(dims[0]) + Integer.parseInt(dims[1])) / 2;

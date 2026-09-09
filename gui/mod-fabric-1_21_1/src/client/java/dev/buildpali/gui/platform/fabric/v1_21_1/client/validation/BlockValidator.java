@@ -127,6 +127,8 @@ public class BlockValidator {
 
     private static final java.util.regex.Pattern PROPERTY_PAIR_PATTERN =
             java.util.regex.Pattern.compile("^[a-z_]+=.+$");
+    private static final java.util.regex.Pattern COMMA_PATTERN =
+            java.util.regex.Pattern.compile(",");
 
     /**
      * Block properties 유효성 검사 (향후 확장용).
@@ -138,7 +140,7 @@ public class BlockValidator {
         }
 
         // 기본 형식 검사 (key=value,key2=value2)
-        String[] pairs = properties.split(",");
+        String[] pairs = COMMA_PATTERN.split(properties);
         for (String pair : pairs) {
             if (!PROPERTY_PAIR_PATTERN.matcher(pair).matches()) {
                 return false;

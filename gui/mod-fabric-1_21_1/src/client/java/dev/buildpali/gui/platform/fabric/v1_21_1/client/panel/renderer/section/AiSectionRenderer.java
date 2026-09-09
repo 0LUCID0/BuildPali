@@ -14,6 +14,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.ui
 public final class AiSectionRenderer implements WorldEditorSectionRenderer {
 
     public static final int CONTENT_H = 360;
+    private static final java.util.regex.Pattern NEWLINE_SPLIT_PATTERN = java.util.regex.Pattern.compile("\\n");
 
     @Override
     public void render(DrawContext ctx, TextRenderer tr,
@@ -90,7 +91,7 @@ public final class AiSectionRenderer implements WorldEditorSectionRenderer {
             int lineY = sy + 4;
             int maxCharsPerLine = Math.max(8, (cw - 10) / 6);
             String withCaret = injectCaret(s.aiPrompt, s.aiPromptFocused, s.aiCursorPos);
-            String[] logicalLines = withCaret.split("\\n", -1);
+            String[] logicalLines = NEWLINE_SPLIT_PATTERN.split(withCaret, -1);
             for (String logical : logicalLines) {
                 int start = 0;
                 do {

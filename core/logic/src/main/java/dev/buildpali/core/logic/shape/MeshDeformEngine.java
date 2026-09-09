@@ -113,6 +113,7 @@ public final class MeshDeformEngine {
             "packed_ice", "blue_ice", "snow_block", "moss_block", "netherrack", "blackstone",
             "basalt", "end_stone"
         ));
+        private static final java.util.regex.Pattern COMMA_PATTERN = java.util.regex.Pattern.compile(",");
 
         public MaskFilter(String mask) {
             if (mask == null || mask.trim().isEmpty()) {
@@ -135,7 +136,7 @@ public final class MeshDeformEngine {
                 } else {
                     this.onlyNatural = false;
                     this.targetIds = new java.util.HashSet<>();
-                    for (String token : m.split(",")) {
+                    for (String token : COMMA_PATTERN.split(m)) {
                         String id = token.trim();
                         if (id.startsWith("minecraft:")) id = id.substring(10);
                         if (!id.isEmpty()) this.targetIds.add(id);

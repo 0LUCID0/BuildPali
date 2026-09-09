@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
 public class BlockPatternModel {
 
     private static final Pattern PATTERN_TOKEN = Pattern.compile("(?:([0-9]+(?:\\.[0-9]+)?)%)?([a-zA-Z0-9_:#\\[\\]=,]+)");
+    private static final Pattern COMMA_PATTERN = Pattern.compile(",");
 
     public enum DistributionMode {
         RANDOM_NOISE("gui.pattern.mode.random", "gui.pattern.mode.random.desc"),
@@ -199,7 +200,7 @@ public class BlockPatternModel {
      */
     public boolean loadFromPatternString(String str) {
         if (str == null || str.isBlank()) return false;
-        String[] tokens = str.split(",");
+        String[] tokens = COMMA_PATTERN.split(str);
         List<PatternEntry> parsed = new ArrayList<>();
 
         for (String rawToken : tokens) {

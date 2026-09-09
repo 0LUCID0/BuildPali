@@ -19,6 +19,7 @@ public final class LegacyAliasCommands {
     private LegacyAliasCommands() {}
 
     private static final Logger LOGGER = Logger.getLogger(LegacyAliasCommands.class.getName());
+    private static final java.util.regex.Pattern SPACE_PATTERN = java.util.regex.Pattern.compile(" ");
 
     private record AliasMapping(String aliasLiteral, String targetPrefix) {}
 
@@ -147,7 +148,7 @@ public final class LegacyAliasCommands {
 
     private static CommandNode<ServerCommandSource> resolveTarget(CommandNode<ServerCommandSource> root, String targetPrefix) {
         CommandNode<ServerCommandSource> node = root;
-        for (String part : targetPrefix.split(" ")) {
+        for (String part : SPACE_PATTERN.split(targetPrefix)) {
             if (node == null) return null;
             node = node.getChild(part);
         }
@@ -161,7 +162,7 @@ public final class LegacyAliasCommands {
     private static CommandNode<ServerCommandSource> resolveDeepest(CommandNode<ServerCommandSource> root, String targetPrefix) {
         CommandNode<ServerCommandSource> node = root;
         CommandNode<ServerCommandSource> last = root;
-        for (String part : targetPrefix.split(" ")) {
+        for (String part : SPACE_PATTERN.split(targetPrefix)) {
             if (node == null) break;
             last = node;
             node = node.getChild(part);

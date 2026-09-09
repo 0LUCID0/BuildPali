@@ -48,6 +48,8 @@ public final class MaskParser {
     private static final Pattern BRIGHTNESS_PATTERN =
         Pattern.compile("brightness\\[\\s*(\\d+)\\s*]\\[\\s*(\\d+)\\s*](?:\\[\\s*(sky)\\s*])?",
                         Pattern.CASE_INSENSITIVE);
+    private static final Pattern PIPE_PATTERN = Pattern.compile("\\|");
+    private static final Pattern AMP_PATTERN = Pattern.compile("&");
 
     private MaskParser() {}
 
@@ -84,7 +86,7 @@ public final class MaskParser {
      * Parses a union (OR) expression.
      */
     private static Mask parseUnion(String expression) {
-        String[] parts = expression.split("\\|");
+        String[] parts = PIPE_PATTERN.split(expression);
         List<Mask> masks = new ArrayList<>();
 
         for (String part : parts) {
@@ -98,7 +100,7 @@ public final class MaskParser {
      * Parses an intersection (AND) expression.
      */
     private static Mask parseIntersection(String expression) {
-        String[] parts = expression.split("&");
+        String[] parts = AMP_PATTERN.split(expression);
         List<Mask> masks = new ArrayList<>();
 
         for (String part : parts) {

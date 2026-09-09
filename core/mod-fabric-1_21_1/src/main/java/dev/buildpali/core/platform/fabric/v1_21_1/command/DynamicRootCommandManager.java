@@ -29,6 +29,7 @@ public final class DynamicRootCommandManager {
     public record RootCommandEntry(String name, String targetCommand, String creatorId, boolean isMacro) {}
 
     private static final Map<String, RootCommandEntry> REGISTERED_ROOTS = new ConcurrentHashMap<>();
+    private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
 
     private DynamicRootCommandManager() {}
 
@@ -170,7 +171,7 @@ public final class DynamicRootCommandManager {
             String fullCommand = entry.targetCommand();
             if (fullCommand.contains("{")) {
                 String[] args = (extraArgs != null && !extraArgs.trim().isEmpty())
-                    ? extraArgs.trim().split("\\s+")
+                    ? WHITESPACE_PATTERN.split(extraArgs.trim())
                     : new String[0];
                 fullCommand = dev.buildpali.core.logic.command.alias.AliasParameterParser.substituteParameters(fullCommand, args);
             } else if (extraArgs != null && !extraArgs.trim().isEmpty()) {

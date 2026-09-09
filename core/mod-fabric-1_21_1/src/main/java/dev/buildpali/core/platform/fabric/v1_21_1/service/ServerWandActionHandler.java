@@ -31,24 +31,16 @@ public final class ServerWandActionHandler {
                 return;
             }
             if (action.startsWith("thru:")) {
-                String coords = action.substring("thru:".length());
-                String[] parts = coords.split(",");
-                if (parts.length == 3) {
-                    int x = Integer.parseInt(parts[0]);
-                    int y = Integer.parseInt(parts[1]);
-                    int z = Integer.parseInt(parts[2]);
-                    NavCommandExecutor.executeThruDirect(player, x, y, z);
+                int[] p = parseCoords(action.substring("thru:".length()));
+                if (p != null) {
+                    NavCommandExecutor.executeThruDirect(player, p[0], p[1], p[2]);
                 }
                 return;
             }
             if (action.startsWith("jumpto:")) {
-                String coords = action.substring("jumpto:".length());
-                String[] parts = coords.split(",");
-                if (parts.length == 3) {
-                    int x = Integer.parseInt(parts[0]);
-                    int y = Integer.parseInt(parts[1]);
-                    int z = Integer.parseInt(parts[2]);
-                    NavCommandExecutor.executeJumptoDirect(player, x, y, z);
+                int[] p = parseCoords(action.substring("jumpto:".length()));
+                if (p != null) {
+                    NavCommandExecutor.executeJumptoDirect(player, p[0], p[1], p[2]);
                 }
                 return;
             }
@@ -61,34 +53,42 @@ public final class ServerWandActionHandler {
                 return;
             }
             if (action.startsWith("pos1:")) {
-                String coords = action.substring("pos1:".length());
-                String[] parts = coords.split(",");
-                if (parts.length == 3) {
-                    int x = Integer.parseInt(parts[0]);
-                    int y = Integer.parseInt(parts[1]);
-                    int z = Integer.parseInt(parts[2]);
-                    if (ServerSelectionCoordinator.setPlayerPos1(player.getUuidAsString(), new BlockPos3i(x, y, z))) {
-                        CompassService.sendCompassMessage(player, "msg.pos1.set", "x", String.valueOf(x), "y", String.valueOf(y), "z", String.valueOf(z));
+                int[] p = parseCoords(action.substring("pos1:".length()));
+                if (p != null) {
+                    if (ServerSelectionCoordinator.setPlayerPos1(player.getUuidAsString(), new BlockPos3i(p[0], p[1], p[2]))) {
+                        CompassService.sendCompassMessage(player, "msg.pos1.set", "x", String.valueOf(p[0]), "y", String.valueOf(p[1]), "z", String.valueOf(p[2]));
                         ServerSelectionCoordinator.sendSelectionInfoIfComplete(player);
                     }
                 }
                 return;
             }
             if (action.startsWith("pos2:")) {
-                String coords = action.substring("pos2:".length());
-                String[] parts = coords.split(",");
-                if (parts.length == 3) {
-                    int x = Integer.parseInt(parts[0]);
-                    int y = Integer.parseInt(parts[1]);
-                    int z = Integer.parseInt(parts[2]);
-                    if (ServerSelectionCoordinator.setPlayerPos2(player.getUuidAsString(), new BlockPos3i(x, y, z))) {
-                        CompassService.sendCompassMessage(player, "msg.pos2.set", "x", String.valueOf(x), "y", String.valueOf(y), "z", String.valueOf(z));
+                int[] p = parseCoords(action.substring("pos2:".length()));
+                if (p != null) {
+                    if (ServerSelectionCoordinator.setPlayerPos2(player.getUuidAsString(), new BlockPos3i(p[0], p[1], p[2]))) {
+                        CompassService.sendCompassMessage(player, "msg.pos2.set", "x", String.valueOf(p[0]), "y", String.valueOf(p[1]), "z", String.valueOf(p[2]));
                         ServerSelectionCoordinator.sendSelectionInfoIfComplete(player);
                     }
                 }
+                return;
             }
         } catch (Throwable t) {
-            LOGGER.warn("handleWandAction error: {}", t.getMessage());
+            LOGGER.warn("Failed to handle wand action: {}", action, t);
+        }
+    }
+
+    private static int[] parseCoords(String coords) {
+        int c1 = coords.indexOf(',');
+        if (c1 <= 0) return null;
+        int c2 = coords.indexOf(',', c1 + 1);
+        if (c2 <= c1) return null;
+        try {
+            int x = Integer.parseInt(coords.substring(0, c1));
+            int y = Integer.parseInt(coords.substring(c1 + 1, c2));
+            int z = Integer.parseInt(coords.substring(c2 + 1));
+            return new int[]{x, y, z};
+        } catch (NumberFormatException e) {
+            return null;
         }
     }
 }

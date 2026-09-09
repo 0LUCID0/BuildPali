@@ -76,10 +76,22 @@ public class EditorSelectionState extends EditorSettingsState {
         hasSelection = false;
     }
 
+    private static final java.util.regex.Pattern COORD_SPLIT_PATTERN = java.util.regex.Pattern.compile("[,\\s]+");
+    private static final int[] SELECTION_COLORS = {
+        0xFF9C27B0, // 보라
+        0xFFFF9800, // 주황
+        0xFF00BCD4, // 청록
+        0xFFE91E63, // 분홍
+        0xFF8BC34A, // 연두
+        0xFFFF5722, // 빨주
+        0xFF607D8B, // 청회
+        0xFFFFEB3B, // 노랑
+    };
+
     protected static BlockPos parseBlockPos(String s) {
         if (s == null || s.isBlank()) return null;
         try {
-            String[] parts = s.trim().split("[,\\s]+");
+            String[] parts = COORD_SPLIT_PATTERN.split(s.trim());
             if (parts.length >= 3) {
                 return new BlockPos(
                     Integer.parseInt(parts[0].trim()),
@@ -93,19 +105,9 @@ public class EditorSelectionState extends EditorSettingsState {
     // ── Multi-Selection (복수 선택 영역) ─────────────────
     public record SelectionRegion(BlockPos pos1, BlockPos pos2, String name, int colorArgb) {
         public static SelectionRegion of(BlockPos p1, BlockPos p2, int index) {
-            int[] COLORS = {
-                0xFF9C27B0, // 보라
-                0xFFFF9800, // 주황
-                0xFF00BCD4, // 청록
-                0xFFE91E63, // 분홍
-                0xFF8BC34A, // 연두
-                0xFFFF5722, // 빨주
-                0xFF607D8B, // 청회
-                0xFFFFEB3B, // 노랑
-            };
             return new SelectionRegion(p1, p2,
                 net.minecraft.text.Text.translatable("gui.selection.extra_name", (index + 2)).getString(),
-                COLORS[index % COLORS.length]);
+                SELECTION_COLORS[index % SELECTION_COLORS.length]);
         }
     }
 

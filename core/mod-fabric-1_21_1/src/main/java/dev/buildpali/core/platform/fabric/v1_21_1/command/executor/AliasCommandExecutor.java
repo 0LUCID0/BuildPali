@@ -23,6 +23,7 @@ import java.util.logging.Logger;
  */
 public final class AliasCommandExecutor {
     private static final Logger LOGGER = Logger.getLogger(AliasCommandExecutor.class.getName());
+    private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
 
     private AliasCommandExecutor() {}
 
@@ -430,7 +431,7 @@ public final class AliasCommandExecutor {
 
     public static int executeRunAlias(CommandContext<ServerCommandSource> ctx, String argsString) {
         String aliasName = StringArgumentType.getString(ctx, "alias");
-        String[] args = argsString != null ? argsString.split("\\s+") : new String[0];
+        String[] args = argsString != null ? WHITESPACE_PATTERN.split(argsString) : new String[0];
         ServerCommandSource source = ctx.getSource();
         var registry = getRegistry();
         if (registry == null || !registry.hasAlias(aliasName)) {

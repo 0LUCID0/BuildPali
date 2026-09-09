@@ -35,6 +35,18 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpRegistr
 public final class HelpCommands {
     private HelpCommands() {}
 
+    private static String firstWord(String s) {
+        if (s == null || s.isEmpty()) return "";
+        int idx = s.indexOf(' ');
+        return idx >= 0 ? s.substring(0, idx) : s;
+    }
+
+    private static String firstSegment(String s, char delimiter) {
+        if (s == null || s.isEmpty()) return "";
+        int idx = s.indexOf(delimiter);
+        return idx >= 0 ? s.substring(0, idx) : s;
+    }
+
     // ==================== Public API ====================
 
     /**
@@ -215,11 +227,11 @@ public final class HelpCommands {
             if (name.equals(searchLower)) return cmd;
             // "category cmdname" 형태에서 cmdname만 일치
             if (name.startsWith(categoryName.toLowerCase() + " ") &&
-                name.substring(categoryName.length() + 1).split(" ")[0].equals(searchLower)) {
+                firstWord(name.substring(categoryName.length() + 1)).equals(searchLower)) {
                 return cmd;
             }
             // 첫 단어만 일치
-            if (name.split(" ")[0].equals(searchLower)) return cmd;
+            if (firstWord(name).equals(searchLower)) return cmd;
         }
         return null;
     }
@@ -228,7 +240,7 @@ public final class HelpCommands {
      * 개별 명령어 상세 도움말 표시
      */
     private static int showSingleCommandHelp(ServerCommandSource source, String category, CommandHelp cmd) {
-        String cmdDisplayName = cmd.name().split(" ")[0].toUpperCase();
+        String cmdDisplayName = firstWord(cmd.name()).toUpperCase();
 
         source.sendFeedback(() -> Text.literal("§6§l━━━ " + category.toUpperCase() + " " + cmdDisplayName + " ━━━"), false);
         source.sendFeedback(() -> Text.literal("§7" + BuildPaliCoreFabricMod.getLocalizedString(cmd.description())), false);
@@ -238,10 +250,10 @@ public final class HelpCommands {
         String fullCmd;
         if (cmd.name().startsWith("/bp ")) {
             fullCmd = cmd.name();
-        } else if (cmd.name().contains(" ") && CATEGORY_HELP.containsKey(cmd.name().split(" ")[0])) {
+        } else if (cmd.name().contains(" ") && CATEGORY_HELP.containsKey(firstWord(cmd.name()))) {
             fullCmd = "/bp " + cmd.name();
         } else {
-            fullCmd = "/bp " + category.split("/")[0] + " " + cmd.name();
+            fullCmd = "/bp " + firstSegment(category, '/') + " " + cmd.name();
         }
 
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.single.usage"), false);
@@ -262,7 +274,7 @@ public final class HelpCommands {
                     first = false;
                     prevLine.append(Text.literal("§b" + prev)
                         .setStyle(Style.EMPTY
-                            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/bp help " + prev.split(" ")[0]))
+                            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/bp help " + firstWord(prev)))
                             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
                                 BuildPaliCoreFabricMod.msg("help.click.help", "name", prev)))));
                 }
@@ -277,7 +289,7 @@ public final class HelpCommands {
                     first = false;
                     nextLine.append(Text.literal("§a" + next)
                         .setStyle(Style.EMPTY
-                            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/bp help " + next.split(" ")[0]))
+                            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/bp help " + firstWord(next)))
                             .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
                                 BuildPaliCoreFabricMod.msg("help.click.help", "name", next)))));
                 }
@@ -286,7 +298,7 @@ public final class HelpCommands {
         }
 
         source.sendFeedback(() -> Text.literal(""), false);
-        String backCategory = category.split("/")[0];
+        String backCategory = firstSegment(category, '/');
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.back", "category", backCategory)
             .setStyle(Style.EMPTY
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/bp help " + backCategory))), false);
@@ -402,7 +414,7 @@ public final class HelpCommands {
             }
             if (ch.commands() != null && !ch.commands().isEmpty()) {
                 List<String> cmdNames = ch.commands().stream()
-                    .map(c -> c.name().split(" ")[0].replace(topic + " ", ""))
+                    .map(c -> firstWord(c.name()).replace(topic + " ", ""))
                     .distinct()
                     .limit(5)
                     .toList();
@@ -484,20 +496,22 @@ public final class HelpCommands {
         String category;
         if (cmd.name().startsWith("/bp ")) {
             fullCmd = cmd.name();
-            category = cmd.name().split(" ")[1];
-        } else if (cmd.name().contains(" ") && CATEGORY_HELP.containsKey(cmd.name().split(" ")[0])) {
+            int sp1 = cmd.name().indexOf(' ');
+            int sp2 = sp1 >= 0 ? cmd.name().indexOf(' ', sp1 + 1) : -1;
+            category = sp1 >= 0 ? (sp2 >= 0 ? cmd.name().substring(sp1 + 1, sp2) : cmd.name().substring(sp1 + 1)) : "";
+        } else if (cmd.name().contains(" ") && CATEGORY_HELP.containsKey(firstWord(cmd.name()))) {
             fullCmd = "/bp " + cmd.name();
-            category = cmd.name().split(" ")[0];
+            category = firstWord(cmd.name());
         } else if (categoryPrefix != null) {
             fullCmd = "/bp " + categoryPrefix + " " + cmd.name();
             category = categoryPrefix;
         } else {
             fullCmd = "/bp " + cmd.name();
-            category = cmd.name().split(" ")[0];
+            category = firstWord(cmd.name());
         }
 
         // 명령어 첫 단어 추출 (도움말 링크용)
-        String cmdFirstWord = cmd.name().replace(category + " ", "").split(" ")[0].split("\\|")[0];
+        String cmdFirstWord = firstSegment(firstWord(cmd.name().replace(category + " ", "")), '|');
         String helpCmd = "/bp help " + category + " " + cmdFirstWord;
 
         MutableText line = Text.literal(" §8▸ ")
@@ -524,7 +538,7 @@ public final class HelpCommands {
                 for (String prev : cmd.workflowPrev()) {
                     if (!first) wfLine.append(Text.literal("§7, "));
                     first = false;
-                    String prevCat = prev.split(" ")[0];
+                    String prevCat = firstWord(prev);
                     wfLine.append(Text.literal("§7" + prev)
                         .setStyle(Style.EMPTY
                             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/bp help " + prevCat))
@@ -540,7 +554,7 @@ public final class HelpCommands {
                 for (String next : cmd.workflowNext()) {
                     if (!first) wfLine.append(Text.literal("§7, "));
                     first = false;
-                    String nextCat = next.split(" ")[0];
+                    String nextCat = firstWord(next);
                     wfLine.append(Text.literal("§7" + next)
                         .setStyle(Style.EMPTY
                             .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/bp help " + nextCat))

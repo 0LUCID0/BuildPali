@@ -23,6 +23,7 @@ import java.util.logging.Logger;
 public final class AliasCommands {
     private AliasCommands() {}
     private static final Logger LOGGER = Logger.getLogger(AliasCommands.class.getName());
+    private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         var aliasRegistry = BuildPaliCoreFabricMod.getAliasRegistry();
@@ -208,7 +209,7 @@ public final class AliasCommands {
                     int bpIdx = input.indexOf("bp " + aliasName + " ");
                     if (bpIdx >= 0) {
                         String userTypedArgs = input.substring(bpIdx + ("bp " + aliasName + " ").length());
-                        String[] argTokens = userTypedArgs.split("\\s+", -1);
+                        String[] argTokens = WHITESPACE_PATTERN.split(userTypedArgs, -1);
                         String partial = dev.buildpali.core.logic.command.alias.AliasParameterParser.substituteParameters(target, argTokens);
                         if (partial != null) {
                             String normalized = partial.startsWith("/") ? partial.substring(1) : (partial.startsWith("bp ") ? partial : "bp " + partial);
@@ -265,7 +266,7 @@ public final class AliasCommands {
             var registry = BuildPaliCoreFabricMod.getAliasRegistry();
             if (registry == null) return 0;
 
-            String[] argArray = args == null || args.isBlank() ? new String[0] : args.split("\\s+");
+            String[] argArray = args == null || args.isBlank() ? new String[0] : WHITESPACE_PATTERN.split(args);
             String resolved = null;
             try {
                 String playerId = ctx.getSource().getPlayerOrThrow().getUuidAsString();

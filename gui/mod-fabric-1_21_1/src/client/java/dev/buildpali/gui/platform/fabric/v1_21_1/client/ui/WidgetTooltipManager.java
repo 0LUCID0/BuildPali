@@ -29,6 +29,7 @@ public class WidgetTooltipManager {
         public final String text;
         public final TooltipType type;
         public final int width;
+        public final String[] lines;
 
         public TooltipInfo(String text) {
             this(text, TooltipType.DEFAULT, TOOLTIP_WIDTH_MAX);
@@ -42,6 +43,7 @@ public class WidgetTooltipManager {
             this.text = text;
             this.type = type;
             this.width = Math.min(width, TOOLTIP_WIDTH_MAX);
+            this.lines = (text != null && !text.isEmpty()) ? text.split("\n") : new String[0];
         }
     }
 
@@ -235,7 +237,7 @@ public class WidgetTooltipManager {
                                          int screenWidth, int screenHeight,
                                          TextRenderer textRenderer) {
         // 텍스트 표시를 위한 계산
-        String[] lines = tooltip.text.split("\n");
+        String[] lines = tooltip.lines;
         int textWidth = 0;
         for (String line : lines) {
             textWidth = Math.max(textWidth, textRenderer.getWidth(line));

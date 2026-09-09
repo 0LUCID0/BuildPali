@@ -65,14 +65,15 @@ final class TransformParseUtils {
 
     static int[] parseOffset(String arguments) {
         String args = requireArgs("offset", arguments, "offset requires three integers: dx,dy,dz");
-        String[] parts = args.split(",");
-        if (parts.length != 3) {
+        int c1 = args.indexOf(',');
+        int c2 = c1 >= 0 ? args.indexOf(',', c1 + 1) : -1;
+        if (c1 < 0 || c2 < 0 || args.indexOf(',', c2 + 1) >= 0) {
             throw new IllegalArgumentException("offset expects three comma-separated values");
         }
         return new int[] {
-            parseInt("offset", parts[0], "Invalid offset args: " + arguments),
-            parseInt("offset", parts[1], "Invalid offset args: " + arguments),
-            parseInt("offset", parts[2], "Invalid offset args: " + arguments)
+            parseInt("offset", args.substring(0, c1), "Invalid offset args: " + arguments),
+            parseInt("offset", args.substring(c1 + 1, c2), "Invalid offset args: " + arguments),
+            parseInt("offset", args.substring(c2 + 1), "Invalid offset args: " + arguments)
         };
     }
 }

@@ -23,6 +23,7 @@ import java.util.Set;
  */
 public class BlockMask implements Mask {
 
+    private static final java.util.regex.Pattern COMMA_PATTERN = java.util.regex.Pattern.compile(",");
     private final Set<String> allowedBlocks;
     private final boolean normalizeIds;
 
@@ -117,7 +118,7 @@ public class BlockMask implements Mask {
             return new BlockMask();
         }
 
-        String[] parts = blockList.split(",");
+        String[] parts = COMMA_PATTERN.split(blockList);
         return new BlockMask(Arrays.asList(parts));
     }
 

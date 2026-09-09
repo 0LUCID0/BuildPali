@@ -103,11 +103,16 @@ public final class SimpleBlock implements Block {
         String propsStr = blockString.substring(bracketStart + 1, blockString.length() - 1);
 
         Map<String, String> props = new HashMap<>();
-        for (String prop : propsStr.split(",")) {
-            int eq = prop.indexOf('=');
-            if (eq > 0) {
-                props.put(prop.substring(0, eq), prop.substring(eq + 1));
+        int start = 0;
+        int len = propsStr.length();
+        while (start < len) {
+            int comma = propsStr.indexOf(',', start);
+            if (comma < 0) comma = len;
+            int eq = propsStr.indexOf('=', start);
+            if (eq > start && eq < comma) {
+                props.put(propsStr.substring(start, eq), propsStr.substring(eq + 1, comma));
             }
+            start = comma + 1;
         }
 
         return of(id, props);

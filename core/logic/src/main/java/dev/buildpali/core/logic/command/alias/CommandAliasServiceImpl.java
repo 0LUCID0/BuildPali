@@ -29,15 +29,24 @@ public class CommandAliasServiceImpl implements CommandAliasService {
         if (trimmed.isEmpty()) {
             return rawLine;
         }
-        String[] parts = trimmed.split("\\s+", 2);
-        String alias = parts[0];
+        int ws = -1;
+        for (int i = 0; i < trimmed.length(); i++) {
+            if (Character.isWhitespace(trimmed.charAt(i))) {
+                ws = i;
+                break;
+            }
+        }
+        String alias = ws >= 0 ? trimmed.substring(0, ws) : trimmed;
         CommandAliasDefinition def = getVisibleAliases(playerId).get(alias);
         if (def == null) {
             return rawLine;
         }
         String expanded = def.getExpansion();
-        if (parts.length > 1) {
-            expanded = expanded + " " + parts[1];
+        if (ws >= 0) {
+            String remainder = trimmed.substring(ws + 1).trim();
+            if (!remainder.isEmpty()) {
+                expanded = expanded + " " + remainder;
+            }
         }
         return expanded;
     }

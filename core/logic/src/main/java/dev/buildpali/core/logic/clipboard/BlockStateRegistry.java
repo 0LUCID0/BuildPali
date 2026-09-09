@@ -453,11 +453,16 @@ public final class BlockStateRegistry {
             Map<String, String> props = new HashMap<>();
 
             if (!propsStr.isEmpty()) {
-                for (String prop : propsStr.split(",")) {
-                    String[] kv = prop.split("=", 2);
-                    if (kv.length == 2) {
-                        props.put(kv[0].trim(), kv[1].trim());
+                int start = 0;
+                int len = propsStr.length();
+                while (start < len) {
+                    int comma = propsStr.indexOf(',', start);
+                    if (comma < 0) comma = len;
+                    int eq = propsStr.indexOf('=', start);
+                    if (eq > start && eq < comma) {
+                        props.put(propsStr.substring(start, eq).trim(), propsStr.substring(eq + 1, comma).trim());
                     }
+                    start = comma + 1;
                 }
             }
 

@@ -20,6 +20,8 @@ import java.util.List;
  */
 public class PatternParser {
 
+    private static final java.util.regex.Pattern COMMA_PATTERN = java.util.regex.Pattern.compile(",");
+
     /**
      * Parses a pattern string and returns the appropriate Pattern implementation.
      *
@@ -110,7 +112,7 @@ public class PatternParser {
         }
 
         // Split by comma
-        String[] parts = trimmed.split(",");
+        String[] parts = COMMA_PATTERN.split(trimmed);
         List<WeightedPattern.WeightedBlock> weightedBlocks = new ArrayList<>();
         boolean hasWeights = false;
         for (String part : parts) {
@@ -231,7 +233,7 @@ public class PatternParser {
         }
 
         // Parse comma-separated inner patterns
-        String[] parts = innerPart.split(",");
+        String[] parts = COMMA_PATTERN.split(innerPart);
         List<Pattern> innerPatterns = new ArrayList<>();
         for (String part : parts) {
             part = part.trim();
