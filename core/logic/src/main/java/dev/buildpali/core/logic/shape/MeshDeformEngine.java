@@ -442,18 +442,22 @@ public final class MeshDeformEngine {
         int cx = center.getX(), cy = center.getY(), cz = center.getZ();
         double strengthNorm = MathUtil.clamp(strength / 3.0, 0.2, 5.0);
 
+        double rSq = (double) radius * radius;
         for (int dx = -radius; dx <= radius; dx++) {
             int px = cx + dx;
-            for (int dy = -radius; dy <= radius; dy++) {
-                int py = cy + dy;
-                for (int dz = -radius; dz <= radius; dz++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                double horizSq = (double) dx * dx + (double) dz * dz;
+                if (shape != BrushShape.CUBE && horizSq > rSq) continue; // Prune 21.5% of outer columns
+                int pz = cz + dz;
+
+                for (int dy = -radius; dy <= radius; dy++) {
                     double tSq = shape.computeDistanceSq(dx, dy, dz, radius);
                     if (tSq > 1.0) continue;
 
                     double weight = falloff.weightFromSq(tSq);
                     if (weight < 0.01) continue;
 
-                    int pz = cz + dz;
+                    int py = cy + dy;
                     String curId = worldAccess.getBlock(px, py, pz);
                     boolean curIsAir = isAir(curId);
 
@@ -511,18 +515,22 @@ public final class MeshDeformEngine {
         double strengthNorm = MathUtil.clamp(strength / 4.0, 0.3, 4.0);
         String placeMat = (material == null || material.isEmpty()) ? "minecraft:stone" : material;
 
+        double rSq = (double) radius * radius;
         for (int dx = -radius; dx <= radius; dx++) {
             int px = cx + dx;
-            for (int dy = -radius; dy <= radius; dy++) {
-                int py = cy + dy;
-                for (int dz = -radius; dz <= radius; dz++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                double horizSq = (double) dx * dx + (double) dz * dz;
+                if (shape != BrushShape.CUBE && horizSq > rSq) continue; // Prune 21.5% of outer columns
+                int pz = cz + dz;
+
+                for (int dy = -radius; dy <= radius; dy++) {
                     double tSq = shape.computeDistanceSq(dx, dy, dz, radius);
                     if (tSq > 1.0) continue;
 
                     double weight = falloff.weightFromSq(tSq);
                     if (weight < 0.01) continue;
 
-                    int pz = cz + dz;
+                    int py = cy + dy;
                     String curId = worldAccess.getBlock(px, py, pz);
                     boolean curIsAir = isAir(curId);
 
@@ -556,10 +564,13 @@ public final class MeshDeformEngine {
             List<BlockChange> changes) {
 
         int cx = center.getX(), cz = center.getZ();
+        double rSq = (double) radius * radius;
 
         for (int dx = -radius; dx <= radius; dx++) {
             int px = cx + dx;
             for (int dz = -radius; dz <= radius; dz++) {
+                double horizSq = (double) dx * dx + (double) dz * dz;
+                if (shape != BrushShape.CUBE && horizSq > rSq) continue;
                 int pz = cz + dz;
                 for (int dy = -radius; dy <= radius; dy++) {
                     int y = center.getY() + dy;
@@ -600,18 +611,22 @@ public final class MeshDeformEngine {
         int cx = center.getX(), cy = center.getY(), cz = center.getZ();
         double strengthNorm = MathUtil.clamp(strength / 3.0, 0.2, 5.0);
 
+        double rSq = (double) radius * radius;
         for (int dx = -radius; dx <= radius; dx++) {
             int px = cx + dx;
-            for (int dy = -radius; dy <= radius; dy++) {
-                int py = cy + dy;
-                for (int dz = -radius; dz <= radius; dz++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                double horizSq = (double) dx * dx + (double) dz * dz;
+                if (shape != BrushShape.CUBE && horizSq > rSq) continue; // Prune 21.5% of outer columns
+                int pz = cz + dz;
+
+                for (int dy = -radius; dy <= radius; dy++) {
                     double tSq = shape.computeDistanceSq(dx, dy, dz, radius);
                     if (tSq > 1.0) continue;
 
                     double weight = falloff.weightFromSq(tSq);
                     if (weight < 0.02) continue;
 
-                    int pz = cz + dz;
+                    int py = cy + dy;
                     String curId = worldAccess.getBlock(px, py, pz);
                     boolean curIsAir = isAir(curId);
 
