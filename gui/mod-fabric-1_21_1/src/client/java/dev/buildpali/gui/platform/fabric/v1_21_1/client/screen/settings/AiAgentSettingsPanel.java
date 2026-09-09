@@ -3,7 +3,6 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
-import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -11,8 +10,6 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
 import java.util.function.Consumer;
@@ -141,6 +138,107 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         bodyScan.child(biomeRow);
 
         panel.child(accScan.getContainer());
+
+        // ── 아코디언 섹션 4: 🧠 LLM 추론 파라미터 & 프롬프트 제어 (Inference & Prompt Controls) ──
+        AccordionSection accInference = new AccordionSection(Text.translatable("gui.settings.ai.sec.reasoning").getString(), true);
+        FlowLayout bodyInf = accInference.getBody();
+
+        // 4-1. 로컬 LLM 우선 사용 체크박스
+        FlowLayout localRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        localRow.verticalAlignment(VerticalAlignment.CENTER);
+        localRow.gap(6);
+        var localCheck = Components.checkbox(Text.translatable("gui.settings.ai.use_local.check"));
+        localCheck.checked(state.useLocalLlm);
+        localCheck.onChanged(val -> {
+            state.useLocalLlm = val;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithAiBackend(state);
+        });
+        tooltip(localCheck, Text.translatable("gui.settings.ai.use_local.tip"));
+        localRow.child(w(localCheck));
+        bodyInf.child(localRow);
+
+        // 4-2. 창의성 / 추론 온도 슬라이더 (Temperature: 0.0 ~ 1.0)
+        var tempSlider = buildSliderRow(Text.translatable("gui.settings.ai.temp.label").getString(), 0, 100, (int) Math.round(state.aiTemperature * 100), "%", v -> {
+            state.aiTemperature = v / 100.0;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithAiBackend(state);
+        });
+        tooltip(tempSlider, Text.translatable("gui.settings.ai.temp.tip"));
+        bodyInf.child(tempSlider);
+
+        // 4-3. 최대 응답 토큰 슬라이더 (Max Tokens: 128 ~ 4096)
+        var tokensSlider = buildSliderRow(Text.translatable("gui.settings.ai.tokens.label").getString(), 128, 4096, state.aiMaxTokens, "", v -> {
+            state.aiMaxTokens = v;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithAiBackend(state);
+        });
+        tooltip(tokensSlider, Text.translatable("gui.settings.ai.tokens.tip"));
+        bodyInf.child(tokensSlider);
+
+        // 4-4. Chain-of-Thought 단계별 사고 활성화 체크박스
+        FlowLayout cotRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        cotRow.verticalAlignment(VerticalAlignment.CENTER);
+        cotRow.gap(6);
+        var cotCheck = Components.checkbox(Text.translatable("gui.settings.ai.cot.check"));
+        cotCheck.checked(state.aiEnableChainOfThought);
+        cotCheck.onChanged(val -> {
+            state.aiEnableChainOfThought = val;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithAiBackend(state);
+        });
+        tooltip(cotCheck, Text.translatable("gui.settings.ai.cot.tip"));
+        cotRow.child(w(cotCheck));
+        bodyInf.child(cotRow);
+
+        // 4-5. Few-Shot 모범 예시 주입 체크박스
+        FlowLayout fewshotRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        fewshotRow.verticalAlignment(VerticalAlignment.CENTER);
+        fewshotRow.gap(6);
+        var fewshotCheck = Components.checkbox(Text.translatable("gui.settings.ai.fewshot.check"));
+        fewshotCheck.checked(state.aiEnableFewShot);
+        fewshotCheck.onChanged(val -> {
+            state.aiEnableFewShot = val;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithAiBackend(state);
+        });
+        tooltip(fewshotCheck, Text.translatable("gui.settings.ai.fewshot.tip"));
+        fewshotRow.child(w(fewshotCheck));
+        bodyInf.child(fewshotRow);
+
+        // 4-6. 즉시 자동 실행 (Auto-Execute) 체크박스
+        FlowLayout autoExecRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        autoExecRow.verticalAlignment(VerticalAlignment.CENTER);
+        autoExecRow.gap(6);
+        var autoExecCheck = Components.checkbox(Text.translatable("gui.settings.ai.auto_exec.check"));
+        autoExecCheck.checked(state.aiAutoExecute);
+        autoExecCheck.onChanged(val -> {
+            state.aiAutoExecute = val;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithAiBackend(state);
+        });
+        tooltip(autoExecCheck, Text.translatable("gui.settings.ai.auto_exec.tip"));
+        autoExecRow.child(w(autoExecCheck));
+        bodyInf.child(autoExecRow);
+
+        // 4-7. 커스텀 API Base URL 텍스트박스
+        FlowLayout baseRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        baseRow.gap(4);
+        var baseLbl = Components.label(Text.translatable("gui.settings.ai.base_url.label")).color(Color.ofArgb(0xFFCCCCCC));
+        tooltip(baseLbl, Text.translatable("gui.settings.ai.base_url.tip"));
+        baseRow.child(baseLbl);
+        var baseInput = Components.textBox(Sizing.fill(100), state.aiBaseUrl != null ? state.aiBaseUrl : "https://api.openai.com/v1/chat/completions");
+        baseInput.onChanged().subscribe(val -> {
+            state.aiBaseUrl = val.trim();
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithAiBackend(state);
+        });
+        size(baseInput, Sizing.fill(100), Sizing.fixed(18));
+        baseRow.child(w(baseInput));
+        bodyInf.child(baseRow);
+
+        // 4-8. 로컬 모델 캐시 주기 슬라이더 (Cache TTL: 30 ~ 3600s)
+        var ttlSlider = buildSliderRow(Text.translatable("gui.settings.ai.cache_ttl.label").getString(), 30, 3600, state.localModelsCacheTtlSeconds, "s", v -> {
+            state.localModelsCacheTtlSeconds = v;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithAiBackend(state);
+        });
+        tooltip(ttlSlider, Text.translatable("gui.settings.ai.cache_ttl.tip"));
+        bodyInf.child(ttlSlider);
+
+        panel.child(accInference.getContainer());
 
         return panel;
     }

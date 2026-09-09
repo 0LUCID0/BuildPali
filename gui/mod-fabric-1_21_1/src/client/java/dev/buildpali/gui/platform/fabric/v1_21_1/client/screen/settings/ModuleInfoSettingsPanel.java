@@ -1,28 +1,39 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
-import io.wispforest.owo.ui.core.Color;
-import io.wispforest.owo.ui.core.Insets;
-import io.wispforest.owo.ui.core.Sizing;
-import io.wispforest.owo.ui.core.VerticalAlignment;
+import io.wispforest.owo.ui.core.*;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
+import java.util.function.Consumer;
+
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
- * ℹ Category 8: BuildPali 서브모듈 동적 버전 및 런타임 매트릭스 패널
+ * 🎛️ Category 8: BuildPali 5대 서브모듈 통합 매트릭스 & 마스터 대시보드
  */
 public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
 
-    private boolean isUpdateChecked = false;
+    private final Consumer<Integer> categoryNavigator;
+
+    public ModuleInfoSettingsPanel() {
+        this(null);
+    }
+
+    public ModuleInfoSettingsPanel(Consumer<Integer> categoryNavigator) {
+        this.categoryNavigator = categoryNavigator;
+    }
 
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
@@ -30,9 +41,16 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         panel.padding(Insets.of(2));
         panel.gap(6);
 
-        // ── 아코디언 섹션 1: 서브모듈 동적 버전 매트릭스 ──
-        AccordionSection accModules = new AccordionSection(Text.translatable("gui.settings.module.sec.versions").getString(), true);
-        FlowLayout bodyModules = accModules.getBody();
+        EditorState state = EditorState.get();
+
+        // ── 아코디언 섹션 1: 5대 서브모듈 매트릭스 & 실시간 제어 ──
+        AccordionSection accDashboard = new AccordionSection(Text.translatable("gui.settings.module.dashboard_title").getString(), true);
+        FlowLayout bodyDashboard = accDashboard.getBody();
+        bodyDashboard.gap(6);
+
+        var descLbl = Components.label(Text.translatable("gui.settings.module.dashboard_desc"));
+        descLbl.color(Color.ofArgb(0xFF9CA3AF));
+        bodyDashboard.child(descLbl);
 
         String realGuiVer = getModVersion("buildpali-gui");
         String realCoreVer = getModVersion("buildpali-core");
@@ -40,35 +58,62 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         String real3dioVer = getModVersion("buildpali-3dio");
         String realAiVer = getModVersion("buildpali-ai");
 
-        String statusLabel = isUpdateChecked
-                ? Text.translatable("gui.settings.module.up_to_date").getString()
-                : Text.translatable("gui.settings.module.unknown").getString();
+        // 1. Core 모듈 카드 (Cat 3 점프)
+        String coreSummary = Text.translatable("gui.settings.module.core_desc",
+                state.wandItemId != null ? state.wandItemId : "minecraft:wooden_axe",
+                state.tickTimeBudgetMs,
+                state.rayTraceDistance,
+                state.historyMaxUndoCount).getString();
+        bodyDashboard.child(buildModuleCard("🧩 Core Engine (:core)", realCoreVer, 0xFF3B82F6, coreSummary, 3));
 
-        bodyModules.child(Components.label(Text.translatable("gui.settings.module.version_item", "gui (:gui)", realGuiVer, statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
-        bodyModules.child(Components.label(Text.translatable("gui.settings.module.version_item", "core (:core)", realCoreVer, statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
-        bodyModules.child(Components.label(Text.translatable("gui.settings.module.version_item", "terrain (:terrain)", realTerrainVer, statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
-        bodyModules.child(Components.label(Text.translatable("gui.settings.module.version_item", "3dio (:3dio)", real3dioVer, statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
-        bodyModules.child(Components.label(Text.translatable("gui.settings.module.version_item", "ai (:ai)", realAiVer, statusLabel)).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
+        // 2. AI 모듈 카드 (Cat 6 점프)
+        String aiSummary = Text.translatable("gui.settings.module.ai_desc",
+                state.useLocalLlm ? "Local" : "Cloud",
+                state.aiTemperature,
+                state.aiEnableChainOfThought ? "ON" : "OFF",
+                state.maxGeneratedBlocksPerStep).getString();
+        bodyDashboard.child(buildModuleCard("🤖 AI Copilot (:ai)", realAiVer, 0xFFA855F7, aiSummary, 6));
 
-        FlowLayout checkRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        checkRow.verticalAlignment(VerticalAlignment.CENTER);
-        checkRow.gap(6);
+        // 3. Terrain 모듈 카드 (Cat 4 점프)
+        String terrainSummary = Text.translatable("gui.settings.module.terrain_desc",
+                "Procedural",
+                state.seaLevelY,
+                (int) Math.round(state.hydraulicErosionIntensity * 100),
+                state.terrainBrushRadius).getString();
+        bodyDashboard.child(buildModuleCard("⛰ Terrain Sculptor (:terrain)", realTerrainVer, 0xFF10B981, terrainSummary, 4));
 
-        var checkBtn = Components.button(Text.translatable("gui.settings.module.check_update"), b -> {
-            net.minecraft.client.MinecraftClient.getInstance().getSoundManager().play(
-                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            isUpdateChecked = true;
-            b.setMessage(Text.translatable("gui.settings.module.check_done"));
+        // 4. 3D I/O 모듈 카드 (Cat 5 점프)
+        String modelsSummary = Text.translatable("gui.settings.module.models_desc",
+                "Schematic/NBT",
+                state.maxVoxelResolution,
+                state.asyncIo ? "ON" : "OFF").getString();
+        bodyDashboard.child(buildModuleCard("📦 3D Model & I/O (:3dio)", real3dioVer, 0xFFF59E0B, modelsSummary, 5));
+
+        // 5. GUI 모듈 카드 (Cat 1 점프)
+        String guiSummary = Text.translatable("gui.settings.module.gui_desc",
+                "Theme",
+                state.panelGlassOpacity,
+                "Standard").getString();
+        bodyDashboard.child(buildModuleCard("🎨 GUI & Workspace (:gui)", realGuiVer, 0xFF06B6D4, guiSummary, 1));
+
+        // 전체 동기화 버튼
+        var syncAllBtn = Components.button(Text.translatable("gui.settings.module.sync_all"), b -> {
+            EditorConfigPersistenceManager.saveSettings();
+            MinecraftClient client = MinecraftClient.getInstance();
+            if (client != null && client.player != null) {
+                client.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                client.player.sendMessage(Text.translatable("gui.settings.module.sync_done"), true);
+            }
         });
-        size(checkBtn, Sizing.fill(100), Sizing.fixed(20));
-        checkBtn.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF357ABD, 0xFF141416));
-        checkRow.child(w(checkBtn));
+        size(syncAllBtn, Sizing.fill(100), Sizing.fixed(22));
+        syncAllBtn.renderer(ButtonComponent.Renderer.flat(0xFF065F46, 0xFF047857, 0xFF064E3B));
+        syncAllBtn.textShadow(false);
+        bodyDashboard.child(w(syncAllBtn));
 
-        bodyModules.child(checkRow);
-        panel.child(accModules.getContainer());
+        panel.child(accDashboard.getContainer());
 
         // ── 아코디언 섹션 2: 마인크래프트 & Fabric 런타임 호환성 ──
-        AccordionSection accEnv = new AccordionSection(Text.translatable("gui.settings.module.sec.runtime").getString(), true);
+        AccordionSection accEnv = new AccordionSection(Text.translatable("gui.settings.module.sec.runtime").getString(), false);
         FlowLayout bodyEnv = accEnv.getBody();
         bodyEnv.child(Components.label(Text.translatable("gui.settings.module.target_mc")).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
         bodyEnv.child(Components.label(Text.translatable("gui.settings.module.target_fabric")).color(Color.ofArgb(0xFFCCCCCC)).sizing(Sizing.fill(100), Sizing.content()));
@@ -85,9 +130,55 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         return panel;
     }
 
+    private Component buildModuleCard(String title, String version, int accentColor, String summaryText, int targetCategory) {
+        FlowLayout card = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        card.surface(Surface.flat(0xFF18181B));
+        card.padding(Insets.of(6));
+        card.gap(4);
+
+        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18));
+        header.verticalAlignment(VerticalAlignment.CENTER);
+        header.gap(6);
+
+        var titleLbl = Components.label(Text.literal(title));
+        titleLbl.color(Color.ofArgb(accentColor));
+        header.child(w(titleLbl));
+
+        var verLbl = Components.label(Text.literal("v" + version));
+        verLbl.color(Color.ofArgb(0xFF9CA3AF));
+        header.child(w(verLbl));
+
+        FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
+        header.child(spacer);
+
+        var statusBadge = Components.label(Text.literal("[ ACTIVE ]"));
+        statusBadge.color(Color.ofArgb(0xFF10B981));
+        header.child(w(statusBadge));
+
+        var jumpBtn = Components.button(Text.translatable("gui.settings.module.jump_btn"), b -> {
+            if (categoryNavigator != null) {
+                MinecraftClient.getInstance().getSoundManager().play(
+                        PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                categoryNavigator.accept(targetCategory);
+            }
+        });
+        size(jumpBtn, Sizing.content(), Sizing.fixed(16));
+        jumpBtn.renderer(ButtonComponent.Renderer.flat(0xFF27272A, 0xFF3F3F46, 0xFF18181B));
+        jumpBtn.textShadow(false);
+        header.child(w(jumpBtn));
+
+        card.child(header);
+
+        var summaryLbl = Components.label(Text.literal(summaryText));
+        summaryLbl.color(Color.ofArgb(0xFFD1D5DB));
+        card.child(w(summaryLbl));
+
+        return card;
+    }
+
     private String getModVersion(String modId) {
         return FabricLoader.getInstance().getModContainer(modId)
                 .map(c -> c.getMetadata().getVersion().getFriendlyString())
-                .orElse("[ ? ]");
+                .orElse("0.1.0");
     }
 }

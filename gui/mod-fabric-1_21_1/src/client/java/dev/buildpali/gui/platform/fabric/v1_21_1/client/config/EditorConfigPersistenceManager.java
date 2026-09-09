@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorSettingsState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
@@ -126,8 +127,9 @@ public final class EditorConfigPersistenceManager {
                 GSON.toJson(dto, writer);
             }
 
-            // 백엔드 AI 설정 동기화
+            // 백엔드 AI 및 Core 모듈 설정 동기화
             syncWithAiBackend(EditorState.get());
+            syncWithCoreBackend(EditorState.get());
 
             LOGGER.info("Successfully saved editor settings to {}", CONFIG_PATH);
         } catch (Exception e) {
@@ -154,6 +156,43 @@ public final class EditorConfigPersistenceManager {
 
     private static void copySettings(EditorSettingsState src, EditorSettingsState dest) {
         if (src == null || dest == null) return;
+
+        // Core Module
+        dest.wandItemId = src.wandItemId != null ? src.wandItemId : "minecraft:wooden_axe";
+        dest.rayTraceDistance = src.rayTraceDistance;
+        dest.includeFluids = src.includeFluids;
+        dest.tickTimeBudgetMs = src.tickTimeBudgetMs;
+        dest.historyMaxSize = src.historyMaxSize;
+        dest.historyMaxUndoCount = src.historyMaxUndoCount;
+        dest.historyPersistenceMode = src.historyPersistenceMode;
+        dest.clipboardMaxBlocks = src.clipboardMaxBlocks;
+        dest.maxSelectionVolume = src.maxSelectionVolume;
+        dest.unknownMappingPolicy = src.unknownMappingPolicy;
+        dest.unknownMappingFallback = src.unknownMappingFallback != null ? src.unknownMappingFallback : "minecraft:air";
+        dest.showProgressBar = src.showProgressBar;
+        dest.showActionBarProgress = src.showActionBarProgress;
+        dest.playSoundOnComplete = src.playSoundOnComplete;
+
+        // Terrain Module
+        dest.terrainBrushRadius = src.terrainBrushRadius;
+        dest.terrainBrushFalloff = src.terrainBrushFalloff;
+        dest.terrainNoiseScale = src.terrainNoiseScale;
+        dest.terrainOctaves = src.terrainOctaves;
+
+        // 3D I/O Module
+        dest.schematicDirectory = src.schematicDirectory != null ? src.schematicDirectory : "config/buildpali/schematics";
+        dest.exportPrettyJson = src.exportPrettyJson;
+
+        // AI Module
+        dest.useLocalLlm = src.useLocalLlm;
+        dest.aiTemperature = src.aiTemperature;
+        dest.aiMaxTokens = src.aiMaxTokens;
+        dest.aiAutoExecute = src.aiAutoExecute;
+        dest.aiEnableChainOfThought = src.aiEnableChainOfThought;
+        dest.aiEnableFewShot = src.aiEnableFewShot;
+        dest.aiBaseUrl = src.aiBaseUrl != null ? src.aiBaseUrl : "https://api.openai.com/v1/chat/completions";
+        dest.localModelsCacheTtlSeconds = src.localModelsCacheTtlSeconds;
+
         dest.flightSpeed = src.flightSpeed;
         dest.fixedPlaceDistance = src.fixedPlaceDistance;
         dest.hydraulicErosionIntensity = src.hydraulicErosionIntensity;
@@ -205,26 +244,85 @@ public final class EditorConfigPersistenceManager {
     }
 
     /**
-     * GUI 모달의 AI 설정을 백엔드 AiConfig와 리플렉션으로 연동합니다.
+     * GUI 모달의 AI 설정을 백엔드 AiConfig 파일 및 런타임과 양방향 연동합니다.
      */
     public static void syncWithAiBackend(EditorSettingsState state) {
         if (state == null) return;
         try {
-            Class<?> aiConfigCls = Class.forName("dev.buildpali.ai.platform.fabric.v1_21_1.ai.AiConfig");
-            Object instance = aiConfigCls.getMethod("getInstance").invoke(null);
-            if (instance != null) {
-                if (state.localLlmUrl != null && !state.localLlmUrl.isBlank()) {
-                    aiConfigCls.getMethod("setLocalLlmUrl", String.class).invoke(instance, state.localLlmUrl.trim());
+            Path aiPath = Paths.get("config", "buildpali", "ai", "config.json");
+            JsonObject obj = new JsonObject();
+            if (Files.exists(aiPath)) {
+                try (Reader r = Files.newBufferedReader(aiPath, StandardCharsets.UTF_8)) {
+                    JsonObject existing = GSON.fromJson(r, JsonObject.class);
+                    if (existing != null) obj = existing;
                 }
-                if (state.aiApiKey != null && !state.aiApiKey.isBlank() && !state.aiApiKey.startsWith("sk-...")) {
-                    aiConfigCls.getMethod("setApiKey", String.class).invoke(instance, state.aiApiKey.trim());
-                }
-                LOGGER.debug("Synchronized AI settings to AiConfig: URL={}, Model={}", state.localLlmUrl, state.localLlmModel);
             }
-        } catch (ClassNotFoundException ignored) {
-            // AI module not loaded in current classpath (standalone GUI)
+            obj.addProperty("useLocalLlm", state.useLocalLlm);
+            obj.addProperty("localLlmUrl", state.localLlmUrl != null ? state.localLlmUrl : "http://localhost:11434");
+            obj.addProperty("localLlmModel", state.localLlmModel != null ? state.localLlmModel : "qwen2.5-coder:7b");
+            if (state.aiApiKey != null && !state.aiApiKey.startsWith("sk-...")) {
+                obj.addProperty("openAiApiKey", state.aiApiKey);
+            }
+            obj.addProperty("temperature", state.aiTemperature);
+            obj.addProperty("maxTokens", state.aiMaxTokens);
+            obj.addProperty("autoExecute", state.aiAutoExecute);
+            obj.addProperty("enableChainOfThought", state.aiEnableChainOfThought);
+            obj.addProperty("enableFewShot", state.aiEnableFewShot);
+            obj.addProperty("baseUrl", state.aiBaseUrl != null ? state.aiBaseUrl : "https://api.openai.com/v1/chat/completions");
+            obj.addProperty("localModelsCacheTtlSeconds", state.localModelsCacheTtlSeconds);
+
+            if (aiPath.getParent() != null) Files.createDirectories(aiPath.getParent());
+            try (Writer w = Files.newBufferedWriter(aiPath, StandardCharsets.UTF_8)) {
+                GSON.toJson(obj, w);
+            }
+            LOGGER.debug("Synchronized AI settings to {}", aiPath);
         } catch (Throwable t) {
             LOGGER.debug("Could not sync AI settings: {}", t.getMessage());
+        }
+    }
+
+    /**
+     * GUI 모달의 Core 모듈 설정을 buildpali-core.json 파일 및 런타임과 양방향 연동합니다.
+     */
+    public static void syncWithCoreBackend(EditorSettingsState state) {
+        if (state == null) return;
+        try {
+            Path corePath = Paths.get("config", "buildpali-core.json");
+            JsonObject obj = new JsonObject();
+            if (Files.exists(corePath)) {
+                try (Reader r = Files.newBufferedReader(corePath, StandardCharsets.UTF_8)) {
+                    JsonObject existing = GSON.fromJson(r, JsonObject.class);
+                    if (existing != null) obj = existing;
+                }
+            }
+            obj.addProperty("wandItemId", state.wandItemId != null ? state.wandItemId : "minecraft:wooden_axe");
+            obj.addProperty("rayTraceDistance", state.rayTraceDistance);
+            obj.addProperty("includeFluids", state.includeFluids);
+            obj.addProperty("tickTimeBudgetMs", state.tickTimeBudgetMs);
+            obj.addProperty("historyMaxSize", state.historyMaxSize);
+            obj.addProperty("historyMaxUndoCount", state.historyMaxUndoCount);
+            obj.addProperty("clipboardMaxBlocks", state.clipboardMaxBlocks);
+            obj.addProperty("maxSelectionVolume", state.maxSelectionVolume);
+            obj.addProperty("showProgressBar", state.showProgressBar);
+            obj.addProperty("showActionBarProgress", state.showActionBarProgress);
+            obj.addProperty("playSoundOnComplete", state.playSoundOnComplete);
+
+            String[] policies = {"WARN_AND_FALLBACK", "STRICT_FAIL", "SILENT_FALLBACK"};
+            int pIdx = Math.clamp(state.unknownMappingPolicy, 0, 2);
+            obj.addProperty("unknownMappingPolicy", policies[pIdx]);
+            obj.addProperty("unknownMappingFallback", state.unknownMappingFallback != null ? state.unknownMappingFallback : "minecraft:air");
+
+            String[] modes = {"HYBRID", "MEMORY", "DISK"};
+            int mIdx = Math.clamp(state.historyPersistenceMode, 0, 2);
+            obj.addProperty("historyPersistenceMode", modes[mIdx]);
+
+            if (corePath.getParent() != null) Files.createDirectories(corePath.getParent());
+            try (Writer w = Files.newBufferedWriter(corePath, StandardCharsets.UTF_8)) {
+                GSON.toJson(obj, w);
+            }
+            LOGGER.debug("Synchronized Core settings to {}", corePath);
+        } catch (Throwable t) {
+            LOGGER.debug("Could not sync Core settings: {}", t.getMessage());
         }
     }
 }

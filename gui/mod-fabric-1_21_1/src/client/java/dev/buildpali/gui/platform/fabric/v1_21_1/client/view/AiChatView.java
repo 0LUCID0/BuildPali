@@ -102,6 +102,15 @@ public final class AiChatView {
             newChatBtn.textShadow(false);
             tooltip(newChatBtn, Text.translatable("gui.ai.chat.new_chat"));
             tabBar.child(w(newChatBtn));
+
+            var aiSetBtn = Components.button(Text.literal("⚙"), b -> {
+                BuildPaliOwoMainScreen.openSettings(6);
+            });
+            size(aiSetBtn, Sizing.fixed(18), Sizing.fixed(18));
+            aiSetBtn.renderer(ButtonComponent.Renderer.flat(0xFF2B2B36, 0xFFA855F7, 0xFF1E1E24));
+            aiSetBtn.textShadow(false);
+            tooltip(aiSetBtn, Text.translatable("gui.settings.cat.ai"));
+            tabBar.child(w(aiSetBtn));
         } else if (activeChannel == Channel.WHISPER && (chatMgr.getSelectedWhisperPlayer() != null || chatMgr.getSelectedGroupId() != null)) {
             var backBtn = Components.button(Text.translatable("gui.omni_chat.whisper.back"), b -> {
                 chatMgr.setSelectedWhisperPlayer(null);

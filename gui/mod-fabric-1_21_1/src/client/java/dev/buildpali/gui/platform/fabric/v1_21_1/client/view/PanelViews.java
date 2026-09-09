@@ -201,6 +201,7 @@ public class PanelViews {
             net.minecraft.text.Text.translatable("gui.panel.edit.btn_fill").getString(), b -> CommandBuilder.sendSetCommand(patBox.getText()),
             net.minecraft.text.Text.translatable("gui.panel.edit.btn_air").getString(), b -> CommandBuilder.sendSetCommand("air")
         ));
+        content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
     }
 
     public static void buildBrushView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
@@ -226,6 +227,7 @@ public class PanelViews {
                 default -> CommandBuilder.sendBrushCommand("sphere", 5, matBox.getText());
             }
         }));
+        content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
     }
 
     public static void buildShapeView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
@@ -263,6 +265,7 @@ public class PanelViews {
             net.minecraft.text.Text.translatable("gui.panel.shape.solid").getString(), b -> CommandBuilder.sendShapeCommand(shape[0], "stone", 8, 0),
             net.minecraft.text.Text.translatable("gui.panel.shape.hollow").getString(), b -> CommandBuilder.sendHollowShapeCommand(shape[0], "stone", 8, 1)
         ));
+        content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
     }
 
     public static void buildGenerateView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
@@ -283,6 +286,7 @@ public class PanelViews {
                 default -> CommandBuilder.sendGenMazeCommand("stone", 3, 1, "backtracker");
             }
         }));
+        content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.panel.terrain.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(4)));
     }
 
     public static void buildSelectionView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
@@ -303,6 +307,7 @@ public class PanelViews {
             net.minecraft.text.Text.translatable("gui.panel.sel.contract").getString(), b -> CommandBuilder.sendContractCommand(1)
         ));
         content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.panel.sel.clear").getString(), b -> CommandBuilder.sendClearSelectionCommand()));
+        content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
     }
     public static void buildPatternView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(infoLabel(net.minecraft.text.Text.translatable("gui.pattern.panel_header").getString()));
@@ -328,6 +333,7 @@ public class PanelViews {
         content.child(w(patBox));
 
         content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.pattern.btn.set_pattern").getString(), b -> CommandBuilder.sendPatternSetCommand(patBox.getText())));
+        content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
     }
 
     public static void buildMaskView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
@@ -339,6 +345,7 @@ public class PanelViews {
             net.minecraft.text.Text.translatable("gui.panel.mask.btn_set").getString(), b -> CommandBuilder.sendMaskCommand(maskBox.getText()),
             net.minecraft.text.Text.translatable("gui.panel.mask.btn_clear").getString(), b -> CommandBuilder.sendMaskClearCommand()
         ));
+        content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
     }
 
     public static void buildTerrainView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
@@ -360,6 +367,7 @@ public class PanelViews {
             if ("flatten".equals(mode[0])) CommandBuilder.sendTerrainGenerateCommand("flat", 16);
             else CommandBuilder.sendTerrainBrushCommand(mode[0], 8, 0.5);
         }));
+        content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.panel.terrain.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(4)));
     }
 
     // ── 우측 도크 패널(정보/보조 뷰) ──────────────────────
@@ -376,6 +384,7 @@ public class PanelViews {
             net.minecraft.text.Text.translatable("gui.panel.io.list").getString(), b -> CommandBuilder.sendSchematicListCommand(),
             net.minecraft.text.Text.translatable("gui.panel.io.delete").getString(), b -> CommandBuilder.sendSchematicDeleteCommand(nameBox.getText())
         ));
+        content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.panel.io.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(5)));
     }
 
     public static void buildNbtView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
@@ -404,6 +413,7 @@ public class PanelViews {
             net.minecraft.text.Text.translatable("gui.panel.hist.snapshot").getString(), b -> CommandBuilder.sendSnapshotCommand(snapBox.getText()),
             net.minecraft.text.Text.translatable("gui.panel.hist.restore").getString(), b -> CommandBuilder.sendRestoreCommand(snapBox.getText())
         ));
+        content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
     }
 
     public static void buildClipboardView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
@@ -417,6 +427,7 @@ public class PanelViews {
             net.minecraft.text.Text.translatable("gui.panel.clip.flip").getString(), b -> CommandBuilder.sendFlipCommand("x")
         ));
         content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.panel.clip.paste").getString(), b -> CommandBuilder.sendPasteCommand()));
+        content.child(fullWidthBtn(net.minecraft.text.Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
     }
 
     public static void buildRegionInfoView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {

@@ -64,15 +64,20 @@ public final class BuildPaliSettingsModal {
     private final SettingsCategoryPanel models3DioPanel = new Models3DioSettingsPanel();
     private final SettingsCategoryPanel aiAgentPanel = new AiAgentSettingsPanel();
     private final SettingsCategoryPanel performancePanel = new PerformanceSettingsPanel();
-    private final SettingsCategoryPanel moduleInfoPanel = new ModuleInfoSettingsPanel();
+    private final SettingsCategoryPanel moduleInfoPanel = new ModuleInfoSettingsPanel(this::setCategory);
 
     public BuildPaliSettingsModal(BuildPaliOwoMainScreen mainScreen) {
-        this(mainScreen, null);
+        this(mainScreen, null, 0);
     }
 
     public BuildPaliSettingsModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
+        this(mainScreen, onClose, 0);
+    }
+
+    public BuildPaliSettingsModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose, int initialCategory) {
         this.mainScreen = mainScreen;
         this.onClose = onClose;
+        this.selectedCategory = Math.max(0, Math.min(initialCategory, 8));
     }
 
     public FlowLayout buildModal() {
@@ -312,7 +317,7 @@ public final class BuildPaliSettingsModal {
         }
     }
 
-    private void setCategory(int idx) {
+    public void setCategory(int idx) {
         selectedCategory = idx;
         refreshCatHighlights();
         rebuildDetailPanel();

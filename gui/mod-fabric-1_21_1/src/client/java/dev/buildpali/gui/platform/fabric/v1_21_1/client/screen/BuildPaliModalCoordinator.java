@@ -15,15 +15,15 @@ public class BuildPaliModalCoordinator {
     private FlowLayout commandPaletteOverlay;
 
     public void openSettingsModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
+        openSettingsModal(mainScreen, rootComponent, 0);
+    }
+
+    public void openSettingsModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent, int initialCategory) {
         if (rootComponent == null) return;
-        // 이미 열려 있으면 파괴/재생성하지 않는다(반복 클릭에 의한 깜빡임 방지).
-        if (settingsModal != null && settingsModalOverlay != null && settingsModalOverlay.parent() != null) {
-            return;
-        }
         closeCommandPaletteModal();
         closeSettingsModal();
 
-        settingsModal = new BuildPaliSettingsModal(mainScreen, this::closeSettingsModal);
+        settingsModal = new BuildPaliSettingsModal(mainScreen, this::closeSettingsModal, initialCategory);
         settingsModalOverlay = settingsModal.buildModal();
         rootComponent.child(settingsModalOverlay);
         UIButtonStyler.apply(rootComponent);

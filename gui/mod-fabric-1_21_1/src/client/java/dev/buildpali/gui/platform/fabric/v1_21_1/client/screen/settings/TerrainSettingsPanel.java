@@ -3,7 +3,6 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
-import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -11,8 +10,6 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
 import java.util.function.Consumer;
@@ -104,17 +101,32 @@ public final class TerrainSettingsPanel implements SettingsCategoryPanel {
 
         panel.child(accSea.getContainer());
 
-        // ── 아코디언 섹션 3: 지형 쉐이더 & 라이팅 캐시 ──
-        AccordionSection accCache = new AccordionSection(Text.translatable("gui.settings.terrain.sec.cache").getString(), false);
+        // ── 아코디언 섹션 3: 지형 노이즈 스케일 & 옥타브 정밀도 ──
+        AccordionSection accCache = new AccordionSection(Text.translatable("gui.settings.terrain.sec.cache").getString(), true);
         FlowLayout bodyCache = accCache.getBody();
-        var octLbl = Components.label(Text.translatable("gui.settings.terrain.octaves.label")).color(Color.ofArgb(0xFFCCCCCC));
-        tooltip(octLbl, Text.translatable("gui.settings.terrain.octaves.tip"));
-        bodyCache.child(octLbl);
 
-        var smoothLbl = Components.label(Text.translatable("gui.settings.terrain.smooth.label")).color(Color.ofArgb(0xFFAAAAAA));
-        tooltip(smoothLbl, Text.translatable("gui.settings.terrain.smooth.tip"));
-        bodyCache.child(smoothLbl);
+        var scaleSlider = buildSliderRow(Text.translatable("gui.settings.terrain.noise_scale.label").getString(), 10, 200, state.terrainNoiseScale, "", v -> state.terrainNoiseScale = v);
+        tooltip(scaleSlider, Text.translatable("gui.settings.terrain.noise_scale.tip"));
+        bodyCache.child(scaleSlider);
+
+        var octavesSlider = buildSliderRow(Text.translatable("gui.settings.terrain.octaves_slider.label").getString(), 1, 8, state.terrainOctaves, "", v -> state.terrainOctaves = v);
+        tooltip(octavesSlider, Text.translatable("gui.settings.terrain.octaves_slider.tip"));
+        bodyCache.child(octavesSlider);
         panel.child(accCache.getContainer());
+
+        // ── 아코디언 섹션 4: 🖌️ 지형 브러시 & 조형 파라미터 (Terrain Brush Controls) ──
+        AccordionSection accBrush = new AccordionSection(Text.translatable("gui.settings.terrain.sec.brush").getString(), true);
+        FlowLayout bodyBrush = accBrush.getBody();
+
+        var brushRadiusSlider = buildSliderRow(Text.translatable("gui.settings.terrain.brush_radius.label").getString(), 1, 50, state.terrainBrushRadius, "m", v -> state.terrainBrushRadius = v);
+        tooltip(brushRadiusSlider, Text.translatable("gui.settings.terrain.brush_radius.tip"));
+        bodyBrush.child(brushRadiusSlider);
+
+        var brushFalloffSlider = buildSliderRow(Text.translatable("gui.settings.terrain.brush_falloff.label").getString(), 10, 100, (int) Math.round(state.terrainBrushFalloff * 100), "%", v -> state.terrainBrushFalloff = v / 100.0);
+        tooltip(brushFalloffSlider, Text.translatable("gui.settings.terrain.brush_falloff.tip"));
+        bodyBrush.child(brushFalloffSlider);
+
+        panel.child(accBrush.getContainer());
 
         return panel;
     }

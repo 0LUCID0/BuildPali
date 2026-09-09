@@ -344,9 +344,20 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     public void rebuildSettingsDetail() { modalCoordinator.rebuildSettingsDetail(); }
 
     public void openSettingsModal() {
+        openSettingsModal(0);
+    }
+
+    public void openSettingsModal(int categoryIndex) {
         dropdownManager.closeDropdown();
-        modalCoordinator.openSettingsModal(this, uiAdapter != null ? uiAdapter.rootComponent : null);
+        modalCoordinator.openSettingsModal(this, uiAdapter != null ? uiAdapter.rootComponent : null, categoryIndex);
         if (uiAdapter != null) uiAdapter.inflateAndMount();
+    }
+
+    public static void openSettings(int categoryIndex) {
+        var client = net.minecraft.client.MinecraftClient.getInstance();
+        if (client != null && client.currentScreen instanceof BuildPaliOwoMainScreen screen) {
+            screen.openSettingsModal(categoryIndex);
+        }
     }
 
     public void openPatternModal() {

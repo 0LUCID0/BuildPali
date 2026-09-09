@@ -3,8 +3,6 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.buildSliderRow;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
-import io.wispforest.owo.ui.component.ButtonComponent;
-import io.wispforest.owo.ui.component.CheckboxComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -12,8 +10,6 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
 import java.util.function.Consumer;
@@ -115,13 +111,18 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
 
         panel.child(accVoxel.getContainer());
 
-        // ── 아코디언 섹션 3: 라이브러리 저장 경로 ──
-        AccordionSection accDir = new AccordionSection(Text.translatable("gui.settings.models.sec.dir").getString(), false);
+        // ── 아코디언 섹션 3: 라이브러리 저장 경로 & I/O ──
+        AccordionSection accDir = new AccordionSection(Text.translatable("gui.settings.models.sec.dir").getString(), true);
         FlowLayout bodyDir = accDir.getBody();
-        var dirLbl = Components.label(Text.translatable("gui.settings.models.dir.label")).color(Color.ofArgb(0xFFCCCCCC));
-        tooltip(dirLbl, Text.translatable("gui.settings.models.dir.tip"));
+        var dirLbl = Components.label(Text.translatable("gui.settings.models.schem_dir.label")).color(Color.ofArgb(0xFFCCCCCC));
+        tooltip(dirLbl, Text.translatable("gui.settings.models.schem_dir.tip"));
         bodyDir.child(dirLbl);
-        
+
+        var dirInput = Components.textBox(Sizing.fill(100), state.schematicDirectory != null ? state.schematicDirectory : "config/buildpali/schematics");
+        dirInput.onChanged().subscribe(val -> state.schematicDirectory = val.trim());
+        size(dirInput, Sizing.fill(100), Sizing.fixed(18));
+        bodyDir.child(w(dirInput));
+
         FlowLayout ioRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         ioRow.verticalAlignment(VerticalAlignment.CENTER);
         ioRow.gap(6);
@@ -130,8 +131,14 @@ public final class Models3DioSettingsPanel implements SettingsCategoryPanel {
         ioCheck.onChanged(val -> state.asyncIo = val);
         tooltip(ioCheck, Text.translatable("gui.settings.models.async.tip"));
         ioRow.child(w(ioCheck));
-        bodyDir.child(ioRow);
 
+        var prettyCheck = Components.checkbox(Text.translatable("gui.settings.models.pretty_json.check"));
+        prettyCheck.checked(state.exportPrettyJson);
+        prettyCheck.onChanged(val -> state.exportPrettyJson = val);
+        tooltip(prettyCheck, Text.translatable("gui.settings.models.pretty_json.tip"));
+        ioRow.child(w(prettyCheck));
+
+        bodyDir.child(ioRow);
         panel.child(accDir.getContainer());
 
         return panel;

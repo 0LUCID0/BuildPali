@@ -13,8 +13,6 @@ import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
 import java.util.function.Consumer;
@@ -177,6 +175,180 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         bodyHistory.child(overlapRow);
 
         panel.child(accHistory.getContainer());
+
+        // ── 아코디언 섹션 4: 🧩 Core 모듈 엔진 & 성능 예산 (Core Engine & Performance) ──
+        AccordionSection accCore = new AccordionSection(Text.translatable("gui.settings.core.sec.engine").getString(), true);
+        FlowLayout bodyCore = accCore.getBody();
+
+        // 4-1. 완드 도구 아이템 ID (Wand Item ID)
+        FlowLayout wandRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        wandRow.gap(4);
+        var wandLbl = Components.label(Text.translatable("gui.settings.core.wand_item.label")).color(Color.ofArgb(0xFFCCCCCC));
+        tooltip(wandLbl, Text.translatable("gui.settings.core.wand_item.tip"));
+        wandRow.child(wandLbl);
+        var wandInput = Components.textBox(Sizing.fill(100), state.wandItemId != null ? state.wandItemId : "minecraft:wooden_axe");
+        wandInput.onChanged().subscribe(val -> {
+            state.wandItemId = val.trim();
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+        });
+        size(wandInput, Sizing.fill(100), Sizing.fixed(18));
+        wandRow.child(w(wandInput));
+        bodyCore.child(wandRow);
+
+        // 4-2. 광선 추적 최대 도달 거리 슬라이더 (Ray Trace Distance: 16 ~ 1024m)
+        var raySlider = buildSliderRow(Text.translatable("gui.settings.core.ray_distance.label").getString(), 16, 1024, (int) Math.round(state.rayTraceDistance), "m", v -> {
+            state.rayTraceDistance = v;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+        });
+        tooltip(raySlider, Text.translatable("gui.settings.core.ray_distance.tip"));
+        bodyCore.child(raySlider);
+
+        // 4-3. 유체(물/용암) 타겟팅 포함 여부 체크박스
+        FlowLayout fluidRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        fluidRow.verticalAlignment(VerticalAlignment.CENTER);
+        fluidRow.gap(6);
+        var fluidCheck = Components.checkbox(Text.translatable("gui.settings.core.include_fluids.check"));
+        fluidCheck.checked(state.includeFluids);
+        fluidCheck.onChanged(val -> {
+            state.includeFluids = val;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+        });
+        tooltip(fluidCheck, Text.translatable("gui.settings.core.include_fluids.tip"));
+        fluidRow.child(w(fluidCheck));
+        bodyCore.child(fluidRow);
+
+        // 4-4. 틱당 연산 시간 예산 슬라이더 (Tick Time Budget: 5 ~ 45ms)
+        var tickBudgetSlider = buildSliderRow(Text.translatable("gui.settings.core.tick_budget.label").getString(), 5, 45, state.tickTimeBudgetMs, "ms", v -> {
+            state.tickTimeBudgetMs = v;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+        });
+        tooltip(tickBudgetSlider, Text.translatable("gui.settings.core.tick_budget.tip"));
+        bodyCore.child(tickBudgetSlider);
+
+        // 4-5. 히스토리 최대 스냅샷 개수 슬라이더 (History Max Size: 5 ~ 100)
+        var historySizeSlider = buildSliderRow(Text.translatable("gui.settings.core.history_size.label").getString(), 5, 100, state.historyMaxSize, "", v -> {
+            state.historyMaxSize = v;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+        });
+        tooltip(historySizeSlider, Text.translatable("gui.settings.core.history_size.tip"));
+        bodyCore.child(historySizeSlider);
+
+        // 4-6. 최대 실행 취소 한도 슬라이더 (Max Undo Count: 5 ~ 100)
+        var maxUndoSlider = buildSliderRow(Text.translatable("gui.settings.core.undo_count.label").getString(), 5, 100, state.historyMaxUndoCount, "", v -> {
+            state.historyMaxUndoCount = v;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+        });
+        tooltip(maxUndoSlider, Text.translatable("gui.settings.core.undo_count.tip"));
+        bodyCore.child(maxUndoSlider);
+
+        // 4-7. 히스토리 저장 모드 (Persistence Mode: 콤보박스)
+        FlowLayout persistRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        persistRow.gap(4);
+        var persistLbl = Components.label(Text.translatable("gui.settings.core.persistence_mode.label")).color(Color.ofArgb(0xFFCCCCCC));
+        tooltip(persistLbl, Text.translatable("gui.settings.core.persistence_mode.tip"));
+        persistRow.child(persistLbl);
+        String[] persistOptions = {
+                Text.translatable("gui.settings.core.persistence.hybrid").getString(),
+                Text.translatable("gui.settings.core.persistence.memory").getString(),
+                Text.translatable("gui.settings.core.persistence.disk").getString()
+        };
+        var persistCombo = createCombobox(persistOptions, state.historyPersistenceMode, idx -> {
+            state.historyPersistenceMode = idx;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+        });
+        persistRow.child(w(persistCombo));
+        bodyCore.child(persistRow);
+
+        // 4-8. 미확인 레거시 블록 매핑 정책 (Unknown Mapping Policy: 콤보박스)
+        FlowLayout policyRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        policyRow.gap(4);
+        var policyLbl = Components.label(Text.translatable("gui.settings.core.unknown_policy.label")).color(Color.ofArgb(0xFFCCCCCC));
+        tooltip(policyLbl, Text.translatable("gui.settings.core.unknown_policy.tip"));
+        policyRow.child(policyLbl);
+        String[] policyOptions = {
+                Text.translatable("gui.settings.core.unknown_policy.warn").getString(),
+                Text.translatable("gui.settings.core.unknown_policy.strict").getString(),
+                Text.translatable("gui.settings.core.unknown_policy.silent").getString()
+        };
+        var policyCombo = createCombobox(policyOptions, state.unknownMappingPolicy, idx -> {
+            state.unknownMappingPolicy = idx;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+        });
+        policyRow.child(w(policyCombo));
+        bodyCore.child(policyRow);
+
+        // 4-9. 클립보드 최대 블록 용량 슬라이더 (Clipboard Max Blocks: 10k ~ 1M)
+        var clipSlider = buildSliderRow(Text.translatable("gui.settings.core.clipboard_max.label").getString(), 10000, 1000000, state.clipboardMaxBlocks, "", v -> {
+            state.clipboardMaxBlocks = v;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+        });
+        tooltip(clipSlider, Text.translatable("gui.settings.core.clipboard_max.tip"));
+        bodyCore.child(clipSlider);
+
+        // 4-10. 최대 선택 영역 체적 슬라이더 (Max Selection Volume: 100k ~ 50M)
+        var volumeSlider = buildSliderRow(Text.translatable("gui.settings.core.max_volume.label").getString(), 100000, 50000000, state.maxSelectionVolume, "", v -> {
+            state.maxSelectionVolume = v;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+        });
+        tooltip(volumeSlider, Text.translatable("gui.settings.core.max_volume.tip"));
+        bodyCore.child(volumeSlider);
+
+        // 4-11. 미확인 블록 대체 블록 ID 텍스트박스
+        FlowLayout fallbackRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        fallbackRow.gap(4);
+        var fallbackLbl = Components.label(Text.translatable("gui.settings.core.fallback_id.label")).color(Color.ofArgb(0xFFCCCCCC));
+        tooltip(fallbackLbl, Text.translatable("gui.settings.core.fallback_id.tip"));
+        fallbackRow.child(fallbackLbl);
+        var fallbackInput = Components.textBox(Sizing.fill(100), state.unknownMappingFallback != null ? state.unknownMappingFallback : "minecraft:air");
+        fallbackInput.onChanged().subscribe(val -> {
+            state.unknownMappingFallback = val.trim();
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+        });
+        size(fallbackInput, Sizing.fill(100), Sizing.fixed(18));
+        fallbackRow.child(w(fallbackInput));
+        bodyCore.child(fallbackRow);
+
+        // 4-12 ~ 4-14. 작업 피드백 체크박스 그룹
+        FlowLayout progRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        progRow.verticalAlignment(VerticalAlignment.CENTER);
+        progRow.gap(6);
+        var progCheck = Components.checkbox(Text.translatable("gui.settings.core.progress_bar.check"));
+        progCheck.checked(state.showProgressBar);
+        progCheck.onChanged(val -> {
+            state.showProgressBar = val;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+        });
+        tooltip(progCheck, Text.translatable("gui.settings.core.progress_bar.tip"));
+        progRow.child(w(progCheck));
+        bodyCore.child(progRow);
+
+        FlowLayout actionRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        actionRow.verticalAlignment(VerticalAlignment.CENTER);
+        actionRow.gap(6);
+        var actionCheck = Components.checkbox(Text.translatable("gui.settings.core.actionbar.check"));
+        actionCheck.checked(state.showActionBarProgress);
+        actionCheck.onChanged(val -> {
+            state.showActionBarProgress = val;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+        });
+        tooltip(actionCheck, Text.translatable("gui.settings.core.actionbar.tip"));
+        actionRow.child(w(actionCheck));
+        bodyCore.child(actionRow);
+
+        FlowLayout soundRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        soundRow.verticalAlignment(VerticalAlignment.CENTER);
+        soundRow.gap(6);
+        var soundCheck = Components.checkbox(Text.translatable("gui.settings.core.sound.check"));
+        soundCheck.checked(state.playSoundOnComplete);
+        soundCheck.onChanged(val -> {
+            state.playSoundOnComplete = val;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(state);
+        });
+        tooltip(soundCheck, Text.translatable("gui.settings.core.sound.tip"));
+        soundRow.child(w(soundCheck));
+        bodyCore.child(soundRow);
+
+        panel.child(accCore.getContainer());
 
         return panel;
     }

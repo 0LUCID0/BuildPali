@@ -33,6 +33,42 @@ public class EditorSettingsState {
     public double hydraulicErosionIntensity = 0.65; // 0.0 ~ 1.0 (65%)
     public int    seaLevelY                 = 63;   // Y=63 (Minecraft Datum Sea Level)
 
+    // ── Core Module Settings ──
+    public String wandItemId = "minecraft:wooden_axe";
+    public double rayTraceDistance = 256.0;
+    public boolean includeFluids = false;
+    public int tickTimeBudgetMs = 40;
+    public int historyMaxSize = 20;
+    public int historyMaxUndoCount = 20;
+    public int historyPersistenceMode = 0; // 0: HYBRID, 1: MEMORY, 2: DISK
+    public int clipboardMaxBlocks = 500000;
+    public int maxSelectionVolume = 10000000;
+    public int unknownMappingPolicy = 0; // 0: WARN_AND_FALLBACK, 1: STRICT, 2: SILENT_FALLBACK
+    public String unknownMappingFallback = "minecraft:air";
+    public boolean showProgressBar = true;
+    public boolean showActionBarProgress = true;
+    public boolean playSoundOnComplete = true;
+
+    // ── Terrain Module Settings ──
+    public int terrainBrushRadius = 10;
+    public double terrainBrushFalloff = 0.5;
+    public int terrainNoiseScale = 50;
+    public int terrainOctaves = 4;
+
+    // ── 3D I/O Module Settings ──
+    public String schematicDirectory = "config/buildpali/schematics";
+    public boolean exportPrettyJson = true;
+
+    // ── AI Module Settings ──
+    public boolean useLocalLlm = true;
+    public double aiTemperature = 0.4;
+    public int aiMaxTokens = 512;
+    public boolean aiAutoExecute = false;
+    public boolean aiEnableChainOfThought = true;
+    public boolean aiEnableFewShot = true;
+    public String aiBaseUrl = "https://api.openai.com/v1/chat/completions";
+    public int localModelsCacheTtlSeconds = 300;
+
     // ⚙ 모달 설정창 전역 상태 (Global Settings State)
     // Camera
     public boolean noclipActive = true;
@@ -93,6 +129,38 @@ public class EditorSettingsState {
         fixedPlaceDistance = 10.0;
         hydraulicErosionIntensity = 0.65;
         seaLevelY = 63;
+
+        wandItemId = "minecraft:wooden_axe";
+        rayTraceDistance = 256.0;
+        includeFluids = false;
+        tickTimeBudgetMs = 40;
+        historyMaxSize = 20;
+        historyMaxUndoCount = 20;
+        historyPersistenceMode = 0;
+        clipboardMaxBlocks = 500000;
+        maxSelectionVolume = 10000000;
+        unknownMappingPolicy = 0;
+        unknownMappingFallback = "minecraft:air";
+        showProgressBar = true;
+        showActionBarProgress = true;
+        playSoundOnComplete = true;
+
+        terrainBrushRadius = 10;
+        terrainBrushFalloff = 0.5;
+        terrainNoiseScale = 50;
+        terrainOctaves = 4;
+
+        schematicDirectory = "config/buildpali/schematics";
+        exportPrettyJson = true;
+
+        useLocalLlm = true;
+        aiTemperature = 0.4;
+        aiMaxTokens = 512;
+        aiAutoExecute = false;
+        aiEnableChainOfThought = true;
+        aiEnableFewShot = true;
+        aiBaseUrl = "https://api.openai.com/v1/chat/completions";
+        localModelsCacheTtlSeconds = 300;
 
         noclipActive = true;
         shiftSpeedMultiplier = 2.5;
