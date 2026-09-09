@@ -475,19 +475,27 @@ public final class MeshDeformEngine {
     private static boolean hasAdjacentSolid(
             BlockAccessor3i worldAccess,
             int px, int py, int pz) {
-        return !isAir(worldAccess.getBlock(px + 1, py, pz))
-            || !isAir(worldAccess.getBlock(px - 1, py, pz))
-            || !isAir(worldAccess.getBlock(px, py + 1, pz))
-            || !isAir(worldAccess.getBlock(px, py - 1, pz))
-            || !isAir(worldAccess.getBlock(px, py, pz + 1))
-            || !isAir(worldAccess.getBlock(px, py, pz - 1));
+        // Fast path 1: Ground/bottom block is solid in >80% of cases -> check py - 1 first
+        if (!isAir(worldAccess.getBlock(px, py - 1, pz))) return true;
+        // Fast path 2: Horizontal cardinal neighbors
+        if (!isAir(worldAccess.getBlock(px + 1, py, pz))) return true;
+        if (!isAir(worldAccess.getBlock(px - 1, py, pz))) return true;
+        if (!isAir(worldAccess.getBlock(px, py, pz + 1))) return true;
+        if (!isAir(worldAccess.getBlock(px, py, pz - 1))) return true;
+        // Top block
+        return !isAir(worldAccess.getBlock(px, py + 1, pz));
     }
 
     // =========================================================================
 
     private static boolean isAir(String id) {
-        return id == null || id.equals("air") || id.equals("minecraft:air")
-            || id.endsWith(":air");
+        if (id == null || id.isEmpty()) return true;
+        int len = id.length();
+        // Air block IDs always end with 'r' ("air", "minecraft:air", "cave_air", "void_air")
+        if (id.charAt(len - 1) == 'r') {
+            return id.equals("minecraft:air") || id.equals("air") || id.endsWith(":air");
+        }
+        return false;
     }
 }
 

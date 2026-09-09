@@ -78,13 +78,22 @@ public final class MeshDeformCommandHandler {
         BlockPos3i centerBp = new BlockPos3i(
             centre.getX(), centre.getY(), centre.getZ());
 
+        int cy = centre.getY();
+        int searchTop = Math.min(world.getTopY() - 1, cy + radius + 4);
+        int searchBottom = Math.max(world.getBottomY(), cy - radius - 4);
+        net.minecraft.util.math.BlockPos.Mutable surfPos = new net.minecraft.util.math.BlockPos.Mutable();
+
         BiFunction<Integer, Integer, Integer> surfaceFinder = (bx, bz) -> {
-            int topY = world.getTopY() - 1;
-            for (int y = topY; y >= world.getBottomY(); y--) {
-                BlockState bs = world.getBlockState(new BlockPos(bx, y, bz));
-                if (!bs.isAir()) return y;
+            int worldSurfaceY = world.getTopY(net.minecraft.world.Heightmap.Type.WORLD_SURFACE, bx, bz) - 1;
+            if (cy >= worldSurfaceY - 4) {
+                return worldSurfaceY;
             }
-            return -1;
+            for (int y = searchTop; y >= searchBottom; y--) {
+                if (!world.getBlockState(surfPos.set(bx, y, bz)).isAir()) {
+                    return y;
+                }
+            }
+            return worldSurfaceY >= 0 ? worldSurfaceY : -1;
         };
 
         net.minecraft.util.math.BlockPos.Mutable mutablePos = new net.minecraft.util.math.BlockPos.Mutable();

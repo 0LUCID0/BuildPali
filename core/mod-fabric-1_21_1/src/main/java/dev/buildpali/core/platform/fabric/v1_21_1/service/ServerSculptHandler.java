@@ -73,13 +73,25 @@ public final class ServerSculptHandler {
             BlockPos centre = payload.center();
             BlockPos3i centerBp = new BlockPos3i(centre.getX(), centre.getY(), centre.getZ());
 
-            // ── 4. Surface finder ─────────────────────────────────────────────
+            // ── 4. High-performance Surface Finder (O(1) Heightmap + Local Bounded Fallback)
+            int cy = centre.getY();
+            int searchTop = Math.min(world.getTopY() - 1, cy + radius + 4);
+            int searchBottom = Math.max(world.getBottomY(), cy - radius - 4);
+            net.minecraft.util.math.BlockPos.Mutable surfPos = new net.minecraft.util.math.BlockPos.Mutable();
+
             BiFunction<Integer, Integer, Integer> surfaceFinder = (bx, bz) -> {
-                for (int y = world.getTopY() - 1; y >= world.getBottomY(); y--) {
-                    if (!world.getBlockState(new BlockPos(bx, y, bz)).isAir())
-                        return y;
+                int worldSurfaceY = world.getTopY(net.minecraft.world.Heightmap.Type.WORLD_SURFACE, bx, bz) - 1;
+                // If the sculpt center is near or above the surface, heightmap gives exact O(1) top block
+                if (cy >= worldSurfaceY - 4) {
+                    return worldSurfaceY;
                 }
-                return -1;
+                // Otherwise (cave / overhang / cliff underside), search only within brush local Y window
+                for (int y = searchTop; y >= searchBottom; y--) {
+                    if (!world.getBlockState(surfPos.set(bx, y, bz)).isAir()) {
+                        return y;
+                    }
+                }
+                return worldSurfaceY >= 0 ? worldSurfaceY : -1;
             };
 
             // ── 5. World accessor (Zero-Allocation via MutableBlockPos) ──────
