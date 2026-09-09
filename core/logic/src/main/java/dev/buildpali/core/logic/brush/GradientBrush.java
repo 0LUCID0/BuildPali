@@ -43,17 +43,25 @@ public class GradientBrush extends AbstractBrush implements BrushTool {
         int changed = 0;
         double radiusSq = size * size;
 
-        for (int dx = -size; dx <= size; dx++) {
-            for (int dy = -size; dy <= size; dy++) {
-                for (int dz = -size; dz <= size; dz++) {
-                    double distSq = dx * dx + dy * dy + dz * dz;
-                    if (distSq > radiusSq) continue;
+        double invSize = 1.0 / size;
 
-                    BlockPos3i pos = BlockPos3i.of(cx + dx, cy + dy, cz + dz);
+        for (int dx = -size; dx <= size; dx++) {
+            int px = cx + dx;
+            double dxSq = dx * dx;
+            for (int dz = -size; dz <= size; dz++) {
+                double xzSq = dxSq + dz * dz;
+                if (xzSq > radiusSq) continue;
+                int pz = cz + dz;
+                int maxDy = (int) Math.sqrt(radiusSq - xzSq);
+
+                for (int dy = -maxDy; dy <= maxDy; dy++) {
+                    double distSq = xzSq + dy * dy;
+
+                    BlockPos3i pos = BlockPos3i.of(px, cy + dy, pz);
                     if (!context.isWithinBounds(pos)) continue;
 
                     // Calculate gradient factor (0 = center, 1 = edge)
-                    double factor = Math.sqrt(distSq) / size;
+                    double factor = Math.sqrt(distSq) * invSize;
 
                     // Add some noise for natural look
                     factor += (random.nextDouble() - 0.5) * 0.2;

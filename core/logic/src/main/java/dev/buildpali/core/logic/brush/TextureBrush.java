@@ -38,21 +38,32 @@ public class TextureBrush extends AbstractBrush implements BrushTool {
     @Override public String getMask()       { return mask; }
     @Override public void   setMask(String m) { this.mask = m; }
 
+    private static final int[] LATERAL_DX = {1, -1, 0, 0};
+    private static final int[] LATERAL_DZ = {0, 0, 1, -1};
+
     @Override
     public void apply(BrushContext ctx) {
         BlockPos3i center = ctx.getTargetPos();
         int cx = center.getX(), cy = center.getY(), cz = center.getZ();
+        int radiusSq = size * size;
 
         for (int x = -size; x <= size; x++) {
-            for (int y = -size; y <= size; y++) {
-                for (int z = -size; z <= size; z++) {
-                    if (x*x + y*y + z*z > size*size) continue;
-                    BlockPos3i pos = BlockPos3i.of(cx+x, cy+y, cz+z);
+            int px = cx + x;
+            int xSq = x * x;
+            for (int z = -size; z <= size; z++) {
+                int xzSq = xSq + z * z;
+                if (xzSq > radiusSq) continue;
+                int pz = cz + z;
+                int maxY = (int) Math.sqrt(radiusSq - xzSq);
+
+                for (int y = -maxY; y <= maxY; y++) {
+                    int py = cy + y;
+                    BlockPos3i pos = BlockPos3i.of(px, py, pz);
                     if (!ctx.isWithinBounds(pos)) continue;
                     Block cur = ctx.getBlock(pos);
                     if (cur == null || isAir(cur)) continue;
                     // Estimate slope by counting solid neighbors above
-                    double slope = computeSlope(ctx, cx+x, cy+y, cz+z);
+                    double slope = computeSlope(ctx, px, py, pz);
                     Block place = slope <= slopeCutoff ? flatBlock : steepBlock;
                     if (place != null) ctx.setBlock(pos, place);
                 }
@@ -61,17 +72,16 @@ public class TextureBrush extends AbstractBrush implements BrushTool {
     }
 
     /** Slope 0.0 = flat top (no solid above), 1.0 = fully vertical (solid on all sides). */
-    private double computeSlope(BrushContext ctx, int x, int y, int z) {
+    private static double computeSlope(BrushContext ctx, int x, int y, int z) {
         Block above = ctx.getBlock(BlockPos3i.of(x, y+1, z));
         if (above != null && !isAir(above)) return 1.0; // covered → steep
         // Count solid lateral neighbors
         int solid = 0;
-        int[] dx = {1,-1,0,0}, dz = {0,0,1,-1};
         for (int i = 0; i < 4; i++) {
-            Block n = ctx.getBlock(BlockPos3i.of(x+dx[i], y, z+dz[i]));
+            Block n = ctx.getBlock(BlockPos3i.of(x + LATERAL_DX[i], y, z + LATERAL_DZ[i]));
             if (n != null && !isAir(n)) solid++;
         }
-        return solid / 4.0;
+        return solid * 0.25;
     }
 
     private static boolean isAir(Block b) {

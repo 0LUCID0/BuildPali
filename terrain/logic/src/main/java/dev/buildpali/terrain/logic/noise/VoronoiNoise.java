@@ -87,6 +87,8 @@ public class VoronoiNoise implements NoiseGenerator {
         double dist2 = Double.MAX_VALUE;
         long cellValue = 0;
 
+        boolean isEuclidean = (distanceType == DistanceType.EUCLIDEAN);
+
         // Check surrounding cells
         for (int dx = -1; dx <= 1; dx++) {
             for (int dy = -1; dy <= 1; dy++) {
@@ -99,7 +101,7 @@ public class VoronoiNoise implements NoiseGenerator {
                 double px = cx + nextDouble(cellSeed, 1);
                 double py = cy + nextDouble(cellSeed, 2);
 
-                double dist = distance(x, y, px, py);
+                double dist = isEuclidean ? distanceSq(x, y, px, py) : distance(x, y, px, py);
 
                 if (dist < dist1) {
                     dist2 = dist1;
@@ -108,6 +110,16 @@ public class VoronoiNoise implements NoiseGenerator {
                 } else if (dist < dist2) {
                     dist2 = dist;
                 }
+            }
+        }
+
+        if (isEuclidean) {
+            if (returnType == ReturnType.CELL_VALUE) {
+                return (cellValue & 0xFFFFFFFFL) / (double) 0xFFFFFFFFL * 2.0 - 1.0;
+            }
+            dist1 = Math.sqrt(dist1);
+            if (returnType != ReturnType.DISTANCE) {
+                dist2 = Math.sqrt(dist2);
             }
         }
 
@@ -134,6 +146,7 @@ public class VoronoiNoise implements NoiseGenerator {
         double dist1 = Double.MAX_VALUE;
         double dist2 = Double.MAX_VALUE;
         long cellValue = 0;
+        boolean isEuclidean = (distanceType == DistanceType.EUCLIDEAN);
 
         // Check surrounding cells
         for (int dx = -1; dx <= 1; dx++) {
@@ -149,7 +162,7 @@ public class VoronoiNoise implements NoiseGenerator {
                     double py = cy + nextDouble(cellSeed, 2);
                     double pz = cz + nextDouble(cellSeed, 3);
 
-                    double dist = distance3D(x, y, z, px, py, pz);
+                    double dist = isEuclidean ? distanceSq3D(x, y, z, px, py, pz) : distance3D(x, y, z, px, py, pz);
 
                     if (dist < dist1) {
                         dist2 = dist1;
@@ -159,6 +172,16 @@ public class VoronoiNoise implements NoiseGenerator {
                         dist2 = dist;
                     }
                 }
+            }
+        }
+
+        if (isEuclidean) {
+            if (returnType == ReturnType.CELL_VALUE) {
+                return (cellValue & 0xFFFFFFFFL) / (double) 0xFFFFFFFFL * 2.0 - 1.0;
+            }
+            dist1 = Math.sqrt(dist1);
+            if (returnType != ReturnType.DISTANCE) {
+                dist2 = Math.sqrt(dist2);
             }
         }
 
@@ -173,6 +196,19 @@ public class VoronoiNoise implements NoiseGenerator {
             default:
                 return dist1 * 2.0 - 1.0;
         }
+    }
+
+    private static double distanceSq(double x1, double y1, double x2, double y2) {
+        double dx = x2 - x1;
+        double dy = y2 - y1;
+        return dx * dx + dy * dy;
+    }
+
+    private static double distanceSq3D(double x1, double y1, double z1, double x2, double y2, double z2) {
+        double dx = x2 - x1;
+        double dy = y2 - y1;
+        double dz = z2 - z1;
+        return dx * dx + dy * dy + dz * dz;
     }
 
     private double distance(double x1, double y1, double x2, double y2) {

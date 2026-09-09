@@ -42,18 +42,24 @@ public class LayerBrush extends AbstractBrush implements BrushTool {
         BlockPos3i center = ctx.getTargetPos();
         int cx = center.getX(), cy = center.getY(), cz = center.getZ();
 
+        int radiusSq = size * size;
+        int maxDepth = size + midDepth + 2;
+
         for (int x = -size; x <= size; x++) {
+            int px = cx + x;
+            int xSq = x * x;
             for (int z = -size; z <= size; z++) {
-                if (x*x + z*z > size*size) continue;
+                if (xSq + z * z > radiusSq) continue;
+                int pz = cz + z;
                 // Find surface Y in this column
                 int topY = cy;
                 for (int dy = size; dy >= -size; dy--) {
-                    Block b = ctx.getBlock(BlockPos3i.of(cx+x, cy+dy, cz+z));
+                    Block b = ctx.getBlock(BlockPos3i.of(px, cy + dy, pz));
                     if (b != null && !isAir(b)) { topY = cy + dy; break; }
                 }
                 // Apply layers downward from surface
-                for (int depth = 0; depth < size + midDepth + 2; depth++) {
-                    BlockPos3i pos = BlockPos3i.of(cx+x, topY - depth, cz+z);
+                for (int depth = 0; depth < maxDepth; depth++) {
+                    BlockPos3i pos = BlockPos3i.of(px, topY - depth, pz);
                     if (!ctx.isWithinBounds(pos)) continue;
                     Block cur = ctx.getBlock(pos);
                     if (cur == null || isAir(cur)) continue;

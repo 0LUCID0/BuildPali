@@ -62,13 +62,19 @@ public class LineBrush extends AbstractBrush implements BrushTool {
     private void drawLine(BrushContext ctx, BlockPos3i a, BlockPos3i b) {
         int x1 = a.getX(), y1 = a.getY(), z1 = a.getZ();
         int x2 = b.getX(), y2 = b.getY(), z2 = b.getZ();
-        int dx = x2-x1, dy = y2-y1, dz = z2-z1;
+        int dx = x2 - x1, dy = y2 - y1, dz = z2 - z1;
         int steps = Math.max(Math.max(Math.abs(dx), Math.abs(dy)), Math.abs(dz));
         if (steps == 0) { placeThick(ctx, x1, y1, z1); return; }
+
+        float invSteps = 1.0f / steps;
+        float stepX = dx * invSteps;
+        float stepY = dy * invSteps;
+        float stepZ = dz * invSteps;
+
         for (int i = 0; i <= steps; i++) {
-            int px = Math.round(x1 + (float)dx * i / steps);
-            int py = Math.round(y1 + (float)dy * i / steps);
-            int pz = Math.round(z1 + (float)dz * i / steps);
+            int px = Math.round(x1 + stepX * i);
+            int py = Math.round(y1 + stepY * i);
+            int pz = Math.round(z1 + stepZ * i);
             placeThick(ctx, px, py, pz);
         }
     }
@@ -79,13 +85,21 @@ public class LineBrush extends AbstractBrush implements BrushTool {
             if (ctx.isWithinBounds(pos)) ctx.setBlock(pos, material);
         } else {
             int r = thickness - 1;
-            for (int dx = -r; dx <= r; dx++)
-                for (int dy2 = -r; dy2 <= r; dy2++)
-                    for (int dz = -r; dz <= r; dz++) {
-                        if (dx*dx+dy2*dy2+dz*dz > r*r) continue;
-                        BlockPos3i pos = BlockPos3i.of(x+dx, y+dy2, z+dz);
+            int r2 = r * r;
+            for (int dx = -r; dx <= r; dx++) {
+                int px = x + dx;
+                int dx2 = dx * dx;
+                for (int dz = -r; dz <= r; dz++) {
+                    int xz2 = dx2 + dz * dz;
+                    if (xz2 > r2) continue;
+                    int pz = z + dz;
+                    int maxDy = (int) Math.sqrt(r2 - xz2);
+                    for (int dy2 = -maxDy; dy2 <= maxDy; dy2++) {
+                        BlockPos3i pos = BlockPos3i.of(px, y + dy2, pz);
                         if (ctx.isWithinBounds(pos)) ctx.setBlock(pos, material);
                     }
+                }
+            }
         }
     }
 

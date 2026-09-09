@@ -45,11 +45,17 @@ public class NoiseBrush extends AbstractBrush implements BrushTool {
         int cx = center.getX(), cy = center.getY(), cz = center.getZ();
         int amplitude = Math.max(1, (int)(size * 0.5 * intensity));
 
+        int radiusSq = size * size;
+        double scaleFactor = scale * 0.1;
+
         for (int x = -size; x <= size; x++) {
+            int px = cx + x;
+            int xSq = x * x;
+            double nx = px * scaleFactor;
             for (int z = -size; z <= size; z++) {
-                if (x*x + z*z > size*size) continue;
-                double nx = (cx + x) * scale * 0.1;
-                double nz = (cz + z) * scale * 0.1;
+                if (xSq + z * z > radiusSq) continue;
+                int pz = cz + z;
+                double nz = pz * scaleFactor;
                 double raw = sampleNoise(nx, nz);
                 int delta = (int)(raw * amplitude);
                 if (delta == 0) continue;
@@ -58,20 +64,20 @@ public class NoiseBrush extends AbstractBrush implements BrushTool {
                 int topY = cy;
                 Block top = null;
                 for (int dy = size; dy >= -size; dy--) {
-                    Block b = ctx.getBlock(BlockPos3i.of(cx+x, cy+dy, cz+z));
+                    Block b = ctx.getBlock(BlockPos3i.of(px, cy + dy, pz));
                     if (b != null && !isAir(b)) { topY = cy + dy; top = b; break; }
                 }
                 if (top == null) continue;
-                Block air = ctx.getBlock(BlockPos3i.of(0, 999, 0)); // get any non-null block; we'll use null for air
 
                 if (delta > 0) {
+                    Block placeMat = material != null ? material : top;
                     for (int i = 1; i <= delta; i++) {
-                        BlockPos3i pos = BlockPos3i.of(cx+x, topY+i, cz+z);
-                        if (ctx.isWithinBounds(pos)) ctx.setBlock(pos, material != null ? material : top);
+                        BlockPos3i pos = BlockPos3i.of(px, topY + i, pz);
+                        if (ctx.isWithinBounds(pos)) ctx.setBlock(pos, placeMat);
                     }
                 } else {
                     for (int i = 0; i < -delta; i++) {
-                        BlockPos3i pos = BlockPos3i.of(cx+x, topY-i, cz+z);
+                        BlockPos3i pos = BlockPos3i.of(px, topY - i, pz);
                         if (ctx.isWithinBounds(pos)) ctx.setBlock(pos, null); // null = air
                     }
                 }

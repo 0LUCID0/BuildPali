@@ -87,19 +87,25 @@ public class ErodeBrush implements TerrainBrush {
             return changes;
         }
 
+        double invRadius = 1.0 / radius;
+
         // 침식 시뮬레이션: 높은 곳에서 낮은 곳으로 블록 이동 (O(1) 인덱스 및 제로 할당)
         for (int dx = -radius; dx <= radius; dx++) {
+            int dxSq = dx * dx;
             int rowOffset = (dx + radius) * diam;
+            int x = centerX + dx;
             for (int dz = -radius; dz <= radius; dz++) {
+                int distSq = dxSq + dz * dz;
+                if (distSq >= radiusSq) continue;
+
                 int currentHeight = heightGrid[rowOffset + (dz + radius)];
                 if (currentHeight < 0) continue;
 
-                int x = centerX + dx;
                 int z = centerZ + dz;
 
                 // 중심에서의 거리 기반 감쇠
-                double dist = Math.sqrt((double) dx * dx + (double) dz * dz);
-                double falloff = 1.0 - (dist / radius);
+                double dist = Math.sqrt((double) distSq);
+                double falloff = 1.0 - (dist * invRadius);
                 if (falloff <= 0) continue;
 
                 // 주변 4방향에서 가장 낮은 이웃 찾기 (배열 할당 없이 직접 검사)

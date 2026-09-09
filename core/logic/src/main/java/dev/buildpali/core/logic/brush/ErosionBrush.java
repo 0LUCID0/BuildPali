@@ -37,6 +37,10 @@ public class ErosionBrush extends AbstractBrush implements BrushTool {
         return "Erosion Brush";
     }
 
+    private static final int[] NX = {1, -1, 0, 0, 0, 0};
+    private static final int[] NY = {0, 0, 1, -1, 0, 0};
+    private static final int[] NZ = {0, 0, 0, 0, 1, -1};
+
     @Override
     public void apply(BrushContext context) {
         BlockPos3i center = context.getTargetPos();
@@ -46,19 +50,22 @@ public class ErosionBrush extends AbstractBrush implements BrushTool {
 
         int changed = 0;
         double radiusSq = size * size;
+        double invSizeHalf = 0.5 / size;
 
         for (int iter = 0; iter < iterations; iter++) {
             for (int dx = -size; dx <= size; dx++) {
+                int worldX = cx + dx;
+                double dxSq = dx * dx;
                 for (int dz = -size; dz <= size; dz++) {
+                    double distSq = dxSq + dz * dz;
                     // Circular check
-                    if (dx * dx + dz * dz > radiusSq) continue;
+                    if (distSq > radiusSq) continue;
 
-                    int worldX = cx + dx;
                     int worldZ = cz + dz;
 
                     // Distance from center factor (calculated once per column)
-                    double dist = Math.sqrt((double) dx * dx + (double) dz * dz);
-                    double distFactor = 1.0 - (dist / size * 0.5);
+                    double dist = Math.sqrt(distSq);
+                    double distFactor = 1.0 - (dist * invSizeHalf);
 
                     // Find the top block at this column
                     for (int dy = 5; dy >= -5; dy--) {
@@ -87,12 +94,10 @@ public class ErosionBrush extends AbstractBrush implements BrushTool {
         context.sendMessage("Erosion applied: " + changed + " blocks removed");
     }
 
-    private int countExposedFaces(BrushContext context, int x, int y, int z) {
+    private static int countExposedFaces(BrushContext context, int x, int y, int z) {
         int exposed = 0;
-        int[][] neighbors = {{1,0,0}, {-1,0,0}, {0,1,0}, {0,-1,0}, {0,0,1}, {0,0,-1}};
-
-        for (int[] n : neighbors) {
-            BlockPos3i neighbor = BlockPos3i.of(x + n[0], y + n[1], z + n[2]);
+        for (int i = 0; i < 6; i++) {
+            BlockPos3i neighbor = BlockPos3i.of(x + NX[i], y + NY[i], z + NZ[i]);
             Block block = context.getBlock(neighbor);
             if (block == null || block.getId().contains("air")) {
                 exposed++;

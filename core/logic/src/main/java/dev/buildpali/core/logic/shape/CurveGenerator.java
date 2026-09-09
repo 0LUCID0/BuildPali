@@ -80,52 +80,37 @@ public final class CurveGenerator {
             double segLen = distance(p1, p2);
             int steps = Math.max(4, (int) Math.ceil(segLen * 4));
 
+            double m1x = tension * (p2.getX() - p0.getX());
+            double m1y = tension * (p2.getY() - p0.getY());
+            double m1z = tension * (p2.getZ() - p0.getZ());
+            double m2x = tension * (p3.getX() - p1.getX());
+            double m2y = tension * (p3.getY() - p1.getY());
+            double m2z = tension * (p3.getZ() - p1.getZ());
+
+            int p1x = p1.getX(), p1y = p1.getY(), p1z = p1.getZ();
+            int p2x = p2.getX(), p2y = p2.getY(), p2z = p2.getZ();
+            double invSteps = 1.0 / steps;
+
             for (int s = 0; s <= steps; s++) {
-                double t = s / (double) steps;
-                double[] pos = catmullRomPoint(p0, p1, p2, p3, t, tension);
-                int bx = (int) Math.round(pos[0]);
-                int by = (int) Math.round(pos[1]);
-                int bz = (int) Math.round(pos[2]);
+                double t = s * invSteps;
+                double t2 = t * t;
+                double t3 = t2 * t;
+
+                double h00 =  2 * t3 - 3 * t2 + 1;
+                double h10 =      t3 - 2 * t2 + t;
+                double h01 = -2 * t3 + 3 * t2;
+                double h11 =      t3 -     t2;
+
+                int bx = (int) Math.round(h00 * p1x + h10 * m1x + h01 * p2x + h11 * m2x);
+                int by = (int) Math.round(h00 * p1y + h10 * m1y + h01 * p2y + h11 * m2y);
+                int bz = (int) Math.round(h00 * p1z + h10 * m1z + h01 * p2z + h11 * m2z);
+
                 BlockPos3i bp = new BlockPos3i(bx, by, bz);
                 addWithThickness(visited, bp, thickness);
             }
         }
 
         return new ArrayList<>(visited);
-    }
-
-    // -------------------------------------------------------------------------
-    // Catmull-Rom math
-    // -------------------------------------------------------------------------
-
-    /**
-     * Evaluates the Catmull-Rom spline at parameter {@code t} (0..1) for the
-     * segment defined by four points.
-     */
-    private static double[] catmullRomPoint(
-            BlockPos3i p0, BlockPos3i p1, BlockPos3i p2, BlockPos3i p3,
-            double t, double tension) {
-
-        double t2 = t * t;
-        double t3 = t2 * t;
-        double m1x = tension * (p2.getX() - p0.getX());
-        double m1y = tension * (p2.getY() - p0.getY());
-        double m1z = tension * (p2.getZ() - p0.getZ());
-        double m2x = tension * (p3.getX() - p1.getX());
-        double m2y = tension * (p3.getY() - p1.getY());
-        double m2z = tension * (p3.getZ() - p1.getZ());
-
-        // Hermite basis functions
-        double h00 =  2*t3 - 3*t2 + 1;
-        double h10 =    t3 - 2*t2 + t;
-        double h01 = -2*t3 + 3*t2;
-        double h11 =    t3 -   t2;
-
-        return new double[]{
-            h00 * p1.getX() + h10 * m1x + h01 * p2.getX() + h11 * m2x,
-            h00 * p1.getY() + h10 * m1y + h01 * p2.getY() + h11 * m2y,
-            h00 * p1.getZ() + h10 * m1z + h01 * p2.getZ() + h11 * m2z
-        };
     }
 
     // -------------------------------------------------------------------------
@@ -140,14 +125,15 @@ public final class CurveGenerator {
             out.add(center);
             return;
         }
+        int cx = center.getX(), cy = center.getY(), cz = center.getZ();
         long r2 = (long) r * r;
         for (int dy = -r; dy <= r; dy++) {
-            for (int dx = -r; dx <= r; dx++) {
-                if ((long) dx * dx + (long) dy * dy <= r2) {
-                    out.add(center.add(dx, dy, 0));
-                    out.add(center.add(dx, 0, dy));
-                    out.add(center.add(0, dx, dy));
-                }
+            long dy2 = (long) dy * dy;
+            int maxDx = (int) Math.sqrt(r2 - dy2);
+            for (int dx = -maxDx; dx <= maxDx; dx++) {
+                out.add(new BlockPos3i(cx + dx, cy + dy, cz));
+                out.add(new BlockPos3i(cx + dx, cy, cz + dy));
+                out.add(new BlockPos3i(cx, cy + dx, cz + dy));
             }
         }
     }

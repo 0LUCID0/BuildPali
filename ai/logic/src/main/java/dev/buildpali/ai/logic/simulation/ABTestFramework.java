@@ -125,12 +125,14 @@ public class ABTestFramework {
         }
 
         public double getStandardDeviation() {
+            if (runs.isEmpty()) return 0.0;
             double avg = getAverageConfidence();
-            double variance = runs.stream()
-                .mapToDouble(r -> Math.pow(r.getConfidenceScore() - avg, 2))
-                .average()
-                .orElse(0);
-            return Math.sqrt(variance);
+            double sumSqDiff = 0.0;
+            for (TestRunResult r : runs) {
+                double diff = r.getConfidenceScore() - avg;
+                sumSqDiff += diff * diff;
+            }
+            return Math.sqrt(sumSqDiff / runs.size());
         }
     }
 
@@ -185,11 +187,23 @@ public class ABTestFramework {
          * t-test 값 계산 (간단한 구현)
          */
         private double performTTest(List<Double> a, List<Double> b) {
+            if (a.isEmpty() || b.isEmpty()) return 0.0;
             double meanA = a.stream().mapToDouble(Double::doubleValue).average().orElse(0);
             double meanB = b.stream().mapToDouble(Double::doubleValue).average().orElse(0);
 
-            double varA = a.stream().mapToDouble(x -> Math.pow(x - meanA, 2)).average().orElse(0);
-            double varB = b.stream().mapToDouble(x -> Math.pow(x - meanB, 2)).average().orElse(0);
+            double sumSqA = 0.0;
+            for (double x : a) {
+                double diff = x - meanA;
+                sumSqA += diff * diff;
+            }
+            double varA = sumSqA / a.size();
+
+            double sumSqB = 0.0;
+            for (double x : b) {
+                double diff = x - meanB;
+                sumSqB += diff * diff;
+            }
+            double varB = sumSqB / b.size();
 
             double pooledVar = (varA / a.size()) + (varB / b.size());
             if (pooledVar == 0) return 0;
