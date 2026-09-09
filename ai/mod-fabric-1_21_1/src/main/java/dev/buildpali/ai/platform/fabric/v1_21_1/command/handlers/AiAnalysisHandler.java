@@ -342,7 +342,7 @@ public final class AiAnalysisHandler {
                         int lightCount = 0;
                         int supportingCount = 0;
                         for (Map.Entry<String, Integer> entry : blockCounts.entrySet()) {
-                            String name = entry.getKey().toLowerCase();
+                            String name = entry.getKey().toLowerCase(java.util.Locale.ROOT);
                             if (name.contains("chest") || name.contains("door") || name.contains("bed")
                                     || name.contains("furnace") || name.contains("table") || name.contains("hopper")
                                     || name.contains("lectern") || name.contains("anvil")) {

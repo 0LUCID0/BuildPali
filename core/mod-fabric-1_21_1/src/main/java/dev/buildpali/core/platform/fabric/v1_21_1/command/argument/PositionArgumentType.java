@@ -192,11 +192,11 @@ public class PositionArgumentType implements ArgumentType<PositionArgumentType.P
             if (reader.peek() == ']') break;
 
             // Read key
-            StringBuilder keyBuilder = new StringBuilder();
+            int keyStart = reader.getCursor();
             while (reader.canRead() && reader.peek() != '=' && reader.peek() != ']' && reader.peek() != ',') {
-                keyBuilder.append(reader.read());
+                reader.skip();
             }
-            String key = keyBuilder.toString().trim().toLowerCase();
+            String key = reader.getString().substring(keyStart, reader.getCursor()).trim().toLowerCase(Locale.ROOT);
 
             if (key.isEmpty()) {
                 throw INVALID_ARGUMENT.create("empty key");
@@ -207,11 +207,11 @@ public class PositionArgumentType implements ArgumentType<PositionArgumentType.P
                 reader.skip(); // Consume '='
 
                 // Read value
-                StringBuilder valueBuilder = new StringBuilder();
+                int valueStart = reader.getCursor();
                 while (reader.canRead() && reader.peek() != ',' && reader.peek() != ']') {
-                    valueBuilder.append(reader.read());
+                    reader.skip();
                 }
-                value = valueBuilder.toString().trim();
+                value = reader.getString().substring(valueStart, reader.getCursor()).trim();
             }
 
             args.put(key, value);

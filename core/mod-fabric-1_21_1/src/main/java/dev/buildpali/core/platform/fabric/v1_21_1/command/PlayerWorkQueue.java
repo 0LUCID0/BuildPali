@@ -28,6 +28,18 @@ public class PlayerWorkQueue {
     private static final AtomicInteger serverActiveJobs = new AtomicInteger(0);
     private static final Queue<Runnable> serverWaitingQueue = new ConcurrentLinkedQueue<>();
 
+    private static final String[] PROGRESS_BARS = new String[11];
+    static {
+        for (int filled = 0; filled <= 10; filled++) {
+            StringBuilder b = new StringBuilder("§a");
+            for (int i = 0; i < 10; i++) {
+                if (i == filled) b.append("§7");
+                b.append('|');
+            }
+            PROGRESS_BARS[filled] = b.toString();
+        }
+    }
+
     // Instance state
     private final String playerId;
     private final AtomicInteger activeJobs = new AtomicInteger(0);
@@ -292,17 +304,13 @@ public class PlayerWorkQueue {
         int index = 1;
         for (Map.Entry<String, JobProgress> entry : activeJobProgress.entrySet()) {
             JobProgress jp = entry.getValue();
-            if (index > 1) sb.append("\n");
+            if (index > 1) sb.append('\n');
 
-            int barLength = 10;
-            int filled = (int) (barLength * jp.progress / 100);
-            StringBuilder bar = new StringBuilder("§a");
-            for (int i = 0; i < barLength; i++) {
-                bar.append(i < filled ? "|" : "§7|");
-            }
+            int filled = Math.max(0, Math.min(10, (int) (10 * jp.progress / 100)));
+            String bar = PROGRESS_BARS[filled];
 
-            sb.append(String.format("§e%d. §r%s %s §f%.0f%% §7(%d/%d)",
-                index, jp.jobName, bar, jp.progress, jp.completed, jp.total));
+            sb.append("§e").append(index).append(". §r").append(jp.jobName).append(' ').append(bar)
+              .append(" §f").append((int) jp.progress).append("% §7(").append(jp.completed).append('/').append(jp.total).append(')');
             index++;
         }
         return sb.toString();
