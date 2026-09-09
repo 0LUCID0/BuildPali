@@ -5,13 +5,13 @@ import java.util.Objects;
 /**
  * Represents a 3D block position with integer coordinates.
  */
-public final class BlockPos3i {
+public class BlockPos3i {
     public static final BlockPos3i ORIGIN = new BlockPos3i(0, 0, 0);
     public static final BlockPos3i ZERO = ORIGIN;
 
-    private final int x;
-    private final int y;
-    private final int z;
+    protected int x;
+    protected int y;
+    protected int z;
 
     public BlockPos3i(int x, int y, int z) {
         this.x = x;
@@ -53,12 +53,43 @@ public final class BlockPos3i {
 
     @Override
     public int hashCode() {
-        return Objects.hash(x, y, z);
+        return (y + z * 31) * 31 + x;
     }
 
     @Override
     public String toString() {
         return "(" + x + ", " + y + ", " + z + ")";
+    }
+
+    /**
+     * Mutable 3D block position to eliminate object allocations in high-frequency queries and loops.
+     */
+    public static class Mutable extends BlockPos3i {
+        public Mutable() {
+            super(0, 0, 0);
+        }
+
+        public Mutable(int x, int y, int z) {
+            super(x, y, z);
+        }
+
+        public Mutable set(int x, int y, int z) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            return this;
+        }
+
+        public Mutable set(BlockPos3i other) {
+            this.x = other.getX();
+            this.y = other.getY();
+            this.z = other.getZ();
+            return this;
+        }
+
+        public BlockPos3i toImmutable() {
+            return new BlockPos3i(x, y, z);
+        }
     }
 }
 

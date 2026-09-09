@@ -279,8 +279,9 @@ public final class MeshDeformEngine {
             int targetY,
             BrushShape shape,
             String mask) {
+        BlockPos3i.Mutable queryPos = new BlockPos3i.Mutable();
         BlockAccessor3i accessor = worldAccess != null
-            ? (x, y, z) -> worldAccess.apply(new BlockPos3i(x, y, z), null)
+            ? (x, y, z) -> worldAccess.apply(queryPos.set(x, y, z), null)
             : (x, y, z) -> "minecraft:air";
         return compute(surfaceFinder, accessor, center, radius, strength, op, falloff, material, targetY, shape, mask);
     }

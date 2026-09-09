@@ -137,12 +137,18 @@ public class StructureFormat {
             // blocks list
             dos.writeByte(TAG_LIST); dos.writeUTF("blocks");
             dos.writeByte(TAG_COMPOUND); dos.writeInt(blocks.size());
+            Map<String, Integer> idToStateCache = new HashMap<>(paletteIndex.size());
             for (Map.Entry<BlockPos3i, String> entry : blocks.entrySet()) {
                 BlockPos3i p = entry.getKey();
                 int rx = p.getX() - originX;
                 int ry = p.getY() - originY;
                 int rz = p.getZ() - originZ;
-                int state = paletteIndex.get(normalizeId(entry.getValue()));
+                String val = entry.getValue();
+                Integer state = idToStateCache.get(val);
+                if (state == null) {
+                    state = paletteIndex.get(normalizeId(val));
+                    idToStateCache.put(val, state);
+                }
                 writeBlockEntry(dos, rx, ry, rz, state);
             }
 

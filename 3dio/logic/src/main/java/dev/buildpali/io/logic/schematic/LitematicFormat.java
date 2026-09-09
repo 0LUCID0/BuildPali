@@ -213,12 +213,20 @@ public class LitematicFormat {
         int saveLongIdx = 0;
         int saveBlockInLong = 0;
         int sx = 0, sy = 0, sz = 0;
+        BlockPos3i.Mutable queryPos = new BlockPos3i.Mutable();
+        Map<String, Integer> idToPaletteIndex = new HashMap<>(paletteIndex.size());
 
         for (int i = 0; i < total; i++) {
-            String blockId = blocks.get(new BlockPos3i(sx, sy, sz));
-            int pIdx = blockId != null
-                ? paletteIndex.getOrDefault(normalizeId(blockId), 0)
-                : 0;
+            String blockId = blocks.get(queryPos.set(sx, sy, sz));
+            int pIdx = 0;
+            if (blockId != null) {
+                Integer idx = idToPaletteIndex.get(blockId);
+                if (idx == null) {
+                    idx = paletteIndex.getOrDefault(normalizeId(blockId), 0);
+                    idToPaletteIndex.put(blockId, idx);
+                }
+                pIdx = idx;
+            }
 
             blockStates[saveLongIdx] |= ((long)(pIdx & mask)) << (saveBlockInLong * bits);
 
