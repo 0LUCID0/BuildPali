@@ -24,6 +24,9 @@ import java.util.List;
  */
 public final class Web3DViewerExporter {
 
+    private static final java.util.regex.Pattern SAFE_FILENAME_PATTERN =
+            java.util.regex.Pattern.compile("[^a-zA-Z0-9_-]");
+
     private Web3DViewerExporter() {}
 
     public static class ExportResult {
@@ -90,7 +93,7 @@ public final class Web3DViewerExporter {
         }
 
         Path exportDir = getExportDir();
-        String safeName = (fileName == null || fileName.isBlank()) ? "buildpali_model" : fileName.replaceAll("[^a-zA-Z0-9_-]", "_");
+        String safeName = (fileName == null || fileName.isBlank()) ? "buildpali_model" : SAFE_FILENAME_PATTERN.matcher(fileName).replaceAll("_");
         Path targetFile = exportDir.resolve(safeName + "_3d_viewer.html");
 
         try {

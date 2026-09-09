@@ -29,6 +29,8 @@ public final class ServerResponseParser {
 
     // ── 정규식 패턴 ──────────────────────────────────────
 
+    private static final Pattern COLOR_CODE_PATTERN = Pattern.compile("§[0-9a-fklmnorA-FK-NOR]");
+
     /** "Set N blocks in X.Xs" / "Changed N blocks" */
     private static final Pattern BLOCKS_CHANGED = Pattern.compile(
         "(?:Set|Changed|Filled|Replaced|Applied)\\s+(\\d+)\\s+blocks?(?:\\s+in\\s+([\\d.]+)s)?",
@@ -109,7 +111,7 @@ public final class ServerResponseParser {
     private static void parseEditorStats(String raw) {
         if (raw == null || raw.isBlank()) return;
         // 색상 코드 제거
-        String text = raw.replaceAll("§[0-9a-fklmnorA-FK-NOR]", "").trim();
+        String text = COLOR_CODE_PATTERN.matcher(raw).replaceAll("").trim();
 
         EditorState f = EditorState.get();
 

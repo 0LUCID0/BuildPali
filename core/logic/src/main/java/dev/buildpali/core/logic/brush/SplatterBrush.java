@@ -47,6 +47,7 @@ public class SplatterBrush extends AbstractBrush implements BrushTool {
 
         int changed = 0;
         double radiusSq = size * size;
+        double invSize = 1.0 / size;
 
         for (int dx = -size; dx <= size; dx++) {
             int px = cx + dx;
@@ -65,7 +66,7 @@ public class SplatterBrush extends AbstractBrush implements BrushTool {
 
                     // Probability decreases with distance from center
                     double distance = Math.sqrt(distSq);
-                    double probability = intensity * (1 - (distance / size));
+                    double probability = intensity * (1.0 - (distance * invSize));
 
                     // Add randomness
                     probability *= (0.5 + random.nextDouble());

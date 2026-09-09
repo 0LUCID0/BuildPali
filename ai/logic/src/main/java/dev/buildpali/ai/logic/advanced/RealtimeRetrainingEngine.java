@@ -191,12 +191,15 @@ public class RealtimeRetrainingEngine {
             return result;
         }
 
+        private static final java.util.regex.Pattern NON_NUMERIC_PATTERN =
+                java.util.regex.Pattern.compile("[^0-9.]");
+
         private double calculateImprovement(UserFeedback feedback, List<String> improvements) {
             double totalImprovement = 0;
 
             for (String improvement : improvements) {
                 if (improvement.contains("+")) {
-                    String percentStr = improvement.replaceAll("[^0-9.]", "");
+                    String percentStr = NON_NUMERIC_PATTERN.matcher(improvement).replaceAll("");
                     try {
                         totalImprovement += Double.parseDouble(percentStr);
                     } catch (NumberFormatException e) {

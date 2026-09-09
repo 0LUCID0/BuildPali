@@ -125,7 +125,7 @@ public class SchematicManager {
             stream.filter(p -> p.toString().endsWith(".schem") || p.toString().endsWith(".schematic"))
                   .forEach(p -> {
                       String fileName = p.getFileName().toString();
-                      String name = fileName.replaceAll("\\.(schem|schematic)$", "");
+                      String name = stripSchematicExtension(fileName);
                       try {
                           long size = Files.size(p);
                           long modified = Files.getLastModifiedTime(p).toMillis();
@@ -178,11 +178,23 @@ public class SchematicManager {
         return schematicsDir;
     }
 
+    private static String stripSchematicExtension(String fileName) {
+        if (fileName.endsWith(".schematic")) {
+            return fileName.substring(0, fileName.length() - 10);
+        } else if (fileName.endsWith(".schem")) {
+            return fileName.substring(0, fileName.length() - 6);
+        }
+        return fileName;
+    }
+
+    private static final java.util.regex.Pattern INVALID_FILENAME_CHARS =
+            java.util.regex.Pattern.compile("[^a-zA-Z0-9_\\-.]");
+
     /**
      * Sanitize name to prevent directory traversal
      */
     private String sanitizeName(String name) {
-        return name.replaceAll("[^a-zA-Z0-9_\\-.]", "_");
+        return INVALID_FILENAME_CHARS.matcher(name).replaceAll("_");
     }
 
     /**

@@ -275,11 +275,14 @@ public class CustomCollectionManager {
         }
     }
 
+    private static final java.util.regex.Pattern SAFE_FILENAME_PATTERN =
+            java.util.regex.Pattern.compile("[^a-zA-Z0-9_\\-]");
+
     /**
      * 파일 이름 안전하게 변환
      */
     private static String sanitizeFileName(String name) {
-        return name.replaceAll("[^a-zA-Z0-9_\\-]", "_");
+        return SAFE_FILENAME_PATTERN.matcher(name).replaceAll("_");
     }
 
     /**

@@ -89,6 +89,8 @@ public final class OmniChatManager {
                     Pattern.compile("^(?:\\[(?:Town|마을|TC|Nation|국가)\\])\\s*(?:<([a-zA-Z0-9_]{2,16})>|([a-zA-Z0-9_]{2,16})(?:\\s*[:»>→]\\s*|\\s+))\\s*(.+)$", Pattern.CASE_INSENSITIVE))
     );
 
+    private static final Pattern COLOR_CODE_PATTERN = Pattern.compile("§[0-9a-fklmnorA-FK-NOR]");
+
     // 그룹별 사용자 커스텀 송신 접두사: Map<groupId, prefix>
     private final Map<String, String> customGroupPrefixes = new ConcurrentHashMap<>();
 
@@ -304,7 +306,7 @@ public final class OmniChatManager {
      */
     public void onReceivePlayerChat(String raw, String verifiedSender) {
         if (raw == null || raw.isBlank()) return;
-        String clean = raw.replaceAll("§[0-9a-fklmnorA-FK-NOR]", "").trim();
+        String clean = COLOR_CODE_PATTERN.matcher(raw).replaceAll("").trim();
 
         String sender = (verifiedSender != null && !verifiedSender.isBlank()) ? verifiedSender : extractSenderFallback(clean);
         boolean isSelf = sender.equalsIgnoreCase(getSelfName());
@@ -362,7 +364,7 @@ public final class OmniChatManager {
      */
     public void onReceiveGameMessage(String raw, boolean isGameMessage) {
         if (raw == null || raw.isBlank()) return;
-        String clean = raw.replaceAll("§[0-9a-fklmnorA-FK-NOR]", "").trim();
+        String clean = COLOR_CODE_PATTERN.matcher(raw).replaceAll("").trim();
 
         // 1. 수신된 귓속말 검사 (바닐라 + 플러그인 전 패턴)
         for (Pattern p : INCOMING_WHISPER_PATTERNS) {

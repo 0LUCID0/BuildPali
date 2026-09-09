@@ -40,11 +40,14 @@ public final class CommandContextHelper {
         return "";
     }
 
+    private static final java.util.regex.Pattern SAFE_TOKEN_PATTERN =
+            java.util.regex.Pattern.compile("[^a-zA-Z0-9_\\-.:/%]");
+
     /**
      * Sanitizes input token to prevent command injection or malformed parameters.
      */
     public static String sanitizeCommandToken(String input) {
-        return input == null ? "" : input.trim().replaceAll("[^a-zA-Z0-9_\\-.:/%]", "_");
+        return input == null ? "" : SAFE_TOKEN_PATTERN.matcher(input.trim()).replaceAll("_");
     }
 
     /**

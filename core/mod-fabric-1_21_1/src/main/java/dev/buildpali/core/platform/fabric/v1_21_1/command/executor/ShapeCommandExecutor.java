@@ -46,6 +46,7 @@ import java.util.logging.Logger;
 public final class ShapeCommandExecutor {
     private static final Logger LOGGER = Logger.getLogger(ShapeCommandExecutor.class.getName());
     private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
+    private static final java.util.regex.Pattern ME_WORD_PATTERN = java.util.regex.Pattern.compile("\\bme\\b");
 
     private ShapeCommandExecutor() {}
 
@@ -195,7 +196,7 @@ public final class ShapeCommandExecutor {
                         case WEST:  dirName = "west";  break;
                         default:    dirName = "south"; break;
                     }
-                    resolvedCommand = resolvedCommand.replaceAll("\\bme\\b", dirName);
+                    resolvedCommand = ME_WORD_PATTERN.matcher(resolvedCommand).replaceAll(dirName);
                 }
 
                 int estimatedBlocks = BlockCountEstimator.estimate(resolvedCommand, sel);
