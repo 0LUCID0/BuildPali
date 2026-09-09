@@ -1,6 +1,11 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.AiChatView;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager;
+import net.minecraft.client.util.InputUtil;
+import org.lwjgl.glfw.GLFW;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.ModuleAvailabilityRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.GuiInputDispatcher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.inventory.InventorySyncManager;
@@ -188,6 +193,27 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         if (!settingsOpen) {
             ViewportRaycastManager.update(
                 this.client, mouseX, mouseY, this.width, this.height, getViewportBounds());
+
+            // 에디터 카메라 활성화 시 WASD/Space/Shift 비행 처리
+            if (EditorCameraManager.isActive() && this.client != null) {
+                long window = this.client.getWindow().getHandle();
+                boolean inputFocused = (headerBarManager != null && headerBarManager.isInputFocused())
+                                    || modalCoordinator.isAnyModalOpen()
+                                    || AiChatView.isChatInputFocused();
+                if (!inputFocused) {
+                    boolean fwd = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_W);
+                    boolean bwd = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_S);
+                    boolean left = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_A);
+                    boolean right = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_D);
+                    boolean up = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_SPACE);
+                    boolean down = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_SHIFT);
+                    boolean boost = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_CONTROL);
+
+                    if (fwd || bwd || left || right || up || down) {
+                        EditorCameraManager.moveFlight(fwd, bwd, left, right, up, down, boost, delta);
+                    }
+                }
+            }
         }
         if (renderDispatcher != null && !settingsOpen) {
             if (this.client != null && this.client.player != null) InventorySyncManager.checkForExternalChanges(this.client.player);

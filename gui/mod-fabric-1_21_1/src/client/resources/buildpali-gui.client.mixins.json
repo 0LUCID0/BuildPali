@@ -6,7 +6,8 @@
   "client": [
     "InGameHudMixin",
     "GameRendererFovMixin",
-    "MouseGizmoMixin"
+    "MouseGizmoMixin",
+    "CameraMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -312,11 +312,15 @@ public final class AiChatView {
         }
     }
 
+    public static boolean isChatInputFocused() {
+        return currentPromptField != null && currentPromptField.isFocused();
+    }
+
     /**
      * 키 입력 시 Enter, Tab 자동완성 처리
      */
     public static boolean handleChatInputKey(int keyCode, int scanCode, int modifiers) {
-        if (currentPromptField == null || !currentPromptField.isFocused()) {
+        if (!isChatInputFocused()) {
             return false;
         }
 

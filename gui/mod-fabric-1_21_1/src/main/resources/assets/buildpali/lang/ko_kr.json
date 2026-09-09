@@ -1453,5 +1453,13 @@
   "gui.settings.terrain.noise_scale.label": "노이즈 스케일 / 주파수",
   "gui.settings.terrain.noise_scale.tip": "절차적 지형 생성 시 노이즈의 수평 스케일(주파수)을 조절합니다.",
   "gui.settings.terrain.octaves_slider.label": "노이즈 옥타브 정밀도",
-  "gui.settings.terrain.octaves_slider.tip": "지형 노이즈의 중첩 옥타브 단계(세부 디테일 레이어)를 조절합니다."
+  "gui.settings.terrain.octaves_slider.tip": "지형 노이즈의 중첩 옥타브 단계(세부 디테일 레이어)를 조절합니다.",
+  "key.buildpali.editor_camera": "BuildPali 에디터 카메라 (Freecam)",
+  "gui.editor_cam.activated": "에디터 카메라 활성화 (속도: %sx)",
+  "gui.editor_cam.deactivated": "에디터 카메라 비활성화 (원래 시점 복귀)",
+  "gui.editor_cam.speed": "비행 속도: %sx",
+  "gui.editor_cam.tp_success": "카메라 위치로 텔레포트 (%.1f, %.1f, %.1f)",
+  "gui.editor_cam.returned": "카메라를 플레이어 위치로 복귀",
+  "gui.header.editor_cam_tooltip": "에디터 카메라 토글 (F4)\n우클릭+WASD: 비행 | 휠: 속도 | Alt+드래그: 궤도",
+  "gui.shortcut.editor_cam": "에디터 카메라"
 }

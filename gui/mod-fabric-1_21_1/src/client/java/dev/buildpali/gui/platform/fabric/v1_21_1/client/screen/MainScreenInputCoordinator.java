@@ -8,6 +8,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.GuiInputDispatcher
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.ItemPropertiesPanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.KeybindingsSettingsPanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
+import net.minecraft.client.util.InputUtil;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.Arrays;
 import java.util.function.Supplier;
@@ -71,6 +74,23 @@ public final class MainScreenInputCoordinator {
             return true;
         }
 
+        if (EditorCameraManager.isActive()) {
+            long window = MinecraftClient.getInstance().getWindow().getHandle();
+            boolean alt = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_ALT) || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_RIGHT_ALT);
+            boolean shift = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_SHIFT) || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_RIGHT_SHIFT);
+
+            if (button == 1) { // Right Click: Look around
+                EditorCameraManager.handleLook(dx, dy);
+                return true;
+            } else if (button == 0 && alt) { // Alt + Left Click: Orbit
+                EditorCameraManager.handleOrbit(dx, dy, null);
+                return true;
+            } else if (button == 2 && shift) { // Shift + Middle Click: Pan
+                EditorCameraManager.handlePan(dx, dy);
+                return true;
+            }
+        }
+
         if (ItemPropertiesPanel.handleMouseDrag(mouseX, mouseY)) return true;
 
         GuiInputDispatcher inputDispatcher = inputDispatcherSupplier.get();
@@ -113,6 +133,14 @@ public final class MainScreenInputCoordinator {
             }
         }
 
+        if (EditorCameraManager.isActive()) {
+            var bounds = screen.getViewportBounds();
+            if (bounds != null && mx >= bounds.x && mx < bounds.x + bounds.width && my >= bounds.y && my < bounds.y + bounds.height) {
+                EditorCameraManager.handleScrollSpeed(v, MinecraftClient.getInstance());
+                return true;
+            }
+        }
+
         GuiInputDispatcher inputDispatcher = inputDispatcherSupplier.get();
         TabManager[] tabManagers = tabManagersSupplier.get();
         var tabList = tabManagers != null ? Arrays.asList(tabManagers) : null;
@@ -121,6 +149,11 @@ public final class MainScreenInputCoordinator {
     }
 
     public boolean handleKeyPressed(int keyCode, int scanCode, int modifiers, boolean superResult) {
+        if (keyCode == GLFW.GLFW_KEY_F4) {
+            EditorCameraManager.toggle(MinecraftClient.getInstance());
+            return true;
+        }
+
         if (AiChatView.handleChatInputKey(keyCode, scanCode, modifiers)) {
             return true;
         }
@@ -177,7 +210,20 @@ public final class MainScreenInputCoordinator {
         }
 
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc != null && mc.options != null && (headerBar == null || !headerBar.isInputFocused()) && !modalCoordinator.isAnyModalOpen()) {
+        boolean inputFocused = (headerBar != null && headerBar.isInputFocused()) || AiChatView.isChatInputFocused();
+
+        if (EditorCameraManager.isActive() && !inputFocused && !modalCoordinator.isAnyModalOpen()) {
+            if (keyCode == GLFW.GLFW_KEY_T && (modifiers & 2) == 0) { // T: Teleport player to camera
+                EditorCameraManager.teleportPlayerToCamera(mc);
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_BACKSPACE || keyCode == GLFW.GLFW_KEY_HOME) { // Backspace or Home: Return camera to player
+                EditorCameraManager.returnCameraToPlayer(mc);
+                return true;
+            }
+        }
+
+        if (mc != null && mc.options != null && !inputFocused && !modalCoordinator.isAnyModalOpen()) {
             if (mc.options.chatKey.matchesKey(keyCode, scanCode)) {
                 screen.activateRightPanel(PanelType.AI);
                 OmniChatManager.getInstance().requestFocus();

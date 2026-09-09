@@ -24,6 +24,7 @@ public class EditorSettingsState {
     public OverlapResolutionPolicy overlapResolutionPolicy = OverlapResolutionPolicy.ASK;
 
     public CameraControlMode activeCameraMode = CameraControlMode.STANDARD;
+    public boolean editorCameraActive = false;
     public BlockPlaceMode activePlaceMode = BlockPlaceMode.STANDARD;
     public boolean isControlConfigured = false;
     public double flightSpeed = 1.0;

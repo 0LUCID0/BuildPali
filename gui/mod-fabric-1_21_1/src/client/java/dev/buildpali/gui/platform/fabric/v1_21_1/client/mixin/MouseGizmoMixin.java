@@ -33,6 +33,8 @@ public class MouseGizmoMixin {
      */
     @Shadow private double cursorDeltaY;
 
+    @Shadow @org.spongepowered.asm.mixin.Final private net.minecraft.client.MinecraftClient client;
+
     /**
      * Called by GLFW after {@link Mouse} has updated its internal position.
      * We forward the delta to the gizmo grab handler if it is currently active.
@@ -41,6 +43,30 @@ public class MouseGizmoMixin {
     private void bp$onGizmoDrag(long window, double x, double y, CallbackInfo ci) {
         if (SelectionGrabHandler.isGrabbing()) {
             SelectionGrabHandler.onMouseMove(cursorDeltaX, cursorDeltaY);
+        }
+    }
+
+    /**
+     * 에디터 카메라 활성화 시 마우스 회전 입력을 플레이어가 아닌 에디터 카메라로 라우팅
+     */
+    @Inject(method = "updateMouse", at = @At("HEAD"), cancellable = true)
+    private void bp$onUpdateMouse(CallbackInfo ci) {
+        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.isActive()) {
+            ci.cancel();
+            double sens = this.client.options.getMouseSensitivity().getValue() * 0.6 + 0.2;
+            double mult = sens * sens * sens * 8.0;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.handleLook(this.cursorDeltaX * mult, this.cursorDeltaY * mult);
+        }
+    }
+
+    /**
+     * 에디터 카메라 활성화 시 인게임 마우스 휠로 비행 속도 조절
+     */
+    @Inject(method = "onMouseScroll", at = @At("HEAD"), cancellable = true)
+    private void bp$onMouseScroll(long window, double horizontal, double vertical, CallbackInfo ci) {
+        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.isActive() && this.client.currentScreen == null) {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.handleScrollSpeed(vertical, this.client);
+            ci.cancel();
         }
     }
 }

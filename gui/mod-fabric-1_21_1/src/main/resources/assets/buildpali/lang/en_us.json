@@ -1453,5 +1453,13 @@
   "gui.settings.terrain.noise_scale.label": "Noise Scale / Frequency",
   "gui.settings.terrain.noise_scale.tip": "Adjusts the horizontal scale and frequency of procedural terrain noise.",
   "gui.settings.terrain.octaves_slider.label": "Noise Octaves Precision",
-  "gui.settings.terrain.octaves_slider.tip": "Controls the octave detail layers superimposed on procedural terrain noise."
+  "gui.settings.terrain.octaves_slider.tip": "Controls the octave detail layers superimposed on procedural terrain noise.",
+  "key.buildpali.editor_camera": "BuildPali Editor Camera (Freecam)",
+  "gui.editor_cam.activated": "Editor Camera Activated (Speed: %sx)",
+  "gui.editor_cam.deactivated": "Editor Camera Deactivated",
+  "gui.editor_cam.speed": "Flight Speed: %sx",
+  "gui.editor_cam.tp_success": "Teleported to camera (%.1f, %.1f, %.1f)",
+  "gui.editor_cam.returned": "Camera reset to player",
+  "gui.header.editor_cam_tooltip": "Toggle Editor Camera (F4)\nRMB+WASD: Fly | Scroll: Speed | Alt+Drag: Orbit",
+  "gui.shortcut.editor_cam": "Editor Camera"
 }

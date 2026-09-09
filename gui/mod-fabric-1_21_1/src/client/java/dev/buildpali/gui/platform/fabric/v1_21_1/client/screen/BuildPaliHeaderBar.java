@@ -2,6 +2,8 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import java.util.function.Consumer;
 import io.wispforest.owo.ui.component.ButtonComponent;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
+import net.minecraft.client.MinecraftClient;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIImageButtonFactory;
 import io.wispforest.owo.ui.component.Components;
@@ -117,6 +119,25 @@ public class BuildPaliHeaderBar {
         FlowLayout rightGroup = Containers.horizontalFlow(Sizing.content(), Sizing.fill());
         rightGroup.verticalAlignment(VerticalAlignment.CENTER);
         rightGroup.gap(4);
+
+        boolean isCamActive = EditorCameraManager.isActive();
+        var camBtn = Components.button(Text.literal(isCamActive ? "📷§a●" : "📷"), b -> {
+            EditorCameraManager.toggle(MinecraftClient.getInstance());
+            b.setMessage(Text.literal(EditorCameraManager.isActive() ? "📷§a●" : "📷"));
+            if (EditorCameraManager.isActive()) {
+                b.renderer(ButtonComponent.Renderer.flat(0xFF1E3A8A, 0xFF2563EB, 0xFF1D4ED8));
+            } else {
+                b.renderer(ButtonComponent.Renderer.flat(0xFF2A2A2E, 0xFF3D3D44, 0xFF1E1E22));
+            }
+        });
+        size(camBtn, Sizing.fixed(26), Sizing.fixed(20));
+        camBtn.renderer(ButtonComponent.Renderer.flat(
+                isCamActive ? 0xFF1E3A8A : 0xFF2A2A2E,
+                isCamActive ? 0xFF2563EB : 0xFF3D3D44,
+                isCamActive ? 0xFF1D4ED8 : 0xFF1E1E22));
+        camBtn.textShadow(false);
+        tooltip(camBtn, Text.translatable("gui.header.editor_cam_tooltip"));
+        rightGroup.child(w(camBtn));
 
         var openModalBtn = Components.button(Text.literal("⌘"), b -> openCommandPalette(this.paletteInput));
         size(openModalBtn, Sizing.fixed(20), Sizing.fixed(20));

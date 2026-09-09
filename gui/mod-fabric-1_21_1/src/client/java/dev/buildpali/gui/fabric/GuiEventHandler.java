@@ -59,6 +59,8 @@ public class GuiEventHandler {
     private static KeyBinding addSelectionBinding;
     /** V — Sculpt 모드 토글 (과거 BuildPaliGuiClientMod 의 B 바인딩을 대체) */
     private static KeyBinding sculptBinding;
+    /** F4 — 에디터 카메라 (Freecam / 6DOF Flight) 토글 */
+    private static KeyBinding editorCameraBinding;
 
     public static void initialize() {
         // 메인 GUI 열기 (B)
@@ -133,6 +135,14 @@ public class GuiEventHandler {
                 "key.categories.misc"
         ));
 
+        // 에디터 카메라 토글 (F4)
+        editorCameraBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.buildpali.editor_camera",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_F4,
+                "key.categories.misc"
+        ));
+
         // 틱 이벤트 등록
         ClientTickEvents.END_CLIENT_TICK.register(client -> handleClientTick(client));
     }
@@ -141,6 +151,13 @@ public class GuiEventHandler {
         // 비동기 UI 작업 큐 안전 처리 (Thread Safety)
         dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AsyncUIDispatcher.drainQueue();
 
+        // 에디터 카메라 물리 틱
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.tick();
+
+        if (editorCameraBinding.wasPressed()) {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.toggle(client);
+        }
+
         // 기존: GUI 토글
         if (openGuiBinding.wasPressed()) {
             GuiManager.getInstance().toggleGui();
@@ -148,6 +165,32 @@ public class GuiEventHandler {
 
         // 게임 화면(GUI 닫힌 상태)에서만 작동하는 키들
         if (client.currentScreen == null) {
+            // 에디터 카메라 활성화 상태 시 비행 이동 제어
+            if (dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.isActive()) {
+                long window = client.getWindow().getHandle();
+                boolean fwd = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_W);
+                boolean bwd = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_S);
+                boolean left = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_A);
+                boolean right = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_D);
+                boolean up = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_SPACE);
+                boolean down = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_SHIFT);
+                boolean boost = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_CONTROL);
+
+                if (fwd || bwd || left || right || up || down) {
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.moveFlight(fwd, bwd, left, right, up, down, boost, 0.05f);
+                }
+
+                if (InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_T)) {
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.teleportPlayerToCamera(client);
+                }
+                if (InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_BACKSPACE)) {
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.returnCameraToPlayer(client);
+                }
+
+                if (client.player != null) {
+                    client.player.setVelocity(0, 0, 0);
+                }
+            }
 
             // SelectionGrabHandler 매 틱 업데이트
             SelectionGrabHandler.tick();

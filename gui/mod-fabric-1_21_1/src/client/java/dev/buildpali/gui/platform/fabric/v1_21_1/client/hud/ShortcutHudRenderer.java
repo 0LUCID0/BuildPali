@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.hud;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -41,6 +42,7 @@ public final class ShortcutHudRenderer {
 
         Shortcut[] shortcuts = {
             new Shortcut("B",          Text.translatable("gui.shortcut.open_gui").getString(),      false),
+            new Shortcut("F4",         Text.translatable("gui.shortcut.editor_cam").getString(),    EditorCameraManager.isActive()),
             new Shortcut("G",          Text.translatable("gui.shortcut.face_grab").getString(),     SelectionGrabHandler.isGrabbing()),
             new Shortcut("Shift+G",    Text.translatable("gui.shortcut.object_grab").getString(),   SelectionGrabHandler.isObjectGrabbing()),
             new Shortcut("R",          Text.translatable("gui.shortcut.radial_menu").getString(),   f.radialOpen),
