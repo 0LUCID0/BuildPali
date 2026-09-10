@@ -477,6 +477,21 @@ public class PanelViews {
             Text.translatable("gui.panel.sel.expand").getString(), b -> CommandBuilder.sendExpandCommand(1),
             Text.translatable("gui.panel.sel.contract").getString(), b -> CommandBuilder.sendContractCommand(1)
         ));
+
+        // 빌더 툴: 선택 영역 축 화살표 핸들을 드래그해 블록을 이동/복제 (AXIOM Builder Tools)
+        EditorState est = EditorState.get();
+        content.child(infoLabel(Text.translatable("gui.panel.sel.builder").getString()));
+        String[] btKeys = { "", "move", "stack" };
+        content.child(optionChips(new String[]{
+            Text.translatable("gui.panel.sel.builder.off").getString(),
+            Text.translatable("gui.panel.sel.builder.move").getString(),
+            Text.translatable("gui.panel.sel.builder.stack").getString()
+        }, i -> {
+            est.builderTool = btKeys[Math.min(i, 2)];
+            est.showToast(Text.translatable("gui.panel.sel.builder.toast",
+                    est.builderTool.isEmpty() ? "off" : est.builderTool).getString(), false);
+        }));
+
         content.child(fullWidthBtn(Text.translatable("gui.panel.sel.clear").getString(), b -> CommandBuilder.sendClearSelectionCommand()));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
     }

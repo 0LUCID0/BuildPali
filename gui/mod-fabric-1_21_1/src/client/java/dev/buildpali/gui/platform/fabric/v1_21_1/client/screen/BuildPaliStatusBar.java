@@ -152,6 +152,9 @@ public class BuildPaliStatusBar {
     /** 현재 arm 된 뷰포트 도구 요약. arm 안 됐으면 null. */
     private static String activeToolSummary(EditorState state) {
         String t = state.activeTool;
+        if ((t == null || t.isBlank()) && state.builderTool != null && !state.builderTool.isEmpty()) {
+            return "Builder ▸ " + state.builderTool + " (drag axis handle)";
+        }
         if (t == null || t.isBlank()) return null;
         return switch (t) {
             case "shape" -> "Shape ▸ " + state.shapePreviewType + " r" + Math.max(1, state.shapePreviewRadius);

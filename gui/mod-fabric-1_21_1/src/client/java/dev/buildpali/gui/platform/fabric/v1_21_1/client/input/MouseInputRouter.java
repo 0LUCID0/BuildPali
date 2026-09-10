@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraController;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.contextmenu.ContextMenuClickHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.contextmenu.ContextMenuRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants;
@@ -128,6 +129,15 @@ public final class MouseInputRouter {
 
             handlePanelFocusing(mouseX, mouseY, tabManagers);
 
+            // 기즈모 핸들 직접 드래그 (AXIOM식): 호버 중인 축/면 핸들을 눌러 grab 시작
+            if (!SelectionGrabHandler.isGrabbing()) {
+                if (SelectionGrabHandler.getHoveredAxis() != SelectionGrabHandler.Axis.NONE) {
+                    if (SelectionGrabHandler.startObjectGrab(mouseX, mouseY)) return true;
+                } else if (SelectionGrabHandler.getHoveredFace() != SelectionGrabHandler.Face.NONE) {
+                    if (SelectionGrabHandler.startGrab(mouseX, mouseY)) return true;
+                }
+            }
+
             EditorState.get().resetDragPaint();
             beginStrokeIfPainting(mouseX, mouseY);
             if (activeToolHandler.handleActiveToolClick(mouseX, mouseY, getViewportBounds())) return true;
@@ -177,6 +187,14 @@ public final class MouseInputRouter {
     }
 
     public boolean handleMouseDrag(double mouseX, double mouseY, int button, List<TabManager> tabManagers) {
+        // 기즈모 grab 중이면 화면 델타를 그랩 핸들러로 (카메라 회전보다 우선)
+        if (button == 0 && SelectionGrabHandler.isGrabbing()) {
+            SelectionGrabHandler.onMouseMove(mouseX - stateManager.lastMouseX, mouseY - stateManager.lastMouseY);
+            stateManager.lastMouseX = mouseX;
+            stateManager.lastMouseY = mouseY;
+            return true;
+        }
+
         if (stateManager.isDraggingTab && stateManager.draggedTabManager != null) {
             int sw = client.getWindow().getScaledWidth();
             int sh = client.getWindow().getScaledHeight();
@@ -328,6 +346,11 @@ public final class MouseInputRouter {
     }
 
     public boolean handleMouseRelease(double mouseX, double mouseY, int button, List<TabManager> tabManagers) {
+        if (button == 0 && SelectionGrabHandler.isGrabbing()) {
+            SelectionGrabHandler.endGrab();
+            return true;
+        }
+
         if (stateManager.isDraggingTab && button == 0) {
             int sw = client.getWindow().getScaledWidth();
             int sh = client.getWindow().getScaledHeight();

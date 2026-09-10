@@ -1,7 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.modal.DecisionModalScreen;
 import net.minecraft.client.MinecraftClient;
@@ -59,6 +59,10 @@ public final class SelectionGrabHandler {
 
     private static double grabAccumX = 0;
     private static double grabAccumY = 0;
+
+    // 빌더 모드(move/stack) 축 그랩: 드래그 동안 누적만 하고 릴리스 시 1회 적용.
+    private static int    builderPendingBlocks = 0;
+    private static String builderPendingDir = "";
 
     private static final double PX_PER_BLOCK = 15.0;
     private static SelectionObject3D objectPreview = null;
@@ -186,12 +190,30 @@ public final class SelectionGrabHandler {
         grabbedFace = Face.NONE;
         objectPreview = SelectionObject3D.from(f.selectionPos1, f.selectionPos2);
         resetAccum();
-        f.showToast("§d⬚ §fObject Grab: §e" + axisLabel(grabbedAxis), false);
+        builderPendingBlocks = 0;
+        builderPendingDir = "";
+        String bt = f.builderTool == null ? "" : f.builderTool;
+        f.showToast((bt.isEmpty() ? "§d⬚ §fObject Grab: §e" : "§d⬚ §f" + bt + ": §e") + axisLabel(grabbedAxis), false);
         return true;
     }
 
     public static void endGrab() {
-        if (isGrabbing()) {
+        boolean wasGrabbing = isGrabbing();
+        // 빌더 모드: 릴리스 시 누적 오프셋을 1회 명령으로 적용 (드래그 중 스팸/undo 폭발 방지)
+        String bt = EditorState.get().builderTool;
+        if (grabbedAxis != Axis.NONE && bt != null && !bt.isEmpty() && builderPendingBlocks != 0) {
+            int n = Math.abs(builderPendingBlocks);
+            switch (bt) {
+                case "move"  -> GuiEditorPackets.op("move", n, builderPendingDir);
+                case "stack" -> {
+                    int len = axisLength(grabbedAxis);
+                    int count = Math.max(1, n / Math.max(1, len));
+                    GuiEditorPackets.op("stack", count, builderPendingDir);
+                }
+                default -> { }
+            }
+        }
+        if (wasGrabbing) {
             EditorState.get().showToast(net.minecraft.text.Text.translatable("gui.grab.release_toast").getString(), false);
         }
         grabbedFace = Face.NONE;
@@ -199,7 +221,20 @@ public final class SelectionGrabHandler {
         objectPreview = null;
         overlapModalOpen = false;
         pendingShiftAmount = 0;
+        builderPendingBlocks = 0;
+        builderPendingDir = "";
         resetAccum();
+    }
+
+    private static int axisLength(Axis axis) {
+        EditorState f = EditorState.get();
+        if (f.selectionPos1 == null || f.selectionPos2 == null) return 1;
+        return switch (axis) {
+            case X -> Math.abs(f.selectionPos2.getX() - f.selectionPos1.getX()) + 1;
+            case Y -> Math.abs(f.selectionPos2.getY() - f.selectionPos1.getY()) + 1;
+            case Z -> Math.abs(f.selectionPos2.getZ() - f.selectionPos1.getZ()) + 1;
+            default -> 1;
+        };
     }
 
     public static boolean isGrabbing() {
@@ -208,6 +243,25 @@ public final class SelectionGrabHandler {
 
     public static boolean isObjectGrabbing() {
         return grabbedAxis != Axis.NONE;
+    }
+
+    /** 빌더 stack 프리뷰용: 현재 드래그가 만들 복제 개수 (0 = 없음). */
+    public static int builderStackCount() {
+        String bt = EditorState.get().builderTool;
+        if (!"stack".equals(bt) || grabbedAxis == Axis.NONE || builderPendingBlocks == 0) return 0;
+        return Math.max(1, Math.abs(builderPendingBlocks) / Math.max(1, axisLength(grabbedAxis)));
+    }
+
+    /** 빌더 stack 프리뷰용: 복제 방향 오프셋 (블록 단위, 축 1개만 non-zero). */
+    public static int[] builderStackStep() {
+        int len = axisLength(grabbedAxis);
+        int sign = builderPendingBlocks >= 0 ? 1 : -1;
+        return switch (grabbedAxis) {
+            case X -> new int[]{sign * len, 0, 0};
+            case Y -> new int[]{0, sign * len, 0};
+            case Z -> new int[]{0, 0, sign * len};
+            default -> new int[]{0, 0, 0};
+        };
     }
 
     public static Face getHoveredFace() {
@@ -269,9 +323,9 @@ public final class SelectionGrabHandler {
 
         int amount = (int) (blocks * Math.signum(accumulated < 0 ? -1 : 1));
         if (amount > 0) {
-            CommandBuilder.sendCommand("sel expand " + amount + " " + grabbedFace.expandDir());
+            GuiEditorPackets.op("expand", amount, grabbedFace.expandDir());
         } else if (amount < 0) {
-            CommandBuilder.sendCommand("sel contract " + (-amount) + " " + grabbedFace.expandDir());
+            GuiEditorPackets.op("contract", -amount, grabbedFace.expandDir());
         }
     }
 
@@ -293,6 +347,21 @@ public final class SelectionGrabHandler {
 
         int amount = (int) (blocks * Math.signum(accumulated < 0 ? -1 : 1));
         if (amount == 0) return;
+
+        // 빌더 모드(move/stack): 드래그 동안 누적 + 프리뷰만, 명령은 릴리스 시 endGrab 에서.
+        String bt = EditorState.get().builderTool;
+        if (bt != null && !bt.isEmpty()) {
+            builderPendingBlocks += amount;
+            builderPendingDir = directionForAxis(grabbedAxis, builderPendingBlocks >= 0 ? 1 : -1);
+            // move 는 박스가 따라가고, stack 은 원본 박스 고정(반복 고스트는 렌더러가 표시).
+            if ("move".equals(bt) && objectPreview != null) {
+                int sx = grabbedAxis == Axis.X ? amount : 0;
+                int sy = grabbedAxis == Axis.Y ? amount : 0;
+                int sz = grabbedAxis == Axis.Z ? amount : 0;
+                objectPreview = objectPreview.shift(sx, sy, sz);
+            }
+            return;
+        }
 
         EditorState.OverlapResolutionPolicy policy = EditorState.get().overlapResolutionPolicy;
         CollisionCheckResult collision = checkCollisionForShift(amount);
@@ -330,7 +399,7 @@ public final class SelectionGrabHandler {
         }
         int dir = amount > 0 ? 1 : -1;
         String axisDir = directionForAxis(grabbedAxis, dir);
-        CommandBuilder.sendCommand("sel shift " + Math.abs(amount) + " " + axisDir);
+        GuiEditorPackets.op("sel_shift", Math.abs(amount), axisDir);
 
         if (objectPreview != null) {
             int sx = 0, sy = 0, sz = 0;

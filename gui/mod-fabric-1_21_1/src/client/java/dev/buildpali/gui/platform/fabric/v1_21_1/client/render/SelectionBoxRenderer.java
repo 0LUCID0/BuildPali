@@ -116,6 +116,22 @@ public final class SelectionBoxRenderer {
             }
         }
 
+        // 빌더 stack 프리뷰: 원본 선택 영역을 방향으로 N번 복제한 고스트 박스
+        int stackN = SelectionGrabHandler.builderStackCount();
+        if (stackN > 0 && f.selectionPos1 != null && f.selectionPos2 != null) {
+            int[] step = SelectionGrabHandler.builderStackStep();
+            matrices.push();
+            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+            for (int i = 1; i <= stackN; i++) {
+                BlockPos p1 = f.selectionPos1.add(step[0] * i, step[1] * i, step[2] * i);
+                BlockPos p2 = f.selectionPos2.add(step[0] * i, step[1] * i, step[2] * i);
+                renderBox(matrices, lines, p1, p2,
+                        PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_BBOX);
+            }
+            matrices.pop();
+        }
+
         // 박스 선택 드래그 프리뷰: pos1 → 현재 커서 히트 (라이브)
         if ("box_select".equals(f.activeTool) && f.selectionPos1 != null) {
             BlockHitResult h = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.getCurrentHit();

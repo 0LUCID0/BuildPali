@@ -109,8 +109,9 @@ public final class ServerEditorActionHandler {
             case "move"           -> "edit move " + amt + " " + (dir.isEmpty() ? "up" : dir);
             case "count"          -> block.isEmpty() ? null : "edit count " + block;
             case "distr"          -> "edit distr";
-            case "expand"         -> "sel expand " + amt;
-            case "contract"       -> "sel contract " + amt;
+            case "expand"         -> "sel expand " + amt + (dir.isEmpty() ? "" : " " + dir);
+            case "contract"       -> "sel contract " + amt + (dir.isEmpty() ? "" : " " + dir);
+            case "sel_shift"      -> "sel shift " + amt + (dir.isEmpty() ? "" : " " + dir);
             case "sel_clear"      -> "sel clear";
             case "sel_union"      -> "sel union";
             case "sel_intersect"  -> "sel intersect";
