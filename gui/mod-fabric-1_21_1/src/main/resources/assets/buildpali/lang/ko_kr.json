@@ -1231,6 +1231,7 @@
   "gui.creative.category.brewing": "양조",
   "gui.creative.category.misc": "기타",
   "gui.tool_state.shape_active": "§f도형 도구 활성 — §a월드 좌클릭으로 배치",
+  "gui.tool_state.brush_paint": "§f브러시 §a%s r=%d §7— 뷰포트 드래그로 페인트 §8(ESC 취소)",
   "gui.tool_state.shape_inactive": "§7도형 도구 비활성화",
   "gui.tool_state.pos_active": "§f선택 Pos%d 지정 활성 — §a월드 좌클릭으로 확정 §7(ESC 취소)",
   "gui.tool_state.mesh_deform": "§fMesh Deform §a%s r=%d §7— 월드 좌클릭으로 적용 §8(ESC 취소)",

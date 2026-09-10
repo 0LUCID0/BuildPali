@@ -1231,6 +1231,7 @@
   "gui.creative.category.brewing": "Brewing",
   "gui.creative.category.misc": "Misc",
   "gui.tool_state.shape_active": "§fShape Tool Active — §aLeft-click in world to place",
+  "gui.tool_state.brush_paint": "§fBrush §a%s r=%d §7— drag in viewport to paint §8(ESC to cancel)",
   "gui.tool_state.shape_inactive": "§7Shape Tool Deactivated",
   "gui.tool_state.pos_active": "§fSelect Pos%d Active — §aLeft-click to confirm §7(ESC to cancel)",
   "gui.tool_state.mesh_deform": "§fMesh Deform §a%s r=%d §7— Left-click to apply §8(ESC to cancel)",

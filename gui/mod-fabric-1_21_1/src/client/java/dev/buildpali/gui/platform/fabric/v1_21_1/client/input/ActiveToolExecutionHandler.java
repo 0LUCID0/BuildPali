@@ -48,6 +48,22 @@ public final class ActiveToolExecutionHandler {
                 String block = state.brushBlock == null ? "" : state.brushBlock;
                 boolean requiresBlock = "sphere".equals(brushType) || "cyl".equals(brushType) || "cylinder".equals(brushType);
                 if (requiresBlock && block.isBlank()) return false;
+
+                // 블록 브러시는 뷰포트 히트에 즉시 배치 (드래그와 동일 경로), 지형 브러시는 아이템 바인딩
+                if (state.isBlockBrush()) {
+                    BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                    if (bhr == null || bhr.getType() == HitResult.Type.MISS) {
+                        if (client.crosshairTarget instanceof BlockHitResult fb) bhr = fb;
+                    }
+                    if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                    BlockPos p = bhr.getBlockPos().offset(bhr.getSide());
+                    String shape = ("cyl".equals(brushType) || "cylinder".equals(brushType)) ? "cylinder" : "sphere";
+                    CommandBuilder.placeShapeAtPos(shape, block, Math.max(1, state.brushRadius), Math.max(1, state.brushRadius),
+                            p.getX(), p.getY(), p.getZ());
+                    state.tryConsumeDragPaint(p.asLong());
+                    return true;
+                }
+
                 CommandBuilder.sendBrushCommand(brushType, Math.max(1, state.brushRadius), block);
                 return true;
             }
@@ -119,16 +135,30 @@ public final class ActiveToolExecutionHandler {
             return true;
         }
 
+        BlockPos pos = bhr.getBlockPos().offset(bhr.getSide());
         switch (state.activeTool) {
             case "shape": {
                 if (!state.shapePreviewActive) return true;
-                BlockPos pos = bhr.getBlockPos().offset(bhr.getSide());
                 if (state.tryConsumeDragPaint(pos.asLong())) {
                     CommandBuilder.placeShapeAtPos(
                         state.shapePreviewType,
                         state.shapePreviewMaterial,
                         state.shapePreviewRadius,
                         state.shapePreviewHeight,
+                        pos.getX(), pos.getY(), pos.getZ()
+                    );
+                }
+                return true;
+            }
+            case "left_brush": {
+                if (!state.isBlockBrush()) return true;
+                if (state.tryConsumeDragPaint(pos.asLong())) {
+                    String shape = ("cyl".equals(state.brushType) || "cylinder".equals(state.brushType)) ? "cylinder" : "sphere";
+                    CommandBuilder.placeShapeAtPos(
+                        shape,
+                        state.brushBlock == null || state.brushBlock.isBlank() ? "stone" : state.brushBlock,
+                        Math.max(1, state.brushRadius),
+                        Math.max(1, state.brushRadius),
                         pos.getX(), pos.getY(), pos.getZ()
                     );
                 }

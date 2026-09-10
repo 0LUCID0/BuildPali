@@ -206,9 +206,25 @@ public class EditorToolState extends EditorSelectionState {
         return true;
     }
 
+    /** 블록을 놓는 브러시(구/원기둥)인지 — 좌표 지정 명령이 가능한 종류. */
+    public boolean isBlockBrush() {
+        return "sphere".equals(brushType) || "cyl".equals(brushType) || "cylinder".equals(brushType);
+    }
+
     /** 이 activeTool이 좌드래그 연속 적용을 지원하는지. */
     public boolean isDragPaintTool() {
-        return "shape".equals(activeTool);
+        return "shape".equals(activeTool)
+            || ("left_brush".equals(activeTool) && isBlockBrush());
+    }
+
+    /** 뷰포트 드래그 페인트용 블록 브러시 arm (구/원기둥). */
+    public void activateBrushPaintTool(String type, String block, int radius) {
+        this.brushType   = (type == null || type.isBlank()) ? "sphere" : type;
+        this.brushBlock  = (block == null || block.isBlank()) ? "stone" : block.trim();
+        this.brushRadius = Math.max(1, radius);
+        this.brushActive = true;
+        this.activeTool  = "left_brush";
+        showToast(net.minecraft.text.Text.translatable("gui.tool_state.brush_paint", this.brushType, this.brushRadius).getString(), false);
     }
 
     public void deactivateActiveTool() {

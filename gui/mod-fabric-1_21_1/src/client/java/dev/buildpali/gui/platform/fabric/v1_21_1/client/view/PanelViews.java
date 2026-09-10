@@ -212,28 +212,49 @@ public class PanelViews {
     }
 
     public static void buildBrushView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        // 브러시 도구: 종류 + 반경 + 재료.
+        // 브러시 도구: 종류 + 반경 + 재료. 구/원기둥은 AXIOM 스타일 뷰포트 드래그 페인트.
+        EditorState st = EditorState.get();
+        if (st.brushType == null || st.brushType.isBlank()) st.brushType = "sphere";
+
         content.child(infoLabel(Text.translatable("gui.panel.brush.type").getString()));
-        final String[] mode = { "sphere" };
+        String[] modeKeys = { "sphere", "flatten", "gravity" };
         content.child(optionChips(new String[]{
             Text.translatable("gui.panel.brush.mode.sphere").getString(),
             Text.translatable("gui.panel.brush.mode.flatten").getString(),
             Text.translatable("gui.panel.brush.mode.gravity").getString()
         }, i -> {
-            mode[0] = switch (i) { case 1 -> "flatten"; case 2 -> "gravity"; default -> "sphere"; };
-            EditorState.get().showToast(Text.translatable("gui.panel.brush.toast", mode[0]).getString(), false);
+            st.brushType = modeKeys[Math.min(i, 2)];
+            if (!st.isBlockBrush() && "left_brush".equals(st.activeTool)) st.deactivateActiveTool();
+            EditorState.get().showToast(Text.translatable("gui.panel.brush.toast", st.brushType).getString(), false);
+            if (onRebuild != null) onRebuild.run();
         }));
-        content.child(buildSliderRow(Text.translatable("gui.panel.brush.radius").getString(), 1, 30, 5, v -> {}));
+        content.child(buildSliderRow(Text.translatable("gui.panel.brush.radius").getString(), 1, 30,
+                Math.max(1, st.brushRadius), v -> st.brushRadius = v));
         content.child(infoLabel(Text.translatable("gui.panel.brush.material").getString()));
-        var matBox = Components.textBox(Sizing.fill(100), "stone");
+        var matBox = Components.textBox(Sizing.fill(100),
+                st.brushBlock == null || st.brushBlock.isBlank() ? "stone" : st.brushBlock);
+        matBox.onChanged().subscribe(v -> st.brushBlock = (v == null || v.isBlank()) ? "stone" : v.trim());
         content.child(w(matBox));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.brush.bind").getString(), b -> {
-            switch (mode[0]) {
-                case "flatten" -> CommandBuilder.sendFlattenBrushCommand(5, 1.0);
-                case "gravity" -> CommandBuilder.sendGravityBrushCommand(matBox.getText(), 5);
-                default -> CommandBuilder.sendBrushCommand("sphere", 5, matBox.getText());
-            }
-        }));
+
+        if (st.isBlockBrush()) {
+            boolean armed = "left_brush".equals(st.activeTool);
+            content.child(fullWidthBtn(
+                    Text.translatable(armed ? "gui.panel.shape.paint_on" : "gui.panel.shape.paint_off").getString(),
+                    b -> {
+                        if ("left_brush".equals(st.activeTool)) st.deactivateActiveTool();
+                        else st.activateBrushPaintTool(st.brushType, st.brushBlock, st.brushRadius);
+                        GhostPreviewRenderer.invalidateCache();
+                        if (onRebuild != null) onRebuild.run();
+                    }));
+        } else {
+            content.child(fullWidthBtn(Text.translatable("gui.panel.brush.bind").getString(), b -> {
+                switch (st.brushType) {
+                    case "flatten" -> CommandBuilder.sendFlattenBrushCommand(Math.max(1, st.brushRadius), 1.0);
+                    case "gravity" -> CommandBuilder.sendGravityBrushCommand(matBox.getText(), Math.max(1, st.brushRadius));
+                    default -> CommandBuilder.sendBrushCommand("sphere", Math.max(1, st.brushRadius), matBox.getText());
+                }
+            }));
+        }
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
     }
 
