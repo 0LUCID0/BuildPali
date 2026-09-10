@@ -50,7 +50,8 @@ public final class EditorInteractionTestHarness {
 
     private static BlockPos anchor;           // 첫 테스트 영역의 기준점
     private static final int REGION = 12;     // 영역 한 변 (블록)
-    private static final int SPACING = 28;    // 케이스별 X 간격
+    private static final int SPACING = 18;    // 케이스별 간격
+    private static final int PER_ROW = 6;     // 한 줄에 놓는 케이스 수 (렌더 거리 내로 제한)
 
     private static final List<Case> CASES = new ArrayList<>();
     private static int caseIndex = 0;
@@ -131,7 +132,7 @@ public final class EditorInteractionTestHarness {
     private record Result(String name, boolean applied, boolean restored, String detail) {}
 
     private static BlockPos regionMin(int idx) {
-        return anchor.add(idx * SPACING, 0, 0);
+        return anchor.add((idx % PER_ROW) * SPACING, 0, (idx / PER_ROW) * SPACING);
     }
 
     private static BlockPos regionCenter(int idx) {
@@ -286,16 +287,56 @@ public final class EditorInteractionTestHarness {
                                     : "SOFT solid=" + solid + " (tree may be async/random)";
             }, 3));
 
-        // 9) 바이옴 페인트 — soft assert (클라 리싱크 지연 가능)
+        // 9a) 지형 브러시 — raise (표면을 밀어올림)
+        CASES.add(new Case("brush.raise",
+            () -> {
+                BlockPos a = regionMin(10).add(2, 2, 2);
+                BlockPos b = a.add(7, 0, 7);
+                GuiEditorPackets.selectPos(1, a);
+                GuiEditorPackets.selectPos(2, b);
+                GuiEditorPackets.op("set", "grass_block");
+            },
+            () -> {
+                GuiEditorPackets.configureBrush("raise", "stone", 3, 2, "");
+                GuiEditorPackets.applyBrush(regionMin(10).add(6, 3, 6), "");
+            },
+            () -> {
+                int solid = solidCount(MC, 10);
+                return (solid > 70) ? "PASS solid=" + solid + " (terrain raised)"
+                                    : "FAIL solid=" + solid + " (expected >64 floor)";
+            }, 2));
+
+        // 9b) 선택영역 expand — 방향 인자가 실린 sel op 검증 (op() dir 수정 확인)
+        CASES.add(new Case("selection.expand",
+            () -> { selRegion(11, 1, 3); GuiEditorPackets.op("set", "stone"); }, // 4^3 = 64
+            () -> { GuiEditorPackets.op("expand", 3, "up"); GuiEditorPackets.op("set", "dirt"); },
+            () -> {
+                int dirt = countOf(MC, 11, "minecraft:dirt");
+                // 4 x (4+3) x 4 = 112
+                return (dirt >= 100) ? "PASS dirt=" + dirt + " (expanded +3 up)"
+                                     : "FAIL dirt=" + dirt + " (expected >=100)";
+            }, 3));
+
+        // 10) 바이옴 페인트 — 서버 권위 검증 (클라 월드는 바이옴 변경을 리싱크받지 못함)
         CASES.add(new Case("tool.biome",
             () -> {},
             () -> GuiEditorPackets.applyBiome("minecraft:desert", regionCenter(9)),
             () -> {
                 RegistryKey<Biome> key = BiomeKeys.DESERT;
-                var entry = MC.world != null ? MC.world.getBiome(regionCenter(9)) : null;
-                boolean isDesert = entry != null && entry.matchesKey(key);
-                return isDesert ? "PASS biome=desert"
-                                : "SOFT biome not resynced client-side yet";
+                MinecraftServer s = MC.getServer();
+                if (s == null) return "SOFT no integrated server";
+                try {
+                    Boolean r = s.submit(() -> {
+                        var sw = s.getWorld(MC.world.getRegistryKey());
+                        return sw != null && sw.getBiome(regionCenter(9)).matchesKey(key);
+                    }).get(2, java.util.concurrent.TimeUnit.SECONDS);
+                    boolean clientSeen = MC.world != null && MC.world.getBiome(regionCenter(9)).matchesKey(key);
+                    return Boolean.TRUE.equals(r)
+                        ? "PASS biome=desert server-side (client resync=" + clientSeen + ")"
+                        : "FAIL biome not set server-side";
+                } catch (Throwable t) {
+                    return "SOFT biome check errored: " + t;
+                }
             }, 1));
     }
 
