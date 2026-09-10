@@ -1,0 +1,68 @@
+package dev.buildpali.gui.integration;
+
+import net.minecraft.util.math.BlockPos;
+
+import java.lang.reflect.Method;
+
+/**
+ * Reflection bridge from the GUI module to the core client's
+ * {@code EditorActionPacketSender}. The editor GUI talks to the server through
+ * a structured C2S packet (AXIOM-style) rather than {@code /bp} chat commands;
+ * reflection keeps the gui↔core modules compile-isolated (same approach as
+ * {@code SculptModeHandler}).
+ */
+public final class GuiEditorPackets {
+
+    private GuiEditorPackets() {}
+
+    private static Method sendMethod;
+    private static boolean resolved = false;
+
+    private static synchronized Method sender() {
+        if (!resolved) {
+            resolved = true;
+            try {
+                Class<?> c = Class.forName(
+                    "dev.buildpali.core.platform.fabric.v1_21_1.client.EditorActionPacketSender");
+                sendMethod = c.getMethod("send",
+                    String.class, String.class, String.class, String.class,
+                    int.class, int.class, BlockPos.class, String.class);
+            } catch (Throwable t) {
+                sendMethod = null;
+            }
+        }
+        return sendMethod;
+    }
+
+    private static void send(String tool, String action, String brushType, String block,
+                             int radius, int amount, BlockPos center, String mask) {
+        Method m = sender();
+        if (m == null) return;
+        try {
+            m.invoke(null, tool, action, brushType, block, radius, amount, center, mask);
+        } catch (Throwable ignored) {}
+    }
+
+    /** Bind the GUI brush server-side. */
+    public static void configureBrush(String brushType, String block, int radius, int amount) {
+        send("brush", "configure", brushType, block, radius, amount, BlockPos.ORIGIN, "");
+    }
+
+    /** Trigger the bound GUI brush at a world position. */
+    public static void applyBrush(BlockPos center) {
+        send("brush", "apply", "sphere", "stone", 1, 1, center, "");
+    }
+
+    /** Place a shape primitive at a world position. */
+    public static void applyShape(String shapeType, String block, int radius, int height, BlockPos center) {
+        send("shape", "apply", shapeType, block, radius, height, center, "");
+    }
+
+    public static void strokeBegin() {
+        send("brush", "stroke_begin", "sphere", "stone", 1, 1, BlockPos.ORIGIN, "");
+    }
+
+    public static void strokeEnd() {
+        send("brush", "stroke_end", "sphere", "stone", 1, 1, BlockPos.ORIGIN, "");
+    }
+}

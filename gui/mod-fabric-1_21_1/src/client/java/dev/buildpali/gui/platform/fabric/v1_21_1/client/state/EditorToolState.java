@@ -186,7 +186,7 @@ public class EditorToolState extends EditorSelectionState {
     public long    dragPaintLastMs   = 0L;
     /** 연속 적용 최소 간격(ms) — 명령 스팸/서버 rate limit 방지. */
     public long    dragPaintMinIntervalMs = 110L;
-    /** 드래그 스트로크 진행 중 (history stroke begin 을 보냈고 end 를 아직 안 보냄). */
+    /** 드래그 스트로크 진행 중 (stroke_begin 패킷을 보냈고 stroke_end 는 아직 안 보냄). */
     public boolean strokePaintActive = false;
 
     /** 드래그 스트로크 시작/종료 시 호출 — 다음 적용이 즉시 일어나도록 상태 리셋. */
@@ -220,7 +220,7 @@ public class EditorToolState extends EditorSelectionState {
         return "shape".equals(activeTool) || "left_brush".equals(activeTool);
     }
 
-    /** 뷰포트 드래그 페인트용 브러시 arm — 실제 바인딩(/bp brush gui ...)은 뷰 레이어에서. */
+    /** 뷰포트 드래그 페인트용 브러시 arm — 실제 바인딩(editor_action configure 패킷)은 뷰 레이어에서. */
     public void activateBrushPaintTool(String type, String block, int radius) {
         this.brushType   = (type == null || type.isBlank()) ? "sphere" : type;
         this.brushBlock  = (block == null || block.isBlank()) ? "stone" : block.trim();

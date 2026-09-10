@@ -51,7 +51,7 @@ public final class KeyboardInputRouter {
             if (state.shapePreviewActive || !"".equals(state.activeTool)) {
                 if (state.strokePaintActive) {
                     state.strokePaintActive = false;
-                    dev.buildpali.gui.integration.CommandBuilder.sendCommand("history stroke end");
+                    dev.buildpali.gui.integration.GuiEditorPackets.strokeEnd();
                 }
                 state.deactivateActiveTool();
                 return true;

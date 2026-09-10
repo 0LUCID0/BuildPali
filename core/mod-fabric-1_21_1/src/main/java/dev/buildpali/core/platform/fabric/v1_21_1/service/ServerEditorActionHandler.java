@@ -1,0 +1,132 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.service;
+
+import dev.buildpali.api.shape.Shape;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.brush.BrushManager;
+import dev.buildpali.core.logic.brush.BrushTool;
+import dev.buildpali.core.logic.brush.ErosionBrush;
+import dev.buildpali.core.logic.brush.RaiseBrush;
+import dev.buildpali.core.logic.brush.SmoothBrush;
+import dev.buildpali.core.logic.brush.SphereBrush;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.logic.shape.CylinderShape;
+import dev.buildpali.core.logic.shape.DomeShape;
+import dev.buildpali.core.logic.shape.EllipsoidShape;
+import dev.buildpali.core.logic.shape.PyramidShape;
+import dev.buildpali.core.logic.shape.SphereShape;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.BrushApplyExecutor;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.BrushCommandExecutor;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.math.BlockPos;
+
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+/**
+ * Server-side handler for {@link EditorActionPayload} — the editor GUI's
+ * interactive tools (AXIOM-style). Nothing here goes through the {@code /bp}
+ * command parser; edits run against the engine directly and are recorded to
+ * history (non-destructive).
+ */
+public final class ServerEditorActionHandler {
+
+    private static final Logger LOGGER = Logger.getLogger(ServerEditorActionHandler.class.getName());
+    private static final long MIN_INTERVAL_MS = 40L;
+    private static final Map<UUID, Long> LAST_MS = new ConcurrentHashMap<>();
+
+    private ServerEditorActionHandler() {}
+
+    public static void handle(ServerPlayerEntity player, EditorActionPayload p) {
+        if (player == null || p == null) return;
+        try {
+            if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.brush", 2)) return;
+
+            String action = p.action() == null ? "" : p.action();
+            switch (action) {
+                case "stroke_begin" -> EditorStrokeSession.begin(player);
+                case "stroke_end"   -> EditorStrokeSession.end(player);
+                case "configure"    -> configure(player, p);
+                case "apply"        -> {
+                    if (throttled(player)) return;
+                    if ("shape".equals(p.tool())) applyShape(player, p);
+                    else applyBrush(player, p);
+                }
+                default -> { /* ignore */ }
+            }
+        } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, "editor action failed", e);
+        }
+    }
+
+    private static boolean throttled(ServerPlayerEntity player) {
+        long now = System.currentTimeMillis();
+        Long last = LAST_MS.put(player.getUuid(), now);
+        return last != null && (now - last) < MIN_INTERVAL_MS;
+    }
+
+    private static void configure(ServerPlayerEntity player, EditorActionPayload p) {
+        BrushManager mgr = BrushCommandExecutor.getBrushManager();
+        if (mgr == null) return;
+        BrushTool brush = makeBrush(p);
+        if (brush != null) {
+            mgr.bindBrush(player.getUuidAsString(), BrushCommandExecutor.GUI_BRUSH_ITEM, brush);
+        }
+    }
+
+    private static BrushTool makeBrush(EditorActionPayload p) {
+        int r = Math.clamp(p.radius(), 1, 32);
+        int amt = Math.clamp(p.amount(), 1, 32);
+        String block = p.block() == null || p.block().isBlank() ? "stone" : p.block();
+        return switch (p.brushType() == null ? "sphere" : p.brushType()) {
+            case "smooth"  -> new SmoothBrush(r);
+            case "erosion" -> new ErosionBrush(r);
+            case "raise"   -> new RaiseBrush(r, amt);
+            case "lower"   -> new RaiseBrush(r, -amt);
+            default        -> new SphereBrush(r, new FabricBlockImpl(block), false);
+        };
+    }
+
+    private static void applyBrush(ServerPlayerEntity player, EditorActionPayload p) {
+        BrushManager mgr = BrushCommandExecutor.getBrushManager();
+        if (mgr == null) return;
+        String playerId = player.getUuidAsString();
+        BrushTool brush = mgr.getPlayerBrush(playerId, BrushCommandExecutor.GUI_BRUSH_ITEM);
+        if (brush == null) return;
+        BlockPos c = p.center() != null ? p.center() : BlockPos.ORIGIN;
+        BrushApplyExecutor.applyAt(player, brush, BlockPos3i.of(c.getX(), c.getY(), c.getZ()));
+    }
+
+    private static void applyShape(ServerPlayerEntity player, EditorActionPayload p) {
+        BlockPos c = p.center() != null ? p.center() : BlockPos.ORIGIN;
+        BlockPos3i pos = BlockPos3i.of(c.getX(), c.getY(), c.getZ());
+        int r = Math.clamp(p.radius(), 1, 64);
+        int h = Math.clamp(p.amount(), 1, 128);
+        String block = p.block() == null || p.block().isBlank() ? "stone" : p.block();
+
+        Shape shape = switch (p.brushType() == null ? "sphere" : p.brushType()) {
+            case "dome"      -> new DomeShape(r, false, "up", pos);
+            case "cylinder"  -> new CylinderShape(r, h, false, pos);
+            case "cone"      -> new dev.buildpali.core.logic.shape.ConeShape(r, h, false, pos);
+            case "pyramid"   -> new PyramidShape(r, r, false, pos);
+            case "ellipsoid" -> new EllipsoidShape(r, r, r, false, pos);
+            default          -> new SphereShape(r, false, pos);
+        };
+
+        dev.buildpali.api.edit.pattern.Pattern pattern;
+        try {
+            pattern = PatternParser.parse(block, ShapeBlockResolver::resolveBlock);
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        final dev.buildpali.api.edit.pattern.Pattern fp = pattern;
+        SessionEditRunner.apply(player, session ->
+            shape.generatePositions().forEach(sp -> session.setBlockWithPattern(sp, fp)));
+    }
+}

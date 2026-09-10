@@ -448,6 +448,20 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
                 server.execute(() -> ServerSculptHandler.handleSculptAction(player, payload));
             });
 
+            // C2S Editor Action (GUI interactive brush/shape/stroke) -> ServerEditorActionHandler 위임
+            PayloadTypeRegistry.playC2S().register(
+                dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload.ID,
+                dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload.CODEC);
+            ServerPlayNetworking.registerGlobalReceiver(
+                dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload.ID, (payload, context) -> {
+                var player = context.player();
+                if (player == null) return;
+                var server = player.getServer();
+                if (server == null) return;
+                server.execute(() ->
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.ServerEditorActionHandler.handle(player, payload));
+            });
+
             // C2S Wand Action -> ServerWandActionHandler 위임
             PayloadTypeRegistry.playC2S().register(WandActionPayload.ID, WandActionPayload.CODEC);
             ServerPlayNetworking.registerGlobalReceiver(WandActionPayload.ID, (payload, context) -> {

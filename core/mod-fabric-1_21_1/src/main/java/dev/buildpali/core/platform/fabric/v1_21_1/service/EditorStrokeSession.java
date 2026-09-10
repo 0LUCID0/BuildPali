@@ -1,9 +1,7 @@
-package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history;
+package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
-import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.history.HistoryService;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
-import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.Map;
@@ -12,18 +10,18 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * {@code /bp history stroke begin|end} — groups every block edit performed
- * between {@code begin} and {@code end} into a single undo entry
- * (AXIOM-style brush stroke).
+ * Groups every block edit a player makes between {@link #begin} and {@link #end}
+ * into a single undo entry (AXIOM-style brush stroke). Driven by the editor GUI
+ * via {@code EditorActionPayload} — not a chat command.
  *
- * <p>Shape / brush edits finish asynchronously, so {@code end} does not close
- * the history compound immediately: it waits a short grace period (long enough
+ * <p>Shape / brush edits finish asynchronously, so {@link #end} does not close
+ * the history compound immediately: it waits a short grace window (long enough
  * for the last small edit's batches to land and record) before closing it
- * exactly once. A missed {@code end} self-heals after {@link #HARD_TIMEOUT_MS},
- * and a fresh {@code begin} force-closes any leaked prior stroke.</p>
+ * exactly once. A missed {@link #end} self-heals after {@link #HARD_TIMEOUT_MS},
+ * and a fresh {@link #begin} force-closes any leaked prior stroke.</p>
  */
-public final class StrokeHistoryHandler {
-    private StrokeHistoryHandler() {}
+public final class EditorStrokeSession {
+    private EditorStrokeSession() {}
 
     private static final long HARD_TIMEOUT_MS = 20_000L;
     private static final long CLOSE_GRACE_MS = 1_000L;
@@ -36,31 +34,24 @@ public final class StrokeHistoryHandler {
         volatile long endMs = 0L;
     }
 
-    public static int begin(CommandContext<ServerCommandSource> ctx) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
+    public static void begin(ServerPlayerEntity player) {
+        if (player == null) return;
         String id = player.getUuidAsString();
 
-        // A leaked previous stroke would otherwise swallow this one — close it first.
-        forceClose(id);
+        forceClose(id); // a leaked previous stroke would otherwise swallow this one
 
         HistoryService h = CommandServices.getHistoryService();
-        if (h == null) return 0;
+        if (h == null) return;
         h.startCompound(id, "Brush stroke");
         ACTIVE.put(id, new Stroke());
-        return 1;
     }
 
-    public static int end(CommandContext<ServerCommandSource> ctx) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-        String id = player.getUuidAsString();
-
-        Stroke s = ACTIVE.get(id);
-        if (s == null) return 0;
+    public static void end(ServerPlayerEntity player) {
+        if (player == null) return;
+        Stroke s = ACTIVE.get(player.getUuidAsString());
+        if (s == null) return;
         s.endMs = System.currentTimeMillis();
-        schedulePoll(id);
-        return 1;
+        schedulePoll(player.getUuidAsString());
     }
 
     private static void schedulePoll(String id) {

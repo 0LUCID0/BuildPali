@@ -219,18 +219,12 @@ public class PanelViews {
     private static final java.util.Set<String> INTERACTIVE_BRUSHES =
         java.util.Set.of("sphere", "smooth", "erosion", "raise", "lower");
 
-    /** GUI 브러시를 서버에 바인딩(/bp brush gui ...)하고 뷰포트 드래그 페인트 도구를 arm 한다. */
+    /** GUI 브러시를 서버에 바인딩(C2S 패킷)하고 뷰포트 드래그 페인트 도구를 arm 한다. */
     private static void armBrushPaint(EditorState st) {
         int r = Math.max(1, st.brushRadius);
         int amt = Math.max(1, st.brushAmount);
         String block = st.brushBlock == null || st.brushBlock.isBlank() ? "stone" : st.brushBlock;
-        switch (st.brushType) {
-            case "smooth"  -> CommandBuilder.sendCommand("brush gui smooth " + r);
-            case "erosion" -> CommandBuilder.sendCommand("brush gui erosion " + r);
-            case "raise"   -> CommandBuilder.sendCommand("brush gui raise " + amt + " " + r);
-            case "lower"   -> CommandBuilder.sendCommand("brush gui lower " + amt + " " + r);
-            default        -> CommandBuilder.sendCommand("brush gui sphere " + block + " " + r);
-        }
+        dev.buildpali.gui.integration.GuiEditorPackets.configureBrush(st.brushType, block, r, amt);
         st.activateBrushPaintTool(st.brushType, block, r);
     }
 

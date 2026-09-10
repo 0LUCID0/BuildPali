@@ -252,55 +252,14 @@ public final class BrushCommandExecutor {
         return BrushLifecycleHandler.executeBrushHistoryClear(ctx);
     }
 
-    // ═══════════════ GUI-DRIVEN INTERACTIVE PAINTING ═══════════════
+    // ═══════════════ INTERACTIVE APPLY ═══════════════
 
-    /** Synthetic binding slot for brushes configured from the editor GUI (no held item needed). */
+    /**
+     * Synthetic binding slot for brushes configured from the editor GUI.
+     * The GUI binds/applies via the {@code editor_action} C2S packet
+     * ({@code ServerEditorActionHandler}), never through chat commands.
+     */
     public static final String GUI_BRUSH_ITEM = "buildpali:gui_brush";
-
-    /** {@code /bp brush gui sphere <block> <radius>} — bind a sphere brush to the GUI slot. */
-    public static int executeGuiBrushSphere(CommandContext<ServerCommandSource> ctx) {
-        String blockName = PatternArgumentType.getPattern(ctx, "block");
-        int radius = IntegerArgumentType.getInteger(ctx, "radius");
-        try {
-            String playerId = getPlayerId(ctx.getSource());
-            getBrushManager().bindBrush(playerId, GUI_BRUSH_ITEM,
-                new SphereBrush(radius, new FabricBlockImpl(blockName), false));
-            return Command.SINGLE_SUCCESS;
-        } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeGuiBrushSphere", e);
-            return 0;
-        }
-    }
-
-    /** {@code /bp brush gui smooth <radius>} — bind a smooth brush to the GUI slot. */
-    public static int executeGuiBrushSmooth(CommandContext<ServerCommandSource> ctx) {
-        int radius = IntegerArgumentType.getInteger(ctx, "radius");
-        return bindGui(ctx, new SmoothBrush(radius), "executeGuiBrushSmooth");
-    }
-
-    /** {@code /bp brush gui erosion <radius>} — bind an erosion brush to the GUI slot. */
-    public static int executeGuiBrushErosion(CommandContext<ServerCommandSource> ctx) {
-        int radius = IntegerArgumentType.getInteger(ctx, "radius");
-        return bindGui(ctx, new ErosionBrush(radius), "executeGuiBrushErosion");
-    }
-
-    /** {@code /bp brush gui raise|lower <amount> <radius>} — bind a raise/lower brush to the GUI slot. */
-    public static int executeGuiBrushRaise(CommandContext<ServerCommandSource> ctx, boolean lower) {
-        int amount = IntegerArgumentType.getInteger(ctx, "amount");
-        int radius = IntegerArgumentType.getInteger(ctx, "radius");
-        return bindGui(ctx, new RaiseBrush(radius, lower ? -amount : amount), "executeGuiBrushRaise");
-    }
-
-    private static int bindGui(CommandContext<ServerCommandSource> ctx, BrushTool brush, String where) {
-        try {
-            String playerId = getPlayerId(ctx.getSource());
-            getBrushManager().bindBrush(playerId, GUI_BRUSH_ITEM, brush);
-            return Command.SINGLE_SUCCESS;
-        } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in " + where, e);
-            return 0;
-        }
-    }
 
     private static BrushTool resolveActiveBrush(ServerPlayerEntity player) {
         BrushManager mgr = getBrushManager();
@@ -310,28 +269,7 @@ public final class BrushCommandExecutor {
         return brush;
     }
 
-    /** {@code /bp brush apply <x> <y> <z>} — trigger the active brush at an explicit point (GUI drag). */
-    public static int executeBrushApplyAt(CommandContext<ServerCommandSource> ctx) {
-        ServerCommandSource source = ctx.getSource();
-        try {
-            ServerPlayerEntity player = source.getPlayerOrThrow();
-            BrushTool brush = resolveActiveBrush(player);
-            if (brush == null) {
-                source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.not_bound", "item", GUI_BRUSH_ITEM));
-                return 0;
-            }
-            int x = IntegerArgumentType.getInteger(ctx, "x");
-            int y = IntegerArgumentType.getInteger(ctx, "y");
-            int z = IntegerArgumentType.getInteger(ctx, "z");
-            int placed = BrushApplyExecutor.applyAt(player, brush, dev.buildpali.api.world.BlockPos3i.of(x, y, z));
-            return placed >= 0 ? Command.SINGLE_SUCCESS : 0;
-        } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeBrushApplyAt", e);
-            return 0;
-        }
-    }
-
-    /** {@code /bp brush apply} — trigger the active brush at the looked-at block. */
+    /** {@code /bp brush apply} — trigger the active brush at the looked-at block (WorldEdit-style). */
     public static int executeBrushApply(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource source = ctx.getSource();
         try {

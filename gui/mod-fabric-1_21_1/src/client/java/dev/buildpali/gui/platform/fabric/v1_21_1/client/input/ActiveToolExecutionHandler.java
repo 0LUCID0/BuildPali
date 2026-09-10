@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
 import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds;
 import net.minecraft.client.MinecraftClient;
@@ -44,15 +45,14 @@ public final class ActiveToolExecutionHandler {
                 return true;
 
             case "left_brush": {
-                // WorldEdit 브러시 시스템으로 라우팅: 바인딩된 GUI 브러시를 히트 지점에 트리거.
-                // (GUI arm 시 /bp brush gui ... 로 바인딩됨)
+                // AXIOM식: 바인딩된 GUI 브러시를 히트 지점에 트리거 (C2S 패킷, 명령어 아님)
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) {
                     if (client.crosshairTarget instanceof BlockHitResult fb) bhr = fb;
                 }
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 BlockPos p = bhr.getBlockPos(); // 히트 블록 = 브러시 중심 (WE 방식)
-                CommandBuilder.sendCommand("brush apply " + p.getX() + " " + p.getY() + " " + p.getZ());
+                GuiEditorPackets.applyBrush(p);
                 state.tryConsumeDragPaint(p.asLong());
                 return true;
             }
@@ -66,13 +66,9 @@ public final class ActiveToolExecutionHandler {
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
 
                 BlockPos pos = bhr.getBlockPos().offset(bhr.getSide());
-                CommandBuilder.placeShapeAtPos(
-                    state.shapePreviewType,
-                    state.shapePreviewMaterial,
-                    state.shapePreviewRadius,
-                    state.shapePreviewHeight,
-                    pos.getX(), pos.getY(), pos.getZ()
-                );
+                GuiEditorPackets.applyShape(
+                    state.shapePreviewType, state.shapePreviewMaterial,
+                    state.shapePreviewRadius, (int) Math.round(state.shapePreviewHeight), pos);
                 // 스트로크 시작점을 드래그 스로틀에 등록 → 첫 드래그 프레임에서 중복 적용 방지
                 state.tryConsumeDragPaint(pos.asLong());
                 return true;
@@ -130,20 +126,16 @@ public final class ActiveToolExecutionHandler {
             case "shape": {
                 if (!state.shapePreviewActive) return true;
                 if (state.tryConsumeDragPaint(adj.asLong())) {
-                    CommandBuilder.placeShapeAtPos(
-                        state.shapePreviewType,
-                        state.shapePreviewMaterial,
-                        state.shapePreviewRadius,
-                        state.shapePreviewHeight,
-                        adj.getX(), adj.getY(), adj.getZ()
-                    );
+                    GuiEditorPackets.applyShape(
+                        state.shapePreviewType, state.shapePreviewMaterial,
+                        state.shapePreviewRadius, (int) Math.round(state.shapePreviewHeight), adj);
                 }
                 return true;
             }
             case "left_brush": {
-                // WE 브러시 시스템으로 라우팅 — 히트 블록을 브러시 중심으로.
+                // 브러시 중심 = 히트 블록 (WE 방식)
                 if (state.tryConsumeDragPaint(hit.asLong())) {
-                    CommandBuilder.sendCommand("brush apply " + hit.getX() + " " + hit.getY() + " " + hit.getZ());
+                    GuiEditorPackets.applyBrush(hit);
                 }
                 return true;
             }

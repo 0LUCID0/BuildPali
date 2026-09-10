@@ -52,35 +52,9 @@ public final class BrushCommands {
             .executes(BrushCommandExecutor::executeBrushUnbind)
         );
 
-        // /bp brush apply [x y z] - 바라보는 블록(또는 지정 좌표)에 활성 브러시 적용
+        // /bp brush apply - 바라보는 블록에 활성 브러시 적용 (WorldEdit 방식)
         brush.then(CommandManager.literal("apply")
             .executes(BrushCommandExecutor::executeBrushApply)
-            .then(CommandManager.argument("x", IntegerArgumentType.integer())
-                .then(CommandManager.argument("y", IntegerArgumentType.integer())
-                    .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                        .executes(BrushCommandExecutor::executeBrushApplyAt))))
-        );
-
-        // /bp brush gui <sphere|smooth|erosion|raise|lower> ... - GUI 에디터 전용 브러시 바인딩 (손에 든 아이템 불필요)
-        brush.then(CommandManager.literal("gui")
-            .then(CommandManager.literal("sphere")
-                .then(CommandManager.argument("block", PatternArgumentType.pattern())
-                    .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
-                        .executes(BrushCommandExecutor::executeGuiBrushSphere))))
-            .then(CommandManager.literal("smooth")
-                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
-                    .executes(BrushCommandExecutor::executeGuiBrushSmooth)))
-            .then(CommandManager.literal("erosion")
-                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
-                    .executes(BrushCommandExecutor::executeGuiBrushErosion)))
-            .then(CommandManager.literal("raise")
-                .then(CommandManager.argument("amount", IntegerArgumentType.integer(1, 20))
-                    .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
-                        .executes(ctx -> BrushCommandExecutor.executeGuiBrushRaise(ctx, false)))))
-            .then(CommandManager.literal("lower")
-                .then(CommandManager.argument("amount", IntegerArgumentType.integer(1, 20))
-                    .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
-                        .executes(ctx -> BrushCommandExecutor.executeGuiBrushRaise(ctx, true)))))
         );
 
         // /bp brush info - show current brush

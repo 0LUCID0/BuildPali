@@ -394,7 +394,7 @@ public final class MouseInputRouter {
         ViewportBounds vp = getViewportBounds();
         if (!isInCenterArea(mouseX, mouseY, vp.x, vp.y, vp.width, vp.height)) return;
         st.strokePaintActive = true;
-        dev.buildpali.gui.integration.CommandBuilder.sendCommand("history stroke begin");
+        dev.buildpali.gui.integration.GuiEditorPackets.strokeBegin();
     }
 
     /** 스트로크를 닫아 이번 드래그의 모든 편집을 하나의 undo 로 합친다. */
@@ -402,7 +402,7 @@ public final class MouseInputRouter {
         EditorState st = EditorState.get();
         if (!st.strokePaintActive) return;
         st.strokePaintActive = false;
-        dev.buildpali.gui.integration.CommandBuilder.sendCommand("history stroke end");
+        dev.buildpali.gui.integration.GuiEditorPackets.strokeEnd();
     }
 
     private boolean handlePropertiesPanelClick(double mouseX, double mouseY, List<TabManager> tabManagers) {
