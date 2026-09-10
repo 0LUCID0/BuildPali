@@ -78,7 +78,11 @@ public final class GuiEditorPackets {
      * direction/axis/mode, {@code mask} the replace "from".
      */
     public static void op(String opId, String arg, int amount, String dir, String mask) {
-        send("op", opId, "sphere", arg == null ? "" : arg, 1, amount, BlockPos.ORIGIN, mask == null ? "" : mask);
+        // NOTE: the packet's {@code brushType} slot doubles as the op's
+        // direction/axis/mode field ({@code ServerEditorActionHandler.runOp}
+        // reads {@code p.brushType()} as {@code dir}). It must carry {@code dir},
+        // not a hardcoded placeholder, or stack/move/flip/expand lose their axis.
+        send("op", opId, dir == null ? "" : dir, arg == null ? "" : arg, 1, amount, BlockPos.ORIGIN, mask == null ? "" : mask);
     }
 
     /** Positional generation tools: set a biome / plant a tree at a world point. */
