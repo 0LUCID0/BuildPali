@@ -104,11 +104,11 @@ public class CommandBuilder {
     // ═══════════════ CLIPBOARD & HISTORY ═══════════════
 
     public static void sendCopyCommand() {
-        sendCommand("clip copy");
+        GuiEditorPackets.op("copy");
     }
 
     public static void sendCopyCommandWithTracking() {
-        sendCommand("clip copy");
+        GuiEditorPackets.op("copy");
         EditorState f = EditorState.get();
         if (f.selectionPos1 != null && f.selectionPos2 != null) {
             int w = Math.abs(f.selectionPos2.getX() - f.selectionPos1.getX()) + 1;
@@ -122,18 +122,18 @@ public class CommandBuilder {
     }
 
     public static void sendPasteCommand() {
-        sendCommand("clip paste");
+        GuiEditorPackets.op("paste");
         EditorState.get().showToast(Text.translatable("gui.toast.clip_paste").getString(), false);
     }
 
     public static void sendRotateCommand(int degrees) {
-        sendCommand(String.format("clip rotate %d", degrees));
+        GuiEditorPackets.op("rotate", degrees);
         EditorState.get().showToast(Text.translatable("gui.toast.rotate", degrees).getString(), false);
     }
 
     public static void sendFlipCommand(String axis) {
-        sendCommand(String.format("clip flip %s", axis));
-        EditorState.get().showToast(Text.translatable("gui.toast.flip", axis.toUpperCase()).getString(), false);
+        GuiEditorPackets.op("flip", "", 1, axis, "");
+        EditorState.get().showToast(Text.translatable("gui.toast.flip", axis.toUpperCase(java.util.Locale.ROOT)).getString(), false);
     }
 
     public static void sendUndoCommand() {

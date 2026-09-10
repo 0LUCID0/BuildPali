@@ -46,9 +46,17 @@ public final class ServerEditorActionHandler {
     public static void handle(ServerPlayerEntity player, EditorActionPayload p) {
         if (player == null || p == null) return;
         try {
-            if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.brush", 2)) return;
-
             String action = p.action() == null ? "" : p.action();
+
+            // Whole-selection / clipboard operations: the GUI sends a semantic
+            // packet (never a chat command); we run the matching /bp handler as
+            // the player. The command's own permission node gates it.
+            if ("op".equals(p.tool())) {
+                runOp(player, action, p);
+                return;
+            }
+
+            if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.brush", 2)) return;
             switch (action) {
                 case "stroke_begin" -> EditorStrokeSession.begin(player);
                 case "stroke_end"   -> EditorStrokeSession.end(player);
@@ -65,6 +73,48 @@ public final class ServerEditorActionHandler {
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "editor action failed", e);
         }
+    }
+
+    private static void runOp(ServerPlayerEntity player, String op, EditorActionPayload p) {
+        String block = p.block() == null ? "" : p.block().trim();
+        String dir   = p.brushType() == null ? "" : p.brushType().trim();
+        String mask  = p.mask() == null ? "" : p.mask().trim();
+        int amt      = Math.max(1, p.amount());
+
+        String cmd = switch (op) {
+            case "set", "fill"    -> block.isEmpty() ? null : "edit set " + block;
+            case "replace"        -> (block.isEmpty() || mask.isEmpty()) ? null : "edit replace " + mask + " " + block;
+            case "walls"          -> block.isEmpty() ? null : "edit walls " + block;
+            case "faces"          -> block.isEmpty() ? null : "edit faces " + block;
+            case "overlay"        -> block.isEmpty() ? null : "edit overlay " + block;
+            case "naturalize"     -> "edit naturalize";
+            case "hollow"         -> "edit hollow " + amt;
+            case "smooth"         -> "edit smooth " + amt;
+            case "deform"         -> block.isEmpty() ? null : "edit deform " + block;
+            case "stack"          -> "edit stack " + amt + " " + (dir.isEmpty() ? "up" : dir);
+            case "move"           -> "edit move " + amt + " " + (dir.isEmpty() ? "up" : dir);
+            case "count"          -> block.isEmpty() ? null : "edit count " + block;
+            case "distr"          -> "edit distr";
+            case "expand"         -> "sel expand " + amt;
+            case "contract"       -> "sel contract " + amt;
+            case "sel_clear"      -> "sel clear";
+            case "sel_union"      -> "sel union";
+            case "sel_intersect"  -> "sel intersect";
+            case "sel_subtract"   -> "sel subtract";
+            case "sel_mode"       -> dir.isEmpty() ? null : "sel mode " + dir;
+            case "hpos1"          -> "sel hpos1";
+            case "hpos2"          -> "sel hpos2";
+            case "copy"           -> "clip copy";
+            case "cut"            -> "clip cut";
+            case "paste"          -> "clip paste";
+            case "rotate"         -> "clip rotate " + p.amount();
+            case "flip"           -> "clip flip " + (dir.isEmpty() ? "x" : dir);
+            default               -> null;
+        };
+        if (cmd == null) return;
+        var server = player.getServer();
+        if (server == null) return;
+        server.getCommandManager().executeWithPrefix(player.getCommandSource(), "/bp " + cmd);
     }
 
     private static void setSel(ServerPlayerEntity player, EditorActionPayload p, int which) {

@@ -5,61 +5,63 @@ import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 
 /**
- * Handles region edit, fill, mask, and block mutation commands.
+ * Whole-selection edit operations. The editor GUI is AXIOM-style: these apply to
+ * the player's current selection via the {@code editor_action} C2S packet
+ * ({@link GuiEditorPackets#op}), not chat commands. Mask/mode/target-block
+ * helpers below stay as commands (they set editor state or hit one block).
  */
 public final class EditCommandHelper {
 
     private EditCommandHelper() {}
 
     public static void sendFillCommand(String block) {
-        CommandContextHelper.sendCommand(String.format("edit set %s", CommandContextHelper.sanitizeCommandToken(block)));
+        GuiEditorPackets.op("set", block);
         EditorState.get().pushJob("Fill: " + block);
         EditorState.get().showToast("§fFill: §b" + block, false);
     }
 
     public static void sendReplaceCommand(String from, String to) {
-        CommandContextHelper.sendCommand(String.format("edit replace %s %s",
-            CommandContextHelper.sanitizeCommandToken(from), CommandContextHelper.sanitizeCommandToken(to)));
+        GuiEditorPackets.op("replace", to, 1, "", from);
     }
 
     public static void sendOverlayCommand(String block) {
-        CommandContextHelper.sendCommand(String.format("edit overlay %s", CommandContextHelper.sanitizeCommandToken(block)));
+        GuiEditorPackets.op("overlay", block);
     }
 
     public static void sendNaturalizeCommand() {
-        CommandContextHelper.sendCommand("edit naturalize");
+        GuiEditorPackets.op("naturalize");
     }
 
     public static void sendHollowCommand(int thickness) {
-        CommandContextHelper.sendCommand(String.format("edit hollow %d", thickness));
+        GuiEditorPackets.op("hollow", Math.max(1, thickness));
     }
 
     public static void sendWallsCommand(String block) {
-        CommandContextHelper.sendCommand(String.format("edit walls %s", CommandContextHelper.sanitizeCommandToken(block)));
+        GuiEditorPackets.op("walls", block);
     }
 
     public static void sendFacesCommand(String block) {
-        CommandContextHelper.sendCommand(String.format("edit faces %s", CommandContextHelper.sanitizeCommandToken(block)));
+        GuiEditorPackets.op("faces", block);
     }
 
     public static void sendStackCommand(int count, String direction) {
-        CommandContextHelper.sendCommand(String.format("edit stack %d %s", count, direction));
+        GuiEditorPackets.op("stack", Math.max(1, count), direction);
     }
 
     public static void sendMoveCommand(int amount, String direction) {
-        CommandContextHelper.sendCommand(String.format("edit move %d %s", amount, direction));
+        GuiEditorPackets.op("move", Math.max(1, amount), direction);
     }
 
     public static void sendSmoothCommand(int iterations) {
-        CommandContextHelper.sendCommand(String.format("edit smooth %d", iterations));
+        GuiEditorPackets.op("smooth", Math.max(1, iterations));
     }
 
     public static void sendDeformCommand(String expr) {
-        CommandContextHelper.sendCommand(String.format("edit deform %s", expr));
+        GuiEditorPackets.op("deform", expr);
     }
 
     public static void sendSetCommand(String pattern) {
-        CommandContextHelper.sendCommand(String.format("edit set %s", pattern));
+        GuiEditorPackets.op("set", pattern);
     }
 
     public static void sendMaskCommand(String expr) {
@@ -75,15 +77,15 @@ public final class EditCommandHelper {
     }
 
     public static void sendPatternSetCommand(String pattern) {
-        CommandContextHelper.sendCommand(String.format("edit set %s", pattern));
+        GuiEditorPackets.op("set", pattern);
     }
 
     public static void sendRegionCountCommand(String block) {
-        CommandContextHelper.sendCommand(String.format("edit count %s", CommandContextHelper.sanitizeCommandToken(block)));
+        GuiEditorPackets.op("count", block);
     }
 
     public static void sendRegionDistrCommand() {
-        CommandContextHelper.sendCommand("edit distr");
+        GuiEditorPackets.op("distr");
     }
 
     public static void sendRegionDistrDetailedCommand() {

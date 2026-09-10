@@ -19,28 +19,28 @@ public final class SelectionCommandHelper {
     }
 
     public static void sendExpandCommand(int amount) {
-        CommandContextHelper.sendCommand(String.format("sel expand %d", amount));
+        GuiEditorPackets.op("expand", Math.max(1, amount));
         EditorState.get().showToast(Text.translatable("gui.toast.sel.expand", amount).getString(), false);
     }
 
     public static void sendContractCommand(int amount) {
-        CommandContextHelper.sendCommand(String.format("sel contract %d", amount));
+        GuiEditorPackets.op("contract", Math.max(1, amount));
         EditorState.get().showToast(Text.translatable("gui.toast.sel.contract", amount).getString(), false);
     }
 
     public static void sendClearSelectionCommand() {
-        CommandContextHelper.sendCommand("sel clear");
+        GuiEditorPackets.op("sel_clear");
         EditorState.get().clearSelection();
         EditorState.get().showToast(Text.translatable("gui.toast.sel.cleared").getString(), false);
     }
 
     public static void sendSelHPos1Command() {
-        CommandContextHelper.sendCommand("sel hpos1");
+        GuiEditorPackets.op("hpos1");
         EditorState.get().showToast(Text.translatable("gui.toast.sel.hpos1").getString(), false);
     }
 
     public static void sendSelHPos2Command() {
-        CommandContextHelper.sendCommand("sel hpos2");
+        GuiEditorPackets.op("hpos2");
         EditorState.get().showToast(Text.translatable("gui.toast.sel.hpos2").getString(), false);
     }
 
@@ -73,23 +73,23 @@ public final class SelectionCommandHelper {
     }
 
     public static void sendSelModeCommand(String mode) {
-        CommandContextHelper.sendCommand("sel mode " + mode);
+        GuiEditorPackets.op("sel_mode", "", 1, mode, "");
         EditorState.get().selectionMode = mode;
         EditorState.get().showToast(Text.translatable("gui.toast.sel.mode", mode).getString(), false);
     }
 
     public static void sendSelUnionCommand() {
-        CommandContextHelper.sendCommand("sel union");
+        GuiEditorPackets.op("sel_union");
         EditorState.get().showToast(Text.translatable("gui.toast.sel.union").getString(), false);
     }
 
     public static void sendSelIntersectCommand() {
-        CommandContextHelper.sendCommand("sel intersect");
+        GuiEditorPackets.op("sel_intersect");
         EditorState.get().showToast(Text.translatable("gui.toast.sel.intersect").getString(), false);
     }
 
     public static void sendSelSubtractCommand() {
-        CommandContextHelper.sendCommand("sel subtract");
+        GuiEditorPackets.op("sel_subtract");
         EditorState.get().showToast(Text.translatable("gui.toast.sel.subtract").getString(), false);
     }
 

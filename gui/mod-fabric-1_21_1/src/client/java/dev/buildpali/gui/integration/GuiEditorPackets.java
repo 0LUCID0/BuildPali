@@ -70,4 +70,19 @@ public final class GuiEditorPackets {
     public static void selectPos(int index, BlockPos pos) {
         send("select", index == 1 ? "sel_pos1" : "sel_pos2", "sphere", "stone", 1, 1, pos, "");
     }
+
+    /**
+     * A whole-selection / clipboard operation (set, replace, walls, stack, move,
+     * expand, copy, paste, rotate, flip, sel_union, …). {@code arg} is the block
+     * / pattern (or empty), {@code amount} a count/degree, {@code dir} a
+     * direction/axis/mode, {@code mask} the replace "from".
+     */
+    public static void op(String opId, String arg, int amount, String dir, String mask) {
+        send("op", opId, "sphere", arg == null ? "" : arg, 1, amount, BlockPos.ORIGIN, mask == null ? "" : mask);
+    }
+
+    public static void op(String opId) { op(opId, "", 1, "", ""); }
+    public static void op(String opId, String arg) { op(opId, arg, 1, "", ""); }
+    public static void op(String opId, int amount) { op(opId, "", amount, "", ""); }
+    public static void op(String opId, int amount, String dir) { op(opId, "", amount, dir, ""); }
 }
