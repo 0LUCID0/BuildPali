@@ -275,12 +275,29 @@ public final class BrushCommandExecutor {
     /** {@code /bp brush gui smooth <radius>} — bind a smooth brush to the GUI slot. */
     public static int executeGuiBrushSmooth(CommandContext<ServerCommandSource> ctx) {
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
+        return bindGui(ctx, new SmoothBrush(radius), "executeGuiBrushSmooth");
+    }
+
+    /** {@code /bp brush gui erosion <radius>} — bind an erosion brush to the GUI slot. */
+    public static int executeGuiBrushErosion(CommandContext<ServerCommandSource> ctx) {
+        int radius = IntegerArgumentType.getInteger(ctx, "radius");
+        return bindGui(ctx, new ErosionBrush(radius), "executeGuiBrushErosion");
+    }
+
+    /** {@code /bp brush gui raise|lower <amount> <radius>} — bind a raise/lower brush to the GUI slot. */
+    public static int executeGuiBrushRaise(CommandContext<ServerCommandSource> ctx, boolean lower) {
+        int amount = IntegerArgumentType.getInteger(ctx, "amount");
+        int radius = IntegerArgumentType.getInteger(ctx, "radius");
+        return bindGui(ctx, new RaiseBrush(radius, lower ? -amount : amount), "executeGuiBrushRaise");
+    }
+
+    private static int bindGui(CommandContext<ServerCommandSource> ctx, BrushTool brush, String where) {
         try {
             String playerId = getPlayerId(ctx.getSource());
-            getBrushManager().bindBrush(playerId, GUI_BRUSH_ITEM, new SmoothBrush(radius));
+            getBrushManager().bindBrush(playerId, GUI_BRUSH_ITEM, brush);
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Error in executeGuiBrushSmooth", e);
+            LOGGER.log(Level.SEVERE, "Error in " + where, e);
             return 0;
         }
     }

@@ -195,7 +195,7 @@ public class PanelViews {
             if ("left_brush".equals(st.activeTool)) {
                 st.deactivateActiveTool();
             } else {
-                if (!"sphere".equals(st.brushType) && !"smooth".equals(st.brushType)) st.brushType = "sphere";
+                if (!INTERACTIVE_BRUSHES.contains(st.brushType)) st.brushType = "sphere";
                 armBrushPaint(st);
             }
             GhostPreviewRenderer.invalidateCache();
@@ -216,14 +216,20 @@ public class PanelViews {
         return row;
     }
 
+    private static final java.util.Set<String> INTERACTIVE_BRUSHES =
+        java.util.Set.of("sphere", "smooth", "erosion", "raise", "lower");
+
     /** GUI 브러시를 서버에 바인딩(/bp brush gui ...)하고 뷰포트 드래그 페인트 도구를 arm 한다. */
     private static void armBrushPaint(EditorState st) {
         int r = Math.max(1, st.brushRadius);
+        int amt = Math.max(1, st.brushAmount);
         String block = st.brushBlock == null || st.brushBlock.isBlank() ? "stone" : st.brushBlock;
-        if ("smooth".equals(st.brushType)) {
-            CommandBuilder.sendCommand("brush gui smooth " + r);
-        } else {
-            CommandBuilder.sendCommand("brush gui sphere " + block + " " + r);
+        switch (st.brushType) {
+            case "smooth"  -> CommandBuilder.sendCommand("brush gui smooth " + r);
+            case "erosion" -> CommandBuilder.sendCommand("brush gui erosion " + r);
+            case "raise"   -> CommandBuilder.sendCommand("brush gui raise " + amt + " " + r);
+            case "lower"   -> CommandBuilder.sendCommand("brush gui lower " + amt + " " + r);
+            default        -> CommandBuilder.sendCommand("brush gui sphere " + block + " " + r);
         }
         st.activateBrushPaintTool(st.brushType, block, r);
     }
@@ -282,13 +288,15 @@ public class PanelViews {
         if (st.brushType == null || st.brushType.isBlank()) st.brushType = "sphere";
 
         content.child(infoLabel(Text.translatable("gui.panel.brush.type").getString()));
-        String[] modeKeys = { "sphere", "smooth", "flatten", "gravity" };
-        content.child(optionChips(new String[]{
+        String[] modeKeys = { "sphere", "smooth", "erosion", "raise", "lower" };
+        String[] modeLabels = {
             Text.translatable("gui.panel.brush.mode.sphere").getString(),
             Text.translatable("gui.panel.brush.mode.smooth").getString(),
-            Text.translatable("gui.panel.brush.mode.flatten").getString(),
-            Text.translatable("gui.panel.brush.mode.gravity").getString()
-        }, i -> {
+            Text.translatable("gui.panel.brush.mode.erosion").getString(),
+            Text.translatable("gui.panel.brush.mode.raise").getString(),
+            Text.translatable("gui.panel.brush.mode.lower").getString()
+        };
+        content.child(optionChips(modeLabels, i -> {
             st.brushType = modeKeys[Math.min(i, modeKeys.length - 1)];
             if ("left_brush".equals(st.activeTool)) st.deactivateActiveTool();
             EditorState.get().showToast(Text.translatable("gui.panel.brush.toast", st.brushType).getString(), false);
@@ -296,32 +304,31 @@ public class PanelViews {
         }));
         content.child(buildSliderRow(Text.translatable("gui.panel.brush.radius").getString(), 1, 20,
                 Math.max(1, st.brushRadius), v -> st.brushRadius = v));
-        content.child(infoLabel(Text.translatable("gui.panel.brush.material").getString()));
+
+        boolean isRaiseLower = "raise".equals(st.brushType) || "lower".equals(st.brushType);
+        if (isRaiseLower) {
+            content.child(buildSliderRow(Text.translatable("gui.panel.brush.amount").getString(), 1, 20,
+                    Math.max(1, st.brushAmount), v -> st.brushAmount = v));
+        }
+
+        boolean needsMaterial = "sphere".equals(st.brushType);
         var matBox = Components.textBox(Sizing.fill(100),
                 st.brushBlock == null || st.brushBlock.isBlank() ? "stone" : st.brushBlock);
         matBox.onChanged().subscribe(v -> st.brushBlock = (v == null || v.isBlank()) ? "stone" : v.trim());
-        content.child(w(matBox));
-
-        boolean interactiveBrush = "sphere".equals(st.brushType) || "smooth".equals(st.brushType);
-        if (interactiveBrush) {
-            boolean armed = "left_brush".equals(st.activeTool);
-            content.child(fullWidthBtn(
-                    Text.translatable(armed ? "gui.panel.shape.paint_on" : "gui.panel.shape.paint_off").getString(),
-                    b -> {
-                        if ("left_brush".equals(st.activeTool)) st.deactivateActiveTool();
-                        else armBrushPaint(st);
-                        GhostPreviewRenderer.invalidateCache();
-                        if (onRebuild != null) onRebuild.run();
-                    }));
-        } else {
-            content.child(fullWidthBtn(Text.translatable("gui.panel.brush.bind").getString(), b -> {
-                switch (st.brushType) {
-                    case "flatten" -> CommandBuilder.sendFlattenBrushCommand(Math.max(1, st.brushRadius), 1.0);
-                    case "gravity" -> CommandBuilder.sendGravityBrushCommand(matBox.getText(), Math.max(1, st.brushRadius));
-                    default -> CommandBuilder.sendBrushCommand("sphere", Math.max(1, st.brushRadius), matBox.getText());
-                }
-            }));
+        if (needsMaterial) {
+            content.child(infoLabel(Text.translatable("gui.panel.brush.material").getString()));
+            content.child(w(matBox));
         }
+
+        boolean armed = "left_brush".equals(st.activeTool);
+        content.child(fullWidthBtn(
+                Text.translatable(armed ? "gui.panel.shape.paint_on" : "gui.panel.shape.paint_off").getString(),
+                b -> {
+                    if ("left_brush".equals(st.activeTool)) st.deactivateActiveTool();
+                    else armBrushPaint(st);
+                    GhostPreviewRenderer.invalidateCache();
+                    if (onRebuild != null) onRebuild.run();
+                }));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
     }
 

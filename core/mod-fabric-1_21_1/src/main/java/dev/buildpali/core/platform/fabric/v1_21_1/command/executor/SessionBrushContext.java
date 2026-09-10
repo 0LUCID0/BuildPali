@@ -6,6 +6,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.brush.BrushTool;
 import dev.buildpali.core.logic.brush.RayTraceResult;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
@@ -28,6 +29,9 @@ final class SessionBrushContext implements BrushTool.BrushContext {
     private final RayTraceResult.Direction hitFace;
     private final ServerPlayerEntity player;
     private int placed = 0;
+
+    /** Terrain brushes (lower/erosion) pass {@code null} to mean "clear to air". */
+    private static final dev.buildpali.api.world.Block AIR = new FabricBlockImpl("minecraft:air");
 
     SessionBrushContext(String playerId, AsyncEditSession session, WorldAccess world,
                         ServerWorld mcWorld, BrushTool brush, BlockPos3i target,
@@ -64,8 +68,8 @@ final class SessionBrushContext implements BrushTool.BrushContext {
 
     @Override
     public void setBlock(BlockPos3i pos, Block block) {
-        if (block == null || pos == null) return;
-        session.setBlock(pos, block);
+        if (pos == null) return;
+        session.setBlock(pos, block != null ? block : AIR);
         placed++;
     }
 

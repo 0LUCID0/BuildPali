@@ -170,6 +170,8 @@ public class EditorToolState extends EditorSelectionState {
     public boolean brushActive   = false;
     public int     brushRadius   = 5;
     public String  brushType     = "sphere";
+    /** raise/lower 브러시의 층 수. */
+    public int     brushAmount   = 2;
 
     // ── 활성 도구 ─────────────────────────────────────────
     public String  activeTool    = "";
