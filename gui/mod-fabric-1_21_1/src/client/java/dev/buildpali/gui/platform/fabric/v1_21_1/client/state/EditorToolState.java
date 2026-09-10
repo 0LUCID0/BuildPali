@@ -177,9 +177,6 @@ public class EditorToolState extends EditorSelectionState {
 
     // ── 활성 도구 ─────────────────────────────────────────
     public String  activeTool    = "";
-    public String leftReplaceFrom = "";
-    public String leftReplaceTo = "";
-    public String leftPatternExpr = "";
 
     // ── 뷰포트 드래그 페인트 (AXIOM 스타일: 도구 arm 후 좌드래그로 연속 적용) ──
     /** 마지막으로 드래그 적용한 블록(BlockPos.asLong). 없으면 hasDragPaintPos=false. */
@@ -252,10 +249,6 @@ public class EditorToolState extends EditorSelectionState {
         if (shapePreviewActive || "shape".equals(activeTool)) deactivateShapeTool();
         if ("left_brush".equals(activeTool)) {
             brushActive = false;
-            activeTool = "";
-            return;
-        }
-        if ("left_replace".equals(activeTool) || "left_pattern".equals(activeTool)) {
             activeTool = "";
             return;
         }
