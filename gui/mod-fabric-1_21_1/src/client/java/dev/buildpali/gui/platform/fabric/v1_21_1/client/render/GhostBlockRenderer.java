@@ -195,7 +195,7 @@ public final class GhostBlockRenderer {
         try {
             Tessellator tess = Tessellator.getInstance();
             BufferBuilder bb = tess.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
-            float r = 0.2f, g = 0.8f, b = 1.0f, a = 0.9f;
+            float r = PreviewPalette.R, g = PreviewPalette.G, b = PreviewPalette.B, a = PreviewPalette.A_GHOST;
             // 12 edges of the box
             // Bottom square
             bb.vertex(m,x1,y1,z1).color(r,g,b,a); bb.vertex(m,x2,y1,z1).color(r,g,b,a);
@@ -236,7 +236,7 @@ public final class GhostBlockRenderer {
         matrices.translate(-cam.x, -cam.y, -cam.z);
         Matrix4f m = matrices.peek().getPositionMatrix();
 
-        float r = 0.2f, g = 0.8f, b = 1.0f, a = 0.08f;
+        float r = PreviewPalette.R, g = PreviewPalette.G, b = PreviewPalette.B, a = PreviewPalette.A_FILL;
         try {
             Tessellator tess = Tessellator.getInstance();
             BufferBuilder bb = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
@@ -398,10 +398,8 @@ public final class GhostBlockRenderer {
         Vec3d camPos = context.camera().getPos();
 
         // Pos1 = 빨강, Pos2 = 파랑
-        float r, g, b;
-        if (f.selectionPosToolIndex == 2) { r = 0.3f; g = 0.5f; b = 1.0f; }
-        else                              { r = 1.0f; g = 0.3f; b = 0.3f; }
-        float a = 0.45f;
+        float r = PreviewPalette.R, g = PreviewPalette.G, b = PreviewPalette.B;
+        float a = PreviewPalette.A_GHOST;
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -481,16 +479,15 @@ public final class GhostBlockRenderer {
             Tessellator tess = Tessellator.getInstance();
             BufferBuilder bb = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
-            // 기둥 (갈색 반투명) — 서버가 log 를 놓을 정확한 좌표
-            float tr = 0.45f, tg = 0.30f, tb = 0.15f, ta = 0.55f;
+            // 기둥 — 서버가 log 를 놓을 정확한 좌표 (통일 액센트)
             for (int[] p : shape.trunk) {
-                renderBlock(bb, matrix, p[0], p[1], p[2], tr, tg, tb, ta);
+                renderBlock(bb, matrix, p[0], p[1], p[2],
+                        PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_GHOST);
             }
-
-            // 캐노피 (초록 반투명) — 서버가 leaf 를 놓을 정확한 좌표
-            float lr = 0.20f, lg = 0.70f, lb = 0.20f, la = 0.40f;
+            // 캐노피 — 서버가 leaf 를 놓을 정확한 좌표
             for (int[] p : shape.leaves) {
-                renderBlock(bb, matrix, p[0], p[1], p[2], lr, lg, lb, la);
+                renderBlock(bb, matrix, p[0], p[1], p[2],
+                        PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_FILL + 0.10f);
             }
 
             BuiltBuffer built = bb.end();

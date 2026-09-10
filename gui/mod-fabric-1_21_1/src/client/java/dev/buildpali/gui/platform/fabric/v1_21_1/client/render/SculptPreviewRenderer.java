@@ -278,7 +278,7 @@ public final class SculptPreviewRenderer {
         double cz = center.getZ() + 0.5;
         double r  = radius + 0.5;
 
-        float cr = 0.2f, cg = 0.85f, cb = 1.0f, ca = 0.85f; // Vibrant Cyan
+        float cr = PreviewPalette.R, cg = PreviewPalette.G, cb = PreviewPalette.B, ca = PreviewPalette.A_OUTLINE;
 
         switch (shape != null ? shape.toLowerCase(Locale.ROOT) : "sphere") {
             case "cube" -> {

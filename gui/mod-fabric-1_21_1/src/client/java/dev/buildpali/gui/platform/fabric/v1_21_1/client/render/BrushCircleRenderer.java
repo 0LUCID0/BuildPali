@@ -16,17 +16,11 @@ import org.joml.Matrix4f;
 /**
  * 브러시 반경 원형 HUD 렌더러.
  *
- * <p>브러시 모드가 활성화된 경우 플레이어가 바라보는 블록 위에
- * 브러시 반경에 해당하는 원을 그린다. VoxelSniper/Axiom의 브러시
- * 시각화 기능과 동일한 UX.</p>
+ * <p>컬럼 기반 도구(지형 브러시 smooth/erosion/raise/lower/gravity, 바이옴)에 대해
+ * 커서가 가리키는 블록 위에 브러시 반경 원을 그린다. 구/교체/패턴 브러시는
+ * {@link GhostPreviewRenderer}의 3D 표면 와이어프레임으로 표시한다.</p>
  *
- * <h3>색상 코딩</h3>
- * <ul>
- *   <li>sphere/smooth — 파란 원</li>
- *   <li>flatten/flatten — 노란 원</li>
- *   <li>erode/raise/lower — 빨간 원</li>
- *   <li>기타 — 흰 원</li>
- * </ul>
+ * <p>색은 {@link PreviewPalette} 통일 액센트 하나만 사용한다.</p>
  */
 public final class BrushCircleRenderer {
 
@@ -73,9 +67,8 @@ public final class BrushCircleRenderer {
         BlockPos target = blockHit.getBlockPos();
         Vec3d camPos = context.camera().getPos();
 
-        // 브러시 타입별 색상
-        float[] color = brushColor(f.brushType);
-        float r = color[0], g = color[1], b = color[2], a = 0.90f;
+        // 통일 액센트 색 (모든 프리뷰 동일)
+        float r = PreviewPalette.R, g = PreviewPalette.G, b = PreviewPalette.B, a = PreviewPalette.A_OUTLINE;
 
         int radius = f.brushRadius;
 
@@ -125,19 +118,6 @@ public final class BrushCircleRenderer {
         matrices.pop();
     }
 
-    private static float[] brushColor(String type) {
-        if (type == null) return new float[]{1, 1, 1};
-        return switch (type.toLowerCase()) {
-            case "smooth"              -> new float[]{0.28f, 0.62f, 1.0f};  // 파랑
-            case "flatten", "flat"     -> new float[]{1.0f,  0.85f, 0.1f};  // 노랑
-            case "erode", "erosion"    -> new float[]{1.0f,  0.35f, 0.1f};  // 주황
-            case "raise"               -> new float[]{0.3f,  1.0f,  0.3f};  // 초록
-            case "lower"               -> new float[]{1.0f,  0.3f,  0.3f};  // 빨강
-            case "gravity"             -> new float[]{0.8f,  0.4f,  1.0f};  // 보라
-            case "biome"               -> new float[]{0.35f, 0.9f,  0.5f};  // 연두
-            default                    -> new float[]{1.0f,  1.0f,  1.0f};  // 흰색
-        };
-    }
 }
 
 

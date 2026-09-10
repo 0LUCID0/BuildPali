@@ -92,13 +92,13 @@ public final class GhostPreviewRenderer {
         matrices.translate(-camPos.x, -camPos.y, -camPos.z);
         VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
 
-        // 표면 블록마다 작은 와이어프레임 박스 렌더링
-        float alpha = 0.55f; // 반투명 느낌
+        // 표면 블록마다 작은 와이어프레임 박스 렌더링 (통일 액센트 색)
         for (BlockPos offset : cachedPositions) {
             BlockPos pos = center.add(offset);
             Box box = new Box(pos.getX(), pos.getY(), pos.getZ(),
                               pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1);
-            WorldRenderer.drawBox(matrices, lines, box, 1f, 0.6f, 0.1f, alpha);
+            WorldRenderer.drawBox(matrices, lines, box,
+                    PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_GHOST);
         }
 
         matrices.pop();

@@ -27,9 +27,10 @@ import net.minecraft.util.math.Vec3d;
  */
 public final class SelectionBoxRenderer {
 
-    private static final float SEL_R = 0.28f, SEL_G = 0.62f, SEL_B = 1.00f, SEL_A = 0.90f;
-    private static final float PRV_R = 1.00f, PRV_G = 0.55f, PRV_B = 0.05f, PRV_A = 0.85f;
-    private static final float CLB_R = 0.30f, CLB_G = 0.90f, CLB_B = 0.30f, CLB_A = 0.80f;
+    // 통일 액센트 — 색은 하나, 알파만 다름
+    private static final float SEL_R = PreviewPalette.R, SEL_G = PreviewPalette.G, SEL_B = PreviewPalette.B, SEL_A = PreviewPalette.A_OUTLINE;
+    private static final float PRV_R = PreviewPalette.R, PRV_G = PreviewPalette.G, PRV_B = PreviewPalette.B, PRV_A = PreviewPalette.A_BBOX;
+    private static final float CLB_R = PreviewPalette.R, CLB_G = PreviewPalette.G, CLB_B = PreviewPalette.B, CLB_A = PreviewPalette.A_OUTLINE;
 
     private SelectionBoxRenderer() {}
 
@@ -108,9 +109,9 @@ public final class SelectionBoxRenderer {
                 matrices.translate(-camPos.x, -camPos.y, -camPos.z);
                 VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
                 renderBox(matrices, lines, center.add(-r,-r,-r), center.add(r,r,r),
-                        PRV_R, PRV_G, PRV_B, PRV_A * 0.4f);
+                        PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_BBOX);
                 renderBox(matrices, lines, center.add(-1,-1,-1), center.add(1,1,1),
-                        PRV_R, PRV_G, PRV_B, PRV_A * 0.6f);
+                        PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_CENTER);
                 matrices.pop();
             }
         }
