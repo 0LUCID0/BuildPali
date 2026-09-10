@@ -90,6 +90,7 @@ public final class ServerEditorActionHandler {
             case "erosion" -> new ErosionBrush(r);
             case "raise"   -> new RaiseBrush(r, amt);
             case "lower"   -> new RaiseBrush(r, -amt);
+            // "replace" == sphere + mask (mask = the "from" block, set in configure())
             default        -> new SphereBrush(r, new FabricBlockImpl(block), false);
         };
     }

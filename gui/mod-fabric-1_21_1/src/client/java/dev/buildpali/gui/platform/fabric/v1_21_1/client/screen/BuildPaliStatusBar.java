@@ -156,8 +156,6 @@ public class BuildPaliStatusBar {
         return switch (t) {
             case "shape" -> "Shape ▸ " + state.shapePreviewType + " r" + Math.max(1, state.shapePreviewRadius);
             case "left_brush" -> "Brush ▸ " + state.brushType + " r" + Math.max(1, state.brushRadius);
-            case "left_replace" -> "Replace";
-            case "left_pattern" -> "Pattern";
             case "wand" -> "Wand";
             case "sculpt" -> "Sculpt";
             case "biome_paint" -> "Biome";

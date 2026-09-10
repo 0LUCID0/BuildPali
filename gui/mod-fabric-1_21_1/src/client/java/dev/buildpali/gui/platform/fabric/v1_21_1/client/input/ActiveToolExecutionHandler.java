@@ -1,6 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
-import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.ViewportBounds;
@@ -31,19 +30,6 @@ public final class ActiveToolExecutionHandler {
         if (!isInCenterArea(mouseX, mouseY, viewport.x, viewport.y, viewport.width, viewport.height)) return false;
 
         switch (state.activeTool) {
-            case "left_replace":
-                if (state.leftReplaceFrom == null || state.leftReplaceFrom.isBlank()
-                    || state.leftReplaceTo == null || state.leftReplaceTo.isBlank()) {
-                    return false;
-                }
-                CommandBuilder.sendReplaceCommand(state.leftReplaceFrom, state.leftReplaceTo);
-                return true;
-
-            case "left_pattern":
-                if (state.leftPatternExpr == null || state.leftPatternExpr.isBlank()) return false;
-                CommandBuilder.sendPatternSetCommand(state.leftPatternExpr);
-                return true;
-
             case "left_brush": {
                 // AXIOM식: 바인딩된 GUI 브러시를 히트 지점에 트리거 (C2S 패킷, 명령어 아님)
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();

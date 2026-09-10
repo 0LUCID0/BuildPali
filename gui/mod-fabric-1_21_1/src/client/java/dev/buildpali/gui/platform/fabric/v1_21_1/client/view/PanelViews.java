@@ -217,7 +217,7 @@ public class PanelViews {
     }
 
     private static final java.util.Set<String> INTERACTIVE_BRUSHES =
-        java.util.Set.of("sphere", "smooth", "erosion", "raise", "lower");
+        java.util.Set.of("sphere", "replace", "smooth", "erosion", "raise", "lower");
 
     /** 현재 브러시 파라미터를 서버에 바인딩 (C2S configure 패킷). */
     private static void reconfigureBrush(EditorState st) {
@@ -290,9 +290,10 @@ public class PanelViews {
         if (st.brushType == null || st.brushType.isBlank()) st.brushType = "sphere";
 
         content.child(infoLabel(Text.translatable("gui.panel.brush.type").getString()));
-        String[] modeKeys = { "sphere", "smooth", "erosion", "raise", "lower" };
+        String[] modeKeys = { "sphere", "replace", "smooth", "erosion", "raise", "lower" };
         String[] modeLabels = {
             Text.translatable("gui.panel.brush.mode.sphere").getString(),
+            Text.translatable("gui.panel.brush.mode.replace").getString(),
             Text.translatable("gui.panel.brush.mode.smooth").getString(),
             Text.translatable("gui.panel.brush.mode.erosion").getString(),
             Text.translatable("gui.panel.brush.mode.raise").getString(),
@@ -313,24 +314,38 @@ public class PanelViews {
                     Math.max(1, st.brushAmount), v -> st.brushAmount = v));
         }
 
-        boolean needsMaterial = "sphere".equals(st.brushType);
+        boolean isReplace = "replace".equals(st.brushType);
         var matBox = Components.textBox(Sizing.fill(100),
                 st.brushBlock == null || st.brushBlock.isBlank() ? "stone" : st.brushBlock);
-        matBox.onChanged().subscribe(v -> st.brushBlock = (v == null || v.isBlank()) ? "stone" : v.trim());
-        if (needsMaterial) {
-            content.child(infoLabel(Text.translatable("gui.panel.brush.material").getString()));
-            content.child(w(matBox));
-        }
-
-        // 마스크: 이 블록에만 적용 ("stone", "!air", "#solid" …). 빈 값 = 전체
-        content.child(infoLabel(Text.translatable("gui.panel.brush.mask").getString()));
+        matBox.onChanged().subscribe(v -> {
+            st.brushBlock = (v == null || v.isBlank()) ? "stone" : v.trim();
+            if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
+        });
         var maskBox = Components.textBox(Sizing.fill(100), st.brushMask == null ? "" : st.brushMask);
         maskBox.setPlaceholder(Text.translatable("gui.panel.brush.mask.hint"));
         maskBox.onChanged().subscribe(v -> {
             st.brushMask = v == null ? "" : v.trim();
             if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
         });
-        content.child(w(maskBox));
+
+        if (isReplace) {
+            // 교체 브러시 = sphere + mask: from 인 블록만 to 로 칠함
+            content.child(infoLabel(Text.translatable("gui.panel.brush.replace_from").getString()));
+            var fromBox = Components.textBox(Sizing.fill(100),
+                    st.brushMask == null || st.brushMask.isBlank() ? "grass_block" : st.brushMask);
+            fromBox.onChanged().subscribe(v -> {
+                st.brushMask = (v == null || v.isBlank()) ? "" : v.trim();
+                if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
+            });
+            content.child(w(fromBox));
+            content.child(infoLabel(Text.translatable("gui.panel.brush.replace_to").getString()));
+            content.child(w(matBox));
+        } else if ("sphere".equals(st.brushType)) {
+            content.child(infoLabel(Text.translatable("gui.panel.brush.material").getString()));
+            content.child(w(matBox));
+            content.child(infoLabel(Text.translatable("gui.panel.brush.mask").getString()));
+            content.child(w(maskBox));
+        }
 
         boolean armed = "left_brush".equals(st.activeTool);
         content.child(fullWidthBtn(
