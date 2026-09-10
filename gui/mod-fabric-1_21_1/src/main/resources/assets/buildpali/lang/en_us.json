@@ -191,6 +191,8 @@
   "gui.panel.quick.brush": "Brush",
   "gui.panel.quick.pos1": "Pos1",
   "gui.panel.quick.select": "Select",
+  "gui.panel.quick.biome": "Biome",
+  "gui.panel.quick.tree": "Tree",
   "gui.panel.quick.pos2": "Pos2",
   "gui.panel.tool_options_header": "▶ Tool Options",
   "gui.panel.tool.edit": "Edit",

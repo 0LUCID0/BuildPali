@@ -56,6 +56,19 @@ public final class ServerEditorActionHandler {
                 return;
             }
 
+            // Positional generation tools (viewport click/drag): biome column / tree
+            if ("biome".equals(p.tool()) || "tree".equals(p.tool())) {
+                if (throttled(player)) return;
+                String blk = p.block() == null ? "" : p.block().trim();
+                if (blk.isEmpty()) return;
+                BlockPos c = p.center() != null ? p.center() : BlockPos.ORIGIN;
+                String cmd = ("tree".equals(p.tool()) ? "gen tree " : "gen generatebiome ")
+                    + blk + " " + c.getX() + " " + c.getY() + " " + c.getZ();
+                var srv = player.getServer();
+                if (srv != null) srv.getCommandManager().executeWithPrefix(player.getCommandSource(), "/bp " + cmd);
+                return;
+            }
+
             if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.brush", 2)) return;
             switch (action) {
                 case "stroke_begin" -> EditorStrokeSession.begin(player);

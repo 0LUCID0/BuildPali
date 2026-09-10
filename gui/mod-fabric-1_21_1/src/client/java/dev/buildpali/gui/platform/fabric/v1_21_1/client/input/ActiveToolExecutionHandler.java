@@ -98,6 +98,30 @@ public final class ActiveToolExecutionHandler {
                 return true;
             }
 
+            case "biome_paint": {
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) {
+                    if (client.crosshairTarget instanceof BlockHitResult fb) bhr = fb;
+                }
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                BlockPos p = bhr.getBlockPos();
+                GuiEditorPackets.applyBiome(state.biomeToolId, p);
+                state.tryConsumeDragPaint(p.asLong());
+                return true;
+            }
+
+            case "tree_plant": {
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) {
+                    if (client.crosshairTarget instanceof BlockHitResult fb) bhr = fb;
+                }
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                BlockPos p = bhr.getBlockPos().offset(bhr.getSide()); // 지면 위에 심기
+                GuiEditorPackets.applyTree(state.treePlantType, p);
+                state.tryConsumeDragPaint(p.asLong());
+                return true;
+            }
+
             default:
                 return false;
         }
@@ -147,6 +171,18 @@ public final class ActiveToolExecutionHandler {
                 if (state.tryConsumeDragPaint(hit.asLong())) {
                     state.updatePos2(hit);
                     GuiEditorPackets.selectPos(2, hit);
+                }
+                return true;
+            }
+            case "biome_paint": {
+                if (state.tryConsumeDragPaint(hit.asLong())) {
+                    GuiEditorPackets.applyBiome(state.biomeToolId, hit);
+                }
+                return true;
+            }
+            case "tree_plant": {
+                if (state.tryConsumeDragPaint(adj.asLong())) {
+                    GuiEditorPackets.applyTree(state.treePlantType, adj);
                 }
                 return true;
             }

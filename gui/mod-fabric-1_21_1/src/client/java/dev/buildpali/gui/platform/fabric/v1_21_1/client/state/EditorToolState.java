@@ -219,7 +219,8 @@ public class EditorToolState extends EditorSelectionState {
 
     /** 이 activeTool이 좌드래그 연속 적용을 지원하는지 (뷰포트 좌드래그를 도구가 소비). */
     public boolean isDragPaintTool() {
-        return "shape".equals(activeTool) || "left_brush".equals(activeTool) || "box_select".equals(activeTool);
+        return "shape".equals(activeTool) || "left_brush".equals(activeTool) || "box_select".equals(activeTool)
+            || "biome_paint".equals(activeTool) || "tree_plant".equals(activeTool);
     }
 
     /** 실제 월드를 편집하는 드래그 도구인지 (undo 스트로크 그룹화 대상). */

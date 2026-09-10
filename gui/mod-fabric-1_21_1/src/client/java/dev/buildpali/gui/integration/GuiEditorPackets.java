@@ -81,6 +81,15 @@ public final class GuiEditorPackets {
         send("op", opId, "sphere", arg == null ? "" : arg, 1, amount, BlockPos.ORIGIN, mask == null ? "" : mask);
     }
 
+    /** Positional generation tools: set a biome / plant a tree at a world point. */
+    public static void applyBiome(String biomeId, BlockPos center) {
+        send("biome", "apply", "sphere", biomeId, 1, 1, center, "");
+    }
+
+    public static void applyTree(String treeType, BlockPos center) {
+        send("tree", "apply", "sphere", treeType, 1, 1, center, "");
+    }
+
     public static void op(String opId) { op(opId, "", 1, "", ""); }
     public static void op(String opId, String arg) { op(opId, arg, 1, "", ""); }
     public static void op(String opId, int amount) { op(opId, "", amount, "", ""); }

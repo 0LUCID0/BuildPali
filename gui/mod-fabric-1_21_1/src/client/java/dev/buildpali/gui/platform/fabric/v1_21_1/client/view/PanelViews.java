@@ -177,11 +177,17 @@ public class PanelViews {
         return btn;
     }
 
-    /** AXIOM 스타일 인터랙티브 도구 원클릭 arm 스트립. */
+    /** AXIOM 스타일 인터랙티브 도구 원클릭 arm 스트립 (2줄). */
     private static FlowLayout quickToolStrip(Runnable onRebuild) {
         EditorState st = EditorState.get();
+        FlowLayout col = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        col.gap(3);
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.gap(3);
+        FlowLayout row2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        row2.gap(3);
+        col.child(row);
+        col.child(row2);
         row.child(w(armChip(Text.translatable("gui.panel.quick.shape").getString(), "shape".equals(st.activeTool), b -> {
             if ("shape".equals(st.activeTool)) st.deactivateShapeTool();
             else st.activateShapeTool(
@@ -201,13 +207,25 @@ public class PanelViews {
             GhostPreviewRenderer.invalidateCache();
             if (onRebuild != null) onRebuild.run();
         })));
-        row.child(w(armChip(Text.translatable("gui.panel.quick.select").getString(),
+        row2.child(w(armChip(Text.translatable("gui.panel.quick.select").getString(),
                 "box_select".equals(st.activeTool), b -> {
             if ("box_select".equals(st.activeTool)) st.deactivateActiveTool();
             else st.activateBoxSelectTool();
             if (onRebuild != null) onRebuild.run();
         })));
-        return row;
+        row2.child(w(armChip(Text.translatable("gui.panel.quick.biome").getString(),
+                "biome_paint".equals(st.activeTool), b -> {
+            if ("biome_paint".equals(st.activeTool)) st.deactivateActiveTool();
+            else st.activateBiomeTool(st.biomeToolId, false);
+            if (onRebuild != null) onRebuild.run();
+        })));
+        row2.child(w(armChip(Text.translatable("gui.panel.quick.tree").getString(),
+                "tree_plant".equals(st.activeTool), b -> {
+            if ("tree_plant".equals(st.activeTool)) st.deactivateActiveTool();
+            else st.activateTreePlantTool(st.treePlantType);
+            if (onRebuild != null) onRebuild.run();
+        })));
+        return col;
     }
 
     private static final java.util.Set<String> INTERACTIVE_BRUSHES =
