@@ -68,6 +68,8 @@ public final class ActiveToolExecutionHandler {
                     state.shapePreviewHeight,
                     pos.getX(), pos.getY(), pos.getZ()
                 );
+                // 스트로크 시작점을 드래그 스로틀에 등록 → 첫 드래그 프레임에서 중복 적용 방지
+                state.tryConsumeDragPaint(pos.asLong());
                 return true;
             }
 
@@ -91,6 +93,47 @@ public final class ActiveToolExecutionHandler {
                 return false;
             }
 
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * AXIOM 스타일 좌드래그 연속 적용. 도구가 arm 되어 있고 커서가 뷰포트 위이며
+     * 타겟 블록이 바뀌었을 때(+ 최소 간격) 명령을 재발송한다.
+     *
+     * @return true 이면 드래그 이벤트를 소비 (카메라 회전으로 넘기지 않음)
+     */
+    public boolean handleActiveToolDrag(double mouseX, double mouseY, ViewportBounds viewport) {
+        EditorState state = EditorState.get();
+        if (!state.isDragPaintTool()) return false;
+        if (client == null || client.currentScreen == null) return false;
+        if (!isInCenterArea(mouseX, mouseY, viewport.x, viewport.y, viewport.width, viewport.height)) return false;
+
+        BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+        if (bhr == null || bhr.getType() == HitResult.Type.MISS) {
+            if (client.crosshairTarget instanceof BlockHitResult fallback) bhr = fallback;
+        }
+        if (bhr == null || bhr.getType() == HitResult.Type.MISS) {
+            // 히트가 없어도 드래그는 도구가 소비 (허공을 긁어도 카메라가 돌지 않도록)
+            return true;
+        }
+
+        switch (state.activeTool) {
+            case "shape": {
+                if (!state.shapePreviewActive) return true;
+                BlockPos pos = bhr.getBlockPos().offset(bhr.getSide());
+                if (state.tryConsumeDragPaint(pos.asLong())) {
+                    CommandBuilder.placeShapeAtPos(
+                        state.shapePreviewType,
+                        state.shapePreviewMaterial,
+                        state.shapePreviewRadius,
+                        state.shapePreviewHeight,
+                        pos.getX(), pos.getY(), pos.getZ()
+                    );
+                }
+                return true;
+            }
             default:
                 return false;
         }

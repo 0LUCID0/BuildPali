@@ -177,6 +177,40 @@ public class EditorToolState extends EditorSelectionState {
     public String leftReplaceTo = "";
     public String leftPatternExpr = "";
 
+    // ── 뷰포트 드래그 페인트 (AXIOM 스타일: 도구 arm 후 좌드래그로 연속 적용) ──
+    /** 마지막으로 드래그 적용한 블록(BlockPos.asLong). 없으면 hasDragPaintPos=false. */
+    public long    dragPaintLastPos  = 0L;
+    public boolean hasDragPaintPos   = false;
+    public long    dragPaintLastMs   = 0L;
+    /** 연속 적용 최소 간격(ms) — 명령 스팸/서버 rate limit 방지. */
+    public long    dragPaintMinIntervalMs = 90L;
+
+    /** 드래그 스트로크 시작/종료 시 호출 — 다음 적용이 즉시 일어나도록 상태 리셋. */
+    public void resetDragPaint() {
+        hasDragPaintPos = false;
+        dragPaintLastMs = 0L;
+    }
+
+    /**
+     * 이 틱에 드래그 페인트를 적용해도 되는지 판정 후, 허용되면 내부 상태를 갱신한다.
+     * 타겟 블록이 바뀌었고(또는 첫 적용) 최소 간격이 지났을 때만 true.
+     */
+    public boolean tryConsumeDragPaint(long packedPos) {
+        long now = System.currentTimeMillis();
+        boolean posChanged = !hasDragPaintPos || packedPos != dragPaintLastPos;
+        boolean intervalOk = (now - dragPaintLastMs) >= dragPaintMinIntervalMs;
+        if (!posChanged || !intervalOk) return false;
+        dragPaintLastPos = packedPos;
+        hasDragPaintPos  = true;
+        dragPaintLastMs  = now;
+        return true;
+    }
+
+    /** 이 activeTool이 좌드래그 연속 적용을 지원하는지. */
+    public boolean isDragPaintTool() {
+        return "shape".equals(activeTool);
+    }
+
     public void deactivateActiveTool() {
         if (selectionPosToolActive) deactivateSelectionPosTool();
         if (meshDeformToolActive) deactivateMeshDeformTool();

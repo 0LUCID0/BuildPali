@@ -82,6 +82,15 @@ public class BuildPaliStatusBar {
         tooltip(transLabel, Text.translatable("gui.status.transform_tooltip"));
         leftGroup.child(w(transLabel));
 
+        // 활성 뷰포트 도구 뱃지 (AXIOM 스타일: 현재 arm 된 도구 상시 표시)
+        String toolSummary = activeToolSummary(state);
+        if (toolSummary != null) {
+            var toolLabel = Components.label(Text.literal("🖱 " + toolSummary));
+            toolLabel.color(Color.ofArgb(0xFFFACC15));
+            tooltip(toolLabel, Text.translatable("gui.status.active_tool_tooltip"));
+            leftGroup.child(w(toolLabel));
+        }
+
         statusBar.child(leftGroup);
 
         // 2. 중앙 영역: 핵심 마우스/키 조작 가이드 (DCC/AXIOM 스타일)
@@ -138,6 +147,24 @@ public class BuildPaliStatusBar {
         String raw = state.clickReplaceActive ? state.clickReplaceMaterial : state.brushBlock;
         if (raw == null || raw.isBlank()) raw = "stone";
         return raw.replace("minecraft:", "");
+    }
+
+    /** 현재 arm 된 뷰포트 도구 요약. arm 안 됐으면 null. */
+    private static String activeToolSummary(EditorState state) {
+        String t = state.activeTool;
+        if (t == null || t.isBlank()) return null;
+        return switch (t) {
+            case "shape" -> "Shape ▸ " + state.shapePreviewType + " r" + Math.max(1, state.shapePreviewRadius);
+            case "left_brush" -> "Brush ▸ " + state.brushType + " r" + Math.max(1, state.brushRadius);
+            case "left_replace" -> "Replace";
+            case "left_pattern" -> "Pattern";
+            case "wand" -> "Wand";
+            case "sculpt" -> "Sculpt";
+            case "biome_paint" -> "Biome";
+            case "tree_plant" -> "Tree";
+            case "mesh_deform" -> "Terrain ▸ " + state.meshDeformOp;
+            default -> t.startsWith("sel_pos") ? ("Pos" + t.substring(7)) : t;
+        };
     }
 
     private static String transformSummary(EditorState state) {

@@ -238,9 +238,10 @@ public class PanelViews {
     }
 
     public static void buildShapeView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        // 도형 도구: 종류 + 반경 + 솔리드/할로우.
+        // 도형 도구: 종류 + 반경 + 재료 + 뷰포트 드래그 페인트(AXIOM 스타일) + 선택영역 솔리드/할로우.
+        EditorState st = EditorState.get();
+
         content.child(infoLabel(Text.translatable("gui.panel.shape.type").getString()));
-        final String[] shape = { "sphere" };
         String[] names1 = {
             Text.translatable("gui.panel.shape.sphere").getString(),
             Text.translatable("gui.panel.shape.dome").getString(),
@@ -248,8 +249,7 @@ public class PanelViews {
         };
         String[] keys1 = { "sphere", "dome", "cylinder" };
         content.child(optionChips(names1, i -> {
-            shape[0] = keys1[i];
-            EditorState.get().shapePreviewActive = true;
+            st.shapePreviewType = keys1[i];
             GhostPreviewRenderer.invalidateCache();
         }));
         String[] names2 = {
@@ -259,18 +259,41 @@ public class PanelViews {
         };
         String[] keys2 = { "cone", "pyramid", "ellipsoid" };
         content.child(optionChips(names2, i -> {
-            shape[0] = keys2[i];
-            EditorState.get().shapePreviewActive = true;
+            st.shapePreviewType = keys2[i];
             GhostPreviewRenderer.invalidateCache();
         }));
-        content.child(buildSliderRow(Text.translatable("gui.panel.shape.radius").getString(), 1, 50, 8, v -> {
-            EditorState.get().shapePreviewActive = true;
-            EditorState.get().shapePreviewRadius = v;
+        content.child(buildSliderRow(Text.translatable("gui.panel.shape.radius").getString(), 1, 50,
+                Math.max(1, st.shapePreviewRadius), v -> {
+            st.shapePreviewRadius = v;
             GhostPreviewRenderer.invalidateCache();
         }));
+
+        content.child(infoLabel(Text.translatable("gui.panel.brush.material").getString()));
+        var matBox = Components.textBox(Sizing.fill(100),
+                st.shapePreviewMaterial == null || st.shapePreviewMaterial.isBlank() ? "stone" : st.shapePreviewMaterial);
+        matBox.onChanged().subscribe(v -> st.shapePreviewMaterial = (v == null || v.isBlank()) ? "stone" : v.trim());
+        content.child(w(matBox));
+
+        // AXIOM 스타일: 도구를 arm 하면 중앙 뷰포트에서 좌클릭·드래그로 도형을 연속 배치
+        boolean armed = "shape".equals(st.activeTool);
+        content.child(fullWidthBtn(
+                Text.translatable(armed ? "gui.panel.shape.paint_on" : "gui.panel.shape.paint_off").getString(),
+                b -> {
+                    if ("shape".equals(st.activeTool)) {
+                        st.deactivateShapeTool();
+                    } else {
+                        st.activateShapeTool(st.shapePreviewType, st.shapePreviewMaterial,
+                                st.shapePreviewRadius, st.shapePreviewHeight);
+                    }
+                    GhostPreviewRenderer.invalidateCache();
+                    if (onRebuild != null) onRebuild.run();
+                }));
+
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.shape.solid").getString(), b -> CommandBuilder.sendShapeCommand(shape[0], "stone", 8, 0),
-            Text.translatable("gui.panel.shape.hollow").getString(), b -> CommandBuilder.sendHollowShapeCommand(shape[0], "stone", 8, 1)
+            Text.translatable("gui.panel.shape.solid").getString(),
+                b -> CommandBuilder.sendShapeCommand(st.shapePreviewType, st.shapePreviewMaterial, st.shapePreviewRadius, 0),
+            Text.translatable("gui.panel.shape.hollow").getString(),
+                b -> CommandBuilder.sendHollowShapeCommand(st.shapePreviewType, st.shapePreviewMaterial, st.shapePreviewRadius, 1)
         ));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
     }

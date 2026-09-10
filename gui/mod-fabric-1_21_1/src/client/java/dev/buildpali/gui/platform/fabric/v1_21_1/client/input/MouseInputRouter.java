@@ -128,6 +128,7 @@ public final class MouseInputRouter {
 
             handlePanelFocusing(mouseX, mouseY, tabManagers);
 
+            EditorState.get().resetDragPaint();
             if (activeToolHandler.handleActiveToolClick(mouseX, mouseY, getViewportBounds())) return true;
 
         } else if (button == 1) {
@@ -224,8 +225,17 @@ public final class MouseInputRouter {
         ViewportBounds viewport = getViewportBounds();
         if (isInCenterArea(mouseX, mouseY, viewport.x, viewport.y, viewport.width, viewport.height)) {
             boolean altDown = Screen.hasAltDown();
-            boolean isToolActive = EditorState.get().shapePreviewActive && "shape".equals(EditorState.get().activeTool);
-            if (altDown || button == 1 || button == 2 || !isToolActive) {
+            boolean dragPaintTool = EditorState.get().isDragPaintTool();
+
+            // AXIOM 스타일: 도구가 arm 되어 있으면 좌드래그는 카메라 회전이 아니라 연속 적용
+            if (button == 0 && !altDown && dragPaintTool) {
+                stateManager.lastMouseX = mouseX;
+                stateManager.lastMouseY = mouseY;
+                activeToolHandler.handleActiveToolDrag(mouseX, mouseY, viewport);
+                return true;
+            }
+
+            if (altDown || button == 1 || button == 2 || !dragPaintTool) {
                 double dx = mouseX - stateManager.lastMouseX;
                 double dy = mouseY - stateManager.lastMouseY;
 
@@ -234,7 +244,12 @@ public final class MouseInputRouter {
                 } else if (button == 2) {
                     cameraController.handlePan(client, dx, dy);
                 } else if (button == 1) {
-                    cameraController.handleDolly(client, -dy);
+                    // 도구가 arm 되어 있으면 우드래그로 시점 회전(LMB는 도구에 양보), 아니면 dolly
+                    if (dragPaintTool) {
+                        cameraController.handleRotation(client, mouseX, mouseY);
+                    } else {
+                        cameraController.handleDolly(client, -dy);
+                    }
                 }
 
                 stateManager.lastMouseX = mouseX;
@@ -359,6 +374,10 @@ public final class MouseInputRouter {
 
         if (stateManager.dragStartSlotForSplit != -1) {
             dragSplitHandler.applyDragSplit();
+        }
+
+        if (button == 0) {
+            EditorState.get().resetDragPaint();
         }
 
         cameraController.disableNoClip(client);
