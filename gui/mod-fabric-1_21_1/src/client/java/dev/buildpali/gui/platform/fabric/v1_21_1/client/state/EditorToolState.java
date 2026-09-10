@@ -215,11 +215,10 @@ public class EditorToolState extends EditorSelectionState {
 
     /** 이 activeTool이 좌드래그 연속 적용을 지원하는지. */
     public boolean isDragPaintTool() {
-        return "shape".equals(activeTool)
-            || ("left_brush".equals(activeTool) && isBlockBrush());
+        return "shape".equals(activeTool) || "left_brush".equals(activeTool);
     }
 
-    /** 뷰포트 드래그 페인트용 블록 브러시 arm (구/원기둥). */
+    /** 뷰포트 드래그 페인트용 브러시 arm — 실제 바인딩(/bp brush gui ...)은 뷰 레이어에서. */
     public void activateBrushPaintTool(String type, String block, int radius) {
         this.brushType   = (type == null || type.isBlank()) ? "sphere" : type;
         this.brushBlock  = (block == null || block.isBlank()) ? "stone" : block.trim();

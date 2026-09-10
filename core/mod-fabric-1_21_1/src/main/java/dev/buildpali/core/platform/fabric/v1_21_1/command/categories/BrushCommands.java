@@ -52,9 +52,24 @@ public final class BrushCommands {
             .executes(BrushCommandExecutor::executeBrushUnbind)
         );
 
-        // /bp brush apply - 현재 바라보는 블록에 브러시 적용
+        // /bp brush apply [x y z] - 바라보는 블록(또는 지정 좌표)에 활성 브러시 적용
         brush.then(CommandManager.literal("apply")
             .executes(BrushCommandExecutor::executeBrushApply)
+            .then(CommandManager.argument("x", IntegerArgumentType.integer())
+                .then(CommandManager.argument("y", IntegerArgumentType.integer())
+                    .then(CommandManager.argument("z", IntegerArgumentType.integer())
+                        .executes(BrushCommandExecutor::executeBrushApplyAt))))
+        );
+
+        // /bp brush gui <sphere|smooth> ... - GUI 에디터 전용 브러시 바인딩 (손에 든 아이템 불필요)
+        brush.then(CommandManager.literal("gui")
+            .then(CommandManager.literal("sphere")
+                .then(CommandManager.argument("block", PatternArgumentType.pattern())
+                    .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
+                        .executes(BrushCommandExecutor::executeGuiBrushSphere))))
+            .then(CommandManager.literal("smooth")
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
+                    .executes(BrushCommandExecutor::executeGuiBrushSmooth)))
         );
 
         // /bp brush info - show current brush

@@ -228,6 +228,7 @@
   "gui.panel.brush.material": "§7Material:",
   "gui.panel.brush.bind": "Bind Brush",
   "gui.panel.brush.mode.sphere": "Sphere",
+  "gui.panel.brush.mode.smooth": "Smooth",
   "gui.panel.brush.mode.flatten": "Flatten",
   "gui.panel.brush.mode.gravity": "Gravity",
   "gui.panel.brush.toast": "Brush: %s",

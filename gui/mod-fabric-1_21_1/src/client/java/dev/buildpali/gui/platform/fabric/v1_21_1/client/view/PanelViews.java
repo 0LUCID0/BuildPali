@@ -192,10 +192,12 @@ public class PanelViews {
             if (onRebuild != null) onRebuild.run();
         })));
         row.child(w(armChip(Text.translatable("gui.panel.quick.brush").getString(), "left_brush".equals(st.activeTool), b -> {
-            if ("left_brush".equals(st.activeTool)) st.deactivateActiveTool();
-            else st.activateBrushPaintTool("sphere",
-                    st.brushBlock == null || st.brushBlock.isBlank() ? "stone" : st.brushBlock,
-                    Math.max(1, st.brushRadius));
+            if ("left_brush".equals(st.activeTool)) {
+                st.deactivateActiveTool();
+            } else {
+                if (!"sphere".equals(st.brushType) && !"smooth".equals(st.brushType)) st.brushType = "sphere";
+                armBrushPaint(st);
+            }
             GhostPreviewRenderer.invalidateCache();
             if (onRebuild != null) onRebuild.run();
         })));
@@ -212,6 +214,18 @@ public class PanelViews {
             if (onRebuild != null) onRebuild.run();
         })));
         return row;
+    }
+
+    /** GUI 브러시를 서버에 바인딩(/bp brush gui ...)하고 뷰포트 드래그 페인트 도구를 arm 한다. */
+    private static void armBrushPaint(EditorState st) {
+        int r = Math.max(1, st.brushRadius);
+        String block = st.brushBlock == null || st.brushBlock.isBlank() ? "stone" : st.brushBlock;
+        if ("smooth".equals(st.brushType)) {
+            CommandBuilder.sendCommand("brush gui smooth " + r);
+        } else {
+            CommandBuilder.sendCommand("brush gui sphere " + block + " " + r);
+        }
+        st.activateBrushPaintTool(st.brushType, block, r);
     }
 
     private static ButtonComponent armChip(String label, boolean armed, java.util.function.Consumer<ButtonComponent> onPress) {
@@ -268,18 +282,19 @@ public class PanelViews {
         if (st.brushType == null || st.brushType.isBlank()) st.brushType = "sphere";
 
         content.child(infoLabel(Text.translatable("gui.panel.brush.type").getString()));
-        String[] modeKeys = { "sphere", "flatten", "gravity" };
+        String[] modeKeys = { "sphere", "smooth", "flatten", "gravity" };
         content.child(optionChips(new String[]{
             Text.translatable("gui.panel.brush.mode.sphere").getString(),
+            Text.translatable("gui.panel.brush.mode.smooth").getString(),
             Text.translatable("gui.panel.brush.mode.flatten").getString(),
             Text.translatable("gui.panel.brush.mode.gravity").getString()
         }, i -> {
-            st.brushType = modeKeys[Math.min(i, 2)];
-            if (!st.isBlockBrush() && "left_brush".equals(st.activeTool)) st.deactivateActiveTool();
+            st.brushType = modeKeys[Math.min(i, modeKeys.length - 1)];
+            if ("left_brush".equals(st.activeTool)) st.deactivateActiveTool();
             EditorState.get().showToast(Text.translatable("gui.panel.brush.toast", st.brushType).getString(), false);
             if (onRebuild != null) onRebuild.run();
         }));
-        content.child(buildSliderRow(Text.translatable("gui.panel.brush.radius").getString(), 1, 30,
+        content.child(buildSliderRow(Text.translatable("gui.panel.brush.radius").getString(), 1, 20,
                 Math.max(1, st.brushRadius), v -> st.brushRadius = v));
         content.child(infoLabel(Text.translatable("gui.panel.brush.material").getString()));
         var matBox = Components.textBox(Sizing.fill(100),
@@ -287,13 +302,14 @@ public class PanelViews {
         matBox.onChanged().subscribe(v -> st.brushBlock = (v == null || v.isBlank()) ? "stone" : v.trim());
         content.child(w(matBox));
 
-        if (st.isBlockBrush()) {
+        boolean interactiveBrush = "sphere".equals(st.brushType) || "smooth".equals(st.brushType);
+        if (interactiveBrush) {
             boolean armed = "left_brush".equals(st.activeTool);
             content.child(fullWidthBtn(
                     Text.translatable(armed ? "gui.panel.shape.paint_on" : "gui.panel.shape.paint_off").getString(),
                     b -> {
                         if ("left_brush".equals(st.activeTool)) st.deactivateActiveTool();
-                        else st.activateBrushPaintTool(st.brushType, st.brushBlock, st.brushRadius);
+                        else armBrushPaint(st);
                         GhostPreviewRenderer.invalidateCache();
                         if (onRebuild != null) onRebuild.run();
                     }));

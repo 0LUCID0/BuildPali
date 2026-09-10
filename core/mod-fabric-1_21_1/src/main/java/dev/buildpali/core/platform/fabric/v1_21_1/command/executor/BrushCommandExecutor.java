@@ -252,8 +252,88 @@ public final class BrushCommandExecutor {
         return BrushLifecycleHandler.executeBrushHistoryClear(ctx);
     }
 
+    // ═══════════════ GUI-DRIVEN INTERACTIVE PAINTING ═══════════════
+
+    /** Synthetic binding slot for brushes configured from the editor GUI (no held item needed). */
+    public static final String GUI_BRUSH_ITEM = "buildpali:gui_brush";
+
+    /** {@code /bp brush gui sphere <block> <radius>} — bind a sphere brush to the GUI slot. */
+    public static int executeGuiBrushSphere(CommandContext<ServerCommandSource> ctx) {
+        String blockName = PatternArgumentType.getPattern(ctx, "block");
+        int radius = IntegerArgumentType.getInteger(ctx, "radius");
+        try {
+            String playerId = getPlayerId(ctx.getSource());
+            getBrushManager().bindBrush(playerId, GUI_BRUSH_ITEM,
+                new SphereBrush(radius, new FabricBlockImpl(blockName), false));
+            return Command.SINGLE_SUCCESS;
+        } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, "Error in executeGuiBrushSphere", e);
+            return 0;
+        }
+    }
+
+    /** {@code /bp brush gui smooth <radius>} — bind a smooth brush to the GUI slot. */
+    public static int executeGuiBrushSmooth(CommandContext<ServerCommandSource> ctx) {
+        int radius = IntegerArgumentType.getInteger(ctx, "radius");
+        try {
+            String playerId = getPlayerId(ctx.getSource());
+            getBrushManager().bindBrush(playerId, GUI_BRUSH_ITEM, new SmoothBrush(radius));
+            return Command.SINGLE_SUCCESS;
+        } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, "Error in executeGuiBrushSmooth", e);
+            return 0;
+        }
+    }
+
+    private static BrushTool resolveActiveBrush(ServerPlayerEntity player) {
+        BrushManager mgr = getBrushManager();
+        String playerId = player.getUuidAsString();
+        BrushTool brush = mgr.getPlayerBrush(playerId, GUI_BRUSH_ITEM);
+        if (brush == null) brush = mgr.getPlayerBrush(playerId, getHeldItemId(player));
+        return brush;
+    }
+
+    /** {@code /bp brush apply <x> <y> <z>} — trigger the active brush at an explicit point (GUI drag). */
+    public static int executeBrushApplyAt(CommandContext<ServerCommandSource> ctx) {
+        ServerCommandSource source = ctx.getSource();
+        try {
+            ServerPlayerEntity player = source.getPlayerOrThrow();
+            BrushTool brush = resolveActiveBrush(player);
+            if (brush == null) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.not_bound", "item", GUI_BRUSH_ITEM));
+                return 0;
+            }
+            int x = IntegerArgumentType.getInteger(ctx, "x");
+            int y = IntegerArgumentType.getInteger(ctx, "y");
+            int z = IntegerArgumentType.getInteger(ctx, "z");
+            int placed = BrushApplyExecutor.applyAt(player, brush, dev.buildpali.api.world.BlockPos3i.of(x, y, z));
+            return placed >= 0 ? Command.SINGLE_SUCCESS : 0;
+        } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, "Error in executeBrushApplyAt", e);
+            return 0;
+        }
+    }
+
+    /** {@code /bp brush apply} — trigger the active brush at the looked-at block. */
     public static int executeBrushApply(CommandContext<ServerCommandSource> ctx) {
-        return BrushLifecycleHandler.executeBrushApply(ctx);
+        ServerCommandSource source = ctx.getSource();
+        try {
+            ServerPlayerEntity player = source.getPlayerOrThrow();
+            BrushTool brush = resolveActiveBrush(player);
+            if (brush == null) {
+                return BrushLifecycleHandler.executeBrushApply(ctx);
+            }
+            dev.buildpali.api.world.BlockPos3i target = BuildPaliCoreFabricMod.getHPosTarget(player);
+            if (target == null) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.no_target"));
+                return 0;
+            }
+            int placed = BrushApplyExecutor.applyAt(player, brush, target);
+            return placed >= 0 ? Command.SINGLE_SUCCESS : 0;
+        } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, "Error in executeBrushApply", e);
+            return 0;
+        }
     }
 
     // ═══════════════ PROCEDURAL BRUSH DELEGATES ═══════════════

@@ -228,6 +228,7 @@
   "gui.panel.brush.material": "§7재료 (Material):",
   "gui.panel.brush.bind": "브러시 장착 (Bind)",
   "gui.panel.brush.mode.sphere": "구",
+  "gui.panel.brush.mode.smooth": "스무스",
   "gui.panel.brush.mode.flatten": "평탄화",
   "gui.panel.brush.mode.gravity": "중력",
   "gui.panel.brush.toast": "브러시: %s",

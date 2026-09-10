@@ -1,0 +1,97 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
+
+import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.brush.BrushTool;
+import dev.buildpali.core.logic.brush.RayTraceResult;
+import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
+
+/**
+ * {@link BrushTool.BrushContext} that routes writes through an
+ * {@link AsyncEditSession} (→ batch queue → {@code HistoryAwareBatchQueue}),
+ * so brush strokes triggered from the GUI are batched and undoable — unlike the
+ * legacy right-click path in {@code BrushEventHandler}, which writes straight to
+ * the world with no history.
+ */
+final class SessionBrushContext implements BrushTool.BrushContext {
+
+    private final String playerId;
+    private final AsyncEditSession session;
+    private final WorldAccess world;
+    private final ServerWorld mcWorld;
+    private final BrushTool brush;
+    private final BlockPos3i target;
+    private final RayTraceResult.Direction hitFace;
+    private final ServerPlayerEntity player;
+    private int placed = 0;
+
+    SessionBrushContext(String playerId, AsyncEditSession session, WorldAccess world,
+                        ServerWorld mcWorld, BrushTool brush, BlockPos3i target,
+                        RayTraceResult.Direction hitFace, ServerPlayerEntity player) {
+        this.playerId = playerId;
+        this.session = session;
+        this.world = world;
+        this.mcWorld = mcWorld;
+        this.brush = brush;
+        this.target = target;
+        this.hitFace = hitFace != null ? hitFace : RayTraceResult.Direction.UP;
+        this.player = player;
+    }
+
+    @Override
+    public String getPlayerId() {
+        return playerId;
+    }
+
+    @Override
+    public BlockPos3i getTargetPos() {
+        return target;
+    }
+
+    @Override
+    public RayTraceResult.Direction getHitFace() {
+        return hitFace;
+    }
+
+    @Override
+    public boolean isPrimaryAction() {
+        return false;
+    }
+
+    @Override
+    public void setBlock(BlockPos3i pos, Block block) {
+        if (block == null || pos == null) return;
+        session.setBlock(pos, block);
+        placed++;
+    }
+
+    @Override
+    public void setBlock(BlockPos3i pos) {
+        setBlock(pos, brush.getMaterial());
+    }
+
+    @Override
+    public Block getBlock(BlockPos3i pos) {
+        return world.getBlock(pos);
+    }
+
+    @Override
+    public boolean isWithinBounds(BlockPos3i pos) {
+        return pos.getY() >= mcWorld.getBottomY() && pos.getY() < mcWorld.getHeight();
+    }
+
+    @Override
+    public void sendMessage(String message) {
+        if (player != null && message != null) {
+            player.sendMessage(Text.literal(message), false);
+        }
+    }
+
+    int getPlacedCount() {
+        return placed;
+    }
+}
