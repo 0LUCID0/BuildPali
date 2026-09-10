@@ -172,6 +172,8 @@ public class EditorToolState extends EditorSelectionState {
     public String  brushType     = "sphere";
     /** raise/lower 브러시의 층 수. */
     public int     brushAmount   = 2;
+    /** 브러시 마스크 식 ("stone", "!air" …). 빈 값 = 전체 적용. */
+    public String  brushMask     = "";
 
     // ── 활성 도구 ─────────────────────────────────────────
     public String  activeTool    = "";

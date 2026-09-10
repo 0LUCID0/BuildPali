@@ -44,13 +44,13 @@ public final class GuiEditorPackets {
     }
 
     /** Bind the GUI brush server-side. */
-    public static void configureBrush(String brushType, String block, int radius, int amount) {
-        send("brush", "configure", brushType, block, radius, amount, BlockPos.ORIGIN, "");
+    public static void configureBrush(String brushType, String block, int radius, int amount, String mask) {
+        send("brush", "configure", brushType, block, radius, amount, BlockPos.ORIGIN, mask);
     }
 
-    /** Trigger the bound GUI brush at a world position. */
-    public static void applyBrush(BlockPos center) {
-        send("brush", "apply", "sphere", "stone", 1, 1, center, "");
+    /** Trigger the bound GUI brush at a world position, optionally mask-filtered. */
+    public static void applyBrush(BlockPos center, String mask) {
+        send("brush", "apply", "sphere", "stone", 1, 1, center, mask);
     }
 
     /** Place a shape primitive at a world position. */

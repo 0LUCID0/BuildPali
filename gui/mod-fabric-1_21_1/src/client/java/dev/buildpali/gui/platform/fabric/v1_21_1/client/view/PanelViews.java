@@ -219,13 +219,21 @@ public class PanelViews {
     private static final java.util.Set<String> INTERACTIVE_BRUSHES =
         java.util.Set.of("sphere", "smooth", "erosion", "raise", "lower");
 
-    /** GUI 브러시를 서버에 바인딩(C2S 패킷)하고 뷰포트 드래그 페인트 도구를 arm 한다. */
-    private static void armBrushPaint(EditorState st) {
+    /** 현재 브러시 파라미터를 서버에 바인딩 (C2S configure 패킷). */
+    private static void reconfigureBrush(EditorState st) {
         int r = Math.max(1, st.brushRadius);
         int amt = Math.max(1, st.brushAmount);
         String block = st.brushBlock == null || st.brushBlock.isBlank() ? "stone" : st.brushBlock;
-        dev.buildpali.gui.integration.GuiEditorPackets.configureBrush(st.brushType, block, r, amt);
-        st.activateBrushPaintTool(st.brushType, block, r);
+        String mask = st.brushMask == null ? "" : st.brushMask.trim();
+        dev.buildpali.gui.integration.GuiEditorPackets.configureBrush(st.brushType, block, r, amt, mask);
+    }
+
+    /** 브러시를 바인딩하고 뷰포트 드래그 페인트 도구를 arm 한다. */
+    private static void armBrushPaint(EditorState st) {
+        reconfigureBrush(st);
+        st.activateBrushPaintTool(st.brushType,
+                st.brushBlock == null || st.brushBlock.isBlank() ? "stone" : st.brushBlock,
+                Math.max(1, st.brushRadius));
     }
 
     private static ButtonComponent armChip(String label, boolean armed, java.util.function.Consumer<ButtonComponent> onPress) {
@@ -313,6 +321,16 @@ public class PanelViews {
             content.child(infoLabel(Text.translatable("gui.panel.brush.material").getString()));
             content.child(w(matBox));
         }
+
+        // 마스크: 이 블록에만 적용 ("stone", "!air", "#solid" …). 빈 값 = 전체
+        content.child(infoLabel(Text.translatable("gui.panel.brush.mask").getString()));
+        var maskBox = Components.textBox(Sizing.fill(100), st.brushMask == null ? "" : st.brushMask);
+        maskBox.setPlaceholder(Text.translatable("gui.panel.brush.mask.hint"));
+        maskBox.onChanged().subscribe(v -> {
+            st.brushMask = v == null ? "" : v.trim();
+            if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
+        });
+        content.child(w(maskBox));
 
         boolean armed = "left_brush".equals(st.activeTool);
         content.child(fullWidthBtn(

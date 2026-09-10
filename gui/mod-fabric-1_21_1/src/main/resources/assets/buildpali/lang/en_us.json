@@ -233,6 +233,8 @@
   "gui.panel.brush.mode.raise": "Raise",
   "gui.panel.brush.mode.lower": "Lower",
   "gui.panel.brush.amount": "Amount",
+  "gui.panel.brush.mask": "§7Mask (affect only):",
+  "gui.panel.brush.mask.hint": "e.g. stone, !air, #solid — blank = all",
   "gui.panel.brush.mode.flatten": "Flatten",
   "gui.panel.brush.mode.gravity": "Gravity",
   "gui.panel.brush.toast": "Brush: %s",

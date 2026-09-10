@@ -76,6 +76,7 @@ public final class ServerEditorActionHandler {
         if (mgr == null) return;
         BrushTool brush = makeBrush(p);
         if (brush != null) {
+            brush.setMask(p.mask() == null || p.mask().isBlank() ? null : p.mask());
             mgr.bindBrush(player.getUuidAsString(), BrushCommandExecutor.GUI_BRUSH_ITEM, brush);
         }
     }
@@ -100,7 +101,7 @@ public final class ServerEditorActionHandler {
         BrushTool brush = mgr.getPlayerBrush(playerId, BrushCommandExecutor.GUI_BRUSH_ITEM);
         if (brush == null) return;
         BlockPos c = p.center() != null ? p.center() : BlockPos.ORIGIN;
-        BrushApplyExecutor.applyAt(player, brush, BlockPos3i.of(c.getX(), c.getY(), c.getZ()));
+        BrushApplyExecutor.applyAt(player, brush, BlockPos3i.of(c.getX(), c.getY(), c.getZ()), p.mask());
     }
 
     private static void applyShape(ServerPlayerEntity player, EditorActionPayload p) {

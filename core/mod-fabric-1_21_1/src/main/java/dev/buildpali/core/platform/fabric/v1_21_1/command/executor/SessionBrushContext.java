@@ -5,6 +5,7 @@ import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.brush.BrushTool;
 import dev.buildpali.core.logic.brush.RayTraceResult;
+import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -28,6 +29,8 @@ final class SessionBrushContext implements BrushTool.BrushContext {
     private final BlockPos3i target;
     private final RayTraceResult.Direction hitFace;
     private final ServerPlayerEntity player;
+    /** Optional filter: only positions passing this are written. Null = no filter. */
+    private final Mask mask;
     private int placed = 0;
 
     /** Terrain brushes (lower/erosion) pass {@code null} to mean "clear to air". */
@@ -35,7 +38,7 @@ final class SessionBrushContext implements BrushTool.BrushContext {
 
     SessionBrushContext(String playerId, AsyncEditSession session, WorldAccess world,
                         ServerWorld mcWorld, BrushTool brush, BlockPos3i target,
-                        RayTraceResult.Direction hitFace, ServerPlayerEntity player) {
+                        RayTraceResult.Direction hitFace, ServerPlayerEntity player, Mask mask) {
         this.playerId = playerId;
         this.session = session;
         this.world = world;
@@ -44,6 +47,7 @@ final class SessionBrushContext implements BrushTool.BrushContext {
         this.target = target;
         this.hitFace = hitFace != null ? hitFace : RayTraceResult.Direction.UP;
         this.player = player;
+        this.mask = mask;
     }
 
     @Override
@@ -69,6 +73,11 @@ final class SessionBrushContext implements BrushTool.BrushContext {
     @Override
     public void setBlock(BlockPos3i pos, Block block) {
         if (pos == null) return;
+        if (mask != null) {
+            Block current = world.getBlock(pos);
+            String id = current != null ? current.getId() : "minecraft:air";
+            if (!mask.test(pos, id)) return;
+        }
         session.setBlock(pos, block != null ? block : AIR);
         placed++;
     }

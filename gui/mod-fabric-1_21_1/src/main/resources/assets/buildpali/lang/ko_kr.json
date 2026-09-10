@@ -233,6 +233,8 @@
   "gui.panel.brush.mode.raise": "융기",
   "gui.panel.brush.mode.lower": "침하",
   "gui.panel.brush.amount": "층 수",
+  "gui.panel.brush.mask": "§7마스크 (이 블록만):",
+  "gui.panel.brush.mask.hint": "예: stone, !air, #solid — 비우면 전체",
   "gui.panel.brush.mode.flatten": "평탄화",
   "gui.panel.brush.mode.gravity": "중력",
   "gui.panel.brush.toast": "브러시: %s",
