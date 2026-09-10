@@ -5,6 +5,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.brush.BrushManager;
 import dev.buildpali.core.logic.brush.BrushTool;
 import dev.buildpali.core.logic.brush.ErosionBrush;
+import dev.buildpali.core.logic.brush.PatternSphereBrush;
 import dev.buildpali.core.logic.brush.RaiseBrush;
 import dev.buildpali.core.logic.brush.SmoothBrush;
 import dev.buildpali.core.logic.brush.SphereBrush;
@@ -165,6 +166,13 @@ public final class ServerEditorActionHandler {
             case "erosion" -> new ErosionBrush(r);
             case "raise"   -> new RaiseBrush(r, amt);
             case "lower"   -> new RaiseBrush(r, -amt);
+            case "pattern" -> {
+                try {
+                    yield new PatternSphereBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock), false);
+                } catch (Exception e) {
+                    yield new SphereBrush(r, new FabricBlockImpl("stone"), false);
+                }
+            }
             // "replace" == sphere + mask (mask = the "from" block, set in configure())
             default        -> new SphereBrush(r, new FabricBlockImpl(block), false);
         };

@@ -229,7 +229,7 @@ public class PanelViews {
     }
 
     private static final java.util.Set<String> INTERACTIVE_BRUSHES =
-        java.util.Set.of("sphere", "replace", "smooth", "erosion", "raise", "lower");
+        java.util.Set.of("sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower");
 
     /** 현재 브러시 파라미터를 서버에 바인딩 (C2S configure 패킷). */
     private static void reconfigureBrush(EditorState st) {
@@ -302,9 +302,10 @@ public class PanelViews {
         if (st.brushType == null || st.brushType.isBlank()) st.brushType = "sphere";
 
         content.child(infoLabel(Text.translatable("gui.panel.brush.type").getString()));
-        String[] modeKeys = { "sphere", "replace", "smooth", "erosion", "raise", "lower" };
+        String[] modeKeys = { "sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower" };
         String[] modeLabels = {
             Text.translatable("gui.panel.brush.mode.sphere").getString(),
+            Text.translatable("gui.panel.brush.mode.pattern").getString(),
             Text.translatable("gui.panel.brush.mode.replace").getString(),
             Text.translatable("gui.panel.brush.mode.smooth").getString(),
             Text.translatable("gui.panel.brush.mode.erosion").getString(),
@@ -352,6 +353,12 @@ public class PanelViews {
             content.child(w(fromBox));
             content.child(infoLabel(Text.translatable("gui.panel.brush.replace_to").getString()));
             content.child(w(matBox));
+        } else if ("pattern".equals(st.brushType)) {
+            content.child(infoLabel(Text.translatable("gui.panel.brush.pattern").getString()));
+            matBox.setPlaceholder(Text.translatable("gui.panel.brush.pattern.hint"));
+            content.child(w(matBox));
+            content.child(infoLabel(Text.translatable("gui.panel.brush.mask").getString()));
+            content.child(w(maskBox));
         } else if ("sphere".equals(st.brushType)) {
             content.child(infoLabel(Text.translatable("gui.panel.brush.material").getString()));
             content.child(w(matBox));
