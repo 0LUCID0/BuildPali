@@ -64,6 +64,7 @@ public final class ActiveToolExecutionHandler {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr != null && bhr.getType() != HitResult.Type.MISS) {
                     state.updatePos1(bhr.getBlockPos());
+                    GuiEditorPackets.selectPos(1, bhr.getBlockPos());
                     state.deactivateSelectionPosTool();
                     return true;
                 }
@@ -74,10 +75,27 @@ public final class ActiveToolExecutionHandler {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr != null && bhr.getType() != HitResult.Type.MISS) {
                     state.updatePos2(bhr.getBlockPos());
+                    GuiEditorPackets.selectPos(2, bhr.getBlockPos());
                     state.deactivateSelectionPosTool();
                     return true;
                 }
                 return false;
+            }
+
+            case "box_select": {
+                // AXIOM식 박스 선택: 눌러서 pos1, 드래그로 pos2 (실시간)
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) {
+                    if (client.crosshairTarget instanceof BlockHitResult fb) bhr = fb;
+                }
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                BlockPos p = bhr.getBlockPos();
+                state.updatePos1(p);
+                state.updatePos2(p);
+                GuiEditorPackets.selectPos(1, p);
+                GuiEditorPackets.selectPos(2, p);
+                state.tryConsumeDragPaint(p.asLong());
+                return true;
             }
 
             default:
@@ -122,6 +140,13 @@ public final class ActiveToolExecutionHandler {
                 // 브러시 중심 = 히트 블록 (WE 방식)
                 if (state.tryConsumeDragPaint(hit.asLong())) {
                     GuiEditorPackets.applyBrush(hit, EditorState.get().brushMask);
+                }
+                return true;
+            }
+            case "box_select": {
+                if (state.tryConsumeDragPaint(hit.asLong())) {
+                    state.updatePos2(hit);
+                    GuiEditorPackets.selectPos(2, hit);
                 }
                 return true;
             }

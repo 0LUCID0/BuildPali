@@ -217,9 +217,20 @@ public class EditorToolState extends EditorSelectionState {
         return "sphere".equals(brushType) || "cyl".equals(brushType) || "cylinder".equals(brushType);
     }
 
-    /** 이 activeTool이 좌드래그 연속 적용을 지원하는지. */
+    /** 이 activeTool이 좌드래그 연속 적용을 지원하는지 (뷰포트 좌드래그를 도구가 소비). */
     public boolean isDragPaintTool() {
+        return "shape".equals(activeTool) || "left_brush".equals(activeTool) || "box_select".equals(activeTool);
+    }
+
+    /** 실제 월드를 편집하는 드래그 도구인지 (undo 스트로크 그룹화 대상). */
+    public boolean isPaintEditTool() {
         return "shape".equals(activeTool) || "left_brush".equals(activeTool);
+    }
+
+    /** 뷰포트 드래그로 선택 상자(pos1→pos2)를 잡는 도구 arm. */
+    public void activateBoxSelectTool() {
+        this.activeTool = "box_select";
+        showToast(net.minecraft.text.Text.translatable("gui.tool_state.box_select").getString(), false);
     }
 
     /** 뷰포트 드래그 페인트용 브러시 arm — 실제 바인딩(editor_action configure 패킷)은 뷰 레이어에서. */

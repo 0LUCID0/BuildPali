@@ -201,16 +201,10 @@ public class PanelViews {
             GhostPreviewRenderer.invalidateCache();
             if (onRebuild != null) onRebuild.run();
         })));
-        row.child(w(armChip(Text.translatable("gui.panel.quick.pos1").getString(),
-                "sel_pos1".equals(st.activeTool), b -> {
-            if ("sel_pos1".equals(st.activeTool)) st.deactivateSelectionPosTool();
-            else st.activateSelectionPosTool(1);
-            if (onRebuild != null) onRebuild.run();
-        })));
-        row.child(w(armChip(Text.translatable("gui.panel.quick.pos2").getString(),
-                "sel_pos2".equals(st.activeTool), b -> {
-            if ("sel_pos2".equals(st.activeTool)) st.deactivateSelectionPosTool();
-            else st.activateSelectionPosTool(2);
+        row.child(w(armChip(Text.translatable("gui.panel.quick.select").getString(),
+                "box_select".equals(st.activeTool), b -> {
+            if ("box_select".equals(st.activeTool)) st.deactivateActiveTool();
+            else st.activateBoxSelectTool();
             if (onRebuild != null) onRebuild.run();
         })));
         return row;

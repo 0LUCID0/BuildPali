@@ -53,6 +53,8 @@ public final class ServerEditorActionHandler {
                 case "stroke_begin" -> EditorStrokeSession.begin(player);
                 case "stroke_end"   -> EditorStrokeSession.end(player);
                 case "configure"    -> configure(player, p);
+                case "sel_pos1"     -> setSel(player, p, 1);
+                case "sel_pos2"     -> setSel(player, p, 2);
                 case "apply"        -> {
                     if (throttled(player)) return;
                     if ("shape".equals(p.tool())) applyShape(player, p);
@@ -62,6 +64,16 @@ public final class ServerEditorActionHandler {
             }
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "editor action failed", e);
+        }
+    }
+
+    private static void setSel(ServerPlayerEntity player, EditorActionPayload p, int which) {
+        BlockPos c = p.center() != null ? p.center() : BlockPos.ORIGIN;
+        BlockPos3i pos = BlockPos3i.of(c.getX(), c.getY(), c.getZ());
+        if (which == 1) {
+            dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.setPlayerPos1(player.getUuidAsString(), pos);
+        } else {
+            dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.setPlayerPos2(player.getUuidAsString(), pos);
         }
     }
 

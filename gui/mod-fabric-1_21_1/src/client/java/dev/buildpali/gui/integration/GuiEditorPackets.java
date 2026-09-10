@@ -65,4 +65,9 @@ public final class GuiEditorPackets {
     public static void strokeEnd() {
         send("brush", "stroke_end", "sphere", "stone", 1, 1, BlockPos.ORIGIN, "");
     }
+
+    /** Set the player's selection pos1 (index 1) or pos2 (index 2) to a world block. */
+    public static void selectPos(int index, BlockPos pos) {
+        send("select", index == 1 ? "sel_pos1" : "sel_pos2", "sphere", "stone", 1, 1, pos, "");
+    }
 }

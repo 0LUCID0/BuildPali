@@ -390,7 +390,7 @@ public final class MouseInputRouter {
     /** 드래그 페인트 도구가 arm 된 상태에서 뷰포트를 누르면 undo 그룹화(스트로크)를 연다. */
     private void beginStrokeIfPainting(double mouseX, double mouseY) {
         EditorState st = EditorState.get();
-        if (st.strokePaintActive || !st.isDragPaintTool()) return;
+        if (st.strokePaintActive || !st.isPaintEditTool()) return;
         ViewportBounds vp = getViewportBounds();
         if (!isInCenterArea(mouseX, mouseY, vp.x, vp.y, vp.width, vp.height)) return;
         st.strokePaintActive = true;
