@@ -223,13 +223,15 @@ tasks.register("prepareModsFolder") {
                 ?.filter { f ->
                     f.isFile && f.name.endsWith(".jar") &&
                         !f.name.endsWith("-sources.jar") &&
-                        !f.name.endsWith("-javadoc.jar")
+                        !f.name.endsWith("-javadoc.jar") &&
+                        f.length() > 4096   // build/libs 는 261 바이트 스텁 jar 를 남김 — 걸러낸다
                 }
                 ?.maxByOrNull { it.lastModified() }
         }
 
-        val coreJar = latestJarIn(rootProject.file("core/mod-fabric-1_21_1/build/libs"))
-            ?: latestJarIn(rootProject.file("core/mod-fabric-1_21_1/build/devlibs"))
+        // 개발 실행에는 dev(yarn) 네임스페이스 jar 가 필요하다. build/libs 는 스텁이므로 devlibs 우선.
+        val coreJar = latestJarIn(rootProject.file("core/mod-fabric-1_21_1/build/devlibs"))
+            ?: latestJarIn(rootProject.file("core/mod-fabric-1_21_1/build/libs"))
 
         if (coreJar?.exists() == true) {
             coreJar.copyTo(modsDir.resolve("buildpali-core.jar"), overwrite = true)
