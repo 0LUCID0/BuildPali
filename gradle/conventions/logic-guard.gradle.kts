@@ -34,7 +34,7 @@ tasks.withType<JavaCompile>().configureEach {
 // 태스크가 이미 존재하면 건너뛰기
 if (tasks.findByName("checkArchitecture") == null) {
 
-val checkArchitecture = tasks.register("checkArchitecture") {
+tasks.register("checkArchitecture") {
     group = "verification"
     description = "Enforces BuildPali Logic rules (forbidden deps + forbidden source patterns) for main/test."
 

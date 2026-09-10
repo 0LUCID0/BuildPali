@@ -260,12 +260,13 @@ tasks.register("prepareModsFolder") {
 
         // endec를 mods 폴더에 직접 복사 (MapCarrier 클래스 제공)
         // owo-lib의 JiJ endec 추출이 Korean 경로 문제로 실패할 수 있으므로 직접 제공
+        // 현재 미사용 — 필요 시 아래 주석 해제
+        /*
         val endecRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/io.wispforest/endec")
         val endecJar = if (endecRepoDir.exists()) {
             endecRepoDir.walkTopDown().maxDepth(4)
                 .firstOrNull { f -> f.isFile && f.name.startsWith("endec-") && f.name.endsWith(".jar") && !f.name.contains("sources") }
         } else null
-        /*
         if (endecJar != null) {
             endecJar.copyTo(modsDir.resolve(endecJar.name), overwrite = true)
             println("✅ Copied ${endecJar.name}")

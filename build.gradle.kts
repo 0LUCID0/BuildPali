@@ -8,7 +8,7 @@ plugins {
 // Windows sometimes marks build directories as ReadOnly, causing clean to fail with AccessDeniedException
 tasks.register("fixBuildReadOnly") {
     doFirst {
-        val buildDirs = rootProject.allprojects.mapNotNull { it.buildDir }
+        val buildDirs = rootProject.allprojects.mapNotNull { it.layout.buildDirectory.asFile.orNull }
         buildDirs.forEach { buildDir ->
             if (buildDir.exists()) {
                 try {
@@ -75,15 +75,18 @@ subprojects {
                 .because("CVE-2025-12183 + CVE-2025-66566: security fixes in at.yawk.lz4 >= 1.10.1")
         }
         // CVE-2025-67030: plexus-utils Directory Traversal vulnerability in extractFile method → force patched version >= 3.6.1
-        // CVE-2026-42583 + CVE-2026-44249: Netty resource exhaustion + IPv6 bypass → force latest secure release 4.1.136.Final
+        // CVE-2026-42583 + CVE-2026-44249: Netty resource exhaustion + IPv6 bypass
+        // CVE-2026-75595 (CRITICAL): SNI routing bypass via fragmented TLS ClientHello → mTLS bypass
+        // CVE-2026-75596 (MEDIUM): Quadratic CPU amplification in SniHandler/SslClientHelloHandler
+        // → force latest secure release 4.1.137.Final
         resolutionStrategy.eachDependency {
             if (requested.group == "org.codehaus.plexus" && requested.name == "plexus-utils") {
                 useVersion("3.6.1")
                 because("CVE-2025-67030: Directory Traversal vulnerability in extractFile method patched in 3.6.1")
             }
             if (requested.group == "io.netty" && requested.version?.startsWith("4.1.") == true) {
-                useVersion("4.1.136.Final")
-                because("CVE-2026-42583 + CVE-2026-44249: Netty security fixes in 4.1.136.Final")
+                useVersion("4.1.137.Final")
+                because("CVE-2026-75595 (CRITICAL) + CVE-2026-75596 (MEDIUM): SNI bypass and quadratic CPU DoS fixed in 4.1.137.Final")
             }
         }
     }
