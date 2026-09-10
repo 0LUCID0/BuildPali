@@ -84,7 +84,9 @@ public final class ShapeBiomeGhostHelper {
     }
 
     /**
-     * generatebiome <biome> — sets biome for every column in the player's selection.
+     * generatebiome &lt;biome&gt; — sets biome for every column in the player's selection,
+     * or, when {@code explicitMin}/{@code explicitMax} are supplied (GUI biome tool: a
+     * clicked point ± radius), for that cuboid instead of the selection.
      */
     public static void handleGenerateBiome(
             ServerCommandSource source,
@@ -92,6 +94,8 @@ public final class ShapeBiomeGhostHelper {
             ServerWorld world,
             String biomeName,
             SelectionService sel,
+            BlockPos3i explicitMin,
+            BlockPos3i explicitMax,
             Scheduler scheduler,
             PlayerWorkQueue workQueue,
             String sessionId,
@@ -102,9 +106,10 @@ public final class ShapeBiomeGhostHelper {
             long startTime,
             Runnable onComplete) {
 
+        final boolean useExplicit = explicitMin != null && explicitMax != null;
         CompletableFuture.runAsync(() -> {
             try {
-                if (sel == null || !sel.isComplete()) {
+                if (!useExplicit && (sel == null || !sel.isComplete())) {
                     scheduler.runSync(() -> source.sendError(
                             BuildPaliCoreFabricMod.msg("msg.error", "message", "No selection! Set pos1/pos2 first.")));
                     return;
@@ -127,8 +132,16 @@ public final class ShapeBiomeGhostHelper {
                 }
                 var biome = biomeEntry.get();
 
-                BlockPos3i min = sel.getMin();
-                BlockPos3i max = sel.getMax();
+                BlockPos3i rawMin = useExplicit ? explicitMin : sel.getMin();
+                BlockPos3i rawMax = useExplicit ? explicitMax : sel.getMax();
+                BlockPos3i min = BlockPos3i.of(
+                        Math.min(rawMin.getX(), rawMax.getX()),
+                        Math.max(world.getBottomY(), Math.min(rawMin.getY(), rawMax.getY())),
+                        Math.min(rawMin.getZ(), rawMax.getZ()));
+                BlockPos3i max = BlockPos3i.of(
+                        Math.max(rawMin.getX(), rawMax.getX()),
+                        Math.min(world.getTopY() - 1, Math.max(rawMin.getY(), rawMax.getY())),
+                        Math.max(rawMin.getZ(), rawMax.getZ()));
                 int modified = 0;
 
                 BlockPos.Mutable columnPos = new BlockPos.Mutable();

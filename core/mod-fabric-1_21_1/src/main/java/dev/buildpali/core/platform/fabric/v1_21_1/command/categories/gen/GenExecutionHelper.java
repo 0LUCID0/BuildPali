@@ -63,10 +63,15 @@ public final class GenExecutionHelper {
     }
 
     public static int executeGenerateBiome(CommandContext<ServerCommandSource> ctx, int[] coords) {
+        return executeGenerateBiome(ctx, coords, -1);
+    }
+
+    public static int executeGenerateBiome(CommandContext<ServerCommandSource> ctx, int[] coords, int radius) {
         String biome = StringArgumentType.getString(ctx, "biome");
         String cmd = "generatebiome " + biome;
         if (coords != null) {
             cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
+            if (radius >= 0) cmd += " " + radius;
         }
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
     }

@@ -87,7 +87,12 @@ public final class GuiEditorPackets {
 
     /** Positional generation tools: set a biome / plant a tree at a world point. */
     public static void applyBiome(String biomeId, BlockPos center) {
-        send("biome", "apply", "sphere", biomeId, 1, 1, center, "");
+        applyBiome(biomeId, center, 4);
+    }
+
+    /** Set a biome in a cuboid of {@code radius} around a clicked world point. */
+    public static void applyBiome(String biomeId, BlockPos center, int radius) {
+        send("biome", "apply", "sphere", biomeId, Math.max(0, radius), 1, center, "");
     }
 
     public static void applyTree(String treeType, BlockPos center) {

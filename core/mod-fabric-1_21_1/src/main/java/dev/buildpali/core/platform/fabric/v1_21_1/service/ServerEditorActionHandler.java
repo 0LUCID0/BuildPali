@@ -63,8 +63,16 @@ public final class ServerEditorActionHandler {
                 String blk = p.block() == null ? "" : p.block().trim();
                 if (blk.isEmpty()) return;
                 BlockPos c = p.center() != null ? p.center() : BlockPos.ORIGIN;
-                String cmd = ("tree".equals(p.tool()) ? "gen tree " : "gen generatebiome ")
-                    + blk + " " + c.getX() + " " + c.getY() + " " + c.getZ();
+                String cmd;
+                if ("tree".equals(p.tool())) {
+                    cmd = "gen tree " + blk + " " + c.getX() + " " + c.getY() + " " + c.getZ();
+                } else {
+                    // /bp gen generatebiome's <biome> arg is a bare word (no ':'), and
+                    // ShapeBiomeGhostHelper re-adds the minecraft: namespace itself.
+                    String biome = blk.startsWith("minecraft:") ? blk.substring("minecraft:".length()) : blk;
+                    int rad = Math.clamp(p.radius(), 0, 32);
+                    cmd = "gen generatebiome " + biome + " " + c.getX() + " " + c.getY() + " " + c.getZ() + " " + rad;
+                }
                 var srv = player.getServer();
                 if (srv != null) srv.getCommandManager().executeWithPrefix(player.getCommandSource(), "/bp " + cmd);
                 return;

@@ -110,7 +110,10 @@ public final class GenCommands {
                 .then(CommandManager.argument("x", IntegerArgumentType.integer())
                     .then(CommandManager.argument("y", IntegerArgumentType.integer())
                         .then(CommandManager.argument("z", IntegerArgumentType.integer())
-                            .executes(ctx -> GenExecutionHelper.executeGenerateBiome(ctx, GenExecutionHelper.getCoords(ctx))))))));
+                            .executes(ctx -> GenExecutionHelper.executeGenerateBiome(ctx, GenExecutionHelper.getCoords(ctx)))
+                            .then(CommandManager.argument("radius", IntegerArgumentType.integer(0, 64))
+                                .executes(ctx -> GenExecutionHelper.executeGenerateBiome(ctx,
+                                    GenExecutionHelper.getCoords(ctx), IntegerArgumentType.getInteger(ctx, "radius")))))))));
 
         // /bp gen tree <type> [x y z]
         gen.then(CommandManager.literal("tree")

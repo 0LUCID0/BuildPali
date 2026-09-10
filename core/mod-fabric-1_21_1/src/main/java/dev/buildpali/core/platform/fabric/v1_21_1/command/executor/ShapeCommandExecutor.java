@@ -69,7 +69,10 @@ public final class ShapeCommandExecutor {
             String cmd = command.trim();
             int[] extractedCoords = null;
 
-            if (coords == null && cmd.contains(" ")) {
+            // generatebiome carries "<biome> <x> <y> <z> [radius]" — a 4th trailing int
+            // would break the generic "last 3 ints = coords" heuristic, so let the
+            // generatebiome branch parse its own coords/radius from the string.
+            if (coords == null && cmd.contains(" ") && !cmd.startsWith("generatebiome ")) {
                 String[] parts = WHITESPACE_PATTERN.split(cmd);
                 if (parts.length >= 3) {
                     try {
@@ -208,8 +211,24 @@ public final class ShapeCommandExecutor {
                 }
 
                 if (resolvedCommand.startsWith("generatebiome ")) {
-                    String biomeName = resolvedCommand.substring("generatebiome ".length()).trim();
-                    ShapeBiomeGhostHelper.handleGenerateBiome(source, player, world, biomeName, sel, scheduler,
+                    String rest = resolvedCommand.substring("generatebiome ".length()).trim();
+                    String[] biomeParts = rest.split("\\s+");
+                    String biomeName = biomeParts.length > 0 ? biomeParts[0] : rest;
+                    // GUI biome tool: "generatebiome <biome> <x> <y> <z> [radius]" — a clicked
+                    // point ± radius, no WE selection needed (AXIOM-style positional apply).
+                    BlockPos3i biomeMin = null, biomeMax = null;
+                    if (biomeParts.length >= 4) {
+                        try {
+                            int cx = Integer.parseInt(biomeParts[1]);
+                            int cy = Integer.parseInt(biomeParts[2]);
+                            int cz = Integer.parseInt(biomeParts[3]);
+                            int rad = biomeParts.length >= 5 ? Math.max(0, Integer.parseInt(biomeParts[4])) : 3;
+                            biomeMin = BlockPos3i.of(cx - rad, cy - rad, cz - rad);
+                            biomeMax = BlockPos3i.of(cx + rad, cy + rad, cz + rad);
+                        } catch (NumberFormatException ignored) { /* fall back to selection */ }
+                    }
+                    ShapeBiomeGhostHelper.handleGenerateBiome(source, player, world, biomeName, sel,
+                            biomeMin, biomeMax, scheduler,
                             workQueue, sessionId, isRunning, isCancelled, speedFutureRef,
                             totalBlocksRef, startTime, onComplete);
                     return;
