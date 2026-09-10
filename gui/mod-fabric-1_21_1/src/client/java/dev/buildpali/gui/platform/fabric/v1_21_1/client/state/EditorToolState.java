@@ -184,6 +184,8 @@ public class EditorToolState extends EditorSelectionState {
     public long    dragPaintLastMs   = 0L;
     /** 연속 적용 최소 간격(ms) — 명령 스팸/서버 rate limit 방지. */
     public long    dragPaintMinIntervalMs = 110L;
+    /** 드래그 스트로크 진행 중 (history stroke begin 을 보냈고 end 를 아직 안 보냄). */
+    public boolean strokePaintActive = false;
 
     /** 드래그 스트로크 시작/종료 시 호출 — 다음 적용이 즉시 일어나도록 상태 리셋. */
     public void resetDragPaint() {

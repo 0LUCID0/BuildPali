@@ -10,6 +10,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history.Bru
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history.HistoryBranchHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history.HistorySnapshotHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history.SelectionHistoryHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history.StrokeHistoryHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history.UnifiedHistoryHandler;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
@@ -128,6 +129,13 @@ public final class HistoryCommands {
                 .executes(BrushHistoryHandler::executeBrushHistoryRedo))
             .then(CommandManager.literal("clear")
                 .executes(BrushHistoryHandler::executeBrushHistoryClear)));
+
+        // ========== STROKE GROUPING (AXIOM-style: many edits -> one undo) ==========
+
+        history.then(CommandManager.literal("stroke")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "history", "stroke"))
+            .then(CommandManager.literal("begin").executes(StrokeHistoryHandler::begin))
+            .then(CommandManager.literal("end").executes(StrokeHistoryHandler::end)));
 
         // ========== CLEAR ALL ==========
 

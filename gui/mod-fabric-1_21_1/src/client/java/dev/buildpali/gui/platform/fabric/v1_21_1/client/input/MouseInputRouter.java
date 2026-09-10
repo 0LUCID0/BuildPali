@@ -129,6 +129,7 @@ public final class MouseInputRouter {
             handlePanelFocusing(mouseX, mouseY, tabManagers);
 
             EditorState.get().resetDragPaint();
+            beginStrokeIfPainting(mouseX, mouseY);
             if (activeToolHandler.handleActiveToolClick(mouseX, mouseY, getViewportBounds())) return true;
 
         } else if (button == 1) {
@@ -378,11 +379,30 @@ public final class MouseInputRouter {
 
         if (button == 0) {
             EditorState.get().resetDragPaint();
+            endStrokeIfActive();
         }
 
         cameraController.disableNoClip(client);
         MouseCursorManager.unlockMouse(client, stateManager);
         return false;
+    }
+
+    /** 드래그 페인트 도구가 arm 된 상태에서 뷰포트를 누르면 undo 그룹화(스트로크)를 연다. */
+    private void beginStrokeIfPainting(double mouseX, double mouseY) {
+        EditorState st = EditorState.get();
+        if (st.strokePaintActive || !st.isDragPaintTool()) return;
+        ViewportBounds vp = getViewportBounds();
+        if (!isInCenterArea(mouseX, mouseY, vp.x, vp.y, vp.width, vp.height)) return;
+        st.strokePaintActive = true;
+        dev.buildpali.gui.integration.CommandBuilder.sendCommand("history stroke begin");
+    }
+
+    /** 스트로크를 닫아 이번 드래그의 모든 편집을 하나의 undo 로 합친다. */
+    private void endStrokeIfActive() {
+        EditorState st = EditorState.get();
+        if (!st.strokePaintActive) return;
+        st.strokePaintActive = false;
+        dev.buildpali.gui.integration.CommandBuilder.sendCommand("history stroke end");
     }
 
     private boolean handlePropertiesPanelClick(double mouseX, double mouseY, List<TabManager> tabManagers) {
