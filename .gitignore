@@ -52,3 +52,10 @@ replay_pid*.log
 # Stray build/run output logs captured manually
 **/output.log
 
+# Local scratch compiles (throwaway .class output from manual javac)
+/scratch/
+
+# Third-party dependency jars fetched locally (WorldEdit/FAWE/Axiom).
+# Axiom is a paid, non-redistributable mod — never commit these to a public repo.
+/libs/
+
