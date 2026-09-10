@@ -53,6 +53,10 @@ public final class BrushCircleRenderer {
     private static void render(WorldRenderContext context) {
         EditorState f = EditorState.get();
         if (!f.brushActive) return;
+        // 구/교체/패턴 브러시는 3D 표면 와이어프레임(GhostPreviewRenderer)으로 표시하므로
+        // 평면 원은 컬럼 기반 도구(지형 브러시 / 바이옴)에만 그린다.
+        String bt = f.brushType == null ? "" : f.brushType;
+        if ("sphere".equals(bt) || "replace".equals(bt) || "pattern".equals(bt)) return;
 
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null) return;
@@ -124,12 +128,13 @@ public final class BrushCircleRenderer {
     private static float[] brushColor(String type) {
         if (type == null) return new float[]{1, 1, 1};
         return switch (type.toLowerCase()) {
-            case "sphere", "smooth"    -> new float[]{0.28f, 0.62f, 1.0f};  // 파랑
+            case "smooth"              -> new float[]{0.28f, 0.62f, 1.0f};  // 파랑
             case "flatten", "flat"     -> new float[]{1.0f,  0.85f, 0.1f};  // 노랑
             case "erode", "erosion"    -> new float[]{1.0f,  0.35f, 0.1f};  // 주황
             case "raise"               -> new float[]{0.3f,  1.0f,  0.3f};  // 초록
             case "lower"               -> new float[]{1.0f,  0.3f,  0.3f};  // 빨강
             case "gravity"             -> new float[]{0.8f,  0.4f,  1.0f};  // 보라
+            case "biome"               -> new float[]{0.35f, 0.9f,  0.5f};  // 연두
             default                    -> new float[]{1.0f,  1.0f,  1.0f};  // 흰색
         };
     }

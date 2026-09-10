@@ -87,22 +87,42 @@ public final class SelectionBoxRenderer {
 
 
         // 도형 프리뷰
-        if (f.shapePreviewActive) {
-            // (A) 고스트: 표면 블록 와이어프레임 (반지름 ≤ 16)
+        boolean brushSphere = "left_brush".equals(f.activeTool)
+                && ("sphere".equals(f.brushType) || "replace".equals(f.brushType) || "pattern".equals(f.brushType));
+
+        if (f.shapePreviewActive || brushSphere) {
+            // (A) 고스트: 표면 블록 와이어프레임 (반지름 ≤ 16) — 도형/브러시 공용
             GhostPreviewRenderer.render(matrices, consumers, camPos);
 
-            // (B) 바운딩 박스: 항상 표시
-            BlockPos center = targetPos();
-            if (center != null) {
-                int r = f.shapePreviewRadius;
+            // (B) 바운딩 박스 + 중심 마커
+            BlockHitResult h = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.getCurrentHit();
+            if ((h == null || h.getType() == HitResult.Type.MISS)
+                    && MinecraftClient.getInstance() != null
+                    && MinecraftClient.getInstance().crosshairTarget instanceof BlockHitResult cf) {
+                h = cf;
+            }
+            if (h != null && h.getType() != HitResult.Type.MISS) {
+                BlockPos center = brushSphere ? h.getBlockPos() : h.getBlockPos().offset(h.getSide());
+                int r = brushSphere ? f.brushRadius : f.shapePreviewRadius;
                 matrices.push();
                 matrices.translate(-camPos.x, -camPos.y, -camPos.z);
                 VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
                 renderBox(matrices, lines, center.add(-r,-r,-r), center.add(r,r,r),
-                        PRV_R, PRV_G, PRV_B, PRV_A * 0.5f);
-                // 중심 마커
+                        PRV_R, PRV_G, PRV_B, PRV_A * 0.4f);
                 renderBox(matrices, lines, center.add(-1,-1,-1), center.add(1,1,1),
-                        PRV_R, PRV_G, PRV_B, PRV_A * 0.5f);
+                        PRV_R, PRV_G, PRV_B, PRV_A * 0.6f);
+                matrices.pop();
+            }
+        }
+
+        // 박스 선택 드래그 프리뷰: pos1 → 현재 커서 히트 (라이브)
+        if ("box_select".equals(f.activeTool) && f.selectionPos1 != null) {
+            BlockHitResult h = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.getCurrentHit();
+            if (h != null && h.getType() != HitResult.Type.MISS) {
+                matrices.push();
+                matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+                VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+                renderBox(matrices, lines, f.selectionPos1, h.getBlockPos(), SEL_R, SEL_G, SEL_B, 1.0f);
                 matrices.pop();
             }
         }

@@ -47,11 +47,20 @@ public final class GhostPreviewRenderer {
      * EditorState에서 설정을 읽어 도형 고스트를 렌더링한다.
      * {@link SelectionBoxRenderer}의 WorldRenderEvent 콜백에서 호출.
      */
+    /** 이 activeTool에 대해 sphere-표면 와이어프레임 프리뷰를 그릴지 (브러시 구/교체/패턴). */
+    private static boolean isSphereBrushTool(EditorState f) {
+        if (!"left_brush".equals(f.activeTool)) return false;
+        String t = f.brushType;
+        return "sphere".equals(t) || "replace".equals(t) || "pattern".equals(t);
+    }
+
     public static void render(MatrixStack matrices,
                                net.minecraft.client.render.VertexConsumerProvider consumers,
                                Vec3d camPos) {
         EditorState f = EditorState.get();
-        if (!f.shapePreviewActive) return;
+        boolean shapeMode = f.shapePreviewActive;
+        boolean brushMode = isSphereBrushTool(f);
+        if (!shapeMode && !brushMode) return;
 
         net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
         if (mc == null) return;
@@ -61,11 +70,11 @@ public final class GhostPreviewRenderer {
         }
         if (hit == null || hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS) return;
 
-        // GUI 배치 기준점: 커서 레이캐스트가 가리키는 블록의 맞닿은 면(side) 방향으로 offset
-        BlockPos center = hit.getBlockPos().offset(hit.getSide());
+        // 도형: 맞닿은 면 방향으로 배치. 브러시: 히트 블록이 곧 중심 (WE 방식).
+        BlockPos center = brushMode ? hit.getBlockPos() : hit.getBlockPos().offset(hit.getSide());
 
-        int radius = Math.min(f.shapePreviewRadius, MAX_RADIUS);
-        String type = f.shapePreviewType;
+        int radius = Math.min(brushMode ? f.brushRadius : f.shapePreviewRadius, MAX_RADIUS);
+        String type = brushMode ? "sphere" : f.shapePreviewType;
 
         // 캐시 갱신 (파라미터 변경 시 or 1초 경과)
         long now = System.currentTimeMillis();

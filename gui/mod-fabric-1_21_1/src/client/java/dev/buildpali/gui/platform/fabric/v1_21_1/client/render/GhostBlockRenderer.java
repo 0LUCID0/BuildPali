@@ -37,11 +37,13 @@ public final class GhostBlockRenderer {
     private static void render(WorldRenderContext context) {
         EditorState f = EditorState.get();
 
-        // ── 도형 미리보기 ��─
-        if (f.shapePreviewActive) {
+        // ── 도형 / 구·교체·패턴 브러시 반투명 고스트 미리보기 ──
+        boolean brushSphere = "left_brush".equals(f.activeTool)
+                && ("sphere".equals(f.brushType) || "replace".equals(f.brushType) || "pattern".equals(f.brushType));
+        if (f.shapePreviewActive || brushSphere) {
             BlockPos[] positions = GhostPreviewRenderer.getCachedPositions();
             if (positions != null && positions.length > 0) {
-                renderShapePreview(context, positions, f);
+                renderShapePreview(context, positions, f, brushSphere);
             }
         }
 
@@ -75,12 +77,12 @@ public final class GhostBlockRenderer {
         }
     }
 
-    /** 기존 도형 미리보기 렌더링 (리팩토링). */
-    private static void renderShapePreview(WorldRenderContext context, BlockPos[] positions, EditorState f) {
+    /** 도형/브러시 표면 반투명 고스트 렌더링. brushCentered=true면 히트 블록 자체가 중심. */
+    private static void renderShapePreview(WorldRenderContext context, BlockPos[] positions, EditorState f, boolean brushCentered) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc == null || mc.crosshairTarget == null) return;
-        if (!(mc.crosshairTarget instanceof BlockHitResult blockHit)) return;
-        BlockPos center = blockHit.getBlockPos().offset(blockHit.getSide()); // GUI 배치 기준: 가리킨 면 위
+        BlockHitResult blockHit = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.previewHit();
+        if (mc == null || blockHit == null) return;
+        BlockPos center = brushCentered ? blockHit.getBlockPos() : blockHit.getBlockPos().offset(blockHit.getSide());
 
         MatrixStack matrices = context.matrixStack();
         if (matrices == null) return;
@@ -101,8 +103,8 @@ public final class GhostBlockRenderer {
     private static boolean renderActualClipboardBlocks(WorldRenderContext context,
             java.util.Map<BlockPos, Integer> blocks, EditorState f) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc == null || mc.world == null || mc.crosshairTarget == null) return false;
-        if (!(mc.crosshairTarget instanceof BlockHitResult bhr)) return false;
+        BlockHitResult bhr = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.previewHit();
+        if (mc == null || mc.world == null || bhr == null) return false;
         BlockPos paste = bhr.getBlockPos().offset(bhr.getSide()); // 가리킨 면 위에 붙여넣기
 
         MatrixStack matrices = context.matrixStack();
@@ -157,8 +159,8 @@ public final class GhostBlockRenderer {
      */
     private static void renderPastePreview(WorldRenderContext context, EditorState f) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc == null || mc.crosshairTarget == null) return;
-        if (!(mc.crosshairTarget instanceof BlockHitResult blockHit)) return;
+        BlockHitResult blockHit = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.previewHit();
+        if (mc == null || blockHit == null) return;
         BlockPos base = blockHit.getBlockPos().offset(blockHit.getSide()); // 가리킨 면 위에 배치
 
         MatrixStack matrices = context.matrixStack();
@@ -386,8 +388,8 @@ public final class GhostBlockRenderer {
      */
     private static void renderSelectionPosPreview(WorldRenderContext context, EditorState f) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc == null || mc.crosshairTarget == null) return;
-        if (!(mc.crosshairTarget instanceof BlockHitResult bhr)) return;
+        BlockHitResult bhr = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.previewHit();
+        if (mc == null || bhr == null) return;
         if (bhr.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return;
         BlockPos target = bhr.getBlockPos();
 
@@ -443,8 +445,8 @@ public final class GhostBlockRenderer {
      */
     private static void renderTreePreview(WorldRenderContext context, EditorState f) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc == null || mc.crosshairTarget == null) return;
-        if (!(mc.crosshairTarget instanceof BlockHitResult bhr)) return;
+        BlockHitResult bhr = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.previewHit();
+        if (mc == null || bhr == null) return;
         if (bhr.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return;
 
         // 트리 밑동 = 크로스헤어 블록 바로 위 (서버가 base 로 사용하는 좌표)

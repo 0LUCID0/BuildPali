@@ -105,6 +105,22 @@ public final class ViewportRaycastManager {
         return null;
     }
 
+    /**
+     * The block the editor should target for previews / tool application:
+     * the mouse-cursor screen-to-world hit, falling back to the player's
+     * crosshair. Never returns a MISS (returns {@code null} instead).
+     */
+    public static BlockHitResult previewHit() {
+        BlockHitResult h = getCurrentHit();
+        if (h != null && h.getType() != HitResult.Type.MISS) return h;
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client != null && client.crosshairTarget instanceof BlockHitResult bhr
+                && bhr.getType() != HitResult.Type.MISS) {
+            return bhr;
+        }
+        return null;
+    }
+
     public static Vec3d getCurrentRayOrigin() {
         return currentRayOrigin;
     }
