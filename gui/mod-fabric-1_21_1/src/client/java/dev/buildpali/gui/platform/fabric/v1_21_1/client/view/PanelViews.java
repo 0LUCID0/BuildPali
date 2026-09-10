@@ -57,6 +57,10 @@ public class PanelViews {
     public static void buildLeftToolView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         BuildPaliOwoMainScreen.LeftToolMenu menu = mainScreen != null ? mainScreen.getLeftToolMenu() : BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE;
 
+        // AXIOM 스타일: 인터랙티브 도구 원클릭 arm 스트립 (뷰포트에서 클릭·드래그로 즉시 적용)
+        content.child(sectionHeader(Text.translatable("gui.panel.quick_tools_header").getString()));
+        content.child(quickToolStrip(onRebuild));
+
         content.child(sectionHeader(Text.translatable("gui.panel.tool_palette_header").getString()));
 
         // 4x2 정사각형 아이콘 그리드 (AXIOM 스타일 도구 팔레트)
@@ -170,6 +174,53 @@ public class PanelViews {
 
         UIButtonStyler.markCustomRenderer(btn);
         tooltip(btn, Text.literal(tooltipText != null ? tooltipText : label));
+        return btn;
+    }
+
+    /** AXIOM 스타일 인터랙티브 도구 원클릭 arm 스트립. */
+    private static FlowLayout quickToolStrip(Runnable onRebuild) {
+        EditorState st = EditorState.get();
+        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        row.gap(3);
+        row.child(w(armChip(Text.translatable("gui.panel.quick.shape").getString(), "shape".equals(st.activeTool), b -> {
+            if ("shape".equals(st.activeTool)) st.deactivateShapeTool();
+            else st.activateShapeTool(
+                    st.shapePreviewType == null || st.shapePreviewType.isBlank() ? "sphere" : st.shapePreviewType,
+                    st.shapePreviewMaterial == null || st.shapePreviewMaterial.isBlank() ? "stone" : st.shapePreviewMaterial,
+                    Math.max(1, st.shapePreviewRadius), st.shapePreviewHeight);
+            GhostPreviewRenderer.invalidateCache();
+            if (onRebuild != null) onRebuild.run();
+        })));
+        row.child(w(armChip(Text.translatable("gui.panel.quick.brush").getString(), "left_brush".equals(st.activeTool), b -> {
+            if ("left_brush".equals(st.activeTool)) st.deactivateActiveTool();
+            else st.activateBrushPaintTool("sphere",
+                    st.brushBlock == null || st.brushBlock.isBlank() ? "stone" : st.brushBlock,
+                    Math.max(1, st.brushRadius));
+            GhostPreviewRenderer.invalidateCache();
+            if (onRebuild != null) onRebuild.run();
+        })));
+        row.child(w(armChip(Text.translatable("gui.panel.quick.pos1").getString(),
+                "sel_pos1".equals(st.activeTool), b -> {
+            if ("sel_pos1".equals(st.activeTool)) st.deactivateSelectionPosTool();
+            else st.activateSelectionPosTool(1);
+            if (onRebuild != null) onRebuild.run();
+        })));
+        row.child(w(armChip(Text.translatable("gui.panel.quick.pos2").getString(),
+                "sel_pos2".equals(st.activeTool), b -> {
+            if ("sel_pos2".equals(st.activeTool)) st.deactivateSelectionPosTool();
+            else st.activateSelectionPosTool(2);
+            if (onRebuild != null) onRebuild.run();
+        })));
+        return row;
+    }
+
+    private static ButtonComponent armChip(String label, boolean armed, java.util.function.Consumer<ButtonComponent> onPress) {
+        var btn = Components.button(Text.literal((armed ? "■ " : "□ ") + label), onPress::accept);
+        size(btn, Sizing.content(), Sizing.fixed(16));
+        btn.renderer(armed
+                ? ButtonComponent.Renderer.flat(0xFF1D4ED8, 0xFF2563EB, 0xFF1E3A8A)
+                : ButtonComponent.Renderer.flat(0xFF2A2A2E, 0xFF3D3D44, 0xFF1A1A1C));
+        btn.textShadow(false);
         return btn;
     }
 
