@@ -363,6 +363,9 @@ public final class SculptPreviewRenderer {
     // ── Helper ────────────────────────────────────────────────────────────────
 
     private static BlockPos crosshairTarget(MinecraftClient mc) {
+        // 에디터 GUI가 열려 있으면 마우스 커서 히트, 아니면 플레이어 크로스헤어.
+        BlockHitResult h = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.previewHit();
+        if (h != null) return h.getBlockPos();
         if (mc.crosshairTarget instanceof BlockHitResult bhr
                 && bhr.getType() != HitResult.Type.MISS)
             return bhr.getBlockPos();
