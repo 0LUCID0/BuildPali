@@ -214,26 +214,9 @@ public final class BuildPaliCommandPaletteModal {
     }
 
     private void executeJump(String target) {
-        switch (target) {
-            case "ai" -> mainScreen.openOwoPanelScreen("ai");
-            case "terrain", "trn" -> mainScreen.openOwoPanelScreen("trn");
-            case "io", "schem", "schematic" -> mainScreen.openOwoPanelScreen("io");
-            case "shape" -> mainScreen.openOwoPanelScreen("shape");
-            case "brush" -> mainScreen.openOwoPanelScreen("brush");
-            case "sel", "selection" -> mainScreen.openOwoPanelScreen("sel");
-            case "settings", "set" -> mainScreen.openSettingsModal();
-            case "nbt" -> mainScreen.openOwoPanelScreen("nbt");
-            case "clip", "clipboard" -> mainScreen.openOwoPanelScreen("clip");
-            case "creative", "inv" -> mainScreen.openOwoPanelScreen("creative");
-            case "hist", "history" -> mainScreen.openOwoPanelScreen("hist");
-            case "ops", "operations" -> mainScreen.openOwoPanelScreen("ops");
-            case "pat", "pattern", "palette" -> mainScreen.openPatternModal();
-            case "mask" -> mainScreen.openOwoPanelScreen("mask");
-            case "region" -> mainScreen.openOwoPanelScreen("region");
-            case "preset" -> mainScreen.openOwoPanelScreen("preset");
-            case "multisel" -> mainScreen.openOwoPanelScreen("multisel");
-            default -> EditorState.get().showToast(Text.translatable("gui.palette.modal.unknown_panel", target).getString(), true);
-        }
+        // 패널 라우팅은 BuildPaliSubScreenRouter를 단일 진실 공급원으로 사용한다.
+        // 헤더바와 별도 매핑을 두면 별칭/가용성 체크(ModuleAvailabilityRegistry)가 어긋날 수 있으므로 위임만 한다.
+        mainScreen.openOwoPanelScreen(target);
     }
 
     private void executeTool(String toolName) {

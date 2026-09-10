@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.ModuleAvailabilityRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen.LeftToolMenu;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 import org.slf4j.Logger;
@@ -43,7 +44,7 @@ public class BuildPaliSubScreenRouter {
                 parent.selectLeftToolMenu(LeftToolMenu.SHAPE_STAMP);
                 parent.activateRightPanel(DockablePanel.PanelType.SHAPE);
             }
-            case "pat", "pattern" -> {
+            case "pat", "pattern", "palette" -> {
                 parent.selectLeftToolMenu(LeftToolMenu.MATERIAL_PAINT);
                 parent.activateRightPanel(DockablePanel.PanelType.PATTERN);
             }
@@ -66,7 +67,10 @@ public class BuildPaliSubScreenRouter {
             // ── 인스크린 모달 오버레이 ──
             case "set", "settings"              -> parent.openSettingsModal();
 
-            default -> LOGGER.warn("Unknown integrated panel key: {}", panelKey);
+            default -> {
+                LOGGER.warn("Unknown integrated panel key: {}", panelKey);
+                EditorState.get().showToast(Text.translatable("gui.toast.unknown_panel", panelKey).getString(), true);
+            }
         }
     }
 

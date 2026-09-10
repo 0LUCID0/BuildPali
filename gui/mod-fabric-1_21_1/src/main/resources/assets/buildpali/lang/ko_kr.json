@@ -153,9 +153,7 @@
   "gui.pattern.mode.layered.desc": "블록을 일정 높이/간격 단위로 층층이 교차 배치",
   "gui.header.toggle_left_sidebar": "좌측 사이드바(아이콘+독) 접기/펼치기",
   "gui.header.logo_tooltip": "§9BuildPali §7Next-Gen In-Game Editor",
-  "gui.header.search_icon_tooltip": "명령어 검색 포커스",
-  "gui.header.search_placeholder": "명령어 또는 도구 검색...",
-  "gui.header.run_btn_tooltip": "입력한 명령어/패널 즉시 실행 (Enter)",
+  "gui.header.command_center_label": "명령 검색 / 실행…",
   "gui.header.palette_modal_tooltip": "스포트라이트 커맨드 팔레트 모달 열기 (Ctrl+P)",
   "gui.header.settings_tooltip": "설정 모달 열기 (Settings)",
   "gui.header.toggle_right_sidebar": "우측 사이드바(아이콘+패널) 접기/펼치기",
@@ -1474,6 +1472,5 @@
   "gui.editor_cam.speed": "비행 속도: %sx",
   "gui.editor_cam.tp_success": "카메라 위치로 텔레포트 (%.1f, %.1f, %.1f)",
   "gui.editor_cam.returned": "카메라를 플레이어 위치로 복귀",
-  "gui.header.editor_cam_tooltip": "에디터 카메라 토글 (F4)\n우클릭+WASD: 비행 | 휠: 속도 | Alt+드래그: 궤도",
   "gui.shortcut.editor_cam": "에디터 카메라"
 }

@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.camera;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -160,6 +161,45 @@ public class CameraController {
         double moveZ = forwardZ * delta * DOLLY_SENSITIVITY;
 
         applyPlayerDelta(client, moveX, moveY, moveZ);
+    }
+
+    /**
+     * WASD + Space/Shift 카메라 상대 비행 (에디터 화면이 열린 동안 뷰포트 위에서).
+     *
+     * <p>플레이어 본체가 곧 시점이므로, 시선 방향 기준으로 몸을 직접 이동시킨다.
+     * ({@link #applyPlayerDelta}는 한 틱 분량을 setPosition으로 옮기므로 자체적으로 통과 이동)</p>
+     */
+    public void handleKeyboardFlight(MinecraftClient client,
+                                     boolean fwd, boolean bwd, boolean left, boolean right,
+                                     boolean up, boolean down, boolean boost, float dt) {
+        if (client == null || client.player == null) return;
+        if (!(fwd || bwd || left || right || up || down)) return;
+
+        if (client.player.getAbilities().allowFlying) {
+            client.player.getAbilities().flying = true;
+        }
+
+        float speed = (float) (EditorState.get().flightSpeed) * (boost ? 2.5f : 1.0f) * 15.0f * dt;
+
+        double yawRad = Math.toRadians(client.player.getYaw());
+        double pitchRad = Math.toRadians(client.player.getPitch());
+
+        double fwdX = -Math.sin(yawRad) * Math.cos(pitchRad);
+        double fwdY = -Math.sin(pitchRad);
+        double fwdZ = Math.cos(yawRad) * Math.cos(pitchRad);
+
+        double rightX = Math.cos(yawRad);
+        double rightZ = Math.sin(yawRad);
+
+        double dx = 0, dy = 0, dz = 0;
+        if (fwd)   { dx += fwdX * speed; dy += fwdY * speed; dz += fwdZ * speed; }
+        if (bwd)   { dx -= fwdX * speed; dy -= fwdY * speed; dz -= fwdZ * speed; }
+        if (right) { dx += rightX * speed; dz += rightZ * speed; }
+        if (left)  { dx -= rightX * speed; dz -= rightZ * speed; }
+        if (up)    { dy += speed; }
+        if (down)  { dy -= speed; }
+
+        applyPlayerDelta(client, dx, dy, dz);
     }
 
     /**

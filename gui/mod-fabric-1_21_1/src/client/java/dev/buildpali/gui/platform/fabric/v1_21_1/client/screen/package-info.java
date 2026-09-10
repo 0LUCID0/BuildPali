@@ -34,9 +34,9 @@
  *       <li><strong>Key Methods:</strong> <code>rebuildAllDockTabs()</code>, <code>switchLeftToolContext()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link BuildPaliHeaderBar}</strong> - 상단바 UI 관리자 (Header Bar Manager) SRP 원칙에 따라 상단 퀵액션, 인라인 커맨드 입력창, 스포트라이트 모달 열기(Ctrl+P), 설정/닫기 버튼을 통합 관리한다.
+ *   <li><strong>{@link BuildPaliHeaderBar}</strong> - 상단바 UI 관리자 (Header Bar Manager) SRP 원칙에 따라 사이드바 토글, 중앙 Command Center(클릭 시 커맨드 팔레트 모달, Ctrl+P), 설정 버튼을 통합 관리한다.
  *     <ul>
- *       <li><strong>Key Methods:</strong> <code>createHeaderBar()</code>, <code>rebuild()</code>, <code>isInputFocused()</code>, <code>focusInput()</code></li>
+ *       <li><strong>Key Methods:</strong> <code>createHeaderBar()</code>, <code>rebuild()</code>, <code>openCommandPalette()</code>, <code>executeCommand()</code></li>
  *     </ul>
  *   </li>
  *   <li><strong>{@link BuildPaliModalCoordinator}</strong> - 모달 오버레이 생명주기 관리자 (BuildPaliModalCoordinator) SRP 원칙에 따라 환경설정 모달 및 커맨드 팔레트 모달의 생성, 마운트, 닫기 및 ESC 키 닫기 라이프사이클을 전담한다.

@@ -153,9 +153,7 @@
   "gui.pattern.mode.layered.desc": "Tile blocks in repeating horizontal or vertical layers",
   "gui.header.toggle_left_sidebar": "Collapse/Expand Left Sidebar (Icons + Dock)",
   "gui.header.logo_tooltip": "§9BuildPali §7Next-Gen In-Game Editor",
-  "gui.header.search_icon_tooltip": "Focus Command Search",
-  "gui.header.search_placeholder": "Search command or tool...",
-  "gui.header.run_btn_tooltip": "Execute entered command/panel immediately (Enter)",
+  "gui.header.command_center_label": "Search / run command…",
   "gui.header.palette_modal_tooltip": "Open Spotlight Command Palette Modal (Ctrl+P)",
   "gui.header.settings_tooltip": "Open Settings Modal (Settings)",
   "gui.header.toggle_right_sidebar": "Collapse/Expand Right Sidebar (Icons + Panel)",
@@ -1474,6 +1472,5 @@
   "gui.editor_cam.speed": "Flight Speed: %sx",
   "gui.editor_cam.tp_success": "Teleported to camera (%.1f, %.1f, %.1f)",
   "gui.editor_cam.returned": "Camera reset to player",
-  "gui.header.editor_cam_tooltip": "Toggle Editor Camera (F4)\nRMB+WASD: Fly | Scroll: Speed | Alt+Drag: Orbit",
   "gui.shortcut.editor_cam": "Editor Camera"
 }

@@ -61,6 +61,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     private TabManager[]        allTabManagers;
     private DockablePanel       inventoryPanel;
 
+    /** 에디터 진입 시 1회만 자유 비행을 자동 활성화하기 위한 가드 (리사이즈로 인한 init 재호출 무시). */
+    private boolean editorFlightAutoEngaged = false;
+
     // ── 독 컨테이너 참조 ──────────────────
     private FlowLayout bodyContainer;
     private FlowLayout centerViewportContainer;
@@ -197,8 +200,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             // 에디터 카메라 활성화 시 WASD/Space/Shift 비행 처리
             if (EditorCameraManager.isActive() && this.client != null) {
                 long window = this.client.getWindow().getHandle();
-                boolean inputFocused = (headerBarManager != null && headerBarManager.isInputFocused())
-                                    || modalCoordinator.isAnyModalOpen()
+                boolean inputFocused = modalCoordinator.isAnyModalOpen()
                                     || AiChatView.isChatInputFocused();
                 if (!inputFocused) {
                     boolean fwd = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_W);
@@ -212,6 +214,24 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
                     if (fwd || bwd || left || right || up || down) {
                         EditorCameraManager.moveFlight(fwd, bwd, left, right, up, down, boost, delta);
                     }
+                }
+            } else if (this.client != null && this.client.player != null
+                    && inputDispatcher != null
+                    && ViewportRaycastManager.isCursorInViewport()
+                    && !modalCoordinator.isAnyModalOpen()
+                    && !AiChatView.isChatInputFocused()) {
+                // 에디터 자유 비행: 커서가 중앙 뷰포트 위에 있을 때만 WASD/Space/Shift 로 본체(=시점) 이동
+                long window = this.client.getWindow().getHandle();
+                boolean fwd = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_W);
+                boolean bwd = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_S);
+                boolean left = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_A);
+                boolean right = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_D);
+                boolean up = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_SPACE);
+                boolean down = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_SHIFT);
+                boolean boost = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_CONTROL);
+                var cameraController = inputDispatcher.getCameraController();
+                if (cameraController != null) {
+                    cameraController.handleKeyboardFlight(this.client, fwd, bwd, left, right, up, down, boost, delta);
                 }
             }
         }
@@ -317,6 +337,23 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         } else if (modalCoordinator.isSettingsOpen()) {
             modalCoordinator.closeSettingsModal();
             openSettingsModal();
+        }
+
+        engageEditorFlightOnce();
+    }
+
+    /**
+     * 에디터에 처음 진입할 때 자유 비행을 기본값으로 켠다 (Axiom 스타일 "에디터 = 카메라 모드").
+     * 화면을 닫아도 비행 상태는 유지된다(수동 해제는 바닐라 더블 점프). 리사이즈 재-init 시엔 무시.
+     */
+    private void engageEditorFlightOnce() {
+        if (editorFlightAutoEngaged) return;
+        editorFlightAutoEngaged = true;
+        if (this.client == null || this.client.player == null) return;
+        var player = this.client.player;
+        boolean canFly = player.isCreative() || player.isSpectator() || player.getAbilities().allowFlying;
+        if (canFly) {
+            player.getAbilities().flying = true;
         }
     }
 

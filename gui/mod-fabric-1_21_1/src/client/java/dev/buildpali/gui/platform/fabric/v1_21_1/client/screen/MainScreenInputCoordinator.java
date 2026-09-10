@@ -188,10 +188,6 @@ public final class MainScreenInputCoordinator {
             return true;
         }
 
-        if (headerBar != null && headerBar.isInputFocused() && (keyCode == 257 || keyCode == 335)) {
-            headerBar.executeCurrentInput();
-            return true;
-        }
         if (modalCoordinator.isCommandPaletteOpen() && (keyCode == 257 || keyCode == 335)) {
             modalCoordinator.runCommandPaletteQuery();
             return true;
@@ -203,14 +199,12 @@ public final class MainScreenInputCoordinator {
         }
 
         if (keyCode == 75 && (modifiers & 0x2) != 0) { // Ctrl+K
-            if (headerBar != null) {
-                headerBar.focusInput();
-                return true;
-            }
+            screen.openCommandPalette();
+            return true;
         }
 
         MinecraftClient mc = MinecraftClient.getInstance();
-        boolean inputFocused = (headerBar != null && headerBar.isInputFocused()) || AiChatView.isChatInputFocused();
+        boolean inputFocused = AiChatView.isChatInputFocused();
 
         if (EditorCameraManager.isActive() && !inputFocused && !modalCoordinator.isAnyModalOpen()) {
             if (keyCode == GLFW.GLFW_KEY_T && (modifiers & 2) == 0) { // T: Teleport player to camera
