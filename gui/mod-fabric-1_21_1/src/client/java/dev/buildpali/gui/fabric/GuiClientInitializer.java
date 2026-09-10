@@ -30,5 +30,7 @@ public class GuiClientInitializer implements ClientModInitializer {
 
         // 자동화 테스트 하네스 러너 (-Dbuildpali.testHarness=true)
         dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MinecraftTestHarnessRunner.register();
+        // 에디터 인터랙션 회귀 하네스 (-Dbuildpali.editorTest=true)
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness.register();
     }
 }

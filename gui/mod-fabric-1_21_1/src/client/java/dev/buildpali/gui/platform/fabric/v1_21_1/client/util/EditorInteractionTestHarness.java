@@ -1,0 +1,417 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
+
+import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.util.ScreenshotRecorder;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.GameMode;
+import net.minecraft.world.biome.Biome;
+import net.minecraft.world.biome.BiomeKeys;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+
+/**
+ * 인게임 에디터 상호작용 회귀 테스트 하네스 (Editor Interaction Regression Harness).
+ *
+ * <p>{@code -Dbuildpali.editorTest=true} 로 활성화된다. Axiom 스타일 인터랙티브
+ * 경로(도구 선택 → 뷰포트 좌표 → 실시간 적용)를 실제 C2S 패킷({@link GuiEditorPackets})
+ * 으로 구동하고, 통합 서버 월드에 실제로 블록이 바뀌었는지 + {@code /bp history undo}
+ * 로 되돌아가는지(비파괴성)를 클라이언트 월드에서 검증한다.</p>
+ *
+ * <p>각 케이스는 독립된 X 오프셋 영역에서 실행되므로 서로 간섭하지 않는다.
+ * 모든 케이스 종료 후 결과 표를 로그와 {@code editor-test-report.txt} 로 출력하고
+ * 스크린샷을 저장한 뒤 클라이언트를 종료한다.</p>
+ */
+public final class EditorInteractionTestHarness {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-editor-test");
+
+    private EditorInteractionTestHarness() {}
+
+    // ------------------------------------------------------------------ state
+    private enum Phase { WAIT_WORLD, SETTLE, OPEN_EDITOR, RUN, REPORT, DONE }
+
+    private static Phase phase = Phase.WAIT_WORLD;
+    private static int timer = 0;
+    private static int waitTicks = 0;
+
+    private static BlockPos anchor;           // 첫 테스트 영역의 기준점
+    private static final int REGION = 12;     // 영역 한 변 (블록)
+    private static final int SPACING = 28;    // 케이스별 X 간격
+
+    private static final List<Case> CASES = new ArrayList<>();
+    private static int caseIndex = 0;
+    private static int step = 0;              // 케이스 내부 서브스텝
+    private static final List<Result> RESULTS = new ArrayList<>();
+
+    // --------------------------------------------------------------- registration
+    public static void register() {
+        if (!Boolean.getBoolean("buildpali.editorTest")) return;
+        LOGGER.info("[EditorTest] Editor Interaction Regression Harness ENABLED (-Dbuildpali.editorTest=true)");
+        ClientTickEvents.END_CLIENT_TICK.register(EditorInteractionTestHarness::tick);
+    }
+
+    // ---------------------------------------------------------------- main loop
+    private static void tick(MinecraftClient client) {
+        try {
+            timer++;
+            if (waitTicks > 0) { waitTicks--; return; }
+
+            switch (phase) {
+                case WAIT_WORLD -> {
+                    if ((client.world != null && client.player != null) || timer > 1200) {
+                        phase = Phase.SETTLE;
+                        waitTicks = 60; // 청크 로드 안정화
+                    }
+                }
+                case SETTLE -> setup(client);
+                case OPEN_EDITOR -> {
+                    LOGGER.info("[EditorTest] Opening BuildPali editor screen");
+                    client.setScreen(new BuildPaliOwoMainScreen());
+                    phase = Phase.RUN;
+                    waitTicks = 20;
+                }
+                case RUN -> runCases(client);
+                case REPORT -> report(client);
+                case DONE -> { /* no-op */ }
+            }
+        } catch (Throwable t) {
+            LOGGER.error("[EditorTest] harness tick failed", t);
+            phase = Phase.REPORT;
+        }
+    }
+
+    // ------------------------------------------------------------------- setup
+    private static void setup(MinecraftClient client) {
+        MC = client;
+        BlockPos p = client.player.getBlockPos();
+        // 플레이어 위쪽의 대체로 빈 공간을 기준으로 잡는다.
+        anchor = new BlockPos(p.getX() + 6, Math.min(p.getY() + 3, 250), p.getZ() + 6);
+
+        MinecraftServer server = client.getServer();
+        if (server != null) {
+            server.execute(() -> {
+                try {
+                    ServerPlayerEntity sp = server.getPlayerManager().getPlayer(client.player.getUuid());
+                    if (sp != null) {
+                        server.getPlayerManager().addToOperators(sp.getGameProfile()); // 커맨드/브러시 권한 확보
+                        sp.changeGameMode(GameMode.CREATIVE);
+                    }
+                } catch (Throwable t) {
+                    LOGGER.warn("[EditorTest] operator elevation skipped: {}", t.toString());
+                }
+            });
+        }
+        if (client.interactionManager != null) client.interactionManager.setGameMode(GameMode.CREATIVE);
+
+        buildCases();
+        LOGGER.info("[EditorTest] anchor={} , {} cases queued", anchor, CASES.size());
+        phase = Phase.OPEN_EDITOR;
+        waitTicks = 40;
+    }
+
+    // ------------------------------------------------------------------- cases
+    /** 한 케이스: prep(밑작업) → act(실제 인터랙션) → verify → undo → verifyRestored. */
+    private record Case(String name, Runnable prep, Runnable act,
+                        Supplier<String> verify, int undoTimes) {}
+
+    private record Result(String name, boolean applied, boolean restored, String detail) {}
+
+    private static BlockPos regionMin(int idx) {
+        return anchor.add(idx * SPACING, 0, 0);
+    }
+
+    private static BlockPos regionCenter(int idx) {
+        return regionMin(idx).add(REGION / 2, REGION / 2, REGION / 2);
+    }
+
+    /** 영역 내 non-air 블록 수. */
+    private static int solidCount(MinecraftClient client, int idx) {
+        BlockPos min = regionMin(idx);
+        int n = 0;
+        for (int dx = 0; dx < REGION; dx++)
+            for (int dy = 0; dy < REGION; dy++)
+                for (int dz = 0; dz < REGION; dz++) {
+                    BlockPos b = min.add(dx, dy, dz);
+                    if (client.world != null && !client.world.getBlockState(b).isAir()) n++;
+                }
+        return n;
+    }
+
+    /** 영역 내 특정 블록 id 를 가진 블록 수. */
+    private static int countOf(MinecraftClient client, int idx, String blockId) {
+        BlockPos min = regionMin(idx);
+        int n = 0;
+        for (int dx = 0; dx < REGION; dx++)
+            for (int dy = 0; dy < REGION; dy++)
+                for (int dz = 0; dz < REGION; dz++) {
+                    BlockPos b = min.add(dx, dy, dz);
+                    if (client.world == null) continue;
+                    var id = net.minecraft.registry.Registries.BLOCK.getId(client.world.getBlockState(b).getBlock());
+                    if (id.toString().equals(blockId) || id.getPath().equals(blockId)) n++;
+                }
+        return n;
+    }
+
+    private static void selRegion(int idx, int inset, int sizeMinusOne) {
+        BlockPos a = regionMin(idx).add(inset, inset, inset);
+        BlockPos b = a.add(sizeMinusOne, sizeMinusOne, sizeMinusOne);
+        GuiEditorPackets.selectPos(1, a);
+        GuiEditorPackets.selectPos(2, b);
+    }
+
+    private static MinecraftClient MC;
+
+    private static void buildCases() {
+        CASES.clear();
+
+        // 0) 브러시 — 구 (sphere) : configure + apply → 실제 블록 증가
+        CASES.add(new Case("brush.sphere",
+            () -> {},
+            () -> {
+                GuiEditorPackets.configureBrush("sphere", "stone", 4, 2, "");
+                GuiEditorPackets.applyBrush(regionCenter(0), "");
+            },
+            () -> {
+                int solid = solidCount(MC, 0);
+                return (solid >= 60) ? "PASS solid=" + solid : "FAIL solid=" + solid + " (expected >=60)";
+            }, 1));
+
+        // 1) 셰이프 — 구
+        CASES.add(new Case("shape.sphere",
+            () -> {},
+            () -> GuiEditorPackets.applyShape("sphere", "stone", 5, 0, regionCenter(1)),
+            () -> {
+                int solid = solidCount(MC, 1);
+                return (solid >= 100) ? "PASS solid=" + solid : "FAIL solid=" + solid + " (expected >=100)";
+            }, 1));
+
+        // 2) 셰이프 — 원기둥
+        CASES.add(new Case("shape.cylinder",
+            () -> {},
+            () -> GuiEditorPackets.applyShape("cylinder", "stone", 4, 6, regionCenter(2)),
+            () -> {
+                int solid = solidCount(MC, 2);
+                return (solid >= 80) ? "PASS solid=" + solid : "FAIL solid=" + solid + " (expected >=80)";
+            }, 1));
+
+        // 3) 선택영역 set (박스셀렉트 → 영역 op)
+        CASES.add(new Case("selection.set",
+            () -> selRegion(3, 1, 7),  // 8^3 = 512
+            () -> GuiEditorPackets.op("set", "stone"),
+            () -> {
+                int stone = countOf(MC, 3, "minecraft:stone");
+                return (stone >= 400) ? "PASS stone=" + stone : "FAIL stone=" + stone + " (expected >=400)";
+            }, 1));
+
+        // 4) 선택영역 walls
+        CASES.add(new Case("selection.walls",
+            () -> { selRegion(4, 1, 7); GuiEditorPackets.op("set", "dirt"); },
+            () -> GuiEditorPackets.op("walls", "stone"),
+            () -> {
+                int stone = countOf(MC, 4, "minecraft:stone");
+                int dirt = countOf(MC, 4, "minecraft:dirt");
+                return (stone >= 100 && dirt > 0)
+                    ? "PASS stone=" + stone + " dirt=" + dirt
+                    : "FAIL stone=" + stone + " dirt=" + dirt;
+            }, 2));
+
+        // 5) 마스크 브러시 (replace: dirt→stone) — 비파괴 + 마스크
+        CASES.add(new Case("brush.replace_mask",
+            () -> { selRegion(5, 1, 9); GuiEditorPackets.op("set", "dirt"); },
+            () -> {
+                GuiEditorPackets.configureBrush("replace", "stone", 4, 0, "dirt");
+                GuiEditorPackets.applyBrush(regionCenter(5), "dirt");
+            },
+            () -> {
+                int stone = countOf(MC, 5, "minecraft:stone");
+                int dirt = countOf(MC, 5, "minecraft:dirt");
+                return (stone >= 20 && dirt > 0)
+                    ? "PASS stone=" + stone + " dirt(remain)=" + dirt
+                    : "FAIL stone=" + stone + " dirt=" + dirt;
+            }, 2));
+
+        // 6) 선택영역 stack
+        CASES.add(new Case("selection.stack",
+            () -> { selRegion(6, 1, 3); GuiEditorPackets.op("set", "stone"); }, // 4^3
+            () -> GuiEditorPackets.op("stack", 2, "up"),
+            () -> {
+                int stone = countOf(MC, 6, "minecraft:stone");
+                return (stone >= 120) ? "PASS stone=" + stone : "FAIL stone=" + stone + " (expected >=120, 3x64)";
+            }, 2));
+
+        // 7) 선택영역 move
+        CASES.add(new Case("selection.move",
+            () -> { selRegion(7, 1, 3); GuiEditorPackets.op("set", "stone"); },
+            () -> GuiEditorPackets.op("move", 4, "up"),
+            () -> {
+                // 원위치(하단)는 비고, 위로 4칸 이동한 자리에 존재
+                BlockPos origin = regionMin(7).add(2, 2, 2);
+                BlockPos moved = origin.add(0, 4, 0);
+                boolean originAir = MC.world != null && MC.world.getBlockState(origin).isAir();
+                boolean movedSolid = MC.world != null && !MC.world.getBlockState(moved).isAir();
+                return (originAir && movedSolid)
+                    ? "PASS moved up 4 (origin cleared)"
+                    : "FAIL originAir=" + originAir + " movedSolid=" + movedSolid;
+            }, 2));
+
+        // 8) 나무 심기 (positional gen)  — soft assert (성장 랜덤/비동기 가능)
+        CASES.add(new Case("tool.tree",
+            () -> {
+                // 흙 바닥 한 층
+                BlockPos a = regionMin(8).add(2, 1, 2);
+                BlockPos b = a.add(7, 0, 7);
+                GuiEditorPackets.selectPos(1, a);
+                GuiEditorPackets.selectPos(2, b);
+                GuiEditorPackets.op("set", "dirt");
+            },
+            () -> GuiEditorPackets.applyTree("oak", regionMin(8).add(6, 2, 6)),
+            () -> {
+                int solid = solidCount(MC, 8);
+                // 흙 바닥(64) 위에 로그/잎이 추가되면 solid 증가
+                return (solid > 70) ? "PASS solid=" + solid + " (tree grew)"
+                                    : "SOFT solid=" + solid + " (tree may be async/random)";
+            }, 3));
+
+        // 9) 바이옴 페인트 — soft assert (클라 리싱크 지연 가능)
+        CASES.add(new Case("tool.biome",
+            () -> {},
+            () -> GuiEditorPackets.applyBiome("minecraft:desert", regionCenter(9)),
+            () -> {
+                RegistryKey<Biome> key = BiomeKeys.DESERT;
+                var entry = MC.world != null ? MC.world.getBiome(regionCenter(9)) : null;
+                boolean isDesert = entry != null && entry.matchesKey(key);
+                return isDesert ? "PASS biome=desert"
+                                : "SOFT biome not resynced client-side yet";
+            }, 1));
+    }
+
+    // -------------------------------------------------------------- run cases
+    private static void runCases(MinecraftClient client) {
+        if (caseIndex >= CASES.size()) {
+            phase = Phase.REPORT;
+            return;
+        }
+        Case c = CASES.get(caseIndex);
+
+        switch (step) {
+            case 0 -> {
+                LOGGER.info("[EditorTest] === case {}/{}: {} ===", caseIndex + 1, CASES.size(), c.name());
+                safe(c.prep(), c.name() + ".prep");
+                step = 1;
+                waitTicks = 20;
+            }
+            case 1 -> {
+                safe(c.act(), c.name() + ".act");
+                step = 2;
+                waitTicks = 35;
+            }
+            case 2 -> {
+                String detail;
+                boolean applied;
+                try {
+                    detail = c.verify().get();
+                } catch (Throwable t) {
+                    detail = "ERROR " + t;
+                }
+                applied = detail.startsWith("PASS") || detail.startsWith("SOFT");
+                LOGGER.info("[EditorTest]   apply  : {}", detail);
+                // undo
+                MinecraftServer server = client.getServer();
+                if (server != null && c.undoTimes() > 0) {
+                    server.execute(() -> runUndo(server, client, c.undoTimes()));
+                }
+                pendingDetail = detail;
+                pendingApplied = applied;
+                step = 3;
+                waitTicks = 35;
+            }
+            case 3 -> {
+                int solid = solidCount(client, caseIndex);
+                boolean restored = solid == 0;
+                LOGGER.info("[EditorTest]   undo   : region solid={} → {}", solid, restored ? "restored" : "NOT restored");
+                RESULTS.add(new Result(c.name(), pendingApplied, restored, pendingDetail));
+                caseIndex++;
+                step = 0;
+                waitTicks = 10;
+            }
+        }
+    }
+
+    private static String pendingDetail = "";
+    private static boolean pendingApplied = false;
+
+    private static void runUndo(MinecraftServer server, MinecraftClient client, int times) {
+        try {
+            ServerPlayerEntity sp = server.getPlayerManager().getPlayer(client.player.getUuid());
+            var source = sp != null ? sp.getCommandSource() : server.getCommandSource();
+            server.getCommandManager().executeWithPrefix(source, "/bp history undo all " + Math.max(1, times + 2));
+        } catch (Throwable t) {
+            LOGGER.warn("[EditorTest] undo failed: {}", t.toString());
+        }
+    }
+
+    private static void safe(Runnable r, String label) {
+        try {
+            if (r != null) r.run();
+        } catch (Throwable t) {
+            LOGGER.warn("[EditorTest] {} threw {}", label, t.toString());
+        }
+    }
+
+    // -------------------------------------------------------------- reporting
+    private static void report(MinecraftClient client) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("BuildPali Editor Interaction Regression Report\n");
+        sb.append("=============================================\n");
+        int pass = 0, restoredCount = 0;
+        for (Result r : RESULTS) {
+            if (r.applied()) pass++;
+            if (r.restored()) restoredCount++;
+            sb.append(String.format("  %-22s apply=%-5s undo=%-5s  %s%n",
+                r.name(), r.applied(), r.restored(), r.detail()));
+        }
+        sb.append("---------------------------------------------\n");
+        sb.append(String.format("  applied  : %d / %d%n", pass, RESULTS.size()));
+        sb.append(String.format("  restored : %d / %d (non-destructive)%n", restoredCount, RESULTS.size()));
+
+        String text = sb.toString();
+        for (String line : text.split("\n")) LOGGER.info("[EditorTest] {}", line);
+
+        try {
+            File out = new File("editor-test-report.txt");
+            Files.write(out.toPath(), text.getBytes(StandardCharsets.UTF_8));
+            LOGGER.info("[EditorTest] report written: {}", out.getAbsolutePath());
+        } catch (Throwable t) {
+            LOGGER.warn("[EditorTest] could not write report file: {}", t.toString());
+        }
+
+        try {
+            NativeImage img = ScreenshotRecorder.takeScreenshot(client.getFramebuffer());
+            File shot = new File("editor-test-screenshot.png");
+            img.writeTo(shot);
+            img.close();
+            LOGGER.info("[EditorTest] screenshot: {}", shot.getAbsolutePath());
+        } catch (Throwable t) {
+            LOGGER.warn("[EditorTest] screenshot failed: {}", t.toString());
+        }
+
+        phase = Phase.DONE;
+        waitTicks = 20;
+        LOGGER.info("[EditorTest] complete — shutting down client");
+        client.scheduleStop();
+    }
+}

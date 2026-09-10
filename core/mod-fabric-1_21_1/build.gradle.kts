@@ -52,6 +52,11 @@ loom {
             programArg("--quickPlaySingleplayer")
             programArg("새로운 세계")
         }
+        if (System.getProperty("buildpali.editorTest") == "true" || project.hasProperty("editorTest")) {
+            vmArg("-Dbuildpali.editorTest=true")
+            programArg("--quickPlaySingleplayer")
+            programArg("새로운 세계")
+        }
         val w = if (project.hasProperty("mcWidth")) project.property("mcWidth").toString() else (if (project.hasProperty("largeScreen")) "1920" else null)
         val h = if (project.hasProperty("mcHeight")) project.property("mcHeight").toString() else (if (project.hasProperty("largeScreen")) "1080" else null)
         if (w != null && h != null) {

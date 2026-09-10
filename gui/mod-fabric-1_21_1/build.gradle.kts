@@ -40,6 +40,12 @@ loom {
         vmArg("-Dfile.encoding=UTF-8")
         vmArg("-Dstdout.encoding=UTF-8")
         mainClass.set("dev.buildpali.core.platform.fabric.LauncherWrapper")
+        // 에디터 인터랙션 회귀 하네스: -PeditorTest 로 활성화, 지정 월드 자동 로드
+        if (System.getProperty("buildpali.editorTest") == "true" || project.hasProperty("editorTest")) {
+            vmArg("-Dbuildpali.editorTest=true")
+            programArg("--quickPlaySingleplayer")
+            programArg("새로운 세계")
+        }
      }
 }
 
