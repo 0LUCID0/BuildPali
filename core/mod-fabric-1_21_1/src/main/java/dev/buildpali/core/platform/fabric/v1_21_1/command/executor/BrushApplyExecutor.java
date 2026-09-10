@@ -1,17 +1,10 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.executor;
 
-import dev.buildpali.api.concurrency.Scheduler;
-import dev.buildpali.api.edit.operation.BatchQueue;
-import dev.buildpali.api.history.HistoryService;
 import dev.buildpali.api.io.WorldAccess;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.brush.BrushTool;
 import dev.buildpali.core.logic.brush.RayTraceResult;
 import dev.buildpali.core.logic.edit.operation.AsyncEditSession;
-import dev.buildpali.core.logic.edit.operation.BatchQueueImpl;
-import dev.buildpali.core.logic.edit.operation.HistoryAwareBatchQueue;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
-import dev.buildpali.core.platform.fabric.v1_21_1.concurrency.FabricScheduler;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -39,16 +32,9 @@ public final class BrushApplyExecutor {
         try {
             String playerId = player.getUuidAsString();
             ServerWorld world = (ServerWorld) player.getWorld();
-
-            Scheduler scheduler = new FabricScheduler(player.getServer());
             WorldAccess worldAccess = new FabricWorldAccess(world);
-            HistoryService history = CommandServices.getHistoryService();
 
-            BatchQueue batchQueue = history != null
-                ? new HistoryAwareBatchQueue(scheduler, worldAccess, history, true)
-                : new BatchQueueImpl(scheduler, worldAccess);
-
-            AsyncEditSession session = new AsyncEditSession(playerId, batchQueue);
+            AsyncEditSession session = SessionEditRunner.newSession(player);
             SessionBrushContext ctx = new SessionBrushContext(
                 playerId, session, worldAccess, world, brush, target,
                 RayTraceResult.Direction.UP, player);

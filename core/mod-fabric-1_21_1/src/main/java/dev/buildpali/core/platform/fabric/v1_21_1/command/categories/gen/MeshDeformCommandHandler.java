@@ -4,15 +4,12 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.shape.MeshDeformEngine;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
-import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.UtilCommands;
-import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult.Type;
 import net.minecraft.util.math.BlockPos;
@@ -108,42 +105,20 @@ public final class MeshDeformCommandHandler {
             radius, strength, op, falloff, mat,
             centre.getY());
 
-        boolean fastMode = UtilCommands.isFastMode(player.getUuidAsString());
-        // Flags: 2 = NOTIFY_LISTENERS, 16 = SKIP_NEIGHBOR_REACTIONS, 64 = MOVED, 128 = SKIP_LIGHTING
-        int notifyFlags = fastMode
-            ? (2 | 16 | 64 | 128)
-            : (2 | 16);
-
-        java.util.Map<String, BlockState> stateCache = new java.util.HashMap<>(8);
-        java.util.Set<net.minecraft.util.math.ChunkPos> affectedChunks = new java.util.HashSet<>();
+        // 비파괴 편집: 직접 world.setBlockState 대신 AsyncEditSession 경유 → 배치 + undo 기록
+        //  (fast-mode notify-flag 튜닝은 배치 큐가 자체 처리)
         BlockPos.Mutable mcPos = new BlockPos.Mutable();
-
-        int applied = 0;
+        java.util.List<dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.Change> edits =
+            new java.util.ArrayList<>(changes.size());
         for (MeshDeformEngine.BlockChange c : changes) {
             BlockPos3i p = c.pos();
             mcPos.set(p.getX(), p.getY(), p.getZ());
             if (!world.isInBuildLimit(mcPos)) continue;
-            try {
-                String id = c.blockId().contains(":") ? c.blockId() : "minecraft:" + c.blockId();
-                BlockState state = stateCache.computeIfAbsent(id, k -> {
-                    Block block = Registries.BLOCK.getOrEmpty(Identifier.of(k)).orElse(null);
-                    return block != null ? block.getDefaultState() : null;
-                });
-                if (state == null) continue;
-                world.setBlockState(mcPos, state, notifyFlags);
-                affectedChunks.add(new net.minecraft.util.math.ChunkPos(mcPos.getX() >> 4, mcPos.getZ() >> 4));
-                applied++;
-            } catch (Exception ignored) {}
+            edits.add(new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.Change(
+                BlockPos3i.of(p.getX(), p.getY(), p.getZ()), c.blockId()));
         }
-
-        if (fastMode && !affectedChunks.isEmpty()) {
-            for (net.minecraft.util.math.ChunkPos cp : affectedChunks) {
-                net.minecraft.world.chunk.WorldChunk wc = world.getWorldChunk(cp.getStartPos());
-                if (wc != null) {
-                    wc.setNeedsSaving(true);
-                }
-            }
-        }
+        int applied = dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.apply(player, edits);
+        if (applied < 0) applied = 0;
 
         final int a = applied;
         final String opStr = opName;
