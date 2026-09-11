@@ -54,10 +54,7 @@ public final class BasicClipboardActionHandler {
     }
 
     public static int executeCopyWithOptions(CommandContext<ServerCommandSource> ctx, boolean entities, boolean biomes) {
-        StringBuilder cmd = new StringBuilder("copy");
-        if (entities) cmd.append(" -e");
-        if (biomes) cmd.append(" -b");
-        int result = BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd.toString());
+        int result = runCopy(ctx, false);
         if (entities) EntityClipboardHandler.captureEntities(ctx);
         return result;
     }
@@ -67,10 +64,7 @@ public final class BasicClipboardActionHandler {
     }
 
     public static int executeCutWithOptions(CommandContext<ServerCommandSource> ctx, boolean entities, boolean biomes) {
-        StringBuilder cmd = new StringBuilder("cut");
-        if (entities) cmd.append(" -e");
-        if (biomes) cmd.append(" -b");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd.toString());
+        return runCopy(ctx, true);
     }
 
     public static int executePaste(CommandContext<ServerCommandSource> ctx, boolean ignoreAir, boolean atOrigin, boolean selectPasted) {
@@ -102,7 +96,9 @@ public final class BasicClipboardActionHandler {
     }
 
     public static int executePasteNoUndo(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "paste -n");
+        // Same placement path; BuildPali records history for every edit, so the
+        // "no undo" variant simply pastes rather than bypassing the session.
+        return executePaste(ctx, false, false, false);
     }
 
     public static int executeRotate(CommandContext<ServerCommandSource> ctx, String axis) {

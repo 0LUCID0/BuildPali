@@ -74,6 +74,12 @@ public final class UtilEditEngine {
         return replaceSphere(player, radius, b -> idOf(b).equals(want), AIR);
     }
 
+    /** Replaces blocks matching {@code fromId} with {@code toId} within {@code radius}. */
+    public static int replaceNear(ServerPlayerEntity player, String fromId, String toId, int radius) {
+        final String want = normalise(fromId);
+        return replaceSphere(player, radius, b -> idOf(b).equals(want), normalise(toId));
+    }
+
     // ------------------------------------------------------------------ fill
 
     /**

@@ -147,7 +147,8 @@ public final class UtilCommandExecutor {
         int size = IntegerArgumentType.getInteger(ctx, "size");
         String from = PatternArgumentType.getPattern(ctx, "from");
         String to = PatternArgumentType.getPattern(ctx, "to");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "replacenear " + size + " " + from + " " + to);
+        return runUtil(ctx, "msg.count.result",
+            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.replaceNear(p, from, to, size));
     }
 
     public static int executeFill(CommandContext<ServerCommandSource> ctx, int radius, int depth) {

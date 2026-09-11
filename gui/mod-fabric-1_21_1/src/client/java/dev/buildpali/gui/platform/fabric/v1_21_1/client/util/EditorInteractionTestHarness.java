@@ -618,6 +618,10 @@ public final class EditorInteractionTestHarness {
         "edit regen", "edit light", "edit naturalize", "edit smooth 1",
         // history / selection
         "history undo all 1", "sel expand 1 up", "sel contract 1 up",
+        // families the full-tree scan surfaced after the first 22-command sample
+        "util replacenear 4 stone dirt",
+        "clip apply hollow 1", "clip history list",
+        "job status", "sys info", "tool info",
     };
 
     private static int auditIndex = 0;
