@@ -59,6 +59,25 @@ public final class SchematicListStore {
         return ENTRIES.get().isEmpty();
     }
 
+    /** Top-down picture of a blueprint (ABGR, size*size), from the server's schem_thumb payload. */
+    public record Thumbnail(String name, int size, int[] pixels) {}
+
+    private static final AtomicReference<Thumbnail> THUMBNAIL = new AtomicReference<>(null);
+
+    /** Called from the network receiver; the texture is replaced on the render thread. */
+    public static void setThumbnail(String name, int size, int[] pixels) {
+        THUMBNAIL.set(new Thumbnail(name, size, pixels));
+        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        if (mc != null) {
+            mc.execute(() -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture
+                .upload(size, pixels));
+        }
+    }
+
+    public static Thumbnail getThumbnail() {
+        return THUMBNAIL.get();
+    }
+
     public static void setSelected(String name) {
         SELECTED.set(name == null ? "" : name);
     }

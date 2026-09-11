@@ -447,6 +447,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.SELECTION_ID, SelectionCustomPayloads.SELECTION_CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.VERIFY_ID, SelectionCustomPayloads.VERIFY_CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.SCHEM_LIST_ID, SelectionCustomPayloads.SCHEM_LIST_CODEC);
+            PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.SCHEM_THUMB_ID, SelectionCustomPayloads.SCHEM_THUMB_CODEC);
 
             // C2S Sculpt Action -> ServerSculptHandler 위임
             PayloadTypeRegistry.playC2S().register(SculptActionPayload.ID, SculptActionPayload.CODEC);

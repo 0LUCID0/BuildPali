@@ -640,7 +640,8 @@ public class PanelViews {
                         + (e.size() == null || e.size().isEmpty() ? "" : " §8(" + e.size() + ")");
                 content.child(fullWidthBtn(label, b -> {
                     SchematicListStore.setSelected(name);
-                    GuiEditorPackets.schemLoad(name);
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.clear();
+                    GuiEditorPackets.schemLoad(name);   // the server answers with its picture
                     EditorState.get().showToast(
                             Text.translatable("gui.panel.io.loaded", name).getString(), false);
                     if (onRebuild != null) onRebuild.run();
@@ -650,6 +651,12 @@ public class PanelViews {
 
         // 선택한 블루프린트를 커서 위치에 배치 / 삭제
         if (selected != null && !selected.isEmpty()) {
+            // top-down map picture of the picked blueprint; the texture fills in place when
+            // the server's thumbnail arrives, so no rebuild is needed
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.ensureRegistered();
+            content.child(w(Components.texture(
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.ID,
+                    0, 0, 32, 32, 32, 32).sizing(Sizing.fixed(96), Sizing.fixed(96))));
             content.child(halfBtnRow(
                 Text.translatable("gui.panel.io.place").getString(), b -> CommandBuilder.sendPasteCommand(),
                 Text.translatable("gui.panel.io.delete").getString(), b -> {

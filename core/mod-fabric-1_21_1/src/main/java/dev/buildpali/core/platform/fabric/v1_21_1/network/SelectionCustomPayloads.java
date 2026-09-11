@@ -186,4 +186,34 @@ public final class SelectionCustomPayloads {
     public record SchemListPayload(java.util.List<String> entries) implements CustomPayload {
         @Override public Id<? extends CustomPayload> getId() { return SCHEM_LIST_ID; }
     }
+
+    // ── Blueprint thumbnail ─────────────────────────────────────────────────
+    // A size x size ABGR top-down picture of a blueprint for the browser.
+
+    public static final CustomPayload.Id<SchemThumbPayload> SCHEM_THUMB_ID =
+        new CustomPayload.Id<>(Identifier.of("buildpali", "schem_thumb"));
+
+    private static final int MAX_THUMB_SIZE = 128;
+
+    public static final PacketCodec<PacketByteBuf, SchemThumbPayload> SCHEM_THUMB_CODEC =
+        PacketCodec.of(
+            (payload, buf) -> {
+                buf.writeString(payload.name() == null ? "" : payload.name(), 512);
+                int size = Math.max(0, Math.min(MAX_THUMB_SIZE, payload.size()));
+                buf.writeVarInt(size);
+                int[] px = payload.pixels() == null ? new int[0] : payload.pixels();
+                for (int i = 0; i < size * size; i++) buf.writeInt(i < px.length ? px[i] : 0);
+            },
+            buf -> {
+                String name = buf.readString(512);
+                int size = Math.max(0, Math.min(MAX_THUMB_SIZE, buf.readVarInt()));
+                int[] px = new int[size * size];
+                for (int i = 0; i < px.length; i++) px[i] = buf.readInt();
+                return new SchemThumbPayload(name, size, px);
+            }
+        );
+
+    public record SchemThumbPayload(String name, int size, int[] pixels) implements CustomPayload {
+        @Override public Id<? extends CustomPayload> getId() { return SCHEM_THUMB_ID; }
+    }
 }

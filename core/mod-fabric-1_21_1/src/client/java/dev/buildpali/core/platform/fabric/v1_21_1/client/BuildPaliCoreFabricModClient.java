@@ -119,6 +119,23 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
             LOGGER.warn("Could not register schematic-list receiver: {}", e.getMessage());
         }
 
+        // ── Blueprint thumbnail S2C receiver ──
+        try {
+            ClientPlayNetworking.registerGlobalReceiver(
+                SelectionCustomPayloads.SCHEM_THUMB_ID,
+                (payload, context) -> {
+                    try {
+                        Class<?> storeClass = Class.forName(
+                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore");
+                        storeClass.getMethod("setThumbnail", String.class, int.class, int[].class)
+                            .invoke(null, payload.name(), payload.size(), payload.pixels());
+                    } catch (Exception ignored) {}
+                }
+            );
+        } catch (Exception e) {
+            LOGGER.warn("Could not register blueprint-thumbnail receiver: {}", e.getMessage());
+        }
+
         // ── Register schematic verification S2C receiver ──
         try {
             ClientPlayNetworking.registerGlobalReceiver(
