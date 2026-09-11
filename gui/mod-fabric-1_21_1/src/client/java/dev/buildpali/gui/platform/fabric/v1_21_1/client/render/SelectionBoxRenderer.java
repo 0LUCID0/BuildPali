@@ -145,6 +145,17 @@ public final class SelectionBoxRenderer {
             matrices.pop();
         }
 
+        // 빌더 rotate 프리뷰: 회전 결과가 들어설 박스 (중심 고정, 90/270 이면 X·Z 교환)
+        BlockPos[] rot = SelectionGrabHandler.builderRotatePreview();
+        if (rot != null) {
+            matrices.push();
+            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+            renderBox(matrices, lines, rot[0], rot[1],
+                    PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_BBOX);
+            matrices.pop();
+        }
+
         // 박스 선택 드래그 프리뷰: pos1 → 현재 커서 히트 (라이브)
         if ("box_select".equals(f.activeTool) && f.selectionPos1 != null) {
             BlockHitResult h = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.getCurrentHit();

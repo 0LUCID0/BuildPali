@@ -268,6 +268,19 @@ public final class EditCommands {
                         .executes(ctx -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"),
                             StringArgumentType.getString(ctx, "direction"), true))))));
 
+        // /bp edit rotate <degrees> — rotate the selection in place about its centre
+        edit.then(CommandManager.literal("rotate")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "rotate"))
+            .then(CommandManager.argument("degrees", IntegerArgumentType.integer(-270, 270))
+                .executes(ctx -> executeInPlace(ctx, IntegerArgumentType.getInteger(ctx, "degrees"), null))));
+
+        // /bp edit flip <x|y|z> — mirror the selection in place
+        edit.then(CommandManager.literal("flip")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "flip"))
+            .then(CommandManager.argument("axis", StringArgumentType.word())
+                .suggests((ctx, b) -> { b.suggest("x"); b.suggest("y"); b.suggest("z"); return b.buildFuture(); })
+                .executes(ctx -> executeInPlace(ctx, 0, StringArgumentType.getString(ctx, "axis")))));
+
         // /bp edit regen
         edit.then(CommandManager.literal("regen")
             .executes(EditCommands::executeRegen));
@@ -425,6 +438,27 @@ public final class EditCommands {
         String cmd = "clone " + count + " " + direction;
         if (moveSelection) cmd += " -s";
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
+    }
+
+    /** In-place selection rotate (axis == null) or flip. */
+    private static int executeInPlace(CommandContext<ServerCommandSource> ctx, int degrees, String axis) {
+        ServerCommandSource source = ctx.getSource();
+        try {
+            var player = source.getPlayerOrThrow();
+            int n = axis == null
+                ? dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine.rotateSelectionInPlace(player, degrees)
+                : dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine.flipSelectionInPlace(player, axis);
+            if (n < 0) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
+                return 0;
+            }
+            final int count = n;
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.count.result", "count", String.valueOf(count)), false);
+            return 1;
+        } catch (Exception e) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+            return 0;
+        }
     }
 
     private static int executeRegen(CommandContext<ServerCommandSource> ctx) {

@@ -187,6 +187,87 @@ public final class ClipboardEngine {
         }
     }
 
+    /**
+     * Rotates the <em>selection itself</em> in the world, about its own centre —
+     * what a rotation gizmo does, as opposed to {@link #rotate}, which only
+     * transforms the clipboard. The player's clipboard is left as it was.
+     *
+     * @return blocks written, or a negative {@code ERR_*} code
+     */
+    public static int rotateSelectionInPlace(ServerPlayerEntity player, int degrees) {
+        return transformSelectionInPlace(player, degrees, null);
+    }
+
+    /** Mirrors the selection in place across {@code axis} ("x", "y" or "z"). */
+    public static int flipSelectionInPlace(ServerPlayerEntity player, String axis) {
+        return transformSelectionInPlace(player, 0, axis == null ? "x" : axis);
+    }
+
+    private static int transformSelectionInPlace(ServerPlayerEntity player, int degrees, String flipAxis) {
+        if (player == null) return ERR_NO_SELECTION;
+        String id = player.getUuidAsString();
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(id);
+        if (sel == null || !sel.isComplete()) return ERR_NO_SELECTION;
+        BlockPos3i min = sel.getMin();
+        BlockPos3i max = sel.getMax();
+
+        // Reuse copy + the tested ClipboardTransform, but don't leave the
+        // player's clipboard clobbered by a gizmo gesture.
+        Clipboard previous = BuildPaliCoreFabricMod.getPlayerClipboard(id);
+        Clipboard transformed;
+        try {
+            int captured = copy(player, false);
+            if (captured < 0) return captured;
+            int t = transform(player, degrees, flipAxis);
+            if (t < 0) return t;
+            transformed = BuildPaliCoreFabricMod.getPlayerClipboard(id);
+        } finally {
+            BuildPaliCoreFabricMod.setPlayerClipboard(id, previous);
+        }
+        if (transformed == null) return ERR_NO_SELECTION;
+
+        // Extents of the result (rotating 90/270 swaps the X and Z sizes).
+        int[] ext = {0, 0, 0};
+        transformed.streamBlocks().forEach(e -> {
+            BlockPos3i p = e.position();
+            if (p == null) return;
+            ext[0] = Math.max(ext[0], p.getX());
+            ext[1] = Math.max(ext[1], p.getY());
+            ext[2] = Math.max(ext[2], p.getZ());
+        });
+        int srcW = max.getX() - min.getX(), srcL = max.getZ() - min.getZ();
+        // Keep the centre fixed: shift the new min by half the change in extent.
+        BlockPos3i newMin = BlockPos3i.of(
+                min.getX() + Math.floorDiv(srcW - ext[0], 2),
+                min.getY(),
+                min.getZ() + Math.floorDiv(srcL - ext[2], 2));
+
+        // Final state per cell: the old footprint becomes air, then the result
+        // overwrites wherever it lands. One write per cell, so there is no
+        // dependency on the edit buffer's flush order, and undo records a
+        // single change per position.
+        java.util.Map<BlockPos3i, Block> finalState = new java.util.LinkedHashMap<>();
+        Block air = new FabricBlockImpl("minecraft:air");
+        for (int x = min.getX(); x <= max.getX(); x++)
+            for (int y = min.getY(); y <= max.getY(); y++)
+                for (int z = min.getZ(); z <= max.getZ(); z++)
+                    finalState.put(BlockPos3i.of(x, y, z), air);
+        transformed.streamBlocks().forEach(e -> {
+            BlockPos3i rel = e.position();
+            if (rel == null || e.block() == null) return;
+            finalState.put(BlockPos3i.of(newMin.getX() + rel.getX(),
+                                         newMin.getY() + rel.getY(),
+                                         newMin.getZ() + rel.getZ()), e.block());
+        });
+        SessionEditRunner.apply(player, session -> finalState.forEach(session::setBlock));
+
+        // Move the selection box onto the result so the gizmo stays on the object.
+        BuildPaliCoreFabricMod.setPlayerPos1(id, newMin);
+        BuildPaliCoreFabricMod.setPlayerPos2(id, BlockPos3i.of(
+                newMin.getX() + ext[0], newMin.getY() + ext[1], newMin.getZ() + ext[2]));
+        return finalState.size();
+    }
+
     private static ClipboardTransform.FlipAxis parseFlipAxis(String axis) {
         switch (axis.toLowerCase(java.util.Locale.ROOT)) {
             case "y": case "up": case "down":            return ClipboardTransform.FlipAxis.Y;

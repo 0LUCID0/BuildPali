@@ -159,6 +159,8 @@ public final class HelpRegistry {
                 .desc("help.category.edit.move.desc")
                 .cmd(CommandHelp.builder("move [count] [direction]").desc("help.cmd.edit.move").prev("sel complete").build())
                 .cmd(CommandHelp.builder("clone [count] [direction]").desc("help.cmd.edit.clone").prev("sel complete").build())
+                .cmd(CommandHelp.builder("rotate <degrees>").desc("help.cmd.edit.rotate").prev("sel complete").build())
+                .cmd(CommandHelp.builder("flip <x|y|z>").desc("help.cmd.edit.flip").prev("sel complete").build())
                 .cmd(CommandHelp.builder("stack [count] [direction]").desc("help.cmd.edit.stack").prev("sel complete").build())
                 .build())
             .build());

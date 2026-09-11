@@ -173,6 +173,13 @@ public final class EditorInteractionTestHarness {
         return n;
     }
 
+    /** Whether the block at {@code pos} has the given id. */
+    private static boolean isBlock(BlockPos pos, String blockId) {
+        if (MC == null || MC.world == null) return false;
+        var id = net.minecraft.registry.Registries.BLOCK.getId(MC.world.getBlockState(pos).getBlock());
+        return id.toString().equals(blockId);
+    }
+
     private static void selRegion(int idx, int inset, int sizeMinusOne) {
         BlockPos a = regionMin(idx).add(inset, inset, inset);
         BlockPos b = a.add(sizeMinusOne, sizeMinusOne, sizeMinusOne);
@@ -534,6 +541,51 @@ public final class EditorInteractionTestHarness {
                 int stone = countOf(MC, 25, "minecraft:stone");
                 return (stone == 0) ? "PASS ceiling removed"
                                     : "FAIL stone=" + stone + " (removeabove had no effect)";
+            }, 2));
+
+        // 9l) 제자리 회전 기즈모 — 4x1x2 금블록 막대를 90° 돌리면 2x1x4 로 바뀌어야 한다.
+        //     금블록을 쓰는 이유: 먼 영역은 자연 지형(돌)과 겹칠 수 있어 돌 개수로는 판정이 오염된다.
+        //     rotate_sel/flip_sel 은 워크큐가 아니라 서버 스레드에서 바로 실행되므로
+        //     같은 틱의 selectPos 뒤에 보내도 경쟁이 없다.
+        CASES.add(new Case("gizmo.rotate_inplace",
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(26).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(26).add(4, 1, 2));   // x 4칸, z 2칸
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> GuiEditorPackets.op("rotate_sel", 90),
+            () -> {
+                int gold = countOf(MC, 26, "minecraft:gold_block");
+                // 중심 고정: 새 발자국은 x 2..3, z 0..3 (영역 상대좌표).
+                boolean oldEndGone = !isBlock(regionMin(26).add(4, 1, 1), "minecraft:gold_block");
+                boolean newEndThere = isBlock(regionMin(26).add(2, 1, 0), "minecraft:gold_block");
+                if (gold != 8) return "FAIL gold=" + gold + " (expected 8 conserved)";
+                return (oldEndGone && newEndThere)
+                    ? "PASS 4x2 -> 2x4 about centre, 8 blocks conserved"
+                    : "FAIL oldEndGone=" + oldEndGone + " newEndThere=" + newEndThere;
+            }, 2));
+
+        // 9m) 제자리 반전 기즈모 — 6칸 선택의 왼쪽 2칸에만 금블록 → X 반전 후 오른쪽 2칸으로.
+        CASES.add(new Case("gizmo.flip_inplace",
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(27).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(27).add(2, 1, 1));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                // 선택을 6칸으로 넓힌 뒤 반전 (둘 다 서버 스레드에서 순서대로 처리됨)
+                GuiEditorPackets.selectPos(1, regionMin(27).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(27).add(6, 1, 1));
+                GuiEditorPackets.op("flip_sel", 1, "x");
+            },
+            () -> {
+                int gold = countOf(MC, 27, "minecraft:gold_block");
+                boolean leftGone = !isBlock(regionMin(27).add(1, 1, 1), "minecraft:gold_block");
+                boolean rightThere = isBlock(regionMin(27).add(6, 1, 1), "minecraft:gold_block");
+                if (gold != 2) return "FAIL gold=" + gold + " (expected 2 conserved)";
+                return (leftGone && rightThere)
+                    ? "PASS mirrored across X within the selection"
+                    : "FAIL leftGone=" + leftGone + " rightThere=" + rightThere;
             }, 2));
 
         // 9j) 블루프린트 브라우저 — 선택영역을 저장한 뒤 목록 요청이 S2C 로 돌아오는지.

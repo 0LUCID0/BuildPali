@@ -64,6 +64,14 @@ public final class SelectionGrabHandler {
     private static int    builderPendingBlocks = 0;
     private static String builderPendingDir = "";
 
+    // 빌더 rotate/flip: 축 핸들 드래그로 90° 단계 / 반전 축을 정하고 릴리스 시 1회 적용.
+    private static final double ROTATE_PX_PER_STEP = 40.0;
+    private static final double FLIP_ARM_PX = 30.0;
+    private static double rotateAccumPx = 0;
+    private static int    builderRotateDegrees = 0;
+    private static double flipAccumPx = 0;
+    private static boolean builderFlipArmed = false;
+
     private static final double PX_PER_BLOCK = 15.0;
     private static SelectionObject3D objectPreview = null;
     private static boolean overlapModalOpen = false;
@@ -192,6 +200,7 @@ public final class SelectionGrabHandler {
         resetAccum();
         builderPendingBlocks = 0;
         builderPendingDir = "";
+        resetRotateFlip();
         String bt = f.builderTool == null ? "" : f.builderTool;
         if ("move".equals(bt) || "clone".equals(bt)) {
             // 실블록 드래그 프리뷰용 스냅샷 요청 (AXIOM 스타일 — 와이어프레임 대신 실제 블록 텍스처)
@@ -205,6 +214,12 @@ public final class SelectionGrabHandler {
         boolean wasGrabbing = isGrabbing();
         // 빌더 모드: 릴리스 시 누적 오프셋을 1회 명령으로 적용 (드래그 중 스팸/undo 폭발 방지)
         String bt = EditorState.get().builderTool;
+        if (grabbedAxis != Axis.NONE && "rotate".equals(bt) && builderRotateDegrees != 0) {
+            GuiEditorPackets.op("rotate_sel", builderRotateDegrees);
+        }
+        if (grabbedAxis != Axis.NONE && "flip".equals(bt) && builderFlipArmed) {
+            GuiEditorPackets.op("flip_sel", 1, axisName(grabbedAxis));
+        }
         if (grabbedAxis != Axis.NONE && bt != null && !bt.isEmpty() && builderPendingBlocks != 0) {
             int n = Math.abs(builderPendingBlocks);
             switch (bt) {
@@ -228,7 +243,47 @@ public final class SelectionGrabHandler {
         pendingShiftAmount = 0;
         builderPendingBlocks = 0;
         builderPendingDir = "";
+        resetRotateFlip();
         resetAccum();
+    }
+
+    private static void resetRotateFlip() {
+        rotateAccumPx = 0;
+        builderRotateDegrees = 0;
+        flipAccumPx = 0;
+        builderFlipArmed = false;
+    }
+
+    private static String axisName(Axis axis) {
+        return switch (axis) {
+            case Y -> "y";
+            case Z -> "z";
+            default -> "x";
+        };
+    }
+
+    /**
+     * 빌더 rotate 프리뷰: 회전 결과가 차지할 박스. 서버의
+     * ClipboardEngine.transformSelectionInPlace 와 같은 중심 고정 계산을 써서,
+     * 미리보기 박스와 실제 결과가 정확히 겹친다. 드래그 중이 아니면 null.
+     */
+    public static BlockPos[] builderRotatePreview() {
+        String bt = EditorState.get().builderTool;
+        if (!"rotate".equals(bt) || grabbedAxis == Axis.NONE || builderRotateDegrees == 0) return null;
+        EditorState f = EditorState.get();
+        if (f.selectionPos1 == null || f.selectionPos2 == null) return null;
+        int minX = Math.min(f.selectionPos1.getX(), f.selectionPos2.getX());
+        int maxX = Math.max(f.selectionPos1.getX(), f.selectionPos2.getX());
+        int minY = Math.min(f.selectionPos1.getY(), f.selectionPos2.getY());
+        int maxY = Math.max(f.selectionPos1.getY(), f.selectionPos2.getY());
+        int minZ = Math.min(f.selectionPos1.getZ(), f.selectionPos2.getZ());
+        int maxZ = Math.max(f.selectionPos1.getZ(), f.selectionPos2.getZ());
+        int w = maxX - minX, l = maxZ - minZ;
+        boolean swap = builderRotateDegrees == 90 || builderRotateDegrees == 270;
+        int nw = swap ? l : w, nl = swap ? w : l;
+        int nMinX = minX + Math.floorDiv(w - nw, 2);
+        int nMinZ = minZ + Math.floorDiv(l - nl, 2);
+        return new BlockPos[]{ new BlockPos(nMinX, minY, nMinZ), new BlockPos(nMinX + nw, maxY, nMinZ + nl) };
     }
 
     private static int axisLength(Axis axis) {
@@ -368,6 +423,32 @@ public final class SelectionGrabHandler {
     }
 
     private static void handleObjectGrabMove(double dx, double dy) {
+        String mode = EditorState.get().builderTool;
+        if ("rotate".equals(mode)) {
+            // 가로 드래그 40px 마다 90° (오른쪽 = 시계 방향). 어느 축 핸들이든 같다.
+            rotateAccumPx += dx;
+            int steps = (int) (rotateAccumPx / ROTATE_PX_PER_STEP);
+            int deg = Math.floorMod(steps * 90, 360);
+            if (deg != builderRotateDegrees) {
+                builderRotateDegrees = deg;
+                EditorState.get().showToast(deg == 0 ? "§d↻ §7cancel" : "§d↻ §f" + deg + "°", false);
+            }
+            return;
+        }
+        if ("flip".equals(mode)) {
+            // 잡은 축 핸들을 조금 끌면 그 축으로 반전이 무장된다.
+            flipAccumPx += Math.abs(dx) + Math.abs(dy);
+            boolean armed = flipAccumPx >= FLIP_ARM_PX;
+            if (armed != builderFlipArmed) {
+                builderFlipArmed = armed;
+                if (armed) {
+                    EditorState.get().showToast("§d⇋ §fflip "
+                            + axisName(grabbedAxis).toUpperCase(java.util.Locale.ROOT), false);
+                }
+            }
+            return;
+        }
+
         double accumulated;
         if (grabbedAxis == Axis.Y) {
             grabAccumY += dy;

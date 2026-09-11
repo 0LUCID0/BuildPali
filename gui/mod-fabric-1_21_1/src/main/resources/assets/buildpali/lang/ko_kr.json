@@ -297,6 +297,8 @@
   "gui.panel.sel.builder.move": "이동",
   "gui.panel.sel.builder.clone": "복제",
   "gui.panel.sel.builder.stack": "스택",
+  "gui.panel.sel.builder.rotate": "회전",
+  "gui.panel.sel.builder.flip": "반전",
   "gui.panel.sel.builder.toast": "§f빌더 툴: §e%s",
   "gui.panel.mask.expr": "§7마스크 식 (mask):",
   "gui.panel.mask.btn_set": "적용 (Set)",

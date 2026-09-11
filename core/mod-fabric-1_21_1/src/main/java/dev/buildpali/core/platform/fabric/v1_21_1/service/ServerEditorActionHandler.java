@@ -71,6 +71,16 @@ public final class ServerEditorActionHandler {
             // packet (never a chat command); we run the matching /bp handler as
             // the player. The command's own permission node gates it.
             if ("op".equals(p.tool())) {
+                // Rotation / flip gizmo: transform the selection in place.
+                if ("rotate_sel".equals(action)) {
+                    ClipboardEngine.rotateSelectionInPlace(player, p.amount());
+                    return;
+                }
+                if ("flip_sel".equals(action)) {
+                    String axis = p.brushType() == null || p.brushType().isEmpty() ? "x" : p.brushType();
+                    ClipboardEngine.flipSelectionInPlace(player, axis);
+                    return;
+                }
                 // Paste at an explicit world position rather than at the player.
                 // The blueprint browser and the viewport both need to drop a
                 // clipboard where the cursor is, not where the player stands.
