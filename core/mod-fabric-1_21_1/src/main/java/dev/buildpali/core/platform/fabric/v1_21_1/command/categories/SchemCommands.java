@@ -62,10 +62,18 @@ public final class SchemCommands {
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests(SchemCommands::suggestNames)
                 .executes(ctx -> executeDelete(ctx, StringArgumentType.getString(ctx, "name")))));
+        // /bp schem export <name> [-f] — the clipboard as a Sponge v3 .schem in WorldEdit's
+        // folder, so "//schem load <name>" picks it up (refuses to replace a file without -f)
+        schem.then(CommandManager.literal("export")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schem", "export"))
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .executes(ctx -> executeExport(ctx, StringArgumentType.getString(ctx, "name"), false))
+                .then(CommandManager.literal("-f")
+                    .executes(ctx -> executeExport(ctx, StringArgumentType.getString(ctx, "name"), true)))));
         schem.then(CommandManager.literal("formats")
             .executes(ctx -> {
                 ctx.getSource().sendFeedback(() -> Text.literal(
-                    "§6.bpschem§7 read/write (BuildPali)  §6.schem§7 read (Sponge v1-v3: WorldEdit, FAWE)"), false);
+                    "§6.bpschem§7 read/write (BuildPali)  §6.schem§7 read (Sponge v1-v3) + export for WorldEdit (/bp schem export)"), false);
                 return 1;
             }));
 
@@ -193,6 +201,31 @@ public final class SchemCommands {
                     .paste(player, target, false) >= 0 ? 1 : 0;
             }
             return 1;
+        } catch (Exception e) {
+            source.sendError(Text.literal(String.valueOf(e.getMessage())));
+            return 0;
+        }
+    }
+
+    private static int executeExport(CommandContext<ServerCommandSource> ctx, String name, boolean overwrite) {
+        ServerCommandSource source = ctx.getSource();
+        try {
+            ServerPlayerEntity player = source.getPlayerOrThrow();
+            dev.buildpali.api.clipboard.Clipboard clipboard =
+                BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString());
+            if (clipboard == null || clipboard.getBlockCount() == 0) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
+                return 0;
+            }
+            java.nio.file.Path file = manager().exportForWorldEdit(clipboard, name, overwrite);
+            String fileName = file.getFileName().toString();
+            String base = fileName.substring(0, fileName.length() - ".schem".length());
+            int blocks = clipboard.getBlockCount();
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.exported", "name", base, "blocks", blocks), false);
+            return 1;
+        } catch (java.nio.file.FileAlreadyExistsException e) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.schem.export_exists", "name", e.getFile()));
+            return 0;
         } catch (Exception e) {
             source.sendError(Text.literal(String.valueOf(e.getMessage())));
             return 0;

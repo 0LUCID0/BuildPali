@@ -53,6 +53,17 @@ public final class SchematicManagerState {
         void save(Clipboard clipboard, String name) throws Exception;
         Clipboard load(String name) throws Exception;
         boolean delete(String name) throws Exception;
+
+        /**
+         * Writes {@code clipboard} as a Sponge .schem into WorldEdit's schematics folder,
+         * where "//schem load name" finds it. The one deliberate write to that folder.
+         *
+         * @param overwrite replace an existing file (WorldEdit's "-f"); otherwise refuse
+         * @return the file written
+         */
+        default Path exportForWorldEdit(Clipboard clipboard, String name, boolean overwrite) throws Exception {
+            throw new UnsupportedOperationException("Schematic manager not initialized");
+        }
     }
 
     // ========== SchematicInfo ==========
@@ -105,7 +116,7 @@ public final class SchematicManagerState {
         /**
          * WorldEdit's schematic folder, surfaced read-only so a user's existing
          * WorldEdit library shows up in the blueprint browser. BuildPali never
-         * deletes or overwrites files there.
+         * deletes files there, and writes only on an explicit export.
          */
         private Path worldEditDir() {
             Path configDir = schematicsDir.getParent() != null ? schematicsDir.getParent().getParent() : null;
@@ -231,6 +242,22 @@ public final class SchematicManagerState {
                 }
             }
             return false;
+        }
+
+        @Override
+        public Path exportForWorldEdit(Clipboard clipboard, String name, boolean overwrite) throws Exception {
+            Path dir = worldEditDir();
+            if (dir == null) throw new java.io.IOException("No WorldEdit schematics folder");
+            String n = checkName(name).replaceAll("\\s+", "_");
+            if (n.endsWith(".schem")) n = n.substring(0, n.length() - ".schem".length());
+            checkName(n);
+            Files.createDirectories(dir);
+            Path file = dir.resolve(n + ".schem");
+            if (!overwrite && Files.exists(file)) {
+                throw new java.nio.file.FileAlreadyExistsException(n + ".schem (add -f to replace it)");
+            }
+            dev.buildpali.core.platform.fabric.v1_21_1.io.SpongeSchematicWriter.write(clipboard, file);
+            return file;
         }
 
         private String formatSize(long bytes) {

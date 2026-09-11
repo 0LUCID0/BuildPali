@@ -317,6 +317,8 @@
     "msg.thaw.success":  "{prefix} §aThawed §f{count}",
     "msg.snow.success":  "{prefix} §aSnow §f{count}",
     "msg.schem.saved":  "{prefix} §aSaved §f{name}§a (§f{blocks}§a)",
+    "msg.schem.exported":  "{prefix} §aExported §f{name}.schem§a for WorldEdit (§f{blocks}§a) — §f//schem load {name}",
+    "msg.schem.export_exists":  "{prefix} §cAlready exists: §f{name}§c — add §f-f§c to replace it",
     "msg.brush.bound":  "{prefix} §aBrush bound: {brush} §7({block}, {size}) → §f{item}",
     "msg.schem.list.empty":  "{prefix} §7None",
     "msg.brush.not_bound":  "{prefix} §cNo brush on this item",
