@@ -489,8 +489,27 @@ public final class EditCommands {
         }
     }
 
+    /** Routed to a "regen" selection command that never existed ("Unknown command"). */
     private static int executeRegen(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "regen");
+        ServerCommandSource source = ctx.getSource();
+        try {
+            var player = source.getPlayerOrThrow();
+            int n = dev.buildpali.core.platform.fabric.v1_21_1.service.RegenEngine.regenerate(player);
+            if (n == dev.buildpali.core.platform.fabric.v1_21_1.service.RegenEngine.ERR_NO_SELECTION) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
+                return 0;
+            }
+            if (n == dev.buildpali.core.platform.fabric.v1_21_1.service.RegenEngine.ERR_TOO_LARGE) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
+                return 0;
+            }
+            final int count = n;
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.count.result", "count", String.valueOf(count)), false);
+            return 1;
+        } catch (Exception e) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+            return 0;
+        }
     }
 
     /**
