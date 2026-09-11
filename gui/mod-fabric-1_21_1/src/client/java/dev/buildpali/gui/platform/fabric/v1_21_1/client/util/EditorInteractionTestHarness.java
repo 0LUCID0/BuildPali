@@ -317,6 +317,17 @@ public final class EditorInteractionTestHarness {
                                      : "FAIL dirt=" + dirt + " (expected >=100)";
             }, 3));
 
+        // 9c) 선택영역 clone — 원본은 그대로, 오프셋 위치에 사본만 추가되는지 확인
+        CASES.add(new Case("selection.clone",
+            () -> { selRegion(12, 1, 3); GuiEditorPackets.op("set", "stone"); }, // 4^3 = 64, x[1..4]
+            () -> GuiEditorPackets.op("clone", 3, "east"),                       // copy to x[4..7]
+            () -> {
+                int stone = countOf(MC, 12, "minecraft:stone");
+                // 원본 64 + 사본 64 - 겹치는 x=4 평면 16 = 112. 원본이 지워지지 않았는지가 핵심.
+                return (stone >= 100) ? "PASS stone=" + stone + " (source kept + clone placed)"
+                                      : "FAIL stone=" + stone + " (expected >=100)";
+            }, 2));
+
         // 10) 바이옴 페인트 — 서버 권위 검증 (클라 월드는 바이옴 변경을 리싱크받지 못함)
         CASES.add(new Case("tool.biome",
             () -> {},
