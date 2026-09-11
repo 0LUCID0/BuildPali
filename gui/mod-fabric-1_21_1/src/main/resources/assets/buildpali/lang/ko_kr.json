@@ -1289,6 +1289,7 @@
   "gui.creative.category.food": "음식",
   "gui.creative.category.brewing": "양조",
   "gui.creative.category.misc": "기타",
+  "gui.tool_state.paste_place": "블루프린트: 클릭해서 배치 · R 회전 · Esc 종료",
   "gui.tool_state.shape_active": "§f도형 도구 활성 — §a월드 좌클릭으로 배치",
   "gui.tool_state.box_select": "§f박스 선택 — §a뷰포트에서 드래그 (Esc 취소)",
   "gui.tool_state.brush_paint": "§f브러시 §a%s r=%d §7— 뷰포트 드래그로 페인트 §8(ESC 취소)",

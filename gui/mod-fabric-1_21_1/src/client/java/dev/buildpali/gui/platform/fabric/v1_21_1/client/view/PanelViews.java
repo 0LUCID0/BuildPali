@@ -629,6 +629,27 @@ public class PanelViews {
             if (onRebuild != null) onRebuild.run();
         }));
 
+        // The picked blueprint first — its picture and actions — then the list below
+        // (after a long list, the picture sat below the fold).
+        if (selected != null && !selected.isEmpty()) {
+            // isometric picture; the texture fills in place when the server's thumbnail
+            // arrives, so no rebuild is needed
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.ensureRegistered();
+            content.child(w(Components.texture(
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.ID,
+                    0, 0, 32, 32, 32, 32).sizing(Sizing.fixed(96), Sizing.fixed(96))));
+            content.child(halfBtnRow(
+                Text.translatable("gui.panel.io.place").getString(), b -> CommandBuilder.sendPasteCommand(),
+                Text.translatable("gui.panel.io.delete").getString(), b -> {
+                    GuiEditorPackets.schemDelete(selected);
+                    SchematicListStore.setSelected("");
+                    EditorState.get().deactivateActiveTool();
+                    GuiEditorPackets.schemList();
+                    if (onRebuild != null) onRebuild.run();
+                }
+            ));
+        }
+
         if (entries.isEmpty()) {
             content.child(infoLabel(Text.translatable("gui.panel.io.empty").getString()));
         } else {
@@ -642,30 +663,11 @@ public class PanelViews {
                     SchematicListStore.setSelected(name);
                     dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.clear();
                     GuiEditorPackets.schemLoad(name);   // the server answers with its picture
-                    EditorState.get().showToast(
-                            Text.translatable("gui.panel.io.loaded", name).getString(), false);
+                    // Axiom-style: the picked blueprint follows the cursor; click to place it
+                    EditorState.get().armPastePlacement();
                     if (onRebuild != null) onRebuild.run();
                 }));
             }
-        }
-
-        // 선택한 블루프린트를 커서 위치에 배치 / 삭제
-        if (selected != null && !selected.isEmpty()) {
-            // top-down map picture of the picked blueprint; the texture fills in place when
-            // the server's thumbnail arrives, so no rebuild is needed
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.ensureRegistered();
-            content.child(w(Components.texture(
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.ID,
-                    0, 0, 32, 32, 32, 32).sizing(Sizing.fixed(96), Sizing.fixed(96))));
-            content.child(halfBtnRow(
-                Text.translatable("gui.panel.io.place").getString(), b -> CommandBuilder.sendPasteCommand(),
-                Text.translatable("gui.panel.io.delete").getString(), b -> {
-                    GuiEditorPackets.schemDelete(selected);
-                    SchematicListStore.setSelected("");
-                    GuiEditorPackets.schemList();
-                    if (onRebuild != null) onRebuild.run();
-                }
-            ));
         }
 
         // 현재 선택영역을 새 블루프린트로 저장 (이름은 여기서만 직접 입력)

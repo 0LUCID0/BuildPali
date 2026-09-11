@@ -1289,6 +1289,7 @@
   "gui.creative.category.food": "Food",
   "gui.creative.category.brewing": "Brewing",
   "gui.creative.category.misc": "Misc",
+  "gui.tool_state.paste_place": "Blueprint: click to place · R rotate · Esc to stop",
   "gui.tool_state.shape_active": "§fShape Tool Active — §aLeft-click in world to place",
   "gui.tool_state.box_select": "§fBox Select — §adrag in the viewport (Esc to cancel)",
   "gui.tool_state.brush_paint": "§fBrush §a%s r=%d §7— drag in viewport to paint §8(ESC to cancel)",

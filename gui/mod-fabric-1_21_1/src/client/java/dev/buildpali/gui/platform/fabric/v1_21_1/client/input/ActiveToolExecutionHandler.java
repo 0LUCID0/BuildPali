@@ -30,6 +30,13 @@ public final class ActiveToolExecutionHandler {
         if (!isInCenterArea(mouseX, mouseY, viewport.x, viewport.y, viewport.width, viewport.height)) return false;
 
         switch (state.activeTool) {
+            case "paste_place": {
+                // place the clipboard where its preview is (the face under the cursor)
+                if (!state.clipboardPreviewActive) return false;
+                dev.buildpali.gui.integration.CommandBuilder.sendPasteCommand();
+                return true;
+            }
+
             case "left_brush": {
                 // AXIOM식: 바인딩된 GUI 브러시를 히트 지점에 트리거 (C2S 패킷, 명령어 아님)
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();

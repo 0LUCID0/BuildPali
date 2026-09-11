@@ -202,10 +202,10 @@ public final class ServerEditorActionHandler {
                     dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod
                         .setPlayerClipboard(player.getUuidAsString(), clipboard);
                     ShapeBiomeGhostHelper.sendClipboardGhostMapFromClipboard(player, clipboard);
-                    // the browser shows the picked blueprint as a top-down map picture
+                    // the browser shows the picked blueprint as an isometric picture
                     net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
                         new dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads.SchemThumbPayload(
-                            name, 32, dev.buildpali.core.platform.fabric.v1_21_1.io.BlueprintThumbnail.render(clipboard, 32)));
+                            name, 64, dev.buildpali.core.platform.fabric.v1_21_1.io.BlueprintThumbnail.render(clipboard, 64)));
                 } catch (Exception e) {
                     LOGGER.log(Level.WARNING, "schem load failed: " + name, e);
                 }

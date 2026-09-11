@@ -244,6 +244,17 @@ public class EditorToolState extends EditorSelectionState {
         showToast(net.minecraft.text.Text.translatable("gui.tool_state.brush_paint", this.brushType, this.brushRadius).getString(), false);
     }
 
+    /**
+     * Blueprint placement: the paste preview follows the cursor and each left-click in
+     * the viewport places a copy there (R rotates, Esc stops) — like holding an Axiom
+     * blueprint. The browser arms it when a blueprint is picked.
+     */
+    public void armPastePlacement() {
+        deactivateActiveTool();   // one tool at a time (clears the flag-based tools too)
+        this.activeTool = "paste_place";
+        showToast(net.minecraft.text.Text.translatable("gui.tool_state.paste_place").getString(), false);
+    }
+
     public void deactivateActiveTool() {
         if (selectionPosToolActive) deactivateSelectionPosTool();
         if (meshDeformToolActive) deactivateMeshDeformTool();
