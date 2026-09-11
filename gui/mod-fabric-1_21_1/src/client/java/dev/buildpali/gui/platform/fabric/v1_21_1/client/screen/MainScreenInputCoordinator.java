@@ -231,8 +231,26 @@ public final class MainScreenInputCoordinator {
         }
 
 
+        // Editor keymap (undo/redo/rotate/flip/deselect). Not while typing: a focused text
+        // box or the chat input gets its letters, and modals keep their own keys.
+        if (!superResult && !inputFocused && !modalCoordinator.isAnyModalOpen() && !textInputFocused()) {
+            String action = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.EditorKeyActions.match(keyCode, modifiers);
+            if (action != null && dev.buildpali.gui.platform.fabric.v1_21_1.client.input.EditorKeyActions.run(action)) {
+                return true;
+            }
+        }
+
         GuiInputDispatcher inputDispatcher = inputDispatcherSupplier.get();
         return superResult || (inputDispatcher != null && inputDispatcher.handleKeyPress(keyCode, scanCode, modifiers));
+    }
+
+    /** A text field or text area inside the editor has keyboard focus. */
+    private boolean textInputFocused() {
+        var root = screen.getRootComponent();
+        var focus = root != null ? root.focusHandler() : null;
+        var focused = focus != null ? focus.focused() : null;
+        return focused instanceof net.minecraft.client.gui.widget.TextFieldWidget
+            || focused instanceof net.minecraft.client.gui.widget.EditBoxWidget;
     }
 
     public boolean handleCharTyped(char chr, int modifiers, boolean superResult) {

@@ -281,6 +281,9 @@ public final class ServerEditorActionHandler {
             case "paste"          -> "clip paste";
             case "rotate"         -> "clip rotate " + p.amount();
             case "flip"           -> "clip flip " + (dir.isEmpty() ? "x" : dir);
+            // the GUI's undo/redo sent "/bp history undo" as a chat command; packets now
+            case "undo"           -> "history undo";
+            case "redo"           -> "history redo";
             default               -> null;
         };
         if (cmd == null) return;

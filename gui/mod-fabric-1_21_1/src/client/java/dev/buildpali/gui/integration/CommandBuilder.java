@@ -146,11 +146,11 @@ public class CommandBuilder {
     }
 
     public static void sendUndoCommand() {
-        sendCommand("history undo");
+        GuiEditorPackets.op("undo");
     }
 
     public static void sendRedoCommand() {
-        sendCommand("history redo");
+        GuiEditorPackets.op("redo");
     }
 
     public static void sendSnapshotCommand(String name) {
