@@ -1904,6 +1904,59 @@ public final class EditorInteractionTestHarness {
                         + " playerMoved=" + String.format("%.2f", playerMoved) + " (rise 0 = the camera mixin is not applied)";
             }, 0));
 
+        // 마법 선택 — 클릭한 블록과 이어진 같은 블록만. 금 5칸짜리 ㄱ자(상자 3x3 중 4칸은 빈칸)를
+        //     고른 뒤 다이아로 채우면 5칸만 바뀌어야 한다. 예전 /bp sel fuzzy 는 이어진 블록을 찾고도
+        //     상자만 선택으로 남겨 9칸을 채웠다. 도구를 켜고 화면 클릭 경로로 누른다.
+        CASES.add(new Case("selection.magic_select_exact", 81,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(81).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(81).add(3, 1, 1));
+                GuiEditorPackets.op("set", "gold_block");                        // ——
+            },
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(81).add(3, 2, 1));
+                GuiEditorPackets.selectPos(2, regionMin(81).add(3, 3, 1));
+                GuiEditorPackets.op("set", "gold_block");                        //   |  → an L of 5
+                teleportLooking(regionMin(81).add(2, 3, -5), 0f, 15f);            // facing the L, for the screenshot
+            },
+            () -> {
+                // the deselect button first: the camera now faces the old selection, and a click on
+                // its gizmo handle would (rightly) grab the gizmo instead of reaching the tool
+                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().activateMagicSelectTool();
+                BlockPos r = regionMin(81);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(
+                        new net.minecraft.util.math.Vec3d(r.getX() + 1.5, r.getY() + 10, r.getZ() + 1.5),
+                        new net.minecraft.util.math.Vec3d(0, -1, 0));          // top of the L's end, +(1,1,1)
+                try {
+                    double cx = MC.currentScreen.width / 2.0, cy = MC.currentScreen.height / 2.0;
+                    MC.currentScreen.mouseClicked(cx, cy, 0);
+                    MC.currentScreen.mouseReleased(cx, cy, 0);
+                } finally {
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(null, null);
+                }
+                GuiEditorPackets.op("set", "diamond_block");                      // after the select packet
+            },
+            () -> isBlock(regionMin(81).add(3, 3, 1), "minecraft:gold_block"),
+            () -> {
+                screenshot("editor-test-magic.png");
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().deactivateActiveTool();
+                int diamond = countOf(MC, 81, "minecraft:diamond_block");
+                int gold = countOf(MC, 81, "minecraft:gold_block");
+                boolean gapsEmpty = MC.world.getBlockState(regionMin(81).add(1, 2, 1)).isAir()
+                        && MC.world.getBlockState(regionMin(81).add(2, 3, 1)).isAir();
+                // the viewport shows the selected blocks, not their box
+                int shape = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.size();
+                boolean shapeRight = shape == 5
+                        && dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.contains(regionMin(81).add(3, 3, 1))
+                        && !dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.contains(regionMin(81).add(1, 2, 1));
+                return (diamond == 5 && gold == 0 && gapsEmpty && shapeRight)
+                    ? "PASS magic select took exactly the 5 connected gold blocks (the viewport shows those 5);"
+                        + " the 4 empty cells of their box stayed empty"
+                    : "FAIL diamond=" + diamond + " gold=" + gold + " gapsEmpty=" + gapsEmpty + " clientShape=" + shape
+                        + " (9 diamond = the box was selected, not the blocks)";
+            }, 3));
+
         // 9k) 에디터 단축키 — 설정 창에서 바꿀 수는 있었지만 에디터 안에서는 아무 동작도 안 했다.
         //     실제 에디터 화면의 keyPressed 로 누른다(화면 → 디스패처 → 패킷 전부 실제 경로).
         CASES.add(new Case("keys.ctrl_z_undoes", 56,
