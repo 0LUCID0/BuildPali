@@ -124,17 +124,18 @@ public class FabricWorldAccess implements WorldAccess {
      */
     private void place(BlockPos bp, BlockState state, NbtCompound beData, String idStr) {
         if (!physics) {
-            dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics
-                .withoutScheduledTicks(() -> placeNow(bp, state, beData, idStr));
+            // exact state, nothing around it reacts (see PlacementPhysics)
+            dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.withoutPhysics(() -> placeNow(bp, state, beData, idStr,
+                    dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.QUIET_FLAGS));
         } else {
-            placeNow(bp, state, beData, idStr);
+            placeNow(bp, state, beData, idStr, net.minecraft.block.Block.NOTIFY_ALL);
         }
     }
 
-    private void placeNow(BlockPos bp, BlockState state, NbtCompound beData, String idStr) {
+    private void placeNow(BlockPos bp, BlockState state, NbtCompound beData, String idStr, int flags) {
         try {
             net.minecraft.util.Clearable.clear(world.getBlockEntity(bp));
-            if (!world.setBlockState(bp, state, 3)) {
+            if (!world.setBlockState(bp, state, flags)) {
                 LOGGER.warning("setBlockState returned false at " + bp + " for " + idStr);
             }
             if (beData != null && !beData.isEmpty()) {

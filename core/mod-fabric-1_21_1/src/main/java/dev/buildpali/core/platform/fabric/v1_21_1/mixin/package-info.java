@@ -14,9 +14,9 @@
  *
  * <h2>📋 Components, Key State & Methods</h2>
  * <ul>
- *   <li><strong>{@link BlockUpdateSuppressionMixin}</strong> - Mixin to suppress block updates during BuildPali placement operations. This prevents physics updates (sand falling, torches breaking, etc.) across tick bound...
+ *   <li><strong>{@link NeighborUpdateSuppressionMixin}</strong> - Drops neighbor updates a block raises by itself while BuildPali places it with physics off.
  *   </li>
- *   <li><strong>{@link BlockUpdateSuppressor}</strong>
+ *   <li><strong>{@link ScheduledTickSuppressionMixin}</strong> - Drops block and fluid ticks scheduled while BuildPali places a block with physics off.
  *   </li>
  *   <li><strong>{@link ClientConnectionFramingMixin}</strong> - Forces real length-prefix framing on integrated (local) server connections.  Vanilla optimises local connections by skipping packet framing: getPrepender(tru...
  *   </li>

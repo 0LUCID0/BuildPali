@@ -6,10 +6,8 @@
   "mixins": [
     "ClientConnectionFramingMixin",
     "DecoderHandlerMixin",
-    "ScheduledTickSuppressionMixin"
-  ],
-  "server": [
-    "BlockUpdateSuppressionMixin"
+    "ScheduledTickSuppressionMixin",
+    "NeighborUpdateSuppressionMixin"
   ],
   "injectors": {
     "defaultRequire": 0

@@ -14,9 +14,9 @@
  *
  * <h2>📋 Components, Key State & Methods</h2>
  * <ul>
- *   <li><strong>{@link BlockUpdateSuppressor}</strong> - Global block update suppression controller. Used by BuildPali to prevent physics updates during multi-tick block placements.
+ *   <li><strong>{@link PlacementPhysics}</strong> - Per-player physics toggle and the thread-local scope that suppresses scheduled ticks and neighbor updates while placing.
  *     <ul>
- *       <li><strong>Key Methods:</strong> <code>startSuppression()</code>, <code>endSuppression()</code>, <code>isSuppressionActive()</code>, <code>clearAllSuppressions()</code></li>
+ *       <li><strong>Key Methods:</strong> <code>isEnabled()</code>, <code>setEnabled()</code>, <code>withoutPhysics()</code>, <code>suppressing()</code></li>
  *     </ul>
  *   </li>
  *   <li><strong>{@link RaycastHelper}</strong>

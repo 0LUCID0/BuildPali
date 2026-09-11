@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Drops block and fluid ticks scheduled while BuildPali places a block with physics off
- * ({@link PlacementPhysics#withoutScheduledTicks}). Sand, water, lava and friends schedule
+ * ({@link PlacementPhysics#withoutPhysics}). Sand, water, lava and friends schedule
  * their tick from onBlockAdded whatever the setBlockState flags, so flags alone can't
  * stop a paste from collapsing or flooding. Thread-local and per call: nothing else on
  * the server is affected.

@@ -4,19 +4,24 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Whether a player's edits set off scheduled physics — gravity (sand, gravel, anvils),
- * fluid flow, redstone and survival checks that run as scheduled ticks.
+ * Whether a player's edits set off physics — gravity (sand, gravel, anvils), fluid flow,
+ * and block updates (a torch popping off when its wall goes, fences reconnecting).
  *
- * <p>Off by default, like Axiom: pasted water stays put and floating sand stays
- * floating until something in the world disturbs it. Neighbor and shape updates still
- * run, so fences connect and stairs form corners. {@code /bp util physics on} restores
- * WorldEdit-style placement.</p>
+ * <p>Off by default, like Axiom: every block keeps exactly the state it was placed with,
+ * pasted water stays put and floating sand stays floating. It also keeps edits
+ * reversible — an update ripples into cells the edit never wrote, so history can't put
+ * them back, and a popped block leaves its item on the ground. {@code /bp util physics on}
+ * restores WorldEdit-style placement.</p>
  *
  * <p>Suppression is scoped to one placement call on the calling thread (see
- * {@code ScheduledTickSuppressionMixin}), never global across ticks, so other players'
- * physics are unaffected.</p>
+ * {@code ScheduledTickSuppressionMixin} and {@code NeighborUpdateSuppressionMixin}),
+ * never global across ticks, so other players' physics are unaffected.</p>
  */
 public final class PlacementPhysics {
+
+    /** setBlockState flags with physics off: sync to clients, no neighbor or shape updates. */
+    public static final int QUIET_FLAGS = net.minecraft.block.Block.NOTIFY_LISTENERS
+            | net.minecraft.block.Block.FORCE_STATE;
 
     private static final Map<String, Boolean> ENABLED = new ConcurrentHashMap<>();
     private static final ThreadLocal<int[]> DEPTH = ThreadLocal.withInitial(() -> new int[1]);
@@ -31,8 +36,8 @@ public final class PlacementPhysics {
         if (playerId != null) ENABLED.put(playerId, enabled);
     }
 
-    /** Runs {@code placement} with scheduled ticks suppressed on this thread. */
-    public static void withoutScheduledTicks(Runnable placement) {
+    /** Runs {@code placement} with scheduled ticks and neighbor updates suppressed on this thread. */
+    public static void withoutPhysics(Runnable placement) {
         int[] depth = DEPTH.get();
         depth[0]++;
         try {
@@ -42,7 +47,7 @@ public final class PlacementPhysics {
         }
     }
 
-    /** True inside {@link #withoutScheduledTicks} on the current thread. */
+    /** True inside {@link #withoutPhysics} on the current thread. */
     public static boolean suppressing() {
         return DEPTH.get()[0] > 0;
     }
