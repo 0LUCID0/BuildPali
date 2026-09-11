@@ -2043,11 +2043,12 @@ public final class EditorInteractionTestHarness {
                 GuiEditorPackets.selectPos(2, regionMin(63).add(3, 1, 2));   // 3 x 1 x 2
                 GuiEditorPackets.op("set", "gold_block");
             },
+            () -> {},
             () -> {
+                // save, list and load go out in order once the gold is really there (a cold first
+                // case saved the cells before its set landed: an empty blueprint, a clear picture)
                 GuiEditorPackets.schemSaveSelection("harness_thumb");
                 GuiEditorPackets.schemList();
-            },
-            () -> {
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.setSelected("harness_thumb.bpschem");
                 GuiEditorPackets.schemLoad("harness_thumb.bpschem");
                 if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
@@ -2057,6 +2058,8 @@ public final class EditorInteractionTestHarness {
                     scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.IO);
                 }
             },
+            () -> isBlock(regionMin(63).add(1, 1, 1), "minecraft:gold_block")
+                    && isBlock(regionMin(63).add(3, 1, 2), "minecraft:gold_block"),
             () -> {
                 screenshot("editor-test-thumbnail.png");
                 if (thumbSidebarOpened
@@ -2074,16 +2077,38 @@ public final class EditorInteractionTestHarness {
                     else if (gold.contains(px)) { shown++; shades.add(px); }
                     else off++;
                 }
+                // what the panel shows: drawn here with the gold block's own texture (the preview
+                // holds the whole blueprint), so texture detail — many colours, not 3 flat shades —
+                // averaging gold, with the corners still clear
                 var tex = MC.getTextureManager().getTexture(
                         dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.ID);
-                boolean onTexture = tex instanceof net.minecraft.client.texture.NativeImageBackedTexture nt
-                        && nt.getImage() != null
-                        && gold.contains(nt.getImage().getColor(nt.getImage().getWidth() / 2, nt.getImage().getHeight() / 2));
-                return (shown > 0 && off == 0 && clear > 0 && shades.size() == 3 && onTexture)
-                    ? "PASS isometric thumbnail: " + shown + " gold pixels in 3 shades (top/south/east), "
-                        + clear + " transparent, uploaded to the texture"
-                    : "FAIL shown=" + shown + " otherColour=" + off + " transparent=" + clear
-                        + " shades=" + shades.size() + " (1 = flat map, not 3D) onTexture=" + onTexture;
+                boolean textured = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.isTextured();
+                int texColours = 0, texOpaque = 0;
+                long sr = 0, sb = 0;
+                boolean cornersClear = false;
+                if (tex instanceof net.minecraft.client.texture.NativeImageBackedTexture nt && nt.getImage() != null) {
+                    var img = nt.getImage();
+                    java.util.Set<Integer> colours = new java.util.HashSet<>();
+                    for (int yy = 0; yy < img.getHeight(); yy++) for (int xx = 0; xx < img.getWidth(); xx++) {
+                        int c = img.getColor(xx, yy);
+                        if ((c >>> 24) == 0) continue;
+                        texOpaque++;
+                        colours.add(c);
+                        sr += c & 0xFF;
+                        sb += (c >> 16) & 0xFF;
+                    }
+                    texColours = colours.size();
+                    cornersClear = (img.getColor(0, 0) >>> 24) == 0
+                            && (img.getColor(img.getWidth() - 1, img.getHeight() - 1) >>> 24) == 0;
+                }
+                long avgR = texOpaque == 0 ? 0 : sr / texOpaque, avgB = texOpaque == 0 ? 0 : sb / texOpaque;
+                boolean goldTexture = textured && texColours > 8 && avgR > 150 && avgR > avgB + 60 && cornersClear;
+                return (shown > 0 && off == 0 && clear > 0 && shades.size() == 3 && goldTexture)
+                    ? "PASS isometric thumbnail: server picture " + shown + " gold pixels in 3 shades; panel picture drawn with"
+                        + " the gold block texture (" + texColours + " colours, avg R" + avgR + "/B" + avgB + ")"
+                    : "FAIL shown=" + shown + " otherColour=" + off + " transparent=" + clear + " shades=" + shades.size()
+                        + " textured=" + textured + " texColours=" + texColours + " avgR=" + avgR + " avgB=" + avgB
+                        + " cornersClear=" + cornersClear;
             }, 1));
 
         // 9u) 블루프린트 클릭 배치 — 브라우저에서 블루프린트를 고르면 paste_place 도구가 붙고,
