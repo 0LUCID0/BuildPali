@@ -310,6 +310,17 @@ public final class EditorInteractionTestHarness {
                 new net.minecraft.util.math.Box(pos).expand(4), e -> true).size(), -1);
     }
 
+    /** Puts 5 diamonds in slot 0 of the container at {@code pos} (vanilla /item, FIFO like runCommand). */
+    private static void fillChest(BlockPos pos) {
+        runRaw("item replace block " + xyz(pos).replace(',', ' ') + " container.0 with minecraft:diamond 5");
+    }
+
+    /** Whether the integrated server's world has {@code blockId} at {@code pos}. */
+    private static boolean serverHas(BlockPos pos, String blockId) {
+        return onServer(server -> net.minecraft.registry.Registries.BLOCK.getId(
+                server.getOverworld().getBlockState(pos).getBlock()).toString().equals(blockId), false);
+    }
+
     /** Evaluates {@code query} on the integrated server's thread and waits (up to 2 s) for it. */
     private static <T> T onServer(java.util.function.Function<MinecraftServer, T> query, T fallback) {
         MinecraftServer server = MC.getServer();
@@ -1241,6 +1252,102 @@ public final class EditorInteractionTestHarness {
                     ? "PASS the pasted chest holds the copied 5 diamonds (source kept its own)"
                     : "FAIL source=" + src + " pasted=" + dst + " (expected diamond x5 both)";
             }, 2));
+
+        // 9b') 상자 내용물이 다른 경로에서도 살아남는지 — 회전, .bpschem, .schem, 진짜 WorldEdit.
+        //      선택 변경은 /bp sel 명령으로(FIFO) — selectPos 패킷은 같은 틱의 명령보다 늦게 도착할 수 있다.
+        //      상자 배치(작업 큐, 비동기)가 서버에 반영될 때까지 act2 를 게이트로 기다린다.
+        CASES.add(new Case("blockentity.rotate_keeps_chest", 50,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(50).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(50).add(2, 1, 1));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(50).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(50).add(1, 1, 1));
+                GuiEditorPackets.op("set", "chest[facing=north]");
+            },
+            () -> {
+                fillChest(regionMin(50).add(1, 1, 1));
+                runCommand("sel pos1 " + xyz(regionMin(50).add(1, 1, 1)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(regionMin(50).add(2, 1, 1)).replace(',', ' '));
+                runCommand("clip copy");
+                runCommand("clip rotate 180");                        // chest cell 0 -> cell 1
+                GuiEditorPackets.pasteAt(regionMin(50).add(5, 1, 1)); // packet: after the queued commands
+            },
+            () -> serverHas(regionMin(50).add(1, 1, 1), "minecraft:chest"),
+            () -> {
+                String moved = serverSlot0(regionMin(50).add(6, 1, 1));
+                boolean goldSwapped = isBlock(regionMin(50).add(5, 1, 1), "minecraft:gold_block");
+                return ("minecraft:diamond x5".equals(moved) && goldSwapped)
+                    ? "PASS rotated 180: the chest moved a cell and took its 5 diamonds with it"
+                    : "FAIL chest at +6: " + moved + ", gold at +5: " + goldSwapped + " (expected diamond x5, true)";
+            }, 3));
+
+        CASES.add(new Case("blockentity.bpschem_keeps_chest", 51,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(51).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(51).add(1, 1, 1));
+                GuiEditorPackets.op("set", "chest[facing=north]");
+            },
+            () -> {
+                fillChest(regionMin(51).add(1, 1, 1));
+                GuiEditorPackets.schemSaveSelection("harness_chest");  // browser save (packet, after the fill)
+            },
+            () -> {
+                GuiEditorPackets.schemLoad("harness_chest.bpschem");
+                GuiEditorPackets.pasteAt(regionMin(51).add(4, 1, 1));
+            },
+            () -> {
+                String pasted = serverSlot0(regionMin(51).add(4, 1, 1));
+                return "minecraft:diamond x5".equals(pasted)
+                    ? "PASS a chest saved to .bpschem and loaded back still holds its 5 diamonds"
+                    : "FAIL pasted chest: " + pasted + " (expected diamond x5)";
+            }, 2));
+
+        CASES.add(new Case("blockentity.schem_roundtrip_chest", 52,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(52).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(52).add(1, 1, 1));
+                GuiEditorPackets.op("set", "chest[facing=north]");
+            },
+            () -> {
+                fillChest(regionMin(52).add(1, 1, 1));
+                runCommand("clip copy");
+                runCommand("schem export bp_chest_probe -f");
+            },
+            () -> {
+                GuiEditorPackets.schemLoad("bp_chest_probe.schem");   // our reader, from WorldEdit's folder
+                GuiEditorPackets.pasteAt(regionMin(52).add(4, 1, 1));
+            },
+            () -> {
+                String pasted = serverSlot0(regionMin(52).add(4, 1, 1));
+                return "minecraft:diamond x5".equals(pasted)
+                    ? "PASS .schem export + import kept the chest's 5 diamonds (BlockEntities)"
+                    : "FAIL pasted chest: " + pasted + " (expected diamond x5)";
+            }, 2));
+
+        CASES.add(new Case("blockentity.worldedit_reads_chest", 53,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(53).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(53).add(1, 1, 1));
+                GuiEditorPackets.op("set", "chest[facing=north]");
+            },
+            () -> {
+                fillChest(regionMin(53).add(1, 1, 1));
+                runCommand("clip copy");
+                runCommand("schem export bp_chest_we -f");
+                runRaw("//schem load bp_chest_we");
+                teleportLooking(regionMin(53).add(4, 1, 1), 0f, 0f);
+            },
+            () -> runRaw("//paste"),
+            () -> {
+                String pasted = serverSlot0(regionMin(53).add(4, 1, 1));
+                runRaw("//undo");                     // WorldEdit's paste is not in BuildPali history
+                return "minecraft:diamond x5".equals(pasted)
+                    ? "PASS WorldEdit pasted BuildPali's exported chest with its 5 diamonds"
+                    : "FAIL WorldEdit-pasted chest: " + pasted + " (expected diamond x5)";
+            }, 1));
 
         // 9j) 블루프린트 브라우저 왕복 — 패널 버튼이 실제로 보내는 순서 그대로:
         //     [저장] save_selection + list  →  [목록 항목 클릭] 목록에 뜬 이름 그대로 load  →  배치.
