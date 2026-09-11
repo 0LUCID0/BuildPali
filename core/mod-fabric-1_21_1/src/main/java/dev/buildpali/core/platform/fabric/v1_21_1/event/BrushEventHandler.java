@@ -64,7 +64,7 @@ public class BrushEventHandler {
         BlockPos hitPos = hitResult.getBlockPos();
         int placed = BrushApplyExecutor.applyAt(
             serverPlayer, brush, BlockPos3i.of(hitPos.getX(), hitPos.getY(), hitPos.getZ()));
-        if (placed >= 0) {
+        if (placed > 0) {   // 0: queued behind the player's running edit, or nothing to place
             serverPlayer.sendMessage(BuildPaliCoreFabricMod.msg("msg.brush.applied",
                 "count", String.valueOf(placed)), false);
         }

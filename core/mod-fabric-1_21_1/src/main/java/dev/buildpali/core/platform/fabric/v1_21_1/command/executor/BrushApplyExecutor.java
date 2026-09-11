@@ -53,14 +53,19 @@ public final class BrushApplyExecutor {
                 }
             }
 
-            AsyncEditSession session = SessionEditRunner.newSession(player);
-            SessionBrushContext ctx = new SessionBrushContext(
-                playerId, session, worldAccess, world, brush, target,
-                RayTraceResult.Direction.UP, player, mask);
-
-            brush.apply(ctx);
-            session.commit();
-            return ctx.getPlacedCount();
+            final Mask m = mask;
+            java.util.concurrent.atomic.AtomicInteger placed = new java.util.concurrent.atomic.AtomicInteger(0);
+            // in the player's queue with every other edit (a dab after a big set lands after it)
+            SessionEditRunner.inOrder(player, () -> {
+                AsyncEditSession session = SessionEditRunner.newSession(player);
+                SessionBrushContext ctx = new SessionBrushContext(
+                    playerId, session, worldAccess, world, brush, target,
+                    RayTraceResult.Direction.UP, player, m);
+                brush.apply(ctx);
+                placed.set(ctx.getPlacedCount());
+                return session.commit();
+            });
+            return placed.get();   // 0 while it waits its turn
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "brush apply failed", e);
             return -1;

@@ -28,6 +28,11 @@ import java.util.logging.Logger;
  * <p>Use for any code path that previously called {@code world.setBlockState}
  * from a {@code /bp} command. Wrap several such calls between
  * {@code /bp history stroke begin|end} to collapse them into one undo step.</p>
+ *
+ * <p>Edits run as the player's next job in their {@link PlayerWorkQueue}, the same queue
+ * as {@code /bp edit} commands and undo: a paste, brush dab or tool click issued after a
+ * big set lands after it, not in the middle of it. When nothing is running they run at
+ * once, on the calling thread.</p>
  */
 public final class SessionEditRunner {
 
@@ -59,7 +64,7 @@ public final class SessionEditRunner {
      */
     public static int apply(ServerPlayerEntity player, List<Change> changes) {
         if (player == null || changes == null || changes.isEmpty()) return 0;
-        try {
+        inOrder(player, () -> {
             AsyncEditSession session = newSession(player);
             for (Change c : changes) {
                 if (c == null || c.pos() == null) continue;
@@ -67,25 +72,50 @@ public final class SessionEditRunner {
                 if (!id.contains(":")) id = "minecraft:" + id;
                 session.setBlock(c.pos(), new FabricBlockImpl(id));
             }
-            session.commit();
-            return changes.size();
-        } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "session edit failed", e);
-            return -1;
-        }
+            return session.commit();
+        });
+        return changes.size();
     }
 
     /** Variant that lets the caller drive a session (e.g. iterate a shape) then auto-commits. */
     public static int apply(ServerPlayerEntity player, Consumer<AsyncEditSession> filler) {
         if (player == null || filler == null) return -1;
-        try {
+        inOrder(player, () -> {
             AsyncEditSession session = newSession(player);
             filler.accept(session);
-            session.commit();
-            return 0;
-        } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "session edit failed", e);
-            return -1;
-        }
+            return session.commit();
+        });
+        return 0;
+    }
+
+    /**
+     * Runs {@code edit} — it fills a session and returns the session's commit — as the
+     * player's next job, on the server thread (it reads the world). The job's slot is
+     * released when the commit completes, however it completes.
+     *
+     * @return whether {@code edit} already ran (nothing was ahead of it in the queue)
+     */
+    public static boolean inOrder(ServerPlayerEntity player, java.util.function.Supplier<java.util.concurrent.CompletableFuture<?>> edit) {
+        if (player == null || edit == null) return false;
+        var server = player.getServer();
+        java.util.concurrent.atomic.AtomicBoolean ran = new java.util.concurrent.atomic.AtomicBoolean(false);
+        dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.getOrCreate(player.getUuidAsString())
+            .startJob(slot -> {
+                Runnable run = () -> {
+                    ran.set(true);
+                    try {
+                        java.util.concurrent.CompletableFuture<?> done = edit.get();
+                        if (done == null) slot.release();
+                        else done.whenComplete((r, e) -> slot.release());
+                    } catch (Throwable t) {
+                        LOGGER.log(Level.SEVERE, "session edit failed", t);
+                        slot.release();
+                    }
+                };
+                // started from the queue when an earlier job ends, maybe on its worker thread
+                if (server == null || server.isOnThread()) run.run();
+                else server.execute(run);
+            });
+        return ran.get();
     }
 }
