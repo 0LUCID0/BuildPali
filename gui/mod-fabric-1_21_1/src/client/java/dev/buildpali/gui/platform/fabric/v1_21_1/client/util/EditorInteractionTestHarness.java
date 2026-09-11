@@ -441,6 +441,8 @@ public final class EditorInteractionTestHarness {
         return true;
     }
 
+    private static boolean folderSidebarOpened = false;
+
     /** Only some cases were asked for (-PeditorTestOnly): the command audit is skipped. */
     private static boolean filtered = false;
 
@@ -1566,6 +1568,7 @@ public final class EditorInteractionTestHarness {
                     "bp tool info", "bp tool list", "bp tool selwand", "bp tool none",
                     "bp brush info", "bp brush none", "bp brush sphere stone 3",
                     "bp tool brush info",
+                    "bp schem load castles/tower", "bp schem save castles/tower",
                 };
                 java.util.List<String> broken = onServer(server -> {
                     java.util.List<String> bad = new java.util.ArrayList<>();
@@ -1926,6 +1929,112 @@ public final class EditorInteractionTestHarness {
                     : "FAIL placed +(1,2,1)=" + a + " +(2,2,1)=" + b + " stillArmed=" + stillArmed
                         + " (nothing placed = the click never reached the tool) " + placeDiag;
             }, 2));
+
+        // 9t') 블루프린트 폴더 + 검색 — Axiom 브라우저처럼. "harness_dir/nested_probe" 로 저장하면
+        //      폴더가 생기고, 맨 위에는 폴더 줄만, 폴더 안에는 파일 줄이, 검색(대소문자 무시)은
+        //      모든 폴더에서 찾는다. "../" 로 폴더 밖에 쓰려는 저장은 거절돼 파일이 어디에도 없다.
+        //      저장은 금블록이 실제로 놓인 뒤에(차가운 첫 케이스에선 set 이 1초 넘게 걸려, 빈 칸을
+        //      저장해 "빈 블루프린트"가 됐다).
+        CASES.add(new Case("schem.browser_folders_search", 70,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(70).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(70).add(1, 1, 1));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {},
+            () -> {
+                GuiEditorPackets.schemSaveSelection("harness_dir/nested_probe");
+                GuiEditorPackets.schemSaveSelection("../escape_probe");
+                GuiEditorPackets.schemList();
+            },
+            () -> isBlock(regionMin(70).add(1, 1, 1), "minecraft:gold_block"),
+            () -> {
+                var entries = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.getEntries();
+                String nested = "harness_dir/nested_probe.bpschem";
+                var top = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.rows(entries, "", "");
+                var inDir = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.rows(entries, "harness_dir/", "");
+                var found = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.rows(entries, "", "NESTED_pro");
+                boolean folderRow = top.stream().anyMatch(r -> r.folder() && r.path().equals("harness_dir/"));
+                boolean notAtTop = top.stream().noneMatch(r -> !r.folder() && r.path().equals(nested));
+                boolean fileInDir = inDir.stream().anyMatch(r -> !r.folder() && r.path().equals(nested)
+                        && r.label().equals("nested_probe.bpschem"));
+                boolean searched = found.stream().anyMatch(r -> r.path().equals(nested));
+                boolean escapeListed = entries.stream().anyMatch(e -> e.name().contains("escape_probe"));
+                boolean escapeFile = new java.io.File("config/buildpali/escape_probe.bpschem").exists()
+                        || new java.io.File("config/escape_probe.bpschem").exists();
+                boolean ok = folderRow && notAtTop && fileInDir && searched && !escapeListed && !escapeFile;
+                return ok
+                    ? "PASS saved into a folder: folder row at the top, the file inside it, search finds it; ../ refused"
+                    : "FAIL folderRow=" + folderRow + " notAtTop=" + notAtTop + " fileInDir=" + fileInDir
+                        + " searched=" + searched + " escapeListed=" + escapeListed + " escapeFile=" + escapeFile;
+            }, 1));
+
+        // 9t'') 폴더 안에서 고르기 — 목록이 보여 준 경로 그대로 불러오면 미리보기가 뜨고, 패널은
+        //       그 폴더를 연 채(경로 줄 + 상위 폴더 버튼 + 파일)로 그려진다. 화면을 찍어 눈으로 확인.
+        CASES.add(new Case("schem.browser_folder_pick", 71,
+            () -> {},
+            () -> {
+                String nested = "harness_dir/nested_probe.bpschem";
+                GuiEditorPackets.schemLoad(nested);
+                // not marked as picked: on the harness's small window the picture would push the
+                // folder rows below the fold of the screenshot
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.setFolder("harness_dir/");
+                if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    folderSidebarOpened = scr.getRightReservedWidth() < 60;
+                    if (folderSidebarOpened) scr.toggleRightSidebarCollapse();
+                    scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.IO);
+                }
+            },
+            () -> {},
+            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().clipboardPreviewActive
+                    && dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getBlocks().size() == 1,
+            () -> {
+                screenshot("editor-test-folders.png");
+                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                boolean loaded = st.clipboardPreviewActive
+                        && dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getBlocks().size() == 1;
+                var t = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.getThumbnail();
+                boolean pictured = t != null && "harness_dir/nested_probe.bpschem".equals(t.name());
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.setFolder("");
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.setSelected("");
+                if (folderSidebarOpened
+                        && MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    scr.toggleRightSidebarCollapse();
+                }
+                try {   // a name with a space, as WorldEdit's folder can hold (next case)
+                    java.nio.file.Path lib = java.nio.file.Path.of("config", "buildpali", "schematics");
+                    java.nio.file.Files.copy(lib.resolve("harness_dir").resolve("nested_probe.bpschem"),
+                            lib.resolve("harness spaced.bpschem"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                } catch (Exception e) {
+                    LOGGER.warn("[EditorTest] spaced copy failed: {}", e.toString());
+                }
+                GuiEditorPackets.schemDelete("harness_dir/nested_probe.bpschem");
+                GuiEditorPackets.schemList();
+                return (loaded && pictured)
+                    ? "PASS picked inside the folder by its listed path: 1-block preview and its picture arrived"
+                    : "FAIL loadedPreview=" + loaded + " thumbnailFor=" + (t == null ? null : t.name());
+            }, 0));
+
+        // 9t3) 이름에 공백이 있는 블루프린트 — WorldEdit 폴더 파일은 "my house.schem" 일 수 있다.
+        //        서버가 이름을 첫 공백에서 잘라("my") 불러오지 못했다. 파일을 공백 이름으로 복사해
+        //        목록에 뜬 이름 그대로 불러온다.
+        CASES.add(new Case("schem.browser_spaced_name", 72,
+            () -> {},
+            () -> GuiEditorPackets.schemList(),
+            () -> GuiEditorPackets.schemLoad("harness spaced.bpschem"),
+            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.getEntries().stream()
+                    .anyMatch(e -> e.name().equals("harness spaced.bpschem")),
+            () -> {
+                var t = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.getThumbnail();
+                boolean loaded = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().clipboardPreviewActive
+                        && t != null && "harness spaced.bpschem".equals(t.name());
+                GuiEditorPackets.schemDelete("harness spaced.bpschem");
+                GuiEditorPackets.schemList();
+                return loaded
+                    ? "PASS a blueprint named with a space loaded by its listed name"
+                    : "FAIL preview=" + dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().clipboardPreviewActive
+                        + " thumbnailFor=" + (t == null ? null : t.name()) + " (\"harness\" = the name was cut at the space)";
+            }, 0));
 
         // 9j) 블루프린트 브라우저 왕복 — 패널 버튼이 실제로 보내는 순서 그대로:
         //     [저장] save_selection + list  →  [목록 항목 클릭] 목록에 뜬 이름 그대로 load  →  배치.
