@@ -75,6 +75,69 @@ public final class GhostBlockRenderer {
         if (f.treePlantToolActive) {
             renderTreePreview(context, f);
         }
+
+        // ── 빌더 Move/Clone 실블록 드래그 프리뷰 (AXIOM 스타일) ──
+        // 와이어프레임 박스 대신, 선택 영역의 실제 블록 텍스처를 드래그 오프셋 위치에
+        // 반투명하게 렌더한다. 서버가 그랩 시작 시 보내준 스냅샷(ClipboardGhostStore)을 사용.
+        int[] builderOffset = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.builderGhostOffset();
+        if (builderOffset != null && f.selectionPos1 != null && f.selectionPos2 != null) {
+            renderBuilderDragGhost(context, f, builderOffset);
+        }
+    }
+
+    /** Move/Clone 빌더 그랩 중 실제 블록 텍스처로 드래그 오프셋 위치를 미리보기. */
+    private static void renderBuilderDragGhost(WorldRenderContext context, EditorState f, int[] offset) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null || mc.world == null) return;
+
+        java.util.Map<BlockPos, Integer> blocks;
+        try {
+            blocks = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getBlocks();
+        } catch (Exception e) {
+            return;
+        }
+        if (blocks == null || blocks.isEmpty()) return;
+
+        MatrixStack matrices = context.matrixStack();
+        if (matrices == null) return;
+        Vec3d cam = context.camera().getPos();
+
+        BlockPos min = new BlockPos(
+                Math.min(f.selectionPos1.getX(), f.selectionPos2.getX()),
+                Math.min(f.selectionPos1.getY(), f.selectionPos2.getY()),
+                Math.min(f.selectionPos1.getZ(), f.selectionPos2.getZ()));
+        BlockPos dest = min.add(offset[0], offset[1], offset[2]);
+
+        try {
+            BlockRenderManager brm = mc.getBlockRenderManager();
+            if (brm == null) return;
+
+            VertexConsumerProvider.Immediate immediate = mc.getBufferBuilders().getEntityVertexConsumers();
+            VertexConsumer rawVc = immediate.getBuffer(RenderLayer.getTranslucent());
+            AlphaOverrideVertexConsumer ghostVc = new AlphaOverrideVertexConsumer(rawVc, 0.45f);
+
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+
+            matrices.push();
+            matrices.translate(-cam.x, -cam.y, -cam.z);
+
+            for (java.util.Map.Entry<BlockPos, Integer> e : blocks.entrySet()) {
+                BlockState state = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.resolveState(e.getValue());
+                if (state == null) continue;
+                BlockPos abs = dest.add(e.getKey());
+                matrices.push();
+                matrices.translate(abs.getX(), abs.getY(), abs.getZ());
+                try {
+                    brm.renderBlock(state, abs, mc.world, matrices, ghostVc, false, mc.world.getRandom());
+                } catch (Exception ignored) { }
+                matrices.pop();
+            }
+
+            matrices.pop();
+            immediate.draw(RenderLayer.getTranslucent());
+            RenderSystem.disableBlend();
+        } catch (Exception ignored) { }
     }
 
     /** 도형/브러시 표면 반투명 고스트 렌더링. brushCentered=true면 히트 블록 자체가 중심. */

@@ -193,6 +193,10 @@ public final class SelectionGrabHandler {
         builderPendingBlocks = 0;
         builderPendingDir = "";
         String bt = f.builderTool == null ? "" : f.builderTool;
+        if ("move".equals(bt) || "clone".equals(bt)) {
+            // 실블록 드래그 프리뷰용 스냅샷 요청 (AXIOM 스타일 — 와이어프레임 대신 실제 블록 텍스처)
+            GuiEditorPackets.builderSnapshot();
+        }
         f.showToast((bt.isEmpty() ? "§d⬚ §fObject Grab: §e" : "§d⬚ §f" + bt + ": §e") + axisLabel(grabbedAxis), false);
         return true;
     }
@@ -273,6 +277,23 @@ public final class SelectionGrabHandler {
     public static int[] builderCloneOffset() {
         String bt = EditorState.get().builderTool;
         if (!"clone".equals(bt) || grabbedAxis == Axis.NONE || builderPendingBlocks == 0) return null;
+        return switch (grabbedAxis) {
+            case X -> new int[]{builderPendingBlocks, 0, 0};
+            case Y -> new int[]{0, builderPendingBlocks, 0};
+            case Z -> new int[]{0, 0, builderPendingBlocks};
+            default -> null;
+        };
+    }
+
+    /**
+     * 빌더 move/clone 실블록 고스트 프리뷰용 원시 드래그 오프셋 (블록 단위, 축 1개만
+     * non-zero). move/clone 둘 다 대상 — stack은 별도의 반복 고스트를 쓴다.
+     * 드래그 중이 아니면 null.
+     */
+    public static int[] builderGhostOffset() {
+        String bt = EditorState.get().builderTool;
+        if (!("move".equals(bt) || "clone".equals(bt))) return null;
+        if (grabbedAxis == Axis.NONE || builderPendingBlocks == 0) return null;
         return switch (grabbedAxis) {
             case X -> new int[]{builderPendingBlocks, 0, 0};
             case Y -> new int[]{0, builderPendingBlocks, 0};

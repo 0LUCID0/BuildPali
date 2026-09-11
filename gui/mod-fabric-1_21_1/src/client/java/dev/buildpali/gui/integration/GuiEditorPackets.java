@@ -58,6 +58,15 @@ public final class GuiEditorPackets {
         send("shape", "apply", shapeType, block, radius, height, center, "");
     }
 
+    /**
+     * Ask the server for a real-block snapshot of the current selection, keyed by
+     * offset from its min corner. Sent when a Move/Clone builder grab starts so the
+     * drag preview can show actual block textures instead of a bare wireframe.
+     */
+    public static void builderSnapshot() {
+        send("builder", "snapshot", "sphere", "stone", 1, 1, BlockPos.ORIGIN, "");
+    }
+
     public static void strokeBegin() {
         send("brush", "stroke_begin", "sphere", "stone", 1, 1, BlockPos.ORIGIN, "");
     }
