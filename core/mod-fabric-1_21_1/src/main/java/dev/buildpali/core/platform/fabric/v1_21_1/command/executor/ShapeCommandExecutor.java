@@ -97,7 +97,7 @@ public final class ShapeCommandExecutor {
             final BlockPos3i issuedPos = BlockPos3i.of((int) player.getX(), (int) player.getY(), (int) player.getZ());
             final Direction issuedFacing = player.getHorizontalFacing();
             PlayerWorkQueue workQueue = PlayerWorkQueue.getOrCreate(playerId);
-            workQueue.startJob(() -> executeAsync(source, player, world, playerId, finalCmd, finalCoords,
+            workQueue.startJob(slot -> executeAsync(source, player, world, playerId, finalCmd, finalCoords, slot,
                     issued, issuedPos, issuedFacing, workQueue, onComplete));
 
             return Command.SINGLE_SUCCESS;
@@ -115,6 +115,7 @@ public final class ShapeCommandExecutor {
             String playerId,
             String command,
             int[] coords,
+            PlayerWorkQueue.Slot slot,
             IssuedSelection issued,
             BlockPos3i issuedPos,
             Direction issuedFacing,
@@ -222,7 +223,7 @@ public final class ShapeCommandExecutor {
                     }
                     ShapeBiomeGhostHelper.handleGenerateBiome(source, player, world, biomeName, sel,
                             biomeMin, biomeMax, scheduler,
-                            workQueue, sessionId, isRunning, isCancelled, speedFutureRef,
+                            workQueue, slot::release, sessionId, isRunning, isCancelled, speedFutureRef,
                             totalBlocksRef, startTime, onComplete);
                     return;
                 }
@@ -258,37 +259,39 @@ public final class ShapeCommandExecutor {
                         if (result.isSuccess() && resolvedCmdSnapshot.equals("copy") && sel != null && sel.isComplete()) {
                             ShapeBiomeGhostHelper.sendClipboardGhostMap(player, world, sel);
                         }
-                        ShapeProgressCoordinator.handleSuccess(source, player, workQueue, sessionId,
+                        ShapeProgressCoordinator.handleSuccess(source, player, workQueue, slot::release, sessionId,
                             isRunning, isCancelled, speedFutureRef, scheduler, jobName,
                             totalBlocksRef, startTime);
 
-                        if (onComplete != null) {
-                            onComplete.run();
-                        }
+                        runQuietly(onComplete);   // the job has ended: nothing here may end it again
                     })
                     .exceptionally(ex -> {
                         LOGGER.log(Level.SEVERE, "Command execution exception: " + ex.getMessage(), ex);
-                        ShapeProgressCoordinator.handleError(source, player, workQueue, sessionId, isRunning,
+                        ShapeProgressCoordinator.handleError(source, player, workQueue, slot::release, sessionId, isRunning,
                             isCancelled, speedFutureRef, scheduler, ex);
 
-                        if (onComplete != null) {
-                            onComplete.run();
-                        }
+                        runQuietly(onComplete);
                         return null;
                     });
 
-            } catch (Exception e) {
+            } catch (Throwable e) {   // an Error too: a job that never released its slot froze the queue
                 LOGGER.log(Level.SEVERE, "Error executing command (outer)", e);
-                source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
                 workQueue.unregisterCancellationFlag(sessionId);
                 source.getServer().execute(() -> workQueue.removeJob(sessionId));
-                workQueue.finishJob();
-
-                if (onComplete != null) {
-                    onComplete.run();
-                }
+                slot.release();
+                runQuietly(onComplete);
             }
         });
+    }
+
+    private static void runQuietly(Runnable r) {
+        if (r == null) return;
+        try {
+            r.run();
+        } catch (Throwable t) {
+            LOGGER.log(Level.WARNING, "onComplete failed", t);
+        }
     }
 
     /** The selection and masks as they were when the command was issued. */

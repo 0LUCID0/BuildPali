@@ -20,8 +20,16 @@ import java.util.logging.Logger;
 public class PlayerWorkQueue {
     private static final Logger LOGGER = Logger.getLogger(PlayerWorkQueue.class.getName());
 
-    public static final int MAX_CONCURRENT_JOBS_PER_PLAYER = 3;
+    /**
+     * One job at a time per player, run in the order issued — as WorldEdit applies commands.
+     * With three at once, overlapping edits interleaved (a big set finishing after a small
+     * one issued later overwrote it) and history recorded them in completion order.
+     */
+    public static final int MAX_CONCURRENT_JOBS_PER_PLAYER = 1;
     public static final int MAX_CONCURRENT_JOBS_SERVER = 10;
+
+    /** A cancelled or stopped job that hasn't ended after this long gives its slot back anyway. */
+    private static final long FORCE_RELEASE_MS = 15_000L;
 
     // Global state
     private static final Map<String, PlayerWorkQueue> playerQueues = new ConcurrentHashMap<>();
@@ -47,6 +55,24 @@ public class PlayerWorkQueue {
     private final Map<String, JobProgress> activeJobProgress = new ConcurrentHashMap<>();
     // Consolidated job records (contains cancel/pause flags and optional BatchQueue)
     private final Map<String, JobRecord> jobRecords = new ConcurrentHashMap<>();
+    /** Slots of the jobs running now. */
+    private final java.util.Set<Slot> running = ConcurrentHashMap.newKeySet();
+
+    /**
+     * A running job's place in the queue. Every way a job can end calls {@link #release()};
+     * only the first call counts, so a job can never free a slot twice (and let the next
+     * job overlap it) or be forgotten by an early return.
+     */
+    public final class Slot {
+        private final AtomicBoolean released = new AtomicBoolean(false);
+
+        /** Gives the slot back and starts the player's next job. */
+        public void release() {
+            if (!released.compareAndSet(false, true)) return;
+            running.remove(this);
+            finishJob();
+        }
+    }
 
     public PlayerWorkQueue(String playerId) {
         this.playerId = playerId;
@@ -141,6 +167,7 @@ public class PlayerWorkQueue {
     // ========== Cancel ==========
 
     public int cancelCurrentJob() {
+        forceReleaseLater();
         for (Map.Entry<String, JobRecord> entry : jobRecords.entrySet()) {
             String jobId = entry.getKey();
             JobRecord r = entry.getValue();
@@ -152,6 +179,7 @@ public class PlayerWorkQueue {
     }
 
     public int cancelAllJobs() {
+        forceReleaseLater();
         int cancelled = 0;
         for (Map.Entry<String, JobRecord> entry : jobRecords.entrySet()) {
             String jobId = entry.getKey();
@@ -169,6 +197,7 @@ public class PlayerWorkQueue {
     // ========== Stop (keep changes) ==========
 
     public StopResult stopCurrentJob() {
+        forceReleaseLater();
         for (Map.Entry<String, JobRecord> entry : jobRecords.entrySet()) {
             String jobId = entry.getKey();
             JobRecord r = entry.getValue();
@@ -186,6 +215,7 @@ public class PlayerWorkQueue {
     }
 
     public StopResult stopAllJobs() {
+        forceReleaseLater();
         int stopped = 0;
         int totalBlocksChanged = 0;
         for (Map.Entry<String, JobRecord> entry : jobRecords.entrySet()) {
@@ -208,42 +238,48 @@ public class PlayerWorkQueue {
 
     // ========== Job Lifecycle ==========
 
-    public void startJob(Runnable job) {
-        if (canStartJob()) {
-            activeJobs.incrementAndGet();
-            serverActiveJobs.incrementAndGet();
-            job.run();
-        } else {
-            waitingQueue.offer(job);
-            serverWaitingQueue.offer(() -> {
-                if (canStartJob()) {
-                    Runnable playerJob = waitingQueue.poll();
-                    if (playerJob != null) {
-                        activeJobs.incrementAndGet();
-                        serverActiveJobs.incrementAndGet();
-                        playerJob.run();
-                    }
-                }
+    /**
+     * Queues {@code job} behind the player's earlier jobs and starts it when its turn comes.
+     * The job receives its {@link Slot} and must {@link Slot#release()} it however it ends;
+     * starting it must not block (edit jobs hand their work to another thread).
+     */
+    public void startJob(java.util.function.Consumer<Slot> job) {
+        synchronized (this) {
+            waitingQueue.offer(() -> {
+                Slot slot = new Slot();
+                running.add(slot);
+                job.accept(slot);
             });
+            // in case the server-wide limit is what holds it back
+            serverWaitingQueue.offer(this::tryStartNext);
+            tryStartNextLocked();
         }
     }
 
-    public void finishJob() {
-        activeJobs.decrementAndGet();
-        serverActiveJobs.decrementAndGet();
-        processNextInQueue();
-        processServerQueue();
+    /** Starts the next waiting job if the player's slot and the server allow it. */
+    private void tryStartNext() {
+        synchronized (this) {
+            tryStartNextLocked();
+        }
     }
 
-    private void processNextInQueue() {
-        if (canStartJob()) {
-            Runnable nextJob = waitingQueue.poll();
-            if (nextJob != null) {
-                activeJobs.incrementAndGet();
-                serverActiveJobs.incrementAndGet();
-                nextJob.run();
-            }
+    private void tryStartNextLocked() {
+        if (!canStartJob()) return;
+        Runnable next = waitingQueue.poll();
+        if (next == null) return;
+        activeJobs.incrementAndGet();
+        serverActiveJobs.incrementAndGet();
+        next.run();
+    }
+
+    /** Only through {@link Slot#release()}. */
+    private void finishJob() {
+        synchronized (this) {
+            activeJobs.updateAndGet(v -> v > 0 ? v - 1 : 0);
+            serverActiveJobs.updateAndGet(v -> v > 0 ? v - 1 : 0);
+            tryStartNextLocked();
         }
+        processServerQueue();   // outside this lock: it takes other players' queues
     }
 
     private static void processServerQueue() {
@@ -252,6 +288,26 @@ public class PlayerWorkQueue {
             if (nextJob == null) break;
             nextJob.run();
         }
+    }
+
+    /**
+     * After a cancel or stop, a job that still hasn't ended (its edit never completes) would
+     * hold the player's only slot forever and queue every later edit behind it; give the slot
+     * back after {@link #FORCE_RELEASE_MS}. A job that ends normally meanwhile has already
+     * released it, which makes this a no-op.
+     */
+    private void forceReleaseLater() {
+        java.util.Set<Slot> stuck = java.util.Set.copyOf(running);
+        var scheduler = CommandServices.getSharedScheduler();
+        if (stuck.isEmpty() || scheduler == null) return;
+        scheduler.schedule(() -> {
+            for (Slot slot : stuck) {
+                if (running.contains(slot)) {
+                    LOGGER.warning("Job for " + playerId + " did not end after cancel/stop; releasing its slot");
+                    slot.release();
+                }
+            }
+        }, FORCE_RELEASE_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
     }
 
     // ========== Progress Tracking ==========

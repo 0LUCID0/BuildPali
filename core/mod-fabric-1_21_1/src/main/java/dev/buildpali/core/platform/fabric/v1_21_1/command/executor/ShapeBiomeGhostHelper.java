@@ -170,6 +170,7 @@ public final class ShapeBiomeGhostHelper {
             BlockPos3i explicitMax,
             Scheduler scheduler,
             PlayerWorkQueue workQueue,
+            Runnable releaseSlot,
             String sessionId,
             AtomicBoolean isRunning,
             AtomicBoolean isCancelled,
@@ -179,11 +180,26 @@ public final class ShapeBiomeGhostHelper {
             Runnable onComplete) {
 
         final boolean useExplicit = explicitMin != null && explicitMax != null;
+        // Every way out ends the job: the early returns used to skip it, so each bad biome
+        // name held one of the player's job slots (and the progress ticker) for good.
+        java.util.function.Consumer<net.minecraft.text.Text> end = message -> {
+            isRunning.set(false);
+            ShapeProgressCoordinator.cancelSpeedFuture(speedFutureRef);
+            workQueue.unregisterCancellationFlag(sessionId);
+            scheduler.runSync(() -> {
+                try {
+                    if (message != null) source.sendError(message);
+                    workQueue.removeJob(sessionId);
+                } finally {
+                    releaseSlot.run();
+                    if (onComplete != null) onComplete.run();
+                }
+            });
+        };
         CompletableFuture.runAsync(() -> {
             try {
                 if (!useExplicit && (sel == null || !sel.isComplete())) {
-                    scheduler.runSync(() -> source.sendError(
-                            BuildPaliCoreFabricMod.msg("msg.error", "message", "No selection! Set pos1/pos2 first.")));
+                    end.accept(BuildPaliCoreFabricMod.msg("msg.error", "message", "No selection! Set pos1/pos2 first."));
                     return;
                 }
 
@@ -192,14 +208,12 @@ public final class ShapeBiomeGhostHelper {
                 try {
                     biomeId = Identifier.of(biomeName.contains(":") ? biomeName : "minecraft:" + biomeName);
                 } catch (Exception e) {
-                    scheduler.runSync(() -> source.sendError(
-                            BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid biome: " + biomeName)));
+                    end.accept(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid biome: " + biomeName));
                     return;
                 }
                 var biomeEntry = biomeReg.getEntry(biomeId);
                 if (biomeEntry.isEmpty()) {
-                    scheduler.runSync(() -> source.sendError(
-                            BuildPaliCoreFabricMod.msg("msg.error", "message", "Unknown biome: " + biomeName)));
+                    end.accept(BuildPaliCoreFabricMod.msg("msg.error", "message", "Unknown biome: " + biomeName));
                     return;
                 }
                 var biome = biomeEntry.get();
@@ -249,22 +263,13 @@ public final class ShapeBiomeGhostHelper {
 
                 final int total = modified;
                 final String bName = biomeName;
-                scheduler.runSync(() -> {
-                    source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.success",
-                            "message", "Biome set to '" + bName + "' (" + total + " cells)"), false);
-                    workQueue.removeJob(sessionId);
-                    workQueue.finishJob();
-                    if (onComplete != null) onComplete.run();
-                });
+                scheduler.runSync(() -> source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.success",
+                        "message", "Biome set to '" + bName + "' (" + total + " cells)"), false));
+                end.accept(null);
 
-            } catch (Exception e) {
+            } catch (Throwable e) {
                 LOGGER.log(Level.SEVERE, "handleGenerateBiome error: " + e.getMessage(), e);
-                scheduler.runSync(() -> {
-                    source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
-                    workQueue.removeJob(sessionId);
-                    workQueue.finishJob();
-                    if (onComplete != null) onComplete.run();
-                });
+                end.accept(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
             }
         });
     }

@@ -103,6 +103,7 @@ public final class ShapeProgressCoordinator {
             ServerCommandSource source,
             ServerPlayerEntity player,
             PlayerWorkQueue workQueue,
+            Runnable releaseSlot,
             String sessionId,
             AtomicBoolean isRunning,
             AtomicBoolean isCancelled,
@@ -130,8 +131,8 @@ public final class ShapeProgressCoordinator {
                     player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.clear"), true);
                 }
             }, 40);
-            LOGGER.log(Level.INFO, "[IDLE] Calling workQueue.finishJob() for cancelled job");
-            workQueue.finishJob();
+            LOGGER.log(Level.INFO, "[IDLE] Releasing the job's slot (cancelled)");
+            releaseSlot.run();
             LOGGER.log(Level.INFO, "[IDLE] ========== COMPLETION END (CANCELLED) ==========");
             return;
         }
@@ -172,9 +173,9 @@ public final class ShapeProgressCoordinator {
             "count", String.valueOf(totalBlocks),
             "time", String.format("%.2f", elapsedSeconds)), false);
 
-        LOGGER.log(Level.INFO, "[IDLE] Calling workQueue.finishJob()");
-        workQueue.finishJob();
-        LOGGER.log(Level.INFO, "[IDLE] workQueue.finishJob() completed - JOB MARKED AS FINISHED");
+        LOGGER.log(Level.INFO, "[IDLE] Releasing the job's slot");
+        releaseSlot.run();
+        LOGGER.log(Level.INFO, "[IDLE] Slot released - JOB MARKED AS FINISHED");
 
         int remainingQueued = workQueue.getQueuedCount();
         LOGGER.log(Level.INFO, "[IDLE] Queued jobs remaining: " + remainingQueued);
@@ -191,6 +192,7 @@ public final class ShapeProgressCoordinator {
             ServerCommandSource source,
             ServerPlayerEntity player,
             PlayerWorkQueue workQueue,
+            Runnable releaseSlot,
             String sessionId,
             AtomicBoolean isRunning,
             AtomicBoolean isCancelled,
@@ -220,8 +222,8 @@ public final class ShapeProgressCoordinator {
             LOGGER.log(Level.SEVERE, "Error during command execution (async)", ex);
         }
 
-        LOGGER.log(Level.INFO, "[IDLE] Calling workQueue.finishJob() for error");
-        workQueue.finishJob();
+        LOGGER.log(Level.INFO, "[IDLE] Releasing the job's slot (error)");
+        releaseSlot.run();
         LOGGER.log(Level.INFO, "[IDLE] ========== ERROR HANDLING END - SYSTEM IDLE ==========");
     }
 
