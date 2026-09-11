@@ -400,6 +400,22 @@ public final class EditorInteractionTestHarness {
                                      : "FAIL solid=" + solid + " (expected >=50)";
             }, 1));
 
+        // 9i) S2C 선택영역 동기화 — 서버에서만 바뀐 선택이 클라 EditorState 에 반영되는지.
+        //     selectPos 는 클라에도 직접 쓰므로, 서버만 바꾸는 expand 로 확인해야 한다.
+        //     (이 경로는 core 클라 리시버의 리플렉션 패키지명이 틀려서 조용히 죽어 있었다.)
+        CASES.add(new Case("sync.selection_s2c",
+            () -> selRegion(18, 1, 3),                      // pos1=min+1, pos2=min+4
+            () -> GuiEditorPackets.op("expand", 3, "up"),   // 서버에서만 위로 3 확장
+            () -> {
+                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                if (st.selectionPos1 == null || st.selectionPos2 == null) return "FAIL no client selection";
+                int maxY = Math.max(st.selectionPos1.getY(), st.selectionPos2.getY());
+                int expected = regionMin(18).getY() + 4 + 3;
+                return (maxY == expected)
+                    ? "PASS client selection followed server expand (maxY=" + maxY + ")"
+                    : "FAIL maxY=" + maxY + " expected " + expected + " (S2C selection sync dead?)";
+            }, 1));
+
         // 10) 바이옴 페인트 — 서버 권위 검증 (클라 월드는 바이옴 변경을 리싱크받지 못함)
         CASES.add(new Case("tool.biome",
             () -> {},

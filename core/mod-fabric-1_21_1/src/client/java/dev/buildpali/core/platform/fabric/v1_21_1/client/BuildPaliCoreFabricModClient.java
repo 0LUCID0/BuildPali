@@ -63,7 +63,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                     // Forward to GUI module's ClipboardGhostStore via reflection
                     try {
                         Class<?> storeClass = Class.forName(
-                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.ClipboardGhostStore");
+                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore");
                         storeClass.getMethod("setBlocks", Map.class).invoke(null, blocks);
                     } catch (Exception ignored) {}
                 }
@@ -87,7 +87,7 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                     // Update GUI EditorState via reflection (GUI mod may not be loaded)
                     try {
                         Class<?> stateClass = Class.forName(
-                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.EditorState");
+                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState");
                         Object instance = stateClass.getMethod("get").invoke(null);
                         stateClass.getMethod("updatePos1", BlockPos.class)
                             .invoke(instance, p1);
@@ -109,14 +109,14 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                         // Clear via reflection (GUI mod may not be loaded)
                         try {
                             Class<?> storeClass = Class.forName(
-                                "dev.buildpali.gui.platform.fabric.v1_21_1.client.VerificationStore");
+                                "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.VerificationStore");
                             storeClass.getMethod("clear").invoke(null);
                         } catch (Exception ignored) {}
                     } else {
                         // Set verification data
                         try {
                             Class<?> storeClass = Class.forName(
-                                "dev.buildpali.gui.platform.fabric.v1_21_1.client.VerificationStore");
+                                "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.VerificationStore");
                             storeClass.getMethod("setVerification",
                                 BlockPos.class, Map.class)
                                 .invoke(null, payload.anchor(), payload.blocks());
