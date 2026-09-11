@@ -280,6 +280,44 @@ public final class EditorInteractionTestHarness {
         return sb.toString();
     }
 
+    /** Where the far-click cases stand: 12 up and 14 back from their target, ~15 blocks away. */
+    private static BlockPos farStand(int region) {
+        return regionMin(region).add(6, 12, -8);
+    }
+
+    private static BlockPos farTarget(int region) {
+        return regionMin(region).add(6, 8, 6);
+    }
+
+    /** Teleports to {@link #farStand} looking straight at the centre of {@link #farTarget}. */
+    private static void standFarLookingAt(int region) {
+        BlockPos stand = farStand(region), target = farTarget(region);
+        double ex = stand.getX() + 0.5, ey = stand.getY() + 1.62, ez = stand.getZ() + 0.5;   // eye
+        double dx = target.getX() + 0.5 - ex, dy = target.getY() + 0.5 - ey, dz = target.getZ() + 0.5 - ez;
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+        farAim = new float[]{yaw, pitch};
+        teleportLooking(stand, yaw, pitch);
+    }
+
+    /** The aim of the last {@link #standFarLookingAt}. */
+    private static float[] farAim = {0f, 0f};
+
+    /**
+     * Turns the client player to that aim, as a player looking at the block would: the item-use
+     * packet sends the client's own rotation, which the editor camera may have left elsewhere.
+     */
+    private static void faceFarAim() {
+        MC.player.setYaw(farAim[0]);
+        MC.player.setPitch(farAim[1]);
+    }
+
+    /** The teleport has landed (the far clicks trace from where the server thinks we stand). */
+    private static boolean standingFar(int region) {
+        BlockPos stand = farStand(region);
+        return MC.player != null && MC.player.getBlockPos().getSquaredDistance(stand) <= 2;
+    }
+
     // ------------------------------------------------ item tools (/bp tool)
     /** Puts a stick in the main hand and binds {@code /bp tool <tool>} to it (FIFO, as the player). */
     private static void holdStickWithTool(String tool) {
@@ -1706,6 +1744,104 @@ public final class EditorInteractionTestHarness {
                     ? "PASS after three failed biome commands the next edit still ran"
                     : "FAIL the edit after three failed biome commands never ran (job slots leaked)",
             1));
+
+        // 원거리 클릭 — 서버는 손이 닿는 거리의 블록 클릭만 듣는다. 공중에 대고 한 클릭(좌: 팔 휘두름,
+        //     우: 아이템 사용)을 멀리까지 추적해 lrbuild·나침반·웅크린 지팡이에 넘긴다. 약 15칸
+        //     떨어져(손 닿는 거리 ~5칸) 과녁을 정확히 바라보고 클라이언트의 실제 패킷으로 누른다.
+        // lrbuild 우클릭: 과녁의 바라본 면 앞 칸에 금.
+        CASES.add(new Case("tool.lrbuild_far_right", 75,
+            () -> {
+                GuiEditorPackets.selectPos(1, farTarget(75));
+                GuiEditorPackets.selectPos(2, farTarget(75));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                holdStickWithTool("lrbuild air gold_block");
+                standFarLookingAt(75);
+            },
+            () -> {
+                faceFarAim();
+                MC.interactionManager.interactItem(MC.player, net.minecraft.util.Hand.MAIN_HAND);
+            },
+            () -> isBlock(farTarget(75), "minecraft:stone") && standingFar(75),
+            () -> {
+                boolean placed = isBlock(farTarget(75).north(), "minecraft:gold_block");
+                boolean targetKept = isBlock(farTarget(75), "minecraft:stone");
+                dropToolStick();
+                return (placed && targetKept)
+                    ? "PASS a right click into the air placed gold on the far block's face (15 blocks away)"
+                    : "FAIL goldInFront=" + placed + " targetKept=" + targetKept + " (no gold = air clicks never reached the tool)";
+            }, 2));
+
+        // lrbuild 좌클릭: 과녁 자체가 왼쪽 패턴(공기)이 된다.
+        CASES.add(new Case("tool.lrbuild_far_left", 76,
+            () -> {
+                GuiEditorPackets.selectPos(1, farTarget(76));
+                GuiEditorPackets.selectPos(2, farTarget(76));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                holdStickWithTool("lrbuild air gold_block");
+                standFarLookingAt(76);
+            },
+            () -> MC.player.swingHand(net.minecraft.util.Hand.MAIN_HAND),
+            () -> isBlock(farTarget(76), "minecraft:stone") && standingFar(76),
+            () -> {
+                boolean cleared = MC.world.getBlockState(farTarget(76)).isAir();
+                dropToolStick();
+                return cleared
+                    ? "PASS a left click into the air set the far block to the left pattern (air)"
+                    : "FAIL the far block is still " + MC.world.getBlockState(farTarget(76)).getBlock();
+            }, 2));
+
+        // 나침반 좌클릭(공중): 멀리 바라본 블록으로 이동한다(WorldEdit 의 navwand).
+        CASES.add(new Case("tool.compass_far_jump", 77,
+            () -> {
+                GuiEditorPackets.selectPos(1, farTarget(77));
+                GuiEditorPackets.selectPos(2, farTarget(77));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                runRaw("item replace entity @s weapon.mainhand with minecraft:compass");
+                standFarLookingAt(77);
+            },
+            () -> MC.player.swingHand(net.minecraft.util.Hand.MAIN_HAND),
+            () -> isBlock(farTarget(77), "minecraft:stone") && standingFar(77),
+            () -> {
+                double d = MC.player.getPos().distanceTo(net.minecraft.util.math.Vec3d.ofCenter(farTarget(77)));
+                runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+                return d < 3
+                    ? "PASS a left click into the air with the compass jumped to the far block"
+                    : "FAIL the player is " + String.format("%.1f", d) + " blocks from the target (no jump)";
+            }, 1));
+
+        // 웅크린 지팡이(공중 좌클릭): 멀리 바라본 블록이 pos1 이 된다(WorldEdit 의 farwand).
+        CASES.add(new Case("wand.far_pos1", 78,
+            () -> {
+                GuiEditorPackets.selectPos(1, farTarget(78));
+                GuiEditorPackets.selectPos(2, farTarget(78));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                runRaw("item replace entity @s weapon.mainhand with minecraft:wooden_axe");
+                standFarLookingAt(78);
+            },
+            () -> {
+                runCommand("sel pos1 " + xyz(regionMin(78)).replace(',', ' '));   // somewhere else first
+                MC.getNetworkHandler().sendPacket(new net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket(
+                        MC.player, net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode.PRESS_SHIFT_KEY));
+                MC.player.swingHand(net.minecraft.util.Hand.MAIN_HAND);
+                MC.getNetworkHandler().sendPacket(new net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket(
+                        MC.player, net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode.RELEASE_SHIFT_KEY));
+            },
+            () -> isBlock(farTarget(78), "minecraft:stone") && standingFar(78),
+            () -> {
+                BlockPos p1 = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().selectionPos1;
+                runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+                return farTarget(78).equals(p1)
+                    ? "PASS sneaking + left click into the air with the wand set pos1 on the far block"
+                    : "FAIL pos1=" + p1 + " expected " + farTarget(78);
+            }, 1));
 
         // 9k) 에디터 단축키 — 설정 창에서 바꿀 수는 있었지만 에디터 안에서는 아무 동작도 안 했다.
         //     실제 에디터 화면의 keyPressed 로 누른다(화면 → 디스패처 → 패킷 전부 실제 경로).
