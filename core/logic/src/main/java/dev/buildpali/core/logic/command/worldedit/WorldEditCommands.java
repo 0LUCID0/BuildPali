@@ -130,6 +130,7 @@ public class WorldEditCommands {
         registry.register(new LightSelectionCommand());
         registry.register(new MoveSelectionCommand());
         registry.register(new StackSelectionCommand());
+        registry.register(new CloneSelectionCommand());
         registry.register(new CountSelectionCommand());
         registry.register(new DistrSelectionCommand());
         registry.register(new DeformSelectionCommand());

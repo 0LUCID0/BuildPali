@@ -481,13 +481,14 @@ public class PanelViews {
         // 빌더 툴: 선택 영역 축 화살표 핸들을 드래그해 블록을 이동/복제 (AXIOM Builder Tools)
         EditorState est = EditorState.get();
         content.child(infoLabel(Text.translatable("gui.panel.sel.builder").getString()));
-        String[] btKeys = { "", "move", "stack" };
+        String[] btKeys = { "", "move", "clone", "stack" };
         content.child(optionChips(new String[]{
             Text.translatable("gui.panel.sel.builder.off").getString(),
             Text.translatable("gui.panel.sel.builder.move").getString(),
+            Text.translatable("gui.panel.sel.builder.clone").getString(),
             Text.translatable("gui.panel.sel.builder.stack").getString()
         }, i -> {
-            est.builderTool = btKeys[Math.min(i, 2)];
+            est.builderTool = btKeys[Math.min(i, btKeys.length - 1)];
             est.showToast(Text.translatable("gui.panel.sel.builder.toast",
                     est.builderTool.isEmpty() ? "off" : est.builderTool).getString(), false);
         }));

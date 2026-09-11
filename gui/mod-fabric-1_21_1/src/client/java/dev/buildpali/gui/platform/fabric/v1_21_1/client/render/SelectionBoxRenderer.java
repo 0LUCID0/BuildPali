@@ -132,6 +132,19 @@ public final class SelectionBoxRenderer {
             matrices.pop();
         }
 
+        // 빌더 clone 프리뷰: 원본은 그 자리에 두고, 드래그한 만큼 떨어진 곳에 사본 고스트 1개
+        int[] cloneOffset = SelectionGrabHandler.builderCloneOffset();
+        if (cloneOffset != null && f.selectionPos1 != null && f.selectionPos2 != null) {
+            matrices.push();
+            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+            BlockPos p1 = f.selectionPos1.add(cloneOffset[0], cloneOffset[1], cloneOffset[2]);
+            BlockPos p2 = f.selectionPos2.add(cloneOffset[0], cloneOffset[1], cloneOffset[2]);
+            renderBox(matrices, lines, p1, p2,
+                    PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_BBOX);
+            matrices.pop();
+        }
+
         // 박스 선택 드래그 프리뷰: pos1 → 현재 커서 히트 (라이브)
         if ("box_select".equals(f.activeTool) && f.selectionPos1 != null) {
             BlockHitResult h = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.getCurrentHit();

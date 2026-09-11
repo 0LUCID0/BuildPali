@@ -189,7 +189,7 @@ public final class ShapeCommandExecutor {
                 }
 
                 String resolvedCommand = command;
-                if ((resolvedCommand.startsWith("move ") || resolvedCommand.startsWith("stack "))
+                if ((resolvedCommand.startsWith("move ") || resolvedCommand.startsWith("stack ") || resolvedCommand.startsWith("clone "))
                         && resolvedCommand.contains("me")) {
                     Direction facing = player.getHorizontalFacing();
                     String dirName;

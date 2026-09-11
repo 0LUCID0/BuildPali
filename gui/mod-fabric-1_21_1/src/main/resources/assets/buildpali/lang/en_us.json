@@ -277,6 +277,7 @@
   "gui.panel.sel.builder": "§7Builder tool (drag axis handle):",
   "gui.panel.sel.builder.off": "Off",
   "gui.panel.sel.builder.move": "Move",
+  "gui.panel.sel.builder.clone": "Clone",
   "gui.panel.sel.builder.stack": "Stack",
   "gui.panel.sel.builder.toast": "§fBuilder tool: §e%s",
   "gui.panel.mask.expr": "§7Mask Expression (mask):",

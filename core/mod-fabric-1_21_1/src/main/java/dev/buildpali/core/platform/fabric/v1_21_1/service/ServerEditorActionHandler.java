@@ -115,6 +115,7 @@ public final class ServerEditorActionHandler {
             case "deform"         -> block.isEmpty() ? null : "edit deform " + block;
             case "stack"          -> "edit stack " + amt + " " + (dir.isEmpty() ? "up" : dir);
             case "move"           -> "edit move " + amt + " " + (dir.isEmpty() ? "up" : dir);
+            case "clone"          -> "edit clone " + amt + " " + (dir.isEmpty() ? "up" : dir);
             case "count"          -> block.isEmpty() ? null : "edit count " + block;
             case "distr"          -> "edit distr";
             case "expand"         -> "sel expand " + amt + (dir.isEmpty() ? "" : " " + dir);

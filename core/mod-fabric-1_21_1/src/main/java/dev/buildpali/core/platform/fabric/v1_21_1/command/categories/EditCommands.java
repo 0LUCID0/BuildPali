@@ -251,6 +251,23 @@ public final class EditCommands {
                         .executes(ctx -> executeStack(ctx, IntegerArgumentType.getInteger(ctx, "count"),
                             StringArgumentType.getString(ctx, "direction"), true))))));
 
+        // /bp edit clone <count> [direction] [-s] — like stack, but non-destructive
+        // to the "count" (a single copy placed at count*direction, source untouched).
+        edit.then(CommandManager.literal("clone")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "clone"))
+            .then(CommandManager.argument("count", IntegerArgumentType.integer(1, 1000))
+                .executes(ctx -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"), "me", false))
+                .then(CommandManager.argument("direction", StringArgumentType.word())
+                    .suggests((ctx, builder) -> {
+                        for (String dir : DIRECTIONS) builder.suggest(dir);
+                        return builder.buildFuture();
+                    })
+                    .executes(ctx -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"),
+                        StringArgumentType.getString(ctx, "direction"), false))
+                    .then(CommandManager.literal("-s")
+                        .executes(ctx -> executeClone(ctx, IntegerArgumentType.getInteger(ctx, "count"),
+                            StringArgumentType.getString(ctx, "direction"), true))))));
+
         // /bp edit regen
         edit.then(CommandManager.literal("regen")
             .executes(EditCommands::executeRegen));
@@ -400,6 +417,12 @@ public final class EditCommands {
 
     private static int executeStack(CommandContext<ServerCommandSource> ctx, int count, String direction, boolean moveSelection) {
         String cmd = "stack " + count + " " + direction;
+        if (moveSelection) cmd += " -s";
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
+    }
+
+    private static int executeClone(CommandContext<ServerCommandSource> ctx, int count, String direction, boolean moveSelection) {
+        String cmd = "clone " + count + " " + direction;
         if (moveSelection) cmd += " -s";
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
     }

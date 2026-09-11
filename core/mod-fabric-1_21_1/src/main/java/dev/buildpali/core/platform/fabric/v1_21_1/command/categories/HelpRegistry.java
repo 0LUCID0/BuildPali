@@ -158,6 +158,7 @@ public final class HelpRegistry {
             .sub("move", CategoryHelp.builder()
                 .desc("help.category.edit.move.desc")
                 .cmd(CommandHelp.builder("move [count] [direction]").desc("help.cmd.edit.move").prev("sel complete").build())
+                .cmd(CommandHelp.builder("clone [count] [direction]").desc("help.cmd.edit.clone").prev("sel complete").build())
                 .cmd(CommandHelp.builder("stack [count] [direction]").desc("help.cmd.edit.stack").prev("sel complete").build())
                 .build())
             .build());

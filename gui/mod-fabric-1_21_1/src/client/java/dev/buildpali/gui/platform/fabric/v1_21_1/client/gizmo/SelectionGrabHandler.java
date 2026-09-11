@@ -205,6 +205,7 @@ public final class SelectionGrabHandler {
             int n = Math.abs(builderPendingBlocks);
             switch (bt) {
                 case "move"  -> GuiEditorPackets.op("move", n, builderPendingDir);
+                case "clone" -> GuiEditorPackets.op("clone", n, builderPendingDir);
                 case "stack" -> {
                     int len = axisLength(grabbedAxis);
                     int count = Math.max(1, n / Math.max(1, len));
@@ -261,6 +262,22 @@ public final class SelectionGrabHandler {
             case Y -> new int[]{0, sign * len, 0};
             case Z -> new int[]{0, 0, sign * len};
             default -> new int[]{0, 0, 0};
+        };
+    }
+
+    /**
+     * 빌더 clone 프리뷰용: 드래그로 밀어낸 원시 블록 오프셋 (stack과 달리 선택 크기의
+     * 배수로 스냅하지 않고 드래그한 만큼 그대로 — 원본은 그 자리에 남는다).
+     * 드래그 중이 아니거나 clone 모드가 아니면 null.
+     */
+    public static int[] builderCloneOffset() {
+        String bt = EditorState.get().builderTool;
+        if (!"clone".equals(bt) || grabbedAxis == Axis.NONE || builderPendingBlocks == 0) return null;
+        return switch (grabbedAxis) {
+            case X -> new int[]{builderPendingBlocks, 0, 0};
+            case Y -> new int[]{0, builderPendingBlocks, 0};
+            case Z -> new int[]{0, 0, builderPendingBlocks};
+            default -> null;
         };
     }
 
