@@ -405,6 +405,10 @@ public class DockablePanel {
     }
 
     public boolean isMouseOver(double mouseX, double mouseY) {
+        // A panel the owo dock hosts is drawn by its owo view, never by this class, so its
+        // x/y/size are never laid out (they keep the constructor's 0,0 300x400). Hit-testing
+        // it made an invisible panel over the viewport that took clicks, scrolls and focus.
+        if (skipWorldEditorContent) return false;
         return mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + height;
     }
 
