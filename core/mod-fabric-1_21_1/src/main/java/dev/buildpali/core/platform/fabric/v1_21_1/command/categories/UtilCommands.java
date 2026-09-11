@@ -251,6 +251,15 @@ public final class UtilCommands {
             .then(CommandManager.literal("off")
                 .executes(ctx -> UtilCommandExecutor.executeFastSet(ctx, false))));
 
+        // ========== PHYSICS ==========
+        // Off by default (Axiom-style): edits leave sand floating and water still.
+        util.then(CommandManager.literal("physics")
+            .executes(ctx -> executePhysics(ctx, null))
+            .then(CommandManager.literal("on")
+                .executes(ctx -> executePhysics(ctx, true)))
+            .then(CommandManager.literal("off")
+                .executes(ctx -> executePhysics(ctx, false))));
+
         // ========== FIX LIGHTING ==========
         util.then(CommandManager.literal("fixlighting")
             .executes(UtilCommandExecutor::executeFixLighting));
@@ -258,6 +267,19 @@ public final class UtilCommands {
             .executes(UtilCommandExecutor::executeFixLighting));
 
         parent.then(util);
+    }
+
+    /** {@code on} null toggles. */
+    private static int executePhysics(com.mojang.brigadier.context.CommandContext<net.minecraft.server.command.ServerCommandSource> ctx,
+                                      Boolean on) {
+        var player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        String id = player.getUuidAsString();
+        boolean next = on != null ? on
+            : !dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.isEnabled(id);
+        dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.setEnabled(id, next);
+        ctx.getSource().sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(next ? "msg.physics.on" : "msg.physics.off"), false);
+        return 1;
     }
 
     public static boolean isFastMode(String playerId) {

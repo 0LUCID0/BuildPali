@@ -180,6 +180,8 @@
     "msg.smooth.success":  "{prefix} §a스무딩 §f{count}§a ({iterations}x)",
     "msg.shape.start":  "{prefix} §e{shape} 생성 중: §f{count}...",
     "msg.schem.saved":  "{prefix} §a저장 §f{name}§a (§f{blocks}§a)",
+    "msg.physics.off":  "{prefix} §a물리 끔§7 — 편집한 모래는 떠 있고 물은 흐르지 않음 (Axiom 방식)",
+    "msg.physics.on":  "{prefix} §e물리 켬§7 — 놓은 모래는 떨어지고 유체는 흐름",
     "msg.schem.exported":  "{prefix} §aWorldEdit용으로 내보냄 §f{name}.schem§a (§f{blocks}§a) — §f//schem load {name}",
     "msg.schem.export_exists":  "{prefix} §c이미 있음: §f{name}§c — 덮어쓰려면 §f-f§c 를 붙이세요",
     "msg.schem.requires_3dio":  "{prefix} §c3DIO 모듈이 필요합니다",

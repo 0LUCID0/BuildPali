@@ -37,10 +37,18 @@ import dev.buildpali.api.world.BlockPos3i;
  */
 public class FabricWorldAccess implements WorldAccess {
     private final ServerWorld world;
+    /** false: placements schedule no ticks — see PlacementPhysics. Reads don't care. */
+    private final boolean physics;
     private static final Logger LOGGER = Logger.getLogger(FabricWorldAccess.class.getName());
 
+    /** Physics on: for reading, and for writers with no player to ask. */
     public FabricWorldAccess(ServerWorld world) {
+        this(world, true);
+    }
+
+    public FabricWorldAccess(ServerWorld world, boolean physics) {
         this.world = world;
+        this.physics = physics;
     }
 
     @Override
@@ -115,6 +123,15 @@ public class FabricWorldAccess implements WorldAccess {
      * them (WorldEdit clears Clearable block entities the same way).
      */
     private void place(BlockPos bp, BlockState state, NbtCompound beData, String idStr) {
+        if (!physics) {
+            dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics
+                .withoutScheduledTicks(() -> placeNow(bp, state, beData, idStr));
+        } else {
+            placeNow(bp, state, beData, idStr);
+        }
+    }
+
+    private void placeNow(BlockPos bp, BlockState state, NbtCompound beData, String idStr) {
         try {
             net.minecraft.util.Clearable.clear(world.getBlockEntity(bp));
             if (!world.setBlockState(bp, state, 3)) {

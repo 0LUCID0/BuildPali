@@ -317,6 +317,8 @@
     "msg.thaw.success":  "{prefix} §aThawed §f{count}",
     "msg.snow.success":  "{prefix} §aSnow §f{count}",
     "msg.schem.saved":  "{prefix} §aSaved §f{name}§a (§f{blocks}§a)",
+    "msg.physics.off":  "{prefix} §aPhysics off§7 — edits leave sand floating and water still (Axiom-style)",
+    "msg.physics.on":  "{prefix} §ePhysics on§7 — placed sand falls and fluids flow",
     "msg.schem.exported":  "{prefix} §aExported §f{name}.schem§a for WorldEdit (§f{blocks}§a) — §f//schem load {name}",
     "msg.schem.export_exists":  "{prefix} §cAlready exists: §f{name}§c — add §f-f§c to replace it",
     "msg.brush.bound":  "{prefix} §aBrush bound: {brush} §7({block}, {size}) → §f{item}",

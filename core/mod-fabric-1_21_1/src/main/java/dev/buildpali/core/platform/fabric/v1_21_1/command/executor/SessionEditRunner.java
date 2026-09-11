@@ -43,7 +43,8 @@ public final class SessionEditRunner {
         String playerId = player.getUuidAsString();
         ServerWorld world = (ServerWorld) player.getWorld();
         Scheduler scheduler = new FabricScheduler(player.getServer());
-        WorldAccess worldAccess = new FabricWorldAccess(world);
+        WorldAccess worldAccess = new FabricWorldAccess(world,
+            dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.isEnabled(playerId));
         HistoryService history = CommandServices.getHistoryService();
         BatchQueue batchQueue = history != null
             ? new HistoryAwareBatchQueue(scheduler, worldAccess, history, true)
