@@ -71,6 +71,14 @@ public final class ServerEditorActionHandler {
             // packet (never a chat command); we run the matching /bp handler as
             // the player. The command's own permission node gates it.
             if ("op".equals(p.tool())) {
+                // Paste at an explicit world position rather than at the player.
+                // The blueprint browser and the viewport both need to drop a
+                // clipboard where the cursor is, not where the player stands.
+                if ("paste_at".equals(action)) {
+                    BlockPos t = p.center() != null ? p.center() : BlockPos.ORIGIN;
+                    ClipboardEngine.paste(player, BlockPos3i.of(t.getX(), t.getY(), t.getZ()), false);
+                    return;
+                }
                 runOp(player, action, p);
                 return;
             }

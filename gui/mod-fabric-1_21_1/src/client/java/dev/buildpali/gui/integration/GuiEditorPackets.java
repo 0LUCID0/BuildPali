@@ -82,6 +82,11 @@ public final class GuiEditorPackets {
         send("schem", "save", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN, "");
     }
 
+    /** Paste the clipboard with its min corner at {@code target}. */
+    public static void pasteAt(BlockPos target) {
+        send("op", "paste_at", "", "", 1, 1, target, "");
+    }
+
     public static void strokeBegin() {
         send("brush", "stroke_begin", "sphere", "stone", 1, 1, BlockPos.ORIGIN, "");
     }

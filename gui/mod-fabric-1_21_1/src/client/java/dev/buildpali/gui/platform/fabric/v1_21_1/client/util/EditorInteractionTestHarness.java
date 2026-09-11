@@ -182,6 +182,40 @@ public final class EditorInteractionTestHarness {
 
     private static MinecraftClient MC;
 
+    /** Moves the player to {@code pos}; util edits work relative to where they stand. */
+    private static void teleportTo(BlockPos pos) {
+        MinecraftServer server = MC != null ? MC.getServer() : null;
+        if (server == null || MC.player == null) return;
+        server.execute(() -> {
+            try {
+                ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
+                if (sp != null) {
+                    sp.teleport((net.minecraft.server.world.ServerWorld) sp.getWorld(),
+                            pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
+                            sp.getYaw(), sp.getPitch());
+                }
+            } catch (Throwable t) {
+                LOGGER.warn("[EditorTest] teleport failed: {}", t.toString());
+            }
+        });
+    }
+
+    /** Runs a raw /bp command as the player (for commands with no packet path). */
+    private static void runCommand(String cmd) {
+        MinecraftServer server = MC != null ? MC.getServer() : null;
+        if (server == null || MC.player == null) return;
+        server.execute(() -> {
+            try {
+                ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
+                var src = sp != null ? sp.getCommandSource() : server.getCommandSource();
+                server.getCommandManager().executeWithPrefix(src, "/bp " + cmd);
+            } catch (Throwable t) {
+                LOGGER.warn("[EditorTest] command {} failed: {}", cmd, t.toString());
+            }
+        });
+    }
+
+
     private static void buildCases() {
         CASES.clear();
 
@@ -428,9 +462,8 @@ public final class EditorInteractionTestHarness {
             () -> { selRegion(20, 1, 3); GuiEditorPackets.op("set", "stone"); }, // 4^3 = 64
             () -> GuiEditorPackets.op("copy"),
             () -> {
-                // 복사본을 원본 옆(동쪽 6칸)에 붙여넣는다. paste 는 플레이어 위치 기준이라
-                // 여기서는 선택영역을 옮긴 뒤 sel_shift 대신 직접 좌표로 확인한다.
-                GuiEditorPackets.op("paste");
+                // 같은 영역 안 빈 자리에 붙여넣어 검증 가능하게 한다.
+                GuiEditorPackets.pasteAt(regionMin(20).add(6, 1, 1));
             },
             () -> {
                 int stone = countOf(MC, 20, "minecraft:stone");
@@ -456,7 +489,7 @@ public final class EditorInteractionTestHarness {
                 GuiEditorPackets.op("set", "stone");
             },
             () -> GuiEditorPackets.op("copy"),
-            () -> { GuiEditorPackets.op("rotate", 90); GuiEditorPackets.op("paste"); },
+            () -> { GuiEditorPackets.op("rotate", 90); GuiEditorPackets.pasteAt(regionMin(22).add(2, 6, 2)); },
             () -> {
                 int stone = countOf(MC, 22, "minecraft:stone");
                 // 원본 12 는 남아 있고, 회전본이 어딘가 붙었으면 총합이 늘어난다.
@@ -465,6 +498,43 @@ public final class EditorInteractionTestHarness {
                     ? "PASS stone=" + stone + " (rotate+paste ran, source intact)"
                     : "FAIL stone=" + stone + " (expected >=12)";
             }, 3));
+
+
+        // 9m) util drain — 물을 실제로 없애는지 (명령이 "성공"만 하는 게 아니라 효과가 있는지).
+        //     util 계열은 플레이어 기준이라 해당 영역으로 이동시킨 뒤 실행한다.
+        CASES.add(new Case("util.drain",
+            () -> { selRegion(23, 3, 3); GuiEditorPackets.op("set", "water"); },
+            () -> teleportTo(regionMin(23).add(5, 5, 5)),
+            () -> runCommand("util drain 6"),
+            () -> {
+                int water = countOf(MC, 23, "minecraft:water");
+                return (water == 0) ? "PASS water drained to 0"
+                                    : "FAIL water=" + water + " (drain had no effect)";
+            }, 2));
+
+        // 9n) util replacenear — stone 을 dirt 로 실제 치환하는지
+        CASES.add(new Case("util.replacenear",
+            () -> { selRegion(24, 3, 3); GuiEditorPackets.op("set", "stone"); },
+            () -> teleportTo(regionMin(24).add(5, 5, 5)),
+            () -> runCommand("util replacenear 6 stone dirt"),
+            () -> {
+                int stone = countOf(MC, 24, "minecraft:stone");
+                int dirt = countOf(MC, 24, "minecraft:dirt");
+                return (dirt > 0 && stone == 0)
+                    ? "PASS stone->dirt (dirt=" + dirt + ", stone=0)"
+                    : "FAIL stone=" + stone + " dirt=" + dirt;
+            }, 2));
+
+        // 9o) util removeabove — 머리 위 블록을 실제로 걷어내는지
+        CASES.add(new Case("util.removeabove",
+            () -> { selRegion(25, 4, 2); GuiEditorPackets.op("set", "stone"); },
+            () -> teleportTo(regionMin(25).add(5, 1, 5)),
+            () -> runCommand("util removeabove 4 12"),
+            () -> {
+                int stone = countOf(MC, 25, "minecraft:stone");
+                return (stone == 0) ? "PASS ceiling removed"
+                                    : "FAIL stone=" + stone + " (removeabove had no effect)";
+            }, 2));
 
         // 9j) 블루프린트 브라우저 — 선택영역을 저장한 뒤 목록 요청이 S2C 로 돌아오는지.
         //     저장은 아직 /bp schem save 명령을 쓰고, 목록은 새 schem/list 패킷을 쓴다.
@@ -524,6 +594,10 @@ public final class EditorInteractionTestHarness {
         switch (step) {
             case 0 -> {
                 LOGGER.info("[EditorTest] === case {}/{}: {} ===", caseIndex + 1, CASES.size(), c.name());
+                pendingBaseline = solidCount(client, caseIndex);
+                if (pendingBaseline > 0) {
+                    LOGGER.info("[EditorTest]   baseline: {} pre-existing solid blocks (terrain)", pendingBaseline);
+                }
                 safe(c.prep(), c.name() + ".prep");
                 step = 1;
                 waitTicks = 20;
@@ -565,8 +639,11 @@ public final class EditorInteractionTestHarness {
             }
             case 4 -> {
                 int solid = solidCount(client, caseIndex);
-                boolean restored = solid == 0;
-                LOGGER.info("[EditorTest]   undo   : region solid={} → {}", solid, restored ? "restored" : "NOT restored");
+                // Restored means "back to what was here before", not "empty":
+                // regions away from spawn overlap natural terrain.
+                boolean restored = solid == pendingBaseline;
+                LOGGER.info("[EditorTest]   undo   : region solid={} (baseline {}) → {}",
+                        solid, pendingBaseline, restored ? "restored" : "NOT restored");
                 RESULTS.add(new Result(c.name(), pendingApplied, restored, pendingDetail));
                 caseIndex++;
                 step = 0;
@@ -575,6 +652,8 @@ public final class EditorInteractionTestHarness {
         }
     }
 
+    /** Solid blocks already present before a case ran (terrain, not our edits). */
+    private static int pendingBaseline = 0;
     private static String pendingDetail = "";
     private static boolean pendingApplied = false;
 
