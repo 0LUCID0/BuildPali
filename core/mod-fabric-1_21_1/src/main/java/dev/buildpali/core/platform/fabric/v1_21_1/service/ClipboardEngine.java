@@ -70,7 +70,8 @@ public final class ClipboardEngine {
         BlockPos3i max = sel.getMax();
         if (volumeOf(min, max) > maxVolume()) return ERR_TOO_LARGE;
 
-        Clipboard clipboard = readRegion(player, min, max);
+        dev.buildpali.api.region.Region shape = sel.getActiveRegion();   // non-cuboid selection, or null
+        Clipboard clipboard = readRegion(player, min, max, shape);
         int captured = clipboard.getBlockCount();
 
         BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), clipboard);
@@ -82,8 +83,10 @@ public final class ClipboardEngine {
                 Block air = new FabricBlockImpl("minecraft:air");
                 for (int x = cmin.getX(); x <= cmax.getX(); x++)
                     for (int y = cmin.getY(); y <= cmax.getY(); y++)
-                        for (int z = cmin.getZ(); z <= cmax.getZ(); z++)
-                            session.setBlock(BlockPos3i.of(x, y, z), air);
+                        for (int z = cmin.getZ(); z <= cmax.getZ(); z++) {
+                            BlockPos3i p = BlockPos3i.of(x, y, z);
+                            if (shape == null || shape.contains(p)) session.setBlock(p, air);
+                        }
             });
         }
         return captured;
@@ -100,16 +103,22 @@ public final class ClipboardEngine {
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
         if (sel == null || !sel.isComplete()) return null;
         if (volumeOf(sel.getMin(), sel.getMax()) > maxVolume()) return null;
-        return readRegion(player, sel.getMin(), sel.getMax());
+        return readRegion(player, sel.getMin(), sel.getMax(), sel.getActiveRegion());
     }
 
-    /** Region min..max, positions relative to min. */
-    private static Clipboard readRegion(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max) {
+    /**
+     * Region min..max, positions relative to min. With {@code shape} (a union /
+     * intersection / difference of boxes), cells outside it are left out, so a paste
+     * doesn't overwrite what lay in the gaps.
+     */
+    private static Clipboard readRegion(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max,
+                                        dev.buildpali.api.region.Region shape) {
         WorldAccess access = new FabricWorldAccess((ServerWorld) player.getWorld());
         ClipboardImpl clipboard = new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
         for (int x = min.getX(); x <= max.getX(); x++) {
             for (int y = min.getY(); y <= max.getY(); y++) {
                 for (int z = min.getZ(); z <= max.getZ(); z++) {
+                    if (shape != null && !shape.contains(BlockPos3i.of(x, y, z))) continue;
                     Block block = access.getBlock(BlockPos3i.of(x, y, z));
                     if (block == null) continue;
                     // Air is stored too: pasting must be able to carve holes the

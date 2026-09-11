@@ -154,6 +154,18 @@ public class WorldEditCommands {
     /**
      * Sets the selection region (pos1 and pos2).
      */
+    /**
+     * Membership test for a non-cuboid selection (union/intersection/difference of
+     * boxes). pos1/pos2 hold only its bounding box, so without this, set/replace/...
+     * filled the gaps between the boxes too. Applies to selection commands only;
+     * shapes placed at a position are not clipped (as in WorldEdit).
+     */
+    public void setSelectionRegion(java.util.function.Predicate<BlockPos3i> contains) {
+        this.selectionRegion = contains;
+    }
+
+    private java.util.function.Predicate<BlockPos3i> selectionRegion;
+
     public void setSelection(BlockPos3i pos1, BlockPos3i pos2) {
         this.selectionPos1 = pos1;
         this.selectionPos2 = pos2;
@@ -191,6 +203,9 @@ public class WorldEditCommands {
 
         SelectionCommandRegistry.CommandMatch selectionMatch = selectionCommandRegistry.findCommandWithMatcher(normalizedCmd);
         if (selectionMatch != null) {
+            if (selectionRegion != null) {
+                session.setWriteFilter(selectionRegion);
+            }
             SelectionCommandContext context = new SelectionCommandContext(
                 selectionMatch.matcher, session, blockProvider, worldAccess, selectionPos1, selectionPos2, activeMask, globalMask
             );

@@ -90,7 +90,16 @@ public class AsyncEditSession {
     }
 
     /**
-     * Queues a block change for async processing.
+     * Restricts this session's writes to positions the filter accepts — a non-cuboid
+     * selection (union / intersection / difference of boxes), where commands still
+     * iterate the bounding box. Null writes everywhere.
+     */
+    public void setWriteFilter(java.util.function.Predicate<BlockPos3i> filter) {
+        this.writeFilter = filter;
+    }
+
+    private java.util.function.Predicate<BlockPos3i> writeFilter;
+
     /**
      * Queues a block change for async processing.
      *
@@ -100,6 +109,9 @@ public class AsyncEditSession {
     public void setBlock(BlockPos3i pos, Block block) {
         Objects.requireNonNull(pos, "pos");
         Objects.requireNonNull(block, "block");
+        if (writeFilter != null && !writeFilter.test(pos)) {
+            return;
+        }
 
         synchronized (buffer) {
             buffer.add(new PendingChange(pos, block));
@@ -125,6 +137,7 @@ public class AsyncEditSession {
 
         synchronized (buffer) {
             for (Map.Entry<BlockPos3i, Block> entry : changes.entrySet()) {
+                if (writeFilter != null && !writeFilter.test(entry.getKey())) continue;
                 buffer.add(new PendingChange(entry.getKey(), entry.getValue()));
             }
 
@@ -144,6 +157,9 @@ public class AsyncEditSession {
     public void setBlockWithPattern(BlockPos3i pos, Pattern pattern) {
         Objects.requireNonNull(pos, "pos");
         Objects.requireNonNull(pattern, "pattern");
+        if (writeFilter != null && !writeFilter.test(pos)) {
+            return;
+        }
 
         // For now, we'll evaluate the pattern immediately
         // TODO: Consider lazy evaluation in the future

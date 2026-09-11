@@ -170,6 +170,10 @@ public final class ShapeCommandExecutor {
                 SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
                 if (sel != null && sel.isComplete()) {
                     commands.setSelection(sel.getPos1(), sel.getPos2());
+                    if (sel.getActiveRegion() != null) {
+                        // union/intersect/subtract: pos1/pos2 are only the bounding box
+                        commands.setSelectionRegion(sel.getActiveRegion()::contains);
+                    }
                 } else if (sel != null && sel.getHPos1() != null && sel.getHPos2() != null) {
                     commands.setSelection(sel.getHPos1(), sel.getHPos2());
                 }
