@@ -225,14 +225,21 @@ public final class SelTransformHandler {
     public static int executeSelFuzzy(CommandContext<ServerCommandSource> ctx, int maxBlocks) {
         ServerPlayerEntity player = SelCommandExecutor.requirePlayer(ctx);
         if (player == null) return 0;
-        String playerId = player.getUuidAsString();
 
         BlockPos3i target = BuildPaliCoreFabricMod.getHPosTarget(player);
         if (target == null) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.fuzzy.no_target"), false);
             return 0;
         }
+        return fuzzySelectAt(player, target, maxBlocks);
+    }
 
+    /**
+     * Selects the blocks of the target's kind connected to it (Axiom's Magic Select, FAWE's
+     * fuzzy selection): the selection is exactly those blocks, its box only their bounds.
+     */
+    public static int fuzzySelectAt(ServerPlayerEntity player, BlockPos3i target, int maxBlocks) {
+        String playerId = player.getUuidAsString();
         ServerWorld world = player.getServerWorld();
 
         Function<BlockPos3i, String> accessor = pos -> {
@@ -254,6 +261,11 @@ public final class SelTransformHandler {
         SelCommandExecutor.recordSelectionHistory(playerId);
         BuildPaliCoreFabricMod.setPlayerPos1(playerId, bbox[0]);
         BuildPaliCoreFabricMod.setPlayerPos2(playerId, bbox[1]);
+        // the blocks themselves, not just their box (setting pos1/pos2 clears the shape, so after)
+        var selection = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (selection != null) {
+            selection.setActiveRegion(new dev.buildpali.api.region.BlockSetRegion(result.positions));
+        }
 
         String limitMsg = result.limitHit ? dev.buildpali.core.platform.fabric.v1_21_1.service.LocalizationService.getLocalizedString("msg.sel.fuzzy.limit_hit") : "";
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.fuzzy.done",

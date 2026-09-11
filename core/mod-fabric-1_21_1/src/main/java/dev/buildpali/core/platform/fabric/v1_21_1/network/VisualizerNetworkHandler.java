@@ -44,6 +44,32 @@ public final class VisualizerNetworkHandler {
         }
     }
 
+    /**
+     * The selection's blocks when it is not a plain box ({@code region} null or too big: an
+     * empty shape, so the client shows the box).
+     */
+    public static void sendSelectionShape(String playerUuidStr, dev.buildpali.api.region.Region region) {
+        try {
+            var server = BuildPaliCoreFabricMod.getServer();
+            if (server == null) return;
+            UUID uuid = UUID.fromString(playerUuidStr);
+            ServerPlayerEntity player = server.getPlayerManager().getPlayer(uuid);
+            if (player == null || !modUsers.contains(uuid)) return;
+            long[] packed = new long[0];
+            if (region != null) {
+                java.util.List<Long> out = new java.util.ArrayList<>();
+                for (dev.buildpali.api.world.BlockPos3i p : region.positions()) {
+                    if (out.size() >= SelectionCustomPayloads.MAX_SHAPE_BLOCKS) { out.clear(); break; }
+                    out.add(BlockPos.asLong(p.getX(), p.getY(), p.getZ()));
+                }
+                packed = out.stream().mapToLong(Long::longValue).toArray();
+            }
+            ServerPlayNetworking.send(player, new SelectionCustomPayloads.SelectionShapePayload(packed));
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "Failed to send selection shape", e);
+        }
+    }
+
     public static void sendGhostBlockMap(ServerPlayerEntity player, Map<BlockPos, Integer> map) {
         sendGhostBlockMap(player, map, true);
     }

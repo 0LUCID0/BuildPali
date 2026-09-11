@@ -255,6 +255,13 @@ public class EditorToolState extends EditorSelectionState {
         showToast(net.minecraft.text.Text.translatable("gui.tool_state.paste_place").getString(), false);
     }
 
+    /** Magic Select: each click in the viewport selects the clicked block and the same blocks touching it. */
+    public void activateMagicSelectTool() {
+        deactivateActiveTool();
+        this.activeTool = "magic_select";
+        showToast(net.minecraft.text.Text.translatable("gui.tool_state.magic_select").getString(), false);
+    }
+
     public void deactivateActiveTool() {
         if (selectionPosToolActive) deactivateSelectionPosTool();
         if (meshDeformToolActive) deactivateMeshDeformTool();

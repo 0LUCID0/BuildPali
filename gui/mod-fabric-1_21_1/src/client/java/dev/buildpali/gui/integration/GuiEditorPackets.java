@@ -92,6 +92,11 @@ public final class GuiEditorPackets {
         send("schem", "delete", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN, "");
     }
 
+    /** Magic Select: select the blocks of {@code clicked}'s kind connected to it (at most 50000). */
+    public static void magicSelect(BlockPos clicked) {
+        send("op", "magic_select", "", "", 1, 50_000, clicked, "");
+    }
+
     /** Paste the clipboard with its min corner at {@code target}. */
     public static void pasteAt(BlockPos target) {
         send("op", "paste_at", "", "", 1, 1, target, "");

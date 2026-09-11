@@ -30,6 +30,13 @@ public final class ActiveToolExecutionHandler {
         if (!isInCenterArea(mouseX, mouseY, viewport.x, viewport.y, viewport.width, viewport.height)) return false;
 
         switch (state.activeTool) {
+            case "magic_select": {
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                GuiEditorPackets.magicSelect(bhr.getBlockPos());
+                return true;
+            }
+
             case "paste_place": {
                 // place the clipboard where its preview is (the face under the cursor)
                 if (!state.clipboardPreviewActive) return false;

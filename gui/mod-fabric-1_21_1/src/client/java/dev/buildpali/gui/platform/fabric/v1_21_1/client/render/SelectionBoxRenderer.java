@@ -70,6 +70,18 @@ public final class SelectionBoxRenderer {
             }
         }
 
+        // A selection that is not a plain box (magic select, union, sphere): tint the faces of
+        // exactly the selected blocks, as the box alone would show cells that aren't selected
+        var shapeFaces = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.faces();
+        if (f.showGizmo && f.hasSelection && !shapeFaces.isEmpty()) {
+            matrices.push();
+            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+            VertexConsumer quads = consumers.getBuffer(RenderLayer.getDebugQuads());
+            org.joml.Matrix4f m = matrices.peek().getPositionMatrix();
+            for (var face : shapeFaces) shapeFace(quads, m, face, SEL_R, SEL_G, SEL_B, 0.28f);
+            matrices.pop();
+        }
+
         // Multi-Selection — 추가 선택 영역들 (보라/주황/청록 등)
         if (!f.getExtraSelections().isEmpty()) {
             matrices.push();
@@ -245,6 +257,33 @@ public final class SelectionBoxRenderer {
                          (float)(tz - az * 0.8 + (1-Math.abs(az)) * hw))
              .color(r, g, b, a * 0.7f)
              .normal(m.peek(), (float)ax, (float)ay, (float)az);
+    }
+
+    /** One face of a selected block, pushed out a hair so it doesn't fight the block's own face. */
+    private static void shapeFace(VertexConsumer q, org.joml.Matrix4f m,
+                                  dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.Face face,
+                                  float r, float g, float b, float a) {
+        final float e = 0.003f;
+        float x0 = face.x() - e, y0 = face.y() - e, z0 = face.z() - e;
+        float x1 = face.x() + 1 + e, y1 = face.y() + 1 + e, z1 = face.z() + 1 + e;
+        switch (face.dir()) {
+            case UP -> quad(q, m, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, r, g, b, a);
+            case DOWN -> quad(q, m, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, r, g, b, a);
+            case NORTH -> quad(q, m, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0, r, g, b, a);
+            case SOUTH -> quad(q, m, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1, r, g, b, a);
+            case WEST -> quad(q, m, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0, r, g, b, a);
+            case EAST -> quad(q, m, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1, r, g, b, a);
+        }
+    }
+
+    private static void quad(VertexConsumer q, org.joml.Matrix4f m,
+                             float ax, float ay, float az, float bx, float by, float bz,
+                             float cx, float cy, float cz, float dx, float dy, float dz,
+                             float r, float g, float b, float a) {
+        q.vertex(m, ax, ay, az).color(r, g, b, a);
+        q.vertex(m, bx, by, bz).color(r, g, b, a);
+        q.vertex(m, cx, cy, cz).color(r, g, b, a);
+        q.vertex(m, dx, dy, dz).color(r, g, b, a);
     }
 
     private static void renderBox(MatrixStack m, VertexConsumer lines,

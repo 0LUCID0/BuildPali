@@ -358,6 +358,7 @@ public class SelectionService {
      */
     public void setActiveRegion(Region region) {
         this.activeRegion = region;
+        notifyListeners();   // clients show the shape, not just its box
     }
 
     /**

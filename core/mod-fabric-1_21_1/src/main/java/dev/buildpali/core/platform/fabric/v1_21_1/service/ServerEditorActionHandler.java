@@ -94,6 +94,14 @@ public final class ServerEditorActionHandler {
                     ClipboardEngine.paste(player, BlockPos3i.of(t.getX(), t.getY(), t.getZ()), false);
                     return;
                 }
+                // Magic Select: the blocks of the clicked block's kind connected to it
+                if ("magic_select".equals(action)) {
+                    if (p.center() == null) return;
+                    int max = p.amount() > 0 ? Math.min(p.amount(), 500_000) : 50_000;
+                    dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler.fuzzySelectAt(
+                        player, BlockPos3i.of(p.center().getX(), p.center().getY(), p.center().getZ()), max);
+                    return;
+                }
                 runOp(player, action, p);
                 return;
             }

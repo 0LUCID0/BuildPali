@@ -215,6 +215,12 @@ public class PanelViews {
             else st.activateBoxSelectTool();
             if (onRebuild != null) onRebuild.run();
         })));
+        row2.child(w(armChip(Text.translatable("gui.panel.quick.magic").getString(),
+                "magic_select".equals(st.activeTool), b -> {
+            if ("magic_select".equals(st.activeTool)) st.deactivateActiveTool();
+            else st.activateMagicSelectTool();
+            if (onRebuild != null) onRebuild.run();
+        })));
         row2.child(w(armChip(Text.translatable("gui.panel.quick.biome").getString(),
                 "biome_paint".equals(st.activeTool), b -> {
             if ("biome_paint".equals(st.activeTool)) st.deactivateActiveTool();

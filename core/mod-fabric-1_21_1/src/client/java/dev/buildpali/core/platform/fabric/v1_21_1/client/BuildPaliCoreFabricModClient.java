@@ -119,6 +119,22 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
             LOGGER.warn("Could not register schematic-list receiver: {}", e.getMessage());
         }
 
+        // ── Selection shape S2C receiver (a selection that is not a plain box) ──
+        try {
+            ClientPlayNetworking.registerGlobalReceiver(
+                SelectionCustomPayloads.SELECTION_SHAPE_ID,
+                (payload, context) -> {
+                    try {
+                        Class<?> storeClass = Class.forName(
+                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore");
+                        storeClass.getMethod("set", long[].class).invoke(null, (Object) payload.packed());
+                    } catch (Exception ignored) {}
+                }
+            );
+        } catch (Exception e) {
+            LOGGER.warn("Could not register selection-shape receiver: {}", e.getMessage());
+        }
+
         // ── Blueprint thumbnail S2C receiver ──
         try {
             ClientPlayNetworking.registerGlobalReceiver(

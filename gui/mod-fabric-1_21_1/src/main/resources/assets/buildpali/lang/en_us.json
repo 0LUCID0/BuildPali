@@ -191,6 +191,8 @@
   "gui.panel.quick.brush": "Brush",
   "gui.panel.quick.pos1": "Pos1",
   "gui.panel.quick.select": "Select",
+  "gui.panel.quick.magic": "Magic",
+  "gui.tool_state.magic_select": "Magic Select: click a block to select it and the same blocks touching it · Esc to stop",
   "gui.panel.quick.biome": "Biome",
   "gui.panel.quick.tree": "Tree",
   "gui.panel.quick.pos2": "Pos2",

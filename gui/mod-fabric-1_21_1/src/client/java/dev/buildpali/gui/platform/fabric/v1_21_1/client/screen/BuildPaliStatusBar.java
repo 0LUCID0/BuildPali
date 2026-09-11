@@ -67,6 +67,13 @@ public class BuildPaliStatusBar {
         leftGroup.gap(8);
 
         String volumeText = state.hasSelection && !state.selectionSize.isBlank() ? state.selectionSize : "-";
+        int shaped = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.size();
+        if (state.hasSelection && shaped > 0) {
+            // a magic / union / sphere selection: count its blocks, not its box's
+            int cut = volumeText.indexOf(" (");
+            String dims = cut > 0 ? volumeText.substring(0, cut) : volumeText;
+            volumeText = dims + " (" + Text.translatable("gui.server_parser.blocks_count", shaped).getString() + ")";
+        }
         var selLabel = Components.label(Text.literal("📐 " + shortText(volumeText, 14)));
         selLabel.color(Color.ofArgb(state.hasSelection ? 0xFFA5B4FC : 0xFF71717A));
         tooltip(selLabel, Text.translatable("gui.status.selection_tooltip", state.hasSelection ? volumeText : Text.translatable("gui.status.no_selection").getString()));

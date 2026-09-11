@@ -187,6 +187,37 @@ public final class SelectionCustomPayloads {
         @Override public Id<? extends CustomPayload> getId() { return SCHEM_LIST_ID; }
     }
 
+    // ── Selection shape ─────────────────────────────────────────────────────
+    // The blocks of a selection that is not a plain box (magic select, union, sphere...), so
+    // the client can show exactly what is selected. Empty: a plain box (or too big to send).
+
+    public static final CustomPayload.Id<SelectionShapePayload> SELECTION_SHAPE_ID =
+        new CustomPayload.Id<>(Identifier.of("buildpali", "selection_shape"));
+
+    /** Blocks sent at most; a bigger shape is shown as its box. */
+    public static final int MAX_SHAPE_BLOCKS = 16384;
+
+    public static final PacketCodec<PacketByteBuf, SelectionShapePayload> SELECTION_SHAPE_CODEC =
+        PacketCodec.of(
+            (payload, buf) -> {
+                long[] packed = payload.packed() == null ? new long[0] : payload.packed();
+                int n = Math.min(packed.length, MAX_SHAPE_BLOCKS);
+                buf.writeVarInt(n);
+                for (int i = 0; i < n; i++) buf.writeLong(packed[i]);
+            },
+            buf -> {
+                int n = Math.max(0, Math.min(MAX_SHAPE_BLOCKS, buf.readVarInt()));
+                long[] packed = new long[n];
+                for (int i = 0; i < n; i++) packed[i] = buf.readLong();
+                return new SelectionShapePayload(packed);
+            }
+        );
+
+    /** @param packed {@code BlockPos.asLong()} of each selected block */
+    public record SelectionShapePayload(long[] packed) implements CustomPayload {
+        @Override public Id<? extends CustomPayload> getId() { return SELECTION_SHAPE_ID; }
+    }
+
     // ── Blueprint thumbnail ─────────────────────────────────────────────────
     // A size x size ABGR top-down picture of a blueprint for the browser.
 

@@ -73,6 +73,7 @@ public class EditorSelectionState extends EditorSettingsState {
     public void clearSelection() {
         selectionSize = ""; pos1 = ""; pos2 = "";
         selectionPos1 = null; selectionPos2 = null;
+        SelectionShapeStore.clear();
         hasSelection = false;
     }
 

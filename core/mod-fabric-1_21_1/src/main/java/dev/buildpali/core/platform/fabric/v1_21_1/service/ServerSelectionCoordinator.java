@@ -33,13 +33,17 @@ public final class ServerSelectionCoordinator {
             // Register listener to notify visualizer-capable clients when selection changes
             s.addChangeListener(sel -> {
                 try {
-                    if (!sel.isComplete()) return;
+                    if (!sel.isComplete()) {
+                        VisualizerNetworkHandler.sendSelectionShape(k, null);   // nothing selected
+                        return;
+                    }
                     BlockPos3i b1 = sel.getPos1();
                     BlockPos3i b2 = sel.getPos2();
                     if (b1 == null || b2 == null) return;
                     BlockPos p1 = new BlockPos(b1.getX(), b1.getY(), b1.getZ());
                     BlockPos p2 = new BlockPos(b2.getX(), b2.getY(), b2.getZ());
                     VisualizerNetworkHandler.sendSelectionToPlayer(k, p1, p2, RegionType.CUBOID);
+                    VisualizerNetworkHandler.sendSelectionShape(k, sel.getActiveRegion());
                 } catch (Throwable ignored) {}
             });
             return s;

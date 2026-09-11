@@ -191,6 +191,8 @@
   "gui.panel.quick.brush": "브러시",
   "gui.panel.quick.pos1": "Pos1",
   "gui.panel.quick.select": "선택",
+  "gui.panel.quick.magic": "마법",
+  "gui.tool_state.magic_select": "마법 선택: 블록을 클릭하면 이어진 같은 블록까지 선택 · Esc 종료",
   "gui.panel.quick.biome": "바이옴",
   "gui.panel.quick.tree": "나무",
   "gui.panel.quick.pos2": "Pos2",
