@@ -1488,6 +1488,30 @@ public final class EditorInteractionTestHarness {
                     : "FAIL server physics still off after the GUI op";
             }, 0));
 
+        // 9u') 다중 선택 — 떨어진 두 상자를 union 한 뒤 채우기. 두 상자만 채워져야 한다(16).
+        //      바운딩 박스(6x2x2=24)로 채워지면 사이 공간까지 채운 것.
+        CASES.add(new Case("selection.union_fills_only_boxes", 60,
+            () -> {
+                runCommand("sel pos1 " + xyz(regionMin(60).add(1, 1, 1)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(regionMin(60).add(2, 2, 2)).replace(',', ' '));
+                runCommand("sel store harness_box_a");
+            },
+            () -> {
+                runCommand("sel pos1 " + xyz(regionMin(60).add(5, 1, 1)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(regionMin(60).add(6, 2, 2)).replace(',', ' '));
+                runCommand("sel union");
+                GuiEditorPackets.op("set", "gold_block");               // packet: after the commands
+            },
+            () -> {
+                int gold = countOf(MC, 60, "minecraft:gold_block");
+                boolean gapEmpty = !isBlock(regionMin(60).add(3, 1, 1), "minecraft:gold_block")
+                        && !isBlock(regionMin(60).add(4, 2, 2), "minecraft:gold_block");
+                runCommand("sel clearregions");
+                return (gold == 16 && gapEmpty)
+                    ? "PASS union of two boxes filled just the boxes (16), not the gap"
+                    : "FAIL gold=" + gold + " gapEmpty=" + gapEmpty + " (24 = filled the bounding box)";
+            }, 1));
+
         // 9j) 블루프린트 브라우저 왕복 — 패널 버튼이 실제로 보내는 순서 그대로:
         //     [저장] save_selection + list  →  [목록 항목 클릭] 목록에 뜬 이름 그대로 load  →  배치.
         //     예전 테스트는 copy 와 save 를 일부러 다른 틱에 나눠 보내 경쟁을 피했는데, 실제 버튼은
