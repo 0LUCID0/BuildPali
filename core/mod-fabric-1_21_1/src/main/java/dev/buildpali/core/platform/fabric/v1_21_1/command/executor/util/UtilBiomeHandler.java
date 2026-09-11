@@ -16,7 +16,15 @@ public final class UtilBiomeHandler {
 
     public static int executeSetBiome(CommandContext<ServerCommandSource> ctx) {
         String biome = StringArgumentType.getString(ctx, "biome");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "setbiome " + biome);
+        // "setbiome" had no selection-command backing it, so this answered
+        // "Unknown command". The selection-based biome writer already exists
+        // behind /bp gen generatebiome — delegate rather than duplicate it.
+        ServerCommandSource source = ctx.getSource();
+        var server = source.getServer();
+        if (server == null) return 0;
+        String bare = biome.startsWith("minecraft:") ? biome.substring("minecraft:".length()) : biome;
+        server.getCommandManager().executeWithPrefix(source, "/bp gen generatebiome " + bare);
+        return 1;
     }
 
     public static int executeBiomeList(CommandContext<ServerCommandSource> ctx, int page) {

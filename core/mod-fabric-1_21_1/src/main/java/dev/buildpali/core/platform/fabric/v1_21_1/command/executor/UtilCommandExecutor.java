@@ -87,33 +87,60 @@ public final class UtilCommandExecutor {
         return UtilAnalysisHandler.executeDistr(ctx, clipboard);
     }
 
+
+    /**
+     * Shared reporting for the util edits. These previously routed to
+     * {@code executeShapeCommand("<name>")} with no matching selection command,
+     * so each answered "Unknown command or invalid syntax".
+     */
+    private interface UtilOp { int run(net.minecraft.server.network.ServerPlayerEntity player); }
+
+    private static int runUtil(CommandContext<ServerCommandSource> ctx, String msgKey, UtilOp op) {
+        ServerCommandSource source = ctx.getSource();
+        try {
+            int n = op.run(source.getPlayerOrThrow());
+            final int count = n;
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(msgKey, "count", String.valueOf(count)), false);
+            return 1;
+        } catch (Exception e) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+            return 0;
+        }
+    }
+
     public static int executeDrain(CommandContext<ServerCommandSource> ctx) {
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "drain " + radius);
+        return runUtil(ctx, "msg.drain.success",
+            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.drain(p, radius));
     }
 
     public static int executeFixWater(CommandContext<ServerCommandSource> ctx) {
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "fixwater " + radius);
+        return runUtil(ctx, "msg.fixfluid.success",
+            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.fixWater(p, radius));
     }
 
     public static int executeFixLava(CommandContext<ServerCommandSource> ctx) {
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "fixlava " + radius);
+        return runUtil(ctx, "msg.fixfluid.success",
+            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.fixLava(p, radius));
     }
 
     public static int executeRemoveAbove(CommandContext<ServerCommandSource> ctx, int size, int height) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "removeabove " + size + " " + height);
+        return runUtil(ctx, "msg.count.result",
+            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.removeAbove(p, size, height));
     }
 
     public static int executeRemoveBelow(CommandContext<ServerCommandSource> ctx, int size, int depth) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "removebelow " + size + " " + depth);
+        return runUtil(ctx, "msg.count.result",
+            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.removeBelow(p, size, depth));
     }
 
     public static int executeRemoveNear(CommandContext<ServerCommandSource> ctx) {
         String block = PatternArgumentType.getPattern(ctx, "block");
         int size = IntegerArgumentType.getInteger(ctx, "size");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "removenear " + block + " " + size);
+        return runUtil(ctx, "msg.count.result",
+            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.removeNear(p, block, size));
     }
 
     public static int executeReplaceNear(CommandContext<ServerCommandSource> ctx) {
@@ -131,7 +158,8 @@ public final class UtilCommandExecutor {
     public static int executeFillRecursive(CommandContext<ServerCommandSource> ctx) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "fillr " + pattern + " " + radius);
+        return runUtil(ctx, "msg.count.result",
+            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.fillRecursive(p, pattern, radius));
     }
 
     public static int executeSpeedInfo(CommandContext<ServerCommandSource> ctx) {

@@ -67,6 +67,21 @@ public final class GuiEditorPackets {
         send("builder", "snapshot", "sphere", "stone", 1, 1, BlockPos.ORIGIN, "");
     }
 
+    /** Ask the server for the schematic (blueprint) list. */
+    public static void schemList() {
+        send("schem", "list", "sphere", "", 1, 1, BlockPos.ORIGIN, "");
+    }
+
+    /** Load a schematic into the clipboard and get its blocks for the paste preview. */
+    public static void schemLoad(String name) {
+        send("schem", "load", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN, "");
+    }
+
+    /** Save the player's current clipboard as a named blueprint. */
+    public static void schemSave(String name) {
+        send("schem", "save", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN, "");
+    }
+
     public static void strokeBegin() {
         send("brush", "stroke_begin", "sphere", "stone", 1, 1, BlockPos.ORIGIN, "");
     }

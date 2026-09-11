@@ -2,6 +2,8 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.view;
 
 import java.util.function.IntConsumer;
 import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
@@ -238,7 +240,7 @@ public class PanelViews {
         int amt = Math.max(1, st.brushAmount);
         String block = st.brushBlock == null || st.brushBlock.isBlank() ? "stone" : st.brushBlock;
         String mask = st.brushMask == null ? "" : st.brushMask.trim();
-        dev.buildpali.gui.integration.GuiEditorPackets.configureBrush(st.brushType, block, r, amt, mask);
+        GuiEditorPackets.configureBrush(st.brushType, block, r, amt, mask);
     }
 
     /** 브러시를 바인딩하고 뷰포트 드래그 페인트 도구를 arm 한다. */
@@ -597,18 +599,69 @@ public class PanelViews {
 
     // ── 우측 도크 패널(정보/보조 뷰) ──────────────────────
 
+    /**
+     * 블루프린트 브라우저 (AXIOM 스타일). 이름을 외워서 타이핑하는 대신 서버가 보내준
+     * 스키매틱 목록을 그대로 보여주고, 한 줄을 고르면 클립보드로 불러와 뷰포트에
+     * 실블록 고스트로 미리보기가 뜬다. 배치는 기존 붙여넣기 흐름을 그대로 쓴다.
+     */
     public static void buildIoView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.io.header").getString()));
+
+        // 패널을 열 때마다 목록을 새로 요청한다 (응답은 비동기 → 새로고침으로 다시 그림).
+        GuiEditorPackets.schemList();
+
+        var entries = SchematicListStore.getEntries();
+        String selected = SchematicListStore.getSelected();
+
+        content.child(fullWidthBtn(Text.translatable("gui.panel.io.refresh").getString(), b -> {
+            GuiEditorPackets.schemList();
+            if (onRebuild != null) onRebuild.run();
+        }));
+
+        if (entries.isEmpty()) {
+            content.child(infoLabel(Text.translatable("gui.panel.io.empty").getString()));
+        } else {
+            content.child(infoLabel(Text.translatable("gui.panel.io.count", entries.size()).getString()));
+            for (var e : entries) {
+                final String name = e.name();
+                boolean isSel = name.equals(selected);
+                String label = (isSel ? "§e▸ " : "§7• ") + name
+                        + (e.size() == null || e.size().isEmpty() ? "" : " §8(" + e.size() + ")");
+                content.child(fullWidthBtn(label, b -> {
+                    SchematicListStore.setSelected(name);
+                    GuiEditorPackets.schemLoad(name);
+                    EditorState.get().showToast(
+                            Text.translatable("gui.panel.io.loaded", name).getString(), false);
+                    if (onRebuild != null) onRebuild.run();
+                }));
+            }
+        }
+
+        // 선택한 블루프린트를 커서 위치에 배치 / 삭제
+        if (selected != null && !selected.isEmpty()) {
+            content.child(halfBtnRow(
+                Text.translatable("gui.panel.io.place").getString(), b -> GuiEditorPackets.op("paste"),
+                Text.translatable("gui.panel.io.delete").getString(), b -> {
+                    CommandBuilder.sendSchematicDeleteCommand(selected);
+                    SchematicListStore.setSelected("");
+                    GuiEditorPackets.schemList();
+                    if (onRebuild != null) onRebuild.run();
+                }
+            ));
+        }
+
+        // 현재 선택영역을 새 블루프린트로 저장 (이름은 여기서만 직접 입력)
+        content.child(infoLabel(Text.translatable("gui.panel.io.save_header").getString()));
         var nameBox = Components.textBox(Sizing.fill(100), "my_structure");
         content.child(w(nameBox));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.io.save").getString(), b -> CommandBuilder.sendSchematicSaveCommand(nameBox.getText()),
-            Text.translatable("gui.panel.io.load").getString(), b -> CommandBuilder.sendSchematicLoadCommand(nameBox.getText())
-        ));
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.io.list").getString(), b -> CommandBuilder.sendSchematicListCommand(),
-            Text.translatable("gui.panel.io.delete").getString(), b -> CommandBuilder.sendSchematicDeleteCommand(nameBox.getText())
-        ));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.io.save").getString(), b -> {
+            // 선택영역을 클립보드로 복사한 뒤 그 클립보드를 블루프린트로 저장한다.
+            GuiEditorPackets.op("copy");
+            GuiEditorPackets.schemSave(nameBox.getText());
+            GuiEditorPackets.schemList();
+            if (onRebuild != null) onRebuild.run();
+        }));
+
         content.child(fullWidthBtn(Text.translatable("gui.panel.io.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(5)));
     }
 

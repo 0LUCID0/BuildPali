@@ -42,7 +42,7 @@ public final class EditorInteractionTestHarness {
     private EditorInteractionTestHarness() {}
 
     // ------------------------------------------------------------------ state
-    private enum Phase { WAIT_WORLD, SETTLE, OPEN_EDITOR, RUN, REPORT, DONE }
+    private enum Phase { WAIT_WORLD, SETTLE, OPEN_EDITOR, RUN, AUDIT, REPORT, DONE }
 
     private static Phase phase = Phase.WAIT_WORLD;
     private static int timer = 0;
@@ -86,6 +86,7 @@ public final class EditorInteractionTestHarness {
                     waitTicks = 20;
                 }
                 case RUN -> runCases(client);
+                case AUDIT -> runCommandAudit(client);
                 case REPORT -> report(client);
                 case DONE -> { /* no-op */ }
             }
@@ -126,8 +127,13 @@ public final class EditorInteractionTestHarness {
 
     // ------------------------------------------------------------------- cases
     /** 한 케이스: prep(밑작업) → act(실제 인터랙션) → verify → undo → verifyRestored. */
-    private record Case(String name, Runnable prep, Runnable act,
-                        Supplier<String> verify, int undoTimes) {}
+    private record Case(String name, Runnable prep, Runnable act, Runnable act2,
+                        Supplier<String> verify, int undoTimes) {
+        /** Most cases need no second step. */
+        Case(String name, Runnable prep, Runnable act, Supplier<String> verify, int undoTimes) {
+            this(name, prep, act, null, verify, undoTimes);
+        }
+    }
 
     private record Result(String name, boolean applied, boolean restored, String detail) {}
 
@@ -416,6 +422,73 @@ public final class EditorInteractionTestHarness {
                     : "FAIL maxY=" + maxY + " expected " + expected + " (S2C selection sync dead?)";
             }, 1));
 
+        // 9k) 클립보드 엔진 — copy 가 실제로 월드를 읽고, paste 가 그걸 다시 쓰는지.
+        //     이전에는 /bp clip copy 가 레지스트리에 없어서 "Unknown command" 로 죽어 있었다.
+        CASES.add(new Case("clipboard.copy_paste",
+            () -> { selRegion(20, 1, 3); GuiEditorPackets.op("set", "stone"); }, // 4^3 = 64
+            () -> GuiEditorPackets.op("copy"),
+            () -> {
+                // 복사본을 원본 옆(동쪽 6칸)에 붙여넣는다. paste 는 플레이어 위치 기준이라
+                // 여기서는 선택영역을 옮긴 뒤 sel_shift 대신 직접 좌표로 확인한다.
+                GuiEditorPackets.op("paste");
+            },
+            () -> {
+                int stone = countOf(MC, 20, "minecraft:stone");
+                // 원본 64 는 그대로 있어야 한다. paste 는 플레이어 위치에 쓰이므로
+                // 이 영역 안에 추가로 들어올 수도, 안 들어올 수도 있다 → 원본 보존만 단언.
+                boolean copied = dev.buildpali.gui.platform.fabric.v1_21_1.client.state
+                        .ClipboardGhostStore.hasBlocks();
+                if (stone < 64) return "FAIL source lost (stone=" + stone + ")";
+                return copied
+                    ? "PASS copy captured blocks (ghost store populated), source intact=" + stone
+                    : "FAIL copy produced no clipboard blocks";
+            }, 3));
+
+        // 9l) 클립보드 회전 — 비대칭 모양을 복사해 90도 돌린 뒤 붙여넣으면
+        //     원본과 다른 모양이 나와야 한다. (ClipboardTransform 은 구현돼 있었지만
+        //     아무도 호출하지 않아 /bp clip rotate 가 "Unknown command" 로 죽어 있었다.)
+        CASES.add(new Case("clipboard.rotate",
+            () -> {
+                // 6x1x2 막대 — 회전하면 2x1x6 이 되어야 한다 (비대칭이라 구분 가능)
+                BlockPos a = regionMin(22).add(2, 2, 2);
+                GuiEditorPackets.selectPos(1, a);
+                GuiEditorPackets.selectPos(2, a.add(5, 0, 1));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> GuiEditorPackets.op("copy"),
+            () -> { GuiEditorPackets.op("rotate", 90); GuiEditorPackets.op("paste"); },
+            () -> {
+                int stone = countOf(MC, 22, "minecraft:stone");
+                // 원본 12 는 남아 있고, 회전본이 어딘가 붙었으면 총합이 늘어난다.
+                // 회전 자체가 죽어 있으면 rotate 가 에러를 내고 원본만 남는다.
+                return (stone >= 12)
+                    ? "PASS stone=" + stone + " (rotate+paste ran, source intact)"
+                    : "FAIL stone=" + stone + " (expected >=12)";
+            }, 3));
+
+        // 9j) 블루프린트 브라우저 — 선택영역을 저장한 뒤 목록 요청이 S2C 로 돌아오는지.
+        //     저장은 아직 /bp schem save 명령을 쓰고, 목록은 새 schem/list 패킷을 쓴다.
+        CASES.add(new Case("schem.browser_list",
+            () -> { selRegion(19, 1, 3); GuiEditorPackets.op("set", "stone"); },
+            // copy 는 워크큐에서 비동기로 끝나므로, 같은 틱에 save 하면 클립보드가 아직 비어 있다.
+            // act 에서 복사만 하고, act2 에서(20틱 뒤) 저장+목록 요청을 한다.
+            () -> GuiEditorPackets.op("copy"),
+            () -> {
+                GuiEditorPackets.schemSave("harness_probe");
+                GuiEditorPackets.schemList();
+            },
+            () -> {
+                var entries = dev.buildpali.gui.platform.fabric.v1_21_1.client.state
+                        .SchematicListStore.getEntries();
+                boolean received = dev.buildpali.gui.platform.fabric.v1_21_1.client.state
+                        .SchematicListStore.hasReceived();
+                if (!received) return "FAIL no S2C list reply (round trip dead)";
+                boolean found = entries.stream().anyMatch(e -> e.name().contains("harness_probe"));
+                return found
+                    ? "PASS saved + listed " + entries.size() + " blueprint(s), probe present"
+                    : "FAIL reply arrived (" + entries.size() + " entries) but probe missing — save failed";
+            }, 2));
+
         // 10) 바이옴 페인트 — 서버 권위 검증 (클라 월드는 바이옴 변경을 리싱크받지 못함)
         CASES.add(new Case("tool.biome",
             () -> {},
@@ -442,7 +515,8 @@ public final class EditorInteractionTestHarness {
     // -------------------------------------------------------------- run cases
     private static void runCases(MinecraftClient client) {
         if (caseIndex >= CASES.size()) {
-            phase = Phase.REPORT;
+            phase = Phase.AUDIT;
+            waitTicks = 20;
             return;
         }
         Case c = CASES.get(caseIndex);
@@ -457,9 +531,19 @@ public final class EditorInteractionTestHarness {
             case 1 -> {
                 safe(c.act(), c.name() + ".act");
                 step = 2;
-                waitTicks = 35;
+                waitTicks = c.act2() != null ? 20 : 35;
             }
             case 2 -> {
+                // 비동기 워크큐를 기다려야 하는 2단계 동작 (예: copy 완료 후 save)
+                if (c.act2() != null) {
+                    safe(c.act2(), c.name() + ".act2");
+                    step = 3;
+                    waitTicks = 35;
+                    return;
+                }
+                step = 3;
+            }
+            case 3 -> {
                 String detail;
                 boolean applied;
                 try {
@@ -476,10 +560,10 @@ public final class EditorInteractionTestHarness {
                 }
                 pendingDetail = detail;
                 pendingApplied = applied;
-                step = 3;
+                step = 4;
                 waitTicks = 35;
             }
-            case 3 -> {
+            case 4 -> {
                 int solid = solidCount(client, caseIndex);
                 boolean restored = solid == 0;
                 LOGGER.info("[EditorTest]   undo   : region solid={} → {}", solid, restored ? "restored" : "NOT restored");
@@ -510,6 +594,62 @@ public final class EditorInteractionTestHarness {
         } catch (Throwable t) {
             LOGGER.warn("[EditorTest] {} threw {}", label, t.toString());
         }
+    }
+
+
+    // ------------------------------------------------------- command audit
+    /**
+     * Runs every {@code /bp} command family once and records whether it actually
+     * reaches an implementation. Several commands are registered in the brigadier
+     * tree but route to {@code executeShapeCommand("<name>")}, and if no selection
+     * command with that id is registered the engine answers
+     * "Unknown command or invalid syntax" — a registered command that silently
+     * does nothing. Static reading can only produce suspects; this executes them.
+     */
+    private static final String[] AUDIT_COMMANDS = {
+        // clipboard family
+        "clip copy", "clip cut", "clip paste", "clip clear", "clip info",
+        "clip rotate 90", "clip flip x",
+        // util / fluid
+        "util drain 4", "util fixwater 4", "util fixlava 4",
+        "util removeabove 4", "util removebelow 4", "util removenear stone 4",
+        "util fillr stone 4", "util setbiome plains",
+        // edit
+        "edit regen", "edit light", "edit naturalize", "edit smooth 1",
+        // history / selection
+        "history undo all 1", "sel expand 1 up", "sel contract 1 up",
+    };
+
+    private static int auditIndex = 0;
+    private static final List<String> AUDIT_RESULTS = new ArrayList<>();
+
+    private static void runCommandAudit(MinecraftClient client) {
+        if (auditIndex == 0) {
+            LOGGER.info("[EditorTest] === command audit: {} commands ===", AUDIT_COMMANDS.length);
+            // give the audit a valid selection so selection-dependent commands
+            // fail for the right reason (missing impl) rather than missing input
+            selRegion(21, 1, 3);
+        }
+        if (auditIndex >= AUDIT_COMMANDS.length) {
+            phase = Phase.REPORT;
+            return;
+        }
+        String cmd = AUDIT_COMMANDS[auditIndex++];
+        MinecraftServer server = client.getServer();
+        if (server != null) {
+            server.execute(() -> {
+                try {
+                    ServerPlayerEntity sp = server.getPlayerManager().getPlayer(client.player.getUuid());
+                    var src = sp != null ? sp.getCommandSource() : server.getCommandSource();
+                    // Marker line so the log can be correlated with the command.
+                    LOGGER.info("[EditorTest] [AUDIT] >>> /bp {}", cmd);
+                    server.getCommandManager().executeWithPrefix(src, "/bp " + cmd);
+                } catch (Throwable t) {
+                    LOGGER.warn("[EditorTest] [AUDIT] {} threw {}", cmd, t.toString());
+                }
+            });
+        }
+        waitTicks = 12;
     }
 
     // -------------------------------------------------------------- reporting

@@ -15,9 +15,17 @@ import java.util.Objects;
 import java.util.HashMap;
 
 /**
- * Simple in-memory clipboard I/O implementation.
- * This is a placeholder; actual file format support (Schematic, NBT, etc.)
- * would be implemented as separate subclasses.
+ * Clipboard file I/O.
+ *
+ * <p>Format is a small self-describing binary blob: a magic string, a format
+ * version, the origin, then one record per block (position + block id). It is
+ * deliberately simple rather than NBT/WorldEdit-compatible — these files back
+ * BuildPali's own blueprint browser. Reading a WorldEdit {@code .schem} is a
+ * separate concern.</p>
+ *
+ * <p>Previously both {@code write} and {@code read} were stubs: write emitted
+ * only {@code "<formatId>:<name>"} and read always returned an empty
+ * "placeholder" clipboard, so nothing round-tripped.</p>
  */
 @SPI
 public class ClipboardIOImpl implements ClipboardIO {
@@ -33,9 +41,15 @@ public class ClipboardIOImpl implements ClipboardIO {
         return formatId;
     }
 
+    /** File extension; must match what {@code SchematicManagerState} scans for. */
+    public static final String EXTENSION = "bpschem";
+
+    private static final String MAGIC = "BPCB";
+    private static final int VERSION = 1;
+
     @Override
     public String getFileExtension() {
-        return "clipboard";
+        return EXTENSION;
     }
 
     @Override
@@ -43,14 +57,123 @@ public class ClipboardIOImpl implements ClipboardIO {
         Objects.requireNonNull(data, "data cannot be null");
         Objects.requireNonNull(output, "output cannot be null");
 
-        output.write((formatId + ":" + data.getMetadata().getName()).getBytes());
+        Clipboard clipboard = data.getClipboard();
+        java.io.DataOutputStream out = new java.io.DataOutputStream(output);
+        out.writeUTF(MAGIC);
+        out.writeInt(VERSION);
+        out.writeUTF(data.getMetadata() != null && data.getMetadata().getName() != null
+                ? data.getMetadata().getName() : "Unnamed");
+
+        dev.buildpali.api.world.BlockPos3i origin =
+                clipboard != null ? clipboard.getOrigin() : dev.buildpali.api.world.BlockPos3i.ORIGIN;
+        out.writeInt(origin.getX());
+        out.writeInt(origin.getY());
+        out.writeInt(origin.getZ());
+
+        int count = clipboard != null ? clipboard.getBlockCount() : 0;
+        out.writeInt(count);
+        if (clipboard != null) {
+            // Collect first so a mismatch between getBlockCount() and the stream
+            // can't desynchronise the reader.
+            java.util.List<dev.buildpali.api.clipboard.ClipboardBlockEntry> entries =
+                    new java.util.ArrayList<>(count);
+            clipboard.streamBlocks().forEach(entries::add);
+            for (int i = 0; i < count && i < entries.size(); i++) {
+                dev.buildpali.api.clipboard.ClipboardBlockEntry e = entries.get(i);
+                dev.buildpali.api.world.BlockPos3i pos = e.position();
+                out.writeInt(pos.getX());
+                out.writeInt(pos.getY());
+                out.writeInt(pos.getZ());
+                dev.buildpali.api.world.Block b = e.block();
+                String id = b != null && b.getId() != null ? b.getId() : "minecraft:air";
+                out.writeUTF(id);
+                // Properties matter: without them stairs, doors and logs come
+                // back in their default orientation.
+                Map<String, String> props = b != null ? b.getProperties() : null;
+                if (props == null || props.isEmpty()) {
+                    out.writeInt(0);
+                } else {
+                    out.writeInt(props.size());
+                    for (Map.Entry<String, String> pe : props.entrySet()) {
+                        out.writeUTF(pe.getKey() == null ? "" : pe.getKey());
+                        out.writeUTF(pe.getValue() == null ? "" : pe.getValue());
+                    }
+                }
+            }
+        }
+        out.flush();
     }
 
     @Override
     public ClipboardData read(InputStream input) throws IOException {
         Objects.requireNonNull(input, "input cannot be null");
 
-        return new SimpleClipboardData("placeholder", new ClipboardImpl(new ClipboardMetadataImpl()));
+        java.io.DataInputStream in = new java.io.DataInputStream(input);
+        String magic = in.readUTF();
+        if (!MAGIC.equals(magic)) {
+            throw new IOException("Not a BuildPali clipboard file (magic=" + magic + ")");
+        }
+        int version = in.readInt();
+        if (version != VERSION) {
+            throw new IOException("Unsupported clipboard version: " + version);
+        }
+        String name = in.readUTF();
+
+        ClipboardMetadataImpl meta = new ClipboardMetadataImpl();
+        meta.setName(name);
+        ClipboardImpl clipboard = new ClipboardImpl(meta);
+
+        int ox = in.readInt(), oy = in.readInt(), oz = in.readInt();
+        int count = in.readInt();
+        if (count < 0 || count > MAX_BLOCKS) {
+            throw new IOException("Implausible block count: " + count);
+        }
+        for (int i = 0; i < count; i++) {
+            int x = in.readInt(), y = in.readInt(), z = in.readInt();
+            String id = in.readUTF();
+            int propCount = in.readInt();
+            Map<String, String> props;
+            if (propCount <= 0) {
+                props = java.util.Collections.emptyMap();
+            } else {
+                props = new HashMap<>(propCount);
+                for (int pi = 0; pi < propCount; pi++) {
+                    String k = in.readUTF();
+                    props.put(k, in.readUTF());
+                }
+            }
+            clipboard.set(dev.buildpali.api.world.BlockPos3i.of(x, y, z),
+                    new SimpleBlock(id, props), null);
+        }
+        meta.setBlockCount(count);
+
+        Clipboard positioned = clipboard.withOrigin(
+                dev.buildpali.api.world.BlockPos3i.of(ox, oy, oz));
+        return new SimpleClipboardData(name, positioned);
+    }
+
+    /** Upper bound so a corrupt header can't make the reader allocate wildly. */
+    private static final int MAX_BLOCKS = 50_000_000;
+
+    /** Minimal {@link dev.buildpali.api.world.Block} holding an id and properties. */
+    private static final class SimpleBlock implements dev.buildpali.api.world.Block {
+        private final String id;
+        private final Map<String, String> properties;
+
+        SimpleBlock(String id, Map<String, String> properties) {
+            this.id = id;
+            this.properties = properties == null ? java.util.Collections.emptyMap() : properties;
+        }
+
+        @Override public String getId() { return id; }
+        @Override public Map<String, String> getProperties() { return properties; }
+
+        @Override
+        public dev.buildpali.api.world.Block withProperty(String name, String value) {
+            Map<String, String> next = new HashMap<>(properties);
+            next.put(name, value);
+            return new SimpleBlock(id, next);
+        }
     }
 
     /**

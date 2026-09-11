@@ -106,7 +106,11 @@ public final class SchematicManagerState {
         public List<SchematicInfo> list() {
             try {
                 return Files.list(schematicsDir)
-                    .filter(p -> p.toString().endsWith(".schem") || p.toString().endsWith(".schematic"))
+                    .filter(p -> {
+                        String n = p.toString();
+                        return n.endsWith("." + clipboardIO.getFileExtension())
+                            || n.endsWith(".schem") || n.endsWith(".schematic");
+                    })
                     .map(p -> {
                         String name = p.getFileName().toString();
                         String size;
@@ -126,8 +130,9 @@ public final class SchematicManagerState {
 
         @Override
         public boolean exists(String name) {
-            return Files.exists(schematicsDir.resolve(name + ".schem")) ||
-                   Files.exists(schematicsDir.resolve(name + ".schematic"));
+            return Files.exists(schematicsDir.resolve(name + "." + clipboardIO.getFileExtension()))
+                || Files.exists(schematicsDir.resolve(name + ".schem"))
+                || Files.exists(schematicsDir.resolve(name + ".schematic"));
         }
 
         @Override
@@ -159,7 +164,10 @@ public final class SchematicManagerState {
 
         @Override
         public boolean delete(String name) throws Exception {
-            Path path = schematicsDir.resolve(name + ".schem");
+            Path path = schematicsDir.resolve(name + "." + clipboardIO.getFileExtension());
+            if (!Files.exists(path)) {
+                path = schematicsDir.resolve(name + ".schem");
+            }
             if (!Files.exists(path)) {
                 path = schematicsDir.resolve(name + ".schematic");
             }

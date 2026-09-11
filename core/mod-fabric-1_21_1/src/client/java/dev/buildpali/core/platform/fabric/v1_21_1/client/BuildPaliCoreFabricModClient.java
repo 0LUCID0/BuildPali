@@ -100,6 +100,23 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
             LOGGER.warn("Could not register selection receiver: {}", e.getMessage());
         }
 
+        // ── Register schematic (blueprint) list S2C receiver ──
+        try {
+            ClientPlayNetworking.registerGlobalReceiver(
+                SelectionCustomPayloads.SCHEM_LIST_ID,
+                (payload, context) -> {
+                    java.util.List<String> entries = payload.entries();
+                    try {
+                        Class<?> storeClass = Class.forName(
+                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore");
+                        storeClass.getMethod("setEntries", java.util.List.class).invoke(null, entries);
+                    } catch (Exception ignored) {}
+                }
+            );
+        } catch (Exception e) {
+            LOGGER.warn("Could not register schematic-list receiver: {}", e.getMessage());
+        }
+
         // ── Register schematic verification S2C receiver ──
         try {
             ClientPlayNetworking.registerGlobalReceiver(

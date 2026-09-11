@@ -2,23 +2,73 @@ package dev.buildpali.core.logic.clipboard.transform;
 
 import dev.buildpali.api.clipboard.Clipboard;
 import dev.buildpali.api.clipboard.ClipboardBounds;
+import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Adapter utilities to bridge API Clipboard <-> ClipboardTransform.ClipboardData
  */
-final class ClipboardTransformAdapters {
+public final class ClipboardTransformAdapters {
     private ClipboardTransformAdapters() {}
 
-    static class ApiClipboardData implements ClipboardTransform.ClipboardData {
+    /**
+     * Renders a block as the {@code id[k=v,...]} state string the transform
+     * routines parse. Previously this adapter called {@code Block.toString()},
+     * which is the object's identity for most implementations — so block ids
+     * were garbage by the time rotation looked at them.
+     */
+    public static String toBlockState(Block block) {
+        if (block == null) return "minecraft:air";
+        String id = block.getId() != null ? block.getId() : "minecraft:air";
+        Map<String, String> props = block.getProperties();
+        if (props == null || props.isEmpty()) return id;
+        StringBuilder sb = new StringBuilder(id).append('[');
+        boolean first = true;
+        for (Map.Entry<String, String> e : props.entrySet()) {
+            if (!first) sb.append(',');
+            sb.append(e.getKey()).append('=').append(e.getValue());
+            first = false;
+        }
+        return sb.append(']').toString();
+    }
+
+    /** Parses {@code id[k=v,...]} back into an id plus property map. */
+    public static ParsedState parseBlockState(String state) {
+        if (state == null || state.isEmpty()) return new ParsedState("minecraft:air", new HashMap<String, String>());
+        int b = state.indexOf('[');
+        if (b < 0) return new ParsedState(state, new HashMap<String, String>());
+        String id = state.substring(0, b);
+        Map<String, String> props = new HashMap<String, String>();
+        int end = state.lastIndexOf(']');
+        String body = end > b ? state.substring(b + 1, end) : "";
+        for (String pair : body.split(",")) {
+            if (pair.isEmpty()) continue;
+            int eq = pair.indexOf('=');
+            if (eq > 0) props.put(pair.substring(0, eq).trim(), pair.substring(eq + 1).trim());
+        }
+        return new ParsedState(id, props);
+    }
+
+    public static final class ParsedState {
+        public final String id;
+        public final Map<String, String> properties;
+        ParsedState(String id, Map<String, String> properties) {
+            this.id = id;
+            this.properties = properties;
+        }
+    }
+
+    public static class ApiClipboardData implements ClipboardTransform.ClipboardData {
         private final int width, height, length;
         private final int[] offset;
         private final List<String> blocks; // flat list size width*height*length
 
-        ApiClipboardData(Clipboard clipboard) {
+        public ApiClipboardData(Clipboard clipboard) {
             // compute bounds
             ClipboardBounds bounds = clipboard.getBounds();
             BlockPos3i min = bounds.getMin();
@@ -40,7 +90,7 @@ final class ClipboardTransformAdapters {
                 int z = p.getZ() + offset[2];
                 if (x < 0 || x >= width || y < 0 || y >= height || z < 0 || z >= length) return;
                 int idx = (y * length + z) * width + x;
-                blocks.set(idx, entry.block().toString());
+                blocks.set(idx, toBlockState(entry.block()));
             });
         }
 

@@ -72,6 +72,63 @@ public final class ShapeBiomeGhostHelper {
         }
     }
 
+    /**
+     * Sends a clipboard's own contents to the client as a ghost-block map, for
+     * the blueprint browser: a schematic that has been loaded but not placed
+     * yet has no world position to read from, so the blocks come from the
+     * {@link dev.buildpali.api.clipboard.Clipboard} instead.
+     *
+     * <p>Positions are emitted relative to the clipboard's minimum corner, the
+     * same convention {@link #sendClipboardGhostMap} uses, so the client-side
+     * paste preview renders it unchanged.</p>
+     */
+    public static void sendClipboardGhostMapFromClipboard(
+            ServerPlayerEntity player,
+            dev.buildpali.api.clipboard.Clipboard clipboard) {
+        try {
+            if (player == null || clipboard == null) return;
+
+            Map<BlockPos, Integer> ghostMap = new LinkedHashMap<>();
+            int[] min = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE};
+            var entries = clipboard.streamBlocks().limit(MAX_GHOST_BLOCKS).toList();
+            for (var e : entries) {
+                BlockPos3i pos = e.position();
+                if (pos == null) continue;
+                min[0] = Math.min(min[0], pos.getX());
+                min[1] = Math.min(min[1], pos.getY());
+                min[2] = Math.min(min[2], pos.getZ());
+            }
+            if (min[0] == Integer.MAX_VALUE) return; // empty clipboard
+
+            for (var e : entries) {
+                BlockPos3i pos = e.position();
+                dev.buildpali.api.world.Block block = e.block();
+                if (pos == null || block == null) continue;
+                String id = block.getId();
+                if (id == null || id.contains("air")) continue;
+                BlockState state = resolveState(id);
+                if (state == null) continue;
+                ghostMap.put(
+                    new BlockPos(pos.getX() - min[0], pos.getY() - min[1], pos.getZ() - min[2]),
+                    net.minecraft.block.Block.STATE_IDS.getRawId(state));
+            }
+            VisualizerNetworkHandler.sendGhostBlockMap(player, ghostMap);
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "sendClipboardGhostMapFromClipboard failed: " + e.getMessage());
+        }
+    }
+
+    /** Resolves a block id string to its default state, or null if unknown. */
+    private static BlockState resolveState(String id) {
+        try {
+            Identifier ident = Identifier.of(id.contains(":") ? id : "minecraft:" + id);
+            var block = net.minecraft.registry.Registries.BLOCK.get(ident);
+            return block != null ? block.getDefaultState() : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     /** Find a 4-arg set(int,int,int,T) method on a class or its supertypes. */
     public static Method findSetMethod(Class<?> cls) {
         for (Method m : cls.getMethods()) {

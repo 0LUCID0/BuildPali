@@ -89,6 +89,13 @@ public final class ServerEditorActionHandler {
                 return;
             }
 
+            // Blueprint browser: push the schematic list, or load one into the
+            // clipboard and hand the client its blocks for the paste preview.
+            if ("schem".equals(p.tool())) {
+                handleSchem(player, action, p);
+                return;
+            }
+
             // Positional generation tools (viewport click/drag): biome column / tree
             if ("biome".equals(p.tool()) || "tree".equals(p.tool())) {
                 if (throttled(player)) return;
@@ -126,6 +133,70 @@ public final class ServerEditorActionHandler {
             }
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "editor action failed", e);
+        }
+    }
+
+    /**
+     * Blueprint browser actions. The GUI never types a schematic name blind:
+     * it asks for the list, shows it, and loads a chosen entry straight into
+     * the clipboard with a live paste preview.
+     */
+    private static void handleSchem(ServerPlayerEntity player, String action, EditorActionPayload p) {
+        var mgr = dev.buildpali.core.platform.fabric.v1_21_1.command.SchematicManagerState.getSchematicManager();
+        if (mgr == null) return;
+
+        switch (action) {
+            case "list" -> {
+                java.util.List<String> entries = new java.util.ArrayList<>();
+                try {
+                    for (var info : mgr.list()) {
+                        if (info == null || info.getName() == null) continue;
+                        // "name size" — one round trip gives the panel both columns.
+                        entries.add(info.getName() + " " + (info.getFormattedSize() == null ? "" : info.getFormattedSize()));
+                    }
+                } catch (Exception e) {
+                    LOGGER.log(Level.WARNING, "schem list failed", e);
+                }
+                try {
+                    net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                        new dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads
+                            .SchemListPayload(entries));
+                } catch (Exception e) {
+                    LOGGER.log(Level.WARNING, "schem list send failed", e);
+                }
+            }
+            case "load" -> {
+                String name = p.block() == null ? "" : p.block().trim();
+                if (name.isEmpty()) return;
+                // The list sends "name size"; accept either form.
+                int sp = name.indexOf(' ');
+                if (sp > 0) name = name.substring(0, sp);
+                // Stored names may carry the file extension.
+                if (name.endsWith(".schem")) name = name.substring(0, name.length() - 6);
+                else if (name.endsWith(".schematic")) name = name.substring(0, name.length() - 10);
+                try {
+                    var clipboard = mgr.load(name);
+                    if (clipboard == null) return;
+                    dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod
+                        .setPlayerClipboard(player.getUuidAsString(), clipboard);
+                    ShapeBiomeGhostHelper.sendClipboardGhostMapFromClipboard(player, clipboard);
+                } catch (Exception e) {
+                    LOGGER.log(Level.WARNING, "schem load failed: " + name, e);
+                }
+            }
+            case "save" -> {
+                String name = p.block() == null ? "" : p.block().trim();
+                if (name.isEmpty()) return;
+                try {
+                    var clipboard = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod
+                        .getPlayerClipboard(player.getUuidAsString());
+                    if (clipboard == null) return;   // nothing copied yet
+                    mgr.save(clipboard, name);
+                } catch (Exception e) {
+                    LOGGER.log(Level.WARNING, "schem save failed: " + name, e);
+                }
+            }
+            default -> { /* ignore */ }
         }
     }
 
