@@ -73,6 +73,17 @@ public final class SelectionGrabHandler {
     private static boolean builderFlipArmed = false;
 
     private static final double PX_PER_BLOCK = 15.0;
+
+    // 광선-축 투영 드래그: 잡은 핸들이 월드 공간의 직선을 정의하고, 매 프레임 커서 광선을
+    // 그 직선에 투영해 "잡기 시작 지점에서 몇 블록 왔는가"를 구한다. 카메라 방향과 무관하고
+    // 부호가 구성상 올바르다. (이전의 픽셀 누적 방식은 부호를 두 번 곱해 항상 +방향만 나왔다.)
+    private static Vec3d grabLineOrigin = null;
+    private static Vec3d grabLineDir = null;
+    private static double grabT0 = Double.NaN;
+    private static int grabAppliedBlocks = 0;
+
+    // 빌더 extrude: 면 핸들 드래그 = 면을 밀어내기(+)/깎기(-). 릴리스 시 1회 적용.
+    private static int builderExtrudeBlocks = 0;
     private static SelectionObject3D objectPreview = null;
     private static boolean overlapModalOpen = false;
     private static int pendingShiftAmount = 0;
@@ -187,6 +198,11 @@ public final class SelectionGrabHandler {
         grabbedAxis = Axis.NONE;
         objectPreview = null;
         resetAccum();
+        builderExtrudeBlocks = 0;
+        EditorState fs = EditorState.get();
+        if (fs.selectionPos1 != null && fs.selectionPos2 != null) {
+            beginLineDrag(faceCenter(fs.selectionPos1, fs.selectionPos2, grabbedFace), grabbedFace.normal());
+        }
         EditorState.get().showToast("§b⊞ §fFace Grab: §e" + faceLabel(grabbedFace), false);
         return true;
     }
@@ -198,6 +214,8 @@ public final class SelectionGrabHandler {
         grabbedFace = Face.NONE;
         objectPreview = SelectionObject3D.from(f.selectionPos1, f.selectionPos2);
         resetAccum();
+        beginLineDrag(new Vec3d(objectPreview.centerX(), objectPreview.centerY(), objectPreview.centerZ()),
+                      axisUnit(grabbedAxis));
         builderPendingBlocks = 0;
         builderPendingDir = "";
         resetRotateFlip();
@@ -214,6 +232,9 @@ public final class SelectionGrabHandler {
         boolean wasGrabbing = isGrabbing();
         // 빌더 모드: 릴리스 시 누적 오프셋을 1회 명령으로 적용 (드래그 중 스팸/undo 폭발 방지)
         String bt = EditorState.get().builderTool;
+        if (grabbedFace != Face.NONE && "extrude".equals(bt) && builderExtrudeBlocks != 0) {
+            GuiEditorPackets.op("extrude_sel", builderExtrudeBlocks, grabbedFace.expandDir());
+        }
         if (grabbedAxis != Axis.NONE && "rotate".equals(bt) && builderRotateDegrees != 0) {
             GuiEditorPackets.op("rotate_sel", builderRotateDegrees);
         }
@@ -243,8 +264,119 @@ public final class SelectionGrabHandler {
         pendingShiftAmount = 0;
         builderPendingBlocks = 0;
         builderPendingDir = "";
+        builderExtrudeBlocks = 0;
         resetRotateFlip();
         resetAccum();
+        grabLineOrigin = null;
+        grabLineDir = null;
+        grabT0 = Double.NaN;
+        grabAppliedBlocks = 0;
+    }
+
+    // ------------------------------------------------------ ray-axis projection
+
+    private static void beginLineDrag(Vec3d origin, Vec3d dir) {
+        grabLineOrigin = origin;
+        grabLineDir = dir.normalize();
+        grabAppliedBlocks = 0;
+        Vec3d[] ray = currentRay();
+        grabT0 = ray == null ? Double.NaN : closestParamOnLine(grabLineOrigin, grabLineDir, ray[0], ray[1]);
+    }
+
+    /**
+     * Blocks travelled along the grabbed line since the grab began, or
+     * {@link Integer#MIN_VALUE} when the cursor ray is parallel to the line
+     * (looking straight down the axis), where no drag is meaningful.
+     */
+    private static int dragBlocks() {
+        if (grabLineOrigin == null || grabLineDir == null) return Integer.MIN_VALUE;
+        Vec3d[] ray = currentRay();
+        if (ray == null) return Integer.MIN_VALUE;
+        double t = closestParamOnLine(grabLineOrigin, grabLineDir, ray[0], ray[1]);
+        if (Double.isNaN(t)) return Integer.MIN_VALUE;
+        if (Double.isNaN(grabT0)) { grabT0 = t; return 0; }
+        return (int) Math.round(t - grabT0);
+    }
+
+    private static Vec3d[] currentRay() {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc == null || mc.player == null) return null;
+        boolean inViewport = ViewportRaycastManager.isCursorInViewport();
+        Vec3d o = (inViewport && ViewportRaycastManager.getCurrentRayOrigin() != null)
+                ? ViewportRaycastManager.getCurrentRayOrigin() : mc.player.getCameraPosVec(1.0f);
+        Vec3d d = (inViewport && ViewportRaycastManager.getCurrentRayDirection() != null)
+                ? ViewportRaycastManager.getCurrentRayDirection() : mc.player.getRotationVec(1.0f);
+        return new Vec3d[]{o, d};
+    }
+
+    /**
+     * Parameter {@code t} of the point on line {@code p0 + t*u} closest to the
+     * ray {@code o + s*d} (closest approach of two lines). NaN when parallel.
+     */
+    static double closestParamOnLine(Vec3d p0, Vec3d u, Vec3d o, Vec3d d) {
+        Vec3d w0 = p0.subtract(o);
+        double a = u.dotProduct(u);
+        double b = u.dotProduct(d);
+        double c = d.dotProduct(d);
+        double dd = u.dotProduct(w0);
+        double e = d.dotProduct(w0);
+        double denom = a * c - b * b;
+        if (Math.abs(denom) < 1e-6) return Double.NaN;
+        return (b * e - c * dd) / denom;
+    }
+
+    private static Vec3d axisUnit(Axis axis) {
+        return switch (axis) {
+            case Y -> new Vec3d(0, 1, 0);
+            case Z -> new Vec3d(0, 0, 1);
+            default -> new Vec3d(1, 0, 0);
+        };
+    }
+
+    private static Vec3d faceCenter(BlockPos p1, BlockPos p2, Face face) {
+        double x1 = Math.min(p1.getX(), p2.getX()), x2 = Math.max(p1.getX(), p2.getX()) + 1;
+        double y1 = Math.min(p1.getY(), p2.getY()), y2 = Math.max(p1.getY(), p2.getY()) + 1;
+        double z1 = Math.min(p1.getZ(), p2.getZ()), z2 = Math.max(p1.getZ(), p2.getZ()) + 1;
+        double mx = (x1 + x2) / 2, my = (y1 + y2) / 2, mz = (z1 + z2) / 2;
+        return switch (face) {
+            case X_MIN -> new Vec3d(x1, my, mz);
+            case X_MAX -> new Vec3d(x2, my, mz);
+            case Y_MIN -> new Vec3d(mx, y1, mz);
+            case Y_MAX -> new Vec3d(mx, y2, mz);
+            case Z_MIN -> new Vec3d(mx, my, z1);
+            case Z_MAX -> new Vec3d(mx, my, z2);
+            default -> new Vec3d(mx, my, mz);
+        };
+    }
+
+    /**
+     * 빌더 extrude 프리뷰: 밀어낸(+) 또는 깎아낼(-) 층이 차지할 박스. 드래그 중이 아니면 null.
+     */
+    public static BlockPos[] builderExtrudePreview() {
+        if (!"extrude".equals(EditorState.get().builderTool)) return null;
+        if (grabbedFace == Face.NONE || builderExtrudeBlocks == 0) return null;
+        EditorState f = EditorState.get();
+        if (f.selectionPos1 == null || f.selectionPos2 == null) return null;
+        int[] lo = {Math.min(f.selectionPos1.getX(), f.selectionPos2.getX()),
+                    Math.min(f.selectionPos1.getY(), f.selectionPos2.getY()),
+                    Math.min(f.selectionPos1.getZ(), f.selectionPos2.getZ())};
+        int[] hi = {Math.max(f.selectionPos1.getX(), f.selectionPos2.getX()),
+                    Math.max(f.selectionPos1.getY(), f.selectionPos2.getY()),
+                    Math.max(f.selectionPos1.getZ(), f.selectionPos2.getZ())};
+        Vec3d n = grabbedFace.normal();
+        int axis = Math.abs(n.x) > 0.5 ? 0 : Math.abs(n.y) > 0.5 ? 1 : 2;
+        int sign = (n.x + n.y + n.z) > 0 ? 1 : -1;
+        int face = sign > 0 ? hi[axis] : lo[axis];
+        int k = builderExtrudeBlocks;
+        int[] a = lo.clone(), b = hi.clone();
+        if (k > 0) {            // new layers beyond the face
+            a[axis] = face + sign;
+            b[axis] = face + sign * k;
+        } else {                // layers carved from the face inward
+            a[axis] = face;
+            b[axis] = face - sign * (-k - 1);
+        }
+        return new BlockPos[]{ new BlockPos(a[0], a[1], a[2]), new BlockPos(b[0], b[1], b[2]) };
     }
 
     private static void resetRotateFlip() {
@@ -398,27 +530,23 @@ public final class SelectionGrabHandler {
     }
 
     private static void handleFaceGrabMove(double dx, double dy) {
-        Vec3d normal = grabbedFace.normal();
-        double accumulated;
-        if (Math.abs(normal.y) > 0.5) {
-            grabAccumY += dy;
-            accumulated = grabAccumY;
-        } else {
-            grabAccumX += dx;
-            accumulated = grabAccumX;
+        // 면 법선 방향 직선 위로 커서를 투영: +는 바깥(확장), -는 안쪽(축소).
+        int blocks = dragBlocks();
+        if (blocks == Integer.MIN_VALUE) return;
+        int delta = blocks - grabAppliedBlocks;
+        if (delta == 0) return;
+        grabAppliedBlocks = blocks;
+
+        if ("extrude".equals(EditorState.get().builderTool)) {
+            builderExtrudeBlocks = blocks;
+            EditorState.get().showToast(blocks > 0 ? "§d⇥ §fextrude +" + blocks
+                                                   : "§d⇤ §fcarve " + (-blocks), false);
+            return;
         }
-
-        int blocks = (int) (accumulated / PX_PER_BLOCK);
-        if (blocks == 0) return;
-
-        if (Math.abs(normal.y) > 0.5) grabAccumY -= blocks * PX_PER_BLOCK;
-        else grabAccumX -= blocks * PX_PER_BLOCK;
-
-        int amount = (int) (blocks * Math.signum(accumulated < 0 ? -1 : 1));
-        if (amount > 0) {
-            GuiEditorPackets.op("expand", amount, grabbedFace.expandDir());
-        } else if (amount < 0) {
-            GuiEditorPackets.op("contract", -amount, grabbedFace.expandDir());
+        if (delta > 0) {
+            GuiEditorPackets.op("expand", delta, grabbedFace.expandDir());
+        } else {
+            GuiEditorPackets.op("contract", -delta, grabbedFace.expandDir());
         }
     }
 
@@ -449,28 +577,17 @@ public final class SelectionGrabHandler {
             return;
         }
 
-        double accumulated;
-        if (grabbedAxis == Axis.Y) {
-            grabAccumY += dy;
-            accumulated = grabAccumY;
-        } else {
-            grabAccumX += dx;
-            accumulated = grabAccumX;
-        }
-
-        int blocks = (int) (accumulated / PX_PER_BLOCK);
-        if (blocks == 0) return;
-
-        if (grabbedAxis == Axis.Y) grabAccumY -= blocks * PX_PER_BLOCK;
-        else grabAccumX -= blocks * PX_PER_BLOCK;
-
-        int amount = (int) (blocks * Math.signum(accumulated < 0 ? -1 : 1));
+        // 축 직선 위로 커서를 투영해 잡기 시작점부터의 절대 블록 수를 구한다 (부호 포함).
+        int blocks = dragBlocks();
+        if (blocks == Integer.MIN_VALUE) return;
+        int amount = blocks - grabAppliedBlocks;
         if (amount == 0) return;
+        grabAppliedBlocks = blocks;
 
         // 빌더 모드(move/stack): 드래그 동안 누적 + 프리뷰만, 명령은 릴리스 시 endGrab 에서.
         String bt = EditorState.get().builderTool;
         if (bt != null && !bt.isEmpty()) {
-            builderPendingBlocks += amount;
+            builderPendingBlocks = blocks;
             builderPendingDir = directionForAxis(grabbedAxis, builderPendingBlocks >= 0 ? 1 : -1);
             // move 는 박스가 따라가고, stack 은 원본 박스 고정(반복 고스트는 렌더러가 표시).
             if ("move".equals(bt) && objectPreview != null) {

@@ -543,6 +543,7 @@
     "help.cmd.edit.clone":  "블록 복제 (원본 유지)",
     "help.cmd.edit.rotate":  "선택영역 제자리 회전",
     "help.cmd.edit.flip":  "선택영역 제자리 반전",
+    "help.cmd.edit.extrude":  "선택영역 면 밀어내기 (음수면 안으로 깎기)",
     "help.cmd.edit.line":  "선 그리기",
     "help.cmd.macro.play":  "매크로 재생",
     "help.cmd.macro.list":  "매크로 목록",

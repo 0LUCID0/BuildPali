@@ -488,6 +488,7 @@
     "help.cmd.edit.clone":  "Clone blocks (source untouched)",
     "help.cmd.edit.rotate":  "Rotate selection in place",
     "help.cmd.edit.flip":  "Mirror selection in place",
+    "help.cmd.edit.extrude":  "Extrude a selection face (negative carves inward)",
     "help.cmd.edit.overlay":  "Overlay surface",
     "help.cmd.edit.naturalize":  "Naturalize terrain",
     "help.cmd.edit.green":  "Convert to grass",

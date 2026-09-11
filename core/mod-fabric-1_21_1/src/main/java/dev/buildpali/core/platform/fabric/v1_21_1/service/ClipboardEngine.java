@@ -287,6 +287,90 @@ public final class ClipboardEngine {
         return finalState.size();
     }
 
+    // -------------------------------------------------------------- extrude
+
+    /**
+     * Extrudes one face of the selection: the boundary layer on side
+     * {@code direction} is replicated {@code amount} layers outward (only its
+     * solid cells, so extruding does not erase what lies beyond), or, when
+     * {@code amount} is negative, that many layers are carved away inward.
+     * The selection follows the result.
+     *
+     * @return cells written, or a negative {@code ERR_*} code
+     */
+    public static int extrude(ServerPlayerEntity player, String direction, int amount) {
+        if (player == null || amount == 0) return ERR_NO_SELECTION;
+        String id = player.getUuidAsString();
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(id);
+        if (sel == null || !sel.isComplete()) return ERR_NO_SELECTION;
+        int[] d = directionVector(direction);
+        if (d == null) return ERR_NO_SELECTION;
+
+        BlockPos3i min = sel.getMin(), max = sel.getMax();
+        int axis = d[0] != 0 ? 0 : d[1] != 0 ? 1 : 2;
+        int sign = d[0] + d[1] + d[2];
+        int[] lo = {min.getX(), min.getY(), min.getZ()};
+        int[] hi = {max.getX(), max.getY(), max.getZ()};
+        int faceCoord = sign > 0 ? hi[axis] : lo[axis];
+        int span = hi[axis] - lo[axis] + 1;
+
+        ServerWorld world = (ServerWorld) player.getWorld();
+        WorldAccess access = new FabricWorldAccess(world);
+        java.util.Map<BlockPos3i, Block> finalState = new java.util.LinkedHashMap<>();
+
+        if (amount > 0) {
+            // Replicate the face layer outward.
+            for (int a = lo[(axis + 1) % 3]; a <= hi[(axis + 1) % 3]; a++) {
+                for (int b = lo[(axis + 2) % 3]; b <= hi[(axis + 2) % 3]; b++) {
+                    int[] c = new int[3];
+                    c[axis] = faceCoord; c[(axis + 1) % 3] = a; c[(axis + 2) % 3] = b;
+                    Block block = access.getBlock(BlockPos3i.of(c[0], c[1], c[2]));
+                    if (block == null || isAir(block)) continue;
+                    for (int i = 1; i <= amount; i++) {
+                        finalState.put(BlockPos3i.of(c[0] + d[0] * i, c[1] + d[1] * i, c[2] + d[2] * i), block);
+                    }
+                }
+            }
+            if (sign > 0) hi[axis] += amount; else lo[axis] -= amount;
+        } else {
+            // Carve inward, never past the opposite face.
+            int layers = Math.min(-amount, span);
+            Block air = new FabricBlockImpl("minecraft:air");
+            for (int i = 0; i < layers; i++) {
+                int layer = faceCoord - sign * i;
+                for (int a = lo[(axis + 1) % 3]; a <= hi[(axis + 1) % 3]; a++) {
+                    for (int b = lo[(axis + 2) % 3]; b <= hi[(axis + 2) % 3]; b++) {
+                        int[] c = new int[3];
+                        c[axis] = layer; c[(axis + 1) % 3] = a; c[(axis + 2) % 3] = b;
+                        finalState.put(BlockPos3i.of(c[0], c[1], c[2]), air);
+                    }
+                }
+            }
+            if (layers < span) {
+                if (sign > 0) hi[axis] -= layers; else lo[axis] += layers;
+            }
+        }
+        if (finalState.isEmpty()) return 0;
+
+        SessionEditRunner.apply(player, session -> finalState.forEach(session::setBlock));
+        BuildPaliCoreFabricMod.setPlayerPos1(id, BlockPos3i.of(lo[0], lo[1], lo[2]));
+        BuildPaliCoreFabricMod.setPlayerPos2(id, BlockPos3i.of(hi[0], hi[1], hi[2]));
+        return finalState.size();
+    }
+
+    private static int[] directionVector(String dir) {
+        if (dir == null) return null;
+        switch (dir.toLowerCase(java.util.Locale.ROOT)) {
+            case "east":  case "e": case "+x": return new int[]{1, 0, 0};
+            case "west":  case "w": case "-x": return new int[]{-1, 0, 0};
+            case "up":    case "u": case "+y": return new int[]{0, 1, 0};
+            case "down":  case "d": case "-y": return new int[]{0, -1, 0};
+            case "south": case "s": case "+z": return new int[]{0, 0, 1};
+            case "north": case "n": case "-z": return new int[]{0, 0, -1};
+            default: return null;
+        }
+    }
+
     // ------------------------------------------------------------ apply ops
 
     /**

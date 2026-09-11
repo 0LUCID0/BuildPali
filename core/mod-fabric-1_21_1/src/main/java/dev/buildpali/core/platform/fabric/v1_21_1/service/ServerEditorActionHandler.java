@@ -71,9 +71,14 @@ public final class ServerEditorActionHandler {
             // packet (never a chat command); we run the matching /bp handler as
             // the player. The command's own permission node gates it.
             if ("op".equals(p.tool())) {
-                // Rotation / flip gizmo: transform the selection in place.
+                // In-place selection transforms driven by the rotate / extrude / flip gizmos.
                 if ("rotate_sel".equals(action)) {
                     ClipboardEngine.rotateSelectionInPlace(player, p.amount());
+                    return;
+                }
+                if ("extrude_sel".equals(action)) {
+                    String dir = p.brushType() == null || p.brushType().isEmpty() ? "up" : p.brushType();
+                    ClipboardEngine.extrude(player, dir, p.amount());
                     return;
                 }
                 if ("flip_sel".equals(action)) {

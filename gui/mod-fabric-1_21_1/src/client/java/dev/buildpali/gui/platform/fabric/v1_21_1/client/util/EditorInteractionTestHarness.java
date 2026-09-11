@@ -637,6 +637,32 @@ public final class EditorInteractionTestHarness {
                     : "FAIL diamond=" + diamond + " centreIsDiamond=" + centreIsDiamond;
             }, 2));
 
+        // 9q) Extrude 바깥으로 — 3^3 금블록의 동쪽 면(9칸)을 2층 밀어내면 27 + 18 = 45.
+        CASES.add(new Case("gizmo.extrude_out",
+            () -> { selRegion(31, 1, 2); GuiEditorPackets.op("set", "gold_block"); },   // x 1..3
+            () -> GuiEditorPackets.op("extrude_sel", 2, "east"),
+            () -> {
+                int gold = countOf(MC, 31, "minecraft:gold_block");
+                boolean reached = isBlock(regionMin(31).add(5, 2, 2), "minecraft:gold_block");
+                boolean stopped = !isBlock(regionMin(31).add(6, 2, 2), "minecraft:gold_block");
+                return (gold == 45 && reached && stopped)
+                    ? "PASS east face pushed out 2 layers (45 = 27 + 9x2)"
+                    : "FAIL gold=" + gold + " reached=" + reached + " stopped=" + stopped;
+            }, 2));
+
+        // 9r) Extrude 음수 = 안으로 깎기 — 윗면 1층(9칸)을 깎으면 27 - 9 = 18.
+        CASES.add(new Case("gizmo.extrude_carve",
+            () -> { selRegion(32, 1, 2); GuiEditorPackets.op("set", "gold_block"); },   // y 1..3
+            () -> GuiEditorPackets.op("extrude_sel", -1, "up"),
+            () -> {
+                int gold = countOf(MC, 32, "minecraft:gold_block");
+                boolean topGone = !isBlock(regionMin(32).add(2, 3, 2), "minecraft:gold_block");
+                boolean belowKept = isBlock(regionMin(32).add(2, 2, 2), "minecraft:gold_block");
+                return (gold == 18 && topGone && belowKept)
+                    ? "PASS top layer carved (18 = 27 - 9)"
+                    : "FAIL gold=" + gold + " topGone=" + topGone + " belowKept=" + belowKept;
+            }, 2));
+
         // 9j) 블루프린트 브라우저 — 선택영역을 저장한 뒤 목록 요청이 S2C 로 돌아오는지.
         //     저장은 아직 /bp schem save 명령을 쓰고, 목록은 새 schem/list 패킷을 쓴다.
         CASES.add(new Case("schem.browser_list",

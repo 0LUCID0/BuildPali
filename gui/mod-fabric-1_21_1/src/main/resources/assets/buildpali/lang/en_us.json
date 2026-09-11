@@ -299,6 +299,7 @@
   "gui.panel.sel.builder.stack": "Stack",
   "gui.panel.sel.builder.rotate": "Rotate",
   "gui.panel.sel.builder.flip": "Flip",
+  "gui.panel.sel.builder.extrude": "Extrude",
   "gui.panel.sel.builder.toast": "§fBuilder tool: §e%s",
   "gui.panel.mask.expr": "§7Mask Expression (mask):",
   "gui.panel.mask.btn_set": "Set",

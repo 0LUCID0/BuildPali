@@ -281,6 +281,16 @@ public final class EditCommands {
                 .suggests((ctx, b) -> { b.suggest("x"); b.suggest("y"); b.suggest("z"); return b.buildFuture(); })
                 .executes(ctx -> executeInPlace(ctx, 0, StringArgumentType.getString(ctx, "axis")))));
 
+        // /bp edit extrude <amount> <direction> — push a face out (or carve it in when negative)
+        edit.then(CommandManager.literal("extrude")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "extrude"))
+            .then(CommandManager.argument("amount", IntegerArgumentType.integer(-64, 64))
+                .then(CommandManager.argument("direction", StringArgumentType.word())
+                    .suggests((ctx, b) -> { for (String dir : DIRECTIONS) if (!"me".equals(dir)) b.suggest(dir); return b.buildFuture(); })
+                    .executes(ctx -> executeExtrude(ctx,
+                        IntegerArgumentType.getInteger(ctx, "amount"),
+                        StringArgumentType.getString(ctx, "direction"))))));
+
         // /bp edit regen
         edit.then(CommandManager.literal("regen")
             .executes(EditCommands::executeRegen));
@@ -438,6 +448,24 @@ public final class EditCommands {
         String cmd = "clone " + count + " " + direction;
         if (moveSelection) cmd += " -s";
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
+    }
+
+    private static int executeExtrude(CommandContext<ServerCommandSource> ctx, int amount, String direction) {
+        ServerCommandSource source = ctx.getSource();
+        try {
+            var player = source.getPlayerOrThrow();
+            int n = dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine.extrude(player, direction, amount);
+            if (n < 0) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
+                return 0;
+            }
+            final int count = n;
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.count.result", "count", String.valueOf(count)), false);
+            return 1;
+        } catch (Exception e) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+            return 0;
+        }
     }
 
     /** In-place selection rotate (axis == null) or flip. */

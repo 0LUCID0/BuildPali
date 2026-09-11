@@ -145,6 +145,17 @@ public final class SelectionBoxRenderer {
             matrices.pop();
         }
 
+        // 빌더 extrude 프리뷰: 밀어낼/깎아낼 층
+        BlockPos[] ext = SelectionGrabHandler.builderExtrudePreview();
+        if (ext != null) {
+            matrices.push();
+            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+            renderBox(matrices, lines, ext[0], ext[1],
+                    PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_BBOX);
+            matrices.pop();
+        }
+
         // 빌더 rotate 프리뷰: 회전 결과가 들어설 박스 (중심 고정, 90/270 이면 X·Z 교환)
         BlockPos[] rot = SelectionGrabHandler.builderRotatePreview();
         if (rot != null) {
