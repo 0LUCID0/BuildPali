@@ -318,6 +318,11 @@ public final class EditorInteractionTestHarness {
         return MC.player != null && MC.player.getBlockPos().getSquaredDistance(stand) <= 2;
     }
 
+    /** edit.paste_waits_for_set's big box: 40^3, 30 blocks above region 79 (clear of every region). */
+    private static BlockPos bigBoxMin() {
+        return regionMin(79).add(-14, 30, -14);
+    }
+
     // ------------------------------------------------ item tools (/bp tool)
     /** Puts a stick in the main hand and binds {@code /bp tool <tool>} to it (FIFO, as the player). */
     private static void holdStickWithTool(String tool) {
@@ -1842,6 +1847,35 @@ public final class EditorInteractionTestHarness {
                     ? "PASS sneaking + left click into the air with the wand set pos1 on the far block"
                     : "FAIL pos1=" + p1 + " expected " + farTarget(78);
             }, 1));
+
+        // 편집 순서 (다른 경로끼리) — 붙여넣기·브러시·도구는 /bp edit 작업 큐를 거치지 않고 바로 써서,
+        //     오래 걸리는 set 을 보낸 직후의 붙여넣기가 set 보다 먼저 놓이고 set 에 덮였다. 모두 같은 큐로.
+        //     1000칸 set 은 붙여넣기 패킷보다 먼저 계산이 끝나 경쟁이 안 드러났다(음성 대조 통과):
+        //     영역 30칸 위 허공에 64000칸 set, 그 한가운데에 금 1칸 붙여넣기. 패킷은 순서대로 처리된다.
+        CASES.add(new Case("edit.paste_waits_for_set", 79,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(79).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(79).add(1, 1, 1));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                GuiEditorPackets.op("copy");                                   // the gold block
+                GuiEditorPackets.selectPos(1, bigBoxMin());
+                GuiEditorPackets.selectPos(2, bigBoxMin().add(39, 39, 39));    // 40^3 = 64000
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.pasteAt(bigBoxMin().add(20, 20, 20));        // right in it
+            },
+            () -> {},
+            // done: the far corner is stone (the set finished) and the paste cell is filled
+            () -> isBlock(bigBoxMin().add(39, 39, 39), "minecraft:stone")
+                    && !MC.world.getBlockState(bigBoxMin().add(20, 20, 20)).isAir(),
+            () -> {
+                boolean onTop = isBlock(bigBoxMin().add(20, 20, 20), "minecraft:gold_block");
+                return onTop
+                    ? "PASS the paste issued after a 64000-block set landed on top of it"
+                    : "FAIL the paste cell is " + MC.world.getBlockState(bigBoxMin().add(20, 20, 20)).getBlock()
+                        + " (stone = the paste went first and the set covered it)";
+            }, 3));
 
         // 9k) 에디터 단축키 — 설정 창에서 바꿀 수는 있었지만 에디터 안에서는 아무 동작도 안 했다.
         //     실제 에디터 화면의 keyPressed 로 누른다(화면 → 디스패처 → 패킷 전부 실제 경로).
