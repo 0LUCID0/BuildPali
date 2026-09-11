@@ -71,6 +71,14 @@ public final class GlobalBlockPalette {
      * 예: "minecraft:oak_stairs[facing=north,half=bottom]"
      */
     private static String createStateKey(Block block) {
+        // The first Block registered for a key is the one every later placement gets, so
+        // blocks carrying data (chest contents, sign text) must not share a key with a
+        // plain state, or with each other unless the data is identical.
+        String data = block.getDataKey();
+        return data == null ? stateKey(block) : stateKey(block) + "|data:" + data;
+    }
+
+    private static String stateKey(Block block) {
         Map<String, String> props = block.getProperties();
         if (props == null || props.isEmpty()) {
             return block.getId();

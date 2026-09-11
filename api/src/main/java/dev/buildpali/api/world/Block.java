@@ -20,5 +20,15 @@ public interface Block {
      * Create a copy of this block with a property changed.
      */
     Block withProperty(String name, String value);
+
+    /**
+     * Identifies per-instance data beyond id and properties, such as a block entity's
+     * contents; null when the block is fully described by its state. Anything that
+     * interns blocks by state must include this in its key, or a chest's contents get
+     * shared with, or dropped from, every other chest in the same state.
+     */
+    default String getDataKey() {
+        return null;
+    }
 }
 

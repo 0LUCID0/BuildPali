@@ -21,7 +21,7 @@
  *   </li>
  *   <li><strong>{@link PlatformBlock}</strong> - Simple platform Block wrapper that carries a block id string and properties map into core logic. Extended to optionally carry BlockEntity NBT as a map.
  *     <ul>
- *       <li><strong>Key Methods:</strong> <code>withProperty()</code>, <code>getNbt()</code>, <code>withNbt()</code></li>
+ *       <li><strong>Key Methods:</strong> <code>withProperty()</code>, <code>getBlockEntityNbt()</code></li>
  *     </ul>
  *   </li>
  * </ul>

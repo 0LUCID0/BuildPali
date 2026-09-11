@@ -54,15 +54,14 @@ public class FabricWorldAccess implements WorldAccess {
             // State properties, spelled the way Property.parse reads them back.
             Map<String, String> props = FabricBlockStates.propertiesOf(st);
 
-            // Read block entity NBT if present
-            Map<String, Object> beNbt = null;
-            try {
-                BlockEntity be = world.getBlockEntity(bp);
-                if (be != null) {
-                    NbtCompound tag = createNbtSafely(be);
-                    if (tag != null) beNbt = nbtToMap(tag);
-                }
-            } catch (Throwable ignored) {}
+            // Block-entity data (chest contents, sign text, ...). The old reflective lookup of
+            // createNbt()/writeNbt(NbtCompound) matched no 1.21 signature, so this was always
+            // null and copy/paste/undo emptied every container and blanked every sign.
+            NbtCompound beNbt = null;
+            BlockEntity be = world.getBlockEntity(bp);
+            if (be != null) {
+                beNbt = be.createNbt(world.getRegistryManager());
+            }
 
             return new PlatformBlock(sid, Collections.unmodifiableMap(props), beNbt);
         } catch (Throwable t) {
@@ -97,51 +96,42 @@ public class FabricWorldAccess implements WorldAccess {
             // put stairs/logs/doors back in their default orientation.
             BlockState state = FabricBlockStates.withProperties(mcBlock.getDefaultState(), block.getProperties());
 
-            BlockPos bp = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
-            // Schedule on server thread if not on main thread
-            try {
-                // Make final copies for lambda capture
-                final BlockPos bpFinal = bp;
-                final BlockState stateFinal = state;
-                var srv = world.getServer();
-                if (srv != null) {
-                    srv.execute(() -> {
-                        try {
-                            boolean placed = world.setBlockState(bpFinal, stateFinal, 3);
-                            if (!placed) {
-                                LOGGER.warning("setBlockState returned false at " + bpFinal + " for " + idStr);
-                            }
-                        } catch (Throwable t) {
-                            LOGGER.warning("setBlockState failed at " + bpFinal + " for " + idStr + ": " + t.getMessage());
-                        }
-                        // After placing, apply block entity NBT if provided
-                        try {
-                            if (block instanceof PlatformBlock pb) {
-                                Map<String, Object> nbtMap = pb.getNbt();
-                                if (nbtMap != null && !nbtMap.isEmpty()) {
-                                    BlockEntity beNew = world.getBlockEntity(bpFinal);
-                                    if (beNew != null) {
-                                        try {
-                                            NbtCompound newTag = mapToNbt(nbtMap);
-                                            applyNbtSafely(beNew, newTag);
-                                            beNew.markDirty();
-                                        } catch (Throwable ignored) {}
-                                    }
-                                }
-                            }
-                        } catch (Throwable ignored) {}
-                    });
-                } else {
-                    boolean placed = world.setBlockState(bp, state, 3);
-                    if (!placed) {
-                        LOGGER.warning("setBlockState returned false at " + bp + " for " + idStr);
-                    }
-                }
-            } catch (Throwable t) {
-                // fallback
-                world.setBlockState(bp, state, 3);
+            final BlockPos bp = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
+            final NbtCompound beData = block instanceof PlatformBlock pb ? pb.getBlockEntityNbt() : null;
+            // Schedule on server thread if not on main thread (runs inline when already on it)
+            var srv = world.getServer();
+            if (srv != null) {
+                srv.execute(() -> place(bp, state, beData, idStr));
+            } else {
+                place(bp, state, beData, idStr);
             }
         } catch (Throwable ignored) {}
+    }
+
+    /**
+     * Sets the state, then restores block-entity data if the block carried any.
+     * Inventories are emptied before a replace: vanilla scatters a replaced chest's
+     * items on the ground, and now that undo restores contents, that would duplicate
+     * them (WorldEdit clears Clearable block entities the same way).
+     */
+    private void place(BlockPos bp, BlockState state, NbtCompound beData, String idStr) {
+        try {
+            net.minecraft.util.Clearable.clear(world.getBlockEntity(bp));
+            if (!world.setBlockState(bp, state, 3)) {
+                LOGGER.warning("setBlockState returned false at " + bp + " for " + idStr);
+            }
+            if (beData != null && !beData.isEmpty()) {
+                BlockEntity be = world.getBlockEntity(bp);
+                if (be != null) {
+                    be.read(beData, world.getRegistryManager());
+                    be.markDirty();
+                    // clients render signs, banners, heads... from the synced block entity
+                    world.updateListeners(bp, state, state, net.minecraft.block.Block.NOTIFY_LISTENERS);
+                }
+            }
+        } catch (Throwable t) {
+            LOGGER.warning("setBlock failed at " + bp + " for " + idStr + ": " + t.getMessage());
+        }
     }
 
     @Override
@@ -223,194 +213,4 @@ public class FabricWorldAccess implements WorldAccess {
 
     @Override
     public void modifyEntity(EntityData before, EntityData after) { /* no-op */ }
-
-    // Helper: convert NbtCompound to Map<String,Object> (recursive conversion for compounds and lists)
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static Map<String, Object> nbtToMap(NbtCompound tag) {
-        Map<String, Object> out = new HashMap<>();
-        try {
-            for (String k : tag.getKeys()) {
-                try {
-                    NbtElement v = tag.get(k);
-                    if (v == null) continue;
-                    int t = v.getType();
-                    switch (t) {
-                        case 1: out.put(k, tag.getByte(k)); break;
-                        case 2: out.put(k, tag.getShort(k)); break;
-                        case 3: out.put(k, tag.getInt(k)); break;
-                        case 4: out.put(k, tag.getLong(k)); break;
-                        case 5: out.put(k, tag.getFloat(k)); break;
-                        case 6: out.put(k, tag.getDouble(k)); break;
-                        case 7: out.put(k, tag.getByteArray(k)); break;
-                        case 11: out.put(k, tag.getIntArray(k)); break;
-                        case 12: out.put(k, tag.getLongArray(k)); break;
-                        case 8: out.put(k, tag.getString(k)); break;
-                        case 9: // list
-                        {
-                            try {
-                                NbtList list = (NbtList) v;
-                                List<Object> arr = new ArrayList<>();
-                                for (NbtElement elem : list) {
-                                    try {
-                                        if (elem == null) { arr.add(null); continue; }
-                                        if (elem.getType() == NbtElement.COMPOUND_TYPE) {
-                                            arr.add(nbtToMap((NbtCompound) elem));
-                                        } else if (elem.getType() == NbtElement.LIST_TYPE) {
-                                            // nested lists: convert recursively
-                                            List<Object> nested = new ArrayList<>();
-                                            NbtList nl = (NbtList) elem;
-                                            for (NbtElement ne : nl) nested.add(nbtElementToObject(ne));
-                                            arr.add(nested);
-                                        } else {
-                                            // primitive in list: store as string for safety
-                                            arr.add(elem.asString());
-                                        }
-                                    } catch (Throwable ignored) {}
-                                }
-                                out.put(k, arr);
-                            } catch (Throwable ignored) { out.put(k, v.asString()); }
-                            break;
-                        }
-                        case 10: // compound
-                            out.put(k, nbtToMap((NbtCompound) v));
-                            break;
-                        default:
-                            out.put(k, v.asString());
-                            break;
-                    }
-                } catch (Throwable ignored) {}
-            }
-        } catch (Throwable ignored) {}
-        return out;
-    }
-
-    private static Object nbtElementToObject(NbtElement elem) {
-         if (elem == null) return null;
-         try {
-             int t = elem.getType();
-             switch (t) {
-                 case 10: return nbtToMap((NbtCompound) elem);
-                 case 9: {
-                     NbtList list = (NbtList) elem;
-                     List<Object> arr = new ArrayList<>();
-                     for (NbtElement ne : list) arr.add(nbtElementToObject(ne));
-                     return arr;
-                 }
-                 default: return elem.asString();
-             }
-         } catch (Throwable ignored) { return elem.asString(); }
-     }
-
-    // Helper: convert Map<String,Object> (primitive/string/list/compound) to NbtCompound (recursive)
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static NbtCompound mapToNbt(Map<String, Object> map) {
-         NbtCompound tag = new NbtCompound();
-         try {
-             for (Map.Entry<String, Object> e : map.entrySet()) {
-                 try {
-                     String k = e.getKey();
-                     Object v = e.getValue();
-                     if (v == null) continue;
-                     if (v instanceof Map) {
-                        NbtCompound c = mapToNbt((Map<String, Object>) v);
-                         tag.put(k, c);
-                     } else if (v instanceof List) {
-                         NbtList list = new NbtList();
-                         for (Object it : (List<?>) v) {
-                             try {
-                                 if (it instanceof Map) {
-                                     list.add(mapToNbt((Map<String, Object>) it));
-                                 } else if (it instanceof List) {
-                                     // nested list: serialize elements as strings or nested lists recursively
-                                     // flatten nested list into NbtList of strings/compounds
-                                     NbtList nl = new NbtList();
-                                     for (Object ni : (List<?>) it) nl.add(NbtString.of(String.valueOf(ni)));
-                                     list.add(nl);
-                                 } else {
-                                     list.add(NbtString.of(String.valueOf(it)));
-                                 }
-                             } catch (Throwable ignored) {}
-                         }
-                         tag.put(k, list);
-                     } else if (v instanceof Byte) tag.putByte(k, (Byte) v);
-                     else if (v instanceof Short) tag.putShort(k, (Short) v);
-                     else if (v instanceof Integer) tag.putInt(k, (Integer) v);
-                     else if (v instanceof Long) tag.putLong(k, (Long) v);
-                     else if (v instanceof Float) tag.putFloat(k, (Float) v);
-                     else if (v instanceof Double) tag.putDouble(k, (Double) v);
-                     else if (v instanceof byte[]) tag.putByteArray(k, (byte[]) v);
-                     else if (v instanceof int[]) tag.putIntArray(k, (int[]) v);
-                     else if (v instanceof long[]) tag.putLongArray(k, (long[]) v);
-                     else tag.putString(k, String.valueOf(v));
-                 } catch (Throwable ignored) {}
-             }
-         } catch (Throwable ignored) {}
-         return tag;
-     }
-
-    // Reflection helpers to adapt to different MCP mappings / method signatures across versions
-    private static NbtCompound createNbtSafely(BlockEntity be) {
-        try {
-            // try zero-arg createNbt()
-            try {
-                Method m = be.getClass().getMethod("createNbt");
-                Object res = m.invoke(be);
-                if (res instanceof NbtCompound) return (NbtCompound) res;
-            } catch (NoSuchMethodException ignored) {}
-            // try createNbt(NbtCompound)
-            try {
-                Method m2 = be.getClass().getMethod("createNbt", NbtCompound.class);
-                NbtCompound tmp = new NbtCompound();
-                Object res = m2.invoke(be, tmp);
-                if (res instanceof NbtCompound) return (NbtCompound) res;
-                return tmp;
-            } catch (NoSuchMethodException ignored) {}
-            // try writeNbt / toNbt style
-            try {
-                Method write = be.getClass().getMethod("writeNbt", NbtCompound.class);
-                NbtCompound tmp = new NbtCompound();
-                write.invoke(be, tmp);
-                return tmp;
-            } catch (NoSuchMethodException ignored) {}
-        } catch (Throwable ignored) {}
-        return null;
-    }
-
-    private static boolean applyNbtSafely(BlockEntity be, NbtCompound tag) {
-        try {
-            // try readNbt(NbtCompound) public
-            try {
-                Method m = be.getClass().getMethod("readNbt", NbtCompound.class);
-                m.invoke(be, tag);
-                return true;
-            } catch (NoSuchMethodException ignored) {}
-            // try protected readNbt(NbtCompound, RegistryWrapper) via declared method and setAccessible
-            try {
-                Method dm = be.getClass().getDeclaredMethod("readNbt", NbtCompound.class, Class.forName("net.minecraft.registry.RegistryWrapper$WrapperLookup"));
-                dm.setAccessible(true);
-                dm.invoke(be, tag, (Object) null);
-                return true;
-            } catch (Throwable ignored) {}
-            // try writeNbt equivalent (some mappings use fromTag) - try declared method names
-            try {
-                Method fromTag = be.getClass().getDeclaredMethod("fromTag", NbtCompound.class);
-                fromTag.setAccessible(true);
-                fromTag.invoke(be, tag);
-                return true;
-            } catch (Throwable ignored) {}
-            // fallback: try a public method named readNbt with two params and pass null for second
-            try {
-                for (Method m : be.getClass().getMethods()) {
-                    if (m.getName().equals("readNbt") && m.getParameterCount() == 2) {
-                        m.invoke(be, tag, (Object) null);
-                        return true;
-                    }
-                }
-            } catch (Throwable ignored) {}
-        } catch (Throwable ignored) {}
-        return false;
-    }
-
 }
-
-
