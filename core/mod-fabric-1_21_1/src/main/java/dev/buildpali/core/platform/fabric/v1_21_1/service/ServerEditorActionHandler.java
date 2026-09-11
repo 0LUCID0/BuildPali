@@ -62,6 +62,37 @@ public final class ServerEditorActionHandler {
 
     private ServerEditorActionHandler() {}
 
+    /** Rules the world panel may change, and the values each accepts. */
+    private static final java.util.Map<String, java.util.function.Predicate<String>> WORLD_RULES = java.util.Map.of(
+        "doDaylightCycle", v -> v.equals("true") || v.equals("false"),
+        "doWeatherCycle", v -> v.equals("true") || v.equals("false"),
+        "doFireTick", v -> v.equals("true") || v.equals("false"),
+        "doMobSpawning", v -> v.equals("true") || v.equals("false"),
+        "randomTickSpeed", v -> v.matches("\\d{1,4}"));
+
+    /**
+     * The world panel's buttons, as the vanilla commands run by the player (their permission
+     * applies). Values come from the client, so only known forms get through: a tick count,
+     * one of three weathers, an allowed rule with a value of its kind.
+     */
+    private static void handleWorld(ServerPlayerEntity player, String what, String value) {
+        String v = value == null ? "" : value.trim();
+        String cmd = switch (what) {
+            case "time" -> v.matches("\\d{1,5}") ? "time set " + (Integer.parseInt(v) % 24000) : null;
+            case "weather" -> (v.equals("clear") || v.equals("rain") || v.equals("thunder")) ? "weather " + v : null;
+            case "rule" -> {
+                int eq = v.indexOf('=');
+                String name = eq > 0 ? v.substring(0, eq) : "", val = eq > 0 ? v.substring(eq + 1) : "";
+                var ok = WORLD_RULES.get(name);
+                yield ok != null && ok.test(val) ? "gamerule " + name + " " + val : null;
+            }
+            default -> null;
+        };
+        if (cmd == null) return;
+        var server = player.getServer();
+        if (server != null) server.getCommandManager().executeWithPrefix(player.getCommandSource(), "/" + cmd);
+    }
+
     public static void handle(ServerPlayerEntity player, EditorActionPayload p) {
         if (player == null || p == null) return;
         try {
@@ -117,6 +148,12 @@ public final class ServerEditorActionHandler {
                         ShapeBiomeGhostHelper.sendSelectionGhostMap(player, (ServerWorld) player.getWorld(), sel, false);
                     }
                 } catch (Exception ignored) { }
+                return;
+            }
+
+            // World properties panel: time, weather, the rules builders freeze
+            if ("world".equals(p.tool())) {
+                handleWorld(player, action, p.block());
                 return;
             }
 

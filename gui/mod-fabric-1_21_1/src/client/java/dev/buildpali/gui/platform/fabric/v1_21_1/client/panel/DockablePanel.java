@@ -71,7 +71,8 @@ public class DockablePanel {
         PATTERN("gui.panel.type.pattern"),
         BIOME("gui.panel.type.biome"),
         REGION_INFO("gui.panel.type.region_info"),
-        OBJECT("gui.panel.type.object");
+        OBJECT("gui.panel.type.object"),
+        WORLD("gui.panel.type.world");
 
         public final String translationKey;
 

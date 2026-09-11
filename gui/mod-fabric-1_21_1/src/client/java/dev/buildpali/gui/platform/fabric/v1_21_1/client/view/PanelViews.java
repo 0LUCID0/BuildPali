@@ -50,6 +50,7 @@ public class PanelViews {
             case PATTERN     -> PanelViews::buildPatternView;
             case MASK        -> PanelViews::buildMaskView;
             case REGION_INFO -> PanelViews::buildRegionInfoView;
+            case WORLD       -> PanelViews::buildWorldView;
             case CREATIVE, INVENTORY -> PanelViews::buildCreativeView;
             default          -> (c, m, r) -> c.child(infoLabel(Text.translatable("gui.panel.loaded", type.getDisplayName()).getString()));
         };
@@ -184,9 +185,10 @@ public class PanelViews {
         EditorState st = EditorState.get();
         FlowLayout col = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         col.gap(3);
-        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        // chip rows wrap: in a narrow dock a plain row ran its last chips off the edge
+        FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         row.gap(3);
-        FlowLayout row2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout row2 = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
         row2.gap(3);
         col.child(row);
         col.child(row2);
@@ -269,7 +271,7 @@ public class PanelViews {
 
     /** 옵션 뷰 공용: 라벨 칩 그룹(세부 종류 선택). */
     private static FlowLayout optionChips(String[] labels, IntConsumer onPick) {
-        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());   // wraps in a narrow dock
         row.gap(3);
         for (int i = 0; i < labels.length; i++) {
             final int idx = i;
@@ -740,6 +742,45 @@ public class PanelViews {
             list.child(fileBtn);
         }
         UIButtonStyler.apply(list);   // the dock styles buttons once, at build time
+    }
+
+    /**
+     * World properties (Axiom's panel): time of day, weather, and the rules builders freeze so
+     * the scene holds still — the sun, the rain, fire spreading, mobs spawning, leaves decaying
+     * and crops growing. Runs the vanilla commands as the player, so their permission applies.
+     */
+    public static void buildWorldView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        content.child(sectionHeader(Text.translatable("gui.panel.world.header").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.world.time").getString()));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.world.sunrise").getString(), b -> GuiEditorPackets.world("time", "0"),
+            Text.translatable("gui.panel.world.noon").getString(), b -> GuiEditorPackets.world("time", "6000")));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.world.sunset").getString(), b -> GuiEditorPackets.world("time", "12000"),
+            Text.translatable("gui.panel.world.midnight").getString(), b -> GuiEditorPackets.world("time", "18000")));
+        content.child(infoLabel(Text.translatable("gui.panel.world.weather").getString()));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.world.clear").getString(), b -> GuiEditorPackets.world("weather", "clear"),
+            Text.translatable("gui.panel.world.rain").getString(), b -> GuiEditorPackets.world("weather", "rain")));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.world.thunder").getString(),
+            b -> GuiEditorPackets.world("weather", "thunder")));
+        content.child(infoLabel(Text.translatable("gui.panel.world.freeze").getString()));
+        String[][] rules = {
+            {"doDaylightCycle", "gui.panel.world.rule.sun"},
+            {"doWeatherCycle", "gui.panel.world.rule.weather"},
+            {"doFireTick", "gui.panel.world.rule.fire"},
+            {"doMobSpawning", "gui.panel.world.rule.mobs"},
+        };
+        for (String[] rule : rules) {
+            String label = Text.translatable(rule[1]).getString();
+            content.child(halfBtnRow(
+                Text.translatable("gui.panel.world.stop", label).getString(), b -> GuiEditorPackets.world("rule", rule[0] + "=false"),
+                Text.translatable("gui.panel.world.run", label).getString(), b -> GuiEditorPackets.world("rule", rule[0] + "=true")));
+        }
+        String ticks = Text.translatable("gui.panel.world.rule.ticks").getString();
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.world.stop", ticks).getString(), b -> GuiEditorPackets.world("rule", "randomTickSpeed=0"),
+            Text.translatable("gui.panel.world.run", ticks).getString(), b -> GuiEditorPackets.world("rule", "randomTickSpeed=3")));
     }
 
     public static void buildNbtView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
