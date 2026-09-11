@@ -120,7 +120,14 @@ public final class EditorInteractionTestHarness {
         if (client.interactionManager != null) client.interactionManager.setGameMode(GameMode.CREATIVE);
 
         buildCases();
-        LOGGER.info("[EditorTest] anchor={} , {} cases queued", anchor, CASES.size());
+        // -PeditorTestOnly=a,b → just those cases, no command audit (quick diagnosis runs)
+        String only = System.getProperty("buildpali.editorTest.only", "").trim();
+        if (!only.isEmpty()) {
+            java.util.Set<String> names = new java.util.HashSet<>(java.util.Arrays.asList(only.split(",")));
+            CASES.removeIf(c -> !names.contains(c.name()));
+            filtered = true;
+        }
+        LOGGER.info("[EditorTest] anchor={} , {} cases queued{}", anchor, CASES.size(), filtered ? " (filtered)" : "");
         phase = Phase.OPEN_EDITOR;
         waitTicks = 40;
     }
@@ -225,6 +232,52 @@ public final class EditorInteractionTestHarness {
         } finally {
             dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(null, null);
         }
+    }
+
+    /**
+     * Who could take a click at (x, y) on the editor screen: the owo component chain under
+     * it and every legacy dock panel whose bounds contain it. Diagnostics only.
+     */
+    private static String whatIsUnder(double x, double y) {
+        StringBuilder sb = new StringBuilder();
+        try {
+            var f = io.wispforest.owo.ui.base.BaseOwoScreen.class.getDeclaredField("uiAdapter");
+            f.setAccessible(true);
+            var adapter = (io.wispforest.owo.ui.core.OwoUIAdapter<?>) f.get(MC.currentScreen);
+            io.wispforest.owo.ui.core.Component c = adapter.rootComponent;
+            sb.append("owo[");
+            for (int depth = 0; c != null && depth < 24; depth++) {
+                sb.append(c.getClass().getSimpleName());
+                if (c.id() != null) sb.append('#').append(c.id());
+                sb.append('>');
+                if (!(c instanceof io.wispforest.owo.ui.core.ParentComponent pc)) break;
+                io.wispforest.owo.ui.core.Component next = pc.childAt((int) x, (int) y);
+                if (next == null || next == c) break;
+                c = next;
+            }
+            sb.append(']');
+        } catch (Throwable t) {
+            sb.append("owo?").append(t.getClass().getSimpleName());
+        }
+        try {
+            var f = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen.class
+                    .getDeclaredField("allTabManagers");
+            f.setAccessible(true);
+            Object[] managers = (Object[]) f.get(MC.currentScreen);
+            sb.append(" legacy[");
+            if (managers != null) for (Object m : managers) {
+                if (m == null) continue;
+                var panel = ((dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager) m).getActivePanel();
+                if (panel != null && panel.isMouseOver(x, y)) {
+                    sb.append(panel.panelType).append('@').append(panel.x).append(',').append(panel.y)
+                      .append(' ').append(panel.width).append('x').append(panel.height).append(';');
+                }
+            }
+            sb.append(']');
+        } catch (Throwable t) {
+            sb.append(" legacy?").append(t.getClass().getSimpleName()).append(':').append(t.getMessage());
+        }
+        return sb.toString();
     }
 
     /** Block-bounds extents of the client's selection: {minX,minY,minZ,maxX+1,maxY+1,maxZ+1}. */
@@ -343,6 +396,15 @@ public final class EditorInteractionTestHarness {
             return fallback;
         }
     }
+
+    /** Only some cases were asked for (-PeditorTestOnly): the command audit is skipped. */
+    private static boolean filtered = false;
+
+    /** What tool.paste_place_click's click did, for its failure message. */
+    private static String placeDiag = "";
+
+    /** Whether schem.browser_thumbnail expanded the right sidebar (and must collapse it again). */
+    private static boolean thumbSidebarOpened = false;
 
     /** Natural terrain captured before edit.regen_restores_terrain edits it. */
     private static final java.util.Map<BlockPos, net.minecraft.block.BlockState> REGEN_SNAPSHOT = new java.util.LinkedHashMap<>();
@@ -1419,6 +1481,66 @@ public final class EditorInteractionTestHarness {
                     : "FAIL landedOnGold=" + landed + " leftStart=" + left + " (toggle had no effect?)";
             }, 2));
 
+        // 물리 끔 = 블록 갱신도 없음 — 벽을 지워도 벽 횃불은 그대로 떠 있고 아이템도 안 떨어진다.
+        //     예전엔 모양 갱신이 돌아 횃불이 떨어졌는데, 그 칸은 편집이 쓴 칸이 아니라 히스토리에
+        //     없어서 undo 로 돌아오지 않았다(비파괴 위반 + 바닥에 횃불 아이템).
+        CASES.add(new Case("physics.off_keeps_supports", 65,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(65).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(65).add(1, 1, 1));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(65).add(2, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(65).add(2, 1, 1));
+                GuiEditorPackets.op("set", "wall_torch[facing=east]");    // hangs on the stone's east face
+            },
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(65).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(65).add(1, 1, 1));
+                GuiEditorPackets.op("set", "air");                        // take the wall away
+            },
+            () -> isBlock(regionMin(65).add(2, 1, 1), "minecraft:wall_torch"),
+            () -> {
+                boolean wallGone = MC.world.getBlockState(regionMin(65).add(1, 1, 1)).isAir();
+                boolean torchKept = serverHas(regionMin(65).add(2, 1, 1), "minecraft:wall_torch");
+                int drops = droppedItems(regionMin(65).add(2, 1, 1));
+                return (wallGone && torchKept && drops == 0)
+                    ? "PASS physics off: the wall went, its torch stayed exactly as placed, nothing dropped"
+                    : "FAIL wallGone=" + wallGone + " torchKept=" + torchKept + " droppedItems=" + drops
+                        + " (torch popped = neighbor/shape updates ran)";
+            }, 3));
+
+        // 명령 경로 — 도움말/WorldEdit 프리셋이 안내하는 경로가 실제로 파싱되는지.
+        //     /bp tool 은 한 단계 더 중첩돼 /bp tool tool info 만 동작했고, /bp brush 는 아예
+        //     등록되지 않아 //brush (we_compat → bp brush) 가 "잘못된 인수" 로 끝났다.
+        CASES.add(new Case("commands.documented_paths_parse", 66,
+            () -> {},
+            () -> {},
+            () -> {
+                String[] paths = {
+                    "bp tool info", "bp tool list", "bp tool selwand", "bp tool none",
+                    "bp brush info", "bp brush none", "bp brush sphere stone 3",
+                    "bp tool brush info",
+                };
+                java.util.List<String> broken = onServer(server -> {
+                    java.util.List<String> bad = new java.util.ArrayList<>();
+                    ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
+                    var src = sp != null ? sp.getCommandSource() : server.getCommandSource();
+                    var dispatcher = server.getCommandManager().getDispatcher();
+                    for (String path : paths) {
+                        var parse = dispatcher.parse(path, src);
+                        boolean complete = !parse.getReader().canRead() && parse.getExceptions().isEmpty()
+                                && parse.getContext().getCommand() != null;
+                        if (!complete) bad.add(path);
+                    }
+                    return bad;
+                }, java.util.List.of("(server query failed)"));
+                return broken.isEmpty()
+                    ? "PASS all " + paths.length + " documented /bp tool and /bp brush paths parse to a command"
+                    : "FAIL these paths don't reach a command: " + broken;
+            }, 0));
+
         // 9k) 에디터 단축키 — 설정 창에서 바꿀 수는 있었지만 에디터 안에서는 아무 동작도 안 했다.
         //     실제 에디터 화면의 keyPressed 로 누른다(화면 → 디스패처 → 패킷 전부 실제 경로).
         CASES.add(new Case("keys.ctrl_z_undoes", 56,
@@ -1575,6 +1697,113 @@ public final class EditorInteractionTestHarness {
                     : "FAIL stoneToGold=" + stoneToGold + " airKept=" + airKept + " (air filled = gmask ignored)";
             }, 2));
 
+        // 9t) 블루프린트 썸네일 — 브라우저에서 고른 블루프린트의 아이소메트릭 그림.
+        //     3x1x2 금 블루프린트: 보이는 픽셀은 전부 금의 지도색이고, 윗면·남면·동면이 서로 다른
+        //     명암 3단으로 보여야 입체다(위에서 본 지도 그림이면 한 단뿐). 모서리는 투명.
+        //     텍스처 가운데에도 같은 그림이 올라가 있어야 하고, 패널을 띄워 화면도 찍는다.
+        CASES.add(new Case("schem.browser_thumbnail", 63,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(63).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(63).add(3, 1, 2));   // 3 x 1 x 2
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                GuiEditorPackets.schemSaveSelection("harness_thumb");
+                GuiEditorPackets.schemList();
+            },
+            () -> {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.setSelected("harness_thumb.bpschem");
+                GuiEditorPackets.schemLoad("harness_thumb.bpschem");
+                if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    // the docks start collapsed; open the right one so the screenshot shows the panel
+                    thumbSidebarOpened = scr.getRightReservedWidth() < 60;
+                    if (thumbSidebarOpened) scr.toggleRightSidebarCollapse();
+                    scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.IO);
+                }
+            },
+            () -> {
+                screenshot("editor-test-thumbnail.png");
+                if (thumbSidebarOpened
+                        && MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    scr.toggleRightSidebarCollapse();            // leave the layout as it was
+                }
+                var t = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.getThumbnail();
+                if (t == null || !"harness_thumb.bpschem".equals(t.name())) return "FAIL no thumbnail for the picked blueprint: " + t;
+                java.util.Set<Integer> gold = new java.util.HashSet<>();
+                for (var b : net.minecraft.block.MapColor.Brightness.values()) gold.add(net.minecraft.block.MapColor.GOLD.getRenderColor(b));
+                int shown = 0, off = 0, clear = 0;
+                java.util.Set<Integer> shades = new java.util.HashSet<>();
+                for (int px : t.pixels()) {
+                    if ((px >>> 24) == 0) clear++;
+                    else if (gold.contains(px)) { shown++; shades.add(px); }
+                    else off++;
+                }
+                var tex = MC.getTextureManager().getTexture(
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.ID);
+                boolean onTexture = tex instanceof net.minecraft.client.texture.NativeImageBackedTexture nt
+                        && nt.getImage() != null
+                        && gold.contains(nt.getImage().getColor(nt.getImage().getWidth() / 2, nt.getImage().getHeight() / 2));
+                return (shown > 0 && off == 0 && clear > 0 && shades.size() == 3 && onTexture)
+                    ? "PASS isometric thumbnail: " + shown + " gold pixels in 3 shades (top/south/east), "
+                        + clear + " transparent, uploaded to the texture"
+                    : "FAIL shown=" + shown + " otherColour=" + off + " transparent=" + clear
+                        + " shades=" + shades.size() + " (1 = flat map, not 3D) onTexture=" + onTexture;
+            }, 1));
+
+        // 9u) 블루프린트 클릭 배치 — 브라우저에서 블루프린트를 고르면 paste_place 도구가 붙고,
+        //     뷰포트를 클릭한 자리(커서가 가리킨 면)에 놓인다. 화면의 진짜 mouseClicked 경로로
+        //     누른다: owo 가 가운데 클릭을 삼키거나 기즈모가 먼저 잡으면 여기서 드러난다.
+        CASES.add(new Case("tool.paste_place_click", 64,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(64).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(64).add(2, 1, 1));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                GuiEditorPackets.op("copy");
+                // the deselect button: no gizmo under the cursor to take the click
+                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+            },
+            () -> {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().armPastePlacement();
+                BlockPos r = regionMin(64);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(
+                        new net.minecraft.util.math.Vec3d(r.getX() + 1.5, r.getY() + 10, r.getZ() + 1.5),
+                        new net.minecraft.util.math.Vec3d(0, -1, 0));          // top face of +(1,1,1)
+                try {
+                    double cx = MC.currentScreen.width / 2.0, cy = MC.currentScreen.height / 2.0;
+                    var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                    String toastBefore = st.toastMessage;
+                    boolean consumed = MC.currentScreen.mouseClicked(cx, cy, 0);
+                    MC.currentScreen.mouseReleased(cx, cy, 0);
+                    String vb = MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr
+                            ? scr.getViewportBounds().x + "," + scr.getViewportBounds().y + " "
+                              + scr.getViewportBounds().width + "x" + scr.getViewportBounds().height
+                            : MC.currentScreen.getClass().getSimpleName();
+                    placeDiag = "consumed=" + consumed + " click=(" + cx + "," + cy + ") viewport=" + vb
+                            + " under=" + whatIsUnder(cx, cy)
+                            + " anchor=" + dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer.pasteAnchor()
+                            + " toast: '" + toastBefore + "' -> '" + st.toastMessage + "'";
+                    LOGGER.info("[EditorTest]   paste_place click: {}", placeDiag);
+                } finally {
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(null, null);
+                }
+            },
+            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().clipboardPreviewActive
+                    && dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getBlocks().size() == 2
+                    && dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().selectionPos1 == null,
+            () -> {
+                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                boolean stillArmed = "paste_place".equals(st.activeTool);   // places again on the next click
+                st.deactivateActiveTool();
+                boolean a = isBlock(regionMin(64).add(1, 2, 1), "minecraft:gold_block");
+                boolean b = isBlock(regionMin(64).add(2, 2, 1), "minecraft:gold_block");
+                return (a && b && stillArmed)
+                    ? "PASS a viewport click placed the blueprint on the face under the cursor; tool stays armed"
+                    : "FAIL placed +(1,2,1)=" + a + " +(2,2,1)=" + b + " stillArmed=" + stillArmed
+                        + " (nothing placed = the click never reached the tool) " + placeDiag;
+            }, 2));
+
         // 9j) 블루프린트 브라우저 왕복 — 패널 버튼이 실제로 보내는 순서 그대로:
         //     [저장] save_selection + list  →  [목록 항목 클릭] 목록에 뜬 이름 그대로 load  →  배치.
         //     예전 테스트는 copy 와 save 를 일부러 다른 틱에 나눠 보내 경쟁을 피했는데, 실제 버튼은
@@ -1667,7 +1896,7 @@ public final class EditorInteractionTestHarness {
     // -------------------------------------------------------------- run cases
     private static void runCases(MinecraftClient client) {
         if (caseIndex >= CASES.size()) {
-            phase = Phase.AUDIT;
+            phase = filtered ? Phase.REPORT : Phase.AUDIT;
             waitTicks = 20;
             return;
         }

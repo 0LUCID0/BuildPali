@@ -43,6 +43,10 @@ loom {
         // 에디터 인터랙션 회귀 하네스: -PeditorTest 로 활성화, 지정 월드 자동 로드
         if (System.getProperty("buildpali.editorTest") == "true" || project.hasProperty("editorTest")) {
             vmArg("-Dbuildpali.editorTest=true")
+            // -PeditorTestOnly=case.a,case.b runs just those cases (no command audit)
+            if (project.hasProperty("editorTestOnly")) {
+                vmArg("-Dbuildpali.editorTest.only=" + project.property("editorTestOnly"))
+            }
             programArg("--quickPlaySingleplayer")
             programArg("새로운 세계")
         }
