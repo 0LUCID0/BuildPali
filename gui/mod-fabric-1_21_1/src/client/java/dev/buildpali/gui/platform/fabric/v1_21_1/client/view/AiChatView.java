@@ -957,7 +957,7 @@ public final class AiChatView {
             sessionMgr.submitPrompt(text);
             if (onRebuild != null) onRebuild.run();
         });
-        size(chip, Sizing.expand(), Sizing.fixed(16));
+        size(chip, Sizing.expand(50), Sizing.fixed(16));   // two per row; expand() was 100% each
         chip.renderer(ButtonComponent.Renderer.flat(0xFF24242C, 0xFF383844, 0xFF18181E));
         chip.textShadow(false);
         container.child(w(chip));

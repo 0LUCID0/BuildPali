@@ -66,10 +66,12 @@ public class BPViewBuilder {
         row.gap(4); row.padding(Insets.of(0, 0, 2, 0));
         // 고정 픽셀(PANEL_WIDTH) 대신 실제 행 너비를 gap 포함해 균등 분배(expand)한다.
         // 독 패널은 150~600px로 리사이즈 가능하므로 동적 분배가 필수.
+        // expand(n) is n% of the space left, per child: two expand(100) pushed the second
+        // button off the dock (only the first ever showed)
         var btn1 = Components.button(Text.literal(lbl1), p1::accept);
-        size(btn1, Sizing.expand(), Sizing.fixed(20));
+        size(btn1, Sizing.expand(50), Sizing.fixed(20));
         var btn2 = Components.button(Text.literal(lbl2), p2::accept);
-        size(btn2, Sizing.expand(), Sizing.fixed(20));
+        size(btn2, Sizing.expand(50), Sizing.fixed(20));
         row.child(w(btn1));
         row.child(w(btn2));
         return row;
