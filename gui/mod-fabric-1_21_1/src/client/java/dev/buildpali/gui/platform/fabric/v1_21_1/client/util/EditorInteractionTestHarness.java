@@ -173,6 +173,51 @@ public final class EditorInteractionTestHarness {
         return n;
     }
 
+    // ------------------------------------------------------ gizmo drag driver
+    /**
+     * Drives the real gizmo code path with a synthetic cursor: aims the ray at a
+     * handle, lets SelectionGrabHandler's own hover detection pick it, grabs,
+     * moves the ray {@code blocks} along {@code dir}, and releases. Only the
+     * pointer is simulated — grab, projection, preview state and the packet sent
+     * on release are all the production code. Must run on the client thread.
+     *
+     * @return false if hover detection did not land on a handle
+     */
+    private static boolean simulateHandleDrag(boolean faceHandle, net.minecraft.util.math.Vec3d handle,
+                                              net.minecraft.util.math.Vec3d dir, int blocks,
+                                              net.minecraft.util.math.Vec3d camera) {
+        try {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager
+                .setTestRay(camera, handle.subtract(camera).normalize());
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.tick();
+            boolean grabbed = faceHandle
+                ? dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.startGrab(0, 0)
+                : dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.startObjectGrab(0, 0);
+            if (!grabbed) {
+                LOGGER.warn("[EditorTest] simulated grab found no {} handle", faceHandle ? "face" : "axis");
+                return false;
+            }
+            net.minecraft.util.math.Vec3d target = handle.add(dir.multiply(blocks));
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager
+                .setTestRay(camera, target.subtract(camera).normalize());
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.onMouseMove(0, 0);
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.endGrab();
+            return true;
+        } finally {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(null, null);
+        }
+    }
+
+    /** Block-bounds extents of the client's selection: {minX,minY,minZ,maxX+1,maxY+1,maxZ+1}. */
+    private static double[] selBounds() {
+        var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+        if (st.selectionPos1 == null || st.selectionPos2 == null) return null;
+        BlockPos a = st.selectionPos1, b = st.selectionPos2;
+        return new double[]{
+            Math.min(a.getX(), b.getX()), Math.min(a.getY(), b.getY()), Math.min(a.getZ(), b.getZ()),
+            Math.max(a.getX(), b.getX()) + 1.0, Math.max(a.getY(), b.getY()) + 1.0, Math.max(a.getZ(), b.getZ()) + 1.0};
+    }
+
     /** Whether the block at {@code pos} has the given id. */
     private static boolean isBlock(BlockPos pos, String blockId) {
         if (MC == null || MC.world == null) return false;
@@ -661,6 +706,95 @@ public final class EditorInteractionTestHarness {
                 return (gold == 18 && topGone && belowKept)
                     ? "PASS top layer carved (18 = 27 - 9)"
                     : "FAIL gold=" + gold + " topGone=" + topGone + " belowKept=" + belowKept;
+            }, 2));
+
+        // 9s) 기즈모 축 드래그를 "음(-) 방향"으로 — 부호 버그 회귀 테스트.
+        //     예전 코드는 부호를 두 번 곱해 어느 쪽으로 끌든 +X 로 움직였다.
+        //     실제 SelectionGrabHandler 경로(호버 → 잡기 → 광선 투영 → 릴리스 → 패킷)를 그대로 탄다.
+        CASES.add(new Case("gizmo.drag_move_negative",
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(33).add(7, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(33).add(9, 3, 3));   // x 7..9
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                double[] b = selBounds();
+                if (b == null) { LOGGER.warn("[EditorTest] no client selection for drag"); return; }
+                double cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, cz = (b[2] + b[5]) / 2;
+                double xLen = Math.max(1.2, (b[3] - b[0]) / 2 + 0.8);            // = detectNearestAxis
+                var handle = new net.minecraft.util.math.Vec3d(cx + xLen, cy, cz);
+                var camera = new net.minecraft.util.math.Vec3d(cx, cy, cz - 12);  // looking +Z
+                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                String prevTool = st.builderTool;
+                st.builderTool = "move";
+                try {
+                    simulateHandleDrag(false, handle, new net.minecraft.util.math.Vec3d(1, 0, 0), -4, camera);
+                } finally {
+                    st.builderTool = prevTool;
+                }
+            },
+            () -> {
+                // -4 → x 3..5. +4(버그) 였다면 x 11..13 으로 가서 아래 판정이 전부 뒤집힌다.
+                boolean movedWest = isBlock(regionMin(33).add(4, 2, 2), "minecraft:gold_block");
+                boolean vacated = !isBlock(regionMin(33).add(8, 2, 2), "minecraft:gold_block");
+                boolean notEast = !isBlock(regionMin(33).add(11, 2, 2), "minecraft:gold_block");
+                return (movedWest && vacated && notEast)
+                    ? "PASS dragged -4 on X moved the object west (sign-correct)"
+                    : "FAIL movedWest=" + movedWest + " vacated=" + vacated + " notEast=" + notEast;
+            }, 2));
+
+        // 9t) 기즈모 면 드래그 "안쪽" = 축소 — 예전엔 죽은 코드였던 contract 분기.
+        CASES.add(new Case("gizmo.drag_face_contract",
+            () -> selRegion(34, 1, 3),                                           // 4^3 selection, no blocks
+            () -> {
+                double[] b = selBounds();
+                if (b == null) { LOGGER.warn("[EditorTest] no client selection for drag"); return; }
+                double my = (b[1] + b[4]) / 2, mz = (b[2] + b[5]) / 2;
+                var handle = new net.minecraft.util.math.Vec3d(b[3], my, mz);      // X_MAX face centre
+                var camera = new net.minecraft.util.math.Vec3d(b[3], my, mz - 12);
+                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                String prevTool = st.builderTool;
+                st.builderTool = "";
+                try {
+                    simulateHandleDrag(true, handle, new net.minecraft.util.math.Vec3d(1, 0, 0), -1, camera);
+                } finally {
+                    st.builderTool = prevTool;
+                }
+            },
+            () -> {
+                double[] b = selBounds();
+                if (b == null) return "FAIL no client selection";
+                int width = (int) Math.round(b[3] - b[0]);
+                // 4 → 3 이어야 한다. 예전 버그면 확장돼서 5.
+                return width == 3
+                    ? "PASS inward face drag contracted the selection (4 -> 3)"
+                    : "FAIL width=" + width + " (expected 3; 5 = the old expand-only bug)";
+            }, 1));
+
+        // 9u) 기즈모 면 드래그 + Extrude — 면 핸들을 밖으로 2칸 끌어 밀어내기.
+        CASES.add(new Case("gizmo.drag_extrude",
+            () -> { selRegion(35, 1, 2); GuiEditorPackets.op("set", "gold_block"); },   // 3^3, x 1..3
+            () -> {
+                double[] b = selBounds();
+                if (b == null) { LOGGER.warn("[EditorTest] no client selection for drag"); return; }
+                double my = (b[1] + b[4]) / 2, mz = (b[2] + b[5]) / 2;
+                var handle = new net.minecraft.util.math.Vec3d(b[3], my, mz);
+                var camera = new net.minecraft.util.math.Vec3d(b[3], my, mz - 12);
+                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                String prevTool = st.builderTool;
+                st.builderTool = "extrude";
+                try {
+                    simulateHandleDrag(true, handle, new net.minecraft.util.math.Vec3d(1, 0, 0), 2, camera);
+                } finally {
+                    st.builderTool = prevTool;
+                }
+            },
+            () -> {
+                int gold = countOf(MC, 35, "minecraft:gold_block");
+                boolean reached = isBlock(regionMin(35).add(5, 2, 2), "minecraft:gold_block");
+                return (gold == 45 && reached)
+                    ? "PASS dragging the face out 2 extruded it (45 = 27 + 9x2)"
+                    : "FAIL gold=" + gold + " reached=" + reached;
             }, 2));
 
         // 9j) 블루프린트 브라우저 — 선택영역을 저장한 뒤 목록 요청이 S2C 로 돌아오는지.

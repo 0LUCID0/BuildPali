@@ -23,6 +23,17 @@ public final class ViewportRaycastManager {
     private static Vec3d currentRayOrigin = null;
     private static Vec3d currentRayDirection = null;
     private static boolean cursorInViewport = false;
+
+    // Test hook (editor harness only): a synthetic cursor ray that overrides the
+    // mouse, so gizmo drags can be driven end-to-end without a real pointer.
+    private static Vec3d testRayOrigin = null;
+    private static Vec3d testRayDirection = null;
+
+    /** Forces the cursor ray; pass nulls to return control to the mouse. */
+    public static void setTestRay(Vec3d origin, Vec3d direction) {
+        testRayOrigin = origin;
+        testRayDirection = direction;
+    }
     private static final double MAX_RAYCAST_DISTANCE = 160.0;
 
     private ViewportRaycastManager() {}
@@ -122,15 +133,15 @@ public final class ViewportRaycastManager {
     }
 
     public static Vec3d getCurrentRayOrigin() {
-        return currentRayOrigin;
+        return testRayOrigin != null ? testRayOrigin : currentRayOrigin;
     }
 
     public static Vec3d getCurrentRayDirection() {
-        return currentRayDirection;
+        return testRayDirection != null ? testRayDirection : currentRayDirection;
     }
 
     public static boolean isCursorInViewport() {
-        return cursorInViewport;
+        return testRayOrigin != null || cursorInViewport;
     }
 
     public static BlockPos getTargetBlockPos() {
