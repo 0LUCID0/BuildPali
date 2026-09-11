@@ -2,10 +2,13 @@ package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history;
 
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.clipboard.transform.ClipboardTransformAdapters;
 import dev.buildpali.core.logic.history.SnapshotManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
-import net.minecraft.block.Block;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import net.minecraft.block.BlockState;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.command.ServerCommandSource;
@@ -51,16 +54,17 @@ public final class HistorySnapshotHandler {
 
         Map<BlockPos3i, String> blocks = new LinkedHashMap<>();
         BlockPos.Mutable bp = new BlockPos.Mutable();
-        Map<Block, String> blockIdCache = new HashMap<>();
+        // Full states ("oak_stairs[facing=east,...]"), not ids: an id-only snapshot
+        // restored every stair, log and door in its default orientation.
+        Map<BlockState, String> stateCache = new HashMap<>();
 
         for (int x = min.getX(); x <= max.getX(); x++) {
             for (int y = min.getY(); y <= max.getY(); y++) {
                 for (int z = min.getZ(); z <= max.getZ(); z++) {
                     bp.set(x, y, z);
                     BlockState state = world.getBlockState(bp);
-                    Block block = state.getBlock();
-                    String id = blockIdCache.computeIfAbsent(block, b -> Registries.BLOCK.getId(b).toString());
-                    blocks.put(new BlockPos3i(x, y, z), id);
+                    String s = stateCache.computeIfAbsent(state, FabricBlockStates::toStateString);
+                    blocks.put(new BlockPos3i(x, y, z), s);
                 }
             }
         }
@@ -95,28 +99,35 @@ public final class HistorySnapshotHandler {
         }
 
         ServerWorld world = player.getServerWorld();
-        int restored = 0;
         BlockPos.Mutable bp = new BlockPos.Mutable();
-        Map<String, Block> blockCache = new HashMap<>();
+        Map<String, dev.buildpali.api.world.Block> blockCache = new HashMap<>();
+        Map<BlockPos3i, dev.buildpali.api.world.Block> writes = new LinkedHashMap<>();
 
         for (Entry<BlockPos3i, String> e : snap.blocks.entrySet()) {
             BlockPos3i p = e.getKey();
             bp.set(p.getX(), p.getY(), p.getZ());
             if (!world.isInBuildLimit(bp)) continue;
-            try {
-                String id = e.getValue().contains(":") ? e.getValue() : "minecraft:" + e.getValue();
-                Block block = blockCache.computeIfAbsent(id, k -> Registries.BLOCK.getOrEmpty(Identifier.of(k)).orElse(null));
-                if (block != null) {
-                    world.setBlockState(bp, block.getDefaultState());
-                    restored++;
-                }
-            } catch (Exception ex) { /* skip unknown blocks */ }
+            dev.buildpali.api.world.Block block = blockCache.computeIfAbsent(e.getValue(), HistorySnapshotHandler::toBlock);
+            if (block != null) writes.put(p, block);
         }
 
-        final int r = restored;
+        // Through the session like every other edit: a restore used to write the world
+        // directly, so it couldn't be undone — a mistaken restore was permanent.
+        SessionEditRunner.apply(player, session -> writes.forEach(session::setBlock));
+
+        final int r = writes.size();
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.restored",
             "name", resolvedName, "count", r, "time", snap.formattedTime()), false);
         return 1;
+    }
+
+    /** "id" or "id[k=v,...]" (older snapshots hold bare ids) -> block, or null if unknown. */
+    private static dev.buildpali.api.world.Block toBlock(String state) {
+        ClipboardTransformAdapters.ParsedState parsed = ClipboardTransformAdapters.parseBlockState(state);
+        String id = parsed.id.contains(":") ? parsed.id : "minecraft:" + parsed.id;
+        Identifier ident = Identifier.tryParse(id);
+        if (ident == null || !Registries.BLOCK.containsId(ident)) return null;
+        return new FabricBlockImpl(id, parsed.properties);
     }
 
     /** /bp history snapshots — list all named snapshots */
