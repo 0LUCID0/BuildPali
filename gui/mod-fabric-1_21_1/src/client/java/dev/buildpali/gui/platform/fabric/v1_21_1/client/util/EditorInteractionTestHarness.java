@@ -1349,6 +1349,53 @@ public final class EditorInteractionTestHarness {
                     : "FAIL WorldEdit-pasted chest: " + pasted + " (expected diamond x5)";
             }, 1));
 
+        // 9ph) 물리 — 기본값은 Axiom 처럼 "끔": 허공에 놓은 모래는 떠 있고, 물 원천은 번지지 않는다.
+        //      모래·물은 setBlockState 플래그와 무관하게 onBlockAdded 에서 틱을 예약하므로, 예약 자체를 막는다.
+        CASES.add(new Case("physics.off_by_default", 54,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(54).add(1, 6, 1));
+                GuiEditorPackets.selectPos(2, regionMin(54).add(1, 6, 1));
+                GuiEditorPackets.op("set", "sand");
+            },
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(54).add(4, 6, 1));
+                GuiEditorPackets.selectPos(2, regionMin(54).add(4, 6, 1));
+                GuiEditorPackets.op("set", "water");
+            },
+            () -> {
+                boolean sandUp = isBlock(regionMin(54).add(1, 6, 1), "minecraft:sand");
+                boolean waterStill = isBlock(regionMin(54).add(4, 6, 1), "minecraft:water")
+                        && MC.world.getBlockState(regionMin(54).add(4, 5, 1)).isAir()
+                        && MC.world.getBlockState(regionMin(54).add(5, 6, 1)).isAir();
+                return (sandUp && waterStill)
+                    ? "PASS physics off: floating sand stayed up, the water source did not spread"
+                    : "FAIL sandStillUp=" + sandUp + " waterStill=" + waterStill;
+            }, 2));
+
+        // 짝 케이스 — /bp util physics on 이면 같은 모래가 떨어져야 한다(토글이 실제로 동작하는지).
+        // 떨어진 모래는 히스토리 밖이라 확인 뒤 직접 치우고 설정도 되돌린다.
+        CASES.add(new Case("physics.toggle_on_falls", 55,
+            () -> {
+                runCommand("util physics on");
+                GuiEditorPackets.selectPos(1, regionMin(55).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(55).add(1, 1, 1));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(55).add(1, 6, 1));
+                GuiEditorPackets.selectPos(2, regionMin(55).add(1, 6, 1));
+                GuiEditorPackets.op("set", "sand");
+            },
+            () -> {
+                boolean landed = isBlock(regionMin(55).add(1, 2, 1), "minecraft:sand");
+                boolean left = !isBlock(regionMin(55).add(1, 6, 1), "minecraft:sand");
+                runRaw("setblock " + xyz(regionMin(55).add(1, 2, 1)).replace(',', ' ') + " air");
+                runCommand("util physics off");
+                return (landed && left)
+                    ? "PASS physics on: the sand fell onto the gold block"
+                    : "FAIL landedOnGold=" + landed + " leftStart=" + left + " (toggle had no effect?)";
+            }, 2));
+
         // 9j) 블루프린트 브라우저 왕복 — 패널 버튼이 실제로 보내는 순서 그대로:
         //     [저장] save_selection + list  →  [목록 항목 클릭] 목록에 뜬 이름 그대로 load  →  배치.
         //     예전 테스트는 copy 와 save 를 일부러 다른 틱에 나눠 보내 경쟁을 피했는데, 실제 버튼은
@@ -1678,6 +1725,7 @@ public final class EditorInteractionTestHarness {
         "job status", "sys info", "tool info",
         // were "requires 3DIO" stubs in dev runs; save/load are driven by schem.cli_roundtrip
         "schem list", "schem formats",
+        "util physics off",
     };
 
     private static int auditIndex = 0;
