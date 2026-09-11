@@ -150,6 +150,9 @@ public final class EditorInteractionTestHarness {
     /** Max ticks step 2 waits on {@code act2Ready} (work on threads we don't own, e.g. WorldEdit's). */
     private static final int ACT2_GATE_TIMEOUT = 200;
     private static int gateTicks = 0;
+    /** Polls of the undo check (2 ticks apart) before a region counts as not restored: ~5 s. */
+    private static final int RESTORE_TIMEOUT_TICKS = 50;
+    private static int restoreWaitTicks = 0;
 
     private record Result(String name, boolean applied, boolean restored, String detail) {}
 
@@ -285,6 +288,38 @@ public final class EditorInteractionTestHarness {
                 LOGGER.warn("[EditorTest] teleport failed: {}", t.toString());
             }
         });
+    }
+
+    /** Teleports the player (flying, so the view holds still) facing yaw/pitch. */
+    private static void teleportLooking(BlockPos pos, float yaw, float pitch) {
+        MinecraftServer server = MC != null ? MC.getServer() : null;
+        if (server == null || MC.player == null) return;
+        server.execute(() -> {
+            try {
+                ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
+                if (sp != null) {
+                    sp.getAbilities().flying = true;
+                    sp.sendAbilitiesUpdate();
+                    sp.teleport((net.minecraft.server.world.ServerWorld) sp.getWorld(),
+                            pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, pitch);
+                }
+            } catch (Throwable t) {
+                LOGGER.warn("[EditorTest] teleport failed: {}", t.toString());
+            }
+        });
+    }
+
+    /** Saves the current frame to {@code name} in the run directory. */
+    private static void screenshot(String name) {
+        try {
+            NativeImage img = ScreenshotRecorder.takeScreenshot(MC.getFramebuffer());
+            File shot = new File(name);
+            img.writeTo(shot);
+            img.close();
+            LOGGER.info("[EditorTest] screenshot: {}", shot.getAbsolutePath());
+        } catch (Throwable t) {
+            LOGGER.warn("[EditorTest] screenshot failed: {}", t.toString());
+        }
     }
 
     /** Runs a raw /bp command as the player (for commands with no packet path). */
@@ -1041,6 +1076,96 @@ public final class EditorInteractionTestHarness {
                     : "FAIL after restore: " + st + " (expected east/top; north/bottom = id-only snapshot)";
             }, 3));
 
+        // 9p) 붙여넣기 미리보기가 블루프린트 불러오기를 따라가는지 — 예전엔 GUI 복사 버튼만
+        //     미리보기 크기를 켜서, 불러온 블루프린트는 미리보기가 안 떴다. 그리고 이동/복제 드래그
+        //     스냅샷이 같은 저장소를 덮어써 미리보기가 엉뚱한 블록을 보여줬다.
+        CASES.add(new Case("clipboard.preview_follows_load", 45,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(45).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(45).add(3, 2, 1));   // 3 x 2 x 1
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                GuiEditorPackets.schemSaveSelection("harness_probe");
+                runCommand("clip clear");                                     // preview off
+            },
+            () -> {
+                GuiEditorPackets.schemLoad("harness_probe.bpschem");
+                GuiEditorPackets.selectPos(1, regionMin(45).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(45).add(1, 1, 1));   // 1 cell
+                GuiEditorPackets.builderSnapshot();                           // drag snapshot of 1 block
+            },
+            () -> {
+                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                int clip = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getBlocks().size();
+                int drag = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getDragBlocks().size();
+                boolean dims = st.clipboardPreviewActive
+                        && st.clipboardW == 3 && st.clipboardH == 2 && st.clipboardD == 1;
+                return (dims && clip == 6 && drag == 1)
+                    ? "PASS loaded blueprint drives the preview (3x2x1, 6 blocks); drag snapshot kept apart"
+                    : "FAIL active=" + st.clipboardPreviewActive + " dims=" + st.clipboardW + "x" + st.clipboardH
+                        + "x" + st.clipboardD + " clip=" + clip + " drag=" + drag + " (expected 3x2x1, 6, 1)";
+            }, 1));
+
+        // 9q) 붙여넣기는 미리보기가 보이는 곳에 — 예전엔 미리보기는 커서가 가리킨 면에, 붙여넣기
+        //     버튼은 플레이어 발밑에 놓았다. 합성 커서를 금블록 위면에 겨누고 실제 버튼 경로
+        //     (CommandBuilder.sendPasteCommand)를 누른다. 누르기 직전 화면을 찍어 미리보기를 눈으로 확인.
+        CASES.add(new Case("clipboard.paste_at_preview", 46,
+            () -> { selRegion(46, 1, 1); GuiEditorPackets.op("set", "gold_block"); },   // 2^3 at +1..2
+            () -> {
+                GuiEditorPackets.op("copy");
+                BlockPos r = regionMin(46);
+                // a flying camera south-west of the cube, looking at it from above
+                teleportLooking(r.add(1, 6, -4), 0f, 40f);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(
+                        new net.minecraft.util.math.Vec3d(r.getX() + 1.5, r.getY() + 10, r.getZ() + 1.5),
+                        new net.minecraft.util.math.Vec3d(0, -1, 0));          // top face of +(1,2,1)
+            },
+            () -> {
+                try {
+                    screenshot("editor-test-ghost.png");
+                    dev.buildpali.gui.integration.CommandBuilder.sendPasteCommand();
+                } finally {
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(null, null);
+                }
+            },
+            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().clipboardPreviewActive
+                    && dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getBlocks().size() == 8,
+            () -> {
+                int gold = countOf(MC, 46, "minecraft:gold_block");
+                boolean atAnchor = isBlock(regionMin(46).add(1, 3, 1), "minecraft:gold_block")
+                        && isBlock(regionMin(46).add(2, 4, 2), "minecraft:gold_block");
+                return (gold == 16 && atAnchor)
+                    ? "PASS pasted on the face the preview pointed at (+(1,3,1)..+(2,4,2)), 16 gold"
+                    : "FAIL gold=" + gold + " atAnchor=" + atAnchor + " (8 = pasted elsewhere, e.g. at the player)";
+            }, 2));
+
+        // 9w') 반대 방향 상호운용 — BuildPali 가 내보낸 .schem 을 "진짜" WorldEdit 가 읽어 붙인다.
+        //      /bp clip copy → /bp schem export → //schem load → (플레이어 위치에) //paste.
+        //      계단 방향까지 WorldEdit 쪽에서 살아 있어야 한다. WorldEdit 의 붙여넣기는 BuildPali
+        //      히스토리 밖이라, 확인 뒤 //undo 로 직접 걷어낸다(복원 검사가 그 뒤에 돈다).
+        CASES.add(new Case("schem.export_to_worldedit", 47,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(47).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(47).add(2, 1, 1));
+                GuiEditorPackets.op("set", "oak_stairs[facing=east,half=top]");
+            },
+            () -> {
+                runCommand("clip copy");
+                runCommand("schem export bp_export_probe -f");
+                runRaw("//schem load bp_export_probe");
+                teleportLooking(regionMin(47).add(6, 1, 6), 0f, 0f);
+            },
+            () -> runRaw("//paste"),
+            () -> {
+                String a = stairState(regionMin(47).add(6, 1, 6));
+                String b = stairState(regionMin(47).add(7, 1, 6));
+                runRaw("//undo");                    // WorldEdit's paste is not in BuildPali history
+                return ("east/top".equals(a) && "east/top".equals(b))
+                    ? "PASS WorldEdit loaded BuildPali's export and pasted both stairs east/top"
+                    : "FAIL after //paste: " + a + ", " + b + " (expected east/top twice)";
+            }, 1));
+
         // 9j) 블루프린트 브라우저 왕복 — 패널 버튼이 실제로 보내는 순서 그대로:
         //     [저장] save_selection + list  →  [목록 항목 클릭] 목록에 뜬 이름 그대로 load  →  배치.
         //     예전 테스트는 copy 와 save 를 일부러 다른 틱에 나눠 보내 경쟁을 피했는데, 실제 버튼은
@@ -1201,6 +1326,13 @@ public final class EditorInteractionTestHarness {
                 // not "same number of solid blocks" (regions overlap terrain, and a count
                 // can't see stone left where dirt was, or a stair put back facing north).
                 List<String> diffs = diffCells(client, c.region(), pendingSnapshot);
+                // Poll rather than trust the fixed delay: the first undo of a run is cold
+                // (class loading, JIT) and once took 1.98 s, landing after the check.
+                if (!diffs.isEmpty() && ++restoreWaitTicks < RESTORE_TIMEOUT_TICKS) {
+                    waitTicks = 2;
+                    return;
+                }
+                restoreWaitTicks = 0;
                 boolean restored = diffs.isEmpty();
                 LOGGER.info("[EditorTest]   undo   : region solid={} (baseline {}), {} cells differ → {}",
                         solid, pendingBaseline, diffs.size(), restored ? "restored" : "NOT restored");
