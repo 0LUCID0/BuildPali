@@ -127,13 +127,29 @@ public final class EditorInteractionTestHarness {
 
     // ------------------------------------------------------------------- cases
     /** 한 케이스: prep(밑작업) → act(실제 인터랙션) → verify → undo → verifyRestored. */
-    private record Case(String name, Runnable prep, Runnable act, Runnable act2,
+    /**
+     * {@code region} is the test region the case edits; the undo check snapshots and
+     * compares exactly that one. (It used to compare region #caseIndex, which drifted
+     * from the hardcoded region numbers as cases were inserted — 27 of 36 restore
+     * checks were looking at the wrong region.)
+     */
+    private record Case(String name, int region, Runnable prep, Runnable act, Runnable act2,
+                        java.util.function.BooleanSupplier act2Ready,
                         Supplier<String> verify, int undoTimes) {
         /** Most cases need no second step. */
-        Case(String name, Runnable prep, Runnable act, Supplier<String> verify, int undoTimes) {
-            this(name, prep, act, null, verify, undoTimes);
+        Case(String name, int region, Runnable prep, Runnable act, Supplier<String> verify, int undoTimes) {
+            this(name, region, prep, act, null, null, verify, undoTimes);
+        }
+
+        /** act2 after a fixed delay — enough when the gap is our own work queue. */
+        Case(String name, int region, Runnable prep, Runnable act, Runnable act2, Supplier<String> verify, int undoTimes) {
+            this(name, region, prep, act, act2, null, verify, undoTimes);
         }
     }
+
+    /** Max ticks step 2 waits on {@code act2Ready} (work on threads we don't own, e.g. WorldEdit's). */
+    private static final int ACT2_GATE_TIMEOUT = 200;
+    private static int gateTicks = 0;
 
     private record Result(String name, boolean applied, boolean restored, String detail) {}
 
@@ -218,6 +234,25 @@ public final class EditorInteractionTestHarness {
             Math.max(a.getX(), b.getX()) + 1.0, Math.max(a.getY(), b.getY()) + 1.0, Math.max(a.getZ(), b.getZ()) + 1.0};
     }
 
+    /** Runs a raw command (no "/bp " prefix) as the player — e.g. WorldEdit's "//copy". FIFO like runCommand. */
+    private static void runRaw(String cmd) {
+        MinecraftServer server = MC != null ? MC.getServer() : null;
+        if (server == null) return;
+        server.execute(() -> {
+            try {
+                ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
+                var src = sp != null ? sp.getCommandSource() : server.getCommandSource();
+                server.getCommandManager().executeWithPrefix(src, cmd);
+            } catch (Throwable t) {
+                LOGGER.warn("[EditorTest] raw command '{}' threw {}", cmd, t.toString());
+            }
+        });
+    }
+
+    private static String xyz(BlockPos p) {
+        return p.getX() + "," + p.getY() + "," + p.getZ();
+    }
+
     /** Whether the block at {@code pos} has the given id. */
     private static boolean isBlock(BlockPos pos, String blockId) {
         if (MC == null || MC.world == null) return false;
@@ -272,7 +307,7 @@ public final class EditorInteractionTestHarness {
         CASES.clear();
 
         // 0) 브러시 — 구 (sphere) : configure + apply → 실제 블록 증가
-        CASES.add(new Case("brush.sphere",
+        CASES.add(new Case("brush.sphere", 0,
             () -> {},
             () -> {
                 GuiEditorPackets.configureBrush("sphere", "stone", 4, 2, "");
@@ -284,7 +319,7 @@ public final class EditorInteractionTestHarness {
             }, 1));
 
         // 1) 셰이프 — 구
-        CASES.add(new Case("shape.sphere",
+        CASES.add(new Case("shape.sphere", 1,
             () -> {},
             () -> GuiEditorPackets.applyShape("sphere", "stone", 5, 0, regionCenter(1)),
             () -> {
@@ -293,7 +328,7 @@ public final class EditorInteractionTestHarness {
             }, 1));
 
         // 2) 셰이프 — 원기둥
-        CASES.add(new Case("shape.cylinder",
+        CASES.add(new Case("shape.cylinder", 2,
             () -> {},
             () -> GuiEditorPackets.applyShape("cylinder", "stone", 4, 6, regionCenter(2)),
             () -> {
@@ -302,7 +337,7 @@ public final class EditorInteractionTestHarness {
             }, 1));
 
         // 3) 선택영역 set (박스셀렉트 → 영역 op)
-        CASES.add(new Case("selection.set",
+        CASES.add(new Case("selection.set", 3,
             () -> selRegion(3, 1, 7),  // 8^3 = 512
             () -> GuiEditorPackets.op("set", "stone"),
             () -> {
@@ -311,7 +346,7 @@ public final class EditorInteractionTestHarness {
             }, 1));
 
         // 4) 선택영역 walls
-        CASES.add(new Case("selection.walls",
+        CASES.add(new Case("selection.walls", 4,
             () -> { selRegion(4, 1, 7); GuiEditorPackets.op("set", "dirt"); },
             () -> GuiEditorPackets.op("walls", "stone"),
             () -> {
@@ -323,7 +358,7 @@ public final class EditorInteractionTestHarness {
             }, 2));
 
         // 5) 마스크 브러시 (replace: dirt→stone) — 비파괴 + 마스크
-        CASES.add(new Case("brush.replace_mask",
+        CASES.add(new Case("brush.replace_mask", 5,
             () -> { selRegion(5, 1, 9); GuiEditorPackets.op("set", "dirt"); },
             () -> {
                 GuiEditorPackets.configureBrush("replace", "stone", 4, 0, "dirt");
@@ -338,7 +373,7 @@ public final class EditorInteractionTestHarness {
             }, 2));
 
         // 6) 선택영역 stack
-        CASES.add(new Case("selection.stack",
+        CASES.add(new Case("selection.stack", 6,
             () -> { selRegion(6, 1, 3); GuiEditorPackets.op("set", "stone"); }, // 4^3
             () -> GuiEditorPackets.op("stack", 2, "up"),
             () -> {
@@ -347,7 +382,7 @@ public final class EditorInteractionTestHarness {
             }, 2));
 
         // 7) 선택영역 move
-        CASES.add(new Case("selection.move",
+        CASES.add(new Case("selection.move", 7,
             () -> { selRegion(7, 1, 3); GuiEditorPackets.op("set", "stone"); },
             () -> GuiEditorPackets.op("move", 4, "up"),
             () -> {
@@ -362,7 +397,7 @@ public final class EditorInteractionTestHarness {
             }, 2));
 
         // 8) 나무 심기 (positional gen)  — soft assert (성장 랜덤/비동기 가능)
-        CASES.add(new Case("tool.tree",
+        CASES.add(new Case("tool.tree", 8,
             () -> {
                 // 흙 바닥 한 층
                 BlockPos a = regionMin(8).add(2, 1, 2);
@@ -380,7 +415,7 @@ public final class EditorInteractionTestHarness {
             }, 3));
 
         // 9a) 지형 브러시 — raise (표면을 밀어올림)
-        CASES.add(new Case("brush.raise",
+        CASES.add(new Case("brush.raise", 10,
             () -> {
                 BlockPos a = regionMin(10).add(2, 2, 2);
                 BlockPos b = a.add(7, 0, 7);
@@ -399,7 +434,7 @@ public final class EditorInteractionTestHarness {
             }, 2));
 
         // 9b) 선택영역 expand — 방향 인자가 실린 sel op 검증 (op() dir 수정 확인)
-        CASES.add(new Case("selection.expand",
+        CASES.add(new Case("selection.expand", 11,
             () -> { selRegion(11, 1, 3); GuiEditorPackets.op("set", "stone"); }, // 4^3 = 64
             () -> { GuiEditorPackets.op("expand", 3, "up"); GuiEditorPackets.op("set", "dirt"); },
             () -> {
@@ -410,7 +445,7 @@ public final class EditorInteractionTestHarness {
             }, 3));
 
         // 9c) 선택영역 clone — 원본은 그대로, 오프셋 위치에 사본만 추가되는지 확인
-        CASES.add(new Case("selection.clone",
+        CASES.add(new Case("selection.clone", 12,
             () -> { selRegion(12, 1, 3); GuiEditorPackets.op("set", "stone"); }, // 4^3 = 64, x[1..4]
             () -> GuiEditorPackets.op("clone", 3, "east"),                       // copy to x[4..7]
             () -> {
@@ -423,7 +458,7 @@ public final class EditorInteractionTestHarness {
         // 9d) 지형 브러시 — flatten (클릭한 Y 위로 솟은 부분을 깎아낸다)
         // prep 은 반드시 op 하나로 끝낸다: edit 명령은 워크큐에서 비동기로 돌기 때문에
         // 한 prep 안에서 selectPos→op 를 두 번 하면 두 번째 선택이 첫 명령을 앞질러 버린다.
-        CASES.add(new Case("brush.flatten",
+        CASES.add(new Case("brush.flatten", 13,
             () -> { selRegion(13, 1, 7); GuiEditorPackets.op("set", "stone"); }, // 8^3 = 512, y 1..8
             () -> {
                 GuiEditorPackets.configureBrush("flatten", "stone", 6, 6, "");
@@ -439,7 +474,7 @@ public final class EditorInteractionTestHarness {
             }, 2));
 
         // 9e) 표면 페인트 브러시 — 노출된 겉면만 바뀌고 속은 그대로여야 한다
-        CASES.add(new Case("brush.paint",
+        CASES.add(new Case("brush.paint", 14,
             () -> { selRegion(14, 1, 5); GuiEditorPackets.op("set", "stone"); }, // 6^3 = 216 stone
             () -> {
                 GuiEditorPackets.configureBrush("paint", "glass", 6, 1, "");
@@ -456,7 +491,7 @@ public final class EditorInteractionTestHarness {
 
         // 9f) 흩뿌리기 브러시 — core/logic 에 있던 기존 브러시를 인터랙티브 경로에 노출한 것의
         //     대표 검증. 밀도 100%% 로 두면 결정적이다. 표면 위에만 얹히고 원본은 그대로여야 한다.
-        CASES.add(new Case("brush.scatter",
+        CASES.add(new Case("brush.scatter", 15,
             () -> { selRegion(15, 1, 7); GuiEditorPackets.op("set", "stone"); }, // 8^3 = 512, 윗면 y+8
             () -> {
                 GuiEditorPackets.configureBrush("scatter", "glass", 4, 100, "");
@@ -472,7 +507,7 @@ public final class EditorInteractionTestHarness {
 
         // 9g) 속 빈 도형 — "h" 접두사 파싱 + hollow 플래그가 실제로 먹는지.
         //     같은 반경의 꽉 찬 구(shape.sphere)가 515 이므로 확실히 적어야 한다.
-        CASES.add(new Case("shape.hollow_sphere",
+        CASES.add(new Case("shape.hollow_sphere", 16,
             () -> {},
             () -> GuiEditorPackets.applyShape("hsphere", "stone", 5, 0, regionCenter(16)),
             () -> {
@@ -483,7 +518,7 @@ public final class EditorInteractionTestHarness {
             }, 1));
 
         // 9h) 토러스 — core/logic 에 있었지만 에디터에 노출돼 있지 않던 도형
-        CASES.add(new Case("shape.torus",
+        CASES.add(new Case("shape.torus", 17,
             () -> {},
             () -> GuiEditorPackets.applyShape("torus", "stone", 5, 0, regionCenter(17)),
             () -> {
@@ -495,7 +530,7 @@ public final class EditorInteractionTestHarness {
         // 9i) S2C 선택영역 동기화 — 서버에서만 바뀐 선택이 클라 EditorState 에 반영되는지.
         //     selectPos 는 클라에도 직접 쓰므로, 서버만 바꾸는 expand 로 확인해야 한다.
         //     (이 경로는 core 클라 리시버의 리플렉션 패키지명이 틀려서 조용히 죽어 있었다.)
-        CASES.add(new Case("sync.selection_s2c",
+        CASES.add(new Case("sync.selection_s2c", 18,
             () -> selRegion(18, 1, 3),                      // pos1=min+1, pos2=min+4
             () -> GuiEditorPackets.op("expand", 3, "up"),   // 서버에서만 위로 3 확장
             () -> {
@@ -510,7 +545,7 @@ public final class EditorInteractionTestHarness {
 
         // 9k) 클립보드 엔진 — copy 가 실제로 월드를 읽고, paste 가 그걸 다시 쓰는지.
         //     이전에는 /bp clip copy 가 레지스트리에 없어서 "Unknown command" 로 죽어 있었다.
-        CASES.add(new Case("clipboard.copy_paste",
+        CASES.add(new Case("clipboard.copy_paste", 20,
             () -> { selRegion(20, 1, 3); GuiEditorPackets.op("set", "stone"); }, // 4^3 = 64
             () -> GuiEditorPackets.op("copy"),
             () -> {
@@ -532,7 +567,7 @@ public final class EditorInteractionTestHarness {
         // 9l) 클립보드 회전 — 비대칭 모양을 복사해 90도 돌린 뒤 붙여넣으면
         //     원본과 다른 모양이 나와야 한다. (ClipboardTransform 은 구현돼 있었지만
         //     아무도 호출하지 않아 /bp clip rotate 가 "Unknown command" 로 죽어 있었다.)
-        CASES.add(new Case("clipboard.rotate",
+        CASES.add(new Case("clipboard.rotate", 22,
             () -> {
                 // 6x1x2 막대 — 회전하면 2x1x6 이 되어야 한다 (비대칭이라 구분 가능)
                 BlockPos a = regionMin(22).add(2, 2, 2);
@@ -554,18 +589,26 @@ public final class EditorInteractionTestHarness {
 
         // 9m) util drain — 물을 실제로 없애는지 (명령이 "성공"만 하는 게 아니라 효과가 있는지).
         //     util 계열은 플레이어 기준이라 해당 영역으로 이동시킨 뒤 실행한다.
-        CASES.add(new Case("util.drain",
-            () -> { selRegion(23, 3, 3); GuiEditorPackets.op("set", "water"); },
-            () -> teleportTo(regionMin(23).add(5, 5, 5)),
+        //     물은 유리 껍질 안에 가둔다: 허공에 놓은 물은 물리로 선택영역 밖까지 흘러 나가고,
+        //     drain 이 그 흐른 물까지 지운 걸 undo 가 되살리면 원천 없는 물이 남는다
+        //     (WorldEdit 의 //set water 도 같다 — 편집기 문제가 아니라 유체 물리).
+        CASES.add(new Case("util.drain", 23,
+            () -> { selRegion(23, 2, 4); GuiEditorPackets.op("set", "glass"); },           // 5^3 shell
+            () -> {
+                selRegion(23, 3, 2);                                                        // 3^3 inside
+                GuiEditorPackets.op("set", "water");
+                teleportTo(regionMin(23).add(4, 8, 4));
+            },
             () -> runCommand("util drain 6"),
             () -> {
                 int water = countOf(MC, 23, "minecraft:water");
-                return (water == 0) ? "PASS water drained to 0"
-                                    : "FAIL water=" + water + " (drain had no effect)";
-            }, 2));
+                int glass = countOf(MC, 23, "minecraft:glass");
+                return (water == 0 && glass == 98) ? "PASS water drained to 0, glass shell (98) untouched"
+                                    : "FAIL water=" + water + " glass=" + glass + " (expected 0 / 98)";
+            }, 3));
 
         // 9n) util replacenear — stone 을 dirt 로 실제 치환하는지
-        CASES.add(new Case("util.replacenear",
+        CASES.add(new Case("util.replacenear", 24,
             () -> { selRegion(24, 3, 3); GuiEditorPackets.op("set", "stone"); },
             () -> teleportTo(regionMin(24).add(5, 5, 5)),
             () -> runCommand("util replacenear 6 stone dirt"),
@@ -578,7 +621,7 @@ public final class EditorInteractionTestHarness {
             }, 2));
 
         // 9o) util removeabove — 머리 위 블록을 실제로 걷어내는지
-        CASES.add(new Case("util.removeabove",
+        CASES.add(new Case("util.removeabove", 25,
             () -> { selRegion(25, 4, 2); GuiEditorPackets.op("set", "stone"); },
             () -> teleportTo(regionMin(25).add(5, 1, 5)),
             () -> runCommand("util removeabove 4 12"),
@@ -592,7 +635,7 @@ public final class EditorInteractionTestHarness {
         //     금블록을 쓰는 이유: 먼 영역은 자연 지형(돌)과 겹칠 수 있어 돌 개수로는 판정이 오염된다.
         //     rotate_sel/flip_sel 은 워크큐가 아니라 서버 스레드에서 바로 실행되므로
         //     같은 틱의 selectPos 뒤에 보내도 경쟁이 없다.
-        CASES.add(new Case("gizmo.rotate_inplace",
+        CASES.add(new Case("gizmo.rotate_inplace", 26,
             () -> {
                 GuiEditorPackets.selectPos(1, regionMin(26).add(1, 1, 1));
                 GuiEditorPackets.selectPos(2, regionMin(26).add(4, 1, 2));   // x 4칸, z 2칸
@@ -611,7 +654,7 @@ public final class EditorInteractionTestHarness {
             }, 2));
 
         // 9m) 제자리 반전 기즈모 — 6칸 선택의 왼쪽 2칸에만 금블록 → X 반전 후 오른쪽 2칸으로.
-        CASES.add(new Case("gizmo.flip_inplace",
+        CASES.add(new Case("gizmo.flip_inplace", 27,
             () -> {
                 GuiEditorPackets.selectPos(1, regionMin(27).add(1, 1, 1));
                 GuiEditorPackets.selectPos(2, regionMin(27).add(2, 1, 1));
@@ -636,7 +679,7 @@ public final class EditorInteractionTestHarness {
         // 9n) 클립보드 hollow — 5^3 금블록을 복사해 hollow 1 → 속 3^3 이 비워진 98칸.
         //     명령들은 runCommand 로 서버 실행기에 FIFO 로 들어가므로 서로 순서가 보장된다.
         //     붙여넣기는 20틱 뒤 act2 에서 — 그때는 앞의 명령이 모두 끝나 있다.
-        CASES.add(new Case("clipboard.apply_hollow",
+        CASES.add(new Case("clipboard.apply_hollow", 29,
             () -> { selRegion(29, 1, 4); GuiEditorPackets.op("set", "gold_block"); },   // 125
             () -> { runCommand("clip copy"); runCommand("clip apply hollow 1"); },
             () -> GuiEditorPackets.pasteAt(regionMin(29).add(6, 1, 6)),                // 6..10
@@ -652,7 +695,7 @@ public final class EditorInteractionTestHarness {
             }, 2));
 
         // 9o) 클립보드 히스토리 — copy → hollow(새 항목) → history undo 로 원래 꽉 찬 복사본 복귀.
-        CASES.add(new Case("clipboard.history_undo",
+        CASES.add(new Case("clipboard.history_undo", 28,
             () -> { selRegion(28, 1, 4); GuiEditorPackets.op("set", "gold_block"); },   // 125
             () -> {
                 runCommand("clip copy");
@@ -670,7 +713,7 @@ public final class EditorInteractionTestHarness {
             }, 2));
 
         // 9p) 클립보드 center — 3^3 금블록의 가운데 한 칸만 다이아몬드로.
-        CASES.add(new Case("clipboard.apply_center",
+        CASES.add(new Case("clipboard.apply_center", 30,
             () -> { selRegion(30, 1, 2); GuiEditorPackets.op("set", "gold_block"); },   // 27
             () -> { runCommand("clip copy"); runCommand("clip apply center diamond_block"); },
             () -> GuiEditorPackets.pasteAt(regionMin(30).add(6, 1, 6)),                // 6..8
@@ -683,7 +726,7 @@ public final class EditorInteractionTestHarness {
             }, 2));
 
         // 9q) Extrude 바깥으로 — 3^3 금블록의 동쪽 면(9칸)을 2층 밀어내면 27 + 18 = 45.
-        CASES.add(new Case("gizmo.extrude_out",
+        CASES.add(new Case("gizmo.extrude_out", 31,
             () -> { selRegion(31, 1, 2); GuiEditorPackets.op("set", "gold_block"); },   // x 1..3
             () -> GuiEditorPackets.op("extrude_sel", 2, "east"),
             () -> {
@@ -696,7 +739,7 @@ public final class EditorInteractionTestHarness {
             }, 2));
 
         // 9r) Extrude 음수 = 안으로 깎기 — 윗면 1층(9칸)을 깎으면 27 - 9 = 18.
-        CASES.add(new Case("gizmo.extrude_carve",
+        CASES.add(new Case("gizmo.extrude_carve", 32,
             () -> { selRegion(32, 1, 2); GuiEditorPackets.op("set", "gold_block"); },   // y 1..3
             () -> GuiEditorPackets.op("extrude_sel", -1, "up"),
             () -> {
@@ -711,7 +754,7 @@ public final class EditorInteractionTestHarness {
         // 9s) 기즈모 축 드래그를 "음(-) 방향"으로 — 부호 버그 회귀 테스트.
         //     예전 코드는 부호를 두 번 곱해 어느 쪽으로 끌든 +X 로 움직였다.
         //     실제 SelectionGrabHandler 경로(호버 → 잡기 → 광선 투영 → 릴리스 → 패킷)를 그대로 탄다.
-        CASES.add(new Case("gizmo.drag_move_negative",
+        CASES.add(new Case("gizmo.drag_move_negative", 33,
             () -> {
                 GuiEditorPackets.selectPos(1, regionMin(33).add(7, 1, 1));
                 GuiEditorPackets.selectPos(2, regionMin(33).add(9, 3, 3));   // x 7..9
@@ -744,7 +787,7 @@ public final class EditorInteractionTestHarness {
             }, 2));
 
         // 9t) 기즈모 면 드래그 "안쪽" = 축소 — 예전엔 죽은 코드였던 contract 분기.
-        CASES.add(new Case("gizmo.drag_face_contract",
+        CASES.add(new Case("gizmo.drag_face_contract", 34,
             () -> selRegion(34, 1, 3),                                           // 4^3 selection, no blocks
             () -> {
                 double[] b = selBounds();
@@ -772,7 +815,7 @@ public final class EditorInteractionTestHarness {
             }, 1));
 
         // 9u) 기즈모 면 드래그 + Extrude — 면 핸들을 밖으로 2칸 끌어 밀어내기.
-        CASES.add(new Case("gizmo.drag_extrude",
+        CASES.add(new Case("gizmo.drag_extrude", 35,
             () -> { selRegion(35, 1, 2); GuiEditorPackets.op("set", "gold_block"); },   // 3^3, x 1..3
             () -> {
                 double[] b = selBounds();
@@ -797,31 +840,201 @@ public final class EditorInteractionTestHarness {
                     : "FAIL gold=" + gold + " reached=" + reached;
             }, 2));
 
-        // 9j) 블루프린트 브라우저 — 선택영역을 저장한 뒤 목록 요청이 S2C 로 돌아오는지.
-        //     저장은 아직 /bp schem save 명령을 쓰고, 목록은 새 schem/list 패킷을 쓴다.
-        CASES.add(new Case("schem.browser_list",
-            () -> { selRegion(19, 1, 3); GuiEditorPackets.op("set", "stone"); },
-            // copy 는 워크큐에서 비동기로 끝나므로, 같은 틱에 save 하면 클립보드가 아직 비어 있다.
-            // act 에서 복사만 하고, act2 에서(20틱 뒤) 저장+목록 요청을 한다.
-            () -> GuiEditorPackets.op("copy"),
+        // 9v) WorldEdit 상호운용 — 진짜 WorldEdit 가 쓴 .schem(Sponge v3)을 BuildPali 가 읽는다.
+        //     WE 로 금블록 3^3 + 모서리에 동쪽 계단을 만들고 //copy, //schem save.
+        //     BuildPali 브라우저 목록에 떠야 하고, 불러와 붙여넣은 사본의 계단이 여전히 동쪽을 봐야 한다
+        //     (블록 속성까지 보존되는지). WE 편집은 WE 의 //undo 로 되돌린다.
+        //     WE 는 저장을 자기 작업 스레드에서 하므로, act2 는 파일이 끝까지 읽힐 때까지 기다린다.
+        //     지난 실행의 파일이 게이트를 통과시키지 않도록 prep 에서 지우고, 클립보드도 비워
+        //     불러오기가 실패하면 엉뚱한 옛 클립보드 대신 "아무것도 안 붙음"으로 드러나게 한다.
+        CASES.add(new Case("schem.worldedit_interop", 36,
             () -> {
-                GuiEditorPackets.schemSave("harness_probe");
+                try {
+                    java.nio.file.Files.deleteIfExists(worldEditSchematic("bp_we_probe"));
+                } catch (Exception e) {
+                    LOGGER.warn("[EditorTest] could not delete old probe schematic: {}", e.toString());
+                }
+                runCommand("clip clear");
+            },
+            () -> {
+                BlockPos a = regionMin(36).add(1, 1, 1), b = regionMin(36).add(3, 3, 3);
+                runRaw("//pos1 " + xyz(a));
+                runRaw("//pos2 " + xyz(b));
+                runRaw("//set gold_block");
+                runRaw("//pos1 " + xyz(a));
+                runRaw("//pos2 " + xyz(a));
+                runRaw("//set oak_stairs[facing=east,half=bottom]");
+                runRaw("//pos1 " + xyz(a));
+                runRaw("//pos2 " + xyz(b));
+                runRaw("//copy");
+                runRaw("//schem save bp_we_probe -f");
+            },
+            () -> {
+                GuiEditorPackets.schemList();
+                GuiEditorPackets.schemLoad("bp_we_probe");
+                GuiEditorPackets.pasteAt(regionMin(36).add(6, 1, 6));
+                runRaw("//undo 2");   // WE 쪽 원본 편집 정리 (붙여넣은 사본과 영역이 겹치지 않음)
+            },
+            () -> nbtFileComplete(worldEditSchematic("bp_we_probe")),
+            () -> {
+                boolean listed = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore
+                        .getEntries().stream().anyMatch(e -> e.name().startsWith("bp_we_probe"));
+                BlockPos stairPos = regionMin(36).add(6, 1, 6);
+                var st = MC.world.getBlockState(stairPos);
+                boolean isStair = net.minecraft.registry.Registries.BLOCK.getId(st.getBlock())
+                        .toString().equals("minecraft:oak_stairs");
+                boolean facesEast = isStair
+                        && st.contains(net.minecraft.state.property.Properties.HORIZONTAL_FACING)
+                        && st.get(net.minecraft.state.property.Properties.HORIZONTAL_FACING)
+                              == net.minecraft.util.math.Direction.EAST;
+                int gold = 0;
+                for (int dx = 0; dx < 3; dx++) for (int dy = 0; dy < 3; dy++) for (int dz = 0; dz < 3; dz++)
+                    if (isBlock(regionMin(36).add(6 + dx, 1 + dy, 6 + dz), "minecraft:gold_block")) gold++;
+                if (!listed) return "FAIL WorldEdit schematic not in the browser list (WE save failed, or folder not scanned)";
+                return (gold == 26 && isStair && facesEast)
+                    ? "PASS read a WorldEdit .schem: 26 gold + corner stair still facing east"
+                    : "FAIL gold=" + gold + " isStair=" + isStair + " facesEast=" + facesEast;
+            }, 1));
+
+        // 9w) 블록 상태 보존 — 방향 있는 블록을 set 으로 놓고, 복사해 옆에 붙여넣는다.
+        //     예전엔 쓰기 경로가 속성을 통째로 버려서 모든 계단이 기본값(north/bottom)으로 놓였다.
+        //     두 속성 모두 기본값이 아닌 east/top 을 쓴다 — 하나만 살아남아도 잡히게.
+        CASES.add(new Case("state.paste_keeps_facing", 37,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(37).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(37).add(1, 1, 1));
+                GuiEditorPackets.op("set", "oak_stairs[facing=east,half=top]");
+            },
+            () -> GuiEditorPackets.op("copy"),
+            () -> GuiEditorPackets.pasteAt(regionMin(37).add(5, 1, 1)),
+            () -> {
+                String set = stairState(regionMin(37).add(1, 1, 1));
+                String pasted = stairState(regionMin(37).add(5, 1, 1));
+                return ("east/top".equals(set) && "east/top".equals(pasted))
+                    ? "PASS set and copy/paste both kept facing=east,half=top"
+                    : "FAIL set=" + set + " pasted=" + pasted + " (north/bottom = properties dropped)";
+            }, 2));
+
+        // 9x) 되돌리기가 방향까지 복원하는지 — 계단 위에 금블록을 덮고 undo.
+        //     기록은 이전 상태를 속성까지 담지만, 예전엔 되돌릴 때 속성을 버려 north 로 돌아왔다.
+        CASES.add(new Case("state.undo_restores_facing", 38,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(38).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(38).add(1, 1, 1));
+                GuiEditorPackets.op("set", "oak_stairs[facing=east,half=top]");
+            },
+            () -> GuiEditorPackets.op("set", "gold_block"),
+            () -> runCommand("history undo"),
+            () -> {
+                String st = stairState(regionMin(38).add(1, 1, 1));
+                return "east/top".equals(st)
+                    ? "PASS undo put the stair back as east/top"
+                    : "FAIL after undo: " + st + " (expected east/top)";
+            }, 1));
+
+        // 9y) 회전이 모양과 방향을 함께 돌리는지 — 동쪽을 보는 계단, 그 바로 동쪽에 금블록.
+        //     제자리 90° 회전 뒤에도 "계단이 보는 칸에 금블록" 이어야 한다(회전 방향 규약과 무관).
+        CASES.add(new Case("state.rotate_turns_facing", 39,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(39).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(39).add(2, 1, 1));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(39).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(39).add(1, 1, 1));
+                GuiEditorPackets.op("set", "oak_stairs[facing=east,half=bottom]");
+            },
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(39).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(39).add(2, 1, 1));
+                GuiEditorPackets.op("rotate_sel", 90);
+            },
+            () -> {
+                BlockPos stair = null, gold = null;
+                for (int dx = -1; dx <= 4; dx++) for (int dz = -2; dz <= 4; dz++) {
+                    BlockPos q = regionMin(39).add(dx, 1, dz);
+                    var b = MC.world.getBlockState(q).getBlock();
+                    if (b instanceof net.minecraft.block.StairsBlock) stair = q;
+                    else if (isBlock(q, "minecraft:gold_block")) gold = q;
+                }
+                if (stair == null || gold == null) return "FAIL stair=" + stair + " gold=" + gold;
+                var facing = MC.world.getBlockState(stair).get(net.minecraft.block.StairsBlock.FACING);
+                boolean consistent = stair.offset(facing).equals(gold);
+                boolean turned = facing != net.minecraft.util.math.Direction.EAST;
+                return (consistent && turned)
+                    ? "PASS rotated 90: stair now faces " + facing.asString() + ", gold still in front of it"
+                    : "FAIL facing=" + facing.asString() + " consistent=" + consistent + " turned=" + turned;
+            }, 3));
+
+        // 9j) 블루프린트 브라우저 왕복 — 패널 버튼이 실제로 보내는 순서 그대로:
+        //     [저장] save_selection + list  →  [목록 항목 클릭] 목록에 뜬 이름 그대로 load  →  배치.
+        //     예전 테스트는 copy 와 save 를 일부러 다른 틱에 나눠 보내 경쟁을 피했는데, 실제 버튼은
+        //     같은 클릭에 보냈고(이전 클립보드가 저장됨), 목록 이름(.bpschem)으로는 불러오지도 못했다.
+        //     방향 있는 블록으로 저장해 .bpschem 이 상태까지 보존하는지도 본다.
+        CASES.add(new Case("schem.browser_roundtrip", 19,
+            () -> { selRegion(19, 1, 3); GuiEditorPackets.op("set", "oak_stairs[facing=west,half=top]"); },
+            () -> {
+                GuiEditorPackets.schemSaveSelection("harness_probe");
                 GuiEditorPackets.schemList();
             },
             () -> {
-                var entries = dev.buildpali.gui.platform.fabric.v1_21_1.client.state
-                        .SchematicListStore.getEntries();
-                boolean received = dev.buildpali.gui.platform.fabric.v1_21_1.client.state
-                        .SchematicListStore.hasReceived();
-                if (!received) return "FAIL no S2C list reply (round trip dead)";
-                boolean found = entries.stream().anyMatch(e -> e.name().contains("harness_probe"));
-                return found
-                    ? "PASS saved + listed " + entries.size() + " blueprint(s), probe present"
-                    : "FAIL reply arrived (" + entries.size() + " entries) but probe missing — save failed";
+                String listed = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore
+                        .getEntries().stream().map(e -> e.name())
+                        .filter(n -> n.startsWith("harness_probe")).findFirst().orElse("harness_probe");
+                GuiEditorPackets.schemLoad(listed);
+                GuiEditorPackets.pasteAt(regionMin(19).add(6, 1, 6));
+            },
+            () -> {
+                boolean listed = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore
+                        .getEntries().stream().anyMatch(e -> e.name().startsWith("harness_probe"));
+                if (!listed) return "FAIL probe not in the browser list (save failed)";
+                int ok = 0;
+                String sample = "";
+                for (int dx = 0; dx < 4; dx++) for (int dy = 0; dy < 4; dy++) for (int dz = 0; dz < 4; dz++) {
+                    String st = stairState(regionMin(19).add(6 + dx, 1 + dy, 6 + dz));
+                    if ("west/top".equals(st)) ok++; else if (sample.isEmpty()) sample = st;
+                }
+                return ok == 64
+                    ? "PASS saved, listed, loaded by its listed name and placed: 64 stairs still west/top"
+                    : "FAIL placed " + ok + "/64 west/top (first other: " + sample + ")";
             }, 2));
 
+        // 9j') 브라우저 삭제 — 채팅 명령이 아니라 패킷으로, 목록 이름 그대로.
+        CASES.add(new Case("schem.browser_delete", 21,
+            () -> {},
+            () -> {
+                GuiEditorPackets.schemDelete("harness_probe.bpschem");
+                GuiEditorPackets.schemList();
+            },
+            () -> {
+                boolean still = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore
+                        .getEntries().stream().anyMatch(e -> e.name().startsWith("harness_probe"));
+                return still ? "FAIL probe still listed after delete" : "PASS deleted via packet, gone from the list";
+            }, 0));
+
+        // 9z) CLI 스케매틱 — WorldEdit 식 흐름 /bp clip copy → /bp schem save → clip clear → schem load.
+        //     (dev 실행엔 3DIO 가 없어 예전엔 "schem save <이름>" 자체가 없는 명령이었다.)
+        //     통합 서버라 서버 쪽 클립보드를 직접 읽어 확인: clear 뒤 27 이면 load 가 된 것.
+        CASES.add(new Case("schem.cli_roundtrip", 40,
+            () -> { selRegion(40, 1, 2); GuiEditorPackets.op("set", "gold_block"); },
+            () -> runCommand("clip copy"),
+            () -> {
+                runCommand("schem save cli_probe");
+                runCommand("clip clear");
+                runCommand("schem load cli_probe");
+            },
+            () -> {
+                int n = serverClipboardCount();
+                boolean file = java.nio.file.Files.isRegularFile(net.fabricmc.loader.api.FabricLoader.getInstance()
+                        .getConfigDir().resolve("buildpali").resolve("schematics").resolve("cli_probe.bpschem"));
+                return (file && n == 27)
+                    ? "PASS /bp schem save wrote cli_probe.bpschem; load after clear restored 27 blocks"
+                    : "FAIL file=" + file + " clipboardAfterLoad=" + n + " (expected true / 27)";
+            }, 1));
+
         // 10) 바이옴 페인트 — 서버 권위 검증 (클라 월드는 바이옴 변경을 리싱크받지 못함)
-        CASES.add(new Case("tool.biome",
+        CASES.add(new Case("tool.biome", 9,
             () -> {},
             () -> GuiEditorPackets.applyBiome("minecraft:desert", regionCenter(9)),
             () -> {
@@ -855,7 +1068,8 @@ public final class EditorInteractionTestHarness {
         switch (step) {
             case 0 -> {
                 LOGGER.info("[EditorTest] === case {}/{}: {} ===", caseIndex + 1, CASES.size(), c.name());
-                pendingBaseline = solidCount(client, caseIndex);
+                pendingBaseline = solidCount(client, c.region());
+                pendingSnapshot = snapshot(client, c.region());
                 if (pendingBaseline > 0) {
                     LOGGER.info("[EditorTest]   baseline: {} pre-existing solid blocks (terrain)", pendingBaseline);
                 }
@@ -871,6 +1085,15 @@ public final class EditorInteractionTestHarness {
             case 2 -> {
                 // 비동기 워크큐를 기다려야 하는 2단계 동작 (예: copy 완료 후 save)
                 if (c.act2() != null) {
+                    if (c.act2Ready() != null && !safeReady(c)) {
+                        if (++gateTicks < ACT2_GATE_TIMEOUT) {
+                            waitTicks = 1;
+                            return;
+                        }
+                        LOGGER.warn("[EditorTest]   {}: act2 gate not ready after {} ticks — running anyway",
+                                c.name(), ACT2_GATE_TIMEOUT);
+                    }
+                    gateTicks = 0;
                     safe(c.act2(), c.name() + ".act2");
                     step = 3;
                     waitTicks = 35;
@@ -899,12 +1122,17 @@ public final class EditorInteractionTestHarness {
                 waitTicks = 35;
             }
             case 4 -> {
-                int solid = solidCount(client, caseIndex);
-                // Restored means "back to what was here before", not "empty":
-                // regions away from spawn overlap natural terrain.
-                boolean restored = solid == pendingBaseline;
-                LOGGER.info("[EditorTest]   undo   : region solid={} (baseline {}) → {}",
-                        solid, pendingBaseline, restored ? "restored" : "NOT restored");
+                int solid = solidCount(client, c.region());
+                // Restored means every cell is back to the exact state it had before —
+                // not "same number of solid blocks" (regions overlap terrain, and a count
+                // can't see stone left where dirt was, or a stair put back facing north).
+                List<String> diffs = diffCells(client, c.region(), pendingSnapshot);
+                boolean restored = diffs.isEmpty();
+                LOGGER.info("[EditorTest]   undo   : region solid={} (baseline {}), {} cells differ → {}",
+                        solid, pendingBaseline, diffs.size(), restored ? "restored" : "NOT restored");
+                for (int k = 0; k < Math.min(3, diffs.size()); k++) {
+                    LOGGER.info("[EditorTest]     diff {}", diffs.get(k));
+                }
                 RESULTS.add(new Result(c.name(), pendingApplied, restored, pendingDetail));
                 caseIndex++;
                 step = 0;
@@ -915,6 +1143,59 @@ public final class EditorInteractionTestHarness {
 
     /** Solid blocks already present before a case ran (terrain, not our edits). */
     private static int pendingBaseline = 0;
+    /** Every block state in the case's region before it ran — the exact-restore baseline. */
+    private static net.minecraft.block.BlockState[] pendingSnapshot = null;
+
+    private static net.minecraft.block.BlockState[] snapshot(MinecraftClient client, int idx) {
+        BlockPos min = regionMin(idx);
+        net.minecraft.block.BlockState[] out = new net.minecraft.block.BlockState[REGION * REGION * REGION];
+        int i = 0;
+        for (int dx = 0; dx < REGION; dx++)
+            for (int dy = 0; dy < REGION; dy++)
+                for (int dz = 0; dz < REGION; dz++)
+                    out[i++] = client.world != null ? client.world.getBlockState(min.add(dx, dy, dz)) : null;
+        return out;
+    }
+
+    /** "x,y,z before -> after" for each cell whose state differs from {@code before}. */
+    private static List<String> diffCells(MinecraftClient client, int idx, net.minecraft.block.BlockState[] before) {
+        List<String> out = new ArrayList<>();
+        if (before == null) return out;
+        net.minecraft.block.BlockState[] now = snapshot(client, idx);
+        BlockPos min = regionMin(idx);
+        int i = 0;
+        for (int dx = 0; dx < REGION; dx++)
+            for (int dy = 0; dy < REGION; dy++)
+                for (int dz = 0; dz < REGION; dz++, i++)
+                    if (!java.util.Objects.equals(before[i], now[i])) {
+                        out.add("+(" + dx + "," + dy + "," + dz + ") " + before[i] + " -> " + now[i]
+                                + " @" + xyz(min.add(dx, dy, dz)));
+                    }
+        return out;
+    }
+
+    /** Block count of the player's server-side clipboard (integrated server: same JVM). */
+    private static int serverClipboardCount() {
+        try {
+            Object cb = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod")
+                    .getMethod("getPlayerClipboard", String.class)
+                    .invoke(null, MC.player.getUuidAsString());
+            return cb == null ? 0 : (Integer) cb.getClass().getMethod("getBlockCount").invoke(cb);
+        } catch (Throwable t) {
+            LOGGER.warn("[EditorTest] clipboard probe failed: {}", t.toString());
+            return -1;
+        }
+    }
+
+    /** "facing/half" of the stair at {@code pos}, or what's there instead. */
+    private static String stairState(BlockPos pos) {
+        var st = MC.world.getBlockState(pos);
+        if (!(st.getBlock() instanceof net.minecraft.block.StairsBlock)) {
+            return net.minecraft.registry.Registries.BLOCK.getId(st.getBlock()).toString();
+        }
+        return st.get(net.minecraft.block.StairsBlock.FACING).asString() + "/"
+                + st.get(net.minecraft.block.StairsBlock.HALF).asString();
+    }
     private static String pendingDetail = "";
     private static boolean pendingApplied = false;
 
@@ -934,6 +1215,33 @@ public final class EditorInteractionTestHarness {
         } catch (Throwable t) {
             LOGGER.warn("[EditorTest] {} threw {}", label, t.toString());
         }
+    }
+
+    private static boolean safeReady(Case c) {
+        try {
+            return c.act2Ready().getAsBoolean();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * True once {@code file} parses as complete gzip NBT. WorldEdit writes schematics on
+     * its own task thread straight into the target file, so "exists" is not "written".
+     */
+    private static boolean nbtFileComplete(java.nio.file.Path file) {
+        if (!java.nio.file.Files.isRegularFile(file)) return false;
+        try {
+            net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtSizeTracker.ofUnlimitedBytes());
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static java.nio.file.Path worldEditSchematic(String name) {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()
+                .resolve("worldedit").resolve("schematics").resolve(name + ".schem");
     }
 
 
@@ -962,6 +1270,8 @@ public final class EditorInteractionTestHarness {
         "util replacenear 4 stone dirt",
         "clip apply hollow 1", "clip history list",
         "job status", "sys info", "tool info",
+        // were "requires 3DIO" stubs in dev runs; save/load are driven by schem.cli_roundtrip
+        "schem list", "schem formats",
     };
 
     private static int auditIndex = 0;
