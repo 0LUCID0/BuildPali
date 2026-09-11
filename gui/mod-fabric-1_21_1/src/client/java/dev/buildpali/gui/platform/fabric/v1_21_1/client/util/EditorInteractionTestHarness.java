@@ -486,6 +486,9 @@ public final class EditorInteractionTestHarness {
 
     private static boolean folderSidebarOpened = false;
 
+    /** Where the player stood when camera.editor_cam_moves_view switched the free camera on. */
+    private static net.minecraft.util.math.Vec3d camPlayerStart = net.minecraft.util.math.Vec3d.ZERO;
+
     /** Only some cases were asked for (-PeditorTestOnly): the command audit is skipped. */
     private static boolean filtered = false;
 
@@ -1876,6 +1879,30 @@ public final class EditorInteractionTestHarness {
                     : "FAIL the paste cell is " + MC.world.getBlockState(bigBoxMin().add(20, 20, 20)).getBlock()
                         + " (stone = the paste went first and the set covered it)";
             }, 3));
+
+        // 자유 에디터 카메라(F4) — 켜면 "활성화" 안내가 떴지만 GUI 믹스인 설정이 등록조차 안 돼
+        //     실제 화면 카메라는 그대로였다. 켜고 15칸 위로 날린 뒤: 화면 카메라가 따라가고,
+        //     플레이어 몸은 제자리여야 한다.
+        CASES.add(new Case("camera.editor_cam_moves_view", 80,
+            () -> {},
+            () -> {
+                camPlayerStart = MC.player.getPos();
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.enable(MC);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager
+                        .moveFlight(false, false, false, false, true, false, false, 1.0f);   // straight up
+            },
+            () -> {
+                var cam = MC.gameRenderer.getCamera().getPos();
+                var want = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.getInterpolatedPos(1f);
+                double rise = cam.y - MC.player.getEyePos().y;
+                double playerMoved = MC.player.getPos().distanceTo(camPlayerStart);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.disable(MC);
+                boolean follows = cam.distanceTo(want) < 0.5 && rise > 5;
+                return (follows && playerMoved < 0.5)
+                    ? "PASS the free camera flew " + String.format("%.1f", rise) + " blocks up and the view went with it; the player stayed"
+                    : "FAIL camera " + cam + " editor camera " + want + " rise=" + String.format("%.1f", rise)
+                        + " playerMoved=" + String.format("%.2f", playerMoved) + " (rise 0 = the camera mixin is not applied)";
+            }, 0));
 
         // 9k) 에디터 단축키 — 설정 창에서 바꿀 수는 있었지만 에디터 안에서는 아무 동작도 안 했다.
         //     실제 에디터 화면의 keyPressed 로 누른다(화면 → 디스패처 → 패킷 전부 실제 경로).
