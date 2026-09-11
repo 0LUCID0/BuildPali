@@ -224,6 +224,24 @@ public final class NbtCompat {
         return baos.toByteArray();
     }
 
+    /**
+     * One unsigned LEB128 varint per value (Sponge schematic block data). Unlike the
+     * {@code byte[]} overload this carries palette indices past 255.
+     */
+    public static byte[] encodeVarint(int[] data) {
+        if (data == null || data.length == 0) return new byte[0];
+        ByteArrayOutputStream baos = new ByteArrayOutputStream(data.length);
+        for (int v : data) {
+            int value = v;
+            while ((value & ~0x7F) != 0) {
+                baos.write((value & 0x7F) | 0x80);
+                value >>>= 7;
+            }
+            baos.write(value);
+        }
+        return baos.toByteArray();
+    }
+
     public static int[] decodeVarint(byte[] data, int expectedSize) {
         int[] result = new int[expectedSize];
         int index = 0;

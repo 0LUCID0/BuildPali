@@ -1,27 +1,30 @@
 package dev.buildpali.io.logic.schematic;
-import java.time.Instant;
-
 
 import com.google.gson.Gson;
 import dev.buildpali.api.clipboard.Clipboard;
-import dev.buildpali.api.clipboard.ClipboardBlockEntry;
 import dev.buildpali.api.clipboard.ClipboardBounds;
 import dev.buildpali.api.clipboard.ClipboardMetadata;
+import dev.buildpali.api.nbt.NbtCompat;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
-
-import dev.buildpali.api.nbt.NbtCompat;
 
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.*;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 /**
- * Sponge Schematic Format (.schem) v2 구현.
+ * Sponge Schematic Format (.schem) — writes v2, reads v1–v3.
  * WorldEdit/FAWE 스케매틱과 호환됨.
+ *
+ * <p>Offsets follow WorldEdit, the de-facto reference implementation: in v1/v2 the
+ * top-level {@code Offset} is the region's absolute minimum and the paste offset
+ * (min − origin) lives in {@code Metadata.WEOffsetX/Y/Z}; in v3 {@code Offset} is the
+ * paste offset itself. A loaded clipboard has its origin at (0,0,0) and every block at
+ * its paste offset, so "block − origin" survives a save/load round trip.</p>
  *
  * @author BuildPali
  * @since 0.2.0
@@ -29,7 +32,13 @@ import java.util.zip.GZIPOutputStream;
 public class SchematicFormat {
 
     private static final int SCHEMATIC_VERSION = 2;
-    private static final int DATA_VERSION = 3465; // MC 1.21.1
+    private static final int DATA_VERSION = 3955; // MC 1.21.1 (3465, used before, is 1.20.1)
+
+    /** Refuse obviously hostile headers before allocating for them. */
+    private static final long MAX_VOLUME = 64L * 1024 * 1024;
+    /** Largest palette index accepted; real palettes are a few thousand states at most. */
+    private static final int MAX_PALETTE_INDEX = 1 << 20;
+    private static final String AIR = "minecraft:air";
 
     // Public compatibility utilities (mirrors legacy core SchematicFormat helpers)
     public static final int CURRENT_VERSION = SCHEMATIC_VERSION;
@@ -72,113 +81,103 @@ public class SchematicFormat {
         }
 
         ClipboardBounds bounds = clipboard.getBounds();
-        BlockPos3i min = bounds.getMin();
+        final BlockPos3i min = bounds.getMin();
         BlockPos3i max = bounds.getMax();
 
-        int width = max.getX() - min.getX() + 1;
+        final int width = max.getX() - min.getX() + 1;
         int height = max.getY() - min.getY() + 1;
-        int length = max.getZ() - min.getZ() + 1;
+        final int length = max.getZ() - min.getZ() + 1;
+        if (width > 0xFFFF || height > 0xFFFF || length > 0xFFFF) {
+            throw new IOException("Clipboard too large for .schem: " + width + "x" + height + "x" + length);
+        }
+        long volume = (long) width * height * length;
+        if (volume > MAX_VOLUME) {
+            throw new IOException("Clipboard too large for .schem: " + volume + " cells");
+        }
 
-        // Build palette and block data in a single pass without intermediate List
-        Map<String, Integer> palette = new LinkedHashMap<>();
-        byte[] blockData = new byte[width * height * length];
-
-        int minX = min.getX();
-        int minY = min.getY();
-        int minZ = min.getZ();
-        int wl = width * length;
+        // Palette keys are full block states so stairs/logs/doors keep their orientation.
+        // Index 0 is air: cells the clipboard holds no entry for must stay empty.
+        final Map<String, Integer> palette = new LinkedHashMap<>();
+        palette.put(AIR, 0);
+        final int[] blockData = new int[(int) volume];
+        final int wl = width * length;
 
         clipboard.streamBlocks().forEach(entry -> {
             BlockPos3i pos = entry.position();
-            int x = pos.getX() - minX;
-            int y = pos.getY() - minY;
-            int z = pos.getZ() - minZ;
+            int x = pos.getX() - min.getX();
+            int y = pos.getY() - min.getY();
+            int z = pos.getZ() - min.getZ();
 
             // YZX ordering (Sponge format)
             int index = y * wl + z * width + x;
             if (index >= 0 && index < blockData.length) {
-                int palIdx = palette.computeIfAbsent(entry.block().getId(), k -> palette.size());
-                blockData[index] = (byte) palIdx;
+                String state = stateString(entry.block());
+                Integer palIdx = palette.get(state);
+                if (palIdx == null) {
+                    palIdx = palette.size();
+                    palette.put(state, palIdx);
+                }
+                blockData[index] = palIdx;
             }
         });
 
-        int paletteSize = palette.size();
-
-        // Calculate origin offset
         BlockPos3i origin = clipboard.getOrigin();
-        int offsetX = min.getX() - origin.getX();
-        int offsetY = min.getY() - origin.getY();
-        int offsetZ = min.getZ() - origin.getZ();
+        int[] pasteOffset = {
+            min.getX() - origin.getX(),
+            min.getY() - origin.getY(),
+            min.getZ() - origin.getZ()
+        };
 
-        // Write NBT
         try (OutputStream fos = Files.newOutputStream(file);
              GZIPOutputStream gzos = new GZIPOutputStream(fos);
-             DataOutputStream dos = new DataOutputStream(gzos)) {
+             DataOutputStream dos = new DataOutputStream(new BufferedOutputStream(gzos))) {
 
-            // Root compound tag
-            writeTagName(dos, 10, "Schematic");
+            NbtCompat.writeCompoundStart(dos, "Schematic");
+            NbtCompat.writeInt(dos, "Version", SCHEMATIC_VERSION);
+            NbtCompat.writeInt(dos, "DataVersion", DATA_VERSION);
+            NbtCompat.writeShort(dos, "Width", (short) width);
+            NbtCompat.writeShort(dos, "Height", (short) height);
+            NbtCompat.writeShort(dos, "Length", (short) length);
 
-            // Version
-            writeTagName(dos, 3, "Version");
-            dos.writeInt(SCHEMATIC_VERSION);
+            // WorldEdit reads a v2 Offset as the absolute minimum and takes the paste
+            // offset from Metadata.WEOffset*. Writing the paste offset in both places makes
+            // it reconstruct origin = (0,0,0) and paste at the same spot relative to the player.
+            NbtCompat.writeIntArray(dos, "Offset", pasteOffset);
 
-            // DataVersion
-            writeTagName(dos, 3, "DataVersion");
-            dos.writeInt(DATA_VERSION);
-
-            // Width, Height, Length (shorts)
-            writeTagName(dos, 2, "Width");
-            dos.writeShort(width);
-            writeTagName(dos, 2, "Height");
-            dos.writeShort(height);
-            writeTagName(dos, 2, "Length");
-            dos.writeShort(length);
-
-            // Offset (int array)
-            writeTagName(dos, 11, "Offset");
-            dos.writeInt(3);
-            dos.writeInt(offsetX);
-            dos.writeInt(offsetY);
-            dos.writeInt(offsetZ);
-
-            // Palette compound
-            writeTagName(dos, 10, "Palette");
+            NbtCompat.writeInt(dos, "PaletteMax", palette.size());
+            NbtCompat.writeCompoundStart(dos, "Palette");
             for (Map.Entry<String, Integer> e : palette.entrySet()) {
-                writeTagName(dos, 3, e.getKey());
-                dos.writeInt(e.getValue());
+                NbtCompat.writeInt(dos, e.getKey(), e.getValue());
             }
-            dos.writeByte(0); // End Palette compound
+            NbtCompat.writeCompoundEnd(dos);
 
-            // PaletteMax
-            writeTagName(dos, 3, "PaletteMax");
-            dos.writeInt(paletteSize);
+            // One unsigned varint per cell, so palettes past 255 states survive.
+            NbtCompat.writeByteArray(dos, "BlockData", NbtCompat.encodeVarint(blockData));
 
-            // BlockData (byte array with varint encoding)
-            byte[] varintData = encodeVarint(blockData);
-            writeTagName(dos, 7, "BlockData");
-            dos.writeInt(varintData.length);
-            dos.write(varintData);
-
-            // Metadata compound
-            writeTagName(dos, 10, "Metadata");
+            NbtCompat.writeCompoundStart(dos, "Metadata");
             ClipboardMetadata meta = clipboard.getMetadata();
             if (meta != null && meta.getCreator() != null) {
-                writeTagName(dos, 8, "Author");
-                dos.writeUTF(meta.getCreator());
+                NbtCompat.writeString(dos, "Author", meta.getCreator());
             }
-            writeTagName(dos, 8, "Date");
-            dos.writeUTF(new Date().toString());
-            dos.writeByte(0); // End Metadata compound
+            if (meta != null && meta.getName() != null) {
+                NbtCompat.writeString(dos, "Name", meta.getName());
+            }
+            NbtCompat.writeLong(dos, "Date", System.currentTimeMillis());
+            NbtCompat.writeInt(dos, "WEOffsetX", pasteOffset[0]);
+            NbtCompat.writeInt(dos, "WEOffsetY", pasteOffset[1]);
+            NbtCompat.writeInt(dos, "WEOffsetZ", pasteOffset[2]);
+            NbtCompat.writeCompoundEnd(dos);
 
-            dos.writeByte(0); // End root compound
+            NbtCompat.writeCompoundEnd(dos); // root
         }
     }
 
     /**
-     * .schem 파일에서 클립보드 로드 (Sponge Schematic v2)
+     * .schem 파일에서 클립보드 로드 (Sponge Schematic v1–v3)
      *
      * @param file 로드할 파일
-     * @param blockFactory 블록 생성 팩토리
+     * @param blockFactory 블록 생성 팩토리 (receives a bare id; properties are applied
+     *                     with {@link Block#withProperty})
      * @param clipboardFactory 클립보드 생성 팩토리
      * @return 로드된 클립보드
      * @throws IOException 로드 실패 시
@@ -188,208 +187,198 @@ public class SchematicFormat {
             throw new FileNotFoundException("Schematic file not found: " + file);
         }
 
+        Map<String, Object> root;
         try (InputStream fis = Files.newInputStream(file);
              GZIPInputStream gzis = new GZIPInputStream(fis);
-             DataInputStream dis = new DataInputStream(gzis)) {
-
-            // Read root compound
-            byte rootType = dis.readByte();
-            if (rootType != 10) {
+             DataInputStream dis = new DataInputStream(new BufferedInputStream(gzis))) {
+            if (dis.readByte() != 10) {
                 throw new IOException("Invalid schematic: expected compound tag");
             }
-            int width = 0, height = 0, length = 0;
-            int[] offset = {0, 0, 0};
-            Map<Integer, String> palette = new HashMap<>();
-            byte[] blockData = null;
-            String author = "Unknown";
-            Object blockEntitiesObj = null;
+            dis.readUTF(); // root name: "Schematic" in v1/v2, "" in v3
+            root = NbtCompat.readNbtCompound(dis);
+        }
 
-            // properties to pass via metadata
-            Map<String, String> properties = new HashMap<>();
+        // v3 wraps everything in a "Schematic" compound under an unnamed root.
+        Map<String, Object> schem = compound(root, "Schematic");
+        if (schem == null) {
+            schem = root;
+        }
 
-            final Gson gson = new Gson();
+        int version = intOf(schem.get("Version"), 1);
+        int width = unsignedShort(schem.get("Width"));
+        int height = unsignedShort(schem.get("Height"));
+        int length = unsignedShort(schem.get("Length"));
+        if (width == 0 || height == 0 || length == 0) {
+            throw new IOException("Invalid schematic: missing dimensions");
+        }
+        long volume = (long) width * height * length;
+        if (volume > MAX_VOLUME) {
+            throw new IOException("Schematic too large: " + width + "x" + height + "x" + length);
+        }
 
-            // Parse NBT tags
+        Map<String, Object> paletteTag;
+        byte[] blockData;
+        Object blockEntities;
+        if (version >= 3) {
+            Map<String, Object> blocks = compound(schem, "Blocks");
+            if (blocks == null) {
+                throw new IOException("Invalid v3 schematic: no Blocks container");
+            }
+            paletteTag = compound(blocks, "Palette");
+            blockData = bytesOf(blocks.get("Data"));
+            blockEntities = blocks.get("BlockEntities");
+        } else {
+            paletteTag = compound(schem, "Palette");
+            blockData = bytesOf(schem.get("BlockData"));
+            blockEntities = schem.containsKey("BlockEntities") ? schem.get("BlockEntities") : schem.get("TileEntities");
+        }
+        if (paletteTag == null || paletteTag.isEmpty() || blockData == null) {
+            // Legacy MCEdit .schematic (numeric ids) has neither.
+            throw new IOException("Unsupported schematic (no Sponge palette; legacy MCEdit format?)");
+        }
+
+        Map<String, Object> metadataTag = compound(schem, "Metadata");
+        int[] offset = pasteOffset(version, schem, metadataTag);
+        String author = metadataTag != null && metadataTag.get("Author") instanceof String
+            ? (String) metadataTag.get("Author") : "Unknown";
+
+        // Resolve each palette entry once; null = air or a block the factory can't make.
+        int maxIdx = -1;
+        Map<Integer, String> paletteById = new HashMap<>();
+        for (Map.Entry<String, Object> e : paletteTag.entrySet()) {
+            if (!(e.getValue() instanceof Number)) continue;
+            int idx = ((Number) e.getValue()).intValue();
+            if (idx < 0 || idx > MAX_PALETTE_INDEX) {
+                throw new IOException("Corrupt palette index " + idx + " for " + e.getKey());
+            }
+            paletteById.put(idx, e.getKey());
+            if (idx > maxIdx) maxIdx = idx;
+        }
+        Block[] paletteBlocks = new Block[maxIdx + 1];
+        for (Map.Entry<Integer, String> e : paletteById.entrySet()) {
+            paletteBlocks[e.getKey()] = createBlock(blockFactory, e.getValue());
+        }
+
+        // properties to pass via metadata
+        Map<String, String> properties = new HashMap<>();
+        Gson gson = new Gson();
+        try {
+            properties.put("BP_PALETTE", gson.toJson(paletteById));
+            if (blockEntities != null) {
+                properties.put("BP_BLOCK_ENTITIES", gson.toJson(blockEntities));
+            }
+        } catch (Exception ignored) {}
+
+        MutableClipboard clipboard = clipboardFactory.createClipboard(new SimpleMetadata(author, properties));
+        clipboard.setOrigin(new BlockPos3i(0, 0, 0));
+
+        // Palette indices: unsigned LEB128 varints in YZX order.
+        int total = (int) volume;
+        int wl = width * length;
+        int i = 0;
+        for (int index = 0; index < total; index++) {
+            int value = 0;
+            int shift = 0;
             while (true) {
-                byte tagType = dis.readByte();
-                if (tagType == 0) break;
-
-                String tagName = dis.readUTF();
-
-                switch (tagType) {
-                    case 2: // Short
-                        short shortVal = dis.readShort();
-                        if ("Width".equals(tagName)) {
-                            width = shortVal;
-                        } else if ("Height".equals(tagName)) {
-                            height = shortVal;
-                        } else if ("Length".equals(tagName)) {
-                            length = shortVal;
-                        }
-                        break;
-                    case 3: // Int
-                        break;
-                    case 7: // Byte array
-                        int baLen = dis.readInt();
-                        byte[] baData = new byte[baLen];
-                        dis.readFully(baData);
-                        if (tagName.equals("BlockData")) {
-                            blockData = baData;
-                        }
-                        break;
-                    case 10: // Compound
-                        if (tagName.equals("Palette")) {
-                            palette = readPaletteCompound(dis);
-                        } else if (tagName.equals("Metadata")) {
-                            author = readMetadataCompound(dis);
-                        } else {
-                            skipCompound(dis);
-                        }
-                        break;
-                    case 9: // List (possibly BlockEntities)
-                        if ("BlockEntities".equals(tagName)) {
-                            Object list = NbtCompat.readNbtList(dis);
-                            blockEntitiesObj = list;
-                            try {
-                                properties.put("BP_BLOCK_ENTITIES", gson.toJson(list));
-                            } catch (Exception ignored) {}
-                        } else {
-                            NbtCompat.skipTag(dis, tagType);
-                        }
-                        break;
-                    case 11: // Int array
-                        int iaLen = dis.readInt();
-                        int[] iaData = new int[iaLen];
-                        for (int i = 0; i < iaLen; i++) {
-                            iaData[i] = dis.readInt();
-                        }
-                        if (tagName.equals("Offset") && iaLen >= 3) {
-                            offset = iaData;
-                        }
-                        break;
-                    default:
-                        NbtCompat.skipTag(dis, tagType);
+                if (i >= blockData.length) {
+                    throw new IOException("Truncated block data: " + index + " of " + total + " cells");
+                }
+                byte b = blockData[i++];
+                value |= (b & 0x7F) << shift;
+                if ((b & 0x80) == 0) break;
+                shift += 7;
+                if (shift > 28) {
+                    throw new IOException("Corrupt varint in block data at cell " + index);
                 }
             }
-
-            if (blockData == null || width == 0 || height == 0 || length == 0) {
-                throw new IOException("Invalid schematic: missing required data");
-            }
-
-            // Decode varint block data
-            int[] decodedBlocks = NbtCompat.decodeVarint(blockData, width * height * length);
-
-            // Build clipboard using factory
-            // include palette properties if available
-            try {
-                if (!palette.isEmpty()) {
-                    properties.put("BP_PALETTE", gson.toJson(palette));
-                }
-            } catch (Exception ignored) {}
-
-            MutableClipboard clipboard = clipboardFactory.createClipboard(new SimpleMetadata(author, properties));
-            int offX = offset[0];
-            int offY = offset[1];
-            int offZ = offset[2];
-            clipboard.setOrigin(new BlockPos3i(-offX, -offY, -offZ));
-
-            // Pre-resolve palette into Block[] to avoid Map lookups and factory re-creations
-            int maxPaletteIdx = -1;
-            for (int idx : palette.keySet()) {
-                if (idx > maxPaletteIdx) maxPaletteIdx = idx;
-            }
-
-            Block[] paletteBlocks = null;
-            if (maxPaletteIdx >= 0 && maxPaletteIdx < 65536) {
-                paletteBlocks = new Block[maxPaletteIdx + 1];
-                for (Map.Entry<Integer, String> entry : palette.entrySet()) {
-                    String blockId = entry.getValue();
-                    if (blockId != null && !blockId.equals("minecraft:air") && !blockId.equals("air")) {
-                        paletteBlocks[entry.getKey()] = blockFactory.createBlock(blockId);
-                    }
-                }
-            }
-
-            int index = 0;
-            for (int y = 0; y < height; y++) {
-                int posY = y - offY;
-                for (int z = 0; z < length; z++) {
-                    int posZ = z - offZ;
-                    for (int x = 0; x < width; x++, index++) {
-                        int paletteIndex = decodedBlocks[index];
-                        Block block = null;
-                        if (paletteBlocks != null && paletteIndex >= 0 && paletteIndex < paletteBlocks.length) {
-                            block = paletteBlocks[paletteIndex];
-                        } else {
-                            String blockId = palette.get(paletteIndex);
-                            if (blockId != null && !blockId.equals("minecraft:air") && !blockId.equals("air")) {
-                                block = blockFactory.createBlock(blockId);
-                            }
-                        }
-
-                        if (block != null) {
-                            BlockPos3i pos = new BlockPos3i(x - offX, posY, posZ);
-                            clipboard.set(pos, block);
-                        }
-                    }
-                }
-            }
-
-            return clipboard;
-        }
-    }
-
-    private static Map<Integer, String> readPaletteCompound(DataInputStream dis) throws IOException {
-        Map<Integer, String> palette = new HashMap<>();
-        while (true) {
-            byte tagType = dis.readByte();
-            if (tagType == 0) break;
-            String blockId = dis.readUTF();
-            if (tagType == 3) {
-                int paletteIndex = dis.readInt();
-                palette.put(paletteIndex, blockId);
-            } else {
-                NbtCompat.skipTag(dis, tagType);
+            Block block = value < paletteBlocks.length ? paletteBlocks[value] : null;
+            if (block != null) {
+                int y = index / wl;
+                int rem = index - y * wl;
+                int z = rem / width;
+                int x = rem - z * width;
+                clipboard.set(new BlockPos3i(offset[0] + x, offset[1] + y, offset[2] + z), block);
             }
         }
-        return palette;
+
+        return clipboard;
     }
 
-    private static String readMetadataCompound(DataInputStream dis) throws IOException {
-        String author = "Unknown";
-        while (true) {
-            byte tagType = dis.readByte();
-            if (tagType == 0) break;
-            String tagName = dis.readUTF();
-            if (tagType == 8 && tagName.equals("Author")) {
-                author = dis.readUTF();
-            } else {
-                NbtCompat.skipTag(dis, tagType);
+    /** "minecraft:oak_stairs[facing=east,half=bottom]" — properties sorted for stable output. */
+    static String stateString(Block block) {
+        Map<String, String> props = block.getProperties();
+        if (props == null || props.isEmpty()) {
+            return block.getId();
+        }
+        StringBuilder sb = new StringBuilder(block.getId()).append('[');
+        boolean first = true;
+        for (Map.Entry<String, String> e : new TreeMap<>(props).entrySet()) {
+            if (!first) sb.append(',');
+            sb.append(e.getKey()).append('=').append(e.getValue());
+            first = false;
+        }
+        return sb.append(']').toString();
+    }
+
+    /** Parses a palette state; the factory gets the bare id, properties go through withProperty. */
+    private static Block createBlock(BlockFactory factory, String state) {
+        int open = state.indexOf('[');
+        String id = open < 0 ? state : state.substring(0, open);
+        if (id.equals(AIR) || id.equals("air")) {
+            return null;
+        }
+        Block block = factory.createBlock(id);
+        if (block == null || open < 0 || !state.endsWith("]")) {
+            return block;
+        }
+        String body = state.substring(open + 1, state.length() - 1);
+        for (String kv : body.split(",")) {
+            int eq = kv.indexOf('=');
+            if (eq > 0) {
+                block = block.withProperty(kv.substring(0, eq).trim(), kv.substring(eq + 1).trim());
             }
         }
-        return author;
+        return block;
     }
 
-    private static void skipCompound(DataInputStream dis) throws IOException {
-        while (true) {
-            byte tagType = dis.readByte();
-            if (tagType == 0) break;
-            dis.readUTF();
-            NbtCompat.skipTag(dis, tagType);
+    /** min − origin: v3 stores it as Offset; v1/v2 (WorldEdit) as Metadata.WEOffset*. */
+    private static int[] pasteOffset(int version, Map<String, Object> schem, Map<String, Object> metadata) {
+        if (version >= 3) {
+            Object o = schem.get("Offset");
+            if (o instanceof int[] && ((int[]) o).length >= 3) {
+                int[] off = (int[]) o;
+                return new int[]{off[0], off[1], off[2]};
+            }
+            return new int[3];
         }
+        if (metadata != null && metadata.get("WEOffsetX") instanceof Number) {
+            return new int[]{
+                intOf(metadata.get("WEOffsetX"), 0),
+                intOf(metadata.get("WEOffsetY"), 0),
+                intOf(metadata.get("WEOffsetZ"), 0)
+            };
+        }
+        // No WorldEdit metadata: WorldEdit itself pastes such files with origin = min.
+        return new int[3];
     }
 
-    // Writing helpers delegated to NbtCompat
-    private static void writeTagName(DataOutputStream dos, int type, String name) throws IOException {
-        NbtCompat.writeTagName(dos, type, name);
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> compound(Map<String, Object> parent, String key) {
+        Object o = parent.get(key);
+        return o instanceof Map ? (Map<String, Object>) o : null;
     }
 
-    private static byte[] encodeVarint(byte[] data) {
-        return NbtCompat.encodeVarint(data);
+    private static byte[] bytesOf(Object o) {
+        return o instanceof byte[] ? (byte[]) o : null;
     }
 
-    private static int[] decodeVarint(byte[] data, int expectedSize) {
-        return NbtCompat.decodeVarint(data, expectedSize);
+    private static int intOf(Object o, int fallback) {
+        return o instanceof Number ? ((Number) o).intValue() : fallback;
+    }
+
+    private static int unsignedShort(Object o) {
+        if (o instanceof Short) return ((Short) o) & 0xFFFF;
+        return o instanceof Number ? ((Number) o).intValue() : 0;
     }
 
     /**

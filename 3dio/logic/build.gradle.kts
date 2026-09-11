@@ -24,6 +24,13 @@ dependencies {
 
     // GSON for JSON-based formats
     implementation("com.google.code.gson:gson:${rootProject.property("gson_version")}")
+
+    testImplementation("org.junit.jupiter:junit-jupiter-api:${rootProject.property("junit_version")}")
+    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${rootProject.property("junit_version")}")
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
 }
 subprojects {
     repositories {
