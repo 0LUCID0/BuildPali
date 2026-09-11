@@ -113,18 +113,8 @@ public final class LegacyAliasCommands {
     }
 
     public static void register(CommandDispatcher<ServerCommandSource> dispatcher) {
-        // "//" is WorldEdit's namespace. With WorldEdit installed, registering the same
-        // literals merges both trees and whichever mod registers last owns the command —
-        // so WorldEdit's "//pos1 x,y,z" worked in one launch and hit "/bp sel pos1" in the next.
-        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("worldedit")) {
-            LOGGER.info("WorldEdit is installed; leaving // commands to it (BuildPali stays under /bp)");
-            return;
-        }
         CommandNode<ServerCommandSource> root = dispatcher.getRoot();
         for (AliasMapping mapping : ALIASES.values()) {
-            if (root.getChild(mapping.aliasLiteral()) != null) {
-                continue;   // another mod already owns this literal
-            }
             CommandNode<ServerCommandSource> target = resolveTarget(root, mapping.targetPrefix());
             // If exact target not found, fall back to the deepest matching parent so suggestions still work
             CommandNode<ServerCommandSource> fallback = target != null ? target : resolveDeepest(root, mapping.targetPrefix());
