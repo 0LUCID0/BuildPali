@@ -273,6 +273,8 @@ public class EditorToolState extends EditorSelectionState {
 
     // ── 클립보드 붙여넣기 프리뷰 ──────────────────────────
     public boolean clipboardPreviewActive = false;
+    /** Mirrors the server's per-player physics setting (default off, Axiom-style). */
+    public boolean physicsEnabled = false;
     public int clipboardW = 0, clipboardH = 0, clipboardD = 0;
 
     public void setClipboard(int w, int h, int d) {

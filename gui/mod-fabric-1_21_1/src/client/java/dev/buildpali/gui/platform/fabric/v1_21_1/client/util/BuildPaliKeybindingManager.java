@@ -100,6 +100,9 @@ public final class BuildPaliKeybindingManager {
         register("flip", "gui.key.flip", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_F);
         register("pivot_focus", "gui.key.pivot_focus", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_G);
         register("deselect", "gui.key.deselect", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_D);
+        register("copy", "gui.key.copy", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_C);
+        register("cut", "gui.key.cut", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_X);
+        register("paste", "gui.key.paste", KeyScope.EDITOR, true, false, false, GLFW.GLFW_KEY_V);
         register("noclip", "gui.key.noclip", KeyScope.EDITOR, false, false, false, GLFW.GLFW_KEY_N);
     }
 

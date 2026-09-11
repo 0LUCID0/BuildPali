@@ -8,7 +8,7 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * Runs the editor keymap (Settings > Keybindings): Ctrl+Z / Ctrl+Y, R / Shift+R,
- * F, Ctrl+D. The keymap was only ever shown and rebound in the settings panel;
+ * F, Ctrl+D, Ctrl+C / Ctrl+X / Ctrl+V. The keymap was only ever shown and rebound in the settings panel;
  * nothing inside the editor acted on it, so these keys did nothing there.
  */
 public final class EditorKeyActions {
@@ -50,6 +50,15 @@ public final class EditorKeyActions {
                 return true;
             case "deselect":
                 CommandBuilder.sendClearSelectionCommand();
+                return true;
+            case "copy":
+                CommandBuilder.sendCopyCommandWithTracking();
+                return true;
+            case "cut":
+                dev.buildpali.gui.integration.GuiEditorPackets.op("cut");
+                return true;
+            case "paste":
+                CommandBuilder.sendPasteCommand();          // at the preview, like the button
                 return true;
             default:
                 return false;   // pivot_focus, noclip: not keyboard actions here yet

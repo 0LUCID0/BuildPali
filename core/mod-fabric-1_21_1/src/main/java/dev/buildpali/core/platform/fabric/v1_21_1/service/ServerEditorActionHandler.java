@@ -284,6 +284,7 @@ public final class ServerEditorActionHandler {
             // the GUI's undo/redo sent "/bp history undo" as a chat command; packets now
             case "undo"           -> "history undo";
             case "redo"           -> "history redo";
+            case "physics"        -> "on".equals(dir) || "off".equals(dir) ? "util physics " + dir : null;
             default               -> null;
         };
         if (cmd == null) return;

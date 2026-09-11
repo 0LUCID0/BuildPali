@@ -296,6 +296,14 @@ public class PanelViews {
             Text.translatable("gui.panel.edit.btn_fill").getString(), b -> CommandBuilder.sendSetCommand(patBox.getText()),
             Text.translatable("gui.panel.edit.btn_air").getString(), b -> CommandBuilder.sendSetCommand("air")
         ));
+        // Physics for this player's edits (/bp util physics): off = sand stays, water still.
+        var es = EditorState.get();
+        content.child(fullWidthBtn(Text.translatable(es.physicsEnabled
+                ? "gui.panel.edit.physics_on" : "gui.panel.edit.physics_off").getString(), b -> {
+            es.physicsEnabled = !es.physicsEnabled;
+            GuiEditorPackets.op("physics", "", 1, es.physicsEnabled ? "on" : "off", "");
+            if (onRebuild != null) onRebuild.run();
+        }));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
     }
 
