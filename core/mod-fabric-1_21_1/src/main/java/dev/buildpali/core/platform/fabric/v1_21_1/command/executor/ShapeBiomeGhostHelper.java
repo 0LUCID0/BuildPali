@@ -31,7 +31,8 @@ import java.util.logging.Logger;
  */
 public final class ShapeBiomeGhostHelper {
     private static final Logger LOGGER = Logger.getLogger(ShapeBiomeGhostHelper.class.getName());
-    private static final int MAX_GHOST_BLOCKS = 5000;
+    /** Blocks a preview carries at most (air included in the count). */
+    public static final int MAX_GHOST_BLOCKS = 5000;
 
     private ShapeBiomeGhostHelper() {}
 

@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.buildpali.gui.platform.fabric.v1_21_1.client.accessor",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "SpriteContentsAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

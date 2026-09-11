@@ -203,17 +203,22 @@ public final class SelectionCustomPayloads {
                 buf.writeVarInt(size);
                 int[] px = payload.pixels() == null ? new int[0] : payload.pixels();
                 for (int i = 0; i < size * size; i++) buf.writeInt(i < px.length ? px[i] : 0);
+                buf.writeBoolean(payload.previewComplete());
             },
             buf -> {
                 String name = buf.readString(512);
                 int size = Math.max(0, Math.min(MAX_THUMB_SIZE, buf.readVarInt()));
                 int[] px = new int[size * size];
                 for (int i = 0; i < px.length; i++) px[i] = buf.readInt();
-                return new SchemThumbPayload(name, size, px);
+                return new SchemThumbPayload(name, size, px, buf.readBoolean());
             }
         );
 
-    public record SchemThumbPayload(String name, int size, int[] pixels) implements CustomPayload {
+    /**
+     * @param previewComplete the paste preview sent with the load holds every block of the
+     *                        blueprint, so the client can draw the picture with real textures
+     */
+    public record SchemThumbPayload(String name, int size, int[] pixels, boolean previewComplete) implements CustomPayload {
         @Override public Id<? extends CustomPayload> getId() { return SCHEM_THUMB_ID; }
     }
 }

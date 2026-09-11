@@ -127,8 +127,8 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                     try {
                         Class<?> storeClass = Class.forName(
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore");
-                        storeClass.getMethod("setThumbnail", String.class, int.class, int[].class)
-                            .invoke(null, payload.name(), payload.size(), payload.pixels());
+                        storeClass.getMethod("setThumbnail", String.class, int.class, int[].class, boolean.class)
+                            .invoke(null, payload.name(), payload.size(), payload.pixels(), payload.previewComplete());
                     } catch (Exception ignored) {}
                 }
             );

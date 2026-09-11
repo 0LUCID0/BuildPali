@@ -59,19 +59,45 @@ public final class SchematicListStore {
         return ENTRIES.get().isEmpty();
     }
 
-    /** Top-down picture of a blueprint (ABGR, size*size), from the server's schem_thumb payload. */
+    /** The server's map-colour picture of a blueprint (ABGR, size*size), from its schem_thumb payload. */
     public record Thumbnail(String name, int size, int[] pixels) {}
 
     private static final AtomicReference<Thumbnail> THUMBNAIL = new AtomicReference<>(null);
+    /** Whether the picture on the texture now was drawn here with block textures. */
+    private static final java.util.concurrent.atomic.AtomicBoolean TEXTURED =
+        new java.util.concurrent.atomic.AtomicBoolean(false);
+    /** Size of the textured picture (the panel shows it at 96 GUI pixels). */
+    private static final int TEXTURED_SIZE = 128;
 
-    /** Called from the network receiver; the texture is replaced on the render thread. */
     public static void setThumbnail(String name, int size, int[] pixels) {
+        setThumbnail(name, size, pixels, false);
+    }
+
+    /**
+     * Called from the network receiver; the texture is replaced on the render thread. When the
+     * paste preview that came with the load holds the whole blueprint, the picture is drawn
+     * here with the blocks' textures; otherwise the server's map-colour picture is shown.
+     */
+    public static void setThumbnail(String name, int size, int[] pixels, boolean previewComplete) {
         THUMBNAIL.set(new Thumbnail(name, size, pixels));
         net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
-        if (mc != null) {
-            mc.execute(() -> dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture
-                .upload(size, pixels));
-        }
+        if (mc == null) return;
+        mc.execute(() -> {
+            int[] textured = previewComplete
+                ? dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintTextureRenderer
+                    .render(ClipboardGhostStore.getBlocks(), TEXTURED_SIZE)
+                : null;
+            TEXTURED.set(textured != null);
+            if (textured != null) {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.upload(TEXTURED_SIZE, textured);
+            } else {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.upload(size, pixels);
+            }
+        });
+    }
+
+    public static boolean isTextured() {
+        return TEXTURED.get();
     }
 
     public static Thumbnail getThumbnail() {

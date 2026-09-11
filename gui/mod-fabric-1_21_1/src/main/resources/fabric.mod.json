@@ -12,6 +12,9 @@
   "license": "All-Rights-Reserved",
   "icon": "assets/buildpali-gui/icon.png",
   "environment": "client",
+  "mixins": [
+    { "config": "buildpali-gui.accessors.mixins.json", "environment": "client" }
+  ],
   "entrypoints": {
     "client": [
       "dev.buildpali.gui.fabric.GuiClientInitializer"

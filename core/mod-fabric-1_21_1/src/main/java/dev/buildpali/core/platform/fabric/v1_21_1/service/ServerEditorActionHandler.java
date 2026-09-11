@@ -205,7 +205,8 @@ public final class ServerEditorActionHandler {
                     // the browser shows the picked blueprint as an isometric picture
                     net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
                         new dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads.SchemThumbPayload(
-                            name, 64, dev.buildpali.core.platform.fabric.v1_21_1.io.BlueprintThumbnail.render(clipboard, 64)));
+                            name, 64, dev.buildpali.core.platform.fabric.v1_21_1.io.BlueprintThumbnail.render(clipboard, 64),
+                            clipboard.getBlockCount() <= ShapeBiomeGhostHelper.MAX_GHOST_BLOCKS));
                 } catch (Exception e) {
                     LOGGER.log(Level.WARNING, "schem load failed: " + name, e);
                 }
