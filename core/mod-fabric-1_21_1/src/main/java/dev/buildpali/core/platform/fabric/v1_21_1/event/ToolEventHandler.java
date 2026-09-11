@@ -3,7 +3,15 @@ import net.minecraft.block.Block;
 import net.minecraft.world.LightType;
 
 
+import dev.buildpali.api.edit.pattern.Pattern;
+import dev.buildpali.api.edit.pattern.PatternContext;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.world.impl.SimpleBlock;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.block.BlockState;
@@ -19,6 +27,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.property.Property;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
@@ -28,9 +37,12 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Handles special tool interactions.
- * Tools are bound to items per-player and trigger on click.
- * Each item can have separate left-click and right-click tool bindings.
+ * WorldEdit-style item tools: a tool is bound to an item per player ({@code /bp tool ...})
+ * and acts on the block the player clicks. Each item has separate left- and right-click
+ * bindings, each with its own argument (a pattern, a command...).
+ *
+ * <p>Every block a tool changes goes through {@link SessionEditRunner}, so tool edits are
+ * batched into history and undone like any other edit.</p>
  */
 public class ToolEventHandler {
 
@@ -39,11 +51,15 @@ public class ToolEventHandler {
      */
     public enum ToolType {
         NONE,
-        TREE,           // 나무 즉시 생성
+        TREE,           // 나무 즉시 생성 (arg: tree type, e.g. birch)
         DELTREE,        // 나무 즉시 제거
         INFO,           // 블록 정보 표시
         CYCLER,         // 블록 상태 순환
-        SUPER_PICKAXE   // 연결된 같은 블록 모두 제거
+        SUPER_PICKAXE,  // 연결된 같은 블록 모두 제거
+        REPL,           // 우클릭: 패턴으로 교체 / 좌클릭: 클릭한 블록을 패턴으로 집기 (arg: pattern)
+        FLOOD,          // 우클릭: 이어진 같은 블록을 패턴으로 채움 (arg: "pattern range")
+        BUILD,          // lrbuild: 좌클릭은 그 블록을, 우클릭은 맞닿은 칸을 패턴으로 (arg: pattern)
+        COMMAND         // 명령 실행 (arg: command line)
         // Note: Farwand 기능은 Wand(나무도끼)의 Shift+클릭으로 통합됨
     }
 
@@ -62,6 +78,9 @@ public class ToolEventHandler {
     public static class ToolBinding {
         public ToolType leftClick = ToolType.NONE;
         public ToolType rightClick = ToolType.NONE;
+        /** Per-click argument: the pattern, tree type or command the tool uses. */
+        public String leftArg = "";
+        public String rightArg = "";
 
         public boolean isEmpty() {
             return leftClick == ToolType.NONE && rightClick == ToolType.NONE;
@@ -73,7 +92,10 @@ public class ToolEventHandler {
     private static final Map<String, Long> toolCooldowns = new ConcurrentHashMap<>();
     private static final long COOLDOWN_MS = 350L;
     private static final Direction[] ALL_DIRECTIONS = Direction.values();
-    private static final int MAX_TREE_BLOCKS = 500;
+    private static final int MAX_TREE_BLOCKS = 1000;
+    private static final int MAX_PICKAXE_BLOCKS = 256;
+    private static final int MAX_FLOOD_BLOCKS = 100_000;
+    private static final Random RANDOM = new Random();
 
     public static void register() {
         AttackBlockCallback.EVENT.register(ToolEventHandler::onAttackBlock);
@@ -85,20 +107,30 @@ public class ToolEventHandler {
      * @param clickType LEFT, RIGHT, or BOTH
      */
     public static void bindTool(String playerId, String itemId, ToolType toolType, ClickType clickType) {
+        bindTool(playerId, itemId, toolType, clickType, "");
+    }
+
+    /** Binds a tool with its argument (pattern, tree type, command...). */
+    public static void bindTool(String playerId, String itemId, ToolType toolType, ClickType clickType, String arg) {
         ToolBinding binding = playerTools
             .computeIfAbsent(playerId, k -> new ConcurrentHashMap<>())
             .computeIfAbsent(itemId, k -> new ToolBinding());
+        String a = arg == null ? "" : arg;
 
         switch (clickType) {
             case LEFT:
                 binding.leftClick = toolType;
+                binding.leftArg = a;
                 break;
             case RIGHT:
                 binding.rightClick = toolType;
+                binding.rightArg = a;
                 break;
             case BOTH:
                 binding.leftClick = toolType;
                 binding.rightClick = toolType;
+                binding.leftArg = a;
+                binding.rightArg = a;
                 break;
         }
     }
@@ -115,10 +147,12 @@ public class ToolEventHandler {
     /**
      * Get default click type for a tool
      */
-    private static ClickType getDefaultClickType(ToolType toolType) {
+    public static ClickType getDefaultClickType(ToolType toolType) {
         switch (toolType) {
             case TREE:
             case CYCLER:
+            case FLOOD:
+            case COMMAND:
                 return ClickType.RIGHT;
             case DELTREE:
             case INFO:
@@ -142,13 +176,17 @@ public class ToolEventHandler {
         switch (clickType) {
             case LEFT:
                 binding.leftClick = ToolType.NONE;
+                binding.leftArg = "";
                 break;
             case RIGHT:
                 binding.rightClick = ToolType.NONE;
+                binding.rightArg = "";
                 break;
             case BOTH:
                 binding.leftClick = ToolType.NONE;
                 binding.rightClick = ToolType.NONE;
+                binding.leftArg = "";
+                binding.rightArg = "";
                 break;
         }
 
@@ -169,8 +207,7 @@ public class ToolEventHandler {
      */
     public static ToolBinding getToolBinding(String playerId, String itemId) {
         Map<String, ToolBinding> tools = playerTools.get(playerId);
-        if (tools == null) return null;
-        return tools.get(itemId);
+        return tools != null ? tools.get(itemId) : null;
     }
 
     /**
@@ -202,9 +239,9 @@ public class ToolEventHandler {
         ToolType toolType = binding.leftClick;
         if (toolType == ToolType.NONE) return ActionResult.PASS;
 
-        if (isOnCooldown(playerId, itemId, "L")) return ActionResult.PASS;
+        if (isOnCooldown(playerId, itemId, "L")) return ActionResult.SUCCESS;   // still ours: no break
         markCooldown(playerId, itemId, "L");
-                return executeToolAction(serverPlayer, (ServerWorld) world, pos, toolType, true);
+        return executeToolAction(serverPlayer, (ServerWorld) world, pos, direction, toolType, true, binding);
     }
 
     /**
@@ -232,16 +269,12 @@ public class ToolEventHandler {
         ToolType toolType = binding.rightClick;
         if (toolType == ToolType.NONE) return ActionResult.PASS;
 
-        if (isOnCooldown(playerId, itemId, "R")) return ActionResult.PASS;
+        if (isOnCooldown(playerId, itemId, "R")) return ActionResult.SUCCESS;
         markCooldown(playerId, itemId, "R");
-                BlockPos pos = hitResult.getBlockPos();
-        return executeToolAction(serverPlayer, (ServerWorld) world, pos, toolType, false);
+        return executeToolAction(serverPlayer, (ServerWorld) world, hitResult.getBlockPos(), hitResult.getSide(),
+                toolType, false, binding);
     }
 
-    /**
-     * Execute tool action based on type
-     * @param isLeftClick true for left click, false for right click
-     */
     private static boolean isOnCooldown(String playerId, String itemId, String click) {
         String key = playerId + "|" + itemId + "|" + click;
         long now = System.currentTimeMillis();
@@ -254,11 +287,17 @@ public class ToolEventHandler {
         toolCooldowns.put(key, System.currentTimeMillis());
     }
 
-    private static ActionResult executeToolAction(ServerPlayerEntity player, ServerWorld world, BlockPos pos, ToolType toolType, boolean isLeftClick) {
-
+    /**
+     * Execute tool action based on type
+     * @param isLeftClick true for left click, false for right click
+     */
+    private static ActionResult executeToolAction(ServerPlayerEntity player, ServerWorld world, BlockPos pos,
+                                                  Direction face, ToolType toolType, boolean isLeftClick,
+                                                  ToolBinding binding) {
+        String arg = isLeftClick ? binding.leftArg : binding.rightArg;
         switch (toolType) {
             case TREE:
-                return executeTree(player, world, isLeftClick ? pos : pos.up());
+                return executeTree(player, world, isLeftClick ? pos : pos.up(), arg);
             case DELTREE:
                 return executeDelTree(player, world, pos);
             case INFO:
@@ -267,26 +306,90 @@ public class ToolEventHandler {
                 return executeCycler(player, world, pos);
             case SUPER_PICKAXE:
                 return executeSuperPickaxe(player, world, pos);
+            case REPL:
+                return isLeftClick ? pickReplacement(player, world, pos, binding) : executeRepl(player, world, pos, arg);
+            case FLOOD:
+                return executeFlood(player, world, pos, arg);
+            case BUILD:
+                return executeBuild(player, pos, isLeftClick ? pos : pos.offset(face), arg);
+            case COMMAND:
+                return executeCommand(player, arg);
             default:
                 return ActionResult.PASS;
         }
     }
 
+    // ========== Writes (undoable) ==========
+
+    /** Queues {@code states} as one history entry. */
+    private static void write(ServerPlayerEntity player, Map<BlockPos, BlockState> states) {
+        if (states.isEmpty()) return;
+        SessionEditRunner.apply(player, session -> {
+            for (Map.Entry<BlockPos, BlockState> e : states.entrySet()) {
+                BlockPos p = e.getKey();
+                BlockState s = e.getValue();
+                session.setBlock(BlockPos3i.of(p.getX(), p.getY(), p.getZ()),
+                        new SimpleBlock(Registries.BLOCK.getId(s.getBlock()).toString(), FabricBlockStates.propertiesOf(s)));
+            }
+        });
+    }
+
+    /** Queues the pattern's block at each position as one history entry. */
+    private static void writePattern(ServerPlayerEntity player, ServerWorld world, Collection<BlockPos> positions, Pattern pattern) {
+        if (positions.isEmpty()) return;
+        PatternContext ctx = patternContext();
+        SessionEditRunner.apply(player, session -> {
+            for (BlockPos p : positions) {
+                BlockPos3i at = BlockPos3i.of(p.getX(), p.getY(), p.getZ());
+                BlockState current = world.getBlockState(p);
+                dev.buildpali.api.world.Block now = new SimpleBlock(
+                        Registries.BLOCK.getId(current.getBlock()).toString(), FabricBlockStates.propertiesOf(current));
+                dev.buildpali.api.world.Block next = pattern.apply(ctx, at, now);
+                if (next != null) session.setBlock(at, next);
+            }
+        });
+    }
+
+    private static Pattern parsePattern(ServerPlayerEntity player, String spec) {
+        try {
+            return PatternParser.parse(spec, ShapeBlockResolver::resolveBlock);
+        } catch (Exception e) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.bad_pattern", "pattern", String.valueOf(spec)), false);
+            return null;
+        }
+    }
+
+    private static PatternContext patternContext() {
+        return new PatternContext() {
+            @Override public dev.buildpali.api.io.WorldAccess getWorld() { return null; }
+            @Override public dev.buildpali.api.region.Region getRegion() { return null; }
+            @Override public dev.buildpali.api.identity.Player getPlayer() { return null; }
+            @Override public Random getRandom() { return RANDOM; }
+            @Override public Map<String, Object> getParameters() { return Collections.emptyMap(); }
+        };
+    }
+
     // ========== Tool Implementations ==========
 
     /**
-     * Tree tool: 나무 즉시 생성
+     * Tree tool: 나무 즉시 생성 — the log/leaves of {@code type} (oak when unknown).
      */
-    private static ActionResult executeTree(ServerPlayerEntity player, ServerWorld world, BlockPos pos) {
-        // Simple oak tree generation
-        BlockState log = Blocks.OAK_LOG.getDefaultState();
-        BlockState leaves = Blocks.OAK_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT, true);
+    private static ActionResult executeTree(ServerPlayerEntity player, ServerWorld world, BlockPos pos, String type) {
+        String wood = type == null || type.isBlank() ? "oak" : type.trim().toLowerCase(Locale.ROOT);
+        Identifier logId = Identifier.tryParse("minecraft:" + wood + "_log");
+        Identifier leavesId = Identifier.tryParse("minecraft:" + wood + "_leaves");
+        BlockState log = logId != null && Registries.BLOCK.containsId(logId)
+                ? Registries.BLOCK.get(logId).getDefaultState() : Blocks.OAK_LOG.getDefaultState();
+        BlockState leaves = leavesId != null && Registries.BLOCK.containsId(leavesId)
+                ? Registries.BLOCK.get(leavesId).getDefaultState() : Blocks.OAK_LEAVES.getDefaultState();
+        if (leaves.contains(LeavesBlock.PERSISTENT)) leaves = leaves.with(LeavesBlock.PERSISTENT, true);
 
         int height = 5 + world.random.nextInt(3);
+        Map<BlockPos, BlockState> out = new LinkedHashMap<>();
 
         // Trunk
         for (int y = 0; y < height; y++) {
-            world.setBlockState(pos.up(y), log, 3);
+            out.put(pos.up(y), log);
         }
 
         // Leaves (simple sphere)
@@ -299,11 +402,12 @@ public class ToolEventHandler {
                     if (Math.abs(dx) == radius && Math.abs(dz) == radius) continue; // Round corners
                     BlockPos leafPos = pos.add(dx, dy, dz);
                     if (world.getBlockState(leafPos).isAir()) {
-                        world.setBlockState(leafPos, leaves, 3);
+                        out.putIfAbsent(leafPos, leaves);
                     }
                 }
             }
         }
+        write(player, out);
 
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.tree.generated",
             "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ())), false);
@@ -319,44 +423,14 @@ public class ToolEventHandler {
         // Must click on log or leaves
         if (!startState.isIn(BlockTags.LOGS) && !startState.isIn(BlockTags.LEAVES)) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.deltree.not_tree"), false);
-            return ActionResult.PASS;
+            return ActionResult.SUCCESS;   // handled: don't break the block either
         }
 
-        // BFS to find connected tree blocks
-        Queue<BlockPos> queue = new ArrayDeque<>();
-        Set<BlockPos> visited = new HashSet<>();
-        List<BlockPos> toRemove = new ArrayList<>();
-
-        queue.add(startPos);
-        visited.add(startPos);
-
-        int maxBlocks = 1000;
-
-        while (!queue.isEmpty() && toRemove.size() < maxBlocks) {
-            BlockPos current = queue.poll();
-            BlockState state = world.getBlockState(current);
-
-            if (state.isIn(BlockTags.LOGS) || state.isIn(BlockTags.LEAVES)) {
-                toRemove.add(current);
-
-                // Check neighbors
-                for (Direction dir : ALL_DIRECTIONS) {
-                    BlockPos neighbor = current.offset(dir);
-                    if (!visited.contains(neighbor)) {
-                        visited.add(neighbor);
-                        BlockState neighborState = world.getBlockState(neighbor);
-                        if (neighborState.isIn(BlockTags.LOGS) || neighborState.isIn(BlockTags.LEAVES)) {
-                            queue.add(neighbor);
-                        }
-                    }
-                }
-            }
-        }
-
-        // Remove blocks
-        for (BlockPos pos : toRemove) {
-            world.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
-        }
+        List<BlockPos> toRemove = connected(world, startPos, MAX_TREE_BLOCKS,
+                s -> s.isIn(BlockTags.LOGS) || s.isIn(BlockTags.LEAVES));
+        Map<BlockPos, BlockState> out = new LinkedHashMap<>();
+        for (BlockPos pos : toRemove) out.put(pos, Blocks.AIR.getDefaultState());
+        write(player, out);
 
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.deltree.removed",
             "count", String.valueOf(toRemove.size())), false);
@@ -397,20 +471,19 @@ public class ToolEventHandler {
     /**
      * Cycler tool: 블록 상태 순환
      */
-    @SuppressWarnings({"unchecked", "rawtypes"})
     private static ActionResult executeCycler(ServerPlayerEntity player, ServerWorld world, BlockPos pos) {
         BlockState state = world.getBlockState(pos);
         Collection<Property<?>> properties = state.getProperties();
 
         if (properties.isEmpty()) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.cycler.no_properties"), false);
-            return ActionResult.PASS;
+            return ActionResult.SUCCESS;
         }
 
         // Cycle the first property
         Property<?> property = properties.iterator().next();
         BlockState newState = cycleProperty(state, property);
-        world.setBlockState(pos, newState, 3);
+        write(player, Map.of(pos, newState));
 
         Object newValue = newState.get(property);
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.cycler.cycled",
@@ -419,10 +492,8 @@ public class ToolEventHandler {
         return ActionResult.SUCCESS;
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
     private static <T extends Comparable<T>> BlockState cycleProperty(BlockState state, Property<T> property) {
-        Collection<T> values = property.getValues();
-        List<T> valueList = new ArrayList<>(values);
+        List<T> valueList = new ArrayList<>(property.getValues());
         T current = state.get(property);
         int index = valueList.indexOf(current);
         int nextIndex = (index + 1) % valueList.size();
@@ -437,45 +508,94 @@ public class ToolEventHandler {
         if (startState.isAir()) return ActionResult.PASS;
 
         Block targetBlock = startState.getBlock();
-
-        // BFS flood-fill
-        Queue<BlockPos> queue = new ArrayDeque<>();
-        Set<BlockPos> visited = new HashSet<>();
-        List<BlockPos> toRemove = new ArrayList<>();
-
-        queue.add(startPos);
-        visited.add(startPos);
-
-        int maxBlocks = 256;
-
-        while (!queue.isEmpty() && toRemove.size() < maxBlocks) {
-            BlockPos current = queue.poll();
-            BlockState state = world.getBlockState(current);
-
-            if (state.getBlock() == targetBlock) {
-                toRemove.add(current);
-
-                // Check orthogonal neighbors
-                for (Direction dir : ALL_DIRECTIONS) {
-                    BlockPos neighbor = current.offset(dir);
-                    if (!visited.contains(neighbor)) {
-                        visited.add(neighbor);
-                        if (world.getBlockState(neighbor).getBlock() == targetBlock) {
-                            queue.add(neighbor);
-                        }
-                    }
-                }
-            }
-        }
-
-        // Remove blocks
-        for (BlockPos pos : toRemove) {
-            world.setBlockState(pos, Blocks.AIR.getDefaultState(), 3);
-        }
+        List<BlockPos> toRemove = connected(world, startPos, MAX_PICKAXE_BLOCKS, s -> s.getBlock() == targetBlock);
+        Map<BlockPos, BlockState> out = new LinkedHashMap<>();
+        for (BlockPos pos : toRemove) out.put(pos, Blocks.AIR.getDefaultState());
+        write(player, out);
 
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.sp.removed",
             "count", String.valueOf(toRemove.size())), false);
         return ActionResult.SUCCESS;
     }
-}
 
+    /** Replacer, right click: the clicked block becomes the pattern. */
+    private static ActionResult executeRepl(ServerPlayerEntity player, ServerWorld world, BlockPos pos, String spec) {
+        Pattern pattern = parsePattern(player, spec);
+        if (pattern == null) return ActionResult.SUCCESS;
+        writePattern(player, world, List.of(pos), pattern);
+        return ActionResult.SUCCESS;
+    }
+
+    /** Replacer, left click: the clicked block's exact state becomes the pattern. */
+    private static ActionResult pickReplacement(ServerPlayerEntity player, ServerWorld world, BlockPos pos, ToolBinding binding) {
+        String picked = FabricBlockStates.toStateString(world.getBlockState(pos));
+        binding.rightArg = picked;
+        binding.leftArg = picked;
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.repl.picked", "block", picked), false);
+        return ActionResult.SUCCESS;
+    }
+
+    /** Flood fill, right click: the blocks connected to the clicked one, of its kind, within range. */
+    private static ActionResult executeFlood(ServerPlayerEntity player, ServerWorld world, BlockPos start, String arg) {
+        String[] parts = arg == null ? new String[0] : arg.trim().split("\\s+");
+        if (parts.length == 0 || parts[0].isEmpty()) return ActionResult.SUCCESS;
+        Pattern pattern = parsePattern(player, parts[0]);
+        if (pattern == null) return ActionResult.SUCCESS;
+        int range = 5;
+        if (parts.length > 1) {
+            try { range = Math.max(1, Integer.parseInt(parts[1])); } catch (NumberFormatException ignored) {}
+        }
+        Block target = world.getBlockState(start).getBlock();
+        int r = range;
+        long rSq = (long) r * r;
+        List<BlockPos> fill = connected(world, start, MAX_FLOOD_BLOCKS,
+                s -> s.getBlock() == target, p -> p.getSquaredDistance(start) <= rSq);
+        writePattern(player, world, fill, pattern);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.flood.filled", "count", String.valueOf(fill.size())), false);
+        return ActionResult.SUCCESS;
+    }
+
+    /** Long-range build: left click sets the clicked block, right click the cell in front of the face. */
+    private static ActionResult executeBuild(ServerPlayerEntity player, BlockPos clicked, BlockPos target, String spec) {
+        Pattern pattern = parsePattern(player, spec);
+        if (pattern == null) return ActionResult.SUCCESS;
+        writePattern(player, (ServerWorld) player.getWorld(), List.of(target), pattern);
+        return ActionResult.SUCCESS;
+    }
+
+    /** Runs the bound command as the player. */
+    private static ActionResult executeCommand(ServerPlayerEntity player, String command) {
+        if (command == null || command.isBlank()) return ActionResult.PASS;
+        String cmd = command.startsWith("/") ? command : "/" + command;
+        player.getServer().getCommandManager().executeWithPrefix(player.getCommandSource(), cmd);
+        return ActionResult.SUCCESS;
+    }
+
+    /** Breadth-first: positions connected to {@code start} (6-way) whose state {@code matches}. */
+    private static List<BlockPos> connected(ServerWorld world, BlockPos start, int max,
+                                            java.util.function.Predicate<BlockState> matches) {
+        return connected(world, start, max, matches, p -> true);
+    }
+
+    private static List<BlockPos> connected(ServerWorld world, BlockPos start, int max,
+                                            java.util.function.Predicate<BlockState> matches,
+                                            java.util.function.Predicate<BlockPos> within) {
+        Queue<BlockPos> queue = new ArrayDeque<>();
+        Set<BlockPos> visited = new HashSet<>();
+        List<BlockPos> out = new ArrayList<>();
+        queue.add(start);
+        visited.add(start);
+        while (!queue.isEmpty() && out.size() < max) {
+            BlockPos current = queue.poll();
+            if (!matches.test(world.getBlockState(current))) continue;
+            out.add(current);
+            for (Direction dir : ALL_DIRECTIONS) {
+                BlockPos neighbor = current.offset(dir);
+                if (visited.add(neighbor) && within.test(neighbor) && matches.test(world.getBlockState(neighbor))) {
+                    queue.add(neighbor);
+                }
+            }
+        }
+        return out;
+    }
+}

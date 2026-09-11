@@ -7,6 +7,16 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.event.ToolEventHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.event.ToolEventHandler.ClickType;
+import dev.buildpali.core.platform.fabric.v1_21_1.event.ToolEventHandler.ToolType;
+import com.mojang.brigadier.Command;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.registry.Registries;
+import net.minecraft.server.network.ServerPlayerEntity;
+import java.util.Locale;
+import java.util.Map;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
@@ -29,6 +39,9 @@ import net.minecraft.server.command.ServerCommandSource;
  * - lrbuild: Left/right click build tool
  * - info (block): Block info tool
  * - bind: Bind command to tool
+ * - superpickaxe / sp: left click removes the connected blocks of one kind
+ *
+ * Each binds to the item in the main hand; ToolEventHandler runs it on click.
  */
 public final class ToolCommands {
     private ToolCommands() {}
@@ -132,84 +145,165 @@ public final class ToolCommands {
         // /bp tool unbind - alias for none
         tool.then(CommandManager.literal("unbind")
             .executes(ToolCommands::executeToolNone));
+
+        // /bp tool superpickaxe (sp) - left click removes the connected blocks of that kind
+        tool.then(CommandManager.literal("superpickaxe")
+            .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "")));
+        tool.then(CommandManager.literal("sp")
+            .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "")));
     }
 
     // ========== Helper Methods ==========
+    // Tools are bound to the item in the main hand and act on click (ToolEventHandler); the
+    // commands only bind, unbind and report. They used to be forwarded as "tool <sub>" to the
+    // legacy edit engine, which has no tool commands, so none of them did anything.
 
-    private static int executeToolCommand(CommandContext<ServerCommandSource> ctx, String command) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "tool " + command);
+    /** Id of the item in the player's main hand, or null (and a message) when it is empty. */
+    private static String heldItemId(ServerPlayerEntity player) {
+        ItemStack held = player.getMainHandStack();
+        if (held.isEmpty()) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.no_item"), false);
+            return null;
+        }
+        return Registries.ITEM.getId(held.getItem()).toString();
+    }
+
+    private static int bind(CommandContext<ServerCommandSource> ctx, ToolType type, String arg) {
+        return bind(ctx, type, ToolEventHandler.getDefaultClickType(type), arg);
+    }
+
+    private static int bind(CommandContext<ServerCommandSource> ctx, ToolType type, ClickType click, String arg) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        String item = heldItemId(player);
+        if (item == null) return 0;
+        ToolEventHandler.bindTool(player.getUuidAsString(), item, type, click, arg);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.bound",
+            "tool", toolName(type, arg), "item", item, "click", click.name().toLowerCase(Locale.ROOT)), false);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static String toolName(ToolType type, String arg) {
+        String name = type.name().toLowerCase(Locale.ROOT);
+        return arg == null || arg.isBlank() ? name : name + " " + arg;
+    }
+
+    private static String describe(ToolType type, String arg) {
+        return type == ToolType.NONE ? "-" : toolName(type, arg);
+    }
+
+    /** Runs another /bp command as the player (the wands are handed out by /bp sel wand). */
+    private static int runAsPlayer(CommandContext<ServerCommandSource> ctx, String command) {
+        ctx.getSource().getServer().getCommandManager().executeWithPrefix(ctx.getSource(), command);
+        return Command.SINGLE_SUCCESS;
     }
 
     // ========== Tool Management ==========
 
     private static int executeToolNone(CommandContext<ServerCommandSource> ctx) {
-        return executeToolCommand(ctx, "none");
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        String item = heldItemId(player);
+        if (item == null) return 0;
+        ToolEventHandler.unbindTool(player.getUuidAsString(), item);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.unbound", "click", "both", "item", item), false);
+        return Command.SINGLE_SUCCESS;
     }
 
     private static int executeToolInfo(CommandContext<ServerCommandSource> ctx) {
-        return executeToolCommand(ctx, "info");
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        String item = heldItemId(player);
+        if (item == null) return 0;
+        ToolEventHandler.ToolBinding b = ToolEventHandler.getToolBinding(player.getUuidAsString(), item);
+        if (b == null || b.isEmpty()) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.binding.none", "item", item), false);
+        } else {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.binding", "item", item,
+                "left", describe(b.leftClick, b.leftArg), "right", describe(b.rightClick, b.rightArg)), false);
+        }
+        return Command.SINGLE_SUCCESS;
     }
 
     private static int executeToolList(CommandContext<ServerCommandSource> ctx) {
-        return executeToolCommand(ctx, "list");
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        Map<String, ToolEventHandler.ToolBinding> all = ToolEventHandler.getPlayerBindings(player.getUuidAsString());
+        if (all.isEmpty()) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.list.empty"), false);
+            return Command.SINGLE_SUCCESS;
+        }
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.list.header", "count", String.valueOf(all.size())), false);
+        for (Map.Entry<String, ToolEventHandler.ToolBinding> e : all.entrySet()) {
+            ToolEventHandler.ToolBinding b = e.getValue();
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.list.entry", "item", e.getKey(),
+                "left", describe(b.leftClick, b.leftArg), "right", describe(b.rightClick, b.rightArg)), false);
+        }
+        return Command.SINGLE_SUCCESS;
     }
 
     // ========== Selection Tools ==========
 
     private static int executeSelWand(CommandContext<ServerCommandSource> ctx) {
-        return executeToolCommand(ctx, "selwand");
+        return runAsPlayer(ctx, "/bp sel wand");
     }
 
     private static int executeFarWand(CommandContext<ServerCommandSource> ctx) {
-        return executeToolCommand(ctx, "farwand");
+        // the far wand is the wand's shift-click (WandEventHandler)
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player != null) player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.farwand"), false);
+        return runAsPlayer(ctx, "/bp sel wand");
     }
 
     private static int executeNavWand(CommandContext<ServerCommandSource> ctx) {
-        return executeToolCommand(ctx, "navwand");
+        // the compass is the navigation wand (CompassEventHandler: left = jumpto, right = thru)
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        if (!player.getMainHandStack().isOf(Items.COMPASS)) player.giveItemStack(new ItemStack(Items.COMPASS));
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.navwand"), false);
+        return Command.SINGLE_SUCCESS;
     }
 
     // ========== Block Tools ==========
 
     private static int executeRepl(CommandContext<ServerCommandSource> ctx) {
-        String block = PatternArgumentType.getPattern(ctx, "block");
-        return executeToolCommand(ctx, "repl " + block);
+        return bind(ctx, ToolType.REPL, ClickType.BOTH, PatternArgumentType.getPattern(ctx, "block"));
     }
 
     private static int executeCycler(CommandContext<ServerCommandSource> ctx) {
-        return executeToolCommand(ctx, "cycler");
+        return bind(ctx, ToolType.CYCLER, "");
     }
 
     private static int executeFlood(CommandContext<ServerCommandSource> ctx, int range) {
-        String block = PatternArgumentType.getPattern(ctx, "block");
-        return executeToolCommand(ctx, "flood " + block + " " + range);
+        return bind(ctx, ToolType.FLOOD, PatternArgumentType.getPattern(ctx, "block") + " " + range);
     }
 
     private static int executeLrBuild(CommandContext<ServerCommandSource> ctx) {
         String left = PatternArgumentType.getPattern(ctx, "leftClick");
         String right = PatternArgumentType.getPattern(ctx, "rightClick");
-        return executeToolCommand(ctx, "lrbuild " + left + " " + right);
+        int r = bind(ctx, ToolType.BUILD, ClickType.LEFT, left);
+        return r == 0 ? 0 : bind(ctx, ToolType.BUILD, ClickType.RIGHT, right);
     }
 
     // ========== Nature Tools ==========
 
     private static int executeTree(CommandContext<ServerCommandSource> ctx, String type) {
-        return executeToolCommand(ctx, "tree " + type);
+        return bind(ctx, ToolType.TREE, "oak".equals(type) ? "" : type);
     }
 
     private static int executeDelTree(CommandContext<ServerCommandSource> ctx) {
-        return executeToolCommand(ctx, "deltree");
+        return bind(ctx, ToolType.DELTREE, "");
     }
 
     // ========== Info Tools ==========
 
     private static int executeBlockInfo(CommandContext<ServerCommandSource> ctx) {
-        return executeToolCommand(ctx, "info");
+        return bind(ctx, ToolType.INFO, "");
     }
 
     // ========== Custom Bind ==========
 
     private static int executeBind(CommandContext<ServerCommandSource> ctx) {
-        String command = StringArgumentType.getString(ctx, "command");
-        return executeToolCommand(ctx, "bind " + command);
+        return bind(ctx, ToolType.COMMAND, StringArgumentType.getString(ctx, "command"));
     }
 }
