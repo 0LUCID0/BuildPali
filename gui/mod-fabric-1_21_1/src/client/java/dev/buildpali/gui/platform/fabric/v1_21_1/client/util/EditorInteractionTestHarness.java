@@ -290,6 +290,38 @@ public final class EditorInteractionTestHarness {
         });
     }
 
+    /**
+     * Slot 0 of the container at {@code pos} on the integrated server: "minecraft:diamond x5",
+     * "empty", ... Runs on the server thread: World.getBlockEntity returns null off-thread.
+     */
+    private static String serverSlot0(BlockPos pos) {
+        return onServer(server -> {
+            var be = server.getOverworld().getBlockEntity(pos);
+            if (!(be instanceof net.minecraft.inventory.Inventory inv)) return "no container (" + be + ")";
+            var stack = inv.getStack(0);
+            return stack.isEmpty() ? "empty"
+                    : net.minecraft.registry.Registries.ITEM.getId(stack.getItem()) + " x" + stack.getCount();
+        }, "no server");
+    }
+
+    /** Item entities lying within 4 blocks of {@code pos} on the server (spilled container contents). */
+    private static int droppedItems(BlockPos pos) {
+        return onServer(server -> server.getOverworld().getEntitiesByClass(net.minecraft.entity.ItemEntity.class,
+                new net.minecraft.util.math.Box(pos).expand(4), e -> true).size(), -1);
+    }
+
+    /** Evaluates {@code query} on the integrated server's thread and waits (up to 2 s) for it. */
+    private static <T> T onServer(java.util.function.Function<MinecraftServer, T> query, T fallback) {
+        MinecraftServer server = MC.getServer();
+        if (server == null) return fallback;
+        try {
+            return server.submit(() -> query.apply(server)).get(2, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception e) {
+            LOGGER.warn("[EditorTest] server query failed: {}", e.toString());
+            return fallback;
+        }
+    }
+
     /** Teleports the player (flying, so the view holds still) facing yaw/pitch. */
     private static void teleportLooking(BlockPos pos, float yaw, float pitch) {
         MinecraftServer server = MC != null ? MC.getServer() : null;
@@ -1165,6 +1197,50 @@ public final class EditorInteractionTestHarness {
                     ? "PASS WorldEdit loaded BuildPali's export and pasted both stairs east/top"
                     : "FAIL after //paste: " + a + ", " + b + " (expected east/top twice)";
             }, 1));
+
+        // 9b) 블록 엔티티 — 상자 내용물이 되돌리기에서 살아나고, 지울 때 바닥에 쏟아지지 않는지.
+        //     예전엔 블록 엔티티를 읽는 반사 호출이 1.21 시그니처와 안 맞아 늘 비어 있었고(되돌리면
+        //     빈 상자), 지우면 바닐라가 내용물을 바닥에 뿌렸다. 내용을 되살리게 된 지금 뿌리면 복제다.
+        //     상자 내용은 열기 전엔 클라에 동기화되지 않으니 통합 서버 쪽 블록 엔티티로 확인한다.
+        CASES.add(new Case("blockentity.undo_keeps_chest", 48,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(48).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(48).add(1, 1, 1));
+                GuiEditorPackets.op("set", "chest[facing=north]");
+            },
+            () -> {
+                runRaw("item replace block " + xyz(regionMin(48).add(1, 1, 1)).replace(',', ' ')
+                        + " container.0 with minecraft:diamond 5");
+                GuiEditorPackets.op("set", "air");
+            },
+            () -> runCommand("history undo"),
+            () -> {
+                String slot = serverSlot0(regionMin(48).add(1, 1, 1));
+                int drops = droppedItems(regionMin(48).add(1, 1, 1));
+                return ("minecraft:diamond x5".equals(slot) && drops == 0)
+                    ? "PASS undo restored the chest with its 5 diamonds; nothing spilled when it was cleared"
+                    : "FAIL slot0=" + slot + " droppedItemEntities=" + drops + " (expected diamond x5, 0)";
+            }, 1));
+
+        CASES.add(new Case("blockentity.copy_paste_chest", 49,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(49).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(49).add(1, 1, 1));
+                GuiEditorPackets.op("set", "chest[facing=north]");
+            },
+            () -> {
+                runRaw("item replace block " + xyz(regionMin(49).add(1, 1, 1)).replace(',', ' ')
+                        + " container.0 with minecraft:diamond 5");
+                runCommand("clip copy");
+            },
+            () -> GuiEditorPackets.pasteAt(regionMin(49).add(4, 1, 1)),
+            () -> {
+                String src = serverSlot0(regionMin(49).add(1, 1, 1));
+                String dst = serverSlot0(regionMin(49).add(4, 1, 1));
+                return ("minecraft:diamond x5".equals(src) && "minecraft:diamond x5".equals(dst))
+                    ? "PASS the pasted chest holds the copied 5 diamonds (source kept its own)"
+                    : "FAIL source=" + src + " pasted=" + dst + " (expected diamond x5 both)";
+            }, 2));
 
         // 9j) 블루프린트 브라우저 왕복 — 패널 버튼이 실제로 보내는 순서 그대로:
         //     [저장] save_selection + list  →  [목록 항목 클릭] 목록에 뜬 이름 그대로 load  →  배치.
