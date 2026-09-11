@@ -135,9 +135,11 @@ public final class SchematicManagerState {
             java.util.Set<String> seen = new java.util.HashSet<>();
             for (Path dir : new Path[]{schematicsDir, worldEditDir()}) {
                 if (dir == null || !Files.isDirectory(dir)) continue;
-                try (java.util.stream.Stream<Path> files = Files.list(dir)) {
-                    files.filter(this::isSchematicFile).forEach(p -> {
-                        String name = p.getFileName().toString();
+                // subfolders are the browser's folders; names are paths with '/' ("castles/tower.bpschem")
+                try (java.util.stream.Stream<Path> files = Files.walk(dir, MAX_FOLDER_DEPTH + 1)) {
+                    files.filter(Files::isRegularFile).filter(this::isSchematicFile).forEach(p -> {
+                        String name = dir.relativize(p).toString().replace('\\', '/');
+                        if (!isListable(name)) return;        // hidden folders, odd names
                         if (!seen.add(name)) return;          // BuildPali's own copy wins
                         String size;
                         try {
@@ -156,17 +158,47 @@ public final class SchematicManagerState {
             return new String[]{"." + clipboardIO.getFileExtension(), ".schem", ".schematic"};
         }
 
+        /** How deep blueprint folders may nest ("a/b/c/name" is depth 3). */
+        private static final int MAX_FOLDER_DEPTH = 8;
+
         /**
          * Names arrive from clients (browser packets, command arguments), so they
-         * must stay a plain file name inside the folder — no separators, no "..".
+         * must stay inside the folder: '/'-separated segments ("castles/tower"),
+         * none empty, none starting with '.', no backslash or ':', at most
+         * {@link #MAX_FOLDER_DEPTH} folders deep.
          */
         private static String checkName(String name) {
             String n = name == null ? "" : name.trim();
-            if (n.isEmpty() || n.length() > 128 || n.contains("/") || n.contains("\\")
-                    || n.contains("..") || n.contains(":") || n.startsWith(".")) {
+            if (n.isEmpty() || n.length() > 200 || n.contains("\\") || n.contains(":")) {
                 throw new IllegalArgumentException("Invalid schematic name: " + name);
             }
+            String[] segments = n.split("/", -1);
+            if (segments.length > MAX_FOLDER_DEPTH + 1) {
+                throw new IllegalArgumentException("Schematic folders nest too deep: " + name);
+            }
+            for (String seg : segments) {
+                if (seg.isEmpty() || seg.startsWith(".") || seg.length() > 64) {
+                    throw new IllegalArgumentException("Invalid schematic name: " + name);
+                }
+            }
             return n;
+        }
+
+        private static boolean isListable(String name) {
+            try {
+                checkName(name);
+                return true;
+            } catch (IllegalArgumentException e) {
+                return false;
+            }
+        }
+
+        /** {@code dir.resolve(name)}, refused if it would land outside {@code dir}. */
+        private static Path inside(Path dir, String name) {
+            Path base = dir.toAbsolutePath().normalize();
+            Path p = base.resolve(name).normalize();
+            if (!p.startsWith(base)) throw new IllegalArgumentException("Schematic name leaves the folder: " + name);
+            return p;
         }
 
         /**
@@ -178,10 +210,10 @@ public final class SchematicManagerState {
             String n = checkName(name);
             for (Path dir : new Path[]{schematicsDir, worldEditDir()}) {
                 if (dir == null) continue;
-                Path exact = dir.resolve(n);
+                Path exact = inside(dir, n);
                 if (isSchematicFile(exact) && Files.isRegularFile(exact)) return exact;
                 for (String ext : extensions()) {
-                    Path f = dir.resolve(n + ext);
+                    Path f = inside(dir, n + ext);
                     if (Files.isRegularFile(f)) return f;
                 }
             }
@@ -200,7 +232,8 @@ public final class SchematicManagerState {
                 if (n.endsWith(ext)) n = n.substring(0, n.length() - ext.length());
             }
             checkName(n);
-            Path file = schematicsDir.resolve(n + "." + clipboardIO.getFileExtension());
+            // "castles/tower" saves into the castles folder, creating it
+            Path file = inside(schematicsDir, n + "." + clipboardIO.getFileExtension());
             Files.createDirectories(file.getParent());
             ClipboardData data = new SimpleClipboardData(name, clipboard);
             try (OutputStream out = Files.newOutputStream(file)) {
@@ -229,13 +262,13 @@ public final class SchematicManagerState {
             // Only BuildPali's own folder: files in WorldEdit's folder belong to
             // WorldEdit and are never deleted from here.
             String n = checkName(name);
-            Path exact = schematicsDir.resolve(n);
+            Path exact = inside(schematicsDir, n);
             if (isSchematicFile(exact) && Files.isRegularFile(exact)) {
                 Files.delete(exact);
                 return true;
             }
             for (String ext : extensions()) {
-                Path f = schematicsDir.resolve(n + ext);
+                Path f = inside(schematicsDir, n + ext);
                 if (Files.isRegularFile(f)) {
                     Files.delete(f);
                     return true;
@@ -251,8 +284,8 @@ public final class SchematicManagerState {
             String n = checkName(name).replaceAll("\\s+", "_");
             if (n.endsWith(".schem")) n = n.substring(0, n.length() - ".schem".length());
             checkName(n);
-            Files.createDirectories(dir);
-            Path file = dir.resolve(n + ".schem");
+            Path file = inside(dir, n + ".schem");
+            Files.createDirectories(file.getParent());
             if (!overwrite && Files.exists(file)) {
                 throw new java.nio.file.FileAlreadyExistsException(n + ".schem (add -f to replace it)");
             }

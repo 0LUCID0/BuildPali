@@ -191,9 +191,9 @@ public final class ServerEditorActionHandler {
             case "load" -> {
                 String name = p.block() == null ? "" : p.block().trim();
                 if (name.isEmpty()) return;
-                // The list sends "name size"; accept either form.
-                int sp = name.indexOf(' ');
-                if (sp > 0) name = name.substring(0, sp);
+                // The list sends "name size"; accept either form. Strip only a trailing size:
+                // cutting at the first space made "my house.schem" (WorldEdit's folder) unloadable.
+                name = name.replaceFirst("\\s+(\\d+(\\.\\d+)?(B|KB|MB)|\\?)$", "");
                 // Names keep their extension: the manager resolves "house.bpschem" exactly
                 // (stripping only .schem/.schematic made BuildPali's own blueprints unloadable).
                 try {

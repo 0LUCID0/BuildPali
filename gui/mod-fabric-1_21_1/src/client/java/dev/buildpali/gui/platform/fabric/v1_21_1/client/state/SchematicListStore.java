@@ -91,4 +91,74 @@ public final class SchematicListStore {
         SELECTED.set("");
         RECEIVED.set(false);
     }
+
+    // ── folders and search ─────────────────────────────────────────────────
+    // Names are paths inside the library ("castles/tower.bpschem"); folders exist while
+    // they hold a blueprint (saving into "castles/..." creates one).
+
+    /** One row of the browser: a subfolder of the open folder, or a blueprint. */
+    public record Row(String path, String label, String size, boolean folder) {}
+
+    /** The open folder: "" for the top, else ending in '/' ("castles/"). */
+    private static final AtomicReference<String> FOLDER = new AtomicReference<>("");
+    /** The search box's text; while set, the list searches every folder. */
+    private static final AtomicReference<String> QUERY = new AtomicReference<>("");
+
+    public static String getFolder() {
+        return FOLDER.get();
+    }
+
+    public static void setFolder(String folder) {
+        String f = folder == null ? "" : folder.trim();
+        FOLDER.set(f.isEmpty() || f.endsWith("/") ? f : f + "/");
+    }
+
+    /** The folder above {@code folder} ("a/b/" → "a/", "a/" → ""). */
+    public static String parentOf(String folder) {
+        if (folder == null || folder.isEmpty()) return "";
+        int slash = folder.lastIndexOf('/', folder.length() - 2);
+        return slash < 0 ? "" : folder.substring(0, slash + 1);
+    }
+
+    public static String getQuery() {
+        return QUERY.get();
+    }
+
+    public static void setQuery(String query) {
+        QUERY.set(query == null ? "" : query);
+    }
+
+    /**
+     * What the browser lists. With a query: every blueprint in any folder whose path
+     * contains it (ignoring case), labelled by its path. Without: the subfolders of
+     * {@code folder}, then the blueprints directly in it, labelled by file name.
+     */
+    public static List<Row> rows(List<Entry> entries, String folder, String query) {
+        String f = folder == null ? "" : folder;
+        String q = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
+        List<Row> out = new ArrayList<>();
+        if (!q.isEmpty()) {
+            for (Entry e : entries) {
+                if (e.name().toLowerCase(java.util.Locale.ROOT).contains(q)) {
+                    out.add(new Row(e.name(), e.name(), e.size(), false));
+                }
+            }
+            out.sort(java.util.Comparator.comparing(Row::label, String.CASE_INSENSITIVE_ORDER));
+            return out;
+        }
+        java.util.TreeSet<String> folders = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        List<Row> files = new ArrayList<>();
+        for (Entry e : entries) {
+            String n = e.name();
+            if (!n.startsWith(f)) continue;
+            String rest = n.substring(f.length());
+            int slash = rest.indexOf('/');
+            if (slash > 0) folders.add(rest.substring(0, slash + 1));
+            else if (slash < 0) files.add(new Row(n, rest, e.size(), false));
+        }
+        for (String sub : folders) out.add(new Row(f + sub, sub, "", true));
+        files.sort(java.util.Comparator.comparing(Row::label, String.CASE_INSENSITIVE_ORDER));
+        out.addAll(files);
+        return out;
+    }
 }

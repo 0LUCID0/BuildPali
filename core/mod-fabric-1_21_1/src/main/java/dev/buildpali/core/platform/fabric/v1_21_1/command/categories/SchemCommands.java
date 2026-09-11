@@ -10,6 +10,7 @@ import net.minecraft.text.Text;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.world.BlockPos3i;
@@ -41,32 +42,35 @@ public final class SchemCommands {
         // ── /bp schem save|load|list|delete|paste — the GUI blueprint browser's library ──
         // (these were "requires 3DIO" stubs; 3DIO's own versions read a clipboard store the
         // clipboard engine no longer uses, so both halves are served from here now)
+        // Names are paths inside the library ("castles/tower"): a word() argument refused '/'.
         schem.then(CommandManager.literal("save")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schem", "save"))
-            .then(CommandManager.argument("name", StringArgumentType.word())
+            .then(CommandManager.argument("name", PatternArgumentType.pattern())
+                .suggests(SchemCommands::suggestFolders)
                 .executes(ctx -> executeSave(ctx, StringArgumentType.getString(ctx, "name")))));
         schem.then(CommandManager.literal("load")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schem", "load"))
-            .then(CommandManager.argument("name", StringArgumentType.word())
+            .then(CommandManager.argument("name", PatternArgumentType.pattern())
                 .suggests(SchemCommands::suggestNames)
                 .executes(ctx -> executeLoad(ctx, StringArgumentType.getString(ctx, "name"), false))));
         schem.then(CommandManager.literal("paste")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schem", "paste"))
-            .then(CommandManager.argument("name", StringArgumentType.word())
+            .then(CommandManager.argument("name", PatternArgumentType.pattern())
                 .suggests(SchemCommands::suggestNames)
                 .executes(ctx -> executeLoad(ctx, StringArgumentType.getString(ctx, "name"), true))));
         schem.then(CommandManager.literal("list")
             .executes(SchemCommands::executeList));
         schem.then(CommandManager.literal("delete")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schem", "delete"))
-            .then(CommandManager.argument("name", StringArgumentType.word())
+            .then(CommandManager.argument("name", PatternArgumentType.pattern())
                 .suggests(SchemCommands::suggestNames)
                 .executes(ctx -> executeDelete(ctx, StringArgumentType.getString(ctx, "name")))));
         // /bp schem export <name> [-f] — the clipboard as a Sponge v3 .schem in WorldEdit's
         // folder, so "//schem load <name>" picks it up (refuses to replace a file without -f)
         schem.then(CommandManager.literal("export")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schem", "export"))
-            .then(CommandManager.argument("name", StringArgumentType.word())
+            .then(CommandManager.argument("name", PatternArgumentType.pattern())
+                .suggests(SchemCommands::suggestFolders)
                 .executes(ctx -> executeExport(ctx, StringArgumentType.getString(ctx, "name"), false))
                 .then(CommandManager.literal("-f")
                     .executes(ctx -> executeExport(ctx, StringArgumentType.getString(ctx, "name"), true)))));
@@ -81,7 +85,8 @@ public final class SchemCommands {
         // Lists the block count from the current clipboard (or a named file)
         schem.then(CommandManager.literal("materials")
             .executes(ctx -> executeMaterials(ctx, null))
-            .then(CommandManager.argument("name", StringArgumentType.word())
+            .then(CommandManager.argument("name", PatternArgumentType.pattern())
+                .suggests(SchemCommands::suggestNames)
                 .executes(ctx -> executeMaterials(ctx,
                     StringArgumentType.getString(ctx, "name")))));
 
@@ -147,6 +152,24 @@ public final class SchemCommands {
                 if (info.getName() != null && info.getName().startsWith(builder.getRemaining())) {
                     builder.suggest(info.getName());
                 }
+            }
+        } catch (Exception ignored) { }
+        return builder.buildFuture();
+    }
+
+    /** The library's folders ("castles/"), for commands that write a new name. */
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestFolders(
+            CommandContext<ServerCommandSource> ctx, com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+        try {
+            java.util.Set<String> folders = new java.util.TreeSet<>();
+            for (SchematicManagerState.SchematicInfo info : manager().list()) {
+                String n = info.getName();
+                for (int k = n == null ? -1 : n.indexOf('/'); k > 0; k = n.indexOf('/', k + 1)) {
+                    folders.add(n.substring(0, k + 1));
+                }
+            }
+            for (String f : folders) {
+                if (f.startsWith(builder.getRemaining())) builder.suggest(f);
             }
         } catch (Exception ignored) { }
         return builder.buildFuture();

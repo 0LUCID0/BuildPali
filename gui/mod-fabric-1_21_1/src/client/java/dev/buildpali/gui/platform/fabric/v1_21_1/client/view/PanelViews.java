@@ -654,35 +654,86 @@ public class PanelViews {
             content.child(infoLabel(Text.translatable("gui.panel.io.empty").getString()));
         } else {
             content.child(infoLabel(Text.translatable("gui.panel.io.count", entries.size()).getString()));
-            for (var e : entries) {
-                final String name = e.name();
-                boolean isSel = name.equals(selected);
-                String label = (isSel ? "§e▸ " : "§7• ") + name
-                        + (e.size() == null || e.size().isEmpty() ? "" : " §8(" + e.size() + ")");
-                content.child(fullWidthBtn(label, b -> {
-                    SchematicListStore.setSelected(name);
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.clear();
-                    GuiEditorPackets.schemLoad(name);   // the server answers with its picture
-                    // Axiom-style: the picked blueprint follows the cursor; click to place it
-                    EditorState.get().armPastePlacement();
-                    if (onRebuild != null) onRebuild.run();
-                }));
-            }
+            // search every folder as you type; only the list below is refilled, so the box
+            // keeps its focus
+            String placeholder = Text.translatable("gui.panel.io.search").getString();
+            var search = Components.textBox(Sizing.fill(100), SchematicListStore.getQuery());
+            search.setSuggestion(SchematicListStore.getQuery().isEmpty() ? placeholder : null);
+            content.child(w(search));
+            FlowLayout list = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+            list.gap(3);
+            content.child(list);
+            fillBlueprintList(list, entries, selected, onRebuild);
+            search.onChanged().subscribe(text -> {
+                SchematicListStore.setQuery(text);
+                search.setSuggestion(text == null || text.isEmpty() ? placeholder : null);
+                fillBlueprintList(list, entries, selected, onRebuild);
+            });
         }
 
-        // 현재 선택영역을 새 블루프린트로 저장 (이름은 여기서만 직접 입력)
+        // 현재 선택영역을 새 블루프린트로 저장 (이름은 여기서만 직접 입력) — 열린 폴더 안에
         content.child(infoLabel(Text.translatable("gui.panel.io.save_header").getString()));
         var nameBox = Components.textBox(Sizing.fill(100), "my_structure");
         content.child(w(nameBox));
         content.child(fullWidthBtn(Text.translatable("gui.panel.io.save").getString(), b -> {
             // 서버가 선택영역을 읽어 곧바로 저장한다 (copy 후 save 를 따로 보내면
             // copy 가 작업 큐에서 늦게 돌아 이전 클립보드가 저장되는 경쟁이 있었다).
-            GuiEditorPackets.schemSaveSelection(nameBox.getText());
+            GuiEditorPackets.schemSaveSelection(SchematicListStore.getFolder() + nameBox.getText());
             GuiEditorPackets.schemList();
             if (onRebuild != null) onRebuild.run();
         }));
 
         content.child(fullWidthBtn(Text.translatable("gui.panel.io.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(5)));
+    }
+
+    /**
+     * The browser's rows: the open folder (its path and a way up), its subfolders, then its
+     * blueprints — or, while the search box has text, the matching blueprints of every folder.
+     */
+    private static void fillBlueprintList(FlowLayout list, java.util.List<SchematicListStore.Entry> entries,
+                                          String selected, Runnable onRebuild) {
+        list.clearChildren();
+        String folder = SchematicListStore.getFolder();
+        String query = SchematicListStore.getQuery();
+        Runnable refill = () -> fillBlueprintList(list, entries, selected, onRebuild);
+        if (query.isBlank() && !folder.isEmpty()) {
+            list.child(infoLabel("§6/" + folder));
+            list.child(fullWidthBtn(Text.translatable("gui.panel.io.up").getString(), b -> {
+                SchematicListStore.setFolder(SchematicListStore.parentOf(folder));
+                refill.run();
+            }));
+        }
+        var rows = SchematicListStore.rows(entries, folder, query);
+        if (rows.isEmpty()) {
+            list.child(infoLabel(Text.translatable(query.isBlank() ? "gui.panel.io.folder_empty" : "gui.panel.io.no_match").getString()));
+        }
+        for (var row : rows) {
+            if (row.folder()) {
+                // long names scroll inside the button (vanilla); the tooltip has the full path
+                var folderBtn = fullWidthBtn("§6▸ " + row.label(), b -> {
+                    SchematicListStore.setFolder(row.path());
+                    refill.run();
+                });
+                folderBtn.tooltip(Text.literal(row.path()));
+                list.child(folderBtn);
+                continue;
+            }
+            final String name = row.path();
+            boolean isSel = name.equals(selected);
+            String label = (isSel ? "§e▸ " : "§7• ") + row.label()
+                    + (row.size() == null || row.size().isEmpty() ? "" : " §8(" + row.size() + ")");
+            var fileBtn = fullWidthBtn(label, b -> {
+                SchematicListStore.setSelected(name);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.clear();
+                GuiEditorPackets.schemLoad(name);   // the server answers with its picture
+                // Axiom-style: the picked blueprint follows the cursor; click to place it
+                EditorState.get().armPastePlacement();
+                if (onRebuild != null) onRebuild.run();
+            });
+            fileBtn.tooltip(Text.literal(name + (row.size() == null || row.size().isEmpty() ? "" : "  (" + row.size() + ")")));
+            list.child(fileBtn);
+        }
+        UIButtonStyler.apply(list);   // the dock styles buttons once, at build time
     }
 
     public static void buildNbtView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
