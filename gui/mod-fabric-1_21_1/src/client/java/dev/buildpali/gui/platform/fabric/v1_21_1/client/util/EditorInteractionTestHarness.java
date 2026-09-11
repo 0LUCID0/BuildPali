@@ -588,6 +588,55 @@ public final class EditorInteractionTestHarness {
                     : "FAIL leftGone=" + leftGone + " rightThere=" + rightThere;
             }, 2));
 
+        // 9n) 클립보드 hollow — 5^3 금블록을 복사해 hollow 1 → 속 3^3 이 비워진 98칸.
+        //     명령들은 runCommand 로 서버 실행기에 FIFO 로 들어가므로 서로 순서가 보장된다.
+        //     붙여넣기는 20틱 뒤 act2 에서 — 그때는 앞의 명령이 모두 끝나 있다.
+        CASES.add(new Case("clipboard.apply_hollow",
+            () -> { selRegion(29, 1, 4); GuiEditorPackets.op("set", "gold_block"); },   // 125
+            () -> { runCommand("clip copy"); runCommand("clip apply hollow 1"); },
+            () -> GuiEditorPackets.pasteAt(regionMin(29).add(6, 1, 6)),                // 6..10
+            () -> {
+                int gold = countOf(MC, 29, "minecraft:gold_block");
+                boolean centreHollow = !isBlock(regionMin(29).add(8, 3, 8), "minecraft:gold_block");
+                boolean faceKept = isBlock(regionMin(29).add(6, 3, 8), "minecraft:gold_block");
+                // 원본 125 + 껍질 98 = 223 (hollow 가 안 먹었으면 250)
+                return (gold == 223 && centreHollow && faceKept)
+                    ? "PASS pasted a 98-block shell (interior 27 cleared)"
+                    : "FAIL gold=" + gold + " centreHollow=" + centreHollow + " faceKept=" + faceKept
+                        + " (expected 223; 250 = hollow did nothing)";
+            }, 2));
+
+        // 9o) 클립보드 히스토리 — copy → hollow(새 항목) → history undo 로 원래 꽉 찬 복사본 복귀.
+        CASES.add(new Case("clipboard.history_undo",
+            () -> { selRegion(28, 1, 4); GuiEditorPackets.op("set", "gold_block"); },   // 125
+            () -> {
+                runCommand("clip copy");
+                runCommand("clip apply hollow 1");
+                runCommand("clip history undo");
+            },
+            () -> GuiEditorPackets.pasteAt(regionMin(28).add(6, 1, 6)),
+            () -> {
+                int gold = countOf(MC, 28, "minecraft:gold_block");
+                boolean centreSolid = isBlock(regionMin(28).add(8, 3, 8), "minecraft:gold_block");
+                // undo 가 먹었으면 꽉 찬 125 가 붙어 250, 안 먹었으면 껍질 98 이 붙어 223
+                return (gold == 250 && centreSolid)
+                    ? "PASS history undo restored the solid copy (250 = 125 + 125)"
+                    : "FAIL gold=" + gold + " centreSolid=" + centreSolid + " (223 = undo did nothing)";
+            }, 2));
+
+        // 9p) 클립보드 center — 3^3 금블록의 가운데 한 칸만 다이아몬드로.
+        CASES.add(new Case("clipboard.apply_center",
+            () -> { selRegion(30, 1, 2); GuiEditorPackets.op("set", "gold_block"); },   // 27
+            () -> { runCommand("clip copy"); runCommand("clip apply center diamond_block"); },
+            () -> GuiEditorPackets.pasteAt(regionMin(30).add(6, 1, 6)),                // 6..8
+            () -> {
+                int diamond = countOf(MC, 30, "minecraft:diamond_block");
+                boolean centreIsDiamond = isBlock(regionMin(30).add(7, 2, 7), "minecraft:diamond_block");
+                return (diamond == 1 && centreIsDiamond)
+                    ? "PASS exactly the centre cell became diamond"
+                    : "FAIL diamond=" + diamond + " centreIsDiamond=" + centreIsDiamond;
+            }, 2));
+
         // 9j) 블루프린트 브라우저 — 선택영역을 저장한 뒤 목록 요청이 S2C 로 돌아오는지.
         //     저장은 아직 /bp schem save 명령을 쓰고, 목록은 새 schem/list 패킷을 쓴다.
         CASES.add(new Case("schem.browser_list",

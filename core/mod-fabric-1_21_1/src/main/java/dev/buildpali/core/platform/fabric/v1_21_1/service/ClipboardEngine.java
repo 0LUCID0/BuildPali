@@ -52,6 +52,15 @@ public final class ClipboardEngine {
      * @return blocks captured, or a negative {@code ERR_*} code
      */
     public static int copy(ServerPlayerEntity player, boolean cut) {
+        return copyInternal(player, cut, true);
+    }
+
+    /**
+     * @param recordHistory false for copies made internally (e.g. by an in-place
+     *                      rotate), which restore the user's clipboard afterwards
+     *                      and must not leave a phantom entry in their history
+     */
+    private static int copyInternal(ServerPlayerEntity player, boolean cut, boolean recordHistory) {
         if (player == null) return ERR_NO_SELECTION;
 
         SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
@@ -83,6 +92,7 @@ public final class ClipboardEngine {
         }
 
         BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), clipboard);
+        if (recordHistory) ClipboardHistory.push(player.getUuidAsString(), clipboard);
 
         if (cut) {
             final BlockPos3i cmin = min, cmax = max;
@@ -140,12 +150,21 @@ public final class ClipboardEngine {
      * @return blocks in the rotated clipboard, or a negative {@code ERR_*} code
      */
     public static int rotate(ServerPlayerEntity player, int degrees) {
-        return transform(player, degrees, null);
+        return recorded(player, transform(player, degrees, null));
     }
 
     /** Flips the held clipboard across {@code axis} ("x", "y" or "z"). */
     public static int flip(ServerPlayerEntity player, String axis) {
-        return transform(player, 0, axis == null ? "x" : axis);
+        return recorded(player, transform(player, 0, axis == null ? "x" : axis));
+    }
+
+    /** Pushes the now-current clipboard into history when a transform succeeded. */
+    private static int recorded(ServerPlayerEntity player, int result) {
+        if (result >= 0 && player != null) {
+            Clipboard cb = BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString());
+            if (cb != null) ClipboardHistory.push(player.getUuidAsString(), cb);
+        }
+        return result;
     }
 
     private static int transform(ServerPlayerEntity player, int degrees, String flipAxis) {
@@ -216,7 +235,7 @@ public final class ClipboardEngine {
         Clipboard previous = BuildPaliCoreFabricMod.getPlayerClipboard(id);
         Clipboard transformed;
         try {
-            int captured = copy(player, false);
+            int captured = copyInternal(player, false, false);
             if (captured < 0) return captured;
             int t = transform(player, degrees, flipAxis);
             if (t < 0) return t;
@@ -266,6 +285,174 @@ public final class ClipboardEngine {
         BuildPaliCoreFabricMod.setPlayerPos2(id, BlockPos3i.of(
                 newMin.getX() + ext[0], newMin.getY() + ext[1], newMin.getZ() + ext[2]));
         return finalState.size();
+    }
+
+    // ------------------------------------------------------------ apply ops
+
+    /**
+     * WorldEdit {@code //hollow} semantics on the held clipboard: air reachable
+     * from outside the clipboard's bounds is flood-filled first, then every
+     * solid block more than {@code thickness} steps (6-connected) from that
+     * outside air is cleared. Enclosed air pockets do not count as "outside",
+     * so a room keeps its walls rather than growing a shell around the cavity.
+     *
+     * @return blocks cleared, or a negative {@code ERR_*} code
+     */
+    public static int applyHollow(ServerPlayerEntity player, int thickness) {
+        Clipboard cb = held(player);
+        if (cb == null) return ERR_NO_SELECTION;
+        int t = Math.max(1, thickness);
+
+        int[] ext = extents(cb);
+        int w = ext[0] + 1, h = ext[1] + 1, l = ext[2] + 1;
+        // Grid padded by one cell on every side so "outside" can surround it.
+        int pw = w + 2, ph = h + 2, pl = l + 2;
+        boolean[] solid = new boolean[pw * ph * pl];
+        java.util.Map<BlockPos3i, Block> blocks = new java.util.HashMap<>();
+        cb.streamBlocks().forEach(e -> {
+            BlockPos3i p = e.position();
+            if (p == null || e.block() == null) return;
+            blocks.put(p, e.block());
+            if (!isAir(e.block())) solid[idx(p.getX() + 1, p.getY() + 1, p.getZ() + 1, pw, ph)] = true;
+        });
+
+        // 1) Flood the outside air from a padded corner.
+        int[] depth = new int[pw * ph * pl];
+        java.util.Arrays.fill(depth, -1);
+        java.util.ArrayDeque<int[]> q = new java.util.ArrayDeque<>();
+        depth[idx(0, 0, 0, pw, ph)] = 0;
+        q.add(new int[]{0, 0, 0});
+        int[][] dirs = {{1,0,0},{-1,0,0},{0,1,0},{0,-1,0},{0,0,1},{0,0,-1}};
+        java.util.List<int[]> outside = new java.util.ArrayList<>();
+        while (!q.isEmpty()) {
+            int[] c = q.poll();
+            outside.add(c);
+            for (int[] d : dirs) {
+                int x = c[0] + d[0], y = c[1] + d[1], z = c[2] + d[2];
+                if (x < 0 || y < 0 || z < 0 || x >= pw || y >= ph || z >= pl) continue;
+                int i = idx(x, y, z, pw, ph);
+                if (depth[i] != -1 || solid[i]) continue;
+                depth[i] = 0;
+                q.add(new int[]{x, y, z});
+            }
+        }
+
+        // 2) Multi-source BFS from outside air into solid, up to thickness t.
+        q.addAll(outside);
+        while (!q.isEmpty()) {
+            int[] c = q.poll();
+            int dc = depth[idx(c[0], c[1], c[2], pw, ph)];
+            if (dc >= t) continue;
+            for (int[] d : dirs) {
+                int x = c[0] + d[0], y = c[1] + d[1], z = c[2] + d[2];
+                if (x < 0 || y < 0 || z < 0 || x >= pw || y >= ph || z >= pl) continue;
+                int i = idx(x, y, z, pw, ph);
+                if (depth[i] != -1 || !solid[i]) continue;
+                depth[i] = dc + 1;
+                q.add(new int[]{x, y, z});
+            }
+        }
+
+        // 3) Solid cells the shell BFS never reached are interior: clear them.
+        ClipboardImpl out = new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
+        Block air = new FabricBlockImpl("minecraft:air");
+        int cleared = 0;
+        for (java.util.Map.Entry<BlockPos3i, Block> e : blocks.entrySet()) {
+            BlockPos3i p = e.getKey();
+            int i = idx(p.getX() + 1, p.getY() + 1, p.getZ() + 1, pw, ph);
+            if (solid[i] && depth[i] == -1) {
+                out.set(p, air, null);
+                cleared++;
+            } else {
+                out.set(p, e.getValue(), null);
+            }
+        }
+        replaceHeld(player, out);
+        return cleared;
+    }
+
+    /**
+     * WorldEdit {@code //center} semantics on the held clipboard: sets the
+     * centre cell of each axis — two cells where that axis has even length —
+     * so up to eight blocks, drawn from {@code patternExpr}.
+     *
+     * @return blocks set, or a negative {@code ERR_*} code
+     */
+    public static int applyCenter(ServerPlayerEntity player, String patternExpr) {
+        Clipboard cb = held(player);
+        if (cb == null) return ERR_NO_SELECTION;
+        dev.buildpali.api.edit.pattern.Pattern pattern;
+        try {
+            pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(
+                patternExpr,
+                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock);
+        } catch (Exception e) {
+            return ERR_NO_SELECTION;
+        }
+
+        int[] ext = extents(cb);
+        int[] xs = centres(ext[0] + 1), ys = centres(ext[1] + 1), zs = centres(ext[2] + 1);
+        java.util.Set<BlockPos3i> centre = new java.util.HashSet<>();
+        for (int x : xs) for (int y : ys) for (int z : zs) centre.add(BlockPos3i.of(x, y, z));
+
+        ClipboardImpl out = new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
+        java.util.Set<BlockPos3i> written = new java.util.HashSet<>();
+        int set = 0;
+        for (java.util.Iterator<dev.buildpali.api.clipboard.ClipboardBlockEntry> it =
+                cb.streamBlocks().iterator(); it.hasNext(); ) {
+            dev.buildpali.api.clipboard.ClipboardBlockEntry e = it.next();
+            BlockPos3i p = e.position();
+            if (p == null) continue;
+            written.add(p);
+            if (centre.contains(p)) {
+                Block chosen = pattern.apply(null, p, e.block());
+                out.set(p, chosen != null ? chosen : e.block(), null);
+                set++;
+            } else if (e.block() != null) {
+                out.set(p, e.block(), null);
+            }
+        }
+        // Centre cells the clipboard held no entry for (sparse clipboards).
+        for (BlockPos3i p : centre) {
+            if (written.contains(p)) continue;
+            Block chosen = pattern.apply(null, p, null);
+            if (chosen != null) { out.set(p, chosen, null); set++; }
+        }
+        replaceHeld(player, out);
+        return set;
+    }
+
+    /** 1 centre index for odd length, 2 for even. */
+    private static int[] centres(int n) {
+        return (n % 2 == 1) ? new int[]{n / 2} : new int[]{n / 2 - 1, n / 2};
+    }
+
+    private static Clipboard held(ServerPlayerEntity player) {
+        if (player == null) return null;
+        Clipboard cb = BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString());
+        return (cb == null || cb.getBlockCount() == 0) ? null : cb;
+    }
+
+    /** Replaces the held clipboard with a derived one and records it in history. */
+    private static void replaceHeld(ServerPlayerEntity player, Clipboard next) {
+        BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), next);
+        ClipboardHistory.push(player.getUuidAsString(), next);
+    }
+
+    private static int[] extents(Clipboard cb) {
+        int[] ext = {0, 0, 0};
+        cb.streamBlocks().forEach(e -> {
+            BlockPos3i p = e.position();
+            if (p == null) return;
+            ext[0] = Math.max(ext[0], p.getX());
+            ext[1] = Math.max(ext[1], p.getY());
+            ext[2] = Math.max(ext[2], p.getZ());
+        });
+        return ext;
+    }
+
+    private static int idx(int x, int y, int z, int w, int h) {
+        return x + w * (y + h * z);
     }
 
     private static ClipboardTransform.FlipAxis parseFlipAxis(String axis) {

@@ -169,33 +169,113 @@ public final class BasicClipboardActionHandler {
         }
     }
 
+    // ---- clipboard history (these routed to a selection command that never existed)
+
     public static int executeHistoryList(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "cliphistory list");
+        ServerCommandSource source = ctx.getSource();
+        try {
+            ServerPlayerEntity player = source.getPlayerOrThrow();
+            String id = player.getUuidAsString();
+            var slots = dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory.list(id);
+            if (slots.isEmpty()) {
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.cliphistory.empty"), false);
+                return 1;
+            }
+            int cur = dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory.cursor(id);
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
+                "msg.cliphistory.header", "count", String.valueOf(slots.size())), false);
+            for (int i = 0; i < slots.size(); i++) {
+                final String slot = String.valueOf(i);
+                final String blocks = String.valueOf(slots.get(i).getBlockCount());
+                final String mark = i == cur ? "▸" : " ";
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
+                    "msg.cliphistory.entry", "mark", mark, "slot", slot, "count", blocks), false);
+            }
+            return 1;
+        } catch (Exception e) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+            return 0;
+        }
     }
 
     public static int executeHistoryUndo(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "cliphistory undo");
+        return historyMove(ctx, id -> dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory.undo(id));
     }
 
     public static int executeHistoryRedo(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "cliphistory redo");
+        return historyMove(ctx, id -> dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory.redo(id));
     }
 
     public static int executeHistorySlot(CommandContext<ServerCommandSource> ctx) {
         int slot = IntegerArgumentType.getInteger(ctx, "index");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "cliphistory slot " + slot);
+        return historyMove(ctx, id -> dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory.select(id, slot));
     }
 
     public static int executeHistoryClear(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "cliphistory clear");
+        ServerCommandSource source = ctx.getSource();
+        try {
+            dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory.clear(
+                source.getPlayerOrThrow().getUuidAsString());
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.cliphistory.cleared"), false);
+            return 1;
+        } catch (Exception e) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+            return 0;
+        }
     }
 
+    /** Moves the history cursor and makes the resulting clipboard current. */
+    private static int historyMove(CommandContext<ServerCommandSource> ctx,
+                                   java.util.function.Function<String, dev.buildpali.api.clipboard.Clipboard> move) {
+        ServerCommandSource source = ctx.getSource();
+        try {
+            ServerPlayerEntity player = source.getPlayerOrThrow();
+            String id = player.getUuidAsString();
+            var cb = move.apply(id);
+            if (cb == null) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.cliphistory.none"));
+                return 0;
+            }
+            BuildPaliCoreFabricMod.setPlayerClipboard(id, cb);
+            final String slot = String.valueOf(
+                dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory.cursor(id));
+            final String blocks = String.valueOf(cb.getBlockCount());
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
+                "msg.cliphistory.selected", "slot", slot, "count", blocks), false);
+            return 1;
+        } catch (Exception e) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+            return 0;
+        }
+    }
+
+    // ---- clipboard apply (WorldEdit //hollow and //center semantics, on the clipboard)
+
     public static int executeApplyHollow(CommandContext<ServerCommandSource> ctx, int thickness) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "clipapply hollow " + thickness);
+        return applyOp(ctx, p -> ClipboardEngine.applyHollow(p, thickness));
     }
 
     public static int executeApplyCenter(CommandContext<ServerCommandSource> ctx) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "clipapply center " + pattern);
+        return applyOp(ctx, p -> ClipboardEngine.applyCenter(p, pattern));
+    }
+
+    private static int applyOp(CommandContext<ServerCommandSource> ctx,
+                               java.util.function.ToIntFunction<ServerPlayerEntity> op) {
+        ServerCommandSource source = ctx.getSource();
+        try {
+            int n = op.applyAsInt(source.getPlayerOrThrow());
+            if (n < 0) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
+                return 0;
+            }
+            final int count = n;
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
+                "msg.count.result", "count", String.valueOf(count)), false);
+            return 1;
+        } catch (Exception e) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+            return 0;
+        }
     }
 }
