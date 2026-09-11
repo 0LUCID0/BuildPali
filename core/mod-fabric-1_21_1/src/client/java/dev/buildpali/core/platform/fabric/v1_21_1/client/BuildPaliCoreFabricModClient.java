@@ -291,17 +291,9 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
         // Check if player is holding a wooden axe (wand)
         if (!isHoldingWand(player)) return;
 
-        // Handle Left Click (Attack key) - Only hpos uses raytracing
-        if (leftJustPressed && leftClickCooldown == 0) {
-            leftClickCooldown = COOLDOWN_TICKS;
-
-            if (isSneaking) {
-                // Shift + Left Click = hpos1 (long-range raytrace on server)
-                sendWandPacket("hpos1");
-            }
-            // Normal left click on block is handled by AttackBlockCallback (WorldEdit-style)
-            // Left click on air does nothing for pos1 (must click a block)
-        }
+        // Left click: on a block, AttackBlockCallback; sneaking into the air, the server sees the
+        // arm swing and sets pos1 at the far block (LongRangeClickHandler) — sending "hpos1" too
+        // counted the click twice (an interactive sphere took its centre and radius from one click)
 
         // Handle Right Click (Use key) - Only hpos uses raytracing
         if (rightJustPressed && rightClickCooldown == 0) {

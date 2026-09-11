@@ -217,6 +217,23 @@ public class ToolEventHandler {
         return playerTools.getOrDefault(playerId, Collections.emptyMap());
     }
 
+    /** Whether the held item's binding for this click reaches past arm's length (lrbuild). */
+    public static boolean hasLongRangeTool(ServerPlayerEntity player, boolean left) {
+        ItemStack held = player.getMainHandStack();
+        if (held.isEmpty()) return false;
+        ToolBinding b = getToolBinding(player.getUuidAsString(), Registries.ITEM.getId(held.getItem()).toString());
+        return b != null && (left ? b.leftClick : b.rightClick) == ToolType.BUILD;
+    }
+
+    /** A click into the air, traced to a far block (LongRangeClickHandler); only long-range tools act. */
+    public static void farClick(ServerPlayerEntity player, BlockHitResult hit, boolean left) {
+        if (!hasLongRangeTool(player, left)) return;
+        ToolBinding b = getToolBinding(player.getUuidAsString(),
+                Registries.ITEM.getId(player.getMainHandStack().getItem()).toString());
+        executeToolAction(player, (ServerWorld) player.getWorld(), hit.getBlockPos(), hit.getSide(),
+                ToolType.BUILD, left, b);
+    }
+
     /**
      * Left click handler
      */

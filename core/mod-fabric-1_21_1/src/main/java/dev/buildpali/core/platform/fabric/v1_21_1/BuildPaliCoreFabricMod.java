@@ -386,6 +386,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         LOGGER.info("Wand event handlers registered");
 
         ToolEventHandler.register();
+        dev.buildpali.core.platform.fabric.v1_21_1.event.LongRangeClickHandler.register();
         LOGGER.info("Tool event handlers registered");
 
         ServerLifecycleEvents.SERVER_STARTED.register(BuildPaliCoreFabricMod::onServerStarted);

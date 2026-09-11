@@ -18,6 +18,7 @@ import net.minecraft.world.World;
  * - Left click (attack) with compass -> /bp nav jumpto <x> <y> <z>
  * - Right click (use) with compass -> /bp nav thru <x> <y> <z>
  *
+ * Clicks into the air reach far blocks through {@link LongRangeClickHandler}.
  * Commands are executed as the player so permission checks apply.
  */
 public final class CompassEventHandler {
@@ -32,30 +33,8 @@ public final class CompassEventHandler {
         if (world.isClient()) return ActionResult.PASS;
         if (!(player instanceof ServerPlayerEntity serverPlayer)) return ActionResult.PASS;
         if (hand != Hand.MAIN_HAND) return ActionResult.PASS;
-
-        var stack = serverPlayer.getStackInHand(hand);
-        if (!stack.isOf(Items.COMPASS)) return ActionResult.PASS;
-
-        MinecraftServer server = serverPlayer.getServer();
-        if (server == null) return ActionResult.PASS;
-
-        // Use the clicked block position as the target
-        int tx = pos.getX();
-        int ty = pos.getY();
-        int tz = pos.getZ();
-
-        // Build command with coords and execute as player
-        final String cmd = String.format("/bp nav jumpto %d %d %d", tx, ty, tz);
-        try {
-            server.execute(() -> {
-                try {
-                    server.getCommandManager().executeWithPrefix(serverPlayer.getCommandSource(), cmd);
-                } catch (Throwable ignored) {}
-            });
-        } catch (Throwable ignored) {}
-
-        // do not send local feedback here — the command executor will send feedback (avoids duplicates)
-
+        if (!serverPlayer.getStackInHand(hand).isOf(Items.COMPASS)) return ActionResult.PASS;
+        navigate(serverPlayer, pos, true);
         return ActionResult.SUCCESS;
     }
 
@@ -63,29 +42,26 @@ public final class CompassEventHandler {
         if (world.isClient()) return ActionResult.PASS;
         if (!(player instanceof ServerPlayerEntity serverPlayer)) return ActionResult.PASS;
         if (hand != Hand.MAIN_HAND) return ActionResult.PASS;
+        if (!serverPlayer.getStackInHand(hand).isOf(Items.COMPASS)) return ActionResult.PASS;
+        navigate(serverPlayer, hitResult.getBlockPos(), false);
+        return ActionResult.SUCCESS;
+    }
 
-        var stack = serverPlayer.getStackInHand(hand);
-        if (!stack.isOf(Items.COMPASS)) return ActionResult.PASS;
-
-        MinecraftServer server = serverPlayer.getServer();
-        if (server == null) return ActionResult.PASS;
-
-        BlockPos pos = hitResult.getBlockPos();
-        int tx = pos.getX();
-        int ty = pos.getY();
-        int tz = pos.getZ();
-
-        final String cmd = String.format("/bp nav thru %d %d %d", tx, ty, tz);
+    /**
+     * Left: jump to {@code pos}; right: pass through the wall towards it. The command sends
+     * its own feedback (none here, to avoid duplicates).
+     */
+    public static void navigate(ServerPlayerEntity player, BlockPos pos, boolean left) {
+        MinecraftServer server = player.getServer();
+        if (server == null) return;
+        final String cmd = String.format("/bp nav %s %d %d %d", left ? "jumpto" : "thru",
+                pos.getX(), pos.getY(), pos.getZ());
         try {
             server.execute(() -> {
                 try {
-                    server.getCommandManager().executeWithPrefix(serverPlayer.getCommandSource(), cmd);
+                    server.getCommandManager().executeWithPrefix(player.getCommandSource(), cmd);
                 } catch (Throwable ignored) {}
             });
         } catch (Throwable ignored) {}
-
-        // do not send local feedback here — the command executor will send feedback (avoids duplicates)
-
-        return ActionResult.SUCCESS;
     }
 }

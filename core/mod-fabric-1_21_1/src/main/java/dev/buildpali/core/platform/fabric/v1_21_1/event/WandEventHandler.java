@@ -21,6 +21,8 @@ import dev.buildpali.api.world.BlockPos3i;
  * Handles wand (wooden axe) interactions for selection.
  * - Left click: set pos1
  * - Right click: set pos2
+ * - Sneaking, into the air: the same at the far block looked at (the far wand, through
+ *   {@link LongRangeClickHandler})
  */
 public class WandEventHandler {
 
@@ -52,26 +54,30 @@ public class WandEventHandler {
             return ActionResult.PASS;
         }
 
-        // New coordinate we intend to set
+        setPosition(serverPlayer, pos, true);
+        return ActionResult.SUCCESS; // Prevent block breaking
+    }
+
+    /**
+     * Sets pos1 ({@code first}) or pos2 at {@code pos} — or feeds an interactive shape
+     * selection — and reports it. Block clicks and far (air) clicks both end here.
+     */
+    public static void setPosition(ServerPlayerEntity player, BlockPos pos, boolean first) {
         BlockPos3i newPos = BlockPos3i.of(pos.getX(), pos.getY(), pos.getZ());
-        String playerId = serverPlayer.getUuidAsString();
+        String playerId = player.getUuidAsString();
 
         // ── Interactive selection mode (sphere/cylinder/ellipsoid) ──
-        if (SelCommands
-                .handleInteractiveClick(playerId, newPos, true, serverPlayer)) {
-            return ActionResult.SUCCESS;
-        }
+        if (SelCommands.handleInteractiveClick(playerId, newPos, first, player)) return;
 
-        // Attempt to set pos1; only notify if an actual change occurred
-        boolean changed = BuildPaliCoreFabricMod.setPlayerPos1(playerId, newPos);
+        // only notify if an actual change occurred
+        boolean changed = first
+                ? BuildPaliCoreFabricMod.setPlayerPos1(playerId, newPos)
+                : BuildPaliCoreFabricMod.setPlayerPos2(playerId, newPos);
         if (changed) {
-            BuildPaliCoreFabricMod.sendCompassMessage(serverPlayer, "msg.pos1.set",
+            BuildPaliCoreFabricMod.sendCompassMessage(player, first ? "msg.pos1.set" : "msg.pos2.set",
                 "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ()));
-            // Show selection info if both positions are set
-            showSelectionInfo(serverPlayer, playerId);
+            showSelectionInfo(player, playerId);
         }
-
-        return ActionResult.SUCCESS; // Prevent block breaking
     }
 
     /**
@@ -95,26 +101,7 @@ public class WandEventHandler {
             return ActionResult.PASS;
         }
 
-        // New coordinate we intend to set
-        BlockPos pos = hitResult.getBlockPos();
-        BlockPos3i newPos = BlockPos3i.of(pos.getX(), pos.getY(), pos.getZ());
-        String playerId = serverPlayer.getUuidAsString();
-
-        // ── Interactive selection mode (sphere/cylinder/ellipsoid) ──
-        if (SelCommands
-                .handleInteractiveClick(playerId, newPos, false, serverPlayer)) {
-            return ActionResult.SUCCESS;
-        }
-
-        // Attempt to set pos2; only notify if an actual change occurred
-        boolean changed2 = BuildPaliCoreFabricMod.setPlayerPos2(playerId, newPos);
-        if (changed2) {
-            BuildPaliCoreFabricMod.sendCompassMessage(serverPlayer, "msg.pos2.set",
-                "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ()));
-            // Show selection info if both positions are set
-            showSelectionInfo(serverPlayer, playerId);
-        }
-
+        setPosition(serverPlayer, hitResult.getBlockPos(), false);
         return ActionResult.SUCCESS; // Prevent block interaction
     }
 
