@@ -47,35 +47,43 @@ public final class UtilCommandExecutor {
             baseCommand + " " + coords[0] + " " + coords[1] + " " + coords[2]);
     }
 
+    // mask / gmask used to print "set" / "cleared" and store nothing, so no edit ever
+    // saw them. They now live on the player's SelectionService, which the edit
+    // executor reads (mask: brushes and selection commands; gmask: every selection edit).
+
     public static int executeMaskClear(CommandContext<ServerCommandSource> ctx) {
-        String playerId = CommandUtils.getPlayerId(ctx.getSource());
-        if (playerId == null) return 0;
-        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.mask.cleared"), false);
-        return 1;
+        return storeMask(ctx, false, null, "msg.mask.cleared");
     }
 
     public static int executeMaskSet(CommandContext<ServerCommandSource> ctx) {
-        String playerId = CommandUtils.getPlayerId(ctx.getSource());
-        if (playerId == null) return 0;
-
-        String mask = StringArgumentType.getString(ctx, "mask");
-        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.mask.set", "mask", mask), false);
-        return 1;
+        return storeMask(ctx, false, StringArgumentType.getString(ctx, "mask"), "msg.mask.set");
     }
 
     public static int executeGmaskClear(CommandContext<ServerCommandSource> ctx) {
-        String playerId = CommandUtils.getPlayerId(ctx.getSource());
-        if (playerId == null) return 0;
-        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.gmask.cleared"), false);
-        return 1;
+        return storeMask(ctx, true, null, "msg.gmask.cleared");
     }
 
     public static int executeGmaskSet(CommandContext<ServerCommandSource> ctx) {
+        return storeMask(ctx, true, StringArgumentType.getString(ctx, "mask"), "msg.gmask.set");
+    }
+
+    private static int storeMask(CommandContext<ServerCommandSource> ctx, boolean global, String mask, String msgKey) {
         String playerId = CommandUtils.getPlayerId(ctx.getSource());
         if (playerId == null) return 0;
-
-        String mask = StringArgumentType.getString(ctx, "mask");
-        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.gmask.set", "mask", mask), false);
+        if (mask != null) {
+            try {
+                dev.buildpali.core.logic.edit.mask.MaskParser.parse(mask);   // reject typos up front
+            } catch (Exception e) {
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+                return 0;
+            }
+        }
+        var sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel == null) return 0;
+        if (global) sel.setGlobalMaskExpression(mask); else sel.setMaskExpression(mask);
+        ctx.getSource().sendFeedback(() -> mask == null
+            ? BuildPaliCoreFabricMod.msg(msgKey)
+            : BuildPaliCoreFabricMod.msg(msgKey, "mask", mask), false);
         return 1;
     }
 

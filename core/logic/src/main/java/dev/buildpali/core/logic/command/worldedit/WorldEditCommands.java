@@ -203,8 +203,20 @@ public class WorldEditCommands {
 
         SelectionCommandRegistry.CommandMatch selectionMatch = selectionCommandRegistry.findCommandWithMatcher(normalizedCmd);
         if (selectionMatch != null) {
-            if (selectionRegion != null) {
-                session.setWriteFilter(selectionRegion);
+            // Writes stay inside a non-cuboid selection, and pass the global mask (gmask):
+            // WorldEdit applies //gmask to every edit, but set/replace/walls wrote
+            // straight to the session and ignored it.
+            java.util.function.Predicate<BlockPos3i> filter = selectionRegion;
+            if (globalMask != null) {
+                final Mask gm = globalMask;
+                java.util.function.Predicate<BlockPos3i> inMask = pos -> {
+                    dev.buildpali.api.world.Block cur = worldAccess.getBlock(pos);
+                    return gm.test(pos, cur != null ? cur.getId() : "minecraft:air");
+                };
+                filter = filter == null ? inMask : filter.and(inMask);
+            }
+            if (filter != null) {
+                session.setWriteFilter(filter);
             }
             SelectionCommandContext context = new SelectionCommandContext(
                 selectionMatch.matcher, session, blockProvider, worldAccess, selectionPos1, selectionPos2, activeMask, globalMask
