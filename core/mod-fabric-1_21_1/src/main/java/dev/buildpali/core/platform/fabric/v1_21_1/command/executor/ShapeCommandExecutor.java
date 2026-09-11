@@ -89,8 +89,16 @@ public final class ShapeCommandExecutor {
 
             final String finalCmd = cmd;
             final int[] finalCoords = extractedCoords;
+            // Read the selection now, on the server thread: the job may start later (queued
+            // behind others, or just a cold start) and by then the player may already have
+            // moved the selection for the next edit. Like WorldEdit, each command applies to
+            // the selection it was issued on.
+            final IssuedSelection issued = IssuedSelection.capture(BuildPaliCoreFabricMod.getPlayerSelection(playerId));
+            final BlockPos3i issuedPos = BlockPos3i.of((int) player.getX(), (int) player.getY(), (int) player.getZ());
+            final Direction issuedFacing = player.getHorizontalFacing();
             PlayerWorkQueue workQueue = PlayerWorkQueue.getOrCreate(playerId);
-            workQueue.startJob(() -> executeAsync(source, player, world, playerId, finalCmd, finalCoords, workQueue, onComplete));
+            workQueue.startJob(() -> executeAsync(source, player, world, playerId, finalCmd, finalCoords,
+                    issued, issuedPos, issuedFacing, workQueue, onComplete));
 
             return Command.SINGLE_SUCCESS;
         } catch (Exception e) {
@@ -107,6 +115,9 @@ public final class ShapeCommandExecutor {
             String playerId,
             String command,
             int[] coords,
+            IssuedSelection issued,
+            BlockPos3i issuedPos,
+            Direction issuedFacing,
             PlayerWorkQueue workQueue,
             Runnable onComplete) {
 
@@ -164,39 +175,16 @@ public final class ShapeCommandExecutor {
                 HistoryService histSvc = CommandServices.getHistoryService();
                 WorldEditCommands commands = new WorldEditCommands(session, blockProvider, worldAccess, playerId, histSvc);
 
-                commands.setPosition(BlockPos3i.of(
-                        (int) player.getX(), (int) player.getY(), (int) player.getZ()));
+                commands.setPosition(issuedPos);
+                issued.applyTo(commands);
 
+                // the live selection: results (expand, mask...) are written back to it
                 SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
-                if (sel != null && sel.isComplete()) {
-                    commands.setSelection(sel.getPos1(), sel.getPos2());
-                    if (sel.getActiveRegion() != null) {
-                        // union/intersect/subtract: pos1/pos2 are only the bounding box
-                        commands.setSelectionRegion(sel.getActiveRegion()::contains);
-                    }
-                } else if (sel != null && sel.getHPos1() != null && sel.getHPos2() != null) {
-                    commands.setSelection(sel.getHPos1(), sel.getHPos2());
-                }
-
-                if (sel != null) {
-                    String maskExpr = sel.getMaskExpression();
-                    if (maskExpr != null && !maskExpr.isEmpty()) {
-                        try {
-                            commands.setActiveMask(MaskParser.parse(maskExpr));
-                        } catch (Exception ignored) {}
-                    }
-                    String gmaskExpr = sel.getGlobalMaskExpression();
-                    if (gmaskExpr != null && !gmaskExpr.isEmpty()) {
-                        try {
-                            commands.setGlobalMask(MaskParser.parse(gmaskExpr));
-                        } catch (Exception ignored) {}
-                    }
-                }
 
                 String resolvedCommand = command;
                 if ((resolvedCommand.startsWith("move ") || resolvedCommand.startsWith("stack ") || resolvedCommand.startsWith("clone "))
                         && resolvedCommand.contains("me")) {
-                    Direction facing = player.getHorizontalFacing();
+                    Direction facing = issuedFacing;
                     String dirName;
                     switch (facing) {
                         case NORTH: dirName = "north"; break;
@@ -301,6 +289,45 @@ public final class ShapeCommandExecutor {
                 }
             }
         });
+    }
+
+    /** The selection and masks as they were when the command was issued. */
+    private record IssuedSelection(BlockPos3i pos1, BlockPos3i pos2, dev.buildpali.api.region.Region region,
+                                   String mask, String globalMask) {
+
+        static IssuedSelection capture(SelectionService sel) {
+            if (sel == null) return new IssuedSelection(null, null, null, null, null);
+            BlockPos3i p1 = null, p2 = null;
+            dev.buildpali.api.region.Region region = null;
+            if (sel.isComplete()) {
+                p1 = sel.getPos1();
+                p2 = sel.getPos2();
+                // union/intersect/subtract: pos1/pos2 are only the bounding box. The service
+                // replaces its region object rather than changing it, so holding it is a snapshot.
+                region = sel.getActiveRegion();
+            } else if (sel.getHPos1() != null && sel.getHPos2() != null) {
+                p1 = sel.getHPos1();
+                p2 = sel.getHPos2();
+            }
+            return new IssuedSelection(p1, p2, region, sel.getMaskExpression(), sel.getGlobalMaskExpression());
+        }
+
+        void applyTo(WorldEditCommands commands) {
+            if (pos1 != null && pos2 != null) {
+                commands.setSelection(pos1, pos2);
+                if (region != null) commands.setSelectionRegion(region::contains);
+            }
+            if (mask != null && !mask.isEmpty()) {
+                try {
+                    commands.setActiveMask(MaskParser.parse(mask));
+                } catch (Exception ignored) {}
+            }
+            if (globalMask != null && !globalMask.isEmpty()) {
+                try {
+                    commands.setGlobalMask(MaskParser.parse(globalMask));
+                } catch (Exception ignored) {}
+            }
+        }
     }
 
     private static BatchQueue createBatchQueue(Scheduler scheduler, WorldAccess worldAccess, HistoryService historyService) {
