@@ -66,9 +66,12 @@ public final class DynamicRootCommandManager {
         RootCommandEntry entry = new RootCommandEntry(cleanName, targetCommand, creatorId, isMacro);
         REGISTERED_ROOTS.put(cleanName, entry);
 
-        // Register both "/name" and "//name" (stored as literal "/name")
+        // Register "/name", and "//name" (stored as literal "/name") only where it is ours to take
         registerLiteralNode(dispatcher, cleanName, entry);
-        registerLiteralNode(dispatcher, "/" + cleanName, entry);
+        if (mayRegisterDoubleSlash(dispatcher, cleanName)) {
+            registerLiteralNode(dispatcher, "/" + cleanName, entry);
+            DOUBLE_SLASH_ROOTS.add(cleanName);
+        }
 
         if (server != null) {
             CommandUtils.syncCommandTreeAll(server);
@@ -97,7 +100,10 @@ public final class DynamicRootCommandManager {
 
         REGISTERED_ROOTS.remove(cleanName);
         removeLiteralNode(dispatcher, cleanName);
-        removeLiteralNode(dispatcher, "/" + cleanName);
+        if (DOUBLE_SLASH_ROOTS.remove(cleanName)) {
+            // only our own: "//name" may belong to WorldEdit, and removing it would delete theirs
+            removeLiteralNode(dispatcher, "/" + cleanName);
+        }
 
         if (server != null) {
             CommandUtils.syncCommandTreeAll(server);
@@ -123,6 +129,20 @@ public final class DynamicRootCommandManager {
 
     public static Map<String, RootCommandEntry> getRegisteredRoots() {
         return Collections.unmodifiableMap(REGISTERED_ROOTS);
+    }
+
+    /** Names whose "//name" literal we registered, and so may re-register or remove. */
+    private static final Set<String> DOUBLE_SLASH_ROOTS = ConcurrentHashMap.newKeySet();
+
+    /**
+     * "//" is WorldEdit's namespace. With WorldEdit installed, registering "//name" merges
+     * our node into WorldEdit's and Brigadier keeps whichever registered last — it varies
+     * by launch — so the we_compat preset (pos1 -> bp sel pos1, ...) intermittently took
+     * over WorldEdit's own //pos1, //set, //copy. Also skip literals another mod owns.
+     */
+    private static boolean mayRegisterDoubleSlash(CommandDispatcher<ServerCommandSource> dispatcher, String cleanName) {
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("worldedit")) return false;
+        return dispatcher.getRoot().getChild("/" + cleanName) == null || DOUBLE_SLASH_ROOTS.contains(cleanName);
     }
 
     private static void registerLiteralNode(
