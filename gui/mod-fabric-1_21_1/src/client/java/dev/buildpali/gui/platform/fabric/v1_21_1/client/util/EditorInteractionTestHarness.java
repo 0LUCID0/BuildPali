@@ -328,6 +328,78 @@ public final class EditorInteractionTestHarness {
                                       : "FAIL stone=" + stone + " (expected >=100)";
             }, 2));
 
+        // 9d) 지형 브러시 — flatten (클릭한 Y 위로 솟은 부분을 깎아낸다)
+        // prep 은 반드시 op 하나로 끝낸다: edit 명령은 워크큐에서 비동기로 돌기 때문에
+        // 한 prep 안에서 selectPos→op 를 두 번 하면 두 번째 선택이 첫 명령을 앞질러 버린다.
+        CASES.add(new Case("brush.flatten",
+            () -> { selRegion(13, 1, 7); GuiEditorPackets.op("set", "stone"); }, // 8^3 = 512, y 1..8
+            () -> {
+                GuiEditorPackets.configureBrush("flatten", "stone", 6, 6, "");
+                GuiEditorPackets.applyBrush(regionMin(13).add(4, 4, 4), "");   // 목표 Y = 큐브 중간
+            },
+            () -> {
+                // 8x8 기둥 64개 × 위쪽 4칸 절삭 = 256 제거 → 512 에서 256 으로.
+                // 512 면 아무것도 안 깎인 것.
+                int solid = solidCount(MC, 13);
+                return (solid >= 200 && solid <= 300)
+                    ? "PASS solid=" + solid + " (top half levelled off)"
+                    : "FAIL solid=" + solid + " (expected ~256; 512 = nothing cut)";
+            }, 2));
+
+        // 9e) 표면 페인트 브러시 — 노출된 겉면만 바뀌고 속은 그대로여야 한다
+        CASES.add(new Case("brush.paint",
+            () -> { selRegion(14, 1, 5); GuiEditorPackets.op("set", "stone"); }, // 6^3 = 216 stone
+            () -> {
+                GuiEditorPackets.configureBrush("paint", "glass", 6, 1, "");
+                GuiEditorPackets.applyBrush(regionMin(14).add(4, 4, 4), "");
+            },
+            () -> {
+                int glass = countOf(MC, 14, "minecraft:glass");
+                int stone = countOf(MC, 14, "minecraft:stone");
+                // 6^3 정육면체: 겉면 152, 속 64. 겉만 유리로 바뀌고 속 돌은 남아야 한다.
+                return (glass >= 100 && stone >= 30)
+                    ? "PASS glass=" + glass + " stone(core kept)=" + stone
+                    : "FAIL glass=" + glass + " stone=" + stone + " (expected shell painted, core intact)";
+            }, 2));
+
+        // 9f) 흩뿌리기 브러시 — core/logic 에 있던 기존 브러시를 인터랙티브 경로에 노출한 것의
+        //     대표 검증. 밀도 100%% 로 두면 결정적이다. 표면 위에만 얹히고 원본은 그대로여야 한다.
+        CASES.add(new Case("brush.scatter",
+            () -> { selRegion(15, 1, 7); GuiEditorPackets.op("set", "stone"); }, // 8^3 = 512, 윗면 y+8
+            () -> {
+                GuiEditorPackets.configureBrush("scatter", "glass", 4, 100, "");
+                GuiEditorPackets.applyBrush(regionMin(15).add(4, 10, 4), "");
+            },
+            () -> {
+                int glass = countOf(MC, 15, "minecraft:glass");
+                int stone = countOf(MC, 15, "minecraft:stone");
+                return (glass >= 20 && stone == 512)
+                    ? "PASS glass(scattered on top)=" + glass + " stone(intact)=" + stone
+                    : "FAIL glass=" + glass + " stone=" + stone + " (expected glass>=20, stone==512)";
+            }, 2));
+
+        // 9g) 속 빈 도형 — "h" 접두사 파싱 + hollow 플래그가 실제로 먹는지.
+        //     같은 반경의 꽉 찬 구(shape.sphere)가 515 이므로 확실히 적어야 한다.
+        CASES.add(new Case("shape.hollow_sphere",
+            () -> {},
+            () -> GuiEditorPackets.applyShape("hsphere", "stone", 5, 0, regionCenter(16)),
+            () -> {
+                int solid = solidCount(MC, 16);
+                return (solid >= 100 && solid <= 400)
+                    ? "PASS solid=" + solid + " (shell only; solid r5 = 515)"
+                    : "FAIL solid=" + solid + " (expected 100..400)";
+            }, 1));
+
+        // 9h) 토러스 — core/logic 에 있었지만 에디터에 노출돼 있지 않던 도형
+        CASES.add(new Case("shape.torus",
+            () -> {},
+            () -> GuiEditorPackets.applyShape("torus", "stone", 5, 0, regionCenter(17)),
+            () -> {
+                int solid = solidCount(MC, 17);
+                return (solid >= 50) ? "PASS solid=" + solid
+                                     : "FAIL solid=" + solid + " (expected >=50)";
+            }, 1));
+
         // 10) 바이옴 페인트 — 서버 권위 검증 (클라 월드는 바이옴 변경을 리싱크받지 못함)
         CASES.add(new Case("tool.biome",
             () -> {},

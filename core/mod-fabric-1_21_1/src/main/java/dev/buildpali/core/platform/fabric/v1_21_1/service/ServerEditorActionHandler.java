@@ -5,6 +5,16 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.brush.BrushManager;
 import dev.buildpali.core.logic.brush.BrushTool;
 import dev.buildpali.core.logic.brush.ErosionBrush;
+import dev.buildpali.core.logic.brush.FlattenBrush;
+import dev.buildpali.core.logic.brush.PaintBrush;
+import dev.buildpali.core.logic.brush.ScatterBrush;
+import dev.buildpali.core.logic.brush.SplatterBrush;
+import dev.buildpali.core.logic.brush.FillBrush;
+import dev.buildpali.core.logic.brush.CylinderBrush;
+import dev.buildpali.core.logic.brush.SnowBrush;
+import dev.buildpali.core.logic.brush.GravityBrush;
+import dev.buildpali.core.logic.brush.NoiseBrush;
+import dev.buildpali.core.logic.brush.LayerBrush;
 import dev.buildpali.core.logic.brush.PatternSphereBrush;
 import dev.buildpali.core.logic.brush.RaiseBrush;
 import dev.buildpali.core.logic.brush.SmoothBrush;
@@ -15,13 +25,18 @@ import dev.buildpali.core.logic.shape.DomeShape;
 import dev.buildpali.core.logic.shape.EllipsoidShape;
 import dev.buildpali.core.logic.shape.PyramidShape;
 import dev.buildpali.core.logic.shape.SphereShape;
+import dev.buildpali.core.logic.shape.TorusShape;
+import dev.buildpali.core.logic.shape.CuboidShape;
+import dev.buildpali.core.logic.shape.CircleShape;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.BrushApplyExecutor;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.BrushCommandExecutor;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBiomeGhostHelper;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
 import dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.Map;
@@ -40,6 +55,9 @@ public final class ServerEditorActionHandler {
 
     private static final Logger LOGGER = Logger.getLogger(ServerEditorActionHandler.class.getName());
     private static final long MIN_INTERVAL_MS = 40L;
+    /** Shape ids the editor can stamp; also gates the "h" hollow prefix. */
+    private static final java.util.Set<String> SHAPE_KEYS = java.util.Set.of(
+        "sphere", "dome", "cylinder", "cone", "pyramid", "ellipsoid", "torus", "cuboid", "circle");
     private static final Map<UUID, Long> LAST_MS = new ConcurrentHashMap<>();
 
     private ServerEditorActionHandler() {}
@@ -54,6 +72,20 @@ public final class ServerEditorActionHandler {
             // the player. The command's own permission node gates it.
             if ("op".equals(p.tool())) {
                 runOp(player, action, p);
+                return;
+            }
+
+            // Builder tool (move/clone) grab start: push the current selection's real
+            // block contents to the client so the drag preview shows actual block
+            // textures at the drop offset instead of a bare wireframe (AXIOM-style).
+            if ("builder".equals(p.tool()) && "snapshot".equals(action)) {
+                try {
+                    var sel = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod
+                        .getPlayerSelection(player.getUuidAsString());
+                    if (sel != null && sel.isComplete()) {
+                        ShapeBiomeGhostHelper.sendClipboardGhostMap(player, (ServerWorld) player.getWorld(), sel);
+                    }
+                } catch (Exception ignored) { }
                 return;
             }
 
@@ -176,6 +208,18 @@ public final class ServerEditorActionHandler {
             case "erosion" -> new ErosionBrush(r);
             case "raise"   -> new RaiseBrush(r, amt);
             case "lower"   -> new RaiseBrush(r, -amt);
+            case "flatten" -> new FlattenBrush(r, amt);
+            case "paint"   -> new PaintBrush(r, new FabricBlockImpl(block));
+            // 아래는 core/logic 에 이미 구현돼 있던 브러시들을 인터랙티브 경로에 노출한 것.
+            // amount 필드는 브러시별로 밀도(%)/깊이/높이로 해석된다.
+            case "scatter"  -> new ScatterBrush(r, new FabricBlockImpl(block), Math.clamp(p.amount(), 1, 100) / 100.0);
+            case "splatter" -> new SplatterBrush(r, new FabricBlockImpl(block), Math.clamp(p.amount(), 1, 100) / 100.0);
+            case "fill"     -> new FillBrush(r, new FabricBlockImpl(block), Math.clamp(p.amount(), 1, 32));
+            case "cyl"      -> new CylinderBrush(r, Math.clamp(p.amount(), 1, 64), new FabricBlockImpl(block), false);
+            case "snow"     -> new SnowBrush(r);
+            case "gravity"  -> new GravityBrush(r);
+            case "noise"    -> new NoiseBrush(r);
+            case "layer"    -> new LayerBrush(r, new FabricBlockImpl(block));
             case "pattern" -> {
                 try {
                     yield new PatternSphereBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock), false);
@@ -205,13 +249,25 @@ public final class ServerEditorActionHandler {
         int h = Math.clamp(p.amount(), 1, 128);
         String block = p.block() == null || p.block().isBlank() ? "stone" : p.block();
 
-        Shape shape = switch (p.brushType() == null ? "sphere" : p.brushType()) {
-            case "dome"      -> new DomeShape(r, false, "up", pos);
-            case "cylinder"  -> new CylinderShape(r, h, false, pos);
-            case "cone"      -> new dev.buildpali.core.logic.shape.ConeShape(r, h, false, pos);
-            case "pyramid"   -> new PyramidShape(r, r, false, pos);
-            case "ellipsoid" -> new EllipsoidShape(r, r, r, false, pos);
-            default          -> new SphereShape(r, false, pos);
+        // "h" 접두사 = 속이 빈(hollow) 변형. 모든 도형이 hollow 플래그를 이미 지원한다.
+        // 남은 이름이 실제 도형일 때만 접두사로 인정한다 ("hsphere" 는 되고, 앞으로
+        // h 로 시작하는 도형 이름이 생겨도 오해석되지 않도록).
+        String shapeType = p.brushType() == null ? "sphere" : p.brushType();
+        boolean hollow = shapeType.length() > 1
+                && shapeType.charAt(0) == 'h'
+                && SHAPE_KEYS.contains(shapeType.substring(1));
+        String base = hollow ? shapeType.substring(1) : shapeType;
+
+        Shape shape = switch (base) {
+            case "dome"      -> new DomeShape(r, hollow, "up", pos);
+            case "cylinder"  -> new CylinderShape(r, h, hollow, pos);
+            case "cone"      -> new dev.buildpali.core.logic.shape.ConeShape(r, h, hollow, pos);
+            case "pyramid"   -> new PyramidShape(r, r, hollow, pos);
+            case "ellipsoid" -> new EllipsoidShape(r, r, r, hollow, pos);
+            case "torus"     -> new TorusShape(r, Math.max(1, r / 3.0), hollow, pos);
+            case "cuboid"    -> new CuboidShape(r * 2, h, r * 2, hollow, pos);
+            case "circle"    -> new CircleShape(r, "y", hollow, pos);
+            default          -> new SphereShape(r, hollow, pos);
         };
 
         dev.buildpali.api.edit.pattern.Pattern pattern;

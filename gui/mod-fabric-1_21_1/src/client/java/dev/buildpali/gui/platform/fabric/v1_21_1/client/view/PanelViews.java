@@ -229,7 +229,8 @@ public class PanelViews {
     }
 
     private static final java.util.Set<String> INTERACTIVE_BRUSHES =
-        java.util.Set.of("sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower");
+        java.util.Set.of("sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower", "flatten", "paint", "scatter",
+            "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer");
 
     /** 현재 브러시 파라미터를 서버에 바인딩 (C2S configure 패킷). */
     private static void reconfigureBrush(EditorState st) {
@@ -302,7 +303,8 @@ public class PanelViews {
         if (st.brushType == null || st.brushType.isBlank()) st.brushType = "sphere";
 
         content.child(infoLabel(Text.translatable("gui.panel.brush.type").getString()));
-        String[] modeKeys = { "sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower" };
+        String[] modeKeys = { "sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower",
+                              "flatten", "paint", "scatter", "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer" };
         String[] modeLabels = {
             Text.translatable("gui.panel.brush.mode.sphere").getString(),
             Text.translatable("gui.panel.brush.mode.pattern").getString(),
@@ -310,7 +312,17 @@ public class PanelViews {
             Text.translatable("gui.panel.brush.mode.smooth").getString(),
             Text.translatable("gui.panel.brush.mode.erosion").getString(),
             Text.translatable("gui.panel.brush.mode.raise").getString(),
-            Text.translatable("gui.panel.brush.mode.lower").getString()
+            Text.translatable("gui.panel.brush.mode.lower").getString(),
+            Text.translatable("gui.panel.brush.mode.flatten").getString(),
+            Text.translatable("gui.panel.brush.mode.paint").getString(),
+            Text.translatable("gui.panel.brush.mode.scatter").getString(),
+            Text.translatable("gui.panel.brush.mode.splatter").getString(),
+            Text.translatable("gui.panel.brush.mode.fill").getString(),
+            Text.translatable("gui.panel.brush.mode.cyl").getString(),
+            Text.translatable("gui.panel.brush.mode.snow").getString(),
+            Text.translatable("gui.panel.brush.mode.gravity").getString(),
+            Text.translatable("gui.panel.brush.mode.noise").getString(),
+            Text.translatable("gui.panel.brush.mode.layer").getString()
         };
         content.child(optionChips(modeLabels, i -> {
             st.brushType = modeKeys[Math.min(i, modeKeys.length - 1)];
@@ -321,10 +333,19 @@ public class PanelViews {
         content.child(buildSliderRow(Text.translatable("gui.panel.brush.radius").getString(), 1, 20,
                 Math.max(1, st.brushRadius), v -> st.brushRadius = v));
 
-        boolean isRaiseLower = "raise".equals(st.brushType) || "lower".equals(st.brushType);
-        if (isRaiseLower) {
-            content.child(buildSliderRow(Text.translatable("gui.panel.brush.amount").getString(), 1, 20,
-                    Math.max(1, st.brushAmount), v -> st.brushAmount = v));
+        // raise/lower 는 층 수, flatten 은 평탄화 허용 깊이 — 둘 다 amount 를 쓴다.
+        java.util.Set<String> AMOUNT_BRUSHES =
+                java.util.Set.of("raise", "lower", "flatten", "scatter", "splatter", "fill", "cyl");
+        boolean usesAmount = AMOUNT_BRUSHES.contains(st.brushType);
+        if (usesAmount) {
+            boolean isDensity = "scatter".equals(st.brushType) || "splatter".equals(st.brushType);
+            String amountKey = isDensity ? "gui.panel.brush.density"
+                    : "flatten".equals(st.brushType) || "fill".equals(st.brushType) ? "gui.panel.brush.depth"
+                    : "cyl".equals(st.brushType) ? "gui.panel.brush.height"
+                    : "gui.panel.brush.amount";
+            int amountMax = isDensity ? 100 : "cyl".equals(st.brushType) ? 64 : 20;
+            content.child(buildSliderRow(Text.translatable(amountKey).getString(),
+                    1, amountMax, Math.max(1, st.brushAmount), v -> st.brushAmount = v));
         }
 
         boolean isReplace = "replace".equals(st.brushType);
@@ -402,6 +423,23 @@ public class PanelViews {
         content.child(optionChips(names2, i -> {
             st.shapePreviewType = keys2[i];
             GhostPreviewRenderer.invalidateCache();
+        }));
+        String[] names3 = {
+            Text.translatable("gui.panel.shape.torus").getString(),
+            Text.translatable("gui.panel.shape.cuboid").getString(),
+            Text.translatable("gui.panel.shape.circle").getString()
+        };
+        String[] keys3 = { "torus", "cuboid", "circle" };
+        content.child(optionChips(names3, i -> {
+            st.shapePreviewType = keys3[i];
+            GhostPreviewRenderer.invalidateCache();
+        }));
+        // 속 빈 변형: 현재 도형 앞에 "h" 를 붙였다 뗐다 한다 (서버가 hsphere 등을 해석).
+        content.child(fullWidthBtn(Text.translatable("gui.panel.shape.hollow_toggle").getString(), b -> {
+            String t = st.shapePreviewType == null || st.shapePreviewType.isBlank() ? "sphere" : st.shapePreviewType;
+            st.shapePreviewType = t.startsWith("h") ? t.substring(1) : "h" + t;
+            GhostPreviewRenderer.invalidateCache();
+            st.showToast(Text.translatable("gui.panel.shape.hollow_toast", st.shapePreviewType).getString(), false);
         }));
         content.child(buildSliderRow(Text.translatable("gui.panel.shape.radius").getString(), 1, 50,
                 Math.max(1, st.shapePreviewRadius), v -> {
