@@ -9,6 +9,7 @@ import net.minecraft.block.Blocks;
 
 
 import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.impl.SimpleBlock;
@@ -50,16 +51,8 @@ public class FabricWorldAccess implements WorldAccess {
             Identifier id = Registries.BLOCK.getId(st.getBlock());
             String sid = Objects.toString(id, "minecraft:air");
 
-            // Extract state properties into a simple map (name -> stringValue)
-            Map<String, String> props = new HashMap<>();
-            try {
-                for (Property<?> p : st.getBlock().getStateManager().getProperties()) {
-                    try {
-                        Object val = st.get(p);
-                        props.put(p.getName(), Objects.toString(val, ""));
-                    } catch (Throwable ignored) {}
-                }
-            } catch (Throwable ignored) {}
+            // State properties, spelled the way Property.parse reads them back.
+            Map<String, String> props = FabricBlockStates.propertiesOf(st);
 
             // Read block entity NBT if present
             Map<String, Object> beNbt = null;
@@ -100,39 +93,9 @@ public class FabricWorldAccess implements WorldAccess {
                 LOGGER.warning("Block not found in registry: " + idStr + " at " + pos + " (placing air)");
                 mcBlock = Blocks.AIR;
             }
-            BlockState state = mcBlock.getDefaultState();
-
-            // Apply provided properties if any (use StateManager to lookup Property by name)
-            try {
-                Map<String, String> props = block.getProperties();
-                if (props != null && !props.isEmpty()) {
-                    for (Map.Entry<String, String> e : props.entrySet()) {
-                        try {
-                            String name = e.getKey();
-                            String sval = e.getValue();
-                            Property<?> prop = mcBlock.getStateManager().getProperty(name);
-                            if (prop == null) continue;
-                            // parse the string value using the Property's parse method
-                            // Keep generics and avoid raw cast - parse() returns Optional<?> on Property<?>
-                            Property<?> raw = prop;
-                            try {
-                                Optional<?> parsed = raw.parse(sval);
-                                if (parsed.isPresent()) {
-                                    Object parsedVal = parsed.get();
-                                    try {
-                                        Method withMethod = BlockState.class.getMethod("with", Property.class, Object.class);
-                                        Object newState = withMethod.invoke(state, raw, parsedVal);
-                                        if (newState instanceof BlockState) state = (BlockState) newState;
-                                    } catch (NoSuchMethodException nsme) {
-                                        // Fallback: attempt direct call with casted Comparable (best-effort)
-                                        try { state = (BlockState) ((Object) state).getClass().getMethod("with", Property.class, Object.class).invoke(state, raw, parsedVal); } catch (Throwable inner) { /* ignore */ }
-                                    } catch (Throwable ignored) {}
-                                }
-                            } catch (Throwable ignored) {}
-                        } catch (Throwable ignored) {}
-                    }
-                }
-            } catch (Throwable ignored) {}
+            // Properties (facing, axis, half, ...) — without them every paste and undo
+            // put stairs/logs/doors back in their default orientation.
+            BlockState state = FabricBlockStates.withProperties(mcBlock.getDefaultState(), block.getProperties());
 
             BlockPos bp = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
             // Schedule on server thread if not on main thread

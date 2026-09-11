@@ -1,0 +1,59 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.world;
+
+import net.minecraft.block.BlockState;
+import net.minecraft.state.property.Property;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Converts between Minecraft block states and the API's {@code id + name→value}
+ * property maps — the one place both directions live.
+ *
+ * <p>Uses typed calls, not reflection: the earlier reflective lookup of
+ * {@code BlockState.with(Property, Object)} could never succeed (the erased
+ * signature is {@code with(Property, Comparable)}, and production names are
+ * intermediary), so every write silently fell back to the default state —
+ * stairs, logs, slabs and doors lost their orientation on paste <em>and</em>
+ * on undo.</p>
+ */
+public final class FabricBlockStates {
+
+    private FabricBlockStates() {}
+
+    /**
+     * Applies {@code props} to {@code state}. Names the block doesn't have, and
+     * values that don't parse, are skipped — the rest still apply.
+     */
+    public static BlockState withProperties(BlockState state, Map<String, String> props) {
+        if (state == null || props == null || props.isEmpty()) return state;
+        for (Map.Entry<String, String> e : props.entrySet()) {
+            Property<?> prop = state.getBlock().getStateManager().getProperty(e.getKey());
+            if (prop != null && e.getValue() != null) {
+                state = with(state, prop, e.getValue());
+            }
+        }
+        return state;
+    }
+
+    /** Property values spelled exactly as Minecraft's own state strings spell them. */
+    public static Map<String, String> propertiesOf(BlockState state) {
+        if (state == null || state.getProperties().isEmpty()) return Collections.emptyMap();
+        Map<String, String> out = new HashMap<>();
+        for (Property<?> prop : state.getProperties()) {
+            out.put(prop.getName(), nameOf(state, prop));
+        }
+        return out;
+    }
+
+    private static <T extends Comparable<T>> BlockState with(BlockState state, Property<T> prop, String value) {
+        Optional<T> parsed = prop.parse(value);
+        return parsed.isPresent() ? state.with(prop, parsed.get()) : state;
+    }
+
+    private static <T extends Comparable<T>> String nameOf(BlockState state, Property<T> prop) {
+        return prop.name(state.get(prop));
+    }
+}

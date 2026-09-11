@@ -343,7 +343,8 @@ public class FabricBlockPlacer {
              net.minecraft.block.Block mcBlock = Registries.BLOCK.get(id);
              // If the registry returns the AIR sentinel, treat it as unresolved
              if (mcBlock == Blocks.AIR) return null;
-             return mcBlock.getDefaultState();
+             return dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates
+                     .withProperties(mcBlock.getDefaultState(), block.getProperties());
          } catch (Exception e) {
             return null;
          }
