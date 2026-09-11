@@ -193,13 +193,33 @@ public final class ClipboardEngine {
                 new ClipboardTransformAdapters.ApiClipboardData(current);
 
             ClipboardTransform.ClipboardData result;
-            if (flipAxis != null) {
-                result = ClipboardTransform.flip(source, parseFlipAxis(flipAxis),
+            ClipboardTransform.FlipAxis axis = flipAxis != null ? parseFlipAxis(flipAxis) : null;
+            ClipboardTransform.Rotation rotation = ClipboardTransform.Rotation.fromDegrees(degrees);
+            if (axis != null) {
+                result = ClipboardTransform.flip(source, axis,
                         dev.buildpali.core.platform.fabric.v1_21_1.world.MinecraftStateTransformer.INSTANCE);
             } else {
-                result = ClipboardTransform.rotate(source, ClipboardTransform.Rotation.fromDegrees(degrees),
+                result = ClipboardTransform.rotate(source, rotation,
                         dev.buildpali.core.platform.fabric.v1_21_1.world.MinecraftStateTransformer.INSTANCE);
             }
+
+            // Block-entity data (chest contents, sign text) travels beside the states, so move
+            // it to the cell its block lands in; rebuilding from state strings alone emptied it.
+            BlockPos3i min = current.getBounds().getMin();
+            int w = source.getWidth(), h = source.getHeight(), l = source.getLength();
+            java.util.Map<BlockPos3i, net.minecraft.nbt.NbtCompound> dataAt = new java.util.HashMap<>();
+            current.streamBlocks().forEach(e -> {
+                net.minecraft.nbt.NbtCompound nbt =
+                    dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates.blockEntityNbt(e.block());
+                if (nbt == null) return;
+                int x = e.position().getX() - min.getX();
+                int y = e.position().getY() - min.getY();
+                int z = e.position().getZ() - min.getZ();
+                int[] d = axis != null
+                    ? ClipboardTransform.flippedPosition(x, y, z, w, h, l, axis)
+                    : ClipboardTransform.rotatedPosition(x, y, z, w, l, rotation);
+                dataAt.put(BlockPos3i.of(d[0], d[1], d[2]), nbt);
+            });
 
             ClipboardImpl out = new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
             int n = 0;
@@ -210,8 +230,12 @@ public final class ClipboardEngine {
                         if (state == null) continue;
                         ClipboardTransformAdapters.ParsedState parsed =
                             ClipboardTransformAdapters.parseBlockState(state);
-                        out.set(BlockPos3i.of(x, y, z),
-                                new FabricBlockImpl(parsed.id, parsed.properties), null);
+                        BlockPos3i pos = BlockPos3i.of(x, y, z);
+                        net.minecraft.nbt.NbtCompound nbt = dataAt.get(pos);
+                        Block b = nbt != null
+                            ? new dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock(parsed.id, parsed.properties, nbt)
+                            : new FabricBlockImpl(parsed.id, parsed.properties);
+                        out.set(pos, b, null);
                         n++;
                     }
                 }

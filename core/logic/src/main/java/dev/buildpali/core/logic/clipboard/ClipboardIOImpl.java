@@ -45,7 +45,10 @@ public class ClipboardIOImpl implements ClipboardIO {
     public static final String EXTENSION = "bpschem";
 
     private static final String MAGIC = "BPCB";
-    private static final int VERSION = 1;
+    /** 2 adds per-block data (block-entity SNBT); version 1 files still load. */
+    private static final int VERSION = 2;
+    /** Upper bound for one block's data, so a corrupt length can't allocate wildly. */
+    private static final int MAX_DATA_BYTES = 16 * 1024 * 1024;
 
     @Override
     public String getFileExtension() {
@@ -99,6 +102,16 @@ public class ClipboardIOImpl implements ClipboardIO {
                         out.writeUTF(pe.getValue() == null ? "" : pe.getValue());
                     }
                 }
+                // Block-entity data (chest contents, sign text), length-prefixed UTF-8:
+                // writeUTF caps at 64 KB, which a shulker box of books can exceed.
+                String blockData = b != null ? b.getDataKey() : null;
+                if (blockData == null) {
+                    out.writeInt(-1);
+                } else {
+                    byte[] bytes = blockData.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    out.writeInt(bytes.length);
+                    out.write(bytes);
+                }
             }
         }
         out.flush();
@@ -114,7 +127,7 @@ public class ClipboardIOImpl implements ClipboardIO {
             throw new IOException("Not a BuildPali clipboard file (magic=" + magic + ")");
         }
         int version = in.readInt();
-        if (version != VERSION) {
+        if (version < 1 || version > VERSION) {
             throw new IOException("Unsupported clipboard version: " + version);
         }
         String name = in.readUTF();
@@ -142,8 +155,20 @@ public class ClipboardIOImpl implements ClipboardIO {
                     props.put(k, in.readUTF());
                 }
             }
+            String blockData = null;
+            if (version >= 2) {
+                int len = in.readInt();
+                if (len > MAX_DATA_BYTES) {
+                    throw new IOException("Implausible block data length: " + len);
+                }
+                if (len >= 0) {
+                    byte[] bytes = new byte[len];
+                    in.readFully(bytes);
+                    blockData = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+                }
+            }
             clipboard.set(dev.buildpali.api.world.BlockPos3i.of(x, y, z),
-                    new SimpleBlock(id, props), null);
+                    new SimpleBlock(id, props, blockData), null);
         }
         meta.setBlockCount(count);
 
@@ -155,24 +180,27 @@ public class ClipboardIOImpl implements ClipboardIO {
     /** Upper bound so a corrupt header can't make the reader allocate wildly. */
     private static final int MAX_BLOCKS = 50_000_000;
 
-    /** Minimal {@link dev.buildpali.api.world.Block} holding an id and properties. */
+    /** Minimal {@link dev.buildpali.api.world.Block} holding an id, properties and optional data. */
     private static final class SimpleBlock implements dev.buildpali.api.world.Block {
         private final String id;
         private final Map<String, String> properties;
+        private final String data;
 
-        SimpleBlock(String id, Map<String, String> properties) {
+        SimpleBlock(String id, Map<String, String> properties, String data) {
             this.id = id;
             this.properties = properties == null ? java.util.Collections.emptyMap() : properties;
+            this.data = data;
         }
 
         @Override public String getId() { return id; }
         @Override public Map<String, String> getProperties() { return properties; }
+        @Override public String getDataKey() { return data; }
 
         @Override
         public dev.buildpali.api.world.Block withProperty(String name, String value) {
             Map<String, String> next = new HashMap<>(properties);
             next.put(name, value);
-            return new SimpleBlock(id, next);
+            return new SimpleBlock(id, next, data);
         }
     }
 

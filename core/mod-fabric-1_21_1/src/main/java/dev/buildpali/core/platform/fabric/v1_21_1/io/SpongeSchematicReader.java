@@ -61,14 +61,20 @@ public final class SpongeSchematicReader {
 
         NbtCompound paletteTag;
         byte[] data;
+        net.minecraft.nbt.NbtList blockEntities;
         if (version >= 3) {
             NbtCompound blocks = schem.getCompound("Blocks");
             paletteTag = blocks.getCompound("Palette");
             data = blocks.getByteArray("Data");
+            blockEntities = blocks.getList("BlockEntities", NbtElement.COMPOUND_TYPE);
         } else {
             paletteTag = schem.getCompound("Palette");
             data = schem.getByteArray("BlockData");
+            blockEntities = schem.contains("BlockEntities")
+                    ? schem.getList("BlockEntities", NbtElement.COMPOUND_TYPE)
+                    : schem.getList("TileEntities", NbtElement.COMPOUND_TYPE);
         }
+        Map<BlockPos3i, NbtCompound> blockEntityAt = blockEntitiesByPos(blockEntities);
         if (paletteTag.isEmpty() || data.length == 0) {
             // Legacy MCEdit .schematic (numeric ids) has neither; say so rather than
             // returning an empty clipboard that pastes nothing.
@@ -102,13 +108,40 @@ public final class SpongeSchematicReader {
             int z = rem / width;
             int x = rem % width;
             FabricBlockImpl block = palette.getOrDefault(value, air);
-            clipboard.set(BlockPos3i.of(x, y, z), block, null);
+            BlockPos3i pos = BlockPos3i.of(x, y, z);
+            NbtCompound be = blockEntityAt.get(pos);
+            clipboard.set(pos, be == null ? block : new PlatformBlock(block.getId(), block.getProperties(), be), null);
             index++;
         }
         if (index < total) {
             throw new IOException("Truncated block data: " + index + " of " + total + " cells");
         }
         return clipboard;
+    }
+
+    /**
+     * Block-entity data by position. v3 nests it as {Pos, Id, Data}; v1/v2 put the
+     * fields inline beside Pos and Id. Either way the result carries its "id".
+     */
+    private static Map<BlockPos3i, NbtCompound> blockEntitiesByPos(net.minecraft.nbt.NbtList list) {
+        Map<BlockPos3i, NbtCompound> out = new HashMap<>();
+        for (int i = 0; i < list.size(); i++) {
+            NbtCompound entry = list.getCompound(i);
+            int[] pos = entry.getIntArray("Pos");
+            if (pos.length < 3) continue;
+            NbtCompound nbt;
+            if (entry.contains("Data", NbtElement.COMPOUND_TYPE)) {
+                nbt = entry.getCompound("Data").copy();
+            } else {
+                nbt = entry.copy();
+                nbt.remove("Pos");
+                nbt.remove("Id");
+            }
+            String id = entry.getString("Id");
+            if (!id.isEmpty()) nbt.putString("id", id);
+            out.put(BlockPos3i.of(pos[0], pos[1], pos[2]), nbt);
+        }
+        return out;
     }
 
     /**

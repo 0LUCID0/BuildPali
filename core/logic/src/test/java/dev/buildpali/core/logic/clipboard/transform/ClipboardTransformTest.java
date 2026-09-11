@@ -239,6 +239,31 @@ class ClipboardTransformTest {
     }
 
     @Test
+    @DisplayName("rotatedPosition / flippedPosition agree with where rotate / flip put each cell")
+    void testPublicPositionMappersMatchTheTransforms() {
+        // every cell gets a unique block so its destination can be found
+        int w = 3, h = 2, l = 4;
+        TestClipboard source = new TestClipboard(w, h, l);
+        for (int x = 0; x < w; x++) for (int y = 0; y < h; y++) for (int z = 0; z < l; z++) {
+            source.setBlock(x, y, z, "test:c_" + x + "_" + y + "_" + z);
+        }
+        for (Rotation r : new Rotation[] { Rotation.CW_90, Rotation.CW_180, Rotation.CW_270 }) {
+            TransformedClipboard out = ClipboardTransform.rotate(source, r);
+            for (int x = 0; x < w; x++) for (int y = 0; y < h; y++) for (int z = 0; z < l; z++) {
+                int[] d = ClipboardTransform.rotatedPosition(x, y, z, w, l, r);
+                assertEquals("test:c_" + x + "_" + y + "_" + z, out.getBlock(d[0], d[1], d[2]), r + " " + x + y + z);
+            }
+        }
+        for (FlipAxis a : FlipAxis.values()) {
+            TransformedClipboard out = ClipboardTransform.flip(source, a);
+            for (int x = 0; x < w; x++) for (int y = 0; y < h; y++) for (int z = 0; z < l; z++) {
+                int[] d = ClipboardTransform.flippedPosition(x, y, z, w, h, l, a);
+                assertEquals("test:c_" + x + "_" + y + "_" + z, out.getBlock(d[0], d[1], d[2]), a + " " + x + y + z);
+            }
+        }
+    }
+
+    @Test
     @DisplayName("A supplied StateTransformer replaces the built-in state rules")
     void testCustomStateTransformer() {
         TestClipboard source = new TestClipboard(2, 1, 1);

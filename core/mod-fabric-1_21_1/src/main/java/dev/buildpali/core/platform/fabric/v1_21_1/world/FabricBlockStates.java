@@ -48,6 +48,23 @@ public final class FabricBlockStates {
         return out;
     }
 
+    /**
+     * The block-entity data a block carries: exact from a world capture, else parsed
+     * from its SNBT data key (blocks read back from a file); null when it has none.
+     */
+    public static net.minecraft.nbt.NbtCompound blockEntityNbt(dev.buildpali.api.world.Block block) {
+        if (block instanceof dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock pb) {
+            return pb.getBlockEntityNbt();
+        }
+        String snbt = block == null ? null : block.getDataKey();
+        if (snbt == null || snbt.isEmpty()) return null;
+        try {
+            return net.minecraft.nbt.StringNbtReader.parse(snbt);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     /** "minecraft:oak_stairs[facing=east,half=top,...]" — properties sorted by name. */
     public static String toStateString(BlockState state) {
         String id = net.minecraft.registry.Registries.BLOCK.getId(state.getBlock()).toString();

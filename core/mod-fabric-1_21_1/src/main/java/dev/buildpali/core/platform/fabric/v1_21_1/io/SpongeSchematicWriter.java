@@ -33,7 +33,8 @@ import java.util.stream.Collectors;
  * {@code Blocks{Palette, Data}} with one unsigned varint per cell in YZX order.
  * Palette keys are full, canonical block states so orientation survives.</p>
  *
- * <p>Block entities (chest contents, sign text) are not written yet.</p>
+ * <p>Block entities (chest contents, sign text) go in {@code Blocks.BlockEntities} as
+ * {@code {Pos, Id, Data}}, the v3 layout WorldEdit reads.</p>
  */
 public final class SpongeSchematicWriter {
 
@@ -65,6 +66,7 @@ public final class SpongeSchematicWriter {
         palette.put(AIR, 0);                         // unset cells stay air
         int[] data = new int[w * h * l];
         Map<Block, String> states = new HashMap<>();
+        NbtList blockEntities = new NbtList();
         int solid = 0;
         for (ClipboardBlockEntry e : entries) {
             String state = states.computeIfAbsent(e.block(), SpongeSchematicWriter::stateString);
@@ -76,6 +78,9 @@ public final class SpongeSchematicWriter {
             BlockPos3i p = e.position();
             data[((p.getY() - min[1]) * l + (p.getZ() - min[2])) * w + (p.getX() - min[0])] = idx;
             if (idx != 0) solid++;
+            NbtCompound be = blockEntityEntry(e.block(),
+                p.getX() - min[0], p.getY() - min[1], p.getZ() - min[2]);
+            if (be != null) blockEntities.add(be);
         }
 
         ByteArrayOutputStream varints = new ByteArrayOutputStream(data.length);
@@ -92,7 +97,7 @@ public final class SpongeSchematicWriter {
         NbtCompound blocks = new NbtCompound();
         blocks.put("Palette", paletteTag);
         blocks.putByteArray("Data", varints.toByteArray());
-        blocks.put("BlockEntities", new NbtList());
+        blocks.put("BlockEntities", blockEntities);
 
         BlockPos3i origin = clipboard.getOrigin();
         NbtCompound schem = new NbtCompound();
@@ -112,6 +117,34 @@ public final class SpongeSchematicWriter {
         root.put("Schematic", schem);
         NbtIo.writeCompressed(root, file);           // named root "" — the v3 file layout
         return solid;
+    }
+
+    /**
+     * v3 block-entity entry {Pos:[x,y,z], Id, Data} for a block carrying data, or null.
+     * The type id comes from the data's own "id", else from the block's entity type.
+     */
+    private static NbtCompound blockEntityEntry(Block block, int x, int y, int z) {
+        NbtCompound nbt = FabricBlockStates.blockEntityNbt(block);
+        if (nbt == null) return null;
+        String typeId = nbt.getString("id");
+        if (typeId.isEmpty()) typeId = blockEntityTypeId(block);
+        if (typeId == null || typeId.isEmpty()) return null;
+        NbtCompound dataTag = nbt.copy();
+        for (String k : new String[]{"id", "x", "y", "z"}) dataTag.remove(k);
+        NbtCompound entry = new NbtCompound();
+        entry.putIntArray("Pos", new int[]{x, y, z});
+        entry.putString("Id", typeId);
+        entry.put("Data", dataTag);
+        return entry;
+    }
+
+    private static String blockEntityTypeId(Block block) {
+        Identifier ident = Identifier.tryParse(block.getId());
+        if (ident == null || !Registries.BLOCK.containsId(ident)) return null;
+        net.minecraft.block.BlockState st = Registries.BLOCK.get(ident).getDefaultState();
+        if (!(st.getBlock() instanceof net.minecraft.block.BlockEntityProvider provider)) return null;
+        net.minecraft.block.entity.BlockEntity probe = provider.createBlockEntity(net.minecraft.util.math.BlockPos.ORIGIN, st);
+        return probe == null ? null : Registries.BLOCK_ENTITY_TYPE.getId(probe.getType()).toString();
     }
 
     /** Canonical "id[k=v,...]" with every property, as WorldEdit writes palettes. */

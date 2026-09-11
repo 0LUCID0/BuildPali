@@ -26,6 +26,9 @@ public interface Block {
      * contents; null when the block is fully described by its state. Anything that
      * interns blocks by state must include this in its key, or a chest's contents get
      * shared with, or dropped from, every other chest in the same state.
+     *
+     * <p>For block entities the key <em>is</em> the data, as SNBT text (including its
+     * {@code id}), so storing the key stores the data and a platform can parse it back.</p>
      */
     default String getDataKey() {
         return null;

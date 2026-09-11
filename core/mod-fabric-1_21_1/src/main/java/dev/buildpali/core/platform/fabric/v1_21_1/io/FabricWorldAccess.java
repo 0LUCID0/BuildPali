@@ -60,7 +60,7 @@ public class FabricWorldAccess implements WorldAccess {
             NbtCompound beNbt = null;
             BlockEntity be = world.getBlockEntity(bp);
             if (be != null) {
-                beNbt = be.createNbt(world.getRegistryManager());
+                beNbt = be.createNbtWithId(world.getRegistryManager());   // id: .schem needs the type
             }
 
             return new PlatformBlock(sid, Collections.unmodifiableMap(props), beNbt);
@@ -97,7 +97,7 @@ public class FabricWorldAccess implements WorldAccess {
             BlockState state = FabricBlockStates.withProperties(mcBlock.getDefaultState(), block.getProperties());
 
             final BlockPos bp = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
-            final NbtCompound beData = block instanceof PlatformBlock pb ? pb.getBlockEntityNbt() : null;
+            final NbtCompound beData = FabricBlockStates.blockEntityNbt(block);   // captured, or read from a file
             // Schedule on server thread if not on main thread (runs inline when already on it)
             var srv = world.getServer();
             if (srv != null) {

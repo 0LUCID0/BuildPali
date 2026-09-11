@@ -192,6 +192,26 @@ public final class ClipboardTransform {
     }
 
     /**
+     * Where cell (x, y, z) of a width x length clipboard lands after {@code rotation} —
+     * the same mapping {@link #rotate} applies, for data that travels beside the block
+     * states (block-entity contents).
+     */
+    public static int[] rotatedPosition(int x, int y, int z, int width, int length, Rotation rotation) {
+        int[] xz = rotatePosition(x, z, width, length, rotation);
+        return new int[] { xz[0], y, xz[1] };
+    }
+
+    /** Where cell (x, y, z) lands after {@link #flip} across {@code axis}. */
+    public static int[] flippedPosition(int x, int y, int z, int width, int height, int length, FlipAxis axis) {
+        switch (axis) {
+            case X: return new int[] { width - 1 - x, y, z };
+            case Y: return new int[] { x, height - 1 - y, z };
+            case Z: return new int[] { x, y, length - 1 - z };
+            default: return new int[] { x, y, z };
+        }
+    }
+
+    /**
      * Rotates a position around the Y-axis.
      */
     private static int[] rotatePosition(int x, int z, int width, int length, Rotation rotation) {
