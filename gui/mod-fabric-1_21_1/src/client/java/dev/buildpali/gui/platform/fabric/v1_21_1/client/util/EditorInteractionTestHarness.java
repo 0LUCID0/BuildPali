@@ -333,6 +333,15 @@ public final class EditorInteractionTestHarness {
         }
     }
 
+    /** Presses a key on the open editor screen, as the keyboard would. */
+    private static void pressKey(int keyCode, int modifiers) {
+        if (MC.currentScreen == null) {
+            LOGGER.warn("[EditorTest] no screen open for key {}", keyCode);
+            return;
+        }
+        MC.currentScreen.keyPressed(keyCode, 0, modifiers);
+    }
+
     /** Teleports the player (flying, so the view holds still) facing yaw/pitch. */
     private static void teleportLooking(BlockPos pos, float yaw, float pitch) {
         MinecraftServer server = MC != null ? MC.getServer() : null;
@@ -1394,6 +1403,37 @@ public final class EditorInteractionTestHarness {
                 return (landed && left)
                     ? "PASS physics on: the sand fell onto the gold block"
                     : "FAIL landedOnGold=" + landed + " leftStart=" + left + " (toggle had no effect?)";
+            }, 2));
+
+        // 9k) 에디터 단축키 — 설정 창에서 바꿀 수는 있었지만 에디터 안에서는 아무 동작도 안 했다.
+        //     실제 에디터 화면의 keyPressed 로 누른다(화면 → 디스패처 → 패킷 전부 실제 경로).
+        CASES.add(new Case("keys.ctrl_z_undoes", 56,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(56).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(56).add(1, 1, 1));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_Z, org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL),
+            () -> !isBlock(regionMin(56).add(1, 1, 1), "minecraft:gold_block")
+                ? "PASS Ctrl+Z in the editor undid the set"
+                : "FAIL gold still there after Ctrl+Z", 0));
+
+        CASES.add(new Case("keys.r_rotates_clipboard", 57,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(57).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(57).add(1, 1, 1));
+                GuiEditorPackets.op("set", "oak_stairs[facing=east,half=top]");
+            },
+            () -> GuiEditorPackets.op("copy"),
+            () -> {
+                pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_R, 0);                 // rotate packet, then
+                GuiEditorPackets.pasteAt(regionMin(57).add(4, 1, 1));       // the paste packet
+            },
+            () -> {
+                String st = stairState(regionMin(57).add(4, 1, 1));
+                return "south/top".equals(st)
+                    ? "PASS R rotated the clipboard 90 degrees: pasted stair faces south"
+                    : "FAIL pasted stair: " + st + " (expected south/top; east/top = R did nothing)";
             }, 2));
 
         // 9j) 블루프린트 브라우저 왕복 — 패널 버튼이 실제로 보내는 순서 그대로:
