@@ -1552,6 +1552,29 @@ public final class EditorInteractionTestHarness {
                     : "FAIL " + same + "/" + REGEN_SNAPSHOT.size() + " restored; first diff: " + first;
             }, 2));
 
+        // 9g) 전역 마스크 — /bp util gmask stone 이면 set 이 돌만 바꿔야 한다(WorldEdit //gmask).
+        CASES.add(new Case("mask.gmask_limits_set", 62,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(62).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(62).add(1, 1, 1));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                runCommand("util gmask stone");
+                runCommand("sel pos1 " + xyz(regionMin(62).add(1, 1, 1)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(regionMin(62).add(3, 1, 1)).replace(',', ' '));
+                GuiEditorPackets.op("set", "gold_block");                 // packet: after the commands
+            },
+            () -> {
+                boolean stoneToGold = isBlock(regionMin(62).add(1, 1, 1), "minecraft:gold_block");
+                boolean airKept = MC.world.getBlockState(regionMin(62).add(2, 1, 1)).isAir()
+                        && MC.world.getBlockState(regionMin(62).add(3, 1, 1)).isAir();
+                runCommand("util gmask");                                  // clear it again
+                return (stoneToGold && airKept)
+                    ? "PASS with gmask stone, set changed only the stone cell"
+                    : "FAIL stoneToGold=" + stoneToGold + " airKept=" + airKept + " (air filled = gmask ignored)";
+            }, 2));
+
         // 9j) 블루프린트 브라우저 왕복 — 패널 버튼이 실제로 보내는 순서 그대로:
         //     [저장] save_selection + list  →  [목록 항목 클릭] 목록에 뜬 이름 그대로 load  →  배치.
         //     예전 테스트는 copy 와 save 를 일부러 다른 틱에 나눠 보내 경쟁을 피했는데, 실제 버튼은
