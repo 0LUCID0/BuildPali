@@ -254,6 +254,8 @@ public final class HelpRegistry {
                     .cmd(CommandHelp.builder("brush smooth [r]").desc("help.cmd.brush.smooth").next("use item").build())
                     .cmd(CommandHelp.builder("brush raise [r]").desc("help.cmd.brush.raise").next("use item").build())
                     .cmd(CommandHelp.builder("brush lower [r]").desc("help.cmd.brush.lower").next("use item").build())
+                    .cmd(CommandHelp.builder("brush flatten <r> [depth]").desc("help.cmd.brush.flatten").next("use item").build())
+                    .cmd(CommandHelp.builder("brush paint <block> [r]").desc("help.cmd.brush.paint").next("use item").build())
                     .cmd(CommandHelp.builder("brush gravity [r]").desc("help.cmd.brush.gravity").next("use item").build())
                     .cmd(CommandHelp.builder("brush erosion [r]").desc("help.cmd.brush.erosion").next("use item").build())
                     .build())

@@ -87,6 +87,25 @@ public final class ProceduralBrushHandler {
         } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
     }
 
+    /** /bp brush flatten &lt;radius&gt; [depth] — levels terrain to the clicked Y. */
+    public static int executeBrushFlatten(CommandContext<ServerCommandSource> ctx, int depth) {
+        int radius = IntegerArgumentType.getInteger(ctx, "radius");
+        ServerCommandSource source = ctx.getSource();
+        try {
+            BrushCommandExecutor.PlayerBindingContext binding = BrushCommandExecutor.resolveBindingContext(source);
+            if (binding == null) return 0;
+            BrushCommandExecutor.recordBrushChange(binding.playerId(), binding.itemId());
+            BrushManager manager = BrushCommandExecutor.getBrushManager();
+            FlattenBrush brush = new FlattenBrush(radius, depth);
+            if (manager.bindBrush(binding.playerId(), binding.itemId(), brush)) {
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.flatten_bound",
+                    "radius", String.valueOf(radius), "item", binding.itemId()), false);
+                return Command.SINGLE_SUCCESS;
+            }
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+    }
+
     public static int executeBrushSnow(CommandContext<ServerCommandSource> ctx, int radius) {
         ServerCommandSource source = ctx.getSource();
         try {

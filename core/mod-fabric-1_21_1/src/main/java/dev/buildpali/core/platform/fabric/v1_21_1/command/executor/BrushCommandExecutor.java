@@ -214,6 +214,35 @@ public final class BrushCommandExecutor {
         }
     }
 
+    /** /bp brush paint &lt;block&gt; [radius] — re-skins only the exposed surface. */
+    public static int executeBrushPaint(CommandContext<ServerCommandSource> ctx, int radius) {
+        String blockName = PatternArgumentType.getPattern(ctx, "block");
+        ServerCommandSource source = ctx.getSource();
+        try {
+            PlayerBindingContext binding = resolveBindingContext(source);
+            if (binding == null) return 0;
+
+            recordBrushChange(binding.playerId(), binding.itemId());
+
+            BrushManager manager = binding.manager();
+            Block material = new FabricBlockImpl(blockName);
+            dev.buildpali.core.logic.brush.PaintBrush brush =
+                new dev.buildpali.core.logic.brush.PaintBrush(radius, material);
+
+            if (manager.bindBrush(binding.playerId(), binding.itemId(), brush)) {
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.paint_bound",
+                    "block", blockName, "radius", String.valueOf(radius), "item", binding.itemId()), false);
+                return Command.SINGLE_SUCCESS;
+            } else {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings"));
+                return 0;
+            }
+        } catch (Exception e) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            return 0;
+        }
+    }
+
     // ═══════════════ LIFECYCLE DELEGATES ═══════════════
 
     public static int executeBrushUnbind(CommandContext<ServerCommandSource> ctx) {
@@ -307,6 +336,10 @@ public final class BrushCommandExecutor {
 
     public static int executeBrushLower(CommandContext<ServerCommandSource> ctx) {
         return ProceduralBrushHandler.executeBrushLower(ctx);
+    }
+
+    public static int executeBrushFlatten(CommandContext<ServerCommandSource> ctx, int depth) {
+        return ProceduralBrushHandler.executeBrushFlatten(ctx, depth);
     }
 
     public static int executeBrushSnow(CommandContext<ServerCommandSource> ctx, int radius) {

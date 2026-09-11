@@ -109,6 +109,17 @@ public final class BrushCommands {
             )
         );
 
+        // /bp brush flatten <radius> [depth] — levels terrain to the clicked Y
+        brush.then(CommandManager.literal("flatten")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "flatten"))
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
+                .executes(ctx -> BrushCommandExecutor.executeBrushFlatten(ctx, 4))
+                .then(CommandManager.argument("depth", IntegerArgumentType.integer(1, 20))
+                    .executes(ctx -> BrushCommandExecutor.executeBrushFlatten(ctx,
+                        IntegerArgumentType.getInteger(ctx, "depth"))))
+            )
+        );
+
         // /bp brush snow <radius>
         addRadiusCommand(brush, "snow", 1, 20, 5, BrushCommandExecutor::executeBrushSnow);
 
@@ -127,6 +138,17 @@ public final class BrushCommands {
                 .executes(ctx -> BrushCommandExecutor.executeBrushSet(ctx, 1))
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 50))
                     .executes(ctx -> BrushCommandExecutor.executeBrushSet(ctx, IntegerArgumentType.getInteger(ctx, "radius")))
+                )
+            )
+        );
+
+        // /bp brush paint <block> [radius] — surface-only re-skin
+        brush.then(CommandManager.literal("paint")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "brush", "paint"))
+            .then(CommandManager.argument("block", PatternArgumentType.pattern())
+                .executes(ctx -> BrushCommandExecutor.executeBrushPaint(ctx, 3))
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
+                    .executes(ctx -> BrushCommandExecutor.executeBrushPaint(ctx, IntegerArgumentType.getInteger(ctx, "radius")))
                 )
             )
         );
