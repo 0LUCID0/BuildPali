@@ -194,9 +194,8 @@ public final class ServerEditorActionHandler {
                 // The list sends "name size"; accept either form.
                 int sp = name.indexOf(' ');
                 if (sp > 0) name = name.substring(0, sp);
-                // Stored names may carry the file extension.
-                if (name.endsWith(".schem")) name = name.substring(0, name.length() - 6);
-                else if (name.endsWith(".schematic")) name = name.substring(0, name.length() - 10);
+                // Names keep their extension: the manager resolves "house.bpschem" exactly
+                // (stripping only .schem/.schematic made BuildPali's own blueprints unloadable).
                 try {
                     var clipboard = mgr.load(name);
                     if (clipboard == null) return;
@@ -217,6 +216,29 @@ public final class ServerEditorActionHandler {
                     mgr.save(clipboard, name);
                 } catch (Exception e) {
                     LOGGER.log(Level.WARNING, "schem save failed: " + name, e);
+                }
+            }
+            case "save_selection" -> {
+                // The browser's "save": capture and write in one server step. Sending a
+                // copy op and then a save raced — the copy runs on the work queue, so the
+                // save could write whatever was on the clipboard before.
+                String name = p.block() == null ? "" : p.block().trim();
+                if (name.isEmpty()) return;
+                var captured = ClipboardEngine.captureSelection(player);
+                if (captured == null || captured.getBlockCount() == 0) return;
+                try {
+                    mgr.save(captured, name);
+                } catch (Exception e) {
+                    LOGGER.log(Level.WARNING, "schem save failed: " + name, e);
+                }
+            }
+            case "delete" -> {
+                String name = p.block() == null ? "" : p.block().trim();
+                if (name.isEmpty()) return;
+                try {
+                    mgr.delete(name);
+                } catch (Exception e) {
+                    LOGGER.log(Level.WARNING, "schem delete failed: " + name, e);
                 }
             }
             default -> { /* ignore */ }

@@ -82,6 +82,16 @@ public final class GuiEditorPackets {
         send("schem", "save", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN, "");
     }
 
+    /** Save the current <em>selection</em> as a blueprint, captured server-side in one step. */
+    public static void schemSaveSelection(String name) {
+        send("schem", "save_selection", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN, "");
+    }
+
+    /** Delete a blueprint from BuildPali's folder (WorldEdit's folder is never touched). */
+    public static void schemDelete(String name) {
+        send("schem", "delete", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN, "");
+    }
+
     /** Paste the clipboard with its min corner at {@code target}. */
     public static void pasteAt(BlockPos target) {
         send("op", "paste_at", "", "", 1, 1, target, "");

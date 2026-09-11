@@ -645,7 +645,7 @@ public class PanelViews {
             content.child(halfBtnRow(
                 Text.translatable("gui.panel.io.place").getString(), b -> GuiEditorPackets.op("paste"),
                 Text.translatable("gui.panel.io.delete").getString(), b -> {
-                    CommandBuilder.sendSchematicDeleteCommand(selected);
+                    GuiEditorPackets.schemDelete(selected);
                     SchematicListStore.setSelected("");
                     GuiEditorPackets.schemList();
                     if (onRebuild != null) onRebuild.run();
@@ -658,9 +658,9 @@ public class PanelViews {
         var nameBox = Components.textBox(Sizing.fill(100), "my_structure");
         content.child(w(nameBox));
         content.child(fullWidthBtn(Text.translatable("gui.panel.io.save").getString(), b -> {
-            // 선택영역을 클립보드로 복사한 뒤 그 클립보드를 블루프린트로 저장한다.
-            GuiEditorPackets.op("copy");
-            GuiEditorPackets.schemSave(nameBox.getText());
+            // 서버가 선택영역을 읽어 곧바로 저장한다 (copy 후 save 를 따로 보내면
+            // copy 가 작업 큐에서 늦게 돌아 이전 클립보드가 저장되는 경쟁이 있었다).
+            GuiEditorPackets.schemSaveSelection(nameBox.getText());
             GuiEditorPackets.schemList();
             if (onRebuild != null) onRebuild.run();
         }));

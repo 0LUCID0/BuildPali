@@ -14,6 +14,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.SchematicManagerState;
 import dev.buildpali.core.platform.fabric.v1_21_1.clipboard.ClipboardManager;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
@@ -37,16 +38,36 @@ public final class SchemCommands {
                 return 0;
             });
 
-        // Placeholder commands
-        String[] subs = {"load", "save", "list", "paste", "delete", "formats"};
-        for (String sub : subs) {
-            schem.then(CommandManager.literal(sub)
-                .executes(ctx -> {
-                    ctx.getSource().sendFeedback(() ->
-                        BuildPaliCoreFabricMod.msg("msg.schem.requires_3dio"), false);
-                    return 0;
-                }));
-        }
+        // ── /bp schem save|load|list|delete|paste — the GUI blueprint browser's library ──
+        // (these were "requires 3DIO" stubs; 3DIO's own versions read a clipboard store the
+        // clipboard engine no longer uses, so both halves are served from here now)
+        schem.then(CommandManager.literal("save")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schem", "save"))
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .executes(ctx -> executeSave(ctx, StringArgumentType.getString(ctx, "name")))));
+        schem.then(CommandManager.literal("load")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schem", "load"))
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .suggests(SchemCommands::suggestNames)
+                .executes(ctx -> executeLoad(ctx, StringArgumentType.getString(ctx, "name"), false))));
+        schem.then(CommandManager.literal("paste")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schem", "paste"))
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .suggests(SchemCommands::suggestNames)
+                .executes(ctx -> executeLoad(ctx, StringArgumentType.getString(ctx, "name"), true))));
+        schem.then(CommandManager.literal("list")
+            .executes(SchemCommands::executeList));
+        schem.then(CommandManager.literal("delete")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schem", "delete"))
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .suggests(SchemCommands::suggestNames)
+                .executes(ctx -> executeDelete(ctx, StringArgumentType.getString(ctx, "name")))));
+        schem.then(CommandManager.literal("formats")
+            .executes(ctx -> {
+                ctx.getSource().sendFeedback(() -> Text.literal(
+                    "§6.bpschem§7 read/write (BuildPali)  §6.schem§7 read (Sponge v1-v3: WorldEdit, FAWE)"), false);
+                return 1;
+            }));
 
         // ── /bp schem materials [file] ────────────────────────────────────
         // Lists the block count from the current clipboard (or a named file)
@@ -101,6 +122,114 @@ public final class SchemCommands {
 
         schem.then(verify);
         parent.then(schem);
+    }
+
+    // =========================================================================
+    // save / load / list / delete — shared with the GUI blueprint browser
+    // =========================================================================
+
+    private static SchematicManagerState.SchematicManagerAdapter manager() {
+        return SchematicManagerState.getSchematicManager();
+    }
+
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestNames(
+            CommandContext<ServerCommandSource> ctx, com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+        try {
+            for (SchematicManagerState.SchematicInfo info : manager().list()) {
+                if (info.getName() != null && info.getName().startsWith(builder.getRemaining())) {
+                    builder.suggest(info.getName());
+                }
+            }
+        } catch (Exception ignored) { }
+        return builder.buildFuture();
+    }
+
+    /** WorldEdit's //schem save: writes the clipboard (copy first). */
+    private static int executeSave(CommandContext<ServerCommandSource> ctx, String name) {
+        ServerCommandSource source = ctx.getSource();
+        try {
+            ServerPlayerEntity player = source.getPlayerOrThrow();
+            dev.buildpali.api.clipboard.Clipboard clipboard =
+                BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString());
+            if (clipboard == null || clipboard.getBlockCount() == 0) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
+                return 0;
+            }
+            manager().save(clipboard, name);
+            int blocks = clipboard.getBlockCount();
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.saved", "name", name, "blocks", blocks), false);
+            return 1;
+        } catch (Exception e) {
+            source.sendError(Text.literal(String.valueOf(e.getMessage())));
+            return 0;
+        }
+    }
+
+    /** Loads into the clipboard; with {@code paste}, also pastes at the player like /bp clip paste. */
+    private static int executeLoad(CommandContext<ServerCommandSource> ctx, String name, boolean paste) {
+        ServerCommandSource source = ctx.getSource();
+        try {
+            ServerPlayerEntity player = source.getPlayerOrThrow();
+            dev.buildpali.api.clipboard.Clipboard clipboard;
+            try {
+                clipboard = manager().load(name);
+            } catch (java.io.FileNotFoundException e) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.schem.not_found", "name", name));
+                return 0;
+            }
+            if (clipboard == null || clipboard.getBlockCount() == 0) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.schem.not_found", "name", name));
+                return 0;
+            }
+            BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), clipboard);
+            dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBiomeGhostHelper
+                .sendClipboardGhostMapFromClipboard(player, clipboard);
+            int blocks = clipboard.getBlockCount();
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.loaded", "name", name, "blocks", blocks), false);
+            if (paste) {
+                BlockPos3i target = BlockPos3i.of((int) Math.floor(player.getX()),
+                    (int) Math.floor(player.getY()), (int) Math.floor(player.getZ()));
+                return dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine
+                    .paste(player, target, false) >= 0 ? 1 : 0;
+            }
+            return 1;
+        } catch (Exception e) {
+            source.sendError(Text.literal(String.valueOf(e.getMessage())));
+            return 0;
+        }
+    }
+
+    private static int executeList(CommandContext<ServerCommandSource> ctx) {
+        ServerCommandSource source = ctx.getSource();
+        List<SchematicManagerState.SchematicInfo> all = manager().list();
+        if (all.isEmpty()) {
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.list.empty"), false);
+            return 0;
+        }
+        int count = all.size();
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.list.header",
+            "page", 1, "total", 1, "count", count), false);
+        for (SchematicManagerState.SchematicInfo info : all) {
+            String line = "§7- §f" + info.getName()
+                + (info.getFormattedSize() == null ? "" : " §8(" + info.getFormattedSize() + ")");
+            source.sendFeedback(() -> Text.literal(line), false);
+        }
+        return count;
+    }
+
+    private static int executeDelete(CommandContext<ServerCommandSource> ctx, String name) {
+        ServerCommandSource source = ctx.getSource();
+        try {
+            if (manager().delete(name)) {
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.deleted", "name", name), false);
+                return 1;
+            }
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.schem.not_found", "name", name));
+            return 0;
+        } catch (Exception e) {
+            source.sendError(Text.literal(String.valueOf(e.getMessage())));
+            return 0;
+        }
     }
 
     // =========================================================================

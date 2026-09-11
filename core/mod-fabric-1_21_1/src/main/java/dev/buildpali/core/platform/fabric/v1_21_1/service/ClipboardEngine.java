@@ -68,28 +68,10 @@ public final class ClipboardEngine {
 
         BlockPos3i min = sel.getMin();
         BlockPos3i max = sel.getMax();
-        long volume = volumeOf(min, max);
-        if (volume > maxVolume()) return ERR_TOO_LARGE;
+        if (volumeOf(min, max) > maxVolume()) return ERR_TOO_LARGE;
 
-        ServerWorld world = (ServerWorld) player.getWorld();
-        WorldAccess access = new FabricWorldAccess(world);
-
-        ClipboardImpl clipboard = new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
-        int captured = 0;
-        for (int x = min.getX(); x <= max.getX(); x++) {
-            for (int y = min.getY(); y <= max.getY(); y++) {
-                for (int z = min.getZ(); z <= max.getZ(); z++) {
-                    Block block = access.getBlock(BlockPos3i.of(x, y, z));
-                    if (block == null) continue;
-                    // Air is stored too: pasting must be able to carve holes the
-                    // original had, otherwise a copied room comes back solid.
-                    clipboard.set(
-                        BlockPos3i.of(x - min.getX(), y - min.getY(), z - min.getZ()),
-                        block, null);
-                    captured++;
-                }
-            }
-        }
+        Clipboard clipboard = readRegion(player, min, max);
+        int captured = clipboard.getBlockCount();
 
         BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), clipboard);
         if (recordHistory) ClipboardHistory.push(player.getUuidAsString(), clipboard);
@@ -105,6 +87,40 @@ public final class ClipboardEngine {
             });
         }
         return captured;
+    }
+
+    /**
+     * The player's selection as a clipboard, <em>without</em> touching their
+     * clipboard or its history — for saving a selection straight to a blueprint.
+     *
+     * @return the captured region, or null with no complete selection / too large
+     */
+    public static Clipboard captureSelection(ServerPlayerEntity player) {
+        if (player == null) return null;
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+        if (sel == null || !sel.isComplete()) return null;
+        if (volumeOf(sel.getMin(), sel.getMax()) > maxVolume()) return null;
+        return readRegion(player, sel.getMin(), sel.getMax());
+    }
+
+    /** Region min..max, positions relative to min. */
+    private static Clipboard readRegion(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max) {
+        WorldAccess access = new FabricWorldAccess((ServerWorld) player.getWorld());
+        ClipboardImpl clipboard = new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
+        for (int x = min.getX(); x <= max.getX(); x++) {
+            for (int y = min.getY(); y <= max.getY(); y++) {
+                for (int z = min.getZ(); z <= max.getZ(); z++) {
+                    Block block = access.getBlock(BlockPos3i.of(x, y, z));
+                    if (block == null) continue;
+                    // Air is stored too: pasting must be able to carve holes the
+                    // original had, otherwise a copied room comes back solid.
+                    clipboard.set(
+                        BlockPos3i.of(x - min.getX(), y - min.getY(), z - min.getZ()),
+                        block, null);
+                }
+            }
+        }
+        return clipboard;
     }
 
     /**

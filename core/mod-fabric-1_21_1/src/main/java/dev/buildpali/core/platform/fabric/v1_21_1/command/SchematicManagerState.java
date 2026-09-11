@@ -102,42 +102,94 @@ public final class SchematicManagerState {
             this.clipboardIO = clipboardIO;
         }
 
+        /**
+         * WorldEdit's schematic folder, surfaced read-only so a user's existing
+         * WorldEdit library shows up in the blueprint browser. BuildPali never
+         * deletes or overwrites files there.
+         */
+        private Path worldEditDir() {
+            Path configDir = schematicsDir.getParent() != null ? schematicsDir.getParent().getParent() : null;
+            return configDir == null ? null : configDir.resolve("worldedit").resolve("schematics");
+        }
+
+        private boolean isSchematicFile(Path p) {
+            String n = p.getFileName().toString();
+            return n.endsWith("." + clipboardIO.getFileExtension())
+                || n.endsWith(".schem") || n.endsWith(".schematic");
+        }
+
         @Override
         public List<SchematicInfo> list() {
-            try {
-                return Files.list(schematicsDir)
-                    .filter(p -> {
-                        String n = p.toString();
-                        return n.endsWith("." + clipboardIO.getFileExtension())
-                            || n.endsWith(".schem") || n.endsWith(".schematic");
-                    })
-                    .map(p -> {
+            List<SchematicInfo> out = new java.util.ArrayList<>();
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (Path dir : new Path[]{schematicsDir, worldEditDir()}) {
+                if (dir == null || !Files.isDirectory(dir)) continue;
+                try (java.util.stream.Stream<Path> files = Files.list(dir)) {
+                    files.filter(this::isSchematicFile).forEach(p -> {
                         String name = p.getFileName().toString();
+                        if (!seen.add(name)) return;          // BuildPali's own copy wins
                         String size;
                         try {
-                            long bytes = Files.size(p);
-                            size = formatSize(bytes);
+                            size = formatSize(Files.size(p));
                         } catch (Exception e) {
                             size = "?";
                         }
-                        return new SchematicInfo(name, size);
-                    })
-                    .toList();
-            } catch (Exception e) {
-                return Collections.emptyList();
+                        out.add(new SchematicInfo(name, size));
+                    });
+                } catch (Exception ignored) { }
             }
+            return out;
+        }
+
+        private String[] extensions() {
+            return new String[]{"." + clipboardIO.getFileExtension(), ".schem", ".schematic"};
+        }
+
+        /**
+         * Names arrive from clients (browser packets, command arguments), so they
+         * must stay a plain file name inside the folder — no separators, no "..".
+         */
+        private static String checkName(String name) {
+            String n = name == null ? "" : name.trim();
+            if (n.isEmpty() || n.length() > 128 || n.contains("/") || n.contains("\\")
+                    || n.contains("..") || n.contains(":") || n.startsWith(".")) {
+                throw new IllegalArgumentException("Invalid schematic name: " + name);
+            }
+            return n;
+        }
+
+        /**
+         * The file for {@code name} — an exact file name as the browser lists it
+         * ("house.bpschem"), or a bare name ("house") tried with each extension.
+         * BuildPali's folder first, then WorldEdit's.
+         */
+        private Path resolve(String name) {
+            String n = checkName(name);
+            for (Path dir : new Path[]{schematicsDir, worldEditDir()}) {
+                if (dir == null) continue;
+                Path exact = dir.resolve(n);
+                if (isSchematicFile(exact) && Files.isRegularFile(exact)) return exact;
+                for (String ext : extensions()) {
+                    Path f = dir.resolve(n + ext);
+                    if (Files.isRegularFile(f)) return f;
+                }
+            }
+            return null;
         }
 
         @Override
         public boolean exists(String name) {
-            return Files.exists(schematicsDir.resolve(name + "." + clipboardIO.getFileExtension()))
-                || Files.exists(schematicsDir.resolve(name + ".schem"))
-                || Files.exists(schematicsDir.resolve(name + ".schematic"));
+            return resolve(name) != null;
         }
 
         @Override
         public void save(Clipboard clipboard, String name) throws Exception {
-            Path file = schematicsDir.resolve(name + "." + clipboardIO.getFileExtension());
+            String n = checkName(name).replaceAll("\\s+", "_");   // list entries are space-separated
+            for (String ext : extensions()) {
+                if (n.endsWith(ext)) n = n.substring(0, n.length() - ext.length());
+            }
+            checkName(n);
+            Path file = schematicsDir.resolve(n + "." + clipboardIO.getFileExtension());
             Files.createDirectories(file.getParent());
             ClipboardData data = new SimpleClipboardData(name, clipboard);
             try (OutputStream out = Files.newOutputStream(file)) {
@@ -147,15 +199,14 @@ public final class SchematicManagerState {
 
         @Override
         public Clipboard load(String name) throws Exception {
-            Path file = schematicsDir.resolve(name + "." + clipboardIO.getFileExtension());
-            if (!Files.exists(file)) {
-                file = schematicsDir.resolve(name + ".schem");
-            }
-            if (!Files.exists(file)) {
-                file = schematicsDir.resolve(name + ".schematic");
-            }
-            if (!Files.exists(file)) {
+            Path file = resolve(name);
+            if (file == null) {
                 throw new FileNotFoundException("Schematic not found: " + name);
+            }
+            String n = file.getFileName().toString();
+            if (n.endsWith(".schem") || n.endsWith(".schematic")) {
+                // WorldEdit / FAWE / Axiom interchange format.
+                return dev.buildpali.core.platform.fabric.v1_21_1.io.SpongeSchematicReader.read(file);
             }
             try (InputStream in = Files.newInputStream(file)) {
                 return clipboardIO.read(in).getClipboard();
@@ -164,16 +215,20 @@ public final class SchematicManagerState {
 
         @Override
         public boolean delete(String name) throws Exception {
-            Path path = schematicsDir.resolve(name + "." + clipboardIO.getFileExtension());
-            if (!Files.exists(path)) {
-                path = schematicsDir.resolve(name + ".schem");
-            }
-            if (!Files.exists(path)) {
-                path = schematicsDir.resolve(name + ".schematic");
-            }
-            if (Files.exists(path)) {
-                Files.delete(path);
+            // Only BuildPali's own folder: files in WorldEdit's folder belong to
+            // WorldEdit and are never deleted from here.
+            String n = checkName(name);
+            Path exact = schematicsDir.resolve(n);
+            if (isSchematicFile(exact) && Files.isRegularFile(exact)) {
+                Files.delete(exact);
                 return true;
+            }
+            for (String ext : extensions()) {
+                Path f = schematicsDir.resolve(n + ext);
+                if (Files.isRegularFile(f)) {
+                    Files.delete(f);
+                    return true;
+                }
             }
             return false;
         }

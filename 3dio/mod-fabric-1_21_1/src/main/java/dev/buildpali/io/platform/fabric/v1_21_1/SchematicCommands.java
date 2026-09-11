@@ -16,9 +16,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.suggestion.SuggestionProvider;
 import dev.buildpali.api.clipboard.Clipboard;
-import dev.buildpali.api.clipboard.impl.SimpleClipboard;
 import dev.buildpali.api.clipboard.impl.SimpleClipboardBounds;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
@@ -26,7 +24,6 @@ import dev.buildpali.api.world.impl.SimpleBlock;
 import dev.buildpali.io.logic.schematic.LegacySchematicFormat;
 import dev.buildpali.io.logic.schematic.LitematicFormat;
 import dev.buildpali.io.logic.schematic.SchematicFormat;
-import dev.buildpali.io.logic.schematic.SchematicManager;
 import dev.buildpali.io.logic.schematic.StructureFormat;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.loader.api.FabricLoader;
@@ -40,7 +37,6 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -49,18 +45,15 @@ import java.util.Map;
  *
  * <h2>명령어 목록</h2>
  * <ul>
- *   <li>/bp schem save [name] - 클립보드를 schematic 파일로 저장</li>
- *   <li>/bp schem load [name] - schematic 파일을 클립보드로 로드</li>
- *   <li>/bp schem list - 사용 가능한 schematic 목록</li>
- *   <li>/bp schem delete [name] - schematic 파일 삭제</li>
+ *   <li>/bp schem verify start|stop|status - 스케매틱과 월드 비교</li>
  * </ul>
+ * save/load/list/delete 는 core 가 제공한다 (GUI 블루프린트 브라우저와 같은 저장소).
  *
  * @author BuildPali
  * @since 0.2.0
  */
 public class SchematicCommands {
 
-    private static SchematicManager schematicManager;
     private static Path schematicsDir;
 
     /**
@@ -79,53 +72,15 @@ public class SchematicCommands {
         registerSchematicCommands(dispatcher);
     }
 
-    private static SchematicManager getManager() {
-        if (schematicManager == null) {
-            schematicManager = new SchematicManager(
-                schematicsDir,
-                SimpleBlock::of,
-                SchematicCommands::createClipboard
-            );
-        }
-        return schematicManager;
-    }
-
-
-    // Clipboard factory for loading schematics
-    private static SchematicFormat.MutableClipboard createClipboard(
-            ClipboardMetadata metadata) {
-        return new SimpleMutableClipboard(metadata);
-    }
-
     private static void registerSchematicCommands(CommandDispatcher<ServerCommandSource> dispatcher) {
         dispatcher.register(
             CommandManager.literal("bp")
                 .then(CommandManager.literal("schem")
                     .requires(source -> PermissionUtil.hasPermission(source, "buildpali.schem", 2))
-                    // /bp schem save <name>
-                    .then(CommandManager.literal("save")
-                        .then(CommandManager.argument("name", StringArgumentType.word())
-                            .executes(SchematicCommands::executeSave)
-                        )
-                    )
-                    // /bp schem load <name>
-                    .then(CommandManager.literal("load")
-                        .then(CommandManager.argument("name", StringArgumentType.word())
-                            .suggests(SCHEMATIC_SUGGESTIONS)
-                            .executes(SchematicCommands::executeLoad)
-                        )
-                    )
-                    // /bp schem list
-                    .then(CommandManager.literal("list")
-                        .executes(SchematicCommands::executeList)
-                    )
-                    // /bp schem delete <name>
-                    .then(CommandManager.literal("delete")
-                        .then(CommandManager.argument("name", StringArgumentType.word())
-                            .suggests(SCHEMATIC_SUGGESTIONS)
-                            .executes(SchematicCommands::executeDelete)
-                        )
-                    )
+                    // save/load/list/delete live in core (shared with the GUI blueprint
+                    // browser). Registering them here too made Brigadier keep whichever mod
+                    // registered last — and these versions read ClipboardManager, a store the
+                    // clipboard engine no longer writes, so "save" always found it empty.
                     // ── /bp schem verify ──────────────────────────────────────
                     // Overrides the stub registered by the core module.
                     .then(CommandManager.literal("verify")
@@ -148,198 +103,6 @@ public class SchematicCommands {
                             .executes(SchematicCommands::executeVerifyStatus)))
                 )
         );
-    }
-
-    // Autocomplete suggestions for schematic names
-    private static final SuggestionProvider<ServerCommandSource> SCHEMATIC_SUGGESTIONS =
-        (context, builder) -> {
-            try {
-                List<SchematicManager.SchematicInfo> schematics = getManager().list();
-                for (SchematicManager.SchematicInfo info : schematics) {
-                    builder.suggest(info.getName());
-                }
-            } catch (IOException ignored) {
-            }
-            return builder.buildFuture();
-        };
-
-    private static int executeSave(CommandContext<ServerCommandSource> context) {
-        String name = StringArgumentType.getString(context, "name");
-        ServerCommandSource source = context.getSource();
-
-        try {
-            ServerPlayerEntity player = source.getPlayerOrThrow();
-            String playerId = player.getUuidAsString();
-
-            // Get clipboard from Core mod
-            Map<BlockPos3i, String> clipboardData = getClipboardFromCore(playerId);
-            BlockPos3i origin = getOriginFromCore(playerId);
-
-            if (clipboardData == null || clipboardData.isEmpty()) {
-                source.sendFeedback(() -> Text.translatable("schem.save.clipboard_empty"), false);
-                return 0;
-            }
-
-            // Convert to Clipboard interface and save
-            Clipboard clipboard = createClipboardFromData(clipboardData, origin);
-            SchematicFormat.save(clipboard, schematicsDir.resolve(name + ".schem"));
-
-            int blockCount = clipboardData.size();
-            source.sendFeedback(() -> Text.translatable("schem.save.success", name, blockCount), false);
-            return 1;
-
-        } catch (Exception e) {
-            source.sendFeedback(() -> Text.translatable("schem.save.failed", e.getMessage()), false);
-            return 0;
-        }
-    }
-
-    private static int executeLoad(CommandContext<ServerCommandSource> context) {
-        String name = StringArgumentType.getString(context, "name");
-        ServerCommandSource source = context.getSource();
-
-        try {
-            ServerPlayerEntity player = source.getPlayerOrThrow();
-            String playerId = player.getUuidAsString();
-
-            // Load schematic
-            Clipboard clipboard = getManager().load(name);
-
-            if (clipboard == null || clipboard.getBlockCount() == 0) {
-                source.sendFeedback(() -> Text.translatable("schem.load.empty_or_missing", name), false);
-                return 0;
-            }
-
-            // Convert to Core clipboard format and set
-            Map<BlockPos3i, String> blockData = new LinkedHashMap<>();
-            clipboard.streamBlocks().forEach(entry -> blockData.put(entry.position(), entry.block().getId()));
-
-            setClipboardToCore(playerId, blockData, clipboard.getOrigin());
-
-            int blockCount = blockData.size();
-            source.sendFeedback(() -> Text.translatable("schem.load.success", name, blockCount), false);
-            return 1;
-
-        } catch (Exception e) {
-            source.sendFeedback(() -> Text.translatable("schem.load.failed", e.getMessage()), false);
-            return 0;
-        }
-    }
-
-    private static int executeList(CommandContext<ServerCommandSource> context) {
-        ServerCommandSource source = context.getSource();
-
-        try {
-            List<SchematicManager.SchematicInfo> schematics = getManager().list();
-
-            if (schematics.isEmpty()) {
-                source.sendFeedback(() -> Text.translatable("schem.list.empty"), false);
-                return 1;
-            }
-
-            source.sendFeedback(() -> Text.translatable("schem.list.header", schematics.size()), false);
-
-            for (SchematicManager.SchematicInfo info : schematics) {
-                source.sendFeedback(() -> Text.translatable("schem.list.entry", info.getName(), info.getFormattedSize()), false);
-            }
-            return 1;
-
-        } catch (Exception e) {
-            source.sendFeedback(() -> Text.translatable("schem.list.failed", e.getMessage()), false);
-            return 0;
-        }
-    }
-
-    private static int executeDelete(CommandContext<ServerCommandSource> context) {
-        String name = StringArgumentType.getString(context, "name");
-        ServerCommandSource source = context.getSource();
-
-        try {
-            boolean deleted = getManager().delete(name);
-
-            if (deleted) {
-                source.sendFeedback(() -> Text.translatable("schem.delete.success", name), false);
-                return 1;
-            } else {
-                source.sendFeedback(() -> Text.translatable("schem.delete.not_found", name), false);
-                return 0;
-            }
-
-        } catch (Exception e) {
-            source.sendFeedback(() -> Text.translatable("schem.delete.failed", e.getMessage()), false);
-            return 0;
-        }
-    }
-
-    // ========== Core Integration ==========
-
-    /**
-     * Get clipboard data from Core mod's ClipboardManager
-     */
-    private static Map<BlockPos3i, String> getClipboardFromCore(String playerId) {
-        try {
-            // Use reflection to access Core's ClipboardManager
-            Class<?> coreModClass = Class.forName(
-                "dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
-            Object clipboardManager = coreModClass.getMethod("getClipboardManager").invoke(null);
-
-            if (clipboardManager != null) {
-                @SuppressWarnings("unchecked")
-                Map<BlockPos3i, String> result = (Map<BlockPos3i, String>)
-                    clipboardManager.getClass().getMethod("getClipboard", String.class)
-                        .invoke(clipboardManager, playerId);
-                return result;
-            }
-        } catch (Exception e) {
-            BuildPali3dioFabricMod.LOGGER.warn("Failed to get clipboard from Core: " + e.getMessage());
-        }
-        return null;
-    }
-
-    /**
-     * Get origin from Core mod's ClipboardManager
-     */
-    private static BlockPos3i getOriginFromCore(String playerId) {
-        try {
-            Class<?> coreModClass = Class.forName(
-                "dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
-            Object clipboardManager = coreModClass.getMethod("getClipboardManager").invoke(null);
-
-            if (clipboardManager != null) {
-                return (BlockPos3i) clipboardManager.getClass()
-                    .getMethod("getOrigin", String.class)
-                    .invoke(clipboardManager, playerId);
-            }
-        } catch (Exception e) {
-            BuildPali3dioFabricMod.LOGGER.warn("Failed to get origin from Core: " + e.getMessage());
-        }
-        return BlockPos3i.ZERO;
-    }
-
-    /**
-     * Set clipboard data to Core mod's ClipboardManager
-     */
-    private static void setClipboardToCore(String playerId, Map<BlockPos3i, String> blockData, BlockPos3i origin) {
-        try {
-            Class<?> coreModClass = Class.forName(
-                "dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
-            Object clipboardManager = coreModClass.getMethod("getClipboardManager").invoke(null);
-
-            if (clipboardManager != null) {
-                clipboardManager.getClass()
-                    .getMethod("setClipboard", String.class, Map.class, BlockPos3i.class)
-                    .invoke(clipboardManager, playerId, blockData, origin);
-            }
-        } catch (Exception e) {
-            BuildPali3dioFabricMod.LOGGER.warn("Failed to set clipboard to Core: " + e.getMessage());
-        }
-    }
-
-    /**
-     * Create a Clipboard object from block data
-     */
-    private static Clipboard createClipboardFromData(Map<BlockPos3i, String> blockData, BlockPos3i origin) {
-        return SimpleClipboard.fromBlockIds(blockData, origin);
     }
 
     // ========== Mutable Clipboard for Loading ==========
@@ -458,6 +221,10 @@ public class SchematicCommands {
                 blocks = toStringMap(LitematicFormat.load(file).blocks);
             } else if (name.endsWith(".schematic")) {
                 blocks = toStringMap(LegacySchematicFormat.load(file).blocks);
+            } else if (name.endsWith(".schem")) {
+                // tryFind tries ".schem" first, but there was no branch for it, so a
+                // Sponge file (WorldEdit's own format) always verified as "empty".
+                blocks = schemBlockIds(file);
             }
         } catch (Exception e) {
             player.sendMessage(Text.translatable("schem.verify.load_failed", e.getMessage()), false);
@@ -555,5 +322,18 @@ public class SchematicCommands {
     private static Map<BlockPos3i, String> toStringMap(
             Map<BlockPos3i, String> input) {
         return input;
+    }
+
+    /** A Sponge .schem as min-corner-relative block ids — the shape the other formats load into. */
+    private static Map<BlockPos3i, String> schemBlockIds(Path file) throws IOException {
+        Clipboard cb = SchematicFormat.load(file, SimpleBlock::of, SimpleMutableClipboard::new);
+        Map<BlockPos3i, String> out = new LinkedHashMap<>();
+        if (cb.getBlockCount() == 0) return out;
+        BlockPos3i min = cb.getBounds().getMin();
+        cb.streamBlocks().forEach(e -> out.put(new BlockPos3i(
+                e.position().getX() - min.getX(),
+                e.position().getY() - min.getY(),
+                e.position().getZ() - min.getZ()), e.block().getId()));
+        return out;
     }
 }
