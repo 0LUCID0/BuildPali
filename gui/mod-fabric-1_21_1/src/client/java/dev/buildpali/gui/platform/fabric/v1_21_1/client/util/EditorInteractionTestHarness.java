@@ -280,6 +280,36 @@ public final class EditorInteractionTestHarness {
         return sb.toString();
     }
 
+    // ------------------------------------------------ item tools (/bp tool)
+    /** Puts a stick in the main hand and binds {@code /bp tool <tool>} to it (FIFO, as the player). */
+    private static void holdStickWithTool(String tool) {
+        runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
+        runCommand("tool " + tool);
+    }
+
+    /** Unbinds the stick and empties the hand again. */
+    private static void dropToolStick() {
+        runCommand("tool none");
+        runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+    }
+
+    /** A real left click on {@code pos}, as the client sends it (creative: START_DESTROY_BLOCK). */
+    private static void leftClickBlock(BlockPos pos) {
+        MC.interactionManager.attackBlock(pos, net.minecraft.util.math.Direction.UP);
+    }
+
+    /** A real right click on {@code pos}'s top face. */
+    private static void rightClickBlock(BlockPos pos) {
+        MC.interactionManager.interactBlock(MC.player, net.minecraft.util.Hand.MAIN_HAND,
+                new net.minecraft.util.hit.BlockHitResult(net.minecraft.util.math.Vec3d.ofCenter(pos).add(0, 0.5, 0),
+                        net.minecraft.util.math.Direction.UP, pos, false));
+    }
+
+    /** Whether the player stands within {@code dist} blocks of {@code pos} (reach for tool clicks). */
+    private static boolean playerNear(BlockPos pos, double dist) {
+        return MC.player != null && MC.player.getPos().distanceTo(net.minecraft.util.math.Vec3d.ofCenter(pos)) < dist;
+    }
+
     /** Block-bounds extents of the client's selection: {minX,minY,minZ,maxX+1,maxY+1,maxZ+1}. */
     private static double[] selBounds() {
         var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
@@ -395,6 +425,20 @@ public final class EditorInteractionTestHarness {
             LOGGER.warn("[EditorTest] server query failed: {}", e.toString());
             return fallback;
         }
+    }
+
+    /** Polls spent waiting for a case region's chunks to load on the client (5 ticks apart). */
+    private static int chunkWaitTicks = 0;
+    private static final int CHUNK_WAIT_TIMEOUT_TICKS = 40;   // ~10 s
+
+    /** Whether every chunk the region spans is loaded in the client world. */
+    private static boolean regionLoaded(MinecraftClient client, int idx) {
+        if (client.world == null) return false;
+        BlockPos min = regionMin(idx), max = min.add(REGION - 1, 0, REGION - 1);
+        for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++)
+            for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++)
+                if (!client.world.getChunkManager().isChunkLoaded(cx, cz)) return false;
+        return true;
     }
 
     /** Only some cases were asked for (-PeditorTestOnly): the command audit is skipped. */
@@ -1541,6 +1585,85 @@ public final class EditorInteractionTestHarness {
                     : "FAIL these paths don't reach a command: " + broken;
             }, 0));
 
+        // 아이템 도구(/bp tool) — 명령은 등록돼 있었지만 "tool <sub>" 를 도구가 없는 옛 엔진으로
+        //     넘겨 아무것도 안 했고, 도구 동작은 히스토리 밖에서 world 에 직접 썼다(undo 불가).
+        //     막대기를 들고 바인딩한 뒤, 클라이언트가 실제로 보내는 클릭 패킷으로 누른다.
+        // deltree (좌클릭): 원목 기둥 + 잎이 통째로 사라지고, 떨어진 아이템도 없고, undo 로 돌아온다.
+        CASES.add(new Case("tool.deltree_click", 67,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(67).add(2, 1, 2));
+                GuiEditorPackets.selectPos(2, regionMin(67).add(2, 3, 2));
+                GuiEditorPackets.op("set", "oak_log");
+            },
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(67).add(2, 4, 2));
+                GuiEditorPackets.selectPos(2, regionMin(67).add(2, 4, 2));
+                GuiEditorPackets.op("set", "oak_leaves[persistent=true]");
+                holdStickWithTool("deltree");
+                teleportLooking(regionMin(67).add(2, 2, 0), 0f, 0f);
+            },
+            () -> leftClickBlock(regionMin(67).add(2, 2, 2)),
+            () -> isBlock(regionMin(67).add(2, 4, 2), "minecraft:oak_leaves") && playerNear(regionMin(67).add(2, 2, 2), 4.5),
+            () -> {
+                int logs = countOf(MC, 67, "minecraft:oak_log"), leaves = countOf(MC, 67, "minecraft:oak_leaves");
+                int drops = droppedItems(regionMin(67).add(2, 2, 2));
+                dropToolStick();
+                return (logs == 0 && leaves == 0 && drops == 0)
+                    ? "PASS left click with the deltree stick removed the whole tree (3 logs + leaves), nothing dropped"
+                    : "FAIL logs=" + logs + " leaves=" + leaves + " droppedItems=" + drops
+                        + " (3 logs left = the tool never ran; 2 = the click just broke one block)";
+            }, 3));
+
+        // cycler (우클릭): 계단의 첫 속성(facing) 이 north → south 로 넘어가고, undo 로 north 복귀.
+        CASES.add(new Case("tool.cycler_click", 68,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(68).add(2, 1, 2));
+                GuiEditorPackets.selectPos(2, regionMin(68).add(2, 1, 2));
+                GuiEditorPackets.op("set", "oak_stairs[facing=north,half=bottom]");
+            },
+            () -> {
+                holdStickWithTool("cycler");
+                teleportLooking(regionMin(68).add(2, 1, 0), 0f, 0f);
+            },
+            () -> rightClickBlock(regionMin(68).add(2, 1, 2)),
+            () -> isBlock(regionMin(68).add(2, 1, 2), "minecraft:oak_stairs") && playerNear(regionMin(68).add(2, 1, 2), 4.5),
+            () -> {
+                String facing = stairState(regionMin(68).add(2, 1, 2));
+                dropToolStick();
+                return facing.startsWith("south/")
+                    ? "PASS right click with the cycler stick turned the stair north -> south"
+                    : "FAIL stair is " + facing + " (north/bottom = the tool never ran)";
+            }, 2));
+
+        // repl: 좌클릭으로 다이아 블록을 "집고", 우클릭한 돌이 (바인딩 때의 흙이 아니라) 다이아가 된다.
+        CASES.add(new Case("tool.repl_pick_and_place", 69,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(69).add(1, 1, 2));
+                GuiEditorPackets.selectPos(2, regionMin(69).add(1, 1, 2));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(69).add(3, 1, 2));
+                GuiEditorPackets.selectPos(2, regionMin(69).add(3, 1, 2));
+                GuiEditorPackets.op("set", "diamond_block");
+                holdStickWithTool("repl dirt");
+                teleportLooking(regionMin(69).add(2, 1, 0), 0f, 0f);
+            },
+            () -> {
+                leftClickBlock(regionMin(69).add(3, 1, 2));    // pick: the pattern becomes diamond
+                rightClickBlock(regionMin(69).add(1, 1, 2));   // replace the stone
+            },
+            () -> isBlock(regionMin(69).add(3, 1, 2), "minecraft:diamond_block") && playerNear(regionMin(69).add(2, 1, 2), 4.5),
+            () -> {
+                boolean replaced = isBlock(regionMin(69).add(1, 1, 2), "minecraft:diamond_block");
+                boolean dirt = isBlock(regionMin(69).add(1, 1, 2), "minecraft:dirt");
+                boolean pickedKept = isBlock(regionMin(69).add(3, 1, 2), "minecraft:diamond_block");
+                dropToolStick();
+                return (replaced && pickedKept)
+                    ? "PASS left click picked diamond, right click replaced the stone with it (the picked block stayed)"
+                    : "FAIL replacedWithDiamond=" + replaced + " becameDirt=" + dirt + " pickedBlockKept=" + pickedKept;
+            }, 3));
+
         // 9k) 에디터 단축키 — 설정 창에서 바꿀 수는 있었지만 에디터 안에서는 아무 동작도 안 했다.
         //     실제 에디터 화면의 keyPressed 로 누른다(화면 → 디스패처 → 패킷 전부 실제 경로).
         CASES.add(new Case("keys.ctrl_z_undoes", 56,
@@ -1904,6 +2027,17 @@ public final class EditorInteractionTestHarness {
 
         switch (step) {
             case 0 -> {
+                // The baseline must see the real blocks: a chunk the client hasn't loaded yet reads
+                // as void_air and "changes" to air once it arrives (a filtered run's first case, far
+                // from the player, reported all 1728 cells as not restored).
+                if (!regionLoaded(client, c.region()) && ++chunkWaitTicks < CHUNK_WAIT_TIMEOUT_TICKS) {
+                    waitTicks = 5;
+                    return;
+                }
+                if (chunkWaitTicks >= CHUNK_WAIT_TIMEOUT_TICKS) {
+                    LOGGER.warn("[EditorTest]   {}: region chunks still not loaded — snapshotting anyway", c.name());
+                }
+                chunkWaitTicks = 0;
                 LOGGER.info("[EditorTest] === case {}/{}: {} ===", caseIndex + 1, CASES.size(), c.name());
                 pendingBaseline = solidCount(client, c.region());
                 pendingSnapshot = snapshot(client, c.region());
