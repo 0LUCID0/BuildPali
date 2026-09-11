@@ -38,6 +38,9 @@ public final class ModCommandRegister {
         ToolCommands.register(tool, dispatcher);
         BrushCommands.register(tool, dispatcher);
         bp.then(tool);
+        // /bp brush ... — the documented path, and what //brush and //none map to in the
+        // WorldEdit preset; /bp tool brush stays as an alias
+        BrushCommands.register(bp, dispatcher);
 
         // Unified System commands (sys, jobs, macro, args, alias)
         LiteralArgumentBuilder<ServerCommandSource> sys = CommandManager.literal("sys")

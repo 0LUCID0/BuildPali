@@ -34,8 +34,9 @@ public final class ToolCommands {
     private ToolCommands() {}
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
-        LiteralArgumentBuilder<ServerCommandSource> tool = CommandManager.literal("tool")
-            .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "tool"));
+        // The subcommands hang straight off the caller's "tool" node (ModCommandRegister).
+        // A second "tool" literal built here made every path /bp tool tool <sub>.
+        LiteralArgumentBuilder<ServerCommandSource> tool = parent;
 
         // ========== TOOL MANAGEMENT ==========
 
@@ -131,9 +132,6 @@ public final class ToolCommands {
         // /bp tool unbind - alias for none
         tool.then(CommandManager.literal("unbind")
             .executes(ToolCommands::executeToolNone));
-
-        // Register the tool category
-        parent.then(tool);
     }
 
     // ========== Helper Methods ==========
