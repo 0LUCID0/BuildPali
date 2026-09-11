@@ -19,7 +19,7 @@ public class ReplaceSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?replace\\s+([\\w:,%_.-]+)\\s+([\\w:,%_.-]+)$";
+        return "^(?://|/?bp\\s+)?replace\\s+(\\S+)\\s+(\\S+)$";
     }
 
     @Override

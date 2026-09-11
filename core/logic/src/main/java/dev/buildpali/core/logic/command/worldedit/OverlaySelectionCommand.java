@@ -22,7 +22,7 @@ public class OverlaySelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?overlay\\s+([\\w:,%_.-]+)$";
+        return "^(?://|/?bp\\s+)?overlay\\s+(\\S+)$";
     }
 
     @Override

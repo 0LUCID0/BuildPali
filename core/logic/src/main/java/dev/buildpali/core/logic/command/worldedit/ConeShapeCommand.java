@@ -19,7 +19,7 @@ public class ConeShapeCommand implements ShapeCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?cone\\s+([\\w:,%_.-]+)\\s+([\\d.]+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$";
+        return "^(?://|/?bp\\s+)?cone\\s+(\\S+)\\s+([\\d.]+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$";
     }
 
     @Override

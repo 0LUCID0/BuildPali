@@ -21,14 +21,14 @@ import java.util.regex.Pattern;
 public class SelectionCommandHandler extends BaseCommandHandler {
     private static final Logger LOGGER = Logger.getLogger(SelectionCommandHandler.class.getSimpleName());
 
-    private static final Pattern SET_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?set\\s+([\\w:,%_.-]+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
-    private static final Pattern REPLACE_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?replace\\s+([\\w:,%_.-]+)\\s+([\\w:,%_.-]+)$");
-    private static final Pattern FILL_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?fill\\s+([\\w:,%_.-]+)$");
+    private static final Pattern SET_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?set\\s+(\\S+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
+    private static final Pattern REPLACE_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?replace\\s+(\\S+)\\s+(\\S+)$");
+    private static final Pattern FILL_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?fill\\s+(\\S+)$");
     private static final Pattern HOLLOW_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?hollow(?:\\s+(\\d+))?$");
-    private static final Pattern SWAP_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?swap\\s+([\\w:,%_.-]+)\\s+([\\w:,%_.-]+)$");
+    private static final Pattern SWAP_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?swap\\s+(\\S+)\\s+(\\S+)$");
     private static final Pattern REMAP_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?remap\\s+(\\w+)\\s+(\\w+)$");
-    private static final Pattern WALLS_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?walls\\s+([\\w:,%_.-]+)$");
-    private static final Pattern FACES_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?faces\\s+([\\w:,%_.-]+)$");
+    private static final Pattern WALLS_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?walls\\s+(\\S+)$");
+    private static final Pattern FACES_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?faces\\s+(\\S+)$");
 
     private BlockPos3i selectionPos1;
     private BlockPos3i selectionPos2;

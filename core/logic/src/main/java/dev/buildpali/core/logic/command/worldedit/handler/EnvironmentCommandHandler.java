@@ -23,7 +23,7 @@ public class EnvironmentCommandHandler extends BaseCommandHandler {
 
     private static final Pattern THAW_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?thaw$");
     private static final Pattern NATURALIZE_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?naturalize$");
-    private static final Pattern OVERLAY_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?overlay\\s+([\\w:,%_.-]+)$");
+    private static final Pattern OVERLAY_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?overlay\\s+(\\S+)$");
     private static final Pattern GREEN_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?green$");
     private static final Pattern SNOW_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?snow$");
     private static final Pattern SMOOTH_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?smooth(?:\\s+(\\d+))?$");

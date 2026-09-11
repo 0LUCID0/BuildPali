@@ -18,7 +18,7 @@ public class SetSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?set\\s+([\\w:,%_.-]+)$";
+        return "^(?://|/?bp\\s+)?set\\s+(\\S+)$";
     }
 
     @Override

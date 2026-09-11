@@ -20,7 +20,7 @@ public class CircleShapeCommand implements ShapeCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?circle\\s+([\\w:,%_.-]+)\\s+([\\d.]+)(?:\\s+(x|y|z))?(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$";
+        return "^(?://|/?bp\\s+)?circle\\s+(\\S+)\\s+([\\d.]+)(?:\\s+(x|y|z))?(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$";
     }
 
     @Override

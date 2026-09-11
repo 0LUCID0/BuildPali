@@ -19,7 +19,7 @@ public class CountSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^count(?:\\s+([\\w:,%_.-]+))?$";
+        return "^count(?:\\s+(\\S+))?$";
     }
 
     @Override

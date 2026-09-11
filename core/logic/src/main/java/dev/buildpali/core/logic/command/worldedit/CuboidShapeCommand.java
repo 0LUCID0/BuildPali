@@ -19,7 +19,7 @@ public class CuboidShapeCommand implements ShapeCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?cuboid\\s+([\\w:,%_.-]+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$";
+        return "^(?://|/?bp\\s+)?cuboid\\s+(\\S+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$";
     }
 
     @Override

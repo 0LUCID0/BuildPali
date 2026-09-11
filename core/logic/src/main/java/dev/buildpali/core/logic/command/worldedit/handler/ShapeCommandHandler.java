@@ -26,23 +26,23 @@ public class ShapeCommandHandler extends BaseCommandHandler {
     private static final Logger LOGGER = Logger.getLogger(ShapeCommandHandler.class.getSimpleName());
 
     // Complete shape patterns with hollow variants
-    private static final Pattern SPHERE_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?sphere\\s+([\\w:,%_.-]+)\\s+([\\d.]+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$");
-    private static final Pattern HSPHERE_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?hsphere\\s+([\\w:,%_.-]+)\\s+([\\d.]+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
-    private static final Pattern CUBOID_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?cuboid\\s+([\\w:,%_.-]+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$");
-    private static final Pattern HCUBOID_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?hcuboid\\s+([\\w:,%_.-]+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
-    private static final Pattern CYLINDER_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?cyl(?:inder)?\\s+([\\w:,%_.-]+)\\s+([\\d.]+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$");
-    private static final Pattern HCYLINDER_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?hcyl(?:inder)?\\s+([\\w:,%_.-]+)\\s+([\\d.]+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
-    private static final Pattern CONE_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?cone\\s+([\\w:,%_.-]+)\\s+([\\d.]+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$");
-    private static final Pattern HCONE_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?hcone\\s+([\\w:,%_.-]+)\\s+([\\d.]+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
-    private static final Pattern PYRAMID_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?pyramid\\s+([\\w:,%_.-]+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$");
-    private static final Pattern HPYRAMID_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?hpyramid\\s+([\\w:,%_.-]+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
-    private static final Pattern TORUS_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?torus\\s+([\\w:,%_.-]+)\\s+([\\d.]+)\\s+([\\d.]+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$");
-    private static final Pattern DOME_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?dome\\s+([\\w:,%_.-]+)\\s+([\\d.]+)(?:\\s+(up|down|north|south|east|west))?(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$");
-    private static final Pattern HDOME_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?hdome\\s+([\\w:,%_.-]+)\\s+([\\d.]+)(?:\\s+(up|down|north|south|east|west))?(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
-    private static final Pattern ELLIPSOID_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?ellipsoid\\s+([\\w:,%_.-]+)\\s+([\\d.]+)\\s+([\\d.]+)\\s+([\\d.]+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$");
-    private static final Pattern HELLIPSOID_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?hellipsoid\\s+([\\w:,%_.-]+)\\s+([\\d.]+)\\s+([\\d.]+)\\s+([\\d.]+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
-    private static final Pattern CIRCLE_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?circle\\s+([\\w:,%_.-]+)\\s+([\\d.]+)(?:\\s+(x|y|z))?(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$");
-    private static final Pattern HCIRCLE_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?hcircle\\s+([\\w:,%_.-]+)\\s+([\\d.]+)(?:\\s+(x|y|z))?(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
+    private static final Pattern SPHERE_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?sphere\\s+(\\S+)\\s+([\\d.]+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$");
+    private static final Pattern HSPHERE_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?hsphere\\s+(\\S+)\\s+([\\d.]+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
+    private static final Pattern CUBOID_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?cuboid\\s+(\\S+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$");
+    private static final Pattern HCUBOID_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?hcuboid\\s+(\\S+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
+    private static final Pattern CYLINDER_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?cyl(?:inder)?\\s+(\\S+)\\s+([\\d.]+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$");
+    private static final Pattern HCYLINDER_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?hcyl(?:inder)?\\s+(\\S+)\\s+([\\d.]+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
+    private static final Pattern CONE_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?cone\\s+(\\S+)\\s+([\\d.]+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$");
+    private static final Pattern HCONE_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?hcone\\s+(\\S+)\\s+([\\d.]+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
+    private static final Pattern PYRAMID_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?pyramid\\s+(\\S+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$");
+    private static final Pattern HPYRAMID_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?hpyramid\\s+(\\S+)\\s+(\\d+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
+    private static final Pattern TORUS_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?torus\\s+(\\S+)\\s+([\\d.]+)\\s+([\\d.]+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$");
+    private static final Pattern DOME_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?dome\\s+(\\S+)\\s+([\\d.]+)(?:\\s+(up|down|north|south|east|west))?(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$");
+    private static final Pattern HDOME_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?hdome\\s+(\\S+)\\s+([\\d.]+)(?:\\s+(up|down|north|south|east|west))?(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
+    private static final Pattern ELLIPSOID_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?ellipsoid\\s+(\\S+)\\s+([\\d.]+)\\s+([\\d.]+)\\s+([\\d.]+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$");
+    private static final Pattern HELLIPSOID_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?hellipsoid\\s+(\\S+)\\s+([\\d.]+)\\s+([\\d.]+)\\s+([\\d.]+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
+    private static final Pattern CIRCLE_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?circle\\s+(\\S+)\\s+([\\d.]+)(?:\\s+(x|y|z))?(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$");
+    private static final Pattern HCIRCLE_PATTERN = Pattern.compile("^(?://|/?bp\\s+)?hcircle\\s+(\\S+)\\s+([\\d.]+)(?:\\s+(x|y|z))?(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?$");
 
     public ShapeCommandHandler(AsyncEditSession session, BlockProvider blockProvider,
                              WorldAccess worldAccess, String sourceId, BlockPos3i currentPosition) {

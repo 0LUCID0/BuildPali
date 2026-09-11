@@ -19,7 +19,7 @@ public class EllipsoidShapeCommand implements ShapeCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?ellipsoid\\s+([\\w:,%_.-]+)\\s+([\\d.]+)\\s+([\\d.]+)\\s+([\\d.]+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$";
+        return "^(?://|/?bp\\s+)?ellipsoid\\s+(\\S+)\\s+([\\d.]+)\\s+([\\d.]+)\\s+([\\d.]+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$";
     }
 
     @Override

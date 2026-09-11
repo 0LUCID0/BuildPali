@@ -18,7 +18,7 @@ public class WallsSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?walls\\s+([\\w:,%_.-]+)$";
+        return "^(?://|/?bp\\s+)?walls\\s+(\\S+)$";
     }
 
     @Override

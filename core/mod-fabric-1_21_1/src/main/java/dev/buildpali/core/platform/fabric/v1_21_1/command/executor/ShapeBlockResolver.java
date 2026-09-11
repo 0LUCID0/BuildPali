@@ -24,6 +24,40 @@ public final class ShapeBlockResolver {
 
     private ShapeBlockResolver() {}
 
+    /**
+     * Adds "name=value,..." to {@code base}, checked against the block's real state
+     * definition so a typo is an error (as in WorldEdit), not a silently ignored key.
+     */
+    private static Block withState(Block base, String body) {
+        net.minecraft.block.Block mc = Registries.BLOCK.get(Identifier.of(base.getId()));
+        java.util.Map<String, String> props = new java.util.HashMap<>(base.getProperties());
+        for (String kv : body.split(",")) {
+            String entry = kv.trim();
+            if (entry.isEmpty()) continue;
+            int eq = entry.indexOf('=');
+            if (eq <= 0) {
+                throw new IllegalArgumentException("Bad block state '" + entry + "' (expected name=value)");
+            }
+            String name = entry.substring(0, eq).trim().toLowerCase(java.util.Locale.ROOT);
+            String value = entry.substring(eq + 1).trim().toLowerCase(java.util.Locale.ROOT);
+            net.minecraft.state.property.Property<?> prop = mc.getStateManager().getProperty(name);
+            if (prop == null) {
+                throw new IllegalArgumentException(base.getId() + " has no property '" + name + "'");
+            }
+            if (prop.parse(value).isEmpty()) {
+                throw new IllegalArgumentException("'" + value + "' is not a valid " + name + " for " + base.getId()
+                    + " (allowed: " + prop.getValues().stream().map(v -> nameOf(prop, v)).toList() + ")");
+            }
+            props.put(name, value);
+        }
+        return new FabricBlockImpl(base.getId(), props);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static String nameOf(net.minecraft.state.property.Property prop, Object value) {
+        return prop.name((Comparable) value);
+    }
+
     public static Identifier tryParseIdentifier(String blockName) {
         try {
             return BlockArgumentParser.parse(blockName);
@@ -35,6 +69,13 @@ public final class ShapeBlockResolver {
     public static Block resolveBlock(String blockName) {
         if (blockName == null || blockName.isEmpty()) {
             throw new IllegalArgumentException("Block name cannot be null or empty");
+        }
+
+        // Block state, WorldEdit-style: oak_stairs[facing=east,half=bottom]
+        int open = blockName.indexOf('[');
+        if (open > 0 && blockName.endsWith("]")) {
+            Block base = resolveBlock(blockName.substring(0, open));
+            return withState(base, blockName.substring(open + 1, blockName.length() - 1));
         }
 
         Identifier id = tryParseIdentifier(blockName);

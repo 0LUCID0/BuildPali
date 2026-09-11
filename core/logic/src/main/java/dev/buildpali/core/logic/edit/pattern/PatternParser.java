@@ -20,7 +20,28 @@ import java.util.List;
  */
 public class PatternParser {
 
-    private static final java.util.regex.Pattern COMMA_PATTERN = java.util.regex.Pattern.compile(",");
+    /**
+     * Splits on commas outside [] and () — "50%oak_stairs[facing=east,half=top],stone"
+     * is two entries, not three. A plain split tore block states apart.
+     */
+    static String[] splitTopLevel(String s) {
+        List<String> out = new ArrayList<>();
+        int depth = 0;
+        int start = 0;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '[' || c == '(') {
+                depth++;
+            } else if ((c == ']' || c == ')') && depth > 0) {
+                depth--;
+            } else if (c == ',' && depth == 0) {
+                out.add(s.substring(start, i));
+                start = i + 1;
+            }
+        }
+        out.add(s.substring(start));
+        return out.toArray(new String[0]);
+    }
 
     /**
      * Parses a pattern string and returns the appropriate Pattern implementation.
@@ -103,8 +124,9 @@ public class PatternParser {
         }
 
         // Check if it's a multi-block pattern
-        if (!trimmed.contains(",")) {
-            // Single block pattern
+        String[] parts = splitTopLevel(trimmed);
+        if (parts.length == 1) {
+            // Single block pattern (may carry a state: oak_stairs[facing=east,half=bottom])
             Block block = blockResolver.resolve(trimmed);
             if (block == null) {
                 throw new IllegalArgumentException("Unknown block: " + trimmed);
@@ -112,8 +134,6 @@ public class PatternParser {
             return new SingleBlockPattern(block);
         }
 
-        // Split by comma
-        String[] parts = COMMA_PATTERN.split(trimmed);
         List<WeightedPattern.WeightedBlock> weightedBlocks = new ArrayList<>();
         boolean hasWeights = false;
         for (String part : parts) {
@@ -234,7 +254,7 @@ public class PatternParser {
         }
 
         // Parse comma-separated inner patterns
-        String[] parts = COMMA_PATTERN.split(innerPart);
+        String[] parts = splitTopLevel(innerPart);
         List<Pattern> innerPatterns = new ArrayList<>();
         for (String part : parts) {
             part = part.trim();

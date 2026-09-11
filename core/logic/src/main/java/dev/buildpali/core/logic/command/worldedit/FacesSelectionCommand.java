@@ -18,7 +18,7 @@ public class FacesSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?faces\\s+([\\w:,%_.-]+)$";
+        return "^(?://|/?bp\\s+)?faces\\s+(\\S+)$";
     }
 
     @Override

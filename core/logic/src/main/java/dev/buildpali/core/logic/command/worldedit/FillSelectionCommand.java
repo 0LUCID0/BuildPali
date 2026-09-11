@@ -18,7 +18,7 @@ public class FillSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?fill\\s+([\\w:,%_.-]+)$";
+        return "^(?://|/?bp\\s+)?fill\\s+(\\S+)$";
     }
 
     @Override

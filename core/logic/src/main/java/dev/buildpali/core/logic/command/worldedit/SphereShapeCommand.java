@@ -19,7 +19,7 @@ public class SphereShapeCommand implements ShapeCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?sphere\\s+([\\w:,%_.-]+)\\s+([\\d.]+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$";
+        return "^(?://|/?bp\\s+)?sphere\\s+(\\S+)\\s+([\\d.]+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$";
     }
 
     @Override

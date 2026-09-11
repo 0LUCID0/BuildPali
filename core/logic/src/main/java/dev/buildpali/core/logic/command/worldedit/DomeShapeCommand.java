@@ -20,7 +20,7 @@ public class DomeShapeCommand implements ShapeCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?dome\\s+([\\w:,%_.-]+)\\s+([\\d.]+)(?:\\s+(up|down|north|south|east|west))?(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$";
+        return "^(?://|/?bp\\s+)?dome\\s+(\\S+)\\s+([\\d.]+)(?:\\s+(up|down|north|south|east|west))?(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+))?(?:\\s+(h|hollow))?$";
     }
 
     @Override

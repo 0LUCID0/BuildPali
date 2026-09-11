@@ -21,7 +21,7 @@ public class SwapSelectionCommand implements SelectionCommand {
 
     @Override
     public String getPatternString() {
-        return "^(?://|/?bp\\s+)?swap\\s+([\\w:,%_.-]+)\\s+([\\w:,%_.-]+)$";
+        return "^(?://|/?bp\\s+)?swap\\s+(\\S+)\\s+(\\S+)$";
     }
 
     @Override
