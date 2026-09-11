@@ -353,6 +353,28 @@ public final class EditorInteractionTestHarness {
         return MC.player != null && MC.player.getPos().distanceTo(net.minecraft.util.math.Vec3d.ofCenter(pos)) < dist;
     }
 
+    /** The owo button on the editor screen whose label is {@code label}, or null. */
+    private static io.wispforest.owo.ui.component.ButtonComponent findButton(String label) {
+        try {
+            var f = io.wispforest.owo.ui.base.BaseOwoScreen.class.getDeclaredField("uiAdapter");
+            f.setAccessible(true);
+            var adapter = (io.wispforest.owo.ui.core.OwoUIAdapter<?>) f.get(MC.currentScreen);
+            java.util.ArrayDeque<io.wispforest.owo.ui.core.Component> todo = new java.util.ArrayDeque<>();
+            todo.add(adapter.rootComponent);
+            while (!todo.isEmpty()) {
+                var c = todo.poll();
+                if (c instanceof io.wispforest.owo.ui.component.ButtonComponent b
+                        && label.equals(b.getMessage().getString())) return b;
+                if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) todo.addAll(pc.children());
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
+    private static String describe(io.wispforest.owo.ui.component.ButtonComponent b) {
+        return b == null ? "missing" : "(" + b.getX() + "," + b.getY() + " " + b.getWidth() + "w)";
+    }
+
     /** Block-bounds extents of the client's selection: {minX,minY,minZ,maxX+1,maxY+1,maxZ+1}. */
     private static double[] selBounds() {
         var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
@@ -488,6 +510,10 @@ public final class EditorInteractionTestHarness {
 
     /** Where the player stood when camera.editor_cam_moves_view switched the free camera on. */
     private static net.minecraft.util.math.Vec3d camPlayerStart = net.minecraft.util.math.Vec3d.ZERO;
+
+    /** world.properties_panel: the time before it, and whether it opened the right dock. */
+    private static long worldTimeBefore = 0L;
+    private static boolean worldSidebarOpened = false;
 
     /** Only some cases were asked for (-PeditorTestOnly): the command audit is skipped. */
     private static boolean filtered = false;
@@ -1956,6 +1982,56 @@ public final class EditorInteractionTestHarness {
                     : "FAIL diamond=" + diamond + " gold=" + gold + " gapsEmpty=" + gapsEmpty + " clientShape=" + shape
                         + " (9 diamond = the box was selected, not the blocks)";
             }, 3));
+
+        // 월드 속성 패널 — Axiom 처럼 시간·날씨·월드 멈추기. 패널 버튼이 보내는 패킷 그대로:
+        //     정오 → 비 → 해 멈춤. 허용 목록 밖(keepInventory)과 이상한 값은 거절돼야 한다.
+        //     끝나면 시간·날씨·규칙을 원래대로 돌린다.
+        CASES.add(new Case("world.properties_panel", 82,
+            () -> {},
+            () -> {
+                worldTimeBefore = onServer(server -> server.getOverworld().getTimeOfDay(), 0L);
+                GuiEditorPackets.world("time", "6000");
+                GuiEditorPackets.world("weather", "rain");
+                GuiEditorPackets.world("rule", "doDaylightCycle=false");
+                GuiEditorPackets.world("rule", "keepInventory=true");     // not on the list
+                GuiEditorPackets.world("time", "noon; op @a");             // not a tick count
+                if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
+                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.WORLD);
+                }
+            },
+            () -> {
+                screenshot("editor-test-world.png");
+                // two-button rows: "noon" sits beside "sunrise" and is on screen (it used to be
+                // pushed off the dock by an expand(100) per button)
+                var sunrise = findButton(net.minecraft.text.Text.translatable("gui.panel.world.sunrise").getString());
+                var noonBtn = findButton(net.minecraft.text.Text.translatable("gui.panel.world.noon").getString());
+                boolean sideBySide = sunrise != null && noonBtn != null
+                        && noonBtn.getX() >= sunrise.getX() + sunrise.getWidth() && noonBtn.getY() == sunrise.getY()
+                        && noonBtn.getX() + noonBtn.getWidth() <= MC.currentScreen.width && noonBtn.getWidth() > 8;
+                long tod = onServer(server -> server.getOverworld().getTimeOfDay() % 24000L, -1L);
+                boolean raining = onServer(server -> server.getOverworld().isRaining(), false);
+                boolean sunStopped = !onServer(server -> server.getOverworld().getGameRules()
+                        .getBoolean(net.minecraft.world.GameRules.DO_DAYLIGHT_CYCLE), true);
+                boolean keptOff = !onServer(server -> server.getOverworld().getGameRules()
+                        .getBoolean(net.minecraft.world.GameRules.KEEP_INVENTORY), true);
+                // put the world back
+                GuiEditorPackets.world("rule", "doDaylightCycle=true");
+                GuiEditorPackets.world("weather", "clear");
+                GuiEditorPackets.world("time", String.valueOf(worldTimeBefore % 24000L));
+                if (worldSidebarOpened
+                        && MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    scr.toggleRightSidebarCollapse();
+                }
+                boolean noon = tod >= 6000 && tod < 6300;
+                return (noon && raining && sunStopped && keptOff && sideBySide)
+                    ? "PASS the world panel set noon, rain and a stopped sun; keepInventory and a bad value were refused;"
+                        + " its two-button rows show both buttons"
+                    : "FAIL timeOfDay=" + tod + " raining=" + raining + " sunStopped=" + sunStopped
+                        + " keepInventoryStillOff=" + keptOff + " twoButtonRow=" + sideBySide
+                        + " sunrise=" + describe(sunrise) + " noon=" + describe(noonBtn);
+            }, 0));
 
         // 9k) 에디터 단축키 — 설정 창에서 바꿀 수는 있었지만 에디터 안에서는 아무 동작도 안 했다.
         //     실제 에디터 화면의 keyPressed 로 누른다(화면 → 디스패처 → 패킷 전부 실제 경로).
