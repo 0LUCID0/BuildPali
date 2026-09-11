@@ -13,7 +13,8 @@
   "icon": "assets/buildpali-gui/icon.png",
   "environment": "client",
   "mixins": [
-    { "config": "buildpali-gui.accessors.mixins.json", "environment": "client" }
+    { "config": "buildpali-gui.accessors.mixins.json", "environment": "client" },
+    { "config": "buildpali-gui.client.mixins.json", "environment": "client" }
   ],
   "entrypoints": {
     "client": [

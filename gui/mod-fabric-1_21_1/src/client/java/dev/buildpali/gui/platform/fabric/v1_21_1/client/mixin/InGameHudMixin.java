@@ -38,6 +38,9 @@ public class InGameHudMixin {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.currentScreen != null) return;
         if (client.player == null) return;
+        // only while editing in the world with the free camera (F4): the shortcut panel and the
+        // selection readout would otherwise sit on every player's screen in normal play
+        if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.isActive()) return;
 
         // 오버레이 메시지 파싱 (ActionBar) — getOverlayRemaining() API removed in 1.21.1
         // Parsing is now handled via ALLOW_GAME_MESSAGE event elsewhere
