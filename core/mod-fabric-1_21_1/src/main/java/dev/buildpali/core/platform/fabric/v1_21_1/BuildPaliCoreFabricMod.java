@@ -338,7 +338,16 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
             LOGGER.debug("Could not initialize legacy mapping dir: {}", t.getMessage());
         }
 
-        this.historyService = new HistoryServiceImpl(config.getHistoryMaxUndoCount());
+        this.historyService = new HistoryServiceImpl(config.getHistoryMaxUndoCount()) {
+            @Override
+            public void record(String sourceId, dev.buildpali.api.history.ChangeSet changeSet) {
+                super.record(sourceId, changeSet);
+                // Ctrl+Z ("history undo" = auto) undoes whichever came last: a selection
+                // change or a block edit. Only sculpt ever reported its edits, so after
+                // any set/shape/brush/paste, Ctrl+Z undid the selection instead.
+                dev.buildpali.core.platform.fabric.v1_21_1.service.UnifiedHistoryService.recordBlockEdit(sourceId);
+            }
+        };
 
         clipboardManager = new ClipboardManager(FabricLoader.getInstance().getConfigDir());
         clipboardManager.setMaxBlocks(config.getClipboardMaxBlocks());

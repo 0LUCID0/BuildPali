@@ -84,6 +84,12 @@ public final class UnifiedHistoryService {
     /**
      * Performs undo and returns the type of operation that was undone.
      */
+    public static HistoryEntry.Type getRedoType(String playerId) {
+        UnifiedHistory history = playerHistories.get(playerId);
+        if (history == null || history.redoStack.isEmpty()) return null;
+        return history.redoStack.peek().type;
+    }
+
     public static HistoryEntry.Type undo(String playerId) {
         UnifiedHistory history = playerHistories.get(playerId);
         if (history == null || history.undoStack.isEmpty()) return null;
@@ -96,6 +102,30 @@ public final class UnifiedHistoryService {
     /**
      * Performs redo and returns the type of operation that was redone.
      */
+    /**
+     * A block undo of {@code times} edits: moves up to that many BLOCK_EDIT entries
+     * from the undo stack to the redo stack (stopping at a selection change), so the
+     * next auto undo sees what actually came before.
+     */
+    public static void undoBlockEdits(String playerId, int times) {
+        UnifiedHistory history = playerHistories.get(playerId);
+        if (history == null) return;
+        for (int i = 0; i < times && !history.undoStack.isEmpty()
+                && history.undoStack.peek().type == HistoryEntry.Type.BLOCK_EDIT; i++) {
+            history.redoStack.push(history.undoStack.pop());
+        }
+    }
+
+    /** Mirror of {@link #undoBlockEdits} for a block redo. */
+    public static void redoBlockEdits(String playerId, int times) {
+        UnifiedHistory history = playerHistories.get(playerId);
+        if (history == null) return;
+        for (int i = 0; i < times && !history.redoStack.isEmpty()
+                && history.redoStack.peek().type == HistoryEntry.Type.BLOCK_EDIT; i++) {
+            history.undoStack.push(history.redoStack.pop());
+        }
+    }
+
     public static HistoryEntry.Type redo(String playerId) {
         UnifiedHistory history = playerHistories.get(playerId);
         if (history == null || history.redoStack.isEmpty()) return null;

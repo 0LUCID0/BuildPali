@@ -81,7 +81,8 @@ public final class UnifiedHistoryHandler {
 
         switch (type.toLowerCase(Locale.ROOT)) {
             case "auto": {
-                UnifiedHistoryService.HistoryEntry.Type lastType = UnifiedHistoryService.getUndoType(playerId);
+                // Redo what was undone last — the top of the *redo* stack.
+                UnifiedHistoryService.HistoryEntry.Type lastType = UnifiedHistoryService.getRedoType(playerId);
                 if (lastType != null) {
                     if (lastType == UnifiedHistoryService.HistoryEntry.Type.SELECTION_CHANGE) {
                         return SelectionHistoryHandler.redoSelection(ctx, playerId, player);
@@ -118,10 +119,14 @@ public final class UnifiedHistoryHandler {
     }
 
     public static int undoBlock(CommandContext<ServerCommandSource> ctx, int times) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player != null) UnifiedHistoryService.undoBlockEdits(player.getUuidAsString(), times);
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "undo " + times);
     }
 
     public static int redoBlock(CommandContext<ServerCommandSource> ctx, int times) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player != null) UnifiedHistoryService.redoBlockEdits(player.getUuidAsString(), times);
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "redo " + times);
     }
 
