@@ -344,6 +344,9 @@ public final class EditorInteractionTestHarness {
         }
     }
 
+    /** Natural terrain captured before edit.regen_restores_terrain edits it. */
+    private static final java.util.Map<BlockPos, net.minecraft.block.BlockState> REGEN_SNAPSHOT = new java.util.LinkedHashMap<>();
+
     /** Presses a key on the open editor screen, as the keyboard would. */
     private static void pressKey(int keyCode, int modifiers) {
         if (MC.currentScreen == null) {
@@ -1511,6 +1514,43 @@ public final class EditorInteractionTestHarness {
                     ? "PASS union of two boxes filled just the boxes (16), not the gap"
                     : "FAIL gold=" + gold + " gapEmpty=" + gapEmpty + " (24 = filled the bounding box)";
             }, 1));
+
+        // 9r) edit regen — 감사에서 마지막으로 남은 죽은 명령. 자연 지형 네 기둥의 맨 위 3칸을
+        //     편집 전에 찍어 두고, 금으로 덮은 뒤 regen → 12칸이 원래 상태와 정확히 같아야 한다.
+        //     (맨 위 층은 표면 규칙이 정한다: 광석·나무 같은 지형지물은 없는 층.)
+        CASES.add(new Case("edit.regen_restores_terrain", 61,
+            () -> {
+                REGEN_SNAPSHOT.clear();
+                int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
+                for (int dx = 1; dx <= 2; dx++) for (int dz = 1; dz <= 2; dz++) {
+                    BlockPos c = regionMin(61).add(dx, 0, dz);
+                    int top = MC.world.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ());
+                    for (int y = top - 3; y <= top - 1; y++) {
+                        BlockPos q = new BlockPos(c.getX(), y, c.getZ());
+                        REGEN_SNAPSHOT.put(q, MC.world.getBlockState(q));
+                    }
+                    lo = Math.min(lo, top - 3);
+                    hi = Math.max(hi, top - 1);
+                }
+                BlockPos a = new BlockPos(regionMin(61).getX() + 1, lo, regionMin(61).getZ() + 1);
+                BlockPos b = new BlockPos(regionMin(61).getX() + 2, hi, regionMin(61).getZ() + 2);
+                runCommand("sel pos1 " + xyz(a).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(b).replace(',', ' '));
+                GuiEditorPackets.op("set", "gold_block");                 // packet: after the commands
+            },
+            () -> runCommand("edit regen"),
+            () -> {
+                int same = 0;
+                String first = "";
+                for (var e : REGEN_SNAPSHOT.entrySet()) {
+                    var now = MC.world.getBlockState(e.getKey());
+                    if (now.equals(e.getValue())) same++;
+                    else if (first.isEmpty()) first = e.getKey().toShortString() + " " + e.getValue() + " -> " + now;
+                }
+                return same == REGEN_SNAPSHOT.size()
+                    ? "PASS regen put all " + same + " surface cells back exactly as generated"
+                    : "FAIL " + same + "/" + REGEN_SNAPSHOT.size() + " restored; first diff: " + first;
+            }, 2));
 
         // 9j) 블루프린트 브라우저 왕복 — 패널 버튼이 실제로 보내는 순서 그대로:
         //     [저장] save_selection + list  →  [목록 항목 클릭] 목록에 뜬 이름 그대로 load  →  배치.
