@@ -1667,6 +1667,46 @@ public final class EditorInteractionTestHarness {
                     : "FAIL replacedWithDiamond=" + replaced + " becameDirt=" + dirt + " pickedBlockKept=" + pickedKept;
             }, 3));
 
+        // 편집 순서 — WorldEdit 처럼 보낸 순서대로. 큰 set(1000칸) 뒤에 그 안의 작은 set(8칸)을
+        //     보내면 작은 쪽이 남아야 한다. 예전엔 한 플레이어 작업이 3개까지 동시에 돌아, 먼저 끝난
+        //     작은 set 을 늦게 끝난 큰 set 이 덮어썼다(금 0).
+        CASES.add(new Case("edit.jobs_apply_in_order", 73,
+            () -> {},
+            () -> {
+                BlockPos r = regionMin(73);
+                runCommand("sel pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(10, 10, 10)).replace(',', ' '));
+                runCommand("edit set stone");
+                runCommand("sel pos1 " + xyz(r.add(4, 4, 4)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(5, 5, 5)).replace(',', ' '));
+                runCommand("edit set gold_block");
+            },
+            () -> {
+                int gold = countOf(MC, 73, "minecraft:gold_block");
+                int stone = countOf(MC, 73, "minecraft:stone");
+                return (gold == 8 && stone == 992)
+                    ? "PASS the later small set landed on top of the earlier big one (8 gold in 992 stone)"
+                    : "FAIL gold=" + gold + " stone=" + stone + " (0 gold = the big set finished last and overwrote it)";
+            }, 2));
+
+        // 작업 자리 누수 — 잘못된 바이옴 명령은 일찍 끝나며 작업 자리를 돌려주지 않았다. 세 번이면
+        //     한 플레이어의 자리가 모두 막혀 그 뒤 편집이 영영 대기했다. 세 번 틀린 뒤 set 이 적용돼야 한다.
+        CASES.add(new Case("edit.bad_biome_frees_slot", 74,
+            () -> {},
+            () -> {
+                BlockPos r = regionMin(74);
+                runCommand("util setbiome harness_no_such_biome");
+                runCommand("util setbiome harness_no_such_biome");
+                runCommand("util setbiome harness_no_such_biome");
+                runCommand("sel pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                runCommand("edit set gold_block");
+            },
+            () -> isBlock(regionMin(74).add(1, 1, 1), "minecraft:gold_block")
+                    ? "PASS after three failed biome commands the next edit still ran"
+                    : "FAIL the edit after three failed biome commands never ran (job slots leaked)",
+            1));
+
         // 9k) 에디터 단축키 — 설정 창에서 바꿀 수는 있었지만 에디터 안에서는 아무 동작도 안 했다.
         //     실제 에디터 화면의 keyPressed 로 누른다(화면 → 디스패처 → 패킷 전부 실제 경로).
         CASES.add(new Case("keys.ctrl_z_undoes", 56,
