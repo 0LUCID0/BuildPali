@@ -108,6 +108,15 @@ public final class ViewportRaycastManager {
     }
 
     public static BlockHitResult getCurrentHit() {
+        if (testRayOrigin != null && testRayDirection != null) {
+            // test hook: the block under the synthetic cursor, like the per-frame raycast
+            MinecraftClient client = MinecraftClient.getInstance();
+            if (client != null && client.world != null && client.player != null) {
+                return client.world.raycast(new RaycastContext(testRayOrigin,
+                        testRayOrigin.add(testRayDirection.normalize().multiply(MAX_RAYCAST_DISTANCE)),
+                        RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, client.player));
+            }
+        }
         if (currentHit != null) return currentHit;
         MinecraftClient client = MinecraftClient.getInstance();
         if (client != null && client.crosshairTarget instanceof BlockHitResult bhr) {

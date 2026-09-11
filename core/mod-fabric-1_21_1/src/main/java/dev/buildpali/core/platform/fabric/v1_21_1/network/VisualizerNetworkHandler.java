@@ -45,9 +45,14 @@ public final class VisualizerNetworkHandler {
     }
 
     public static void sendGhostBlockMap(ServerPlayerEntity player, Map<BlockPos, Integer> map) {
+        sendGhostBlockMap(player, map, true);
+    }
+
+    /** @param clipboard false for a move/clone drag snapshot, which must not replace the paste preview */
+    public static void sendGhostBlockMap(ServerPlayerEntity player, Map<BlockPos, Integer> map, boolean clipboard) {
         try {
             if (player == null) return;
-            SelectionCustomPayloads.GhostPacketPayload payload = new SelectionCustomPayloads.GhostPacketPayload(map);
+            SelectionCustomPayloads.GhostPacketPayload payload = new SelectionCustomPayloads.GhostPacketPayload(map, clipboard);
             ServerPlayNetworking.send(player, payload);
         } catch (Exception e) {
             LOGGER.log(Level.WARNING, "Failed to send ghost packet", e);

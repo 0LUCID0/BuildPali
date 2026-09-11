@@ -36,21 +36,30 @@ public final class BasicClipboardActionHandler {
             final int count = n;
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
                 cut ? "msg.cut.success" : "msg.copy.success", "count", String.valueOf(count)), false);
-            // Hand the client the copied blocks so the paste preview can draw them.
-            // (The old path sent this from ShapeCommandExecutor's "copy" branch, which
-            // this no longer goes through.)
-            try {
-                var cb = BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString());
-                if (cb != null) {
-                    dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBiomeGhostHelper
-                        .sendClipboardGhostMapFromClipboard(player, cb);
-                }
-            } catch (Exception ignored) { }
+            syncGhost(player);
             return 1;
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
             return 0;
         }
+    }
+
+    /**
+     * Sends the current clipboard to the client's paste preview (an empty map clears
+     * it). Only copy used to, so after a rotate, flip, clear or history step the
+     * preview kept showing the old clipboard.
+     */
+    private static void syncGhost(ServerPlayerEntity player) {
+        try {
+            var cb = BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString());
+            if (cb != null && cb.getBlockCount() > 0) {
+                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBiomeGhostHelper
+                    .sendClipboardGhostMapFromClipboard(player, cb);
+            } else {
+                dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler
+                    .sendGhostBlockMap(player, java.util.Map.of(), true);
+            }
+        } catch (Exception ignored) { }
     }
 
     public static int executeCopyWithOptions(CommandContext<ServerCommandSource> ctx, boolean entities, boolean biomes) {
@@ -110,6 +119,7 @@ public final class BasicClipboardActionHandler {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
                 return 0;
             }
+            syncGhost(source.getPlayerOrThrow());
             final int deg = angle;
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
                 "msg.rotate.success", "angle", String.valueOf(deg)), false);
@@ -128,6 +138,7 @@ public final class BasicClipboardActionHandler {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
                 return 0;
             }
+            syncGhost(source.getPlayerOrThrow());
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
                 "msg.flip.success", "axis", direction), false);
             return 1;
@@ -142,6 +153,7 @@ public final class BasicClipboardActionHandler {
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
             BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), null);
+            syncGhost(player);
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clipboard.cleared"), false);
             return 1;
         } catch (Exception e) {
@@ -237,6 +249,7 @@ public final class BasicClipboardActionHandler {
                 return 0;
             }
             BuildPaliCoreFabricMod.setPlayerClipboard(id, cb);
+            syncGhost(player);
             final String slot = String.valueOf(
                 dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory.cursor(id));
             final String blocks = String.valueOf(cb.getBlockCount());
@@ -269,6 +282,7 @@ public final class BasicClipboardActionHandler {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
                 return 0;
             }
+            syncGhost(source.getPlayerOrThrow());
             final int count = n;
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
                 "msg.count.result", "count", String.valueOf(count)), false);

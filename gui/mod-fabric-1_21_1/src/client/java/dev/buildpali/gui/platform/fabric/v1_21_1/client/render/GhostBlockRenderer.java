@@ -34,6 +34,18 @@ public final class GhostBlockRenderer {
         WorldRenderEvents.LAST.register(GhostBlockRenderer::render);
     }
 
+    /**
+     * Where a paste lands: the empty cell on the face under the cursor. The ghost blocks,
+     * the bounding box and the paste buttons all use this, so what the preview shows is
+     * where the blocks go (the box used the crosshair's block, the buttons the player's feet).
+     *
+     * @return the anchor, or null when the cursor isn't over a block
+     */
+    public static BlockPos pasteAnchor() {
+        BlockHitResult bhr = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.previewHit();
+        return bhr == null ? null : bhr.getBlockPos().offset(bhr.getSide());
+    }
+
     private static void render(WorldRenderContext context) {
         EditorState f = EditorState.get();
 
@@ -92,7 +104,7 @@ public final class GhostBlockRenderer {
 
         java.util.Map<BlockPos, Integer> blocks;
         try {
-            blocks = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getBlocks();
+            blocks = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getDragBlocks();
         } catch (Exception e) {
             return;
         }
@@ -166,9 +178,8 @@ public final class GhostBlockRenderer {
     private static boolean renderActualClipboardBlocks(WorldRenderContext context,
             java.util.Map<BlockPos, Integer> blocks, EditorState f) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        BlockHitResult bhr = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.previewHit();
-        if (mc == null || mc.world == null || bhr == null) return false;
-        BlockPos paste = bhr.getBlockPos().offset(bhr.getSide()); // 가리킨 면 위에 붙여넣기
+        BlockPos paste = pasteAnchor();
+        if (mc == null || mc.world == null || paste == null) return false;
 
         MatrixStack matrices = context.matrixStack();
         if (matrices == null) return false;
@@ -222,9 +233,8 @@ public final class GhostBlockRenderer {
      */
     private static void renderPastePreview(WorldRenderContext context, EditorState f) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        BlockHitResult blockHit = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.previewHit();
-        if (mc == null || blockHit == null) return;
-        BlockPos base = blockHit.getBlockPos().offset(blockHit.getSide()); // 가리킨 면 위에 배치
+        BlockPos base = pasteAnchor();
+        if (mc == null || base == null) return;
 
         MatrixStack matrices = context.matrixStack();
         if (matrices == null) return;

@@ -106,7 +106,7 @@ public final class ServerEditorActionHandler {
                     var sel = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod
                         .getPlayerSelection(player.getUuidAsString());
                     if (sel != null && sel.isComplete()) {
-                        ShapeBiomeGhostHelper.sendClipboardGhostMap(player, (ServerWorld) player.getWorld(), sel);
+                        ShapeBiomeGhostHelper.sendSelectionGhostMap(player, (ServerWorld) player.getWorld(), sel, false);
                     }
                 } catch (Exception ignored) { }
                 return;

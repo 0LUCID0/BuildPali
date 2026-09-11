@@ -60,11 +60,13 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
                 SelectionCustomPayloads.GHOST_ID,
                 (payload, context) -> {
                     Map<BlockPos, Integer> blocks = payload.blocks();
-                    // Forward to GUI module's ClipboardGhostStore via reflection
+                    // Forward to GUI module's ClipboardGhostStore via reflection; the flag keeps
+                    // a move/clone drag snapshot from replacing the paste preview.
                     try {
                         Class<?> storeClass = Class.forName(
                             "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore");
-                        storeClass.getMethod("setBlocks", Map.class).invoke(null, blocks);
+                        storeClass.getMethod("setBlocks", Map.class, boolean.class)
+                            .invoke(null, blocks, payload.clipboard());
                     } catch (Exception ignored) {}
                 }
             );

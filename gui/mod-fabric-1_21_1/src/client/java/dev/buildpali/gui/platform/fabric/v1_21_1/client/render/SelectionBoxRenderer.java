@@ -181,7 +181,7 @@ public final class SelectionBoxRenderer {
 
         // 클립보드 붙여넣기 프리뷰
         if (f.clipboardPreviewActive && f.clipboardW > 0) {
-            BlockPos base = targetPos();
+            BlockPos base = GhostBlockRenderer.pasteAnchor();   // same anchor as the ghost and the paste
             if (base != null) {
                 matrices.push();
                 matrices.translate(-camPos.x, -camPos.y, -camPos.z);
@@ -298,10 +298,5 @@ public final class SelectionBoxRenderer {
         WorldRenderer.drawBox(m, lines, new Box(x1, y1, z1, x2, y2, z2), r, g, b, alpha);
     }
 
-    private static BlockPos targetPos() {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc == null) return null;
-        return mc.crosshairTarget instanceof BlockHitResult h ? h.getBlockPos() : null;
-    }
 }
 

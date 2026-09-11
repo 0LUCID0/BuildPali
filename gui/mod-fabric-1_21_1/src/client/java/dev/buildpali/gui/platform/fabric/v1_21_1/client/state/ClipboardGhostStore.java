@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.Collections;
@@ -9,26 +10,61 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * Thread-safe store for the most recently received clipboard ghost-block map.
+ * Thread-safe store for the ghost-block maps the server sends.
  *
- * <p>The server sends a {@code GhostPacketPayload} (relative block positions + raw state IDs)
- * whenever the player performs {@code /bp clip copy}.  The network receiver (in the core
- * client initialiser) calls {@link #setBlocks(Map)}.  The GUI renderer calls
- * {@link #getBlocks()} each frame to draw the live paste preview.</p>
+ * <p>Two kinds arrive on the same packet and are kept apart: the player's
+ * <em>clipboard</em> (copy, blueprint load, rotate/flip, history step — drives the
+ * paste preview) and a <em>drag snapshot</em> of the selection taken when a move/clone
+ * grab starts. They used to share one map, so a drag replaced what the paste preview
+ * showed. The network receiver (in the core client initialiser) calls
+ * {@link #setBlocks(Map, boolean)}; renderers read {@link #getBlocks()} /
+ * {@link #getDragBlocks()} each frame.</p>
  *
- * <p>Block positions are stored as offsets from the selection origin so that the
- * renderer can translate them to the paste-cursor position.</p>
+ * <p>Block positions are offsets from the minimum corner, so the renderer can
+ * translate them to the paste position.</p>
  */
 public final class ClipboardGhostStore {
 
     private static final AtomicReference<Map<BlockPos, Integer>> BLOCKS =
             new AtomicReference<>(Collections.emptyMap());
+    private static final AtomicReference<Map<BlockPos, Integer>> DRAG =
+            new AtomicReference<>(Collections.emptyMap());
 
     private ClipboardGhostStore() {}
 
-    /** Called from the network receiver thread when a ghost-block packet arrives. */
+    /** Clipboard contents (older senders without the flag). */
     public static void setBlocks(Map<BlockPos, Integer> blocks) {
-        BLOCKS.set(blocks != null ? blocks : Collections.emptyMap());
+        setBlocks(blocks, true);
+    }
+
+    /**
+     * Called from the network receiver thread when a ghost-block packet arrives.
+     *
+     * @param clipboard true for the clipboard (also switches the paste preview on, sized
+     *                  to the blocks, or off when empty); false for a drag snapshot
+     */
+    public static void setBlocks(Map<BlockPos, Integer> blocks, boolean clipboard) {
+        Map<BlockPos, Integer> map = blocks != null ? blocks : Collections.emptyMap();
+        if (!clipboard) {
+            DRAG.set(map);
+            return;
+        }
+        BLOCKS.set(map);
+        // The preview used to switch on only after a GUI copy (which knew the selection's
+        // size), so a loaded blueprint or a CLI copy never showed; the map is the truth.
+        int w = 0, h = 0, d = 0;
+        for (BlockPos p : map.keySet()) {
+            w = Math.max(w, p.getX() + 1);
+            h = Math.max(h, p.getY() + 1);
+            d = Math.max(d, p.getZ() + 1);
+        }
+        final int fw = w, fh = h, fd = d;
+        Runnable apply = () -> {
+            if (fw > 0) EditorState.get().setClipboard(fw, fh, fd);
+            else EditorState.get().clearClipboard();
+        };
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc != null) mc.execute(apply); else apply.run();
     }
 
     /** Returns the current clipboard ghost-block map (never null; may be empty). */
@@ -36,7 +72,12 @@ public final class ClipboardGhostStore {
         return BLOCKS.get();
     }
 
-    /** Returns true if the store has at least one block entry. */
+    /** The selection snapshot for an in-progress move/clone drag (never null; may be empty). */
+    public static Map<BlockPos, Integer> getDragBlocks() {
+        return DRAG.get();
+    }
+
+    /** Returns true if the store has at least one clipboard block entry. */
     public static boolean hasBlocks() {
         return !BLOCKS.get().isEmpty();
     }
@@ -53,5 +94,6 @@ public final class ClipboardGhostStore {
     /** Clears the store (e.g. on disconnect or new session). */
     public static void clear() {
         BLOCKS.set(Collections.emptyMap());
+        DRAG.set(Collections.emptyMap());
     }
 }

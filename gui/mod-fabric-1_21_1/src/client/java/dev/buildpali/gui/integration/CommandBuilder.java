@@ -122,7 +122,16 @@ public class CommandBuilder {
     }
 
     public static void sendPasteCommand() {
-        GuiEditorPackets.op("paste");
+        // Paste where the preview shows it (the face under the cursor); only with no
+        // preview anchor fall back to the player's position, as /bp clip paste does.
+        BlockPos anchor = EditorState.get().clipboardPreviewActive
+            ? dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer.pasteAnchor()
+            : null;
+        if (anchor != null) {
+            GuiEditorPackets.pasteAt(anchor);
+        } else {
+            GuiEditorPackets.op("paste");
+        }
         EditorState.get().showToast(Text.translatable("gui.toast.clip_paste").getString(), false);
     }
 

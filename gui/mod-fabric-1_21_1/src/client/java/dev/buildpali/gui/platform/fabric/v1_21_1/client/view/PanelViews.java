@@ -643,7 +643,7 @@ public class PanelViews {
         // 선택한 블루프린트를 커서 위치에 배치 / 삭제
         if (selected != null && !selected.isEmpty()) {
             content.child(halfBtnRow(
-                Text.translatable("gui.panel.io.place").getString(), b -> GuiEditorPackets.op("paste"),
+                Text.translatable("gui.panel.io.place").getString(), b -> CommandBuilder.sendPasteCommand(),
                 Text.translatable("gui.panel.io.delete").getString(), b -> {
                     GuiEditorPackets.schemDelete(selected);
                     SchematicListStore.setSelected("");

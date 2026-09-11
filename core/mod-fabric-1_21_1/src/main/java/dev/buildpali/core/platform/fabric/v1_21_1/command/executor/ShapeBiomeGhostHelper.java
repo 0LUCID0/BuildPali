@@ -43,6 +43,18 @@ public final class ShapeBiomeGhostHelper {
             ServerPlayerEntity player,
             ServerWorld world,
             SelectionService sel) {
+        sendSelectionGhostMap(player, world, sel, true);
+    }
+
+    /**
+     * The selection's blocks as a ghost map. {@code clipboard=false} marks a move/clone
+     * drag snapshot, which the client keeps apart from the paste preview.
+     */
+    public static void sendSelectionGhostMap(
+            ServerPlayerEntity player,
+            ServerWorld world,
+            SelectionService sel,
+            boolean clipboard) {
         try {
             BlockPos3i min = sel.getMin();
             BlockPos3i max = sel.getMax();
@@ -66,7 +78,7 @@ public final class ShapeBiomeGhostHelper {
                     }
                 }
             }
-            VisualizerNetworkHandler.sendGhostBlockMap(player, ghostMap);
+            VisualizerNetworkHandler.sendGhostBlockMap(player, ghostMap, clipboard);
         } catch (Exception e) {
             LOGGER.log(Level.WARNING, "sendClipboardGhostMap failed: " + e.getMessage());
         }
@@ -108,6 +120,9 @@ public final class ShapeBiomeGhostHelper {
                 if (id == null || id.contains("air")) continue;
                 BlockState state = resolveState(id);
                 if (state == null) continue;
+                // the preview must show what the paste places: orientation included
+                state = dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates
+                    .withProperties(state, block.getProperties());
                 ghostMap.put(
                     new BlockPos(pos.getX() - min[0], pos.getY() - min[1], pos.getZ() - min[2]),
                     net.minecraft.block.Block.STATE_IDS.getRawId(state));
