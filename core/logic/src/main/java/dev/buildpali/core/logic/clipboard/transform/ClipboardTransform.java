@@ -80,6 +80,30 @@ public final class ClipboardTransform {
     }
 
     // ========================================================================
+    // Block-state rules
+    // ========================================================================
+
+    /**
+     * Turns block-state strings ("minecraft:oak_stairs[facing=east]") with the blocks.
+     * {@link #DEFAULT_STATES} is the hand-written rules in this class, which know
+     * facing/axis/rotation/hinge/half/shape only; a platform can supply its game's
+     * per-block rules, which also cover rails, fences, walls, vines, mushroom faces...
+     */
+    public interface StateTransformer {
+        String rotate(String blockState, Rotation rotation);
+        String flip(String blockState, FlipAxis axis);
+    }
+
+    public static final StateTransformer DEFAULT_STATES = new StateTransformer() {
+        @Override public String rotate(String blockState, Rotation rotation) {
+            return rotateBlockState(blockState, rotation);
+        }
+        @Override public String flip(String blockState, FlipAxis axis) {
+            return flipBlockState(blockState, axis);
+        }
+    };
+
+    // ========================================================================
     // Rotation Operations
     // ========================================================================
 
@@ -91,6 +115,11 @@ public final class ClipboardTransform {
      * @return new transformed clipboard data
      */
     public static TransformedClipboard rotate(ClipboardData source, Rotation rotation) {
+        return rotate(source, rotation, DEFAULT_STATES);
+    }
+
+    /** {@link #rotate(ClipboardData, Rotation)} with the given block-state rules. */
+    public static TransformedClipboard rotate(ClipboardData source, Rotation rotation, final StateTransformer states) {
         if (rotation == Rotation.NONE) {
             return new TransformedClipboard(source);
         }
@@ -141,7 +170,7 @@ public final class ClipboardTransform {
                     }
 
                     // Rotate block state properties (cached)
-                    String rotatedState = stateCache.computeIfAbsent(blockState, bs -> rotateBlockState(bs, rotation));
+                    String rotatedState = stateCache.computeIfAbsent(blockState, bs -> states.rotate(bs, rotation));
                     result.setBlock(newX, y, newZ, rotatedState);
                 }
             }
@@ -293,6 +322,11 @@ public final class ClipboardTransform {
      * @return new transformed clipboard data
      */
     public static TransformedClipboard flip(ClipboardData source, FlipAxis axis) {
+        return flip(source, axis, DEFAULT_STATES);
+    }
+
+    /** {@link #flip(ClipboardData, FlipAxis)} with the given block-state rules. */
+    public static TransformedClipboard flip(ClipboardData source, final FlipAxis axis, final StateTransformer states) {
         int width = source.getWidth();
         int height = source.getHeight();
         int length = source.getLength();
@@ -316,7 +350,7 @@ public final class ClipboardTransform {
                     }
 
                     // Flip block state properties (cached)
-                    String flippedState = stateCache.computeIfAbsent(blockState, bs -> flipBlockState(bs, axis));
+                    String flippedState = stateCache.computeIfAbsent(blockState, bs -> states.flip(bs, axis));
                     result.setBlock(newX, newY, newZ, flippedState);
                 }
             }
@@ -376,6 +410,13 @@ public final class ClipboardTransform {
                 else if (half.equals("upper")) props.put("half", "lower");
                 else if (half.equals("lower")) props.put("half", "upper");
             }
+            // Other up/down properties. Minecraft has no vertical mirror, so these hand
+            // rules stay in use even where the platform supplies its own state rules.
+            swapValue(props, "type", "top", "bottom");              // slabs
+            swapValue(props, "face", "floor", "ceiling");           // buttons, levers, grindstones
+            swapValue(props, "attachment", "floor", "ceiling");     // bells
+            swapValue(props, "vertical_direction", "up", "down");   // pointed dripstone
+            swapValue(props, "hanging", "true", "false");           // lanterns
         }
 
         // Flip shape property (stairs)
@@ -391,6 +432,13 @@ public final class ClipboardTransform {
         }
 
         return blockId + "[" + serializeProperties(props) + "]";
+    }
+
+    /** Swaps {@code key}'s value between {@code a} and {@code b}; other values are left alone. */
+    private static void swapValue(Map<String, String> props, String key, String a, String b) {
+        String v = props.get(key);
+        if (a.equals(v)) props.put(key, b);
+        else if (b.equals(v)) props.put(key, a);
     }
 
     /**

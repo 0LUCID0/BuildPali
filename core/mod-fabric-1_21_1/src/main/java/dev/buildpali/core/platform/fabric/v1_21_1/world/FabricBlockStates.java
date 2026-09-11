@@ -48,6 +48,21 @@ public final class FabricBlockStates {
         return out;
     }
 
+    /** "minecraft:oak_stairs[facing=east,half=top,...]" — properties sorted by name. */
+    public static String toStateString(BlockState state) {
+        String id = net.minecraft.registry.Registries.BLOCK.getId(state.getBlock()).toString();
+        Map<String, String> props = propertiesOf(state);
+        if (props.isEmpty()) return id;
+        StringBuilder sb = new StringBuilder(id).append('[');
+        boolean first = true;
+        for (Map.Entry<String, String> e : new java.util.TreeMap<>(props).entrySet()) {
+            if (!first) sb.append(',');
+            sb.append(e.getKey()).append('=').append(e.getValue());
+            first = false;
+        }
+        return sb.append(']').toString();
+    }
+
     private static <T extends Comparable<T>> BlockState with(BlockState state, Property<T> prop, String value) {
         Optional<T> parsed = prop.parse(value);
         return parsed.isPresent() ? state.with(prop, parsed.get()) : state;

@@ -219,6 +219,44 @@ class ClipboardTransformTest {
     }
 
     @Test
+    @DisplayName("Flip Y moves real slabs, buttons and bells to the other side")
+    void testFlipYRealVerticalProperties() {
+        // Real slabs use type=top|bottom (the test above uses half=, which slabs don't have)
+        TestClipboard source = new TestClipboard(1, 3, 1);
+        source.setBlock(0, 0, 0, "minecraft:oak_slab[type=bottom,waterlogged=false]");
+        source.setBlock(0, 1, 0, "minecraft:stone_button[face=floor,facing=north,powered=false]");
+        source.setBlock(0, 2, 0, "minecraft:bell[attachment=ceiling,facing=north,powered=false]");
+
+        TransformedClipboard result = ClipboardTransform.flip(source, FlipAxis.Y);
+
+        assertTrue(result.getBlock(0, 2, 0).contains("type=top"), result.getBlock(0, 2, 0));
+        assertTrue(result.getBlock(0, 1, 0).contains("face=ceiling"), result.getBlock(0, 1, 0));
+        assertTrue(result.getBlock(0, 0, 0).contains("attachment=floor"), result.getBlock(0, 0, 0));
+        // a double slab is neither side
+        TestClipboard dbl = new TestClipboard(1, 1, 1);
+        dbl.setBlock(0, 0, 0, "minecraft:oak_slab[type=double,waterlogged=false]");
+        assertTrue(ClipboardTransform.flip(dbl, FlipAxis.Y).getBlock(0, 0, 0).contains("type=double"));
+    }
+
+    @Test
+    @DisplayName("A supplied StateTransformer replaces the built-in state rules")
+    void testCustomStateTransformer() {
+        TestClipboard source = new TestClipboard(2, 1, 1);
+        source.setBlock(0, 0, 0, "test:block[k=v]");
+        StateTransformer tagging = new StateTransformer() {
+            @Override public String rotate(String s, Rotation r) { return s + "#rot" + r.getDegrees(); }
+            @Override public String flip(String s, FlipAxis a) { return s + "#flip" + a; }
+        };
+
+        TransformedClipboard rotated = ClipboardTransform.rotate(source, Rotation.CW_90, tagging);
+        TransformedClipboard flipped = ClipboardTransform.flip(source, FlipAxis.X, tagging);
+
+        // positions still move by the built-in geometry; only the state text is delegated
+        assertEquals("test:block[k=v]#rot90", rotated.getBlock(0, 0, 0));
+        assertEquals("test:block[k=v]#flipX", flipped.getBlock(1, 0, 0));
+    }
+
+    @Test
     @DisplayName("Flip transforms door hinge")
     void testFlipDoorHinge() {
         TestClipboard source = new TestClipboard(1, 1, 1);

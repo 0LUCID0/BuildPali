@@ -194,9 +194,11 @@ public final class ClipboardEngine {
 
             ClipboardTransform.ClipboardData result;
             if (flipAxis != null) {
-                result = ClipboardTransform.flip(source, parseFlipAxis(flipAxis));
+                result = ClipboardTransform.flip(source, parseFlipAxis(flipAxis),
+                        dev.buildpali.core.platform.fabric.v1_21_1.world.MinecraftStateTransformer.INSTANCE);
             } else {
-                result = ClipboardTransform.rotate(source, ClipboardTransform.Rotation.fromDegrees(degrees));
+                result = ClipboardTransform.rotate(source, ClipboardTransform.Rotation.fromDegrees(degrees),
+                        dev.buildpali.core.platform.fabric.v1_21_1.world.MinecraftStateTransformer.INSTANCE);
             }
 
             ClipboardImpl out = new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
