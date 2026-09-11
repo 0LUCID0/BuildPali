@@ -967,6 +967,80 @@ public final class EditorInteractionTestHarness {
                     : "FAIL facing=" + facing.asString() + " consistent=" + consistent + " turned=" + turned;
             }, 3));
 
+        // 9y') 회전/반전이 "모든" 속성을 돌리는지 — 손으로 쓴 규칙은 facing/axis/rotation 만 알아서
+        //      버섯 블록 면·울타리·레일·벽 연결은 옛 방향 그대로 남았다. 버섯 면(north/east/...)은
+        //      이웃이 버섯일 때만 갱신되므로 배치 후에도 그대로 남아 판정이 결정적이다.
+        CASES.add(new Case("state.rotate_all_properties", 41,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(41).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(41).add(1, 1, 1));
+                GuiEditorPackets.op("set",
+                    "brown_mushroom_block[north=true,east=false,south=false,west=false,up=false,down=false]");
+            },
+            () -> GuiEditorPackets.op("rotate_sel", 90),
+            () -> {
+                String faces = mushroomFaces(regionMin(41).add(1, 1, 1));
+                return "east".equals(faces)
+                    ? "PASS rotated 90: the cap face moved north -> east"
+                    : "FAIL faces=" + faces + " (expected east; north = hand rules ignored the face)";
+            }, 2));
+
+        CASES.add(new Case("state.flip_all_properties", 42,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(42).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(42).add(1, 1, 1));
+                GuiEditorPackets.op("set",
+                    "brown_mushroom_block[north=false,east=true,south=false,west=false,up=false,down=false]");
+            },
+            () -> GuiEditorPackets.op("flip_sel", 1, "x"),
+            () -> {
+                String faces = mushroomFaces(regionMin(42).add(1, 1, 1));
+                return "west".equals(faces)
+                    ? "PASS mirrored across X: the cap face moved east -> west"
+                    : "FAIL faces=" + faces + " (expected west)";
+            }, 2));
+
+        // 9y'') 상하 반전 — 진짜 반블록은 half 가 아니라 type=top|bottom 을 쓴다(기존 단위 테스트는
+        //       존재하지 않는 half= 로 확인해서 통과했었다).
+        CASES.add(new Case("state.flip_y_slab", 43,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(43).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(43).add(1, 1, 1));
+                GuiEditorPackets.op("set", "oak_slab[type=bottom]");
+            },
+            () -> GuiEditorPackets.op("flip_sel", 1, "y"),
+            () -> {
+                var st = MC.world.getBlockState(regionMin(43).add(1, 1, 1));
+                if (!(st.getBlock() instanceof net.minecraft.block.SlabBlock)) {
+                    return "FAIL no slab: " + st;
+                }
+                String type = st.get(net.minecraft.block.SlabBlock.TYPE).asString();
+                return "top".equals(type)
+                    ? "PASS flipped vertically: slab type bottom -> top"
+                    : "FAIL slab type=" + type + " (expected top)";
+            }, 2));
+
+        // 9s') 스냅샷 복원이 방향까지 되돌리는지 — 예전 스냅샷은 블록 id 만 저장해서
+        //        복원하면 모든 계단이 north/bottom 으로 돌아왔다.
+        //        act: 스냅샷(동기 명령) 먼저, 그 뒤 금블록 덮기(워크큐에서 나중에 실행).
+        CASES.add(new Case("history.snapshot_keeps_state", 44,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(44).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(44).add(1, 1, 1));
+                GuiEditorPackets.op("set", "oak_stairs[facing=east,half=top]");
+            },
+            () -> {
+                runCommand("history snapshot snap_probe");
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> runCommand("history restore snap_probe"),
+            () -> {
+                String st = stairState(regionMin(44).add(1, 1, 1));
+                return "east/top".equals(st)
+                    ? "PASS snapshot restore brought the stair back as east/top"
+                    : "FAIL after restore: " + st + " (expected east/top; north/bottom = id-only snapshot)";
+            }, 3));
+
         // 9j) 블루프린트 브라우저 왕복 — 패널 버튼이 실제로 보내는 순서 그대로:
         //     [저장] save_selection + list  →  [목록 항목 클릭] 목록에 뜬 이름 그대로 load  →  배치.
         //     예전 테스트는 copy 와 save 를 일부러 다른 틱에 나눠 보내 경쟁을 피했는데, 실제 버튼은
@@ -1185,6 +1259,23 @@ public final class EditorInteractionTestHarness {
             LOGGER.warn("[EditorTest] clipboard probe failed: {}", t.toString());
             return -1;
         }
+    }
+
+    /** Which horizontal cap faces of the mushroom block at {@code pos} are on ("east", "north+west", ...). */
+    private static String mushroomFaces(BlockPos pos) {
+        var st = MC.world.getBlockState(pos);
+        if (!(st.getBlock() instanceof net.minecraft.block.MushroomBlock)) {
+            return net.minecraft.registry.Registries.BLOCK.getId(st.getBlock()).toString();
+        }
+        StringBuilder sb = new StringBuilder();
+        String[] names = {"north", "east", "south", "west"};
+        net.minecraft.state.property.BooleanProperty[] props = {
+            net.minecraft.state.property.Properties.NORTH, net.minecraft.state.property.Properties.EAST,
+            net.minecraft.state.property.Properties.SOUTH, net.minecraft.state.property.Properties.WEST};
+        for (int i = 0; i < 4; i++) {
+            if (st.get(props[i])) sb.append(sb.length() == 0 ? "" : "+").append(names[i]);
+        }
+        return sb.length() == 0 ? "none" : sb.toString();
     }
 
     /** "facing/half" of the stair at {@code pos}, or what's there instead. */
