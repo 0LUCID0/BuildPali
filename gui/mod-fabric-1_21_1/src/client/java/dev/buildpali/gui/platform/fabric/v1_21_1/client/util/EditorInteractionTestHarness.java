@@ -321,6 +321,17 @@ public final class EditorInteractionTestHarness {
                 server.getOverworld().getBlockState(pos).getBlock()).toString().equals(blockId), false);
     }
 
+    /** The server-side physics setting for this player (PlacementPhysics, integrated server). */
+    private static boolean serverPhysicsEnabled() {
+        try {
+            return (Boolean) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics")
+                    .getMethod("isEnabled", String.class).invoke(null, MC.player.getUuidAsString());
+        } catch (Throwable t) {
+            LOGGER.warn("[EditorTest] physics probe failed: {}", t.toString());
+            return false;
+        }
+    }
+
     /** Evaluates {@code query} on the integrated server's thread and waits (up to 2 s) for it. */
     private static <T> T onServer(java.util.function.Function<MinecraftServer, T> query, T fallback) {
         MinecraftServer server = MC.getServer();
@@ -1435,6 +1446,47 @@ public final class EditorInteractionTestHarness {
                     ? "PASS R rotated the clipboard 90 degrees: pasted stair faces south"
                     : "FAIL pasted stair: " + st + " (expected south/top; east/top = R did nothing)";
             }, 2));
+
+        // 9k') Ctrl+C / Ctrl+V — 키맵에 아예 없던 복사/붙여넣기. 붙여넣기는 버튼과 같이 미리보기 자리에.
+        CASES.add(new Case("keys.ctrl_c_ctrl_v", 58,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(58).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(58).add(2, 1, 1));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_C, org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL),
+            () -> {
+                BlockPos r = regionMin(58);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(
+                        new net.minecraft.util.math.Vec3d(r.getX() + 1.5, r.getY() + 10, r.getZ() + 1.5),
+                        new net.minecraft.util.math.Vec3d(0, -1, 0));          // top face of +(1,1,1)
+                try {
+                    pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_V, org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL);
+                } finally {
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(null, null);
+                }
+            },
+            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().clipboardPreviewActive
+                    && dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getBlocks().size() == 2,
+            () -> {
+                boolean a = isBlock(regionMin(58).add(1, 2, 1), "minecraft:gold_block");
+                boolean b = isBlock(regionMin(58).add(2, 2, 1), "minecraft:gold_block");
+                return (a && b)
+                    ? "PASS Ctrl+C copied, Ctrl+V pasted on the face under the cursor"
+                    : "FAIL pasted at +(1,2,1)=" + a + " +(2,2,1)=" + b;
+            }, 2));
+
+        // 물리 토글의 GUI 경로 — 패널 버튼이 보내는 op 가 서버 설정을 실제로 바꾸는지.
+        CASES.add(new Case("physics.gui_op_toggles", 59,
+            () -> {},
+            () -> GuiEditorPackets.op("physics", "", 1, "on", ""),
+            () -> {
+                boolean on = serverPhysicsEnabled();
+                GuiEditorPackets.op("physics", "", 1, "off", "");      // back to the default
+                return on
+                    ? "PASS the GUI physics op switched the server setting on"
+                    : "FAIL server physics still off after the GUI op";
+            }, 0));
 
         // 9j) 블루프린트 브라우저 왕복 — 패널 버튼이 실제로 보내는 순서 그대로:
         //     [저장] save_selection + list  →  [목록 항목 클릭] 목록에 뜬 이름 그대로 load  →  배치.
