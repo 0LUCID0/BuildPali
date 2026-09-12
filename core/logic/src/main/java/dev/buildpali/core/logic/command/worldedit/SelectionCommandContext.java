@@ -41,6 +41,18 @@ public class SelectionCommandContext {
         this.globalMask = globalMask;
     }
 
+    /** Where a command without coordinates places things (the player, or //placement's choice); may be null. */
+    private BlockPos3i placement;
+
+    public SelectionCommandContext withPlacement(BlockPos3i placement) {
+        this.placement = placement;
+        return this;
+    }
+
+    public BlockPos3i getPlacement() {
+        return placement;
+    }
+
     public Mask getActiveMask() {
         return activeMask;
     }

@@ -1,4 +1,5 @@
 package dev.buildpali.core.logic.command.worldedit;
+import dev.buildpali.core.logic.expression.DeformExpression;
 import dev.buildpali.core.logic.expression.ExpressionParser;
 
 
@@ -33,6 +34,13 @@ public class DeformSelectionCommand implements SelectionCommand {
 
         String expression = context.getGroup(1).trim();
         SelectionBounds bounds = context.getBounds();
+        // WorldEdit's deform: statements that move x, y, z ("y-=0.2*sin(x*3)"), then each block
+        // takes the block at its moved point. A plain true/false expression still carves.
+        String deformSource = expression.replaceFirst("^(-[ro]\\s+)+", "");
+        if (DeformExpression.isDeform(deformSource)) {
+            return deform(context, bounds, deformSource,
+                expression.matches("^(-[ro]\\s+)*-r\\s.*"), expression.matches("^(-[ro]\\s+)*-o\\s.*"));
+        }
         double cx = (bounds.minX() + bounds.maxX()) / 2.0;
         double cy = (bounds.minY() + bounds.maxY()) / 2.0;
         double cz = (bounds.minZ() + bounds.maxZ()) / 2.0;
@@ -75,8 +83,63 @@ public class DeformSelectionCommand implements SelectionCommand {
         );
     }
 
+    /**
+     * WorldEdit's //deform. Coordinates are the selection's unit cube (-1..1 on each axis, the
+     * centre 0) unless {@code raw} (world coordinates) or {@code offset} (blocks from the
+     * placement position). Every source is read before anything is written.
+     */
+    private CompletableFuture<CommandResult> deform(SelectionCommandContext context, SelectionBounds b,
+                                                    String source, boolean raw, boolean offset) {
+        DeformExpression deform;
+        try {
+            deform = DeformExpression.parse(source);
+        } catch (IllegalArgumentException e) {
+            return CompletableFuture.completedFuture(new CommandResult(false, "Invalid deform: " + e.getMessage()));
+        }
+        double zx, zy, zz, ux, uy, uz;
+        if (raw) {
+            zx = zy = zz = 0;
+            ux = uy = uz = 1;
+        } else if (offset && context.getPlacement() != null) {
+            BlockPos3i p = context.getPlacement();
+            zx = p.getX(); zy = p.getY(); zz = p.getZ();
+            ux = uy = uz = 1;
+        } else {
+            zx = (b.minX() + b.maxX()) / 2.0; zy = (b.minY() + b.maxY()) / 2.0; zz = (b.minZ() + b.maxZ()) / 2.0;
+            ux = Math.max(1, b.maxX() - zx); uy = Math.max(1, b.maxY() - zy); uz = Math.max(1, b.maxZ() - zz);
+        }
+        java.util.Map<BlockPos3i, Block> writes = new java.util.LinkedHashMap<BlockPos3i, Block>();
+        double[] p = new double[3];
+        for (int x = b.minX(); x <= b.maxX(); x++) {
+            for (int y = b.minY(); y <= b.maxY(); y++) {
+                for (int z = b.minZ(); z <= b.maxZ(); z++) {
+                    p[0] = (x - zx) / ux; p[1] = (y - zy) / uy; p[2] = (z - zz) / uz;
+                    try {
+                        deform.apply(p);
+                    } catch (RuntimeException e) {
+                        continue;   // leaves that block
+                    }
+                    BlockPos3i from = BlockPos3i.of((int) Math.round(p[0] * ux + zx), (int) Math.round(p[1] * uy + zy),
+                        (int) Math.round(p[2] * uz + zz));
+                    BlockPos3i at = BlockPos3i.of(x, y, z);
+                    if (from.equals(at)) continue;
+                    Block src = context.getWorldAccess().getBlock(from);
+                    writes.put(at, src != null ? src : context.getBlockProvider().getBlock("minecraft:air"));
+                }
+            }
+        }
+        for (java.util.Map.Entry<BlockPos3i, Block> e : writes.entrySet()) {
+            WorldEditCommandsHelper.setBlockIfWithin(context.getSession(), context.getWorldAccess(),
+                context.getActiveMask(), context.getGlobalMask(), e.getKey(), e.getValue());
+        }
+        final int count = writes.size();
+        return context.getSession().commit().thenApply(r ->
+            new CommandResult(true, String.format("Deform: %d blocks moved by '%s'", count, source)));
+    }
+
     @Override
     public String getUsageMessage() {
-        return "Usage: deform <expression>\nExample: deform x^2+z^2 < 100";
+        return "Usage: deform [-r|-o] <x/y/z assignments>   e.g. deform y-=0.2*sin(x*5)\n"
+            + "       deform <true/false expression>        carves: e.g. deform x^2+z^2 < 100";
     }
 }

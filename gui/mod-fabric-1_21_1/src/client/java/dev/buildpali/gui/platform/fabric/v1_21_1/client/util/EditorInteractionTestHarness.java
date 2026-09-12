@@ -69,6 +69,8 @@ public final class EditorInteractionTestHarness {
         }, 0);
     }
 
+    /** edit.deform_moves_blocks: the region deform's check, taken before the brush dab. */
+    private static boolean regionDeformOk = false;
     /** sel.toggleeditwand_report: stepper step, pos2 after the wand-off click, reports before. */
     private static int wandStep = -1;
     private static BlockPos wandPos2Off = null;
@@ -4274,6 +4276,38 @@ public final class EditorInteractionTestHarness {
                     ? "PASS no mask: the far click hit the glass; tracemask !air,glass,diamond_block: through it to the stone; range 5: nothing"
                     : "FAIL diamond before glass " + beforeGlass + ", before stone " + beforeStone + ", diamonds " + diamonds + " (want 2)";
             }, 4));
+
+        // WorldEdit 의 //deform — 아래 세 층이 돌인 7³ 선택에 deform -r y-=2 를 하면 각 칸이 두 칸 아래 블록을
+        //     가져와 돌이 두 층 위(3~5층)로 올라가고 1~2층은 비는데, 예전 deform 은 참/거짓 식만 알았다.
+        //     deform 브러시(y-=0.67, 반경 3)는 가운데 기둥의 돌 윗면을 두 칸 올린다.
+        CASES.add(new Case("edit.deform_moves_blocks", 143,
+            () -> {
+                BlockPos r = regionMin(143);
+                GuiEditorPackets.selectPos(1, r.add(2, 1, 2));
+                GuiEditorPackets.selectPos(2, r.add(8, 3, 8));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                BlockPos r = regionMin(143);
+                runCommand("sel pos1 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(8, 7, 8)).replace(',', ' '));
+                runCommand("edit deform -r y-=2");
+            },
+            () -> {
+                BlockPos r = regionMin(143);
+                regionDeformOk = serverHas(r.add(5, 5, 5), "minecraft:stone") && serverHas(r.add(5, 3, 5), "minecraft:stone")
+                    && !serverHas(r.add(5, 1, 5), "minecraft:stone") && !serverHas(r.add(5, 6, 5), "minecraft:stone");
+                GuiEditorPackets.configureBrush("deform", "y-=0.67", 3, 1, "");
+                GuiEditorPackets.applyBrush(r.add(5, 5, 8), "");
+            },
+            () -> serverHas(regionMin(143).add(5, 5, 5), "minecraft:stone"),
+            () -> {
+                BlockPos r = regionMin(143);
+                boolean lifted = serverHas(r.add(5, 7, 8), "minecraft:stone");
+                return (regionDeformOk && lifted)
+                    ? "PASS deform -r y-=2 raised the stone two layers (3-5 stone, 1 empty); the deform brush lifted the top at its centre by two"
+                    : "FAIL region deform " + regionDeformOk + ", brush lifted the top " + lifted;
+            }, 3));
 
         // WorldEdit 의 /ex — 네더랙 위 불 셋이 util ex 8 로 꺼지고(되돌리기로 돌아옴), 반경 밖 불은 그대로.
         CASES.add(new Case("util.extinguish", 142,

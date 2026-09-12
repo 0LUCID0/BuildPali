@@ -229,6 +229,8 @@ public class EditorToolState extends EditorSelectionState {
     public String  fluidKind       = "water";
     /** Feature brush: the vanilla configured feature it grows (a tree makes it WorldEdit's forest brush). */
     public String  featureId       = "minecraft:oak";
+    /** Deform brush: WorldEdit's x/y/z assignments, in the brush's unit sphere. */
+    public String  deformExpression = "y-=0.2";
 
     // ── 활성 도구 ─────────────────────────────────────────
     public String  activeTool    = "";

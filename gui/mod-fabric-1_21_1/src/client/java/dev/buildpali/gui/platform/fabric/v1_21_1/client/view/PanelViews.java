@@ -274,7 +274,7 @@ public class PanelViews {
     private static final java.util.Set<String> INTERACTIVE_BRUSHES =
         java.util.Set.of("sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower", "flatten", "paint", "scatter",
             "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
-            "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "dilate");
+            "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "dilate", "deform");
 
     /** 현재 브러시 파라미터를 서버에 바인딩 (C2S configure 패킷). */
     private static void reconfigureBrush(EditorState st) {
@@ -289,6 +289,7 @@ public class PanelViews {
         if ("fluid".equals(st.brushType)) block = st.fluidKind == null ? "water" : st.fluidKind;
         // feature brush: the feature id; amount is the density %
         if ("feature".equals(st.brushType)) block = st.featureId == null || st.featureId.isBlank() ? "minecraft:oak" : st.featureId;
+        if ("deform".equals(st.brushType)) block = st.deformExpression == null || st.deformExpression.isBlank() ? "y-=0.2" : st.deformExpression;
         GuiEditorPackets.configureBrush(st.brushType, block, r, amt, mask);
     }
 
@@ -413,7 +414,7 @@ public class PanelViews {
         content.child(infoLabel(Text.translatable("gui.panel.brush.type").getString()));
         String[] modeKeys = { "sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower",
                               "flatten", "paint", "scatter", "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
-                              "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "dilate" };
+                              "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "dilate", "deform" };
         String[] modeLabels = {
             Text.translatable("gui.panel.brush.mode.sphere").getString(),
             Text.translatable("gui.panel.brush.mode.pattern").getString(),
@@ -441,7 +442,8 @@ public class PanelViews {
             Text.translatable("gui.panel.brush.mode.draw").getString(),
             Text.translatable("gui.panel.brush.mode.feature").getString(),
             Text.translatable("gui.panel.brush.mode.snowsmooth").getString(),
-            Text.translatable("gui.panel.brush.mode.dilate").getString()
+            Text.translatable("gui.panel.brush.mode.dilate").getString(),
+            Text.translatable("gui.panel.brush.mode.deform").getString()
         };
         content.child(optionChips(modeLabels, i -> {
             st.brushType = modeKeys[Math.min(i, modeKeys.length - 1)];
@@ -555,6 +557,14 @@ public class PanelViews {
                 if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
                 if (onRebuild != null) onRebuild.run();
             }));
+        } else if ("deform".equals(st.brushType)) {
+            content.child(infoLabel(Text.translatable("gui.panel.brush.deform.expr").getString()));
+            var deformBox = Components.textBox(Sizing.fill(100), st.deformExpression == null ? "y-=0.2" : st.deformExpression);
+            deformBox.onChanged().subscribe(v -> {
+                st.deformExpression = v == null || v.isBlank() ? "y-=0.2" : v.trim();
+                if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
+            });
+            content.child(w(deformBox));
         } else if ("feature".equals(st.brushType)) {
             content.child(infoLabel(Text.translatable("gui.panel.brush.feature.id").getString()));
             var featureBox = Components.textBox(Sizing.fill(100), st.featureId == null ? "minecraft:oak" : st.featureId);

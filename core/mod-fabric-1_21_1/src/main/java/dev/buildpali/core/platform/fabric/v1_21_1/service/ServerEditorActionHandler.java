@@ -566,6 +566,9 @@ public final class ServerEditorActionHandler {
             String why = dev.buildpali.core.logic.brush.ScriptBrush.check(b.indexOf('|') < 0 ? b : b.substring(b.indexOf('|') + 1));
             player.sendMessage(net.minecraft.text.Text.literal("§cScript brush: " + (why != null ? why : "bad pattern")), true);
         }
+        if (brush == null && "deform".equals(p.brushType())) {
+            player.sendMessage(net.minecraft.text.Text.literal("§cDeform brush: not a deform (assign to x, y or z, e.g. y-=0.2): " + p.block()), true);
+        }
         if (brush == null && "draw".equals(p.brushType())) {
             player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(
                 "msg.error", "message", "Draw brush: bad pattern " + p.block()), true);
@@ -606,6 +609,14 @@ public final class ServerEditorActionHandler {
             case "melt" -> new dev.buildpali.core.logic.brush.MeltBrush(r);
             case "roughen" -> dev.buildpali.core.logic.brush.RoughenBrush.fromSpec(r, block);
             case "fluid" -> dev.buildpali.core.logic.brush.FluidBrush.fromSpec(r, block);
+            // WorldEdit's deform brush: block = the x/y/z assignments ("y-=0.2")
+            case "deform" -> {
+                try {
+                    yield new dev.buildpali.core.logic.brush.DeformBrush(r, p.block());
+                } catch (IllegalArgumentException e) {
+                    yield null;
+                }
+            }
             // WorldEdit's dilate brush, and morph (block = "erodeFaces:erodePasses:dilateFaces:dilatePasses")
             case "dilate" -> dev.buildpali.core.logic.brush.MorphBrush.dilate(r);
             case "morph" -> {

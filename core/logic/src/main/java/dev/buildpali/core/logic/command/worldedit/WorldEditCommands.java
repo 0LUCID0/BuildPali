@@ -230,7 +230,7 @@ public class WorldEditCommands {
             }
             SelectionCommandContext context = new SelectionCommandContext(
                 selectionMatch.matcher, session, blockProvider, worldAccess, selectionPos1, selectionPos2, activeMask, globalMask
-            );
+            ).withPlacement(currentPosition);
             return selectionMatch.command.execute(context);
         }
 

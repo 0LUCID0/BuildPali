@@ -18,6 +18,17 @@ public final class BrushCommands {
 
     private BrushCommands() {}
 
+    private static int bindDeform(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int radius, String expression) {
+        dev.buildpali.core.logic.brush.DeformBrush brush;
+        try {
+            brush = new dev.buildpali.core.logic.brush.DeformBrush(radius, expression);
+        } catch (IllegalArgumentException e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid deform: " + e.getMessage()));
+            return 0;
+        }
+        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx, brush);
+    }
+
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         assert dispatcher != null;
         LiteralArgumentBuilder<ServerCommandSource> brush = CommandManager.literal("brush")
@@ -87,6 +98,15 @@ public final class BrushCommands {
 
         // /bp brush gravity [radius]
         addRadiusCommand(brush, "gravity", 1, 20, 5, BrushCommandExecutor::executeBrushGravity);
+
+        // /bp brush deform [radius] [expression] — WorldEdit's deform brush ("y-=0.2" by default)
+        brush.then(CommandManager.literal("deform")
+            .executes(ctx -> bindDeform(ctx, 5, dev.buildpali.core.logic.brush.DeformBrush.DEFAULT))
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
+                .executes(ctx -> bindDeform(ctx, IntegerArgumentType.getInteger(ctx, "radius"), dev.buildpali.core.logic.brush.DeformBrush.DEFAULT))
+                .then(CommandManager.argument("expression", StringArgumentType.greedyString())
+                    .executes(ctx -> bindDeform(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
+                        StringArgumentType.getString(ctx, "expression"))))));
 
         // /bp brush dilate [radius], /bp brush morph <radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>
         // — WorldEdit's dilate and morph brushes (its erode is BuildPali's melt: morph 2 1 5 1)
