@@ -132,6 +132,12 @@ public final class EditorInteractionTestHarness {
         }
     }
 
+    /** schem.code_install: the stepper, and whether the code went out. */
+    private static int installStep = 0;
+    private static boolean installSent = false;
+    /** The last click-to-copy value a chat line carried. */
+    private static String copiedCode = "";
+
     /** brush.item_hoe_tills: ticks since the click. */
     private static int itemStep = 0;
 
@@ -270,7 +276,14 @@ public final class EditorInteractionTestHarness {
         ClientTickEvents.END_CLIENT_TICK.register(EditorInteractionTestHarness::tick);
         // a refused command only tells the player, in chat: keep the game messages for the cases to read
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-            if (!overlay) CHAT.add(message.getString());
+            if (overlay) return;
+            CHAT.add(message.getString());
+            // a click-to-copy value (/bp schem code's share code)
+            message.visit((style, str) -> {
+                var click = style.getClickEvent();
+                if (click != null && click.getAction() == net.minecraft.text.ClickEvent.Action.COPY_TO_CLIPBOARD) copiedCode = click.getValue();
+                return java.util.Optional.empty();
+            }, net.minecraft.text.Style.EMPTY);
         });
     }
 
@@ -4976,6 +4989,49 @@ public final class EditorInteractionTestHarness {
                     ? "PASS the hoe brush tilled " + farmland + " dirt blocks in its disc into farmland; the corner stayed dirt"
                     : "FAIL farmland " + farmland + " (want the disc's 13), corner still dirt " + corner;
             }, 2));
+
+        // Axiom 의 Clipboard Installation — 블루프린트 공유 코드. 금 하나를 복사해 /bp schem code 로 코드를 받고(채팅),
+        //     그 코드를 설치 패킷으로 보내면 블루프린트가 installed/ 에 생기고 클립보드가 된다.
+        CASES.add(new Case("schem.code_install", 168,
+            () -> {
+                BlockPos a = regionMin(168).add(2, 2, 2);
+                GuiEditorPackets.selectPos(1, a);
+                GuiEditorPackets.selectPos(2, a);
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                installStep = 0;
+                installSent = false;
+                copiedCode = "";
+                chatMark = CHAT.size();
+            },
+            () -> { },
+            () -> {
+                BlockPos a = regionMin(168).add(2, 2, 2);
+                if (installStep == 0) {
+                    if (!serverHas(a, "minecraft:gold_block")) return false;
+                    runCommand("sel pos1 " + xyz(a).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(a).replace(',', ' '));
+                    runCommand("clip copy");
+                    runCommand("schem code bp_code_probe");
+                    installStep = 1;
+                    return false;
+                }
+                if (++installStep == 10) {
+                    // the code the chat line offers to copy, sent the way the editor's install button sends it
+                    installSent = copiedCode.startsWith("bpschem1:bp_code_probe:") && GuiEditorPackets.installBlueprint(copiedCode);
+                }
+                return installStep > 30;
+            },
+            () -> {
+                boolean ready = chatSince(chatMark, "bp_code_probe");
+                boolean installed = java.nio.file.Files.exists(schemDir().resolve("installed").resolve("bp_code_probe.bpschem"));
+                runCommand("schem delete installed/bp_code_probe");
+                installStep = 0;
+                return (ready && installSent && installed)
+                    ? "PASS schem code offered a click-to-copy code, and sending it put the blueprint in installed/"
+                    : "FAIL code offered " + ready + ", copied " + copiedCode.length() + " chars, sent " + installSent + ", installed " + installed;
+            }, 1));
 
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
         //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clip list 는 (전엔 없는 엔진 명령으로

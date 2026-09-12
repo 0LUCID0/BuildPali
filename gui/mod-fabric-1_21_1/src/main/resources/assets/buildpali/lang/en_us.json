@@ -1823,5 +1823,10 @@
   "gui.panel.brush.image.file": "Picture (a file in buildpali/heightmaps)",
   "gui.panel.brush.mode.shatter": "Shatter",
   "gui.panel.brush.shatter.hint": "The ground in the brush cracks into pieces; the pattern fills the cracks (air opens them).",
-  "gui.panel.brush.pieces": "Pieces"
+  "gui.panel.brush.pieces": "Pieces",
+  "gui.panel.install.header": "Clipboard Installation",
+  "gui.panel.install.found": "A blueprint code is on your clipboard: %s (%s KB). Install it into your blueprints?",
+  "gui.panel.install.install": "Install",
+  "gui.panel.install.ignore": "Not now",
+  "gui.panel.clip.share_code": "Share as a code"
 }

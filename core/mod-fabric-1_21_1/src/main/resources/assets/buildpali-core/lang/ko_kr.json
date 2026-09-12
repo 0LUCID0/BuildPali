@@ -945,5 +945,9 @@
     "msg.schem.unload.none": "{prefix} §c{name} 은(는) 목록에 없습니다",
     "msg.schem.cleared": "{prefix} §a클립보드와 블루프린트 목록을 비웠습니다",
     "msg.clipboard.lazycopied": "{prefix} §a지연 복사: {count} 블록을 참조로; 붙여넣을 때마다 그때의 모습을 읽습니다",
-    "msg.brush.secondary": "{prefix} §a{item} 왼쪽 클릭: {brush}; 오른쪽 클릭 브러시는 그대로"
+    "msg.brush.secondary": "{prefix} §a{item} 왼쪽 클릭: {brush}; 오른쪽 클릭 브러시는 그대로",
+    "msg.schem.code.ready": "{prefix} §a{name} 공유 코드 준비됨 ({size} 글자) — §n클릭해서 복사§r§a; 다른 사람의 BuildPali 에디터 블루프린트 목록이 설치를 제안합니다",
+    "msg.schem.code.hover": "블루프린트 코드 복사",
+    "msg.schem.code.too_big": "{prefix} §c코드로 만들기엔 너무 큽니다 ({size} 글자, 최대 {max}): /bp schem export 를 쓰세요",
+    "msg.schem.installed": "{prefix} §a{name} 을(를) 설치했습니다 ({blocks} 블록); 이제 클립보드에 있습니다"
 }

@@ -1075,8 +1075,44 @@ public class PanelViews {
      * 스키매틱 목록을 그대로 보여주고, 한 줄을 고르면 클립보드로 불러와 뷰포트에
      * 실블록 고스트로 미리보기가 뜬다. 배치는 기존 붙여넣기 흐름을 그대로 쓴다.
      */
+    /** The share code last installed or set aside: the install section doesn't offer it again. */
+    private static String clipboardCodeSeen = "";
+
+    /**
+     * Axiom's Clipboard Installation: a BuildPali blueprint code ({@code /bp schem code}) on the OS
+     * clipboard is offered for install into the library's installed/ folder, and becomes the clipboard.
+     */
+    private static void clipboardInstallSection(FlowLayout content, Runnable onRebuild) {
+        String text;
+        try {
+            text = net.minecraft.client.MinecraftClient.getInstance().keyboard.getClipboard();
+        } catch (Throwable t) {
+            return;
+        }
+        if (text == null) return;
+        String code = text.trim();
+        int colon = code.indexOf(':', "bpschem1:".length());
+        if (!code.startsWith("bpschem1:") || colon < 0 || code.equals(clipboardCodeSeen)
+                || code.length() > GuiEditorPackets.MAX_BLUEPRINT_CODE) return;
+        String name = code.substring("bpschem1:".length(), colon);
+        content.child(sectionHeader(Text.translatable("gui.panel.install.header").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.install.found", name, Math.max(1, code.length() / 1024)).getString()));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.install.install").getString(), b -> {
+                GuiEditorPackets.installBlueprint(code);
+                clipboardCodeSeen = code;
+                GuiEditorPackets.schemList();
+                if (onRebuild != null) onRebuild.run();
+            },
+            Text.translatable("gui.panel.install.ignore").getString(), b -> {
+                clipboardCodeSeen = code;
+                if (onRebuild != null) onRebuild.run();
+            }));
+    }
+
     public static void buildIoView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.io.header").getString()));
+        clipboardInstallSection(content, onRebuild);
 
         // 패널을 열 때마다 목록을 새로 요청한다 (응답은 비동기 → 새로고침으로 다시 그림).
         GuiEditorPackets.schemList();
@@ -1668,7 +1704,10 @@ public class PanelViews {
             Text.translatable("gui.panel.clip.scale_up").getString(), b -> GuiEditorPackets.op("clip_scale", 200),
             Text.translatable("gui.panel.clip.scale_down").getString(), b -> GuiEditorPackets.op("clip_scale", 50)));
         content.child(fullWidthBtn(Text.translatable("gui.panel.clip.paste").getString(), b -> CommandBuilder.sendPasteCommand()));
+        // the clipboard as a share code (click the chat line to copy); in someone's editor it offers to install
+        content.child(fullWidthBtn(Text.translatable("gui.panel.clip.share_code").getString(), b -> GuiEditorPackets.bpCommand("schem code")));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
+        clipboardInstallSection(content, onRebuild);
     }
 
     public static void buildRegionInfoView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {

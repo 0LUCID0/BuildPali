@@ -60,6 +60,12 @@ public final class SchemCommands {
                 .executes(ctx -> executeLoad(ctx, StringArgumentType.getString(ctx, "name"), true))));
         schem.then(CommandManager.literal("list")
             .executes(SchemCommands::executeList));
+        // /bp schem code [name] — Axiom's Clipboard Installation, the sending half: your clipboard as a share
+        //     code (click to copy); in someone's BuildPali editor, the blueprint browser offers to install it
+        schem.then(CommandManager.literal("code")
+            .executes(ctx -> executeCode(ctx, "blueprint"))
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .executes(ctx -> executeCode(ctx, StringArgumentType.getString(ctx, "name")))));
         // /bp schem loadall <folder> — FastAsyncWorldEdit's //schem loadall: every blueprint in the folder
         //     ("/" the top) held at once; each paste and clipboard-brush dab takes one of them at random
         schem.then(CommandManager.literal("loadall")
@@ -239,6 +245,35 @@ public final class SchemCommands {
     }
 
     /** Loads into the clipboard; with {@code paste}, also pastes at the player like /bp clip paste. */
+    private static int executeCode(CommandContext<ServerCommandSource> ctx, String name) {
+        ServerCommandSource source = ctx.getSource();
+        try {
+            ServerPlayerEntity player = source.getPlayerOrThrow();
+            var clipboard = BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString());
+            if (clipboard == null || clipboard.getBlockCount() == 0) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
+                return 0;
+            }
+            String code = SchematicManagerState.encodeCode(clipboard, name);
+            int max = dev.buildpali.core.platform.fabric.v1_21_1.network.BlueprintInstallPayload.MAX_CODE;
+            if (code.length() > max) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.schem.code.too_big",
+                    "size", String.valueOf(code.length()), "max", String.valueOf(max)));
+                return 0;
+            }
+            String shown = SchematicManagerState.codeName(name);
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.code.ready",
+                    "name", shown, "size", String.valueOf(code.length()))
+                .styled(s -> s.withClickEvent(new net.minecraft.text.ClickEvent(net.minecraft.text.ClickEvent.Action.COPY_TO_CLIPBOARD, code))
+                    .withHoverEvent(new net.minecraft.text.HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT,
+                        BuildPaliCoreFabricMod.msg("msg.schem.code.hover")))), false);
+            return 1;
+        } catch (Exception e) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+            return 0;
+        }
+    }
+
     /** Most blueprints one loadall holds. */
     private static final int MAX_POOL = 64;
 

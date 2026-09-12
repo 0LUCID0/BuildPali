@@ -494,6 +494,18 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
                     dev.buildpali.core.platform.fabric.v1_21_1.service.ServerEditorActionHandler.handle(player, payload));
             });
 
+            // C2S Blueprint install (Axiom's Clipboard Installation): a share code from the OS clipboard
+            PayloadTypeRegistry.playC2S().register(
+                dev.buildpali.core.platform.fabric.v1_21_1.network.BlueprintInstallPayload.ID,
+                dev.buildpali.core.platform.fabric.v1_21_1.network.BlueprintInstallPayload.CODEC);
+            ServerPlayNetworking.registerGlobalReceiver(
+                dev.buildpali.core.platform.fabric.v1_21_1.network.BlueprintInstallPayload.ID, (payload, context) -> {
+                var player = context.player();
+                if (player == null || player.getServer() == null) return;
+                player.getServer().execute(() ->
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.BlueprintInstall.install(player, payload.code()));
+            });
+
             // C2S Wand Action -> ServerWandActionHandler 위임
             PayloadTypeRegistry.playC2S().register(WandActionPayload.ID, WandActionPayload.CODEC);
             ServerPlayNetworking.registerGlobalReceiver(WandActionPayload.ID, (payload, context) -> {

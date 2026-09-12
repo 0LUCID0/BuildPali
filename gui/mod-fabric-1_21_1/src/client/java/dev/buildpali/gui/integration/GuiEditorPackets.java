@@ -43,6 +43,22 @@ public final class GuiEditorPackets {
         } catch (Throwable ignored) {}
     }
 
+    /** Longest share code one install packet carries (the core payload's limit). */
+    public static final int MAX_BLUEPRINT_CODE = 32_000;
+
+    /**
+     * Axiom's Clipboard Installation: sends a blueprint share code ({@code /bp schem code}) for the
+     * server to install into the library. Through the core client's sender, by reflection.
+     */
+    public static boolean installBlueprint(String code) {
+        try {
+            Class<?> c = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.client.BlueprintInstallPacketSender");
+            return Boolean.TRUE.equals(c.getMethod("send", String.class).invoke(null, code));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** Bind the GUI brush server-side. */
     public static void configureBrush(String brushType, String block, int radius, int amount, String mask) {
         send("brush", "configure", brushType, block, radius, amount, BlockPos.ORIGIN, mask);

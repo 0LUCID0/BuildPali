@@ -41,6 +41,47 @@ public final class SchematicManagerState {
         schematicManager = adapter != null ? adapter : new NoopSchematicManagerAdapter();
     }
 
+    // ---- share codes (Axiom's Clipboard Installation): a blueprint as text, to copy and paste
+
+    /** "bpschem1:&lt;name&gt;:&lt;base64 of the gzipped blueprint&gt;". */
+    public static final String CODE_PREFIX = "bpschem1:";
+    private static final java.util.regex.Pattern CODE =
+        java.util.regex.Pattern.compile("^bpschem1:([A-Za-z0-9_-]{1,48}):([A-Za-z0-9+/=]+)$");
+    /** Most bytes a code may unpack to: a code is small, but gzip could make it a bomb. */
+    private static final int MAX_UNPACKED = 16 << 20;
+
+    /** A blueprint's name as a code allows it: letters, digits, '_' and '-', at most 48. */
+    public static String codeName(String name) {
+        String n = name == null ? "" : name.replaceAll("[^A-Za-z0-9_-]+", "_");
+        if (n.isEmpty()) n = "blueprint";
+        return n.length() > 48 ? n.substring(0, 48) : n;
+    }
+
+    public static String encodeCode(Clipboard clipboard, String name) throws java.io.IOException {
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        try (java.util.zip.GZIPOutputStream gz = new java.util.zip.GZIPOutputStream(bytes)) {
+            new ClipboardIOImpl("schematic", "Schematic").write(new SimpleClipboardData(codeName(name), clipboard), gz);
+        }
+        return CODE_PREFIX + codeName(name) + ":" + java.util.Base64.getEncoder().encodeToString(bytes.toByteArray());
+    }
+
+    /** A code's name and blueprint. */
+    public record Decoded(String name, Clipboard clipboard) {}
+
+    /** @throws IllegalArgumentException when {@code code} isn't a BuildPali blueprint code */
+    public static Decoded decodeCode(String code) throws java.io.IOException {
+        java.util.regex.Matcher m = CODE.matcher(code == null ? "" : code.trim());
+        if (!m.matches()) throw new IllegalArgumentException("not a BuildPali blueprint code");
+        byte[] zipped = java.util.Base64.getDecoder().decode(m.group(2));
+        byte[] raw;
+        try (java.util.zip.GZIPInputStream gz = new java.util.zip.GZIPInputStream(new java.io.ByteArrayInputStream(zipped))) {
+            raw = gz.readNBytes(MAX_UNPACKED + 1);
+        }
+        if (raw.length > MAX_UNPACKED) throw new IllegalArgumentException("the blueprint code unpacks too big");
+        Clipboard clipboard = new ClipboardIOImpl("schematic", "Schematic").read(new java.io.ByteArrayInputStream(raw)).getClipboard();
+        return new Decoded(m.group(1), clipboard);
+    }
+
     public static SchematicManagerAdapter getSchematicManager() {
         return schematicManager;
     }

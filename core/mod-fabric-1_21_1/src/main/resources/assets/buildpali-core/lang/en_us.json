@@ -945,5 +945,9 @@
     "msg.schem.unload.none": "{prefix} §c{name} isn't in the pool",
     "msg.schem.cleared": "{prefix} §aClipboard and blueprint pool emptied",
     "msg.clipboard.lazycopied": "{prefix} §aLazy copy: {count} blocks by reference; each paste reads them as they are then",
-    "msg.brush.secondary": "{prefix} §aLeft click with {item}: {brush}; right click keeps its brush"
+    "msg.brush.secondary": "{prefix} §aLeft click with {item}: {brush}; right click keeps its brush",
+    "msg.schem.code.ready": "{prefix} §aShare code for {name} ready ({size} characters) — §nclick to copy§r§a; in someone's BuildPali editor, the blueprint browser offers to install it",
+    "msg.schem.code.hover": "Copy the blueprint code",
+    "msg.schem.code.too_big": "{prefix} §cToo big for a code ({size} characters, at most {max}): use /bp schem export",
+    "msg.schem.installed": "{prefix} §aInstalled {name} ({blocks} blocks); it's your clipboard now"
 }

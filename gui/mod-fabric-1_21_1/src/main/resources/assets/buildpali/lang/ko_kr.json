@@ -1823,5 +1823,10 @@
   "gui.panel.brush.image.file": "그림 (buildpali/heightmaps 의 파일)",
   "gui.panel.brush.mode.shatter": "쪼개기",
   "gui.panel.brush.shatter.hint": "브러시 안의 땅이 조각으로 갈라지고, 틈은 패턴으로 채워집니다 (air 면 벌어짐).",
-  "gui.panel.brush.pieces": "조각 수"
+  "gui.panel.brush.pieces": "조각 수",
+  "gui.panel.install.header": "클립보드 설치",
+  "gui.panel.install.found": "클립보드에 블루프린트 코드가 있습니다: %s (%s KB). 블루프린트에 설치할까요?",
+  "gui.panel.install.install": "설치",
+  "gui.panel.install.ignore": "나중에",
+  "gui.panel.clip.share_code": "코드로 공유"
 }
