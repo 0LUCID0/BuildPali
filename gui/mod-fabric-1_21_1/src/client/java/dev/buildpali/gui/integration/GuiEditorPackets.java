@@ -133,7 +133,12 @@ public final class GuiEditorPackets {
      * through the centre of the {@code origin} block. All false turns it off.
      */
     public static void symmetry(boolean x, boolean y, boolean z, BlockPos origin) {
-        String axes = (x ? "x" : "") + (y ? "y" : "") + (z ? "z" : "");
+        symmetry(x, y, z, 1, origin);
+    }
+
+    /** As above, plus {@code rotation} copies (2 or 4) turned about the origin's vertical axis. */
+    public static void symmetry(boolean x, boolean y, boolean z, int rotation, BlockPos origin) {
+        String axes = (x ? "x" : "") + (y ? "y" : "") + (z ? "z" : "") + (rotation > 1 ? "r" + rotation : "");
         send("op", "symmetry", axes, "", 1, 1, origin == null ? BlockPos.ORIGIN : origin, "");
     }
 
@@ -180,6 +185,54 @@ public final class GuiEditorPackets {
     /** Autoshade the selection: {@code palette} darkest first, lit from {@code light} (up, north...). */
     public static void autoshade(String palette, String light) {
         send("op", "autoshade", light == null ? "up" : light, palette == null ? "" : palette, 1, 1, BlockPos.ORIGIN, "");
+    }
+
+    /** Palette Replace: "from>to; from>to; ..." over the selection (up to 384 characters). */
+    public static void paletteReplace(String mapping) {
+        String m = mapping == null ? "" : mapping.trim();
+        if (m.isEmpty() || m.length() > 384) return;
+        send("op", "palette_replace", "", m.length() > 256 ? m.substring(0, 256) : m, 1, 1, BlockPos.ORIGIN,
+            m.length() > 256 ? m.substring(256) : "");
+    }
+
+    /** Distort Selection: blocks shift up to {@code strength} along a noise of wavelength {@code scale}. */
+    public static void distort(int strength, int scale) {
+        send("op", "distort", "", "", scale, strength, BlockPos.ORIGIN, "");
+    }
+
+    /** Path tool: a smooth path through {@code points} (as many as fit 256 characters) in {@code pattern}. */
+    public static void path(java.util.List<BlockPos> points, String pattern, int thickness, double tension) {
+        StringBuilder sb = new StringBuilder();
+        for (BlockPos q : points) {
+            String next = q.getX() + "," + q.getY() + "," + q.getZ() + ";";
+            if (sb.length() + next.length() > 256) break;
+            sb.append(next);
+        }
+        String pat = pattern == null || pattern.isBlank() ? "stone" : pattern.trim();
+        send("op", "path", "", sb.toString(), thickness, (int) Math.round(tension * 100), BlockPos.ORIGIN,
+            pat.length() > 128 ? pat.substring(0, 128) : pat);
+    }
+
+    /** Shatter the selection into {@code pieces} fragments with cracks {@code crack} blocks wide. */
+    public static void shatter(int pieces, int crack) {
+        send("op", "shatter", "", "", crack, pieces, BlockPos.ORIGIN, "");
+    }
+
+    /** Places a block, item or text display at {@code at}; undoable. */
+    public static void displaySpawn(BlockPos at, String kind, String content, float scale, int yaw) {
+        String c = content == null ? "" : (content.length() > 256 ? content.substring(0, 256) : content);
+        send("op", "display_spawn", kind == null ? "block" : kind, c, Math.round(scale * 100), yaw, at, "");
+    }
+
+    /** Changes a display's content (blank keeps it), size and turn; undoable. */
+    public static void displayEdit(java.util.UUID id, String content, float scale, int yaw) {
+        String c = content == null ? "" : (content.length() > 256 ? content.substring(0, 256) : content);
+        send("op", "display_edit", "", c, Math.round(scale * 100), yaw, BlockPos.ORIGIN, id.toString());
+    }
+
+    /** Removes a display; undoable. */
+    public static void displayDelete(java.util.UUID id) {
+        send("op", "display_delete", "", "", 1, 1, BlockPos.ORIGIN, id.toString());
     }
 
     /** Ask for the history view's rows (answered after the player's queued edits). */

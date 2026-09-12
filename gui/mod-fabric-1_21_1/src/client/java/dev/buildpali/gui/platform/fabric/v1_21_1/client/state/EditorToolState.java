@@ -16,12 +16,16 @@ public class EditorToolState extends EditorSelectionState {
     public boolean autoSave = true;
     public int speedTenths = 10;
 
-    public boolean anyMirror() { return mirrorX || mirrorY || mirrorZ; }
+    /** Rotational symmetry about the origin's vertical axis: 1 (off), 2 or 4 copies. */
+    public int symmetryRotation = 1;
+
+    public boolean anyMirror() { return mirrorX || mirrorY || mirrorZ || symmetryRotation > 1; }
     public String mirrorSummary() {
         StringBuilder sb = new StringBuilder();
         if (mirrorX) sb.append("X ");
         if (mirrorY) sb.append("Y ");
         if (mirrorZ) sb.append("Z ");
+        if (symmetryRotation > 1) sb.append("R").append(symmetryRotation);
         return sb.toString().trim();
     }
     public void toggleMirrorX() { mirrorX = !mirrorX; }
@@ -271,6 +275,27 @@ public class EditorToolState extends EditorSelectionState {
     public int lassoHeight = 8;
     /** Ruler: its two ends (B null while the second click is awaited). */
     public net.minecraft.util.math.BlockPos rulerA, rulerB;
+
+    /** Stamping blueprints: turn the clipboard a random quarter after each placement. */
+    public boolean stampRandomRotate = false;
+    /** Path tool: its points in click order, how thick the path is, and how tight it curves. */
+    public final java.util.List<net.minecraft.util.math.BlockPos> pathPoints = new java.util.ArrayList<>();
+    public int pathThickness = 0;
+    public double pathTension = 0.5;
+
+    public void activatePathTool() {
+        deactivateActiveTool();
+        pathPoints.clear();
+        this.activeTool = "path";
+        showToast(net.minecraft.text.Text.translatable("gui.tool_state.path").getString(), false);
+    }
+
+    /** Display entities (the block panel): what the next one is, and which one is picked. */
+    public String displayKind = "block";
+    public String displayContent = "stone";
+    public int displayScaleTenths = 10;
+    public int displayYaw = 0;
+    public java.util.UUID displaySelected = null;
 
     /** Freehand select: the selection brush's radius. */
     public int freehandRadius = 3;

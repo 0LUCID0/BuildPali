@@ -361,7 +361,7 @@ public final class MacroCommands {
         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.macro.info.count",
             "count", String.valueOf(info.commandCount())), false);
         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.info.global",
-            "global", info.isGlobal() ? "Yes" : "No"), false);
+            "status", info.isGlobal() ? "Yes" : "No"), false);   // the key says {status}
 
         // 처음 5개 명령어 표시
         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.macro.commands_header"), false);

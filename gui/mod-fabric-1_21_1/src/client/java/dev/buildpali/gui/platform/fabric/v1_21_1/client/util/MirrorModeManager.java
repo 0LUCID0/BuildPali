@@ -40,7 +40,7 @@ public final class MirrorModeManager {
         if (client == null || client.player == null || client.getNetworkHandler() == null) return;
         if (!f.anyMirror()) origin = null;
         else if (origin == null) origin = defaultOrigin(f, client);
-        dev.buildpali.gui.integration.GuiEditorPackets.symmetry(f.mirrorX, f.mirrorY, f.mirrorZ, origin);
+        dev.buildpali.gui.integration.GuiEditorPackets.symmetry(f.mirrorX, f.mirrorY, f.mirrorZ, f.symmetryRotation, origin);
     }
 
     /** Moves the mirror planes to cross at {@code pos} (turns nothing on). */
@@ -82,9 +82,18 @@ public final class MirrorModeManager {
         notifyPlayer(Text.translatable(EditorState.get().mirrorZ ? "gui.mirror.z_on" : "gui.mirror.z_off"));
     }
 
+    /** Rotational symmetry: off → 2 → 4 → off. */
+    public static void cycleRotation() {
+        EditorState f = EditorState.get();
+        f.symmetryRotation = f.symmetryRotation == 1 ? 2 : f.symmetryRotation == 2 ? 4 : 1;
+        sync();
+        notifyPlayer(Text.translatable("gui.mirror.rotation", f.symmetryRotation == 1 ? "-" : "×" + f.symmetryRotation));
+    }
+
     public static void clearAll() {
         EditorState f = EditorState.get();
         f.mirrorX = f.mirrorY = f.mirrorZ = false;
+        f.symmetryRotation = 1;
         sync();
         notifyPlayer(Text.translatable("gui.mirror.all_off"));
     }

@@ -98,6 +98,22 @@ public final class SelectionBoxRenderer {
             }
             matrices.pop();
         }
+        // Path points joined in click order (the path itself will curve smoothly through them)
+        if ("path".equals(f.activeTool) && !f.pathPoints.isEmpty()) {
+            matrices.push();
+            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+            var pts = f.pathPoints;
+            for (int i = 0; i < pts.size(); i++) {
+                renderBox(matrices, lines, pts.get(i), pts.get(i), 0.6f, 1f, 0.4f, 0.9f);
+                if (i + 1 < pts.size()) {
+                    BlockPos a = pts.get(i), b = pts.get(i + 1);
+                    segment(matrices, lines, a.getX() + 0.5, a.getY() + 0.5, a.getZ() + 0.5,
+                        b.getX() + 0.5, b.getY() + 0.5, b.getZ() + 0.5, 0.6f, 1f, 0.4f, 1f);
+                }
+            }
+            matrices.pop();
+        }
         if (f.rulerA != null && "ruler".equals(f.activeTool)) {
             matrices.push();
             matrices.translate(-camPos.x, -camPos.y, -camPos.z);
@@ -117,7 +133,7 @@ public final class SelectionBoxRenderer {
         if (mo != null && f.anyMirror()) {
             matrices.push();
             matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-            renderMirrorPlanes(matrices, consumers, mo, f.mirrorX, f.mirrorY, f.mirrorZ);
+            renderMirrorPlanes(matrices, consumers, mo, f.mirrorX, f.mirrorY, f.mirrorZ, f.symmetryRotation);
             matrices.pop();
         }
 
@@ -341,7 +357,7 @@ public final class SelectionBoxRenderer {
     private static final float MIRROR_EXTENT = 16f;
 
     private static void renderMirrorPlanes(MatrixStack matrices, VertexConsumerProvider consumers,
-                                           BlockPos o, boolean x, boolean y, boolean z) {
+                                           BlockPos o, boolean x, boolean y, boolean z, int rotation) {
         float cx = o.getX() + 0.5f, cy = o.getY() + 0.5f, cz = o.getZ() + 0.5f, e = MIRROR_EXTENT;
         org.joml.Matrix4f m = matrices.peek().getPositionMatrix();
         VertexConsumer quads = consumers.getBuffer(RenderLayer.getDebugQuads());
@@ -362,6 +378,9 @@ public final class SelectionBoxRenderer {
         if (x) WorldRenderer.drawBox(matrices, lines, new Box(cx, cy - e, cz - e, cx, cy + e, cz + e), 1f, 0.3f, 0.3f, 0.8f);
         if (y) WorldRenderer.drawBox(matrices, lines, new Box(cx - e, cy, cz - e, cx + e, cy, cz + e), 0.3f, 1f, 0.3f, 0.8f);
         if (z) WorldRenderer.drawBox(matrices, lines, new Box(cx - e, cy - e, cz, cx + e, cy + e, cz), 0.3f, 0.5f, 1f, 0.8f);
+        if (rotation > 1) {   // the axis the copies turn about
+            segment(matrices, lines, cx, cy - e, cz, cx, cy + e, cz, 1f, 0.85f, 0.2f, 1f);
+        }
         renderBox(matrices, lines, o, o, 1f, 1f, 1f, 0.9f);   // the origin block
     }
 

@@ -230,7 +230,8 @@ public final class GenCommands {
             CommandManager.literal("deform")
                 .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "deform"));
 
-        for (String opName : new String[]{"raise","lower","smooth","spike","flatten","inflate","pinch","carve"}) {
+        // all of the engine's ops (slope_paint and rock were only reachable from the sculpt tool)
+        for (String opName : new String[]{"raise","lower","smooth","spike","flatten","inflate","pinch","carve","slope_paint","rock"}) {
             deformNode.then(CommandManager.literal(opName)
                 .executes(ctx -> MeshDeformCommandHandler.executeDeform(ctx, opName, 10, 5.0, "cosine", null, null))
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 128))

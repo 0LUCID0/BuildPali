@@ -46,6 +46,16 @@ public final class ActiveToolExecutionHandler {
                 return true;
             }
 
+            case "path": {
+                // each click adds a point on the face you aim at; the shape panel builds the path
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                if (state.pathPoints.size() < 16) state.pathPoints.add(bhr.getBlockPos().offset(bhr.getSide()));
+                state.showToast(net.minecraft.text.Text.translatable("gui.tool_state.path_points",
+                    state.pathPoints.size()).getString(), false);
+                return true;
+            }
+
             case "lasso_select": {
                 // each click adds a corner; the selection panel's "finish" sends the polygon
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
@@ -75,6 +85,11 @@ public final class ActiveToolExecutionHandler {
                 // place the clipboard where its preview is (the face under the cursor)
                 if (!state.clipboardPreviewActive) return false;
                 dev.buildpali.gui.integration.CommandBuilder.sendPasteCommand();
+                // Axiom's stamp: the next one at a random quarter turn (the paste above already
+                // holds its clipboard; the preview shows the turned one)
+                if (state.stampRandomRotate) {
+                    GuiEditorPackets.op("rotate", 90 * (1 + java.util.concurrent.ThreadLocalRandom.current().nextInt(3)));
+                }
                 return true;
             }
 

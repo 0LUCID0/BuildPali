@@ -4,16 +4,10 @@ import dev.buildpali.api.clipboard.ClipboardBlockEntry;
 import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.state.property.Property;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
-import java.lang.reflect.Method;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -172,39 +166,30 @@ public final class VoxelObjectSessionManager {
                                  VoxelObject oldObj, VoxelObject newObj, boolean isCopy) {
         String playerUuid = player.getUuidAsString();
 
-        // 1. Calculate positions to clear if not copying
+        // One edit session for the whole move/clone: it undoes, and physics follows the
+        // player's setting (these wrote straight to the world with block updates: no undo,
+        // and a moved object's torches and sand fell off).
+        java.util.Map<BlockPos3i, Block> writes = new java.util.LinkedHashMap<>();
+        BlockPos3i newPivot = newObj.pivot();
+        // 1. Clear the old place (not when copying), except where the object lands again
         if (!isCopy && oldObj != null) {
             BlockPos3i oldPivot = oldObj.pivot();
-            BlockPos3i newPivot = newObj.pivot();
-
-            Set<BlockPos> newWorldPositions = new HashSet<>();
-            for (BlockPos3i rel : newObj.blocks().keySet()) {
-                newWorldPositions.add(new BlockPos(newPivot.getX() + rel.getX(), newPivot.getY() + rel.getY(), newPivot.getZ() + rel.getZ()));
-            }
-
+            Block air = new dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl("minecraft:air");
             for (BlockPos3i rel : oldObj.blocks().keySet()) {
-                BlockPos oldPos = new BlockPos(oldPivot.getX() + rel.getX(), oldPivot.getY() + rel.getY(), oldPivot.getZ() + rel.getZ());
-                if (!newWorldPositions.contains(oldPos)) {
-                    world.setBlockState(oldPos, Blocks.AIR.getDefaultState(), net.minecraft.block.Block.NOTIFY_ALL);
-                }
+                writes.put(BlockPos3i.of(oldPivot.getX() + rel.getX(), oldPivot.getY() + rel.getY(), oldPivot.getZ() + rel.getZ()), air);
             }
         }
-
-        // 2. Place new blocks in world
-        BlockPos3i newPivot = newObj.pivot();
+        // 2. The object at its new place
         int placedCount = 0;
-        BlockPos.Mutable mutablePos = new BlockPos.Mutable();
-
         for (Map.Entry<BlockPos3i, ClipboardBlockEntry> entry : newObj.blocks().entrySet()) {
             BlockPos3i rel = entry.getKey();
-            mutablePos.set(newPivot.getX() + rel.getX(), newPivot.getY() + rel.getY(), newPivot.getZ() + rel.getZ());
-
-            BlockState state = toBlockState(entry.getValue().block());
-            if (state != null) {
-                world.setBlockState(mutablePos, state, net.minecraft.block.Block.NOTIFY_ALL);
-                placedCount++;
-            }
+            Block b = entry.getValue().block();
+            if (b == null) continue;
+            writes.put(BlockPos3i.of(newPivot.getX() + rel.getX(), newPivot.getY() + rel.getY(), newPivot.getZ() + rel.getZ()), b);
+            placedCount++;
         }
+        dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.apply(player,
+            session -> writes.forEach(session::setBlock));
 
         // 3. Update player session registry
         Map<String, VoxelObject> map = playerObjects.computeIfAbsent(playerUuid, k -> new LinkedHashMap<>());
@@ -231,14 +216,15 @@ public final class VoxelObjectSessionManager {
     public int deleteObject(ServerPlayerEntity player, ServerWorld world, VoxelObject obj) {
         String playerUuid = player.getUuidAsString();
         BlockPos3i pivot = obj.pivot();
-        int cleared = 0;
-        BlockPos.Mutable mutablePos = new BlockPos.Mutable();
-
+        java.util.List<BlockPos3i> at = new java.util.ArrayList<>();
         for (BlockPos3i rel : obj.blocks().keySet()) {
-            mutablePos.set(pivot.getX() + rel.getX(), pivot.getY() + rel.getY(), pivot.getZ() + rel.getZ());
-            world.setBlockState(mutablePos, Blocks.AIR.getDefaultState(), net.minecraft.block.Block.NOTIFY_ALL);
-            cleared++;
+            at.add(BlockPos3i.of(pivot.getX() + rel.getX(), pivot.getY() + rel.getY(), pivot.getZ() + rel.getZ()));
         }
+        Block air = new dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl("minecraft:air");
+        // through a session: the delete undoes
+        dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.apply(player,
+            session -> at.forEach(q -> session.setBlock(q, air)));
+        int cleared = at.size();
 
         Map<String, VoxelObject> map = playerObjects.get(playerUuid);
         if (map != null) {
@@ -250,34 +236,5 @@ public final class VoxelObjectSessionManager {
         }
 
         return cleared;
-    }
-
-    private static BlockState toBlockState(Block block) {
-        if (block == null) return Blocks.AIR.getDefaultState();
-        String idStr = block.getId();
-        if (idStr == null || idStr.isEmpty()) return Blocks.AIR.getDefaultState();
-
-        Identifier id = Identifier.tryParse(idStr.contains(":") ? idStr : "minecraft:" + idStr);
-        if (id == null) return Blocks.AIR.getDefaultState();
-
-        net.minecraft.block.Block mcBlock = Registries.BLOCK.get(id);
-        if (mcBlock == Blocks.AIR) return Blocks.AIR.getDefaultState();
-
-        BlockState state = mcBlock.getDefaultState();
-        Map<String, String> props = block.getProperties();
-        if (props != null && !props.isEmpty()) {
-            for (Map.Entry<String, String> e : props.entrySet()) {
-                Property<?> prop = mcBlock.getStateManager().getProperty(e.getKey());
-                if (prop == null) continue;
-                Optional<?> parsed = prop.parse(e.getValue());
-                if (parsed.isPresent()) {
-                    try {
-                        Method withMethod = BlockState.class.getMethod("with", Property.class, Comparable.class);
-                        state = (BlockState) withMethod.invoke(state, prop, parsed.get());
-                    } catch (Throwable ignored) {}
-                }
-            }
-        }
-        return state;
     }
 }

@@ -161,6 +161,37 @@ public final class ServerEditorActionHandler {
                     });
                     return;
                 }
+                // Display entities: place (kind in brushType, content in block), change or remove
+                // (the entity's UUID in the mask field); radius = scale x100, amount = yaw
+                if ("display_spawn".equals(action)) {
+                    if (p.center() != null) DisplayEdits.spawn(player, p.center(), p.brushType(), p.block(),
+                        Math.clamp(p.radius(), 5, 1600) / 100f, p.amount());
+                    return;
+                }
+                if ("display_edit".equals(action) || "display_delete".equals(action)) {
+                    java.util.UUID id;
+                    try {
+                        id = java.util.UUID.fromString(p.mask() == null ? "" : p.mask().trim());
+                    } catch (IllegalArgumentException e) {
+                        return;
+                    }
+                    if ("display_delete".equals(action)) DisplayEdits.delete(player, id);
+                    else DisplayEdits.edit(player, id, p.block(), Math.clamp(p.radius(), 5, 1600) / 100f, p.amount());
+                    return;
+                }
+                // Palette Replace (several from>to at once) and Distort Selection (noise warp)
+                if ("palette_replace".equals(action)) {
+                    SelectionWarps.paletteReplace(player, (p.block() == null ? "" : p.block()) + (p.mask() == null ? "" : p.mask()));
+                    return;
+                }
+                if ("distort".equals(action)) {
+                    SelectionWarps.distort(player, p.amount(), p.radius());
+                    return;
+                }
+                if ("shatter".equals(action)) {
+                    SelectionWarps.shatter(player, p.amount(), p.radius());
+                    return;
+                }
                 // Autoshade: re-skin the selection's surface by how it faces the light
                 if ("autoshade".equals(action)) {
                     AutoShade.apply(player, p.block(), p.brushType());
@@ -185,6 +216,24 @@ public final class ServerEditorActionHandler {
                     String pts = (p.block() == null ? "" : p.block()) + (p.mask() == null ? "" : p.mask());
                     dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelLassoHandler
                         .lassoFromEditor(player, pts, p.amount(), p.radius());
+                    return;
+                }
+                // Path tool: a Catmull-Rom path through the clicked points ("x,y,z;..."),
+                // pattern in the mask field, radius = thickness, amount = tension in percent
+                if ("path".equals(action)) {
+                    java.util.List<BlockPos3i> pts = new java.util.ArrayList<>();
+                    for (String q : (p.block() == null ? "" : p.block()).split(";")) {
+                        String[] c = q.trim().split(",");
+                        if (c.length != 3) continue;
+                        try {
+                            pts.add(BlockPos3i.of(Integer.parseInt(c[0].trim()), Integer.parseInt(c[1].trim()), Integer.parseInt(c[2].trim())));
+                        } catch (NumberFormatException ignored) { }
+                    }
+                    if (pts.size() >= 2 && pts.size() <= 32) {
+                        dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.CurveCommandHandler.buildPath(player, pts,
+                            p.mask() == null || p.mask().isBlank() ? "stone" : p.mask().trim(),
+                            Math.clamp(p.amount(), 0, 100) / 100.0, Math.clamp(p.radius(), 0, 8));
+                    }
                     return;
                 }
                 // Text tool: the text in blocks, standing on a wall or lying on the floor
@@ -385,9 +434,11 @@ public final class ServerEditorActionHandler {
     /** The permission node for an op that calls an engine instead of running a command, or null. */
     private static String directOpNode(String op) {
         return switch (op) {
-            case "rotate_sel", "extrude_sel", "flip_sel", "state_flip", "sign_text", "autoshade" -> "buildpali.edit";
+            case "rotate_sel", "extrude_sel", "flip_sel", "state_flip", "sign_text", "autoshade",
+                 "palette_replace", "distort", "shatter", "display_spawn", "display_edit", "display_delete" -> "buildpali.edit";
             case "paste_at" -> "buildpali.clip";
             case "text" -> "buildpali.shape";
+            case "path" -> "buildpali.gen";
             case "magic_select", "lasso", "sel_filter", "sel_paint" -> "buildpali.sel";
             case "history_list" -> "buildpali.history";
             default -> null;
@@ -510,6 +561,8 @@ public final class ServerEditorActionHandler {
             case "layer"    -> new LayerBrush(r, new FabricBlockImpl(block));
             // frays the seam between materials; takes its blocks from the world
             case "blend" -> new dev.buildpali.core.logic.brush.BlendBrush(r);
+            // closes cracks and pits with the block around them
+            case "weld" -> new dev.buildpali.core.logic.brush.WeldBrush(r);
             // the pattern, then after the first '|' the expression (it may use || itself)
             case "script" -> {
                 int bar = block.indexOf('|');

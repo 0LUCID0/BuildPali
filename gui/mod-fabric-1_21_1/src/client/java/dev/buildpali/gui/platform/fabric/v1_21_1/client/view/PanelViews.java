@@ -236,6 +236,12 @@ public class PanelViews {
             else st.activateLassoTool();
             if (onRebuild != null) onRebuild.run();
         })));
+        row2.child(w(armChip(Text.translatable("gui.panel.quick.path").getString(),
+                "path".equals(st.activeTool), b -> {
+            if ("path".equals(st.activeTool)) st.deactivateActiveTool();
+            else st.activatePathTool();
+            if (onRebuild != null) onRebuild.run();
+        })));
         row2.child(w(armChip(Text.translatable("gui.panel.quick.ruler").getString(),
                 "ruler".equals(st.activeTool), b -> {
             if ("ruler".equals(st.activeTool)) st.deactivateActiveTool();
@@ -259,7 +265,7 @@ public class PanelViews {
 
     private static final java.util.Set<String> INTERACTIVE_BRUSHES =
         java.util.Set.of("sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower", "flatten", "paint", "scatter",
-            "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend");
+            "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld");
 
     /** 현재 브러시 파라미터를 서버에 바인딩 (C2S configure 패킷). */
     private static void reconfigureBrush(EditorState st) {
@@ -341,6 +347,27 @@ public class PanelViews {
                 String to = toBox.getText().trim();
                 CommandBuilder.sendReplaceCommand(fromBox.getText().trim(), to.startsWith("^") ? to : "^" + to);
             }));
+        // Palette Replace (Axiom's): several from>to pairs in one step
+        content.child(sectionHeader(Text.translatable("gui.panel.edit.palette_replace").getString()));
+        var pairsBox = Components.textBox(Sizing.fill(100), "stone>andesite; dirt>coarse_dirt");
+        pairsBox.setMaxLength(380);
+        content.child(w(pairsBox));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.palette_replace.apply").getString(),
+            b -> GuiEditorPackets.paletteReplace(pairsBox.getText())));
+        // Distort Selection (Axiom's): wobble the selection with smooth noise
+        content.child(sectionHeader(Text.translatable("gui.panel.edit.distort").getString()));
+        final int[] distort = {2, 8};
+        content.child(buildSliderRow(Text.translatable("gui.panel.edit.distort.strength").getString(), 1, 8, 2, v -> distort[0] = v));
+        content.child(buildSliderRow(Text.translatable("gui.panel.edit.distort.scale").getString(), 2, 64, 8, v -> distort[1] = v));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.distort.apply").getString(),
+            b -> GuiEditorPackets.distort(distort[0], distort[1])));
+        // Shatter (Axiom's): break the selection into fragments with cracks between them
+        content.child(sectionHeader(Text.translatable("gui.panel.edit.shatter").getString()));
+        final int[] shatter = {12, 1};
+        content.child(buildSliderRow(Text.translatable("gui.panel.edit.shatter.pieces").getString(), 2, 64, 12, v -> shatter[0] = v));
+        content.child(buildSliderRow(Text.translatable("gui.panel.edit.shatter.crack").getString(), 1, 4, 1, v -> shatter[1] = v));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.shatter.apply").getString(),
+            b -> GuiEditorPackets.shatter(shatter[0], shatter[1])));
         // Autoshade (Axiom's): the selection's surface shaded by how it faces the light
         content.child(sectionHeader(Text.translatable("gui.panel.edit.autoshade").getString()));
         content.child(infoLabel(Text.translatable("gui.panel.edit.autoshade.palette").getString()));
@@ -373,7 +400,7 @@ public class PanelViews {
 
         content.child(infoLabel(Text.translatable("gui.panel.brush.type").getString()));
         String[] modeKeys = { "sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower",
-                              "flatten", "paint", "scatter", "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend" };
+                              "flatten", "paint", "scatter", "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld" };
         String[] modeLabels = {
             Text.translatable("gui.panel.brush.mode.sphere").getString(),
             Text.translatable("gui.panel.brush.mode.pattern").getString(),
@@ -393,7 +420,8 @@ public class PanelViews {
             Text.translatable("gui.panel.brush.mode.noise").getString(),
             Text.translatable("gui.panel.brush.mode.layer").getString(),
             Text.translatable("gui.panel.brush.mode.script").getString(),
-            Text.translatable("gui.panel.brush.mode.blend").getString()
+            Text.translatable("gui.panel.brush.mode.blend").getString(),
+            Text.translatable("gui.panel.brush.mode.weld").getString()
         };
         content.child(optionChips(modeLabels, i -> {
             st.brushType = modeKeys[Math.min(i, modeKeys.length - 1)];
@@ -531,6 +559,35 @@ public class PanelViews {
     }
 
     /**
+     * Path tool (Axiom's): click points with the Path tool, then build a smooth path through
+     * them in the shape material. Thickness 0 is a one-block line.
+     */
+    private static void pathSection(FlowLayout content, Runnable onRebuild) {
+        EditorState st = EditorState.get();
+        content.child(sectionHeader(Text.translatable("gui.panel.path.header").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.path.points", st.pathPoints.size()).getString()));
+        content.child(buildSliderRow(Text.translatable("gui.panel.path.thickness").getString(), 0, 8,
+            Math.clamp(st.pathThickness, 0, 8), v -> st.pathThickness = v));
+        content.child(buildSliderRow(Text.translatable("gui.panel.path.tension").getString(), 0, 10,
+            (int) Math.round(st.pathTension * 10), v -> st.pathTension = v / 10.0));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.path.build").getString(), b -> {
+                if (st.pathPoints.size() < 2) {
+                    st.showToast(Text.translatable("gui.panel.path.need2").getString(), true);
+                    return;
+                }
+                String material = st.shapePreviewMaterial == null || st.shapePreviewMaterial.isBlank() ? "stone" : st.shapePreviewMaterial;
+                GuiEditorPackets.path(st.pathPoints, material, st.pathThickness, st.pathTension);
+                st.pathPoints.clear();
+                if (onRebuild != null) onRebuild.run();
+            },
+            Text.translatable("gui.panel.path.clear").getString(), b -> {
+                st.pathPoints.clear();
+                if (onRebuild != null) onRebuild.run();
+            }));
+    }
+
+    /**
      * Symmetry (Axiom's mirror): brush dabs and shape placements repeat mirrored across the
      * axes turned on here, through the origin block. The X/Y/Z keys toggle the same axes.
      */
@@ -552,6 +609,12 @@ public class PanelViews {
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager.toggleY();
                 if (onRebuild != null) onRebuild.run();
             },
+            Text.translatable("gui.panel.sym.rotation", st.symmetryRotation == 1
+                    ? Text.translatable("gui.panel.sym.off").getString() : "×" + st.symmetryRotation).getString(), b -> {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager.cycleRotation();
+                if (onRebuild != null) onRebuild.run();
+            }));
+        content.child(fullWidthBtn(
             Text.translatable("gui.panel.sym.origin_here").getString(), b -> {
                 net.minecraft.util.math.BlockPos aimed = CommandBuilder.getCrosshairTarget();
                 var mc = net.minecraft.client.MinecraftClient.getInstance();
@@ -638,6 +701,7 @@ public class PanelViews {
                 b -> CommandBuilder.sendHollowShapeCommand(st.shapePreviewType, st.shapePreviewMaterial, st.shapePreviewRadius, 1)
         ));
         textSection(content, onRebuild);
+        pathSection(content, onRebuild);
         symmetrySection(content, onRebuild);
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
     }
@@ -874,6 +938,15 @@ public class PanelViews {
                 fillBlueprintList(list, entries, selected, onRebuild);
             });
         }
+
+        // Stamp (Axiom's): each click with the picked blueprint places one; optionally the next
+        // comes at a random quarter turn
+        var stampState = EditorState.get();
+        content.child(fullWidthBtn(Text.translatable(stampState.stampRandomRotate
+                ? "gui.panel.io.stamp_random_on" : "gui.panel.io.stamp_random_off").getString(), b -> {
+            stampState.stampRandomRotate = !stampState.stampRandomRotate;
+            if (onRebuild != null) onRebuild.run();
+        }));
 
         // 현재 선택영역을 새 블루프린트로 저장 (이름은 여기서만 직접 입력) — 열린 폴더 안에
         content.child(infoLabel(Text.translatable("gui.panel.io.save_header").getString()));
@@ -1113,6 +1186,68 @@ public class PanelViews {
             ? net.minecraft.client.resource.language.I18n.translate(key) : i.getPath();
     }
 
+    /**
+     * Display entities (Axiom's): place a block, item or text display at the aimed block, then
+     * pick one nearby to change its size, turn or content, or remove it. All undoable.
+     */
+    private static void displaySection(FlowLayout content, Runnable onRebuild) {
+        EditorState st = EditorState.get();
+        content.child(sectionHeader(Text.translatable("gui.panel.display.header").getString()));
+        String[] kinds = { "block", "item", "text" };
+        content.child(optionChips(new String[]{
+            Text.translatable("gui.panel.display.block").getString(),
+            Text.translatable("gui.panel.display.item").getString(),
+            Text.translatable("gui.panel.display.text").getString()
+        }, i -> {
+            st.displayKind = kinds[Math.min(i, kinds.length - 1)];
+            if (onRebuild != null) onRebuild.run();
+        }));
+        content.child(infoLabel(Text.translatable("gui.panel.display.content." + st.displayKind).getString()));
+        var box = Components.textBox(Sizing.fill(100), st.displayContent);
+        box.setMaxLength(200);
+        box.onChanged().subscribe(v -> st.displayContent = v == null ? "" : v);
+        content.child(w(box));
+        content.child(buildSliderRow(Text.translatable("gui.panel.display.scale").getString(), 1, 40,
+            Math.clamp(st.displayScaleTenths, 1, 40), v -> st.displayScaleTenths = v));
+        content.child(buildSliderRow(Text.translatable("gui.panel.display.yaw").getString(), 0, 23,
+            Math.clamp(st.displayYaw / 15, 0, 23), v -> st.displayYaw = v * 15));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.display.place").getString(), b -> {
+            var mc = net.minecraft.client.MinecraftClient.getInstance();
+            if (mc.player == null) return;
+            net.minecraft.util.math.BlockPos at = mc.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult bhr
+                    && bhr.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK
+                ? bhr.getBlockPos().offset(bhr.getSide()) : mc.player.getBlockPos();
+            GuiEditorPackets.displaySpawn(at, st.displayKind, st.displayContent, st.displayScaleTenths / 10f, st.displayYaw);
+        }));
+        // the displays near you: pick one to change or remove it
+        var mc = net.minecraft.client.MinecraftClient.getInstance();
+        if (mc.world == null || mc.player == null) return;
+        var near = mc.world.getEntitiesByClass(net.minecraft.entity.decoration.DisplayEntity.class,
+            mc.player.getBoundingBox().expand(24), e -> true);
+        near.sort(java.util.Comparator.comparingDouble(e -> e.squaredDistanceTo(mc.player)));
+        if (near.isEmpty()) content.child(infoLabel(Text.translatable("gui.panel.display.none").getString()));
+        for (int i = 0; i < Math.min(8, near.size()); i++) {
+            var e = near.get(i);
+            boolean sel = e.getUuid().equals(st.displaySelected);
+            String label = (sel ? "§e▸ " : "§7• ") + e.getType().getName().getString()
+                + " §8" + String.format(java.util.Locale.ROOT, "%.0fm", Math.sqrt(e.squaredDistanceTo(mc.player)));
+            content.child(fullWidthBtn(label, b -> {
+                st.displaySelected = e.getUuid();
+                if (onRebuild != null) onRebuild.run();
+            }));
+        }
+        if (st.displaySelected != null) {
+            content.child(halfBtnRow(
+                Text.translatable("gui.panel.display.apply").getString(),
+                    b -> GuiEditorPackets.displayEdit(st.displaySelected, st.displayContent, st.displayScaleTenths / 10f, st.displayYaw),
+                Text.translatable("gui.panel.display.delete").getString(), b -> {
+                    GuiEditorPackets.displayDelete(st.displaySelected);
+                    st.displaySelected = null;
+                    if (onRebuild != null) onRebuild.run();
+                }));
+        }
+    }
+
     public static void buildNbtView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.nbt.header").getString()));
         content.child(halfBtnRow(
@@ -1125,6 +1260,7 @@ public class PanelViews {
         content.child(w(l1));
         content.child(w(l2));
         content.child(fullWidthBtn(Text.translatable("gui.panel.nbt.apply_sign").getString(), b -> CommandBuilder.sendSignTextUpdateCommand(l1.getText(), l2.getText(), "", "")));
+        displaySection(content, onRebuild);
     }
 
     public static void buildHistoryView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {

@@ -279,7 +279,7 @@ public final class AliasCommands {
             }
 
             if (resolved == null) {
-                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "name", aliasName));
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", aliasName));
                 return 0;
             }
 
@@ -322,7 +322,7 @@ public final class AliasCommands {
         }
 
         if (target == null) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "name", name));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("alias.not_found", "alias", name));
             return 0;
         }
 

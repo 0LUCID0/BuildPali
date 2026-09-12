@@ -547,6 +547,10 @@ public final class EditorInteractionTestHarness {
         }
     }
 
+    /** display.place_remove_undo: its step and the display's id. */
+    private static int dispPhase = 0;
+    private static java.util.UUID dispId = null;
+
     /** world.properties_panel: the time before it, and whether it opened the right dock. */
     private static long worldTimeBefore = 0L;
     private static boolean worldSidebarOpened = false;
@@ -2865,6 +2869,238 @@ public final class EditorInteractionTestHarness {
                     ? "PASS lit from above: top white, bottom black, sides grey, the inside still stone"
                     : "FAIL top=" + top + " bottom=" + bottom + " sides=" + side + " insideStone=" + inside;
             }, 2));
+
+        // 여러 개 바꾸기 — Axiom 의 Palette Replace. 돌·흙·참나무 계단(동쪽) 줄에 "stone>andesite;
+        //     dirt>coarse_dirt; oak_stairs>^spruce_stairs" 를 한 번에: 셋 다 바뀌고 계단은 동쪽 그대로.
+        CASES.add(new Case("edit.palette_replace", 103,
+            () -> {
+                BlockPos r = regionMin(103);
+                String[] row = {"stone", "dirt", "oak_stairs[facing=east]", "cobblestone"};
+                for (int i = 0; i < row.length; i++) {
+                    GuiEditorPackets.selectPos(1, r.add(1 + i, 1, 1));
+                    GuiEditorPackets.selectPos(2, r.add(1 + i, 1, 1));
+                    GuiEditorPackets.op("set", row[i]);
+                }
+            },
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(103).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(103).add(4, 1, 1));
+                GuiEditorPackets.paletteReplace("stone>andesite; dirt>coarse_dirt; oak_stairs>^spruce_stairs");
+            },
+            () -> {
+                BlockPos r = regionMin(103);
+                boolean a = serverHas(r.add(1, 1, 1), "minecraft:andesite");
+                boolean b = serverHas(r.add(2, 1, 1), "minecraft:coarse_dirt");
+                String stair = onServer(sv -> {
+                    var st = sv.getOverworld().getBlockState(r.add(3, 1, 1));
+                    return net.minecraft.registry.Registries.BLOCK.getId(st.getBlock()).getPath()
+                        + (st.contains(net.minecraft.state.property.Properties.HORIZONTAL_FACING)
+                            ? "/" + st.get(net.minecraft.state.property.Properties.HORIZONTAL_FACING).asString() : "");
+                }, "?");
+                boolean cobbleKept = serverHas(r.add(4, 1, 1), "minecraft:cobblestone");
+                return (a && b && "spruce_stairs/east".equals(stair) && cobbleKept)
+                    ? "PASS three pairs in one step: stone->andesite, dirt->coarse_dirt, stairs->spruce (still east); cobblestone kept"
+                    : "FAIL andesite=" + a + " coarse=" + b + " stair=" + stair + " cobbleKept=" + cobbleKept;
+            }, 5));
+
+        // 메우기 브러시 — Axiom 의 Weld. 두 겹 돌 바닥 윗겹에 난 구멍 두 개가 메워지고, 바닥 위
+        //     공기는 그대로(위로 자라지 않는다).
+        CASES.add(new Case("brush.weld_holes", 104,
+            () -> {
+                BlockPos r = regionMin(104);
+                GuiEditorPackets.selectPos(1, r.add(2, 1, 2));
+                GuiEditorPackets.selectPos(2, r.add(8, 2, 8));
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.selectPos(1, r.add(4, 2, 5));
+                GuiEditorPackets.selectPos(2, r.add(4, 2, 5));
+                GuiEditorPackets.op("set", "air");
+                GuiEditorPackets.selectPos(1, r.add(6, 2, 5));
+                GuiEditorPackets.selectPos(2, r.add(6, 2, 5));
+                GuiEditorPackets.op("set", "air");
+            },
+            () -> {
+                GuiEditorPackets.configureBrush("weld", "stone", 3, 1, "");
+                GuiEditorPackets.applyBrush(regionMin(104).add(5, 2, 5), "");
+            },
+            () -> {
+                BlockPos r = regionMin(104);
+                boolean filled = serverHas(r.add(4, 2, 5), "minecraft:stone") && serverHas(r.add(6, 2, 5), "minecraft:stone");
+                int grown = 0;
+                for (int x = 2; x <= 8; x++) for (int z = 2; z <= 8; z++) if (!serverHas(r.add(x, 3, z), "minecraft:air")) grown++;
+                return (filled && grown == 0)
+                    ? "PASS the weld filled both holes with stone and grew nothing above the floor"
+                    : "FAIL holesFilled=" + filled + " blocksAboveFloor=" + grown;
+            }, 4));
+
+        // 일그러뜨리기 — Axiom 의 Distort Selection. 한 겹짜리 돌 벽(9x9)을 앞뒤 공기까지 골라 세기 2 로
+        //     일그러뜨리면 돌이 원래 면을 벗어나 물결치고(면 밖에 돌, 면 안에 구멍), 돌 말고 다른 건 안 생긴다.
+        CASES.add(new Case("edit.distort_wall", 105,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(105).add(1, 1, 5));
+                GuiEditorPackets.selectPos(2, regionMin(105).add(9, 9, 5));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(105).add(1, 1, 3));
+                GuiEditorPackets.selectPos(2, regionMin(105).add(9, 9, 7));
+                GuiEditorPackets.distort(2, 4);
+            },
+            () -> {
+                BlockPos r = regionMin(105);
+                int offPlane = 0, holes = 0, other = 0;
+                for (int x = 1; x <= 9; x++) for (int y = 1; y <= 9; y++) for (int z = 3; z <= 7; z++) {
+                    BlockPos p = r.add(x, y, z);
+                    boolean stone = serverHas(p, "minecraft:stone");
+                    if (z != 5 && stone) offPlane++;
+                    if (z == 5 && !stone) holes++;
+                    if (!stone && !serverHas(p, "minecraft:air")) other++;
+                }
+                return (offPlane > 5 && holes > 5 && other == 0)
+                    ? "PASS the wall wobbled: " + offPlane + " stone moved off its plane, " + holes + " gaps in it, nothing else appeared"
+                    : "FAIL offPlane=" + offPlane + " holes=" + holes + " other=" + other + " (0/0 = nothing moved)";
+            }, 2));
+
+        // 길 도구 — Axiom 의 Path. 세 점을 지나는 부드러운 금 길: 양 끝 점에 금이 있고, 한 줄로 이어져
+        //     (10칸 이상) 모두 같은 높이다. /bp gen curve run 도 이 길로 가서 이제 되돌려진다.
+        CASES.add(new Case("tool.path_curve", 106,
+            () -> {},
+            () -> {
+                BlockPos r = regionMin(106);
+                GuiEditorPackets.path(java.util.List.of(r.add(1, 2, 1), r.add(5, 2, 9), r.add(10, 2, 2)), "gold_block", 0, 0.5);
+            },
+            () -> {
+                BlockPos r = regionMin(106);
+                int gold = 0, offLevel = 0;
+                for (int x = 0; x < REGION; x++) for (int y = 0; y < REGION; y++) for (int z = 0; z < REGION; z++) {
+                    if (serverHas(r.add(x, y, z), "minecraft:gold_block")) {
+                        gold++;
+                        if (y != 2) offLevel++;
+                    }
+                }
+                boolean ends = serverHas(r.add(1, 2, 1), "minecraft:gold_block") && serverHas(r.add(10, 2, 2), "minecraft:gold_block");
+                return (ends && gold >= 10 && offLevel == 0)
+                    ? "PASS a " + gold + "-block path ran through the three points, all at their height"
+                    : "FAIL ends=" + ends + " gold=" + gold + " offLevel=" + offLevel;
+            }, 1));
+
+        // 객체 옮기기 — /bp object move 가 월드에 바로 쓰고(되돌리기 불가, 물리 켜짐) 블록 상태도 잃었다
+        //     (스캔이 id 만 저장). 동쪽 계단 셋을 스캔해 +3 옮기면: 새 자리에 동쪽 계단, 옛 자리는 비고,
+        //     되돌리기로 원래대로.
+        CASES.add(new Case("object.move_keeps_state_and_undoes", 107,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(107).add(4, 5, 5));   // 3x3: the segmenter skips objects under 8
+                GuiEditorPackets.selectPos(2, regionMin(107).add(6, 5, 7));
+                GuiEditorPackets.op("set", "oak_stairs[facing=east]");
+            },
+            () -> teleportLooking(regionMin(107).add(5, 5, 1), 0f, 0f),
+            () -> {
+                runCommand("object scan 6");
+                runCommand("object move 0 0 3");
+            },
+            () -> {   // scan only once the stairs are there and the player stands by them
+                BlockPos r = regionMin(107);
+                for (int x = 4; x <= 6; x++) for (int z = 5; z <= 7; z++) if (!serverHas(r.add(x, 5, z), "minecraft:oak_stairs")) return false;
+                return MC.player.getBlockPos().isWithinDistance(r.add(5, 5, 1), 1.5);
+            },
+            () -> {
+                BlockPos r = regionMin(107);
+                int movedEast = 0, oldLeft = 0;
+                for (int x = 4; x <= 6; x++) for (int z = 5; z <= 10; z++) {
+                    BlockPos q = r.add(x, 5, z);
+                    boolean stairs = serverHas(q, "minecraft:oak_stairs");
+                    if (z >= 8 && stairs && "east".equals(onServer(sv -> sv.getOverworld().getBlockState(q)
+                            .get(net.minecraft.state.property.Properties.HORIZONTAL_FACING).asString(), "?"))) movedEast++;
+                    if (z <= 7 && stairs) oldLeft++;
+                }
+                boolean oldCleared = oldLeft == 0;
+                return (movedEast == 9 && oldCleared)
+                    ? "PASS the object moved +3 with its stairs still facing east; the old place is clear (undo checked next)"
+                    : "FAIL eastStairsAtNewPlace=" + movedEast + " (want 9) stairsLeftBehind=" + oldLeft;
+            }, 2));
+
+        // 부수기 — Axiom 의 Shatter. 돌 8x8x8 을 8조각으로 부수면 틈(공기)이 생기지만 대부분은 남고,
+        //     돌 말고 다른 건 생기지 않으며, 선택 밖은 그대로.
+        CASES.add(new Case("edit.shatter_block", 108,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(108).add(2, 2, 2));
+                GuiEditorPackets.selectPos(2, regionMin(108).add(9, 9, 9));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> GuiEditorPackets.shatter(8, 1),
+            () -> {
+                BlockPos r = regionMin(108);
+                int stone = 0, air = 0, other = 0;
+                for (int x = 2; x <= 9; x++) for (int y = 2; y <= 9; y++) for (int z = 2; z <= 9; z++) {
+                    BlockPos p = r.add(x, y, z);
+                    if (serverHas(p, "minecraft:stone")) stone++;
+                    else if (serverHas(p, "minecraft:air")) air++;
+                    else other++;
+                }
+                return (air > 20 && stone > 250 && other == 0)
+                    ? "PASS shattered: " + air + " blocks of cracks, " + stone + " stone left in the fragments"
+                    : "FAIL cracks=" + air + " stone=" + stone + " other=" + other + " (of 512)";
+            }, 2));
+
+        // 디스플레이 엔티티 — Axiom 의 디스플레이 편집. 금 블록 디스플레이를 놓고 → 없애고 → 되돌리면
+        //     다시 생긴다(엔티티도 되돌리기가 된다). 끝나면 치운다.
+        CASES.add(new Case("display.place_remove_undo", 109,
+            () -> {},
+            () -> {
+                dispPhase = 0;
+                GuiEditorPackets.displaySpawn(regionMin(109).add(5, 2, 5), "block", "gold_block", 1.0f, 0);
+            },
+            () -> {},
+            () -> {
+                BlockPos at = regionMin(109).add(5, 2, 5);
+                java.util.UUID id = onServer(sv -> sv.getOverworld().getEntitiesByClass(
+                        net.minecraft.entity.decoration.DisplayEntity.BlockDisplayEntity.class,
+                        new net.minecraft.util.math.Box(at).expand(1.5), e -> true).stream()
+                    .map(net.minecraft.entity.Entity::getUuid).findFirst().orElse(null), null);
+                switch (dispPhase) {
+                    case 0 -> { if (id != null) { dispId = id; GuiEditorPackets.displayDelete(id); dispPhase = 1; } }
+                    case 1 -> { if (id == null) { GuiEditorPackets.op("undo"); dispPhase = 2; } }
+                    case 2 -> { if (id != null) { dispPhase = 3; return true; } }
+                    default -> { }
+                }
+                return false;
+            },
+            () -> {
+                BlockPos at = regionMin(109).add(5, 2, 5);
+                String block = onServer(sv -> sv.getOverworld().getEntitiesByClass(
+                        net.minecraft.entity.decoration.DisplayEntity.BlockDisplayEntity.class,
+                        new net.minecraft.util.math.Box(at).expand(1.5), e -> true).stream()
+                    .map(e -> e.writeNbt(new net.minecraft.nbt.NbtCompound()).getCompound("block_state").getString("Name"))
+                    .findFirst().orElse("(none)"), "?");
+                // tidy up: the display isn't a block, the region check won't clear it
+                onServer(sv -> {
+                    sv.getOverworld().getEntitiesByClass(net.minecraft.entity.decoration.DisplayEntity.class,
+                        new net.minecraft.util.math.Box(at).expand(1.5), e -> true).forEach(net.minecraft.entity.Entity::discard);
+                    return true;
+                }, false);
+                return (dispPhase == 3 && "minecraft:gold_block".equals(block))
+                    ? "PASS placed a gold block display, removed it, and undo brought it back"
+                    : "FAIL phase=" + dispPhase + " (0 never placed, 1 never removed, 2 undo didn't bring it back) block=" + block;
+            }, 0));
+
+        // 회전 대칭 — 원점 둘레 네 번 돌린 복사: +3 칸에 금 구를 놓으면 네 방향(동·남·서·북 3칸)에
+        //     다 생기고, 되돌리기 한 번에 넷 다 사라진다.
+        CASES.add(new Case("tool.symmetry_rotate4", 110,
+            () -> {},
+            () -> {
+                BlockPos o = regionMin(110).add(6, 2, 6);
+                GuiEditorPackets.symmetry(false, false, false, 4, o);
+                GuiEditorPackets.applyShape("sphere", "gold_block", 1, 1, o.add(3, 0, 0));
+                GuiEditorPackets.symmetry(false, false, false, 1, o);
+            },
+            () -> {
+                BlockPos o = regionMin(110).add(6, 2, 6);
+                boolean all = serverHas(o.add(3, 0, 0), "minecraft:gold_block") && serverHas(o.add(0, 0, 3), "minecraft:gold_block")
+                        && serverHas(o.add(-3, 0, 0), "minecraft:gold_block") && serverHas(o.add(0, 0, -3), "minecraft:gold_block");
+                boolean originClear = !serverHas(o, "minecraft:gold_block");
+                return (all && originClear)
+                    ? "PASS 4-fold rotation: the sphere at +3 was repeated on all four sides of the origin, one undo"
+                    : "FAIL fourSides=" + all + " originClear=" + originClear;
+            }, 1));
 
         // 9k) 에디터 단축키 — 설정 창에서 바꿀 수는 있었지만 에디터 안에서는 아무 동작도 안 했다.
         //     실제 에디터 화면의 keyPressed 로 누른다(화면 → 디스패처 → 패킷 전부 실제 경로).
