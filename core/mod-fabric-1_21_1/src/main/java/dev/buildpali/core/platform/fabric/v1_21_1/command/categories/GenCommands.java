@@ -83,6 +83,10 @@ public final class GenCommands {
         gen.then(CommandManager.literal("heightmap")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "heightmap"))
             .then(CommandManager.argument("file", StringArgumentType.word())
+                .suggests((ctx, builder) -> {
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.list().forEach(builder::suggest);
+                    return builder.buildFuture();
+                })
                 .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                     .executes(ctx -> GenExecutionHelper.executeHeightmap(ctx, 255, null))
                     .then(CommandManager.argument("maxHeight", IntegerArgumentType.integer(1, 256))

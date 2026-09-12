@@ -235,6 +235,7 @@
     "msg.sys.report.failed": "{prefix} §cCouldn't write the report: {error}",
     "msg.sys.reloaded": "{prefix} §aConfig read again (ray trace distance {distance}, max selection {volume})",
     "msg.util.extinguished": "{prefix} §aPut out {count} fires within {radius} blocks",
+    "msg.heightmap.done": "{prefix} §aHeightmap {name}: {count} blocks over {w}×{d} columns, up to {max} high",
     "msg.brush.bound_simple": "{prefix} §a{brush} bound to {item} (radius {radius})",
     "msg.selection.cleared":  "{prefix} §aSelection cleared",
     "msg.selection.shifted":  "{prefix} §aSelection shifted: {direction} {amount}",

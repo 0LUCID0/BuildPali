@@ -18,6 +18,22 @@ public final class BrushCommands {
 
     private BrushCommands() {}
 
+    private static int bindHeightmap(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int radius, int intensity, String flags) {
+        String image = StringArgumentType.getString(ctx, "image");
+        double[][] grey;
+        try {
+            grey = dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.load(image);
+        } catch (Exception e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Heightmap brush: " + e.getMessage()));
+            return 0;
+        }
+        var mode = flags.contains("-e") ? dev.buildpali.core.logic.brush.HeightmapBrush.Mode.ERASE
+            : flags.contains("-f") ? dev.buildpali.core.logic.brush.HeightmapBrush.Mode.FLATTEN
+            : dev.buildpali.core.logic.brush.HeightmapBrush.Mode.RAISE;
+        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+            new dev.buildpali.core.logic.brush.HeightmapBrush(radius, image, grey, intensity, mode, flags.contains("-r")));
+    }
+
     private static int bindDeform(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int radius, String expression) {
         dev.buildpali.core.logic.brush.DeformBrush brush;
         try {
@@ -98,6 +114,24 @@ public final class BrushCommands {
 
         // /bp brush gravity [radius]
         addRadiusCommand(brush, "gravity", 1, 20, 5, BrushCommandExecutor::executeBrushGravity);
+
+        // /bp brush heightmap <image> [radius] [intensity] [flags] — WorldEdit's heightmap brush;
+        // flags: -e erase (lower), -f flatten (up to the clicked height), -r a random quarter turn per dab
+        brush.then(CommandManager.literal("heightmap")
+            .then(CommandManager.argument("image", StringArgumentType.word())
+                .suggests((ctx, builder) -> {
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.list().forEach(builder::suggest);
+                    return builder.buildFuture();
+                })
+                .executes(ctx -> bindHeightmap(ctx, 5, 5, ""))
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
+                    .executes(ctx -> bindHeightmap(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 5, ""))
+                    .then(CommandManager.argument("intensity", IntegerArgumentType.integer(1, 64))
+                        .executes(ctx -> bindHeightmap(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
+                            IntegerArgumentType.getInteger(ctx, "intensity"), ""))
+                        .then(CommandManager.argument("flags", StringArgumentType.greedyString())
+                            .executes(ctx -> bindHeightmap(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
+                                IntegerArgumentType.getInteger(ctx, "intensity"), StringArgumentType.getString(ctx, "flags"))))))));
 
         // /bp brush deform [radius] [expression] — WorldEdit's deform brush ("y-=0.2" by default)
         brush.then(CommandManager.literal("deform")

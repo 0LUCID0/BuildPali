@@ -566,6 +566,10 @@ public final class ServerEditorActionHandler {
             String why = dev.buildpali.core.logic.brush.ScriptBrush.check(b.indexOf('|') < 0 ? b : b.substring(b.indexOf('|') + 1));
             player.sendMessage(net.minecraft.text.Text.literal("§cScript brush: " + (why != null ? why : "bad pattern")), true);
         }
+        if (brush == null && "heightmap".equals(p.brushType())) {
+            player.sendMessage(net.minecraft.text.Text.literal("§cHeightmap brush: no image " + p.block().split("\\|")[0]
+                + " in buildpali/heightmaps (png, jpg, bmp, gif)"), true);
+        }
         if (brush == null && "deform".equals(p.brushType())) {
             player.sendMessage(net.minecraft.text.Text.literal("§cDeform brush: not a deform (assign to x, y or z, e.g. y-=0.2): " + p.block()), true);
         }
@@ -609,6 +613,19 @@ public final class ServerEditorActionHandler {
             case "melt" -> new dev.buildpali.core.logic.brush.MeltBrush(r);
             case "roughen" -> dev.buildpali.core.logic.brush.RoughenBrush.fromSpec(r, block);
             case "fluid" -> dev.buildpali.core.logic.brush.FluidBrush.fromSpec(r, block);
+            // WorldEdit's heightmap brush: block = "image|raise|erase|flatten[|rotate]", amount = intensity
+            case "heightmap" -> {
+                String[] hp = block.split("\\|");
+                try {
+                    var mode = hp.length > 1 ? dev.buildpali.core.logic.brush.HeightmapBrush.Mode.valueOf(hp[1].trim().toUpperCase(java.util.Locale.ROOT))
+                        : dev.buildpali.core.logic.brush.HeightmapBrush.Mode.RAISE;
+                    yield new dev.buildpali.core.logic.brush.HeightmapBrush(r, hp[0].trim(),
+                        dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.load(hp[0].trim()), Math.clamp(p.amount(), 1, 64),
+                        mode, hp.length > 2 && "rotate".equalsIgnoreCase(hp[2].trim()));
+                } catch (Exception e) {
+                    yield null;
+                }
+            }
             // WorldEdit's deform brush: block = the x/y/z assignments ("y-=0.2")
             case "deform" -> {
                 try {

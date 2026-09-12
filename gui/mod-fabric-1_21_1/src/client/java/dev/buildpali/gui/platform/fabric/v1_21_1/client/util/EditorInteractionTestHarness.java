@@ -69,6 +69,23 @@ public final class EditorInteractionTestHarness {
         }, 0);
     }
 
+    /** gen.heightmap_image_and_brush: the generated column heights, west to east. */
+    private static String heightmapColumns = "";
+
+    /** A 4x1 PNG, 25/50/75/100% grey from west to east, as buildpali/heightmaps/bp_test_grad.png. */
+    private static void writeGradientPng() {
+        try {
+            var img = new java.awt.image.BufferedImage(4, 1, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            int[] v = {64, 128, 191, 255};
+            for (int x = 0; x < 4; x++) img.setRGB(x, 0, 0xFF000000 | v[x] << 16 | v[x] << 8 | v[x]);
+            var dir = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("buildpali").resolve("heightmaps");
+            java.nio.file.Files.createDirectories(dir);
+            javax.imageio.ImageIO.write(img, "png", dir.resolve("bp_test_grad.png").toFile());
+        } catch (Exception e) {
+            LOGGER.warn("[EditorTest] couldn't write the test heightmap: {}", e.toString());
+        }
+    }
+
     /** edit.deform_moves_blocks: the region deform's check, taken before the brush dab. */
     private static boolean regionDeformOk = false;
     /** sel.toggleeditwand_report: stepper step, pos2 after the wand-off click, reports before. */
@@ -4276,6 +4293,44 @@ public final class EditorInteractionTestHarness {
                     ? "PASS no mask: the far click hit the glass; tracemask !air,glass,diamond_block: through it to the stone; range 5: nothing"
                     : "FAIL diamond before glass " + beforeGlass + ", before stone " + beforeStone + ", diamonds " + diamonds + " (want 2)";
             }, 4));
+
+        // 이미지 높이맵 — gen heightmap 은 아무 모듈에도 없는 "heightmap" 셰이프 명령으로 가서 아무 일도 안 했다.
+        //     x 로 25/50/75/100% 회색인 4×1 PNG 로: gen heightmap 은 4×4 선택에 높이 1,2,3,4 기둥을, 높이맵
+        //     브러시(반경 4, 세기 4)는 돌 바닥의 가운데를 2, 동쪽 끝을 4 올린다.
+        CASES.add(new Case("gen.heightmap_image_and_brush", 144,
+            () -> {
+                writeGradientPng();
+                BlockPos r = regionMin(144);
+                GuiEditorPackets.selectPos(1, r.add(2, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(10, 1, 11));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                BlockPos r = regionMin(144);
+                runCommand("sel pos1 " + xyz(r.add(0, 5, 0)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(3, 5, 3)).replace(',', ' '));
+                runCommand("gen heightmap bp_test_grad gold_block 4");
+            },
+            () -> {
+                BlockPos r = regionMin(144);
+                heightmapColumns = "";
+                for (int x = 0; x <= 3; x++) {
+                    int n = 0;
+                    for (int y = 5; y <= 9; y++) if (serverHas(r.add(x, y, 1), "minecraft:gold_block")) n++;
+                    heightmapColumns += n;
+                }
+                GuiEditorPackets.configureBrush("heightmap", "bp_test_grad|raise", 4, 4, "");
+                GuiEditorPackets.applyBrush(r.add(6, 1, 6), "");
+            },
+            () -> serverHas(regionMin(144).add(3, 8, 1), "minecraft:gold_block"),
+            () -> {
+                BlockPos r = regionMin(144);
+                boolean centre = serverHas(r.add(6, 3, 6), "minecraft:stone") && !serverHas(r.add(6, 4, 6), "minecraft:stone");
+                boolean east = serverHas(r.add(10, 5, 6), "minecraft:stone");
+                return ("1234".equals(heightmapColumns) && centre && east)
+                    ? "PASS gen heightmap built columns 1,2,3,4 from the grey steps; the brush raised the floor 2 at its centre, 4 at the white edge"
+                    : "FAIL columns " + heightmapColumns + " (want 1234), brush centre +2 " + centre + ", east +4 " + east;
+            }, 3));
 
         // WorldEdit 의 //deform — 아래 세 층이 돌인 7³ 선택에 deform -r y-=2 를 하면 각 칸이 두 칸 아래 블록을
         //     가져와 돌이 두 층 위(3~5층)로 올라가고 1~2층은 비는데, 예전 deform 은 참/거짓 식만 알았다.

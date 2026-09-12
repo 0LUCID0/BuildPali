@@ -231,6 +231,10 @@ public class EditorToolState extends EditorSelectionState {
     public String  featureId       = "minecraft:oak";
     /** Deform brush: WorldEdit's x/y/z assignments, in the brush's unit sphere. */
     public String  deformExpression = "y-=0.2";
+    /** Heightmap brush: the image in buildpali/heightmaps, raise / erase / flatten, a random turn per dab. */
+    public String  heightmapImage  = "";
+    public String  heightmapMode   = "raise";
+    public boolean heightmapRotate = false;
 
     // ── 활성 도구 ─────────────────────────────────────────
     public String  activeTool    = "";

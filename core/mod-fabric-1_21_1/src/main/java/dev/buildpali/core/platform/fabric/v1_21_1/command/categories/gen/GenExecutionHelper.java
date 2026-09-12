@@ -33,14 +33,19 @@ public final class GenExecutionHelper {
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
     }
 
+    /**
+     * /bp gen heightmap — went to a "heightmap" shape command that no module implements, so it
+     * answered nothing and did nothing; now {@link dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps}.
+     */
     public static int executeHeightmap(CommandContext<ServerCommandSource> ctx, int maxHeight, int[] coords) {
         String file = StringArgumentType.getString(ctx, "file");
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        String cmd = "heightmap " + file + " " + pattern + " " + maxHeight;
-        if (coords != null) {
-            cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
+        var player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
+            return 0;
         }
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
+        return dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.generate(player, file, pattern, maxHeight, coords);
     }
 
     public static int executeLayers(CommandContext<ServerCommandSource> ctx, int[] coords) {
