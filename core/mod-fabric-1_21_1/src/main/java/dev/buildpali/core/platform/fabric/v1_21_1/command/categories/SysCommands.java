@@ -14,6 +14,9 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandCategoryUtils;
 public final class SysCommands {
     private SysCommands() {}
 
+    /** msg.sys.tip.1 .. msg.sys.tip.TIPS in the lang files. */
+    private static final int TIPS = 10;
+
     private static int trace(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, Boolean on) {
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
@@ -67,6 +70,14 @@ public final class SysCommands {
                 .then(CommandManager.argument("value", StringArgumentType.greedyString())
                     .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.service.SysConfig.run(ctx.getSource(),
                         StringArgumentType.getString(ctx, "key"), StringArgumentType.getString(ctx, "value"))))));
+
+        // /bp sys tips — FastAsyncWorldEdit's /tips: one of BuildPali's tips, at random
+        sys.then(CommandManager.literal("tips")
+            .executes(ctx -> {
+                int n = java.util.concurrent.ThreadLocalRandom.current().nextInt(TIPS) + 1;
+                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.tip." + n), false);
+                return 1;
+            }));
 
         // /bp sys info — WorldEdit's /we version: versions, memory and the edits running
         sys.then(CommandManager.literal("info")

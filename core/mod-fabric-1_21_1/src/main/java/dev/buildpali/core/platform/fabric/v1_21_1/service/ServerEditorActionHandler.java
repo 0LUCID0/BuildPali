@@ -665,6 +665,15 @@ public final class ServerEditorActionHandler {
                     yield null;
                 }
             }
+            // FastAsyncWorldEdit's shatter brush: block = the crack pattern, amount = pieces
+            case "shatter" -> {
+                try {
+                    yield new dev.buildpali.core.logic.brush.ShatterBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock),
+                        Math.clamp(p.amount(), 2, 64));
+                } catch (Exception e) {
+                    yield null;
+                }
+            }
             // FastAsyncWorldEdit's image brush: block = the picture's file name
             case "image" -> {
                 try {

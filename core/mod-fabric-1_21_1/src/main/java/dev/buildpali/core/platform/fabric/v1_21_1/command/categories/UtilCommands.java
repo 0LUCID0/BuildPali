@@ -235,6 +235,10 @@ public final class UtilCommands {
                 .executes(UtilCommandExecutor::executeCalc)));
 
         // ========== LIMIT ==========
+        // /bp util cancel — FastAsyncWorldEdit's /cancel: every edit of yours, running or waiting, cancelled
+        util.then(CommandManager.literal("cancel")
+            .executes(JobControlCommands::handleCancelAll));
+
         util.then(CommandManager.literal("limit")
             .executes(UtilCommandExecutor::executeLimitInfo)
             .then(CommandManager.argument("blocks", IntegerArgumentType.integer(1, 20_000_000))

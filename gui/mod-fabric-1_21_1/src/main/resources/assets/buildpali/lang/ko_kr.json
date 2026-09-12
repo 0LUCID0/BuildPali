@@ -1820,5 +1820,8 @@
   "gui.panel.brush.mode.sweep": "스윕",
   "gui.panel.brush.sweep.hint": "점들을 찍고 마지막 점을 한 번 더: 그 곡선을 따라 클립보드가 이어 놓이고, 각 조각은 곡선 방향을 봅니다.",
   "gui.panel.brush.mode.image": "이미지",
-  "gui.panel.brush.image.file": "그림 (buildpali/heightmaps 의 파일)"
+  "gui.panel.brush.image.file": "그림 (buildpali/heightmaps 의 파일)",
+  "gui.panel.brush.mode.shatter": "쪼개기",
+  "gui.panel.brush.shatter.hint": "브러시 안의 땅이 조각으로 갈라지고, 틈은 패턴으로 채워집니다 (air 면 벌어짐).",
+  "gui.panel.brush.pieces": "조각 수"
 }

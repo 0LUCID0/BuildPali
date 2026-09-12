@@ -1820,5 +1820,8 @@
   "gui.panel.brush.mode.sweep": "Sweep",
   "gui.panel.brush.sweep.hint": "Click points, then the last one again: your clipboard is laid along a curve through them, each copy facing along it.",
   "gui.panel.brush.mode.image": "Image",
-  "gui.panel.brush.image.file": "Picture (a file in buildpali/heightmaps)"
+  "gui.panel.brush.image.file": "Picture (a file in buildpali/heightmaps)",
+  "gui.panel.brush.mode.shatter": "Shatter",
+  "gui.panel.brush.shatter.hint": "The ground in the brush cracks into pieces; the pattern fills the cracks (air opens them).",
+  "gui.panel.brush.pieces": "Pieces"
 }

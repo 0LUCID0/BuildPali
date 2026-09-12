@@ -4719,6 +4719,26 @@ public final class EditorInteractionTestHarness {
                     : "FAIL red " + red + ", blue " + blue + ", white " + white + ", above the ground " + above;
             }, 2));
 
+        // FastAsyncWorldEdit 의 shatter 브러시 — 브러시 안의 땅이 조각으로 갈라진다. 9×5×9 돌 덩어리 가운데를 반경 4,
+        //     조각 6 으로 찍으면 돌이 틈으로 줄지만 절반 넘게 남는다.
+        CASES.add(new Case("brush.shatter_cracks", 162,
+            () -> {
+                BlockPos r = regionMin(162);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(9, 5, 9));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> GuiEditorPackets.configureBrush("shatter", "air", 4, 6, ""),
+            () -> GuiEditorPackets.applyBrush(regionMin(162).add(5, 3, 5), ""),
+            () -> serverHas(regionMin(162).add(9, 5, 9), "minecraft:stone"),
+            () -> {
+                BlockPos r = regionMin(162);
+                int stone = countIn(new BlockPos[]{r.add(1, 1, 1), r.add(9, 5, 9)}, "minecraft:stone");
+                return (stone < 405 && stone > 405 / 2)
+                    ? "PASS the stone cracked into pieces: " + (405 - stone) + " of 405 blocks opened along the cracks"
+                    : "FAIL stone left " + stone + " of 405 (want fewer, but more than half)";
+            }, 2));
+
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
         //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clip list 는 (전엔 없는 엔진 명령으로
         //     갔다) 각자 답한다.
@@ -4732,8 +4752,11 @@ public final class EditorInteractionTestHarness {
                 runCommand("sys config tickTimeBudgetMs");
                 runCommand("sys info");
                 runCommand("history clip list");
+                runCommand("sys tips");
+                runCommand("util cancel");
             },
             () -> {
+                boolean tip = chatSince(chatMark, "Tip:") || chatSince(chatMark, "팁:");
                 boolean refusal = chatSince(chatMark, "No selection");
                 boolean jobs = chatSince(chatMark, "No active jobs") || chatSince(chatMark, "활성 작업 없음");
                 boolean byId = chatSince(chatMark, "/bp sys job list");
@@ -4741,10 +4764,10 @@ public final class EditorInteractionTestHarness {
                 boolean info = chatSince(chatMark, "Minecraft");
                 boolean clip = chatSince(chatMark, "Clipboard history") || chatSince(chatMark, "클립보드 히스토리");
                 boolean unknown = chatSince(chatMark, "Unknown command or invalid syntax");
-                return (refusal && jobs && byId && config && info && clip && !unknown)
-                    ? "PASS the refused edit said why; job status, job pause 1, sys config, sys info and history clip list each answered"
+                return (refusal && jobs && byId && config && info && clip && tip && !unknown)
+                    ? "PASS the refused edit said why; job status, job pause 1, sys config, sys info, history clip list and sys tips each answered"
                     : "FAIL refusal " + refusal + ", job status " + jobs + ", pause by id " + byId + ", config " + config
-                        + ", info " + info + ", clip list " + clip + ", unknown-command reply " + unknown;
+                        + ", info " + info + ", clip list " + clip + ", tip " + tip + ", unknown-command reply " + unknown;
             }, 0));
 
         // FastAsyncWorldEdit 의 //schem move — 저장한 블루프린트를 폴더로 옮기면 파일이 그 폴더로 가고 맨 위에서는 사라진다.

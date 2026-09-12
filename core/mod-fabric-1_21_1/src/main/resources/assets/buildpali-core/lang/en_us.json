@@ -921,5 +921,22 @@
     "msg.compass.dir.west": "west",
     "msg.compass.dir.south": "south",
     "msg.compass.dir.north": "north",
-    "msg.compass.dir.here": "away (you're above it)"
+    "msg.compass.dir.here": "away (you're above it)",
+    "msg.sys.tip.1": "{prefix} §eTip: §fOnly touch some blocks: /bp util gmask <mask> limits every edit to what it matches; /bp util gmask alone clears it.",
+    "msg.sys.tip.2": "{prefix} §eTip: §fEvery edit, brush dab and paste can be taken back: /bp history undo [times].",
+    "msg.sys.tip.3": "{prefix} §eTip: §fPatterns mix blocks: 60%stone,40%andesite. ^oak_stairs keeps the state of what it replaces; #clipboard paints your clipboard.",
+    "msg.sys.tip.4": "{prefix} §eTip: §f/bp sys job status shows what is running; /bp util cancel cancels all your edits.",
+    "msg.sys.tip.5": "{prefix} §eTip: §fReach far: /bp tool range 256 lets tools and brushes act on blocks up to 256 away.",
+    "msg.sys.tip.6": "{prefix} §eTip: §f/bp util placement pos1 makes shapes and generators place at pos1 instead of at your feet.",
+    "msg.sys.tip.7": "{prefix} §eTip: §fPictures: put a png in buildpali/heightmaps, then /bp gen image <name> or /bp brush image <name>.",
+    "msg.sys.tip.8": "{prefix} §eTip: §f/bp sys report writes versions, mods and your editing state to buildpali/reports, for a bug report.",
+    "msg.sys.tip.9": "{prefix} §eTip: §fTwo-click brushes (line, catenary, surfacespline, sweep): click one end, then the other, or the last point again.",
+    "msg.sys.tip.10": "{prefix} §eTip: §f/bp history snap list shows the world's snapshots; /bp history snap use <name> picks one to restore from.",
+    "help.cmd.brush.shatter": "Crack the ground into pieces",
+    "help.cmd.brush.cliff": "Level to the click, leaving a cliff",
+    "help.cmd.brush.image": "Paint a picture on the ground",
+    "help.category.brush.path.desc": "Click points, then draw along them",
+    "help.cmd.brush.catenary": "A rope hanging between two clicks",
+    "help.cmd.brush.surfacespline": "A path on the ground through clicks",
+    "help.cmd.brush.sweep": "Your clipboard along a curve"
 }

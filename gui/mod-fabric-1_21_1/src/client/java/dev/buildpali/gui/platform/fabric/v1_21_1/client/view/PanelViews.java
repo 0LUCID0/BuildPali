@@ -274,7 +274,7 @@ public class PanelViews {
     private static final java.util.Set<String> INTERACTIVE_BRUSHES =
         java.util.Set.of("sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower", "flatten", "paint", "scatter",
             "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
-            "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "dilate", "deform", "heightmap", "structure", "recursive", "surface", "catenary", "surfacespline", "sweep", "image");
+            "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "dilate", "deform", "heightmap", "structure", "recursive", "surface", "catenary", "surfacespline", "sweep", "image", "shatter");
 
     /** 현재 브러시 파라미터를 서버에 바인딩 (C2S configure 패킷). */
     private static void reconfigureBrush(EditorState st) {
@@ -418,7 +418,7 @@ public class PanelViews {
         content.child(infoLabel(Text.translatable("gui.panel.brush.type").getString()));
         String[] modeKeys = { "sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower",
                               "flatten", "paint", "scatter", "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
-                              "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "dilate", "deform", "heightmap", "structure", "recursive", "surface", "catenary", "surfacespline", "sweep", "image" };
+                              "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "dilate", "deform", "heightmap", "structure", "recursive", "surface", "catenary", "surfacespline", "sweep", "image", "shatter" };
         String[] modeLabels = {
             Text.translatable("gui.panel.brush.mode.sphere").getString(),
             Text.translatable("gui.panel.brush.mode.pattern").getString(),
@@ -455,7 +455,8 @@ public class PanelViews {
             Text.translatable("gui.panel.brush.mode.catenary").getString(),
             Text.translatable("gui.panel.brush.mode.surfacespline").getString(),
             Text.translatable("gui.panel.brush.mode.sweep").getString(),
-            Text.translatable("gui.panel.brush.mode.image").getString()
+            Text.translatable("gui.panel.brush.mode.image").getString(),
+            Text.translatable("gui.panel.brush.mode.shatter").getString()
         };
         content.child(optionChips(modeLabels, i -> {
             st.brushType = modeKeys[Math.min(i, modeKeys.length - 1)];
@@ -470,7 +471,7 @@ public class PanelViews {
 
         // raise/lower 는 층 수, flatten 은 평탄화 허용 깊이 — 둘 다 amount 를 쓴다.
         java.util.Set<String> AMOUNT_BRUSHES =
-                java.util.Set.of("raise", "lower", "flatten", "scatter", "splatter", "fill", "cyl", "feature", "snowsmooth", "heightmap");
+                java.util.Set.of("raise", "lower", "flatten", "scatter", "splatter", "fill", "cyl", "feature", "snowsmooth", "heightmap", "shatter");
         boolean usesAmount = AMOUNT_BRUSHES.contains(st.brushType);
         if ("catenary".equals(st.brushType)) {
             content.child(buildSliderRow(Text.translatable("gui.panel.brush.slack").getString(),
@@ -482,6 +483,7 @@ public class PanelViews {
                     : "flatten".equals(st.brushType) || "fill".equals(st.brushType) ? "gui.panel.brush.depth"
                     : "cyl".equals(st.brushType) || "heightmap".equals(st.brushType) ? "gui.panel.brush.height"
                     : "snowsmooth".equals(st.brushType) ? "gui.panel.brush.iterations"
+                    : "shatter".equals(st.brushType) ? "gui.panel.brush.pieces"
                     : "gui.panel.brush.amount";
             int amountMax = isDensity ? 100 : "cyl".equals(st.brushType) ? 64 : "snowsmooth".equals(st.brushType) ? 10 : 20;
             content.child(buildSliderRow(Text.translatable(amountKey).getString(),
@@ -595,7 +597,7 @@ public class PanelViews {
             });
             content.child(w(structureBox));
         } else if ("recursive".equals(st.brushType) || "surface".equals(st.brushType) || "catenary".equals(st.brushType)
-                || "surfacespline".equals(st.brushType)) {
+                || "surfacespline".equals(st.brushType) || "shatter".equals(st.brushType)) {
             content.child(infoLabel(Text.translatable("gui.panel.brush." + st.brushType + ".hint").getString()));
             content.child(infoLabel(Text.translatable("gui.panel.brush.pattern").getString()));
             content.child(w(matBox));

@@ -921,5 +921,22 @@
     "msg.compass.dir.west": "서쪽",
     "msg.compass.dir.south": "남쪽",
     "msg.compass.dir.north": "북쪽",
-    "msg.compass.dir.here": "바로 위치"
+    "msg.compass.dir.here": "바로 위치",
+    "msg.sys.tip.1": "{prefix} §e팁: §f일부 블록만: /bp util gmask <마스크> 는 모든 편집을 맞는 블록으로만 제한하고, /bp util gmask 만 치면 풉니다.",
+    "msg.sys.tip.2": "{prefix} §e팁: §f편집·브러시 한 번·붙여넣기 모두 되돌릴 수 있습니다: /bp history undo [횟수].",
+    "msg.sys.tip.3": "{prefix} §e팁: §f패턴은 블록을 섞습니다: 60%stone,40%andesite. ^oak_stairs 는 바꾸는 블록의 상태를 유지하고, #clipboard 는 클립보드로 칠합니다.",
+    "msg.sys.tip.4": "{prefix} §e팁: §f/bp sys job status 는 실행 중인 작업을, /bp util cancel 은 내 편집을 모두 취소합니다.",
+    "msg.sys.tip.5": "{prefix} §e팁: §f멀리까지: /bp tool range 256 이면 도구와 브러시가 256 칸 떨어진 블록에도 작동합니다.",
+    "msg.sys.tip.6": "{prefix} §e팁: §f/bp util placement pos1 이면 도형과 생성기가 발밑 대신 pos1 에 놓입니다.",
+    "msg.sys.tip.7": "{prefix} §e팁: §f그림: buildpali/heightmaps 에 png 를 넣고 /bp gen image <이름> 이나 /bp brush image <이름>.",
+    "msg.sys.tip.8": "{prefix} §e팁: §f/bp sys report 는 버전·모드·편집 상태를 buildpali/reports 에 적습니다 (버그 제보용).",
+    "msg.sys.tip.9": "{prefix} §e팁: §f두 번 찍는 브러시(line, catenary, surfacespline, sweep): 한쪽 끝, 다른 쪽 끝 — 또는 마지막 점을 한 번 더.",
+    "msg.sys.tip.10": "{prefix} §e팁: §f/bp history snap list 는 월드 스냅샷 목록, /bp history snap use <이름> 은 복원할 스냅샷을 고릅니다.",
+    "help.cmd.brush.shatter": "땅을 조각으로 쪼개기",
+    "help.cmd.brush.cliff": "클릭 높이로 평탄화, 가장자리는 절벽",
+    "help.cmd.brush.image": "그림을 땅에 칠하기",
+    "help.category.brush.path.desc": "점을 찍고 그 길을 따라 그리기",
+    "help.cmd.brush.catenary": "두 클릭 사이에 늘어진 줄",
+    "help.cmd.brush.surfacespline": "클릭한 점들을 잇는 지면 위의 길",
+    "help.cmd.brush.sweep": "곡선을 따라 놓이는 클립보드"
 }

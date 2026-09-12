@@ -30,6 +30,18 @@ public final class BrushCommands {
         }
     }
 
+    private static int bindShatter(CommandContext<ServerCommandSource> ctx, String patternSpec, int radius, int pieces) {
+        try {
+            var pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(patternSpec,
+                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock);
+            return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                new dev.buildpali.core.logic.brush.ShatterBrush(radius, pattern, pieces));
+        } catch (Exception e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
+            return 0;
+        }
+    }
+
     private static int bindImage(CommandContext<ServerCommandSource> ctx, int radius) {
         String file = StringArgumentType.getString(ctx, "file");
         try {
@@ -215,6 +227,19 @@ public final class BrushCommands {
                     .executes(ctx -> bindCircle(ctx, IntegerArgumentType.getInteger(ctx, "radius"), false))
                     .then(CommandManager.literal("-f")
                         .executes(ctx -> bindCircle(ctx, IntegerArgumentType.getInteger(ctx, "radius"), true))))));
+
+        // /bp brush shatter [pattern] [radius] [pieces] — FastAsyncWorldEdit's shatter brush: the ground in the
+        //     sphere breaks into pieces, the pattern (air) along the cracks
+        brush.then(CommandManager.literal("shatter")
+            .executes(ctx -> bindShatter(ctx, "air", 10, 10))
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .executes(ctx -> bindShatter(ctx, PatternArgumentType.getPattern(ctx, "pattern"), 10, 10))
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
+                    .executes(ctx -> bindShatter(ctx, PatternArgumentType.getPattern(ctx, "pattern"),
+                        IntegerArgumentType.getInteger(ctx, "radius"), 10))
+                    .then(CommandManager.argument("pieces", IntegerArgumentType.integer(2, 64))
+                        .executes(ctx -> bindShatter(ctx, PatternArgumentType.getPattern(ctx, "pattern"),
+                            IntegerArgumentType.getInteger(ctx, "radius"), IntegerArgumentType.getInteger(ctx, "pieces")))))));
 
         // /bp brush image <file> [radius] — FastAsyncWorldEdit's image brush: the picture (from buildpali/heightmaps)
         //     painted onto the ground under the brush in concrete, wool and terracotta
