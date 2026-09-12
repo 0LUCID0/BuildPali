@@ -75,7 +75,7 @@ public final class LongRangeClickHandler {
         ItemStack held = player.getMainHandStack();
         if (held.isEmpty()) return false;
         boolean compass = held.isOf(Items.COMPASS);
-        boolean farWand = held.isOf(Items.WOODEN_AXE) && player.isSneaking();
+        boolean farWand = held.isOf(Items.WOODEN_AXE) && player.isSneaking() && WandEventHandler.wandActive(player);
         dev.buildpali.core.logic.brush.BrushTool brush = left || compass || held.isOf(Items.WOODEN_AXE) ? null : boundBrush(player, held);
         if (!compass && !farWand && brush == null && !ToolEventHandler.hasLongRangeTool(player, left)) return false;
 
@@ -86,6 +86,9 @@ public final class LongRangeClickHandler {
         LAST_CLICK.put(key, now);
 
         BlockHitResult bhr = dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.trace(player);
+        dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace.note(player, left,
+            "long-range " + (brush != null ? "brush " + brush.getBrushId() : compass ? "compass" : farWand ? "wand" : "tool"),
+            bhr == null ? null : bhr.getBlockPos());
         if (bhr == null) return false;
         if (brush != null) {
             var p = bhr.getBlockPos();

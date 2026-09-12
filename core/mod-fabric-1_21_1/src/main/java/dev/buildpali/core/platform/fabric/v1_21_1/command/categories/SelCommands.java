@@ -94,6 +94,16 @@ public final class SelCommands {
             .executes(SelCommandExecutor::executeExpandVert));
 
         // ========== CONTRACT ==========
+        // /bp sel toggleeditwand — WorldEdit's //toggleeditwand: the wooden axe stops (or starts) selecting
+        sel.then(CommandManager.literal("toggleeditwand")
+            .executes(ctx -> {
+                ServerPlayerEntity player = ctx.getSource().getPlayer();
+                if (player == null) return 0;
+                boolean on = dev.buildpali.core.platform.fabric.v1_21_1.event.WandEventHandler.toggleWand(player);
+                player.sendMessage(BuildPaliCoreFabricMod.msg(on ? "msg.sel.wand.on" : "msg.sel.wand.off"), false);
+                return 1;
+            }));
+
         // /bp sel chunkinfo, /bp sel listchunks — WorldEdit's /chunkinfo and /listchunks
         sel.then(CommandManager.literal("chunkinfo")
             .executes(dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler::executeChunkInfo));

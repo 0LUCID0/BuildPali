@@ -69,6 +69,32 @@ public final class EditorInteractionTestHarness {
         }, 0);
     }
 
+    /** sel.toggleeditwand_report: stepper step, pos2 after the wand-off click, reports before. */
+    private static int wandStep = -1;
+    private static BlockPos wandPos2Off = null;
+    private static int reportsBefore = 0;
+
+    private static java.nio.file.Path reportDir() {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("buildpali").resolve("reports");
+    }
+
+    private static int reportCount() {
+        try (var files = java.nio.file.Files.list(reportDir())) {
+            return (int) files.count();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private static String newestReport() {
+        try (var files = java.nio.file.Files.list(reportDir())) {
+            var newest = files.max(java.util.Comparator.comparing(p -> p.getFileName().toString()));
+            return newest.isPresent() ? java.nio.file.Files.readString(newest.get()) : "";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     /** history.snapshot_keeps_state: the snapshot has been taken. */
     private static boolean snapProbeTaken = false;
     /** history.snap_select_restore: the stepper's step, and whether the first restore brought the stone back. */
@@ -4249,6 +4275,53 @@ public final class EditorInteractionTestHarness {
                     : "FAIL diamond before glass " + beforeGlass + ", before stone " + beforeStone + ", diamonds " + diamonds + " (want 2)";
             }, 4));
 
+        // WorldEdit 의 //toggleeditwand 와 /we report — 지팡이를 끄면 나무 도끼 우클릭이 pos2 를 안 바꾸고, 다시
+        //     켜면 바꾼다. sys report 는 게임 폴더 buildpali/reports 에 보고서를 쓴다.
+        CASES.add(new Case("sel.toggleeditwand_report", 141,
+            () -> {
+                wandStep = -1;
+                GuiEditorPackets.selectPos(1, regionMin(141).add(5, 1, 5));
+                GuiEditorPackets.selectPos(2, regionMin(141).add(5, 1, 5));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                reportsBefore = reportCount();
+                runRaw("item replace entity @s weapon.mainhand with minecraft:wooden_axe");
+                teleportLooking(regionMin(141).add(5, 3, 2), 0f, 45f);
+                runCommand("sel pos2 " + xyz(regionMin(141).add(1, 1, 1)).replace(',', ' '));
+                runCommand("sel toggleeditwand");
+                runCommand("sys report");
+            },
+            () -> {},
+            () -> {
+                BlockPos gold = regionMin(141).add(5, 1, 5);
+                if (wandStep < 0) {
+                    if (!(serverHas(gold, "minecraft:gold_block") && playerNear(gold, 4.5)
+                        && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.WOODEN_AXE))) return false;
+                    wandStep = 0;
+                }
+                switch (wandStep++) {
+                    case 0 -> rightClickBlock(gold);                       // wand off: pos2 stays
+                    case 12 -> { wandPos2Off = MC.player == null ? null : dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().selectionPos2;
+                                 runCommand("sel toggleeditwand"); }
+                    case 24 -> rightClickBlock(gold);                      // wand on: pos2 = the gold
+                    default -> {}
+                }
+                return wandStep > 36;
+            },
+            () -> {
+                BlockPos r = regionMin(141);
+                BlockPos now = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().selectionPos2;
+                boolean offKept = r.add(1, 1, 1).equals(wandPos2Off);
+                boolean onSet = r.add(5, 1, 5).equals(now);
+                String report = newestReport();
+                boolean reported = reportCount() > reportsBefore && report.contains("== You") && report.contains("placement:");
+                runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+                return (offKept && onSet && reported)
+                    ? "PASS wand off: right click left pos2 alone; on again: pos2 = the clicked block; sys report wrote a report"
+                    : "FAIL pos2 with the wand off " + wandPos2Off + " (want " + r.add(1, 1, 1) + "), on " + now + ", report " + reported;
+            }, 1));
+
         // WorldEdit 의 /snap sel·use 와 //restore — 돌일 때 찍은 snapa, 금일 때 찍은 snapb, 지금은 다이아.
         //     snap sel 2(두 번째로 최근 = snapa) 뒤 restore 는 돌을, snap use snapb 뒤 restore 는 금을 되돌린다.
         CASES.add(new Case("history.snap_select_restore", 140,
@@ -5199,6 +5272,7 @@ public final class EditorInteractionTestHarness {
         "edit regen", "edit light", "edit naturalize", "edit smooth 1", "edit update",
         "tool stacker 3 air", "tool none", "tool range 256", "tool tracemask", "sel chunkinfo", "sel listchunks",
         "util placement", "util toggleplace", "util toggleplace", "history snap list", "history tz",
+        "sys trace", "sys trace", "sys report", "sel toggleeditwand", "sel toggleeditwand",
         // history / selection
         "history undo all 1", "sel expand 1 up", "sel contract 1 up",
         // families the full-tree scan surfaced after the first 22-command sample

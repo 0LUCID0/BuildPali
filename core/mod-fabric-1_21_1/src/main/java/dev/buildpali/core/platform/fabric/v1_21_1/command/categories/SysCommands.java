@@ -14,6 +14,14 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandCategoryUtils;
 public final class SysCommands {
     private SysCommands() {}
 
+    private static int trace(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, Boolean on) {
+        var player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        boolean now = dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace.set(player, on);
+        player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(now ? "msg.sys.trace.on" : "msg.sys.trace.off"), false);
+        return 1;
+    }
+
     public static void register(LiteralArgumentBuilder<ServerCommandSource> sys, CommandDispatcher<ServerCommandSource> dispatcher) {
         Objects.requireNonNull(dispatcher);
 
@@ -42,6 +50,16 @@ public final class SysCommands {
         }
 
         // /bp sys gui - Open GUI (placeholder)
+        // /bp sys trace [on|off] — WorldEdit's /we trace: which handler took each click, and where
+        sys.then(CommandManager.literal("trace")
+            .executes(ctx -> trace(ctx, null))
+            .then(CommandManager.literal("on").executes(ctx -> trace(ctx, true)))
+            .then(CommandManager.literal("off").executes(ctx -> trace(ctx, false))));
+
+        // /bp sys report — WorldEdit's /we report: versions, mods and your editing state, to a file
+        sys.then(CommandManager.literal("report")
+            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.service.SysReport.write(ctx.getSource())));
+
         sys.then(CommandManager.literal("gui")
             .executes(ctx -> {
                 ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.gui.not_available"), false);

@@ -62,6 +62,7 @@ public class BrushEventHandler {
         }
 
         BlockPos hitPos = hitResult.getBlockPos();
+        dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace.note(serverPlayer, false, "brush " + brush.getBrushId(), hitPos);
         int placed = BrushApplyExecutor.applyAt(
             serverPlayer, brush, BlockPos3i.of(hitPos.getX(), hitPos.getY(), hitPos.getZ()));
         if (placed > 0) {   // 0: queued behind the player's running edit, or nothing to place

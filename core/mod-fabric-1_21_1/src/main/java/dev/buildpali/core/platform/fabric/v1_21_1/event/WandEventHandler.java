@@ -26,6 +26,22 @@ import dev.buildpali.api.world.BlockPos3i;
  */
 public class WandEventHandler {
 
+    /** Players who turned the wand off with /bp sel toggleeditwand (WorldEdit's //toggleeditwand). */
+    private static final java.util.Set<String> WAND_OFF = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** Toggles the wand for {@code player}; @return whether it is on now. */
+    public static boolean toggleWand(ServerPlayerEntity player) {
+        String id = player.getUuidAsString();
+        if (WAND_OFF.remove(id)) return true;
+        WAND_OFF.add(id);
+        return false;
+    }
+
+    /** Whether the wooden axe selects for {@code player} (on unless turned off). */
+    public static boolean wandActive(ServerPlayerEntity player) {
+        return !WAND_OFF.contains(player.getUuidAsString());
+    }
+
     public static void register() {
         // Server-side: Left click (attack) = pos1
         AttackBlockCallback.EVENT.register(WandEventHandler::onAttackBlock);
@@ -50,10 +66,11 @@ public class WandEventHandler {
         }
 
         // Only wooden axe acts as wand here (compass handled by CompassEventHandler)
-        if (!serverPlayer.getStackInHand(hand).isOf(Items.WOODEN_AXE)) {
+        if (!serverPlayer.getStackInHand(hand).isOf(Items.WOODEN_AXE) || !wandActive(serverPlayer)) {
             return ActionResult.PASS;
         }
 
+        dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace.note(serverPlayer, true, "wand pos1", pos);
         setPosition(serverPlayer, pos, true);
         return ActionResult.SUCCESS; // Prevent block breaking
     }
@@ -97,10 +114,11 @@ public class WandEventHandler {
         }
 
         // Only wooden axe acts as wand here (compass handled by CompassEventHandler)
-        if (!serverPlayer.getStackInHand(hand).isOf(Items.WOODEN_AXE)) {
+        if (!serverPlayer.getStackInHand(hand).isOf(Items.WOODEN_AXE) || !wandActive(serverPlayer)) {
             return ActionResult.PASS;
         }
 
+        dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace.note(serverPlayer, false, "wand pos2", hitResult.getBlockPos());
         setPosition(serverPlayer, hitResult.getBlockPos(), false);
         return ActionResult.SUCCESS; // Prevent block interaction
     }

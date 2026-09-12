@@ -313,6 +313,8 @@ public class ToolEventHandler {
                                                   Direction face, ToolType toolType, boolean isLeftClick,
                                                   ToolBinding binding) {
         String arg = isLeftClick ? binding.leftArg : binding.rightArg;
+        dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace.note(player, isLeftClick,
+            "tool " + toolType.name().toLowerCase(java.util.Locale.ROOT) + (arg == null || arg.isBlank() ? "" : " " + arg), pos);
         switch (toolType) {
             case TREE:
                 return executeTree(player, world, isLeftClick ? pos : pos.up(), arg);
