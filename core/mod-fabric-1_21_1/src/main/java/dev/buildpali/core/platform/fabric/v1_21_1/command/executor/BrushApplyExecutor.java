@@ -25,6 +25,38 @@ public final class BrushApplyExecutor {
 
     private BrushApplyExecutor() {}
 
+    /** WorldEdit's butcher brush: the hostile mobs within {@code radius} of the dab. */
+    private static int butcher(ServerPlayerEntity player, BlockPos3i at, int radius) {
+        ServerWorld world = (ServerWorld) player.getWorld();
+        net.minecraft.util.math.Vec3d c = new net.minecraft.util.math.Vec3d(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5);
+        double r = Math.max(1, radius);
+        var mobs = world.getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, new net.minecraft.util.math.Box(c, c).expand(r),
+            e -> e instanceof net.minecraft.entity.mob.HostileEntity && e.getPos().squaredDistanceTo(c) <= r * r);
+        mobs.forEach(net.minecraft.entity.Entity::kill);
+        player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.butcher.complete",
+            "count", String.valueOf(mobs.size())), true);
+        return mobs.size();
+    }
+
+    /** WorldEdit's clipboard brush: the clipboard pasted with its centre on the clicked block. */
+    private static int pasteCentred(ServerPlayerEntity player, BlockPos3i at) {
+        var clipboard = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString());
+        if (clipboard == null || clipboard.getBlockCount() == 0) {
+            player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.clipboard.empty"), true);
+            return 0;
+        }
+        int[] lo = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE}, hi = {Integer.MIN_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+        clipboard.streamBlocks().forEach(e -> {
+            BlockPos3i p = e.position();
+            if (p == null) return;
+            lo[0] = Math.min(lo[0], p.getX()); lo[1] = Math.min(lo[1], p.getY()); lo[2] = Math.min(lo[2], p.getZ());
+            hi[0] = Math.max(hi[0], p.getX()); hi[1] = Math.max(hi[1], p.getY()); hi[2] = Math.max(hi[2], p.getZ());
+        });
+        if (lo[0] == Integer.MAX_VALUE) return 0;
+        BlockPos3i corner = BlockPos3i.of(at.getX() - (lo[0] + hi[0]) / 2, at.getY() - (lo[1] + hi[1]) / 2, at.getZ() - (lo[2] + hi[2]) / 2);
+        return dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine.paste(player, corner, true);
+    }
+
     /** @return number of block writes queued, or -1 on failure. */
     public static int applyAt(ServerPlayerEntity player, BrushTool brush, BlockPos3i target) {
         return applyAt(player, brush, target, null);
@@ -37,6 +69,9 @@ public final class BrushApplyExecutor {
      */
     public static int applyAt(ServerPlayerEntity player, BrushTool brush, BlockPos3i target, String maskExpr) {
         if (player == null || brush == null || target == null) return -1;
+        // the two brushes whose work is the platform's: their apply() only said so, and a dab did nothing
+        if (brush instanceof dev.buildpali.core.logic.brush.ButcherBrush) return butcher(player, target, brush.getSize());
+        if (brush instanceof dev.buildpali.core.logic.brush.ClipboardBrush) return pasteCentred(player, target);
         try {
             String playerId = player.getUuidAsString();
             ServerWorld world = (ServerWorld) player.getWorld();

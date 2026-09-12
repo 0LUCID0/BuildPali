@@ -159,7 +159,7 @@ public final class JobControlCommands {
             String playerId = player.getUuidAsString();
             int resumed = BuildPaliCoreFabricMod.resumeCurrentJob(playerId);
             if (resumed > 0) {
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.resumed"), false);
+                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.resumed", "count", String.valueOf(resumed)), false);
             } else {
                 ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.none_paused"), false);
             }
@@ -201,7 +201,7 @@ public final class JobControlCommands {
             String playerId = player.getUuidAsString();
             int paused = BuildPaliCoreFabricMod.pauseCurrentJob(playerId);
             if (paused > 0) {
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.paused"), false);
+                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.paused", "count", String.valueOf(paused)), false);
             } else {
                 ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.none_active"), false);
             }
@@ -243,7 +243,7 @@ public final class JobControlCommands {
             String playerId = player.getUuidAsString();
             int cancelled = BuildPaliCoreFabricMod.cancelCurrentJob(playerId);
             if (cancelled > 0) {
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.cancelled"), false);
+                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.cancelled", "count", String.valueOf(cancelled)), false);
             } else {
                 ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.none_active"), false);
             }

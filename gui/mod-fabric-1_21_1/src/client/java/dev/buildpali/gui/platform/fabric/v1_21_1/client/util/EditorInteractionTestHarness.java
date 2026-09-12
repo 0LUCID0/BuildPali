@@ -69,6 +69,9 @@ public final class EditorInteractionTestHarness {
         }, 0);
     }
 
+    /** brush.gravity_clipboard_fall: the stepper's tick. */
+    private static int gravityStep = 0;
+
     /** BuildPali's blueprint library in the run's config folder. */
     private static java.nio.file.Path schemDir() {
         return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("buildpali").resolve("schematics");
@@ -4419,6 +4422,59 @@ public final class EditorInteractionTestHarness {
                     ? "PASS stencil -w gilded only the white side (" + faweStencil[0] + " blocks, none west); target face centred the sphere above the clicked stone; pull lifted the floor a step toward the player"
                     : "FAIL stencil east " + faweStencil[0] + " west " + faweStencil[1] + ", target face " + faceHit + ", pull " + pulled;
             }, 4));
+
+        // 중력·클립보드 브러시와 //fall — 중력 브러시는 "적용됨" 이라고만 하고 아무것도 안 했고, 클립보드 브러시도
+        //     그랬다. 공중의 금이 돌 위로 떨어져야 하고, 클립보드(다이아 한 칸)는 클릭한 곳에 붙고, edit fall 은
+        //     선택 안에 떠 있는 에메랄드를 바닥으로 내린다.
+        CASES.add(new Case("brush.gravity_clipboard_fall", 153,
+            () -> {
+                gravityStep = -1;
+                BlockPos r = regionMin(153);
+                for (Object[] b : new Object[][]{{r.add(3, 1, 3), "stone"}, {r.add(3, 5, 3), "gold_block"}, {r.add(8, 1, 8), "diamond_block"},
+                        {r.add(10, 1, 2), "stone"}, {r.add(10, 6, 2), "emerald_block"}}) {
+                    GuiEditorPackets.selectPos(1, (BlockPos) b[0]);
+                    GuiEditorPackets.selectPos(2, (BlockPos) b[0]);
+                    GuiEditorPackets.op("set", (String) b[1]);
+                }
+            },
+            () -> {},
+            () -> {},
+            () -> {
+                BlockPos r = regionMin(153);
+                if (gravityStep < 0) {
+                    // the cold first sets can take over a second: copy only once the diamond is there
+                    if (!(serverHas(r.add(8, 1, 8), "minecraft:diamond_block") && serverHas(r.add(10, 6, 2), "minecraft:emerald_block"))) return false;
+                    GuiEditorPackets.configureBrush("gravity", "stone", 3, 1, "");
+                    GuiEditorPackets.applyBrush(r.add(3, 4, 3), "");
+                    runCommand("sel pos1 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
+                    runCommand("clip copy");
+                    runCommand("sel pos1 " + xyz(r.add(10, 1, 2)).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(r.add(10, 8, 2)).replace(',', ' '));
+                    runCommand("edit fall");
+                    runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
+                    runCommand("brush clipboard");
+                    teleportLooking(r.add(4, 3, 5), 0f, 90f);
+                    gravityStep = 0;
+                    return false;
+                }
+                if (gravityStep == 0) {
+                    if (!(playerNear(r.add(5, 1, 5), 4.5) && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK))) return false;
+                    rightClickBlock(r.add(4, 0, 5));   // the clipboard lands centred on the clicked cell
+                }
+                return ++gravityStep > 12;
+            },
+            () -> {
+                BlockPos r = regionMin(153);
+                boolean fell = serverHas(r.add(3, 2, 3), "minecraft:gold_block") && serverHas(r.add(3, 5, 3), "minecraft:air");
+                boolean settled = serverHas(r.add(10, 2, 2), "minecraft:emerald_block") && serverHas(r.add(10, 6, 2), "minecraft:air");
+                boolean pasted = serverHas(r.add(4, 0, 5), "minecraft:diamond_block");
+                runCommand("brush none");
+                runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+                return (fell && settled && pasted)
+                    ? "PASS the gravity brush dropped the gold onto the stone; edit fall settled the emerald; the clipboard brush pasted the diamond on the clicked cell"
+                    : "FAIL gravity " + fell + ", fall " + settled + ", clipboard " + pasted;
+            }, 8));
 
         // FastAsyncWorldEdit 의 //schem move — 저장한 블루프린트를 폴더로 옮기면 파일이 그 폴더로 가고 맨 위에서는 사라진다.
         CASES.add(new Case("schem.move_to_folder", 152,

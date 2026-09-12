@@ -144,10 +144,13 @@ public final class UnifiedHistoryHandler {
         int brushRedo = BrushHistoryService.getRedoCount(playerId);
 
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.info.header"), false);
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.info.edit"), false);
+        int edits = dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices.getHistoryService().undoList(playerId, 10_000).size();
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.info.edit", "count", String.valueOf(edits)), false);
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.info.sel",
             "undo", String.valueOf(selUndo), "redo", String.valueOf(selRedo)), false);
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.info.clip"), false);
+        var clipboards = BuildPaliCoreFabricMod.getClipboardManager();
+        int slots = clipboards == null ? 0 : clipboards.listNamedClipboards(playerId).size();
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.info.clip", "count", String.valueOf(slots)), false);
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.info.brush",
             "undo", String.valueOf(brushUndo), "redo", String.valueOf(brushRedo)), false);
 

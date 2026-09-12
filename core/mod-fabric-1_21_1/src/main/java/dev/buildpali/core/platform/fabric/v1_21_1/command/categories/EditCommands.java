@@ -300,6 +300,9 @@ public final class EditCommands {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "lay"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .executes(ctx -> executeCommand(ctx, "lay " + PatternArgumentType.getPattern(ctx, "pattern")))));
+        // /bp edit fall — FastAsyncWorldEdit's //fall: floating blocks in the selection fall
+        edit.then(CommandManager.literal("fall")
+            .executes(ctx -> executeCommand(ctx, "fall")));
         // /bp edit air — FastAsyncWorldEdit's //air: the selection becomes air
         edit.then(CommandManager.literal("air")
             .executes(ctx -> executeCommand(ctx, "set air")));

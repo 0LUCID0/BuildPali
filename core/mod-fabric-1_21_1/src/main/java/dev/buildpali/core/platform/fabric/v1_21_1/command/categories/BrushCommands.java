@@ -18,6 +18,18 @@ public final class BrushCommands {
 
     private BrushCommands() {}
 
+    private static int bindCircle(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int radius, boolean filled) {
+        try {
+            var pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
+                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock);
+            return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.CircleBrush(radius, pattern, filled));
+        } catch (Exception e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
+            return 0;
+        }
+    }
+
     private static int bindStencil(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int radius, boolean onlyWhite) {
         String image = StringArgumentType.getString(ctx, "image");
         try {
@@ -154,6 +166,15 @@ public final class BrushCommands {
 
         // /bp brush gravity [radius]
         addRadiusCommand(brush, "gravity", 1, 20, 5, BrushCommandExecutor::executeBrushGravity);
+
+        // /bp brush circle <pattern> [radius] [-f] — FastAsyncWorldEdit's circle brush: a ring (-f a disc) square to your look
+        brush.then(CommandManager.literal("circle")
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .executes(ctx -> bindCircle(ctx, 5, false))
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
+                    .executes(ctx -> bindCircle(ctx, IntegerArgumentType.getInteger(ctx, "radius"), false))
+                    .then(CommandManager.literal("-f")
+                        .executes(ctx -> bindCircle(ctx, IntegerArgumentType.getInteger(ctx, "radius"), true))))));
 
         // /bp brush stencil <pattern> <image> [radius] [-w] — FastAsyncWorldEdit's stencil brush: a grey image in
         // buildpali/heightmaps decides where the pattern paints the ground (its brightness; -w: only the white)

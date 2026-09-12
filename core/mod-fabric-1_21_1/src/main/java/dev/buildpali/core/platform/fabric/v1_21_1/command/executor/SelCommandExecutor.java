@@ -208,7 +208,7 @@ public final class SelCommandExecutor {
         if (player == null) return 0;
         ItemStack wand = new ItemStack(Items.WOODEN_AXE);
         if (player.getInventory().insertStack(wand)) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.wand.added"), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.wand.added", "item", wand.getName().getString()), false);
         } else {
             boolean dropped = player.dropItem(wand, false) != null;
             player.sendMessage(dropped ?

@@ -124,7 +124,7 @@ public final class ShapeProgressCoordinator {
             LOGGER.log(Level.INFO, "[IDLE] Job was cancelled");
             scheduler.runSync(() -> {
                 workQueue.removeJob(sessionId);
-                player.sendMessage(BuildPaliCoreFabricMod.msg("job.cancelled"), true);
+                player.sendMessage(BuildPaliCoreFabricMod.msg("job.cancelled", "count", "1"), true);
             });
             scheduler.runLater(() -> {
                 if (workQueue.getActiveCount() == 0) {

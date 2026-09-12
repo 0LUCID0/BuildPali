@@ -142,6 +142,7 @@ public class WorldEditCommands {
         registry.register(new DeformSelectionCommand());
         registry.register(new LaySelectionCommand());
         registry.register(new OresSelectionCommand());
+        registry.register(new FallSelectionCommand());
         registry.register(new MazeSelectionCommand());
         registry.register(new GenerateSelectionCommand());
         registry.register(new LayersSelectionCommand());
