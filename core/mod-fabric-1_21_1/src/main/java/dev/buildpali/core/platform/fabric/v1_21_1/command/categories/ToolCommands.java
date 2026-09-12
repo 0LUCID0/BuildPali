@@ -99,6 +99,16 @@ public final class ToolCommands {
                 .then(CommandManager.argument("range", IntegerArgumentType.integer(1, 256))
                     .executes(ctx -> executeFlood(ctx, IntegerArgumentType.getInteger(ctx, "range"))))));
 
+        // /bp tool stacker [range] [mask] — WorldEdit's stacker: right click repeats the clicked block
+        // out of the clicked face, left click out of the opposite one, into the cells the mask allows
+        tool.then(CommandManager.literal("stacker")
+            .executes(ctx -> bindStacker(ctx, 10, null))
+            .then(CommandManager.argument("range", IntegerArgumentType.integer(1, ToolEventHandler.MAX_STACK))
+                .executes(ctx -> bindStacker(ctx, IntegerArgumentType.getInteger(ctx, "range"), null))
+                .then(CommandManager.argument("mask", StringArgumentType.greedyString())
+                    .executes(ctx -> bindStacker(ctx, IntegerArgumentType.getInteger(ctx, "range"),
+                        StringArgumentType.getString(ctx, "mask"))))));
+
         // /bp tool lrbuild <left> <right> - left/right click build
         tool.then(CommandManager.literal("lrbuild")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "tool", "lrbuild"))
@@ -181,6 +191,18 @@ public final class ToolCommands {
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.bound",
             "tool", toolName(type, arg), "item", item, "click", click.name().toLowerCase(Locale.ROOT)), false);
         return Command.SINGLE_SUCCESS;
+    }
+
+    private static int bindStacker(CommandContext<ServerCommandSource> ctx, int range, String mask) {
+        if (mask != null && !mask.isBlank()) {
+            try {
+                dev.buildpali.core.logic.edit.mask.MaskParser.parse(mask.trim());
+            } catch (RuntimeException e) {
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid mask: " + e.getMessage()));
+                return 0;
+            }
+        }
+        return bind(ctx, ToolType.STACK, mask == null || mask.isBlank() ? String.valueOf(range) : range + " " + mask.trim());
     }
 
     private static String toolName(ToolType type, String arg) {

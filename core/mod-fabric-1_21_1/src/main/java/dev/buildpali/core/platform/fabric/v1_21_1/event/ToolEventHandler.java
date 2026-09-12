@@ -59,6 +59,7 @@ public class ToolEventHandler {
         REPL,           // 우클릭: 패턴으로 교체 / 좌클릭: 클릭한 블록을 패턴으로 집기 (arg: pattern)
         FLOOD,          // 우클릭: 이어진 같은 블록을 패턴으로 채움 (arg: "pattern range")
         BUILD,          // lrbuild: 좌클릭은 그 블록을, 우클릭은 맞닿은 칸을 패턴으로 (arg: pattern)
+        STACK,          // WorldEdit 의 stacker: 우클릭은 클릭한 블록을 그 면 쪽으로, 좌클릭은 반대쪽으로 쌓음 (arg: "range mask")
         COMMAND         // 명령 실행 (arg: command line)
         // Note: Farwand 기능은 Wand(나무도끼)의 Shift+클릭으로 통합됨
     }
@@ -329,6 +330,8 @@ public class ToolEventHandler {
                 return executeFlood(player, world, pos, arg);
             case BUILD:
                 return executeBuild(player, pos, isLeftClick ? pos : pos.offset(face), arg);
+            case STACK:
+                return executeStack(player, world, pos, isLeftClick ? face.getOpposite() : face, arg);
             case COMMAND:
                 return executeCommand(player, arg);
             default:
@@ -577,6 +580,55 @@ public class ToolEventHandler {
         Pattern pattern = parsePattern(player, spec);
         if (pattern == null) return ActionResult.SUCCESS;
         writePattern(player, (ServerWorld) player.getWorld(), List.of(target), pattern);
+        return ActionResult.SUCCESS;
+    }
+
+    /** Longest run one stacker click makes. */
+    public static final int MAX_STACK = 256;
+
+    /**
+     * WorldEdit's stacker: the clicked block — state and data — repeated along {@code dir}
+     * into the cells the mask allows (default !#existing: air), up to the range, stopping at
+     * the first cell it doesn't. Reads the world as the player's next job, one history entry.
+     */
+    private static ActionResult executeStack(ServerPlayerEntity player, ServerWorld world, BlockPos clicked, Direction dir, String arg) {
+        String[] parts = arg == null || arg.isBlank() ? new String[0] : arg.trim().split("\\s+", 2);
+        int range = 10;
+        if (parts.length > 0) {
+            try { range = Math.clamp(Integer.parseInt(parts[0]), 1, MAX_STACK); } catch (NumberFormatException ignored) {}
+        }
+        String maskExpr = parts.length > 1 ? parts[1] : "!#existing";
+        dev.buildpali.core.logic.edit.mask.Mask mask;
+        try {
+            mask = dev.buildpali.core.logic.edit.mask.MaskParser.parse(maskExpr);
+        } catch (RuntimeException e) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid mask: " + e.getMessage()), false);
+            return ActionResult.SUCCESS;
+        }
+        final int max = range;
+        final BlockPos from = clicked.toImmutable();
+        SessionEditRunner.apply(player, session -> {
+            BlockState state = world.getBlockState(from);
+            if (state.isAir()) return;
+            var bound = dev.buildpali.core.logic.edit.mask.MaskBinding.bind(mask,
+                new dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess(world, false), null, null);
+            net.minecraft.block.entity.BlockEntity be = state.hasBlockEntity() ? world.getBlockEntity(from) : null;
+            dev.buildpali.api.world.Block block = new dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock(
+                Registries.BLOCK.getId(state.getBlock()).toString(), FabricBlockStates.propertiesOf(state),
+                be != null ? be.createNbtWithId(world.getRegistryManager()) : null);
+            BlockPos.Mutable at = from.mutableCopy();
+            int stacked = 0;
+            for (int i = 0; i < max; i++) {
+                at.move(dir);
+                if (world.isOutOfHeightLimit(at)) break;
+                BlockPos3i p = BlockPos3i.of(at.getX(), at.getY(), at.getZ());
+                if (!bound.test(p, Registries.BLOCK.getId(world.getBlockState(at).getBlock()).toString())) break;
+                session.setBlock(p, block);
+                stacked++;
+            }
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.stack.stacked",
+                "count", String.valueOf(stacked), "direction", dir.asString()), true);
+        });
         return ActionResult.SUCCESS;
     }
 

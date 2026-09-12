@@ -273,6 +273,7 @@
     "msg.edit.update.physics": "{prefix} §a선택 영역을 업데이트했습니다: {count} 블록 모양 변경, {woken} 블록을 깨움 — 이제 떨어지거나 흐르는 것은 기록에 남지 않습니다",
     "msg.brush.feature.usage": "{prefix} §7/bp brush feature <id> [반경] [밀도%] — 브러시 아래 기둥의 밀도% 에 바닐라 지형 요소(숲이면 minecraft:oak 등)를 키우는 브러시를 겁니다",
     "msg.brush.feature_bound": "{prefix} §a{item} 에 지형 요소 브러시: {id}, 반경 {radius}, 기둥의 {density}%",
+    "msg.tool.stack.stacked": "{prefix} §a{direction} 쪽으로 {count} 블록 쌓음",
     "msg.selection.cleared":  "{prefix} §a선택 해제됨",
     "msg.selection.shifted":  "{prefix} §a선택 이동됨: {direction} {amount}",
     "msg.sp.disabled":  "{prefix} §a슈퍼픽악스 비활성화",

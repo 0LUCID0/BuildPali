@@ -61,6 +61,8 @@ public final class EditorInteractionTestHarness {
     private static double[] trimFirst;
     /** gen.vanilla_structure: snow blocks around the chunk before and after the igloo. */
     private static final int[] iglooSnow = new int[2];
+    /** tool.stacker: ticks since the first click (-1: not yet clicked). */
+    private static int stackerClickTick = -1;
     /** edit.update_shapes: a middle fence's sides before the update. */
     private static String fenceConnectedBefore = "?";
 
@@ -4098,6 +4100,50 @@ public final class EditorInteractionTestHarness {
                     : "FAIL trunks " + trunks + " (want >= 2), leaves " + leaves;
             }, 2));
 
+        // WorldEdit 의 stacker 도구 — 돌 위 3칸에 금이 막고 있을 때 돌 윗면을 우클릭하면 그 사이 2칸만 돌로
+        //     쌓이고(마스크 !#existing: 공기까지만), 범위 5 로 옆면을 우클릭하면 옆으로 딱 5칸.
+        CASES.add(new Case("tool.stacker", 134,
+            () -> {
+                BlockPos r = regionMin(134);
+                GuiEditorPackets.selectPos(1, r.add(3, 1, 3));
+                GuiEditorPackets.selectPos(2, r.add(3, 1, 3));
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.selectPos(1, r.add(3, 4, 3));
+                GuiEditorPackets.selectPos(2, r.add(3, 4, 3));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                stackerClickTick = -1;
+                holdStickWithTool("stacker 5");
+                teleportLooking(regionMin(134).add(3, 1, 0), 0f, 0f);
+            },
+            () -> {
+                // east face: 5 east (the top-face click went first, 0.6 s earlier: tool clicks have a 350 ms cooldown)
+                MC.interactionManager.interactBlock(MC.player, net.minecraft.util.Hand.MAIN_HAND,
+                    new net.minecraft.util.hit.BlockHitResult(net.minecraft.util.math.Vec3d.ofCenter(regionMin(134).add(3, 1, 3)).add(0.5, 0, 0),
+                        net.minecraft.util.math.Direction.EAST, regionMin(134).add(3, 1, 3), false));
+            },
+            () -> {
+                // per-tick: once the player is there, the top-face click (up, stops under the gold), then wait 12 ticks
+                if (stackerClickTick < 0) {
+                    if (!playerNear(regionMin(134).add(3, 1, 3), 4.5)) return false;
+                    rightClickBlock(regionMin(134).add(3, 1, 3));
+                    stackerClickTick = 0;
+                }
+                return ++stackerClickTick > 12;
+            },
+            () -> {
+                BlockPos r = regionMin(134);
+                int up = 0, east = 0;
+                for (int y = 2; y <= 3; y++) if (serverHas(r.add(3, y, 3), "minecraft:stone")) up++;
+                boolean goldKept = serverHas(r.add(3, 4, 3), "minecraft:gold_block");
+                for (int x = 4; x <= 10; x++) if (serverHas(r.add(x, 1, 3), "minecraft:stone")) east++;
+                dropToolStick();
+                return (up == 2 && goldKept && east == 5)
+                    ? "PASS right click on the top stacked 2 stone up to the gold (kept); on the east face exactly 5 east"
+                    : "FAIL up " + up + "/2 goldKept=" + goldKept + " east " + east + "/5";
+            }, 4));
+
         // WorldEdit 의 //update — 편집은 조용히 쓰므로 set 으로 놓은 울타리 한 줄은 서로 안 이어진다.
         //     edit update 뒤에는 끝 울타리는 안쪽으로만, 가운데는 양쪽으로 이어져야 한다.
         CASES.add(new Case("edit.update_shapes", 132,
@@ -4937,6 +4983,7 @@ public final class EditorInteractionTestHarness {
         "util fillr stone 4", "util setbiome plains",
         // edit
         "edit regen", "edit light", "edit naturalize", "edit smooth 1", "edit update",
+        "tool stacker 3 air", "tool none",
         // history / selection
         "history undo all 1", "sel expand 1 up", "sel contract 1 up",
         // families the full-tree scan surfaced after the first 22-command sample
