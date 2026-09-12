@@ -566,6 +566,10 @@ public final class ServerEditorActionHandler {
             String why = dev.buildpali.core.logic.brush.ScriptBrush.check(b.indexOf('|') < 0 ? b : b.substring(b.indexOf('|') + 1));
             player.sendMessage(net.minecraft.text.Text.literal("§cScript brush: " + (why != null ? why : "bad pattern")), true);
         }
+        if (brush == null && "draw".equals(p.brushType())) {
+            player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(
+                "msg.error", "message", "Draw brush: bad pattern " + p.block()), true);
+        }
         if (brush != null) {
             brush.setMask(p.mask() == null || p.mask().isBlank() ? null : p.mask());
             mgr.bindBrush(player.getUuidAsString(), BrushCommandExecutor.GUI_BRUSH_ITEM, brush);
@@ -597,6 +601,18 @@ public final class ServerEditorActionHandler {
             case "blend" -> new dev.buildpali.core.logic.brush.BlendBrush(r);
             // closes cracks and pits with the block around them
             case "weld" -> new dev.buildpali.core.logic.brush.WeldBrush(r);
+            // Axiom's melt / roughen (block = "add:3:50": mode, min faces, ratio %) / fluid ball
+            // (block = water, lava or drain) / freehand draw (block = the pattern)
+            case "melt" -> new dev.buildpali.core.logic.brush.MeltBrush(r);
+            case "roughen" -> dev.buildpali.core.logic.brush.RoughenBrush.fromSpec(r, block);
+            case "fluid" -> dev.buildpali.core.logic.brush.FluidBrush.fromSpec(r, block);
+            case "draw" -> {
+                try {
+                    yield new dev.buildpali.core.logic.brush.DrawBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock));
+                } catch (Exception e) {
+                    yield null;
+                }
+            }
             // the pattern, then after the first '|' the expression (it may use || itself)
             case "script" -> {
                 int bar = block.indexOf('|');

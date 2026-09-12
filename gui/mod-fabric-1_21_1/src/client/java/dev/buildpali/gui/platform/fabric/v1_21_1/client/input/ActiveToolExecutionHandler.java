@@ -101,6 +101,8 @@ public final class ActiveToolExecutionHandler {
                 }
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 BlockPos p = bhr.getBlockPos(); // 히트 블록 = 브러시 중심 (WE 방식)
+                // freehand draw puts blocks against the face it touches, not into the block
+                if ("draw".equals(state.brushType)) p = p.offset(bhr.getSide());
                 GuiEditorPackets.applyBrush(p, EditorState.get().brushMask);
                 state.tryConsumeDragPaint(p.asLong());
                 return true;
@@ -236,9 +238,10 @@ public final class ActiveToolExecutionHandler {
                 return true;
             }
             case "left_brush": {
-                // 브러시 중심 = 히트 블록 (WE 방식)
-                if (state.tryConsumeDragPaint(hit.asLong())) {
-                    GuiEditorPackets.applyBrush(hit, EditorState.get().brushMask);
+                // 브러시 중심 = 히트 블록 (WE 방식); freehand draw 는 닿은 면 바깥 칸
+                BlockPos at = "draw".equals(state.brushType) ? adj : hit;
+                if (state.tryConsumeDragPaint(at.asLong())) {
+                    GuiEditorPackets.applyBrush(at, EditorState.get().brushMask);
                 }
                 return true;
             }

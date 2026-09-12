@@ -273,7 +273,8 @@ public class PanelViews {
 
     private static final java.util.Set<String> INTERACTIVE_BRUSHES =
         java.util.Set.of("sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower", "flatten", "paint", "scatter",
-            "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld");
+            "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
+            "melt", "roughen", "fluid", "draw");
 
     /** 현재 브러시 파라미터를 서버에 바인딩 (C2S configure 패킷). */
     private static void reconfigureBrush(EditorState st) {
@@ -283,6 +284,9 @@ public class PanelViews {
         String mask = st.brushMask == null ? "" : st.brushMask.trim();
         // the script brush carries its expression after the pattern: "pattern|expression"
         if ("script".equals(st.brushType)) block = block + "|" + (st.brushScript == null ? "" : st.brushScript);
+        // roughen: "add:3:50" (mode, min faces, ratio %); fluid ball: water / lava / drain
+        if ("roughen".equals(st.brushType)) block = (st.roughenAdd ? "add" : "remove") + ":" + st.roughenMinFaces + ":" + st.roughenRatio;
+        if ("fluid".equals(st.brushType)) block = st.fluidKind == null ? "water" : st.fluidKind;
         GuiEditorPackets.configureBrush(st.brushType, block, r, amt, mask);
     }
 
@@ -408,7 +412,8 @@ public class PanelViews {
 
         content.child(infoLabel(Text.translatable("gui.panel.brush.type").getString()));
         String[] modeKeys = { "sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower",
-                              "flatten", "paint", "scatter", "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld" };
+                              "flatten", "paint", "scatter", "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
+                              "melt", "roughen", "fluid", "draw" };
         String[] modeLabels = {
             Text.translatable("gui.panel.brush.mode.sphere").getString(),
             Text.translatable("gui.panel.brush.mode.pattern").getString(),
@@ -429,7 +434,11 @@ public class PanelViews {
             Text.translatable("gui.panel.brush.mode.layer").getString(),
             Text.translatable("gui.panel.brush.mode.script").getString(),
             Text.translatable("gui.panel.brush.mode.blend").getString(),
-            Text.translatable("gui.panel.brush.mode.weld").getString()
+            Text.translatable("gui.panel.brush.mode.weld").getString(),
+            Text.translatable("gui.panel.brush.mode.melt").getString(),
+            Text.translatable("gui.panel.brush.mode.roughen").getString(),
+            Text.translatable("gui.panel.brush.mode.fluid").getString(),
+            Text.translatable("gui.panel.brush.mode.draw").getString()
         };
         content.child(optionChips(modeLabels, i -> {
             st.brushType = modeKeys[Math.min(i, modeKeys.length - 1)];
@@ -508,6 +517,44 @@ public class PanelViews {
             content.child(w(matBox));
             content.child(infoLabel(Text.translatable("gui.panel.brush.mask").getString()));
             content.child(w(maskBox));
+        } else if ("melt".equals(st.brushType)) {
+            content.child(infoLabel(Text.translatable("gui.panel.brush.melt.hint").getString()));
+        } else if ("roughen".equals(st.brushType)) {
+            // Axiom's roughen: take away exposed blocks, or fill in nearly enclosed air
+            content.child(optionChips(new String[]{
+                (st.roughenAdd ? "□ " : "■ ") + Text.translatable("gui.panel.brush.roughen.remove").getString(),
+                (st.roughenAdd ? "■ " : "□ ") + Text.translatable("gui.panel.brush.roughen.add").getString()
+            }, i -> {
+                st.roughenAdd = i == 1;
+                if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
+                if (onRebuild != null) onRebuild.run();
+            }));
+            content.child(buildSliderRow(Text.translatable("gui.panel.brush.roughen.min_faces").getString(), 1, 6,
+                Math.clamp(st.roughenMinFaces, 1, 6), v -> {
+                    st.roughenMinFaces = v;
+                    if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
+                }));
+            content.child(buildSliderRow(Text.translatable("gui.panel.brush.roughen.ratio").getString(), 1, 100,
+                Math.clamp(st.roughenRatio, 1, 100), v -> {
+                    st.roughenRatio = v;
+                    if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
+                }));
+        } else if ("fluid".equals(st.brushType)) {
+            String[] kinds = {"water", "lava", "drain"};
+            String[] kindLabels = new String[kinds.length];
+            for (int i = 0; i < kinds.length; i++) {
+                kindLabels[i] = (kinds[i].equals(st.fluidKind) ? "■ " : "□ ")
+                    + Text.translatable("gui.panel.brush.fluid." + kinds[i]).getString();
+            }
+            content.child(optionChips(kindLabels, i -> {
+                st.fluidKind = kinds[Math.min(i, kinds.length - 1)];
+                if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
+                if (onRebuild != null) onRebuild.run();
+            }));
+        } else if ("draw".equals(st.brushType)) {
+            content.child(infoLabel(Text.translatable("gui.panel.brush.draw.hint").getString()));
+            content.child(infoLabel(Text.translatable("gui.panel.brush.pattern").getString()));
+            content.child(w(matBox));
         }
 
         boolean armed = "left_brush".equals(st.activeTool);

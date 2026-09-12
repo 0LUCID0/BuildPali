@@ -221,6 +221,12 @@ public class EditorToolState extends EditorSelectionState {
     public int     brushAmount   = 2;
     /** 브러시 마스크 식 ("stone", "!air" …). 빈 값 = 전체 적용. */
     public String  brushMask     = "";
+    /** Roughen brush: add (fill) or remove, the faces a block needs, the chance in percent. */
+    public boolean roughenAdd      = false;
+    public int     roughenMinFaces = 2;
+    public int     roughenRatio    = 50;
+    /** Fluid ball: water, lava or drain. */
+    public String  fluidKind       = "water";
 
     // ── 활성 도구 ─────────────────────────────────────────
     public String  activeTool    = "";

@@ -54,6 +54,8 @@ public final class EditorInteractionTestHarness {
     private static boolean clentArmed = false;
     private static double noclipMoved = -1;
     private static String weBiomeHere = "?";
+    private static int fluidWaterMid = -1;
+    private static boolean fluidLoggedMid = false;
     private static int rebuildStarted = -1, rebuildMidClient = -1, rebuildMidServer = -1;
     private static boolean rebuildTopHidden = false;
     private static boolean rulesInvulnBefore = true;
@@ -3800,6 +3802,144 @@ public final class EditorInteractionTestHarness {
                         + "; north->gold=" + northGold + " south kept=" + southKept;
             }, 5));
 
+        // 녹이기 브러시 — Axiom 의 Melt (WorldEdit 의 melt 침식). 5×5×5 돌 정육면체 한가운데에 반경 4 로
+        //     찍으면 공기 면이 2개 이상인 모서리 12줄·꼭짓점 8개가 사라지고 면은 남는다: 125 − 44 = 81.
+        CASES.add(new Case("brush.melt_rounds_cube", 124,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(124).add(3, 1, 3));
+                GuiEditorPackets.selectPos(2, regionMin(124).add(7, 5, 7));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                GuiEditorPackets.configureBrush("melt", "stone", 4, 1, "");
+                GuiEditorPackets.applyBrush(regionMin(124).add(5, 3, 5), "");
+            },
+            () -> {
+                BlockPos r = regionMin(124);
+                int stone = 0;
+                for (int x = 3; x <= 7; x++) for (int y = 1; y <= 5; y++) for (int z = 3; z <= 7; z++) {
+                    if (serverHas(r.add(x, y, z), "minecraft:stone")) stone++;
+                }
+                boolean corner = !serverHas(r.add(3, 1, 3), "minecraft:stone");
+                boolean edge = !serverHas(r.add(5, 1, 3), "minecraft:stone");
+                boolean face = serverHas(r.add(5, 1, 5), "minecraft:stone") && serverHas(r.add(5, 3, 3), "minecraft:stone");
+                return (stone == 81 && corner && edge && face)
+                    ? "PASS melt wore away the 12 edges and 8 corners of a 5x5x5 cube (81 left), faces kept"
+                    : "FAIL stone=" + stone + "/81 cornerGone=" + corner + " edgeGone=" + edge + " facesKept=" + face;
+            }, 2));
+
+        // 거칠게 브러시 — Axiom 의 Roughen. 깎기(최소 면 1, 100%)는 정육면체의 겉을 전부 벗겨 3×3×3 만
+        //     남기고, 붙이기(최소 면 4)는 바닥의 한 칸 구멍만 메운다(바닥 위 공기는 면이 1 개라 그대로).
+        CASES.add(new Case("brush.roughen_remove_add", 125,
+            () -> {
+                BlockPos r = regionMin(125);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(5, 5, 5));
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.selectPos(1, r.add(7, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(11, 1, 5));
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.selectPos(1, r.add(9, 1, 3));
+                GuiEditorPackets.selectPos(2, r.add(9, 1, 3));
+                GuiEditorPackets.op("set", "air");
+            },
+            () -> {
+                GuiEditorPackets.configureBrush("roughen", "remove:1:100", 4, 1, "");
+                GuiEditorPackets.applyBrush(regionMin(125).add(3, 3, 3), "");
+            },
+            () -> {   // a second dab in the same tick is dropped by the server's 40 ms brush throttle
+                GuiEditorPackets.configureBrush("roughen", "add:4:100", 2, 1, "");
+                GuiEditorPackets.applyBrush(regionMin(125).add(9, 1, 3), "");
+            },
+            () -> !serverHas(regionMin(125).add(1, 1, 1), "minecraft:stone"),
+            () -> {
+                BlockPos r = regionMin(125);
+                int core = 0;
+                for (int x = 1; x <= 5; x++) for (int y = 1; y <= 5; y++) for (int z = 1; z <= 5; z++) {
+                    if (serverHas(r.add(x, y, z), "minecraft:stone")) core++;
+                }
+                boolean inner = serverHas(r.add(3, 3, 3), "minecraft:stone") && serverHas(r.add(2, 2, 2), "minecraft:stone");
+                boolean holeFilled = serverHas(r.add(9, 1, 3), "minecraft:stone");
+                boolean aboveAir = onServer(sv -> sv.getOverworld().getBlockState(r.add(9, 2, 3)).isAir(), false);
+                return (core == 27 && inner && holeFilled && aboveAir)
+                    ? "PASS roughen remove peeled the 5x5x5 cube to its 3x3x3 core; add filled the floor's one-block hole only"
+                    : "FAIL cube left=" + core + "/27 innerKept=" + inner + " holeFilled=" + holeFilled + " airAboveKept=" + aboveAir;
+            }, 5));
+
+        // 액체 공 — Axiom 의 Fluid Ball. 물 공은 계단 둘레의 공기를 물로 채우고 계단을 물에 잠기게
+        //     (waterlogged) 한다. 빼기는 물을 모두 없애고 계단도 말린다. 물리 끔이라 물은 흐르지 않는다.
+        CASES.add(new Case("brush.fluid_ball", 126,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(126).add(5, 5, 5));
+                GuiEditorPackets.selectPos(2, regionMin(126).add(5, 5, 5));
+                GuiEditorPackets.op("set", "oak_stairs[facing=east,half=bottom,waterlogged=false]");
+            },
+            () -> {
+                GuiEditorPackets.configureBrush("fluid", "water", 2, 1, "");
+                GuiEditorPackets.applyBrush(regionMin(126).add(5, 5, 5), "");
+            },
+            () -> {
+                BlockPos r = regionMin(126);
+                fluidWaterMid = onServer(sv -> {
+                    int n = 0;
+                    for (BlockPos q : BlockPos.iterate(r.add(2, 2, 2), r.add(8, 8, 8))) {
+                        if (sv.getOverworld().getBlockState(q).isOf(net.minecraft.block.Blocks.WATER)) n++;
+                    }
+                    return n;
+                }, -1);
+                fluidLoggedMid = onServer(sv -> {
+                    var st = sv.getOverworld().getBlockState(r.add(5, 5, 5));
+                    return st.contains(net.minecraft.state.property.Properties.WATERLOGGED)
+                        && st.get(net.minecraft.state.property.Properties.WATERLOGGED);
+                }, false);
+                GuiEditorPackets.configureBrush("fluid", "drain", 2, 1, "");
+                GuiEditorPackets.applyBrush(r.add(5, 5, 5), "");
+            },
+            () -> onServer(sv -> sv.getOverworld().getBlockState(regionMin(126).add(5, 6, 5)).isOf(net.minecraft.block.Blocks.WATER), false),
+            () -> {
+                BlockPos r = regionMin(126);
+                int waterLeft = onServer(sv -> {
+                    int n = 0;
+                    for (BlockPos q : BlockPos.iterate(r.add(1, 1, 1), r.add(9, 9, 9))) {
+                        if (sv.getOverworld().getBlockState(q).isOf(net.minecraft.block.Blocks.WATER)) n++;
+                    }
+                    return n;
+                }, -1);
+                boolean dry = onServer(sv -> {
+                    var st = sv.getOverworld().getBlockState(r.add(5, 5, 5));
+                    return st.isOf(net.minecraft.block.Blocks.OAK_STAIRS) && !st.get(net.minecraft.state.property.Properties.WATERLOGGED);
+                }, false);
+                return (fluidWaterMid >= 20 && fluidLoggedMid && waterLeft == 0 && dry)
+                    ? "PASS a water ball of " + fluidWaterMid + " sources waterlogged the stair; drain emptied it all and dried the stair"
+                    : "FAIL water placed=" + fluidWaterMid + " stairWaterlogged=" + fluidLoggedMid + " waterAfterDrain=" + waterLeft
+                        + " stairDry=" + dry;
+            }, 3));
+
+        // 자유 그리기 — Axiom 의 Freehand Draw. 드래그는 몇 칸씩 떨어진 점으로 오는데, 같은 획의 가까운
+        //     앞 점과 선으로 이어야 한다: 6 칸 떨어진 두 번의 찍기가 끊김 없는 7 칸 금 줄이 된다.
+        CASES.add(new Case("brush.freehand_draw_joins", 127,
+            () -> {},
+            () -> {
+                BlockPos r = regionMin(127);
+                GuiEditorPackets.configureBrush("draw", "gold_block", 1, 1, "");
+                GuiEditorPackets.applyBrush(r.add(2, 3, 5), "");
+                // the next drag dab comes ~150 ms later, as a real drag would (the server drops
+                // dabs under 40 ms apart); still well inside the stroke's 700 ms join window
+                new Thread(() -> {
+                    try { Thread.sleep(150); } catch (InterruptedException ignored) { }
+                    MC.execute(() -> GuiEditorPackets.applyBrush(r.add(8, 3, 5), ""));
+                }, "editor-test-draw").start();
+            },
+            () -> {
+                BlockPos r = regionMin(127);
+                int line = 0;
+                for (int x = 2; x <= 8; x++) if (serverHas(r.add(x, 3, 5), "minecraft:gold_block")) line++;
+                boolean thin = !serverHas(r.add(5, 4, 5), "minecraft:gold_block") && !serverHas(r.add(5, 3, 6), "minecraft:gold_block");
+                return (line == 7 && thin)
+                    ? "PASS two dabs 6 blocks apart joined into an unbroken 7-block line, one block thick"
+                    : "FAIL line " + line + "/7 (2 = the dabs weren't joined) oneThick=" + thin;
+            }, 2));
+
         // 9k) 에디터 단축키 — 설정 창에서 바꿀 수는 있었지만 에디터 안에서는 아무 동작도 안 했다.
         //     실제 에디터 화면의 keyPressed 로 누른다(화면 → 디스패처 → 패킷 전부 실제 경로).
         CASES.add(new Case("keys.ctrl_z_undoes", 56,
@@ -4298,6 +4438,16 @@ public final class EditorInteractionTestHarness {
                 // as void_air and "changes" to air once it arrives (a filtered run's first case, far
                 // from the player, reported all 1728 cells as not restored).
                 if (!regionLoaded(client, c.region()) && ++chunkWaitTicks < CHUNK_WAIT_TIMEOUT_TICKS) {
+                    // a far region never loads by waiting: in a full run earlier cases happen to walk
+                    // the player near it, a filtered run starting there doesn't. Go and stand by it,
+                    // above and in front, clear of the box.
+                    if (chunkWaitTicks == 1) teleportLooking(regionMin(c.region()).add(REGION / 2, REGION + 2, -4), 0f, 30f);
+                    waitTicks = 5;
+                    return;
+                }
+                // "loaded" can come before the blocks do: a cell still reading void_air means the
+                // region isn't really there yet (roughen's first-case run still saw 1728 of them)
+                if (hasVoidAir(snapshot(client, c.region())) && ++chunkWaitTicks < CHUNK_WAIT_TIMEOUT_TICKS) {
                     waitTicks = 5;
                     return;
                 }
@@ -4390,6 +4540,13 @@ public final class EditorInteractionTestHarness {
     private static int pendingBaseline = 0;
     /** Every block state in the case's region before it ran — the exact-restore baseline. */
     private static net.minecraft.block.BlockState[] pendingSnapshot = null;
+
+    private static boolean hasVoidAir(net.minecraft.block.BlockState[] cells) {
+        for (net.minecraft.block.BlockState s : cells) {
+            if (s == null || s.isOf(net.minecraft.block.Blocks.VOID_AIR)) return true;
+        }
+        return false;
+    }
 
     private static net.minecraft.block.BlockState[] snapshot(MinecraftClient client, int idx) {
         BlockPos min = regionMin(idx);
