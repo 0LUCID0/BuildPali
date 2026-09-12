@@ -1195,6 +1195,8 @@
   "gui.panel.gen.vanilla": "Vanilla feature / structure (id)",
   "gui.panel.gen.vanilla.feature": "Place feature",
   "gui.panel.gen.vanilla.structure": "Place structure",
+  "gui.panel.sel.update.shapes": "Update shapes",
+  "gui.panel.sel.update.physics": "Update + physics",
   "gui.panel.text.header": "Text",
   "gui.panel.text.scale": "Letter size",
   "gui.panel.text.depth": "Depth",

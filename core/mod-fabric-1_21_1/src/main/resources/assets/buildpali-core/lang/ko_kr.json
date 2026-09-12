@@ -269,6 +269,8 @@
     "msg.gen.structure.failed": "{prefix} §e{id} 가 여기에 생성되지 않았습니다",
     "msg.gen.structure.too_big": "{prefix} §c{id} 는 {chunks} 청크를 차지합니다 (최대 {max})",
     "msg.gen.structure.done": "{prefix} §a{id} 를 놓았습니다: {count} 블록, {min} ~ {max}",
+    "msg.edit.update.shapes": "{prefix} §a선택 영역을 업데이트했습니다: {count} 블록이 이웃에 맞는 모양이 됐습니다 (울타리·판유리·담장 연결, 계단 모서리)",
+    "msg.edit.update.physics": "{prefix} §a선택 영역을 업데이트했습니다: {count} 블록 모양 변경, {woken} 블록을 깨움 — 이제 떨어지거나 흐르는 것은 기록에 남지 않습니다",
     "msg.selection.cleared":  "{prefix} §a선택 해제됨",
     "msg.selection.shifted":  "{prefix} §a선택 이동됨: {direction} {amount}",
     "msg.sp.disabled":  "{prefix} §a슈퍼픽악스 비활성화",

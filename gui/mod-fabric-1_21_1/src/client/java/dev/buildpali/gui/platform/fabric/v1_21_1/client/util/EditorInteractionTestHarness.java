@@ -61,6 +61,19 @@ public final class EditorInteractionTestHarness {
     private static double[] trimFirst;
     /** gen.vanilla_structure: snow blocks around the chunk before and after the igloo. */
     private static final int[] iglooSnow = new int[2];
+    /** edit.update_shapes: a middle fence's sides before the update. */
+    private static String fenceConnectedBefore = "?";
+
+    /** A fence's west/east/north connections on the server, e.g. "WE-", "-E-"; "?" if not a fence. */
+    private static String fenceSides(BlockPos pos) {
+        return onServer(server -> {
+            var st = server.getOverworld().getBlockState(pos);
+            if (!st.contains(net.minecraft.state.property.Properties.EAST)) return "?";
+            return (st.get(net.minecraft.state.property.Properties.WEST) ? "W" : "-")
+                + (st.get(net.minecraft.state.property.Properties.EAST) ? "E" : "-")
+                + (st.get(net.minecraft.state.property.Properties.NORTH) ? "N" : "-");
+        }, "?");
+    }
 
     /** Snow blocks (server side) in the 3×3 chunks around {@code pos}'s chunk, full height. */
     private static int snowAroundChunk(BlockPos pos) {
@@ -4061,6 +4074,31 @@ public final class EditorInteractionTestHarness {
                     : "FAIL snow before " + iglooSnow[0] + ", after place " + iglooSnow[1] + ", after undo " + now;
             }, 0));
 
+        // WorldEdit 의 //update — 편집은 조용히 쓰므로 set 으로 놓은 울타리 한 줄은 서로 안 이어진다.
+        //     edit update 뒤에는 끝 울타리는 안쪽으로만, 가운데는 양쪽으로 이어져야 한다.
+        CASES.add(new Case("edit.update_shapes", 132,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(132).add(2, 1, 6));
+                GuiEditorPackets.selectPos(2, regionMin(132).add(5, 1, 6));
+                GuiEditorPackets.op("set", "oak_fence");
+            },
+            () -> {},
+            () -> {
+                fenceConnectedBefore = fenceSides(regionMin(132).add(3, 1, 6));
+                runCommand("sel pos1 " + xyz(regionMin(132).add(1, 0, 5)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(regionMin(132).add(6, 2, 7)).replace(',', ' '));
+                runCommand("edit update");
+            },
+            () -> !"?".equals(fenceSides(regionMin(132).add(5, 1, 6))),   // the (cold, first) set has landed
+            () -> {
+                BlockPos r = regionMin(132);
+                String first = fenceSides(r.add(2, 1, 6)), mid = fenceSides(r.add(3, 1, 6)), last = fenceSides(r.add(5, 1, 6));
+                boolean ok = "-E-".equals(first) && "WE-".equals(mid) && "W--".equals(last) && "---".equals(fenceConnectedBefore);
+                return ok
+                    ? "PASS set left the fences apart (" + fenceConnectedBefore + "); edit update joined them: ends " + first + " / " + last + ", middle " + mid
+                    : "FAIL before " + fenceConnectedBefore + " (want ---) first " + first + " (-E-) mid " + mid + " (WE-) last " + last + " (W--)";
+            }, 2));
+
         // 스타일 편집기 — Axiom 의 Style Editor. 창 배경을 자홍색으로 바꾸면 오른쪽 도크가 실제로
         //     자홍색으로 칠해져야 하고(예전 테마 설정은 저장만 되고 아무 데서도 안 읽혔다), 내보낸 한 줄을
         //     초기화 뒤 가져오면 다시 같은 색이 된다. 설정 창의 "라이트" 프리셋 버튼은 도크를 밝게 한다.
@@ -4874,7 +4912,7 @@ public final class EditorInteractionTestHarness {
         "util removeabove 4", "util removebelow 4", "util removenear stone 4",
         "util fillr stone 4", "util setbiome plains",
         // edit
-        "edit regen", "edit light", "edit naturalize", "edit smooth 1",
+        "edit regen", "edit light", "edit naturalize", "edit smooth 1", "edit update",
         // history / selection
         "history undo all 1", "sel expand 1 up", "sel contract 1 up",
         // families the full-tree scan surfaced after the first 22-command sample

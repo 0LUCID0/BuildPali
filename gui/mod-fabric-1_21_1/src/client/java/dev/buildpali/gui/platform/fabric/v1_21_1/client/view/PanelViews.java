@@ -874,6 +874,10 @@ public class PanelViews {
         // WorldEdit's //trim: shrink the selection to the blocks matching the same mask
         content.child(fullWidthBtn(Text.translatable("gui.panel.sel.trim").getString(),
             b -> GuiEditorPackets.bpCommand("sel trim " + (filterBox.getText().isBlank() ? "#existing" : filterBox.getText().trim()))));
+        // WorldEdit's //update: connect what edits placed quietly; physics also wakes it
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.sel.update.shapes").getString(), b -> GuiEditorPackets.bpCommand("edit update shapes"),
+            Text.translatable("gui.panel.sel.update.physics").getString(), b -> GuiEditorPackets.bpCommand("edit update physics")));
 
         content.child(fullWidthBtn(Text.translatable("gui.panel.sel.clear").getString(), b -> CommandBuilder.sendClearSelectionCommand()));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));

@@ -295,6 +295,12 @@ public final class EditCommands {
         edit.then(CommandManager.literal("regen")
             .executes(EditCommands::executeRegen));
 
+        // /bp edit update [shapes|physics] — WorldEdit's //update
+        edit.then(CommandManager.literal("update")
+            .executes(ctx -> executeUpdate(ctx, false))
+            .then(CommandManager.literal("shapes").executes(ctx -> executeUpdate(ctx, false)))
+            .then(CommandManager.literal("physics").executes(ctx -> executeUpdate(ctx, true))));
+
         // /bp edit light - 주변 light 업데이트
         edit.then(CommandManager.literal("light")
             .executes(EditCommands::executeLight));
@@ -487,6 +493,25 @@ public final class EditCommands {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
             return 0;
         }
+    }
+
+    private static int executeUpdate(CommandContext<ServerCommandSource> ctx, boolean physics) {
+        ServerCommandSource source = ctx.getSource();
+        var player = source.getPlayer();
+        if (player == null) {
+            source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
+            return 0;
+        }
+        int r = dev.buildpali.core.platform.fabric.v1_21_1.service.BlockUpdates.update(player, physics);
+        if (r == dev.buildpali.core.platform.fabric.v1_21_1.service.BlockUpdates.ERR_NO_SELECTION) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
+            return 0;
+        }
+        if (r == dev.buildpali.core.platform.fabric.v1_21_1.service.BlockUpdates.ERR_TOO_LARGE) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
+            return 0;
+        }
+        return 1;
     }
 
     /** Routed to a "regen" selection command that never existed ("Unknown command"). */

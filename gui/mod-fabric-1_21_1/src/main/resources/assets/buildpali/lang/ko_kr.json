@@ -1195,6 +1195,8 @@
   "gui.panel.gen.vanilla": "바닐라 지형 요소 / 구조물 (id)",
   "gui.panel.gen.vanilla.feature": "지형 요소 놓기",
   "gui.panel.gen.vanilla.structure": "구조물 놓기",
+  "gui.panel.sel.update.shapes": "모양 업데이트",
+  "gui.panel.sel.update.physics": "업데이트 + 물리",
   "gui.panel.text.header": "글자",
   "gui.panel.text.scale": "글자 크기",
   "gui.panel.text.depth": "두께",
