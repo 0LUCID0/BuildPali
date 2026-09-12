@@ -173,6 +173,18 @@ public final class ActiveToolExecutionHandler {
                 return true;
             }
 
+            case "clentaminator": {
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) {
+                    if (client.crosshairTarget instanceof BlockHitResult fb) bhr = fb;
+                }
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                BlockPos p = bhr.getBlockPos();
+                GuiEditorPackets.clentaminate(state.clentMode, state.clentOption(), state.clentRadius, state.clentDensity, p);
+                state.tryConsumeDragPaint(p.asLong());
+                return true;
+            }
+
             case "tree_plant": {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) {
@@ -246,6 +258,12 @@ public final class ActiveToolExecutionHandler {
             case "biome_paint": {
                 if (state.tryConsumeDragPaint(hit.asLong())) {
                     GuiEditorPackets.applyBiome(state.biomeToolId, hit, state.biomeToolRadius);
+                }
+                return true;
+            }
+            case "clentaminator": {
+                if (state.tryConsumeDragPaint(hit.asLong())) {
+                    GuiEditorPackets.clentaminate(state.clentMode, state.clentOption(), state.clentRadius, state.clentDensity, hit);
                 }
                 return true;
             }

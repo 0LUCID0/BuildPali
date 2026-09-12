@@ -171,6 +171,7 @@ public class BuildPaliStatusBar {
             case "sculpt" -> "Sculpt";
             case "biome_paint" -> "Biome";
             case "tree_plant" -> "Tree";
+            case "clentaminator" -> "Clentaminator ▸ " + state.clentMode + " r" + state.clentRadius;
             case "mesh_deform" -> "Terrain ▸ " + state.meshDeformOp;
             default -> t.startsWith("sel_pos") ? ("Pos" + t.substring(7)) : t;
         };

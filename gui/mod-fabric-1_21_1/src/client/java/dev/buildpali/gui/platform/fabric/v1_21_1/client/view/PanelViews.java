@@ -5,6 +5,7 @@ import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
@@ -258,6 +259,13 @@ public class PanelViews {
                 "tree_plant".equals(st.activeTool), b -> {
             if ("tree_plant".equals(st.activeTool)) st.deactivateActiveTool();
             else st.activateTreePlantTool(st.treePlantType);
+            if (onRebuild != null) onRebuild.run();
+        })));
+        row2.child(w(armChip(Text.translatable("gui.panel.quick.clent").getString(),
+                "clentaminator".equals(st.activeTool), b -> {
+            boolean was = "clentaminator".equals(st.activeTool);
+            st.deactivateActiveTool();
+            if (!was) st.activateClentaminator(null);
             if (onRebuild != null) onRebuild.run();
         })));
         return col;
@@ -1016,7 +1024,8 @@ public class PanelViews {
     /**
      * World properties (Axiom's panel): time of day, weather, and the rules builders freeze so
      * the scene holds still — the sun, the rain, fire spreading, mobs spawning, leaves decaying
-     * and crops growing. Runs the vanilla commands as the player, so their permission applies.
+     * and crops growing — and block drops, block gravity, trampling and player invulnerability.
+     * Runs the /gamerule commands as the player, so their permission applies.
      */
     public static void buildWorldView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.world.header").getString()));
@@ -1050,6 +1059,96 @@ public class PanelViews {
         content.child(halfBtnRow(
             Text.translatable("gui.panel.world.stop", ticks).getString(), b -> GuiEditorPackets.world("rule", "randomTickSpeed=0"),
             Text.translatable("gui.panel.world.run", ticks).getString(), b -> GuiEditorPackets.world("rule", "randomTickSpeed=3")));
+        // blocks and player (Axiom's Block Drops / Block Gravity / Trample Farmland / Player Invulnerability)
+        content.child(infoLabel(Text.translatable("gui.panel.world.blocks").getString()));
+        String[][] toggles = {
+            {"doTileDrops", "gui.panel.world.rule.drops"},
+            {"buildpaliDoBlockGravity", "gui.panel.world.rule.gravity"},
+            {"buildpaliDoTrampleFarmland", "gui.panel.world.rule.trample"},
+            {"buildpaliPlayerInvulnerability", "gui.panel.world.rule.invulnerable"},
+        };
+        for (String[] rule : toggles) {
+            String label = Text.translatable(rule[1]).getString();
+            content.child(halfBtnRow(
+                Text.translatable("gui.panel.world.off", label).getString(), b -> GuiEditorPackets.world("rule", rule[0] + "=false"),
+                Text.translatable("gui.panel.world.on", label).getString(), b -> GuiEditorPackets.world("rule", rule[0] + "=true")));
+        }
+
+        // Animated rebuild (Axiom's window): the selection builds itself on screen, for recording
+        content.child(sectionHeader(Text.translatable("gui.panel.rebuild.header").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.rebuild.hint").getString()));
+        EditorState rst = EditorState.get();
+        content.child(buildSliderRow(Text.translatable("gui.panel.rebuild.speed").getString(), 1, 200,
+            Math.clamp(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.speed, 1, 200),
+            v -> dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.speed = v));
+        String[] orderKeys = {"bottom_up", "center_out", "random"};
+        content.child(optionChips(new String[]{
+            Text.translatable("gui.panel.rebuild.order.bottom_up").getString(),
+            Text.translatable("gui.panel.rebuild.order.center_out").getString(),
+            Text.translatable("gui.panel.rebuild.order.random").getString()
+        }, i -> {
+            var order = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.Order.values()[Math.min(i, orderKeys.length - 1)];
+            if (rst.selectionPos1 == null || rst.selectionPos2 == null) {
+                rst.showToast(Text.translatable("gui.panel.rebuild.no_selection").getString(), true);
+                return;
+            }
+            int n = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.start(
+                rst.selectionPos1, rst.selectionPos2, order, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.speed);
+            rst.showToast(n < 0
+                ? Text.translatable("gui.panel.rebuild.too_big", dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.MAX_BLOCKS).getString()
+                : Text.translatable("gui.panel.rebuild.started", n).getString(), n < 0);
+        }));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.rebuild.stop").getString(),
+            b -> dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.stop()));
+
+        // Capabilities (Axiom's building aids, for playing in the world, not only the editor)
+        content.child(sectionHeader(Text.translatable("gui.panel.cap.header").getString()));
+        String capOn = Text.translatable("gui.panel.sym.on").getString(), capOff = Text.translatable("gui.panel.sym.off").getString();
+        java.util.function.BiFunction<String, Boolean, String> capLabel =
+            (key, on) -> Text.translatable(key, on ? capOn : capOff).getString();
+        content.child(halfBtnRow(
+            capLabel.apply("gui.panel.cap.reach", CapabilityState.infiniteReach), b -> {
+                CapabilityState.setInfiniteReach(!CapabilityState.infiniteReach);
+                if (onRebuild != null) onRebuild.run();
+            },
+            capLabel.apply("gui.panel.cap.bulldozer", CapabilityState.bulldozer), b -> {
+                CapabilityState.bulldozer = !CapabilityState.bulldozer;
+                if (onRebuild != null) onRebuild.run();
+            }));
+        content.child(halfBtnRow(
+            capLabel.apply("gui.panel.cap.fast_place", CapabilityState.fastPlace), b -> {
+                CapabilityState.fastPlace = !CapabilityState.fastPlace;
+                if (onRebuild != null) onRebuild.run();
+            },
+            capLabel.apply("gui.panel.cap.angel", CapabilityState.angelPlacement), b -> {
+                CapabilityState.angelPlacement = !CapabilityState.angelPlacement;
+                if (onRebuild != null) onRebuild.run();
+            }));
+        content.child(halfBtnRow(
+            capLabel.apply("gui.panel.cap.replace", CapabilityState.replaceMode), b -> {
+                CapabilityState.replaceMode = !CapabilityState.replaceMode;
+                if (onRebuild != null) onRebuild.run();
+            },
+            capLabel.apply("gui.panel.cap.tinker", CapabilityState.tinker), b -> {
+                CapabilityState.tinker = !CapabilityState.tinker;
+                if (onRebuild != null) onRebuild.run();
+            }));
+        content.child(fullWidthBtn(capLabel.apply("gui.panel.cap.force", CapabilityState.forcePlace), b -> {
+            CapabilityState.forcePlace = !CapabilityState.forcePlace;
+            if (onRebuild != null) onRebuild.run();
+        }));
+        content.child(fullWidthBtn(capLabel.apply("gui.panel.cap.no_clip", CapabilityState.noClip), b -> {
+            CapabilityState.setNoClip(!CapabilityState.noClip);
+            if (onRebuild != null) onRebuild.run();
+        }));
+        content.child(fullWidthBtn(capLabel.apply("gui.panel.cap.phantom", CapabilityState.phantom), b -> {
+            CapabilityState.setPhantom(!CapabilityState.phantom);
+            if (onRebuild != null) onRebuild.run();
+        }));
+        content.child(fullWidthBtn(capLabel.apply("gui.panel.cap.no_updates", CapabilityState.noUpdates), b -> {
+            CapabilityState.setNoUpdates(!CapabilityState.noUpdates);
+            if (onRebuild != null) onRebuild.run();
+        }));
 
         // Annotations (Axiom's): notes pinned to blocks, floating in the world while you build
         content.child(sectionHeader(Text.translatable("gui.panel.notes.header").getString()));
@@ -1148,6 +1247,61 @@ public class PanelViews {
         }
         content.child(chips);
         content.child(fullWidthBtn(Text.translatable("gui.panel.biome.reroll").getString(), b -> st.rerollTreeSalt()));
+
+        // Clentaminator (Axiom's): terrain dressing sprayed around the clicked block
+        content.child(sectionHeader(Text.translatable("gui.panel.clent.header").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.clent.hint").getString()));
+        boolean spraying = "clentaminator".equals(st.activeTool);
+        FlowLayout modes = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+        modes.gap(3);
+        for (String m : new String[]{"terrain", "decorations", "crops", "clear"}) {
+            modes.child(w(armChip(Text.translatable("gui.panel.clent.mode." + m).getString(), spraying && m.equals(st.clentMode), b -> {
+                boolean same = "clentaminator".equals(st.activeTool) && m.equals(st.clentMode);
+                st.deactivateActiveTool();
+                if (!same) st.activateClentaminator(m);
+                if (onRebuild != null) onRebuild.run();
+            })));
+        }
+        content.child(modes);
+        String on = Text.translatable("gui.panel.sym.on").getString(), off = Text.translatable("gui.panel.sym.off").getString();
+        switch (st.clentMode) {
+            case "terrain" -> {
+                FlowLayout grounds = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+                grounds.gap(3);
+                for (String g : new String[]{"grass_block", "dirt", "stone", "sand", "gravel", "ocean_floor"}) {
+                    grounds.child(w(armChip(Text.translatable("gui.panel.clent.ground." + g).getString(), g.equals(st.clentGround), b -> {
+                        st.clentGround = g;
+                        if (onRebuild != null) onRebuild.run();
+                    })));
+                }
+                content.child(grounds);
+            }
+            case "decorations" -> content.child(fullWidthBtn(
+                Text.translatable("gui.panel.clent.tall", st.clentTall ? on : off).getString(), b -> {
+                    st.clentTall = !st.clentTall;
+                    if (onRebuild != null) onRebuild.run();
+                }));
+            case "crops" -> {
+                FlowLayout crops = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+                crops.gap(3);
+                for (String c : new String[]{"wheat", "carrots", "potatoes", "beetroots"}) {
+                    crops.child(w(armChip(Text.translatable("gui.panel.clent.crop." + c).getString(), c.equals(st.clentCrop), b -> {
+                        st.clentCrop = c;
+                        if (onRebuild != null) onRebuild.run();
+                    })));
+                }
+                content.child(crops);
+                content.child(fullWidthBtn(Text.translatable("gui.panel.clent.grown", st.clentGrown ? on : off).getString(), b -> {
+                    st.clentGrown = !st.clentGrown;
+                    if (onRebuild != null) onRebuild.run();
+                }));
+            }
+            default -> { }
+        }
+        content.child(buildSliderRow(Text.translatable("gui.panel.clent.radius").getString(), 1, 16,
+            Math.clamp(st.clentRadius, 1, 16), v -> st.clentRadius = v));
+        content.child(buildSliderRow(Text.translatable("gui.panel.clent.density").getString(), 5, 100,
+            Math.clamp(st.clentDensity, 5, 100), v -> st.clentDensity = v));
     }
 
     /** The biomes whose id or name contains {@code query}; picking one arms the biome tool with it. */

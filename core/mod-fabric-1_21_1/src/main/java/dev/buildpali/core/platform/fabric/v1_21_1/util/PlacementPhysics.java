@@ -47,6 +47,21 @@ public final class PlacementPhysics {
         }
     }
 
+    /** Opens a suppression scope that {@link #exit()} closes — for mixins, which can't wrap a call. */
+    public static void enter() {
+        DEPTH.get()[0]++;
+    }
+
+    public static void exit() {
+        int[] depth = DEPTH.get();
+        if (depth[0] > 0) depth[0]--;
+    }
+
+    /** Closes scopes left open on this thread (an exception between enter and exit). */
+    public static void resetThread() {
+        DEPTH.get()[0] = 0;
+    }
+
     /** True inside {@link #withoutPhysics} on the current thread. */
     public static boolean suppressing() {
         return DEPTH.get()[0] > 0;

@@ -175,6 +175,8 @@ public final class EditorHudRenderer {
                                   + (f.biomeToolFill ? " §7[Fill]" : " §7[Set]")
                                   + " §7(L-Click=Paint)";
             case "tree_plant"  -> Text.translatable("gui.hud.tool.tree_plant", f.treePlantType).getString();
+            case "clentaminator" -> Text.translatable("gui.hud.tool.clent",
+                                  Text.translatable("gui.panel.clent.mode." + f.clentMode).getString(), f.clentRadius).getString();
             default            -> f.activeTool;
         };
     }

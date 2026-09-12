@@ -235,6 +235,44 @@ public final class GuiEditorPackets {
         send("op", "display_delete", "", "", 1, 1, BlockPos.ORIGIN, id.toString());
     }
 
+    /** No Clip, Phantom or No Updates ("no_clip", "phantom", "no_updates") on or off for this player. */
+    public static void capFlag(String flag, boolean on) {
+        send("op", "cap_flag", flag, "", 1, on ? 1 : 0, BlockPos.ORIGIN, "");
+    }
+
+    /** Infinite Reach on or off (the server grows the player's reach). */
+    public static void capReach(boolean on) {
+        send("op", "cap_reach", "", "", 1, on ? 1 : 0, BlockPos.ORIGIN, "");
+    }
+
+    /** Replace Mode: the block at {@code pos} (clicked on {@code side}) becomes the held block. */
+    public static void capReplace(BlockPos pos, net.minecraft.util.math.Direction side) {
+        send("op", "cap_replace", side == null ? "up" : side.asString(), "", 1, 1, pos, "");
+    }
+
+    /**
+     * Clentaminator: terrain dressing sprayed in a ball of {@code radius} around {@code pos}.
+     * {@code mode} is terrain, decorations, crops or clear; {@code density} a percentage.
+     */
+    public static void clentaminate(String mode, String option, int radius, int density, BlockPos pos) {
+        send("op", "clentaminate", mode == null ? "decorations" : mode, option == null ? "" : option, radius, density, pos, "");
+    }
+
+    /** Force Place: the held block against {@code side} of {@code pos}, ignoring placement rules. */
+    public static void capForce(BlockPos pos, net.minecraft.util.math.Direction side) {
+        send("op", "cap_force", side == null ? "up" : side.asString(), "", 1, 1, pos, "");
+    }
+
+    /** Angel Placement: the held block at {@code pos}, in mid-air. */
+    public static void capAngel(BlockPos pos) {
+        send("op", "cap_angel", "", "", 1, 1, pos, "");
+    }
+
+    /** Tinker: turn the block at {@code pos} (sneaking: flip it). */
+    public static void capTinker(BlockPos pos, boolean sneaking) {
+        send("op", "cap_tinker", sneaking ? "sneak" : "", "", 1, 1, pos, "");
+    }
+
     /** Ask for the history view's rows (answered after the player's queued edits). */
     public static void historyList() {
         send("op", "history_list", "", "", 1, 1, BlockPos.ORIGIN, "");

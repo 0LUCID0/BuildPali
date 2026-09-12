@@ -48,6 +48,15 @@ public final class EditorInteractionTestHarness {
     private static Phase phase = Phase.WAIT_WORLD;
     private static int timer = 0;
     private static int waitTicks = 0;
+    private static int rulesPressed = 0;
+    /** Why the run stopped early, if it did (shown in the report). */
+    private static String harnessError = null;
+    private static boolean clentArmed = false;
+    private static double noclipMoved = -1;
+    private static int rebuildStarted = -1, rebuildMidClient = -1, rebuildMidServer = -1;
+    private static boolean rebuildTopHidden = false;
+    private static boolean rulesInvulnBefore = true;
+    private static int rulesDrops = -1;
 
     private static BlockPos anchor;           // 첫 테스트 영역의 기준점
     private static final int REGION = 12;     // 영역 한 변 (블록)
@@ -93,6 +102,7 @@ public final class EditorInteractionTestHarness {
             }
         } catch (Throwable t) {
             LOGGER.error("[EditorTest] harness tick failed", t);
+            if (harnessError == null) harnessError = "harness tick failed in " + phase + ": " + t;
             phase = Phase.REPORT;
         }
     }
@@ -100,6 +110,11 @@ public final class EditorInteractionTestHarness {
     // ------------------------------------------------------------------- setup
     private static void setup(MinecraftClient client) {
         MC = client;
+        if (client.player == null || client.world == null) {
+            harnessError = "the quick-play world never loaded (waited " + timer / 20 + " s)";
+            phase = Phase.REPORT;
+            return;
+        }
         BlockPos p = client.player.getBlockPos();
         // 플레이어 위쪽의 대체로 빈 공간을 기준으로 잡는다.
         anchor = new BlockPos(p.getX() + 6, Math.min(p.getY() + 3, 250), p.getZ() + 6);
@@ -355,6 +370,12 @@ public final class EditorInteractionTestHarness {
     }
 
     /** The owo button on the editor screen whose label is {@code label}, or null. */
+    /** A boolean game rule by name (BuildPali's own rules aren't reachable from the gui module's classes). */
+    private static boolean ruleOn(net.minecraft.server.MinecraftServer sv, String name) {
+        return sv.getOverworld().getGameRules().getBoolean(
+            new net.minecraft.world.GameRules.Key<>(name, net.minecraft.world.GameRules.Category.MISC));
+    }
+
     private static io.wispforest.owo.ui.component.ButtonComponent findButton(String label) {
         try {
             var f = io.wispforest.owo.ui.base.BaseOwoScreen.class.getDeclaredField("uiAdapter");
@@ -550,6 +571,9 @@ public final class EditorInteractionTestHarness {
     /** display.place_remove_undo: its step and the display's id. */
     private static int dispPhase = 0;
     private static java.util.UUID dispId = null;
+
+    /** capabilities case: the player's block reach before and with Infinite Reach. */
+    private static double capReachBefore = -1, capReachOn = -1;
 
     /** world.properties_panel: the time before it, and whether it opened the right dock. */
     private static long worldTimeBefore = 0L;
@@ -1837,7 +1861,9 @@ public final class EditorInteractionTestHarness {
                 faceFarAim();
                 MC.interactionManager.interactItem(MC.player, net.minecraft.util.Hand.MAIN_HAND);
             },
-            () -> isBlock(farTarget(75), "minecraft:stone") && standingFar(75),
+            // the stick must have reached the client's hand: the item-use packet carries what it holds
+            () -> isBlock(farTarget(75), "minecraft:stone") && standingFar(75)
+                    && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK),
             () -> {
                 boolean placed = isBlock(farTarget(75).north(), "minecraft:gold_block");
                 boolean targetKept = isBlock(farTarget(75), "minecraft:stone");
@@ -1859,7 +1885,8 @@ public final class EditorInteractionTestHarness {
                 standFarLookingAt(76);
             },
             () -> MC.player.swingHand(net.minecraft.util.Hand.MAIN_HAND),
-            () -> isBlock(farTarget(76), "minecraft:stone") && standingFar(76),
+            () -> isBlock(farTarget(76), "minecraft:stone") && standingFar(76)
+                    && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK),
             () -> {
                 boolean cleared = MC.world.getBlockState(farTarget(76)).isAir();
                 dropToolStick();
@@ -1880,7 +1907,8 @@ public final class EditorInteractionTestHarness {
                 standFarLookingAt(77);
             },
             () -> MC.player.swingHand(net.minecraft.util.Hand.MAIN_HAND),
-            () -> isBlock(farTarget(77), "minecraft:stone") && standingFar(77),
+            () -> isBlock(farTarget(77), "minecraft:stone") && standingFar(77)
+                    && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.COMPASS),   // synced to the client
             () -> {
                 double d = MC.player.getPos().distanceTo(net.minecraft.util.math.Vec3d.ofCenter(farTarget(77)));
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
@@ -1908,7 +1936,8 @@ public final class EditorInteractionTestHarness {
                 MC.getNetworkHandler().sendPacket(new net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket(
                         MC.player, net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode.RELEASE_SHIFT_KEY));
             },
-            () -> isBlock(farTarget(78), "minecraft:stone") && standingFar(78),
+            () -> isBlock(farTarget(78), "minecraft:stone") && standingFar(78)
+                    && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.WOODEN_AXE),   // synced to the client
             () -> {
                 BlockPos p1 = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().selectionPos1;
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
@@ -3102,6 +3131,483 @@ public final class EditorInteractionTestHarness {
                     : "FAIL fourSides=" + all + " originClear=" + originClear;
             }, 1));
 
+        // 건축 보조 — Axiom 의 capabilities. 무한 사거리는 서버 쪽 사거리 속성을 늘렸다 되돌리고,
+        //     금 블록을 든 채 바꿔 놓기는 흙을 금으로, 공중 설치는 허공에 금을, 만지작은 계단을 돌린다.
+        //     셋 다 세션을 거쳐 되돌려진다.
+        CASES.add(new Case("capabilities.reach_replace_angel_tinker", 111,
+            () -> {
+                BlockPos r = regionMin(111);
+                GuiEditorPackets.selectPos(1, r.add(4, 1, 4));
+                GuiEditorPackets.selectPos(2, r.add(4, 1, 4));
+                GuiEditorPackets.op("set", "dirt");
+                GuiEditorPackets.selectPos(1, r.add(6, 1, 4));
+                GuiEditorPackets.selectPos(2, r.add(6, 1, 4));
+                GuiEditorPackets.op("set", "oak_stairs[facing=north]");
+            },
+            () -> {
+                BlockPos r = regionMin(111);
+                capReachBefore = onServer(sv -> sv.getPlayerManager().getPlayer(MC.player.getUuid()).getBlockInteractionRange(), -1.0);
+                GuiEditorPackets.capReach(true);
+                teleportLooking(r.add(5, 2, 1), 0f, 20f);
+                onServer(sv -> {
+                    var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
+                    sp.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, new net.minecraft.item.ItemStack(net.minecraft.item.Items.GOLD_BLOCK));
+                    return true;
+                }, false);
+            },
+            () -> {
+                BlockPos r = regionMin(111);
+                capReachOn = onServer(sv -> sv.getPlayerManager().getPlayer(MC.player.getUuid()).getBlockInteractionRange(), -1.0);
+                GuiEditorPackets.capReach(false);
+                GuiEditorPackets.capReplace(r.add(4, 1, 4), net.minecraft.util.math.Direction.UP);
+                GuiEditorPackets.capAngel(r.add(5, 3, 4));
+                GuiEditorPackets.capTinker(r.add(6, 1, 4), false);
+            },
+            () -> {
+                BlockPos r = regionMin(111);
+                double reachOff = onServer(sv -> sv.getPlayerManager().getPlayer(MC.player.getUuid()).getBlockInteractionRange(), -1.0);
+                boolean replaced = serverHas(r.add(4, 1, 4), "minecraft:gold_block");
+                boolean angel = serverHas(r.add(5, 3, 4), "minecraft:gold_block");
+                String facing = onServer(sv -> {
+                    var st = sv.getOverworld().getBlockState(r.add(6, 1, 4));
+                    return st.contains(net.minecraft.state.property.Properties.HORIZONTAL_FACING)
+                        ? st.get(net.minecraft.state.property.Properties.HORIZONTAL_FACING).asString() : "?";
+                }, "?");
+                onServer(sv -> {
+                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).setStackInHand(net.minecraft.util.Hand.MAIN_HAND,
+                        net.minecraft.item.ItemStack.EMPTY);
+                    return true;
+                }, false);
+                boolean reach = capReachOn > capReachBefore + 30 && Math.abs(reachOff - capReachBefore) < 0.01;
+                return (reach && replaced && angel && "east".equals(facing))
+                    ? "PASS reach " + capReachBefore + " -> " + capReachOn + " -> back; dirt replaced by gold, gold placed in the air, the stair turned north->east"
+                    : "FAIL reach " + capReachBefore + " -> " + capReachOn + " -> " + reachOff + " replaced=" + replaced
+                        + " angel=" + angel + " stairFacing=" + facing;
+            }, 5));
+
+        // 강제 설치 — Axiom 의 Force Place. 민들레를 들고 유리 윗면에 강제 설치하면, 바닐라라면
+        //     흙이 아니라서 못 심는 자리에도 민들레가 놓이고, 세션을 거쳐 되돌려진다.
+        CASES.add(new Case("capabilities.force_place", 112,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(112).add(5, 3, 5));
+                GuiEditorPackets.selectPos(2, regionMin(112).add(5, 3, 5));
+                GuiEditorPackets.op("set", "glass");
+            },
+            () -> {
+                teleportLooking(regionMin(112).add(5, 3, 1), 0f, 0f);
+                onServer(sv -> {
+                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).setStackInHand(net.minecraft.util.Hand.MAIN_HAND,
+                        new net.minecraft.item.ItemStack(net.minecraft.item.Items.DANDELION));
+                    return true;
+                }, false);
+            },
+            () -> GuiEditorPackets.capForce(regionMin(112).add(5, 3, 5), net.minecraft.util.math.Direction.UP),
+            () -> serverHas(regionMin(112).add(5, 3, 5), "minecraft:glass") && MC.player.getBlockPos().isWithinDistance(regionMin(112).add(5, 3, 1), 1.5),
+            () -> {
+                boolean flower = serverHas(regionMin(112).add(5, 4, 5), "minecraft:dandelion");
+                onServer(sv -> {
+                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).setStackInHand(net.minecraft.util.Hand.MAIN_HAND,
+                        net.minecraft.item.ItemStack.EMPTY);
+                    return true;
+                }, false);
+                return flower
+                    ? "PASS force place put a dandelion on glass, where vanilla won't plant one"
+                    : "FAIL no dandelion on the glass (the placement rule still stopped it)";
+            }, 2));
+
+        // 월드 속성: 블록과 플레이어 — Axiom 의 Block Drops / Block Gravity / Trample Farmland /
+        //     Player Invulnerability. 월드 패널 버튼으로 네 규칙을 바꾸고 서버에서 결과를 본다: 흙을
+        //     부숴도 아이템이 안 나오고, 공중의 모래가 그대로 있고, 10칸에서 떨어져도 농지가 흙이 안
+        //     되고, 플레이어가 피해를 안 받는다. 규칙은 끝나면 원래대로 돌린다.
+        //     (-PeditorTestFlag=rulesControl: 블록 규칙 버튼을 안 누른다 — 실패해야 한다)
+        CASES.add(new Case("world.block_rules", 113,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(113).add(5, 1, 5));
+                GuiEditorPackets.selectPos(2, regionMin(113).add(5, 1, 5));
+                GuiEditorPackets.op("set", "farmland[moisture=7]");   // wet: a random tick dries it, never turns it to dirt
+                rulesInvulnBefore = onServer(sv -> sv.getPlayerManager().getPlayer(MC.player.getUuid())
+                    .isInvulnerableTo(sv.getOverworld().getDamageSources().generic()), true);
+                if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
+                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.WORLD);
+                }
+            },
+            () -> {
+                boolean control = Boolean.getBoolean("buildpali.editorTest.rulesControl");
+                rulesPressed = 0;
+                for (String[] b : new String[][]{
+                        {"gui.panel.world.rule.drops", "gui.panel.world.off"},
+                        {"gui.panel.world.rule.gravity", "gui.panel.world.off"},
+                        {"gui.panel.world.rule.trample", "gui.panel.world.off"},
+                        {"gui.panel.world.rule.invulnerable", "gui.panel.world.on"}}) {
+                    if (control && !b[0].endsWith("invulnerable")) continue;
+                    var btn = findButton(net.minecraft.text.Text.translatable(b[1],
+                        net.minecraft.text.Text.translatable(b[0]).getString()).getString());
+                    if (btn != null) { btn.onPress(); rulesPressed++; }
+                }
+            },
+            () -> onServer(sv -> {
+                var w = sv.getOverworld();
+                var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
+                BlockPos r = regionMin(113);
+                w.setBlockState(r.add(2, 1, 2), net.minecraft.block.Blocks.DIRT.getDefaultState());
+                w.breakBlock(r.add(2, 1, 2), true);
+                // count the drop now: the region floats, so an item would fall out of any box by verify time
+                var items = w.getEntitiesByClass(net.minecraft.entity.ItemEntity.class,
+                    new net.minecraft.util.math.Box(r.add(2, 1, 2)).expand(2), e -> true);
+                rulesDrops = items.size();
+                items.forEach(net.minecraft.entity.Entity::discard);
+                w.setBlockState(r.add(8, 6, 8), net.minecraft.block.Blocks.SAND.getDefaultState());
+                BlockPos f = r.add(5, 1, 5);
+                var farm = w.getBlockState(f);
+                farm.getBlock().onLandedUpon(w, farm, f, sp, 10f);
+                return true;
+            }, false),
+            () -> serverHas(regionMin(113).add(5, 1, 5), "minecraft:farmland")
+                && onServer(sv -> ruleOn(sv, "buildpaliPlayerInvulnerability"), false),
+            () -> {
+                BlockPos r = regionMin(113);
+                int drops = rulesDrops;
+                boolean sandStayed = serverHas(r.add(8, 6, 8), "minecraft:sand");
+                boolean farmKept = serverHas(r.add(5, 1, 5), "minecraft:farmland");
+                boolean invuln = onServer(sv -> sv.getPlayerManager().getPlayer(MC.player.getUuid())
+                    .isInvulnerableTo(sv.getOverworld().getDamageSources().generic()), false);
+                // put the world back: rules, the sand (placed outside history), stray drops
+                for (String rule : new String[]{"doTileDrops=true", "buildpaliDoBlockGravity=true",
+                        "buildpaliDoTrampleFarmland=true", "buildpaliPlayerInvulnerability=false"}) {
+                    GuiEditorPackets.world("rule", rule);
+                }
+                onServer(sv -> {
+                    var w = sv.getOverworld();
+                    for (var e : w.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, new net.minecraft.util.math.Box(r).expand(12), e -> true)) e.discard();
+                    for (var e : w.getEntitiesByClass(net.minecraft.entity.FallingBlockEntity.class, new net.minecraft.util.math.Box(r).expand(12), e -> true)) e.discard();
+                    for (int y = 0; y <= 7; y++) {
+                        if (w.getBlockState(r.add(8, y, 8)).isOf(net.minecraft.block.Blocks.SAND)) w.setBlockState(r.add(8, y, 8), net.minecraft.block.Blocks.AIR.getDefaultState());
+                    }
+                    return true;
+                }, false);
+                if (worldSidebarOpened
+                        && MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    scr.toggleRightSidebarCollapse();
+                }
+                return (rulesPressed == 4 && drops == 0 && sandStayed && farmKept && !rulesInvulnBefore && invuln)
+                    ? "PASS four World-panel buttons: broken dirt dropped nothing, floating sand stayed, a 10-block landing"
+                        + " left the farmland, and the player became invulnerable (was not before)"
+                    : "FAIL pressed=" + rulesPressed + "/4 drops=" + drops + " sandStayed=" + sandStayed
+                        + " farmlandKept=" + farmKept + " invulnerable " + rulesInvulnBefore + " -> " + invuln;
+            }, 1));
+
+        // 지형 분무기 — Axiom 의 Clentaminator. 10×10 잔디 판의 네 구역에 차례로 뿌린다:
+        //     지형(모래) · 풀·꽃 · 작물(다 자란 밀) · 식물 치우기. 판 안의 석재 벽돌(건축물)은 그대로여야
+        //     하고, 치우기는 큰 풀의 두 칸을 다 없앤다(윗칸은 반경 밖). 도구는 바이옴 패널의 칩으로 켠다.
+        CASES.add(new Case("tool.clentaminator", 114,
+            () -> {
+                BlockPos r = regionMin(114);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(10, 1, 10));
+                GuiEditorPackets.op("set", "grass_block");
+                String[][] singles = {
+                    {"4,1,3", "stone_bricks"}, {"8,2,8", "short_grass"}, {"7,2,8", "tall_grass[half=lower]"},
+                    {"7,3,8", "tall_grass[half=upper]"}, {"9,2,8", "poppy"}, {"8,2,9", "stone_bricks"}};
+                for (String[] one : singles) {
+                    String[] c = one[0].split(",");
+                    BlockPos at = r.add(Integer.parseInt(c[0]), Integer.parseInt(c[1]), Integer.parseInt(c[2]));
+                    GuiEditorPackets.selectPos(1, at);
+                    GuiEditorPackets.selectPos(2, at);
+                    GuiEditorPackets.op("set", one[1]);
+                }
+                if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
+                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.BIOME);
+                }
+            },
+            () -> {
+                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                var chip = findButton("□ " + net.minecraft.text.Text.translatable("gui.panel.clent.mode.terrain").getString());
+                if (chip != null) chip.onPress();
+                clentArmed = "clentaminator".equals(st.activeTool) && "terrain".equals(st.clentMode);
+                BlockPos r = regionMin(114);
+                st.clentGround = "sand";
+                GuiEditorPackets.clentaminate(st.clentMode, st.clentOption(), 2, 100, r.add(3, 1, 3));
+                st.clentTall = false;
+                GuiEditorPackets.clentaminate("decorations", "short", 2, 100, r.add(8, 1, 3));
+                GuiEditorPackets.clentaminate("crops", "wheat:grown", 2, 100, r.add(3, 1, 8));
+                GuiEditorPackets.clentaminate("clear", "", 2, 100, r.add(8, 1, 8));
+                st.deactivateActiveTool();
+                st.clentGround = "grass_block";
+                st.clentTall = true;
+            },
+            () -> {
+                BlockPos r = regionMin(114);
+                boolean sand = serverHas(r.add(3, 1, 3), "minecraft:sand") && serverHas(r.add(1, 1, 3), "minecraft:sand")
+                    && serverHas(r.add(3, 1, 5), "minecraft:sand");
+                boolean edgeKept = serverHas(r.add(5, 1, 4), "minecraft:grass_block");
+                boolean buildKept = serverHas(r.add(4, 1, 3), "minecraft:stone_bricks") && serverHas(r.add(8, 2, 9), "minecraft:stone_bricks");
+                int plants = onServer(sv -> {
+                    int n = 0;
+                    for (int[] d : new int[][]{{8, 3}, {6, 3}, {10, 3}, {8, 1}, {8, 5}, {7, 4}}) {
+                        var bs = sv.getOverworld().getBlockState(r.add(d[0], 2, d[1]));
+                        if (bs.getBlock() instanceof net.minecraft.block.PlantBlock) n++;
+                    }
+                    return n;
+                }, -1);
+                boolean noTall = onServer(sv -> sv.getOverworld().getBlockState(r.add(8, 3, 3)).isAir(), false);
+                boolean crop = serverHas(r.add(3, 1, 8), "minecraft:farmland") && onServer(sv -> {
+                    var bs = sv.getOverworld().getBlockState(r.add(3, 2, 8));
+                    return bs.getBlock() instanceof net.minecraft.block.CropBlock cb && cb.isMature(bs);
+                }, false);
+                boolean cleared = onServer(sv -> sv.getOverworld().getBlockState(r.add(8, 2, 8)).isAir()
+                    && sv.getOverworld().getBlockState(r.add(7, 2, 8)).isAir() && sv.getOverworld().getBlockState(r.add(7, 3, 8)).isAir()
+                    && sv.getOverworld().getBlockState(r.add(9, 2, 8)).isAir(), false);
+                if (worldSidebarOpened
+                        && MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    scr.toggleRightSidebarCollapse();
+                }
+                return (clentArmed && sand && edgeKept && buildKept && plants == 6 && noTall && crop && cleared)
+                    ? "PASS the panel chip armed the Clentaminator; it sprayed sand, grass and flowers, grown wheat on wet"
+                        + " farmland, and cleared plants (both halves of tall grass), leaving the stone bricks"
+                    : "FAIL armed=" + clentArmed + " sand=" + sand + " edgeKept=" + edgeKept + " buildKept=" + buildKept
+                        + " plants=" + plants + "/6 noTall=" + noTall + " grownWheat=" + crop + " cleared=" + cleared;
+            }, 11));
+
+        // 다시 짓기 애니메이션 — Axiom 의 Animated Rebuild 창. 3×4×3 돌 기둥을 선택하고 월드 패널의
+        //     "아래에서 위로" 를 누르면(틱당 1블록) 중간에는 클라이언트에서 윗부분이 비어 보이지만 서버의
+        //     블록은 36개 그대로여야 하고(월드는 안 바뀐다), 끝나면 클라이언트도 36개 다 보인다.
+        CASES.add(new Case("window.animated_rebuild", 115,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(115).add(4, 1, 4));
+                GuiEditorPackets.selectPos(2, regionMin(115).add(6, 4, 6));
+                GuiEditorPackets.op("set", "stone");
+                if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
+                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.WORLD);
+                }
+            },
+            () -> {
+                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                st.updatePos1(regionMin(115).add(4, 1, 4));
+                st.updatePos2(regionMin(115).add(6, 4, 6));
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.speed = 1;   // the slider's value
+                var btn = findButton(net.minecraft.text.Text.translatable("gui.panel.rebuild.order.bottom_up").getString());
+                if (btn != null) btn.onPress();
+                rebuildStarted = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.remaining();
+            },
+            () -> {
+                BlockPos r = regionMin(115);
+                int clientStone = 0, serverStone = 0;
+                for (BlockPos p : BlockPos.iterate(r.add(4, 1, 4), r.add(6, 4, 6))) {
+                    if (MC.world.getBlockState(p).isOf(net.minecraft.block.Blocks.STONE)) clientStone++;
+                    if (serverHas(p.toImmutable(), "minecraft:stone")) serverStone++;
+                }
+                rebuildMidClient = clientStone;
+                rebuildMidServer = serverStone;
+                rebuildTopHidden = MC.world.getBlockState(r.add(4, 4, 4)).isAir();   // a top corner comes back last
+            },
+            () -> true,
+            () -> {
+                BlockPos r = regionMin(115);
+                int clientStone = 0;
+                for (BlockPos p : BlockPos.iterate(r.add(4, 1, 4), r.add(6, 4, 6))) {
+                    if (MC.world.getBlockState(p).isOf(net.minecraft.block.Blocks.STONE)) clientStone++;
+                }
+                boolean done = !dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.running();
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.stop();
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.speed = 20;
+                if (worldSidebarOpened
+                        && MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    scr.toggleRightSidebarCollapse();
+                }
+                boolean mid = rebuildMidClient > 0 && rebuildMidClient < 36 && rebuildTopHidden;
+                return (rebuildStarted == 36 && mid && rebuildMidServer == 36 && clientStone == 36 && done)
+                    ? "PASS the World panel's rebuild hid 36 blocks on screen and brought them back bottom-up"
+                        + " (mid-way " + rebuildMidClient + "/36 shown, a top corner still hidden) while the server kept all 36"
+                    : "FAIL started=" + rebuildStarted + " midClient=" + rebuildMidClient + " topHidden=" + rebuildTopHidden
+                        + " midServer=" + rebuildMidServer + "/36 endClient=" + clientStone + "/36 done=" + done;
+            }, 1));
+
+        // 불도저·빠른 설치 — Axiom 의 Bulldozer / Fast Place. 크리에이티브에서 블록을 부수면 5틱 쿨다운이
+        //     걸려 같은 틱의 두 번째 블록은 안 부서진다 — 불도저를 켜면 둘 다 부서진다. 빠른 설치는 아이템
+        //     사용 쿨다운을 틱마다 0 으로 돌린다(1000 으로 걸어 두고 본다).
+        //     (-PeditorTestFlag=bulldozerControl: 둘 다 끈 채로 — 실패해야 한다)
+        CASES.add(new Case("capabilities.bulldozer_fastplace", 116,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(116).add(4, 1, 5));
+                GuiEditorPackets.selectPos(2, regionMin(116).add(6, 1, 5));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                teleportLooking(regionMin(116).add(5, 2, 2), 0f, 30f);
+                onServer(sv -> {
+                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).setStackInHand(net.minecraft.util.Hand.MAIN_HAND,
+                        net.minecraft.item.ItemStack.EMPTY);
+                    return true;
+                }, false);
+            },
+            () -> {
+                boolean control = Boolean.getBoolean("buildpali.editorTest.bulldozerControl");
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.bulldozer = !control;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.fastPlace = !control;
+                BlockPos r = regionMin(116);
+                MC.interactionManager.updateBlockBreakingProgress(r.add(4, 1, 5), net.minecraft.util.math.Direction.UP);
+                MC.interactionManager.updateBlockBreakingProgress(r.add(6, 1, 5), net.minecraft.util.math.Direction.UP);
+                if (MC instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.accessor.MinecraftClientAccessor acc) {
+                    acc.buildpali$setItemUseCooldown(1000);
+                }
+            },
+            () -> serverHas(regionMin(116).add(6, 1, 5), "minecraft:stone") && MC.player.getMainHandStack().isEmpty()
+                && MC.player.getBlockPos().isWithinDistance(regionMin(116).add(5, 2, 2), 1.5),
+            () -> {
+                BlockPos r = regionMin(116);
+                int cooldown = -1;
+                if (MC instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.accessor.MinecraftClientAccessor acc) {
+                    cooldown = acc.buildpali$getItemUseCooldown();
+                    acc.buildpali$setItemUseCooldown(0);   // later cases click too
+                }
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.bulldozer = false;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.fastPlace = false;
+                boolean first = !serverHas(r.add(4, 1, 5), "minecraft:stone");
+                boolean second = !serverHas(r.add(6, 1, 5), "minecraft:stone");
+                boolean middle = serverHas(r.add(5, 1, 5), "minecraft:stone");
+                return (first && second && middle && cooldown == 0)
+                    ? "PASS bulldozer broke two blocks in one tick (vanilla's cooldown stops the second);"
+                        + " fast place zeroed a 1000-tick item cooldown"
+                    : "FAIL firstBroken=" + first + " secondBroken=" + second + " middleKept=" + middle
+                        + " itemCooldown=" + cooldown + " (vanilla: second kept, cooldown ~965)";
+            }, 1));
+
+        // 벽 통과 — Axiom 의 No Clip. 날면서 켜면 돌벽을 지나간다(클라이언트 이동이 벽에 안 막히고),
+        //     서버도 그 위치를 받아들인다(되돌려 보내지 않는다). (-PeditorTestFlag=capsControl: 끈 채로 — 실패)
+        CASES.add(new Case("capabilities.no_clip", 117,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(117).add(6, 1, 2));
+                GuiEditorPackets.selectPos(2, regionMin(117).add(6, 5, 6));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.setNoClip(!Boolean.getBoolean("buildpali.editorTest.capsControl"));
+                teleportLooking(regionMin(117).add(4, 2, 4), -90f, 0f);
+            },
+            () -> {
+                double x0 = MC.player.getX();
+                MC.player.move(net.minecraft.entity.MovementType.SELF, new net.minecraft.util.math.Vec3d(3, 0, 0));
+                noclipMoved = MC.player.getX() - x0;
+            },
+            () -> MC.player.getAbilities().flying && serverHas(regionMin(117).add(6, 2, 4), "minecraft:stone")
+                && Math.abs(MC.player.getX() - (regionMin(117).getX() + 4.5)) < 0.2
+                && (MC.player.noClip || Boolean.getBoolean("buildpali.editorTest.capsControl")),
+            () -> {
+                double clientX = MC.player.getX();
+                double serverX = onServer(sv -> sv.getPlayerManager().getPlayer(MC.player.getUuid()).getX(), -1.0);
+                double wallFar = regionMin(117).getX() + 7;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.setNoClip(false);
+                teleportLooking(regionMin(117).add(4, 7, 4), 0f, 0f);   // out of the wall
+                boolean through = noclipMoved > 2.9 && clientX > wallFar;
+                boolean accepted = Math.abs(serverX - clientX) < 0.5;
+                return (through && accepted)
+                    ? "PASS no clip: flew 3 blocks through a stone wall and the server kept the new position"
+                    : "FAIL moved=" + String.format("%.2f", noclipMoved) + " clientX=" + String.format("%.2f", clientX)
+                        + " serverX=" + String.format("%.2f", serverX) + " (wall ends at x=" + wallFar + "; blocked moves ~1.2)";
+            }, 1));
+
+        // 유령 — Axiom 의 Phantom. 켠 채로 돌 압력판 위에 서면 압력판이 눌리지 않는다(함정이 못 본다).
+        //     서버 쪽 플레이어가 실제로 압력판 칸에 서 있는지도 본다(안 올라가서 통과하는 일 없게).
+        CASES.add(new Case("capabilities.phantom", 118,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(118).add(4, 1, 4));
+                GuiEditorPackets.selectPos(2, regionMin(118).add(6, 1, 6));
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.selectPos(1, regionMin(118).add(5, 2, 5));
+                GuiEditorPackets.selectPos(2, regionMin(118).add(5, 2, 5));
+                GuiEditorPackets.op("set", "stone_pressure_plate");
+            },
+            () -> {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.setPhantom(!Boolean.getBoolean("buildpali.editorTest.capsControl"));
+                teleportLooking(regionMin(118).add(5, 4, 5), 0f, 90f);
+            },
+            () -> {
+                MC.player.getAbilities().flying = false;
+                MC.player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                BlockPos plate = regionMin(118).add(5, 2, 5);
+                MC.player.setPosition(plate.getX() + 0.5, plate.getY(), plate.getZ() + 0.5);
+            },
+            () -> serverHas(regionMin(118).add(5, 2, 5), "minecraft:stone_pressure_plate")
+                && MC.player.getBlockPos().isWithinDistance(regionMin(118).add(5, 4, 5), 1.5),
+            () -> {
+                BlockPos plate = regionMin(118).add(5, 2, 5);
+                boolean onPlate = onServer(sv -> sv.getPlayerManager().getPlayer(MC.player.getUuid()).getBlockPos().equals(plate), false);
+                boolean powered = onServer(sv -> {
+                    var st = sv.getOverworld().getBlockState(plate);
+                    return st.contains(net.minecraft.state.property.Properties.POWERED) && st.get(net.minecraft.state.property.Properties.POWERED);
+                }, true);
+                boolean avoids = onServer(sv -> sv.getPlayerManager().getPlayer(MC.player.getUuid()).canAvoidTraps(), false);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.setPhantom(false);
+                teleportLooking(regionMin(118).add(5, 7, 5), 0f, 0f);   // off the plate
+                return (onPlate && !powered && avoids)
+                    ? "PASS phantom: standing on a stone pressure plate did not press it"
+                    : "FAIL onPlate=" + onPlate + " plateWasPowered=" + powered + " playerAvoidsTraps=" + avoids;
+            }, 2));
+
+        // 업데이트 없음 — Axiom 의 No Updates. 켠 채로 유리 옆 허공에 모래를 놓으면 떨어지지 않고,
+        //     횃불이 붙은 돌을 부수면 횃불이 그대로 남는다(둘 다 이웃 업데이트가 일어나지 않았다는 뜻).
+        //     놓고 부수는 건 실제 클릭 패킷(interactBlock / attackBlock)이다.
+        CASES.add(new Case("capabilities.no_updates", 119,
+            () -> {
+                BlockPos r = regionMin(119);
+                String[][] singles = {{"5,4,5", "glass"}, {"6,1,5", "stone"}, {"8,1,5", "stone"}, {"8,1,4", "wall_torch[facing=north]"}};
+                for (String[] one : singles) {
+                    String[] c = one[0].split(",");
+                    BlockPos at = r.add(Integer.parseInt(c[0]), Integer.parseInt(c[1]), Integer.parseInt(c[2]));
+                    GuiEditorPackets.selectPos(1, at);
+                    GuiEditorPackets.selectPos(2, at);
+                    GuiEditorPackets.op("set", one[1]);
+                }
+            },
+            () -> {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.setNoUpdates(!Boolean.getBoolean("buildpali.editorTest.capsControl"));
+                teleportLooking(regionMin(119).add(6, 3, 2), 0f, 30f);
+                onServer(sv -> {
+                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).setStackInHand(net.minecraft.util.Hand.MAIN_HAND,
+                        new net.minecraft.item.ItemStack(net.minecraft.item.Items.SAND));
+                    return true;
+                }, false);
+            },
+            () -> {
+                BlockPos glass = regionMin(119).add(5, 4, 5);
+                MC.interactionManager.interactBlock(MC.player, net.minecraft.util.Hand.MAIN_HAND,
+                    new net.minecraft.util.hit.BlockHitResult(net.minecraft.util.math.Vec3d.ofCenter(glass).add(0.5, 0, 0),
+                        net.minecraft.util.math.Direction.EAST, glass, false));
+                MC.interactionManager.attackBlock(regionMin(119).add(8, 1, 5), net.minecraft.util.math.Direction.UP);
+            },
+            () -> MC.player.getMainHandStack().isOf(net.minecraft.item.Items.SAND)
+                && serverHas(regionMin(119).add(8, 1, 4), "minecraft:wall_torch")
+                && MC.player.getBlockPos().isWithinDistance(regionMin(119).add(6, 3, 2), 1.5),
+            () -> {
+                BlockPos r = regionMin(119);
+                boolean sandFloats = serverHas(r.add(6, 4, 5), "minecraft:sand");
+                boolean stoneGone = !serverHas(r.add(8, 1, 5), "minecraft:stone");
+                boolean torchKept = serverHas(r.add(8, 1, 4), "minecraft:wall_torch");
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.setNoUpdates(false);
+                onServer(sv -> {   // the sand and a popped torch are outside history: clear them
+                    var w = sv.getOverworld();
+                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).setStackInHand(net.minecraft.util.Hand.MAIN_HAND,
+                        net.minecraft.item.ItemStack.EMPTY);
+                    for (int y = 2; y <= 4; y++) {
+                        if (w.getBlockState(r.add(6, y, 5)).isOf(net.minecraft.block.Blocks.SAND)) {
+                            w.setBlockState(r.add(6, y, 5), net.minecraft.block.Blocks.AIR.getDefaultState(), net.minecraft.block.Block.NOTIFY_LISTENERS);
+                        }
+                    }
+                    for (var e : w.getEntitiesByClass(net.minecraft.entity.Entity.class, new net.minecraft.util.math.Box(r).expand(16),
+                            e -> e instanceof net.minecraft.entity.ItemEntity || e instanceof net.minecraft.entity.FallingBlockEntity)) e.discard();
+                    return true;
+                }, false);
+                return (sandFloats && stoneGone && torchKept)
+                    ? "PASS no updates: sand placed in the air stayed up, and breaking the stone left its torch on"
+                    : "FAIL sandFloats=" + sandFloats + " stoneBroken=" + stoneGone + " torchKept=" + torchKept;
+            }, 4));
+
         // 9k) 에디터 단축키 — 설정 창에서 바꿀 수는 있었지만 에디터 안에서는 아무 동작도 안 했다.
         //     실제 에디터 화면의 keyPressed 로 누른다(화면 → 디스패처 → 패킷 전부 실제 경로).
         CASES.add(new Case("keys.ctrl_z_undoes", 56,
@@ -3886,6 +4392,9 @@ public final class EditorInteractionTestHarness {
         sb.append("---------------------------------------------\n");
         sb.append(String.format("  applied  : %d / %d%n", pass, RESULTS.size()));
         sb.append(String.format("  restored : %d / %d (non-destructive)%n", restoredCount, RESULTS.size()));
+        // a run that never got going must not read like a clean one
+        if (harnessError != null) sb.append("  HARNESS ERROR: ").append(harnessError).append('\n');
+        if (RESULTS.isEmpty()) sb.append("  NO CASES RAN\n");
 
         String text = sb.toString();
         for (String line : text.split("\n")) LOGGER.info("[EditorTest] {}", line);

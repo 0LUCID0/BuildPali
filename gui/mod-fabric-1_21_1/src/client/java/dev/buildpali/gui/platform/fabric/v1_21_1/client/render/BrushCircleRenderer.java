@@ -46,11 +46,12 @@ public final class BrushCircleRenderer {
 
     private static void render(WorldRenderContext context) {
         EditorState f = EditorState.get();
-        if (!f.brushActive) return;
+        boolean clent = "clentaminator".equals(f.activeTool);
+        if (!f.brushActive && !clent) return;
         // 구/교체/패턴 브러시는 3D 표면 와이어프레임(GhostPreviewRenderer)으로 표시하므로
         // 평면 원은 컬럼 기반 도구(지형 브러시 / 바이옴)에만 그린다.
         String bt = f.brushType == null ? "" : f.brushType;
-        if ("sphere".equals(bt) || "replace".equals(bt) || "pattern".equals(bt)) return;
+        if (!clent && ("sphere".equals(bt) || "replace".equals(bt) || "pattern".equals(bt))) return;
 
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null) return;
@@ -70,7 +71,7 @@ public final class BrushCircleRenderer {
         // 통일 액센트 색 (모든 프리뷰 동일)
         float r = PreviewPalette.R, g = PreviewPalette.G, b = PreviewPalette.B, a = PreviewPalette.A_OUTLINE;
 
-        int radius = f.brushRadius;
+        int radius = clent ? f.clentRadius : f.brushRadius;
 
         matrices.push();
         matrices.translate(-camPos.x, -camPos.y, -camPos.z);

@@ -127,6 +127,15 @@ public final class SelectionBoxRenderer {
             matrices.pop();
         }
 
+        // Angel Placement: where a right-click in the air would put the held block
+        BlockPos angel = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.angelTarget();
+        if (angel != null) {
+            matrices.push();
+            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+            renderBox(matrices, consumers.getBuffer(RenderLayer.LINES), angel, angel, 0.4f, 0.9f, 1f, 0.9f);
+            matrices.pop();
+        }
+
         // Symmetry: the mirror planes through the origin block's centre (x red, y green, z blue),
         // so it's clear where brush and shape strokes will be repeated
         BlockPos mo = dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager.origin();

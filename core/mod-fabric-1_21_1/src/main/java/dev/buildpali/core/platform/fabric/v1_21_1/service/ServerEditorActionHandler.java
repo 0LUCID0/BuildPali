@@ -68,7 +68,11 @@ public final class ServerEditorActionHandler {
         "doWeatherCycle", v -> v.equals("true") || v.equals("false"),
         "doFireTick", v -> v.equals("true") || v.equals("false"),
         "doMobSpawning", v -> v.equals("true") || v.equals("false"),
-        "randomTickSpeed", v -> v.matches("\\d{1,4}"));
+        "randomTickSpeed", v -> v.matches("\\d{1,4}"),
+        "doTileDrops", v -> v.equals("true") || v.equals("false"),
+        "buildpaliDoBlockGravity", v -> v.equals("true") || v.equals("false"),
+        "buildpaliDoTrampleFarmland", v -> v.equals("true") || v.equals("false"),
+        "buildpaliPlayerInvulnerability", v -> v.equals("true") || v.equals("false"));
 
     /**
      * The world panel's buttons, as the vanilla commands run by the player (their permission
@@ -161,6 +165,29 @@ public final class ServerEditorActionHandler {
                     });
                     return;
                 }
+                // Building capabilities: infinite reach (amount 1 = on), replace mode and angel
+                // placement (the held block), tinker (brushType "sneak" flips the other states)
+                if ("cap_reach".equals(action)) {
+                    Capabilities.setInfiniteReach(player, p.amount() == 1);
+                    return;
+                }
+                // No Clip / Phantom / No Updates: brushType names the flag, amount 1 = on
+                if ("cap_flag".equals(action)) {
+                    Capabilities.setFlag(player, p.brushType(), p.amount() == 1);
+                    return;
+                }
+                if ("cap_replace".equals(action) || "cap_tinker".equals(action) || "cap_angel".equals(action)
+                        || "cap_force".equals(action)) {
+                    if (p.center() == null) return;
+                    if (!"cap_angel".equals(action) && !player.canInteractWithBlockAt(p.center(), 1.0)) return;   // within reach
+                    switch (action) {
+                        case "cap_replace" -> Capabilities.replaceAt(player, p.center(), net.minecraft.util.math.Direction.byName(p.brushType()));
+                        case "cap_tinker" -> Capabilities.tinker(player, p.center(), "sneak".equals(p.brushType()));
+                        case "cap_force" -> Capabilities.forceAt(player, p.center(), net.minecraft.util.math.Direction.byName(p.brushType()));
+                        default -> Capabilities.angelAt(player, p.center());
+                    }
+                    return;
+                }
                 // Display entities: place (kind in brushType, content in block), change or remove
                 // (the entity's UUID in the mask field); radius = scale x100, amount = yaw
                 if ("display_spawn".equals(action)) {
@@ -190,6 +217,11 @@ public final class ServerEditorActionHandler {
                 }
                 if ("shatter".equals(action)) {
                     SelectionWarps.shatter(player, p.amount(), p.radius());
+                    return;
+                }
+                // Clentaminator: terrain dressing sprayed around the clicked block
+                if ("clentaminate".equals(action)) {
+                    if (p.center() != null) Clentaminator.apply(player, p.brushType(), p.block(), p.radius(), p.amount(), p.center());
                     return;
                 }
                 // Autoshade: re-skin the selection's surface by how it faces the light
@@ -435,7 +467,9 @@ public final class ServerEditorActionHandler {
     private static String directOpNode(String op) {
         return switch (op) {
             case "rotate_sel", "extrude_sel", "flip_sel", "state_flip", "sign_text", "autoshade",
-                 "palette_replace", "distort", "shatter", "display_spawn", "display_edit", "display_delete" -> "buildpali.edit";
+                 "palette_replace", "distort", "shatter", "display_spawn", "display_edit", "display_delete",
+                 "cap_reach", "cap_replace", "cap_angel", "cap_tinker", "cap_force", "cap_flag" -> "buildpali.edit";
+            case "clentaminate" -> "buildpali.brush";
             case "paste_at" -> "buildpali.clip";
             case "text" -> "buildpali.shape";
             case "path" -> "buildpali.gen";

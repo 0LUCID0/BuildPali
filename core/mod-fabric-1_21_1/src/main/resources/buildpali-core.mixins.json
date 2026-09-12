@@ -8,7 +8,15 @@
     "DecoderHandlerMixin",
     "ScheduledTickSuppressionMixin",
     "NeighborUpdateSuppressionMixin",
-    "HandSwingMixin"
+    "HandSwingMixin",
+    "BlockGravityRuleMixin",
+    "TrampleFarmlandRuleMixin",
+    "PlayerInvulnerabilityRuleMixin",
+    "NoClipCapabilityMixin",
+    "PhantomCapabilityMixin",
+    "NoUpdatesPlaceMixin",
+    "NoUpdatesBreakMixin",
+    "NoUpdatesFlagsMixin"
   ],
   "injectors": {
     "defaultRequire": 0

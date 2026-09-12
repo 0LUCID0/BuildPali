@@ -156,6 +156,40 @@ public class EditorToolState extends EditorSelectionState {
         this.brushActive = false;
     }
 
+    // ── Clentaminator (Axiom 의 지형 분무기) ─────────────
+    public boolean clentToolActive = false;
+    /** terrain, decorations, crops or clear. */
+    public String  clentMode    = "decorations";
+    public String  clentGround  = "grass_block";
+    public String  clentCrop    = "wheat";
+    public boolean clentGrown   = true;
+    public boolean clentTall    = true;
+    public int     clentRadius  = 4;
+    public int     clentDensity = 60;
+
+    public void activateClentaminator(String mode) {
+        if (mode != null) this.clentMode = mode;
+        this.clentToolActive = true;
+        this.activeTool      = "clentaminator";
+        showToast(net.minecraft.text.Text.translatable("gui.tool_state.clent",
+            net.minecraft.text.Text.translatable("gui.panel.clent.mode." + this.clentMode).getString()).getString(), false);
+    }
+
+    public void deactivateClentaminator() {
+        this.clentToolActive = false;
+        if ("clentaminator".equals(this.activeTool)) this.activeTool = "";
+    }
+
+    /** What the server reads for the current mode: the ground, "tall"/"short", or the crop (":grown"). */
+    public String clentOption() {
+        return switch (clentMode) {
+            case "terrain" -> clentGround;
+            case "decorations" -> clentTall ? "tall" : "short";
+            case "crops" -> clentGrown ? clentCrop + ":grown" : clentCrop;
+            default -> "";
+        };
+    }
+
     // ── Generate 트리 배치 도구 ─────────────────────────
     public boolean treePlantToolActive = false;
     public String  treePlantType       = "oak";
@@ -233,7 +267,8 @@ public class EditorToolState extends EditorSelectionState {
     /** 이 activeTool이 좌드래그 연속 적용을 지원하는지 (뷰포트 좌드래그를 도구가 소비). */
     public boolean isDragPaintTool() {
         return "shape".equals(activeTool) || "left_brush".equals(activeTool) || "box_select".equals(activeTool)
-            || "biome_paint".equals(activeTool) || "tree_plant".equals(activeTool) || "freehand_select".equals(activeTool);
+            || "biome_paint".equals(activeTool) || "tree_plant".equals(activeTool) || "freehand_select".equals(activeTool)
+            || "clentaminator".equals(activeTool);
     }
 
     /** 실제 월드를 편집하는 드래그 도구인지 (undo 스트로크 그룹화 대상). */
@@ -341,6 +376,7 @@ public class EditorToolState extends EditorSelectionState {
         if (meshDeformToolActive) deactivateMeshDeformTool();
         if (biomeToolActive) deactivateBiomeTool();
         if (treePlantToolActive) deactivateTreePlantTool();
+        if (clentToolActive) deactivateClentaminator();
         if (shapePreviewActive || "shape".equals(activeTool)) deactivateShapeTool();
         if ("left_brush".equals(activeTool)) {
             brushActive = false;

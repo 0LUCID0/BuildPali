@@ -356,6 +356,8 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         brushManager = new BrushManager();
 
         ArgumentTypeRegistration.register();
+        dev.buildpali.core.platform.fabric.v1_21_1.service.BuildRules.register();
+        dev.buildpali.core.platform.fabric.v1_21_1.service.Capabilities.register();
 
         try {
             TransformRegistryBootstrap.init();
