@@ -30,6 +30,10 @@ public final class SnapshotManager {
     /** playerId → (snapshotName → SnapshotData) */
     private static final Map<String, Map<String, SnapshotData>> STORE =
         new ConcurrentHashMap<>();
+    /** playerId → the snapshot a restore without a name uses (WorldEdit's /snap use, sel, before, after) */
+    private static final Map<String, String> SELECTED = new ConcurrentHashMap<>();
+    /** playerId → the time zone snapshot times are read and shown in (WorldEdit's /tz) */
+    private static final Map<String, java.time.ZoneId> ZONES = new ConcurrentHashMap<>();
 
     private SnapshotManager() {}
 
@@ -83,7 +87,90 @@ public final class SnapshotManager {
     public static boolean delete(String playerId, String name) {
         Map<String, SnapshotData> ps = STORE.get(playerId);
         if (ps == null) return false;
-        return ps.remove(normalize(name)) != null;
+        String key = normalize(name);
+        if (key.equals(SELECTED.get(playerId))) SELECTED.remove(playerId);
+        return ps.remove(key) != null;
+    }
+
+    /** The player's snapshots, newest first (WorldEdit's /snap list order). */
+    public static List<SnapshotData> byTime(String playerId) {
+        Map<String, SnapshotData> ps = STORE.get(playerId);
+        if (ps == null || ps.isEmpty()) return Collections.emptyList();
+        List<SnapshotData> all = new ArrayList<>(ps.values());
+        all.sort((a, b) -> Long.compare(b.timestamp, a.timestamp));
+        return all;
+    }
+
+    /** Makes {@code name} the snapshot a nameless restore uses; false if there is none by that name. */
+    public static boolean select(String playerId, String name) {
+        if (get(playerId, name) == null) return false;
+        SELECTED.put(playerId, normalize(name));
+        return true;
+    }
+
+    /** The snapshot a nameless restore uses: the chosen one while it exists, else the newest. */
+    public static String restoreName(String playerId) {
+        String chosen = SELECTED.get(playerId);
+        if (chosen != null && get(playerId, chosen) != null) return chosen;
+        return latestName(playerId);
+    }
+
+    /** The newest snapshot taken before {@code millis}, or null. */
+    public static SnapshotData newestBefore(String playerId, long millis) {
+        for (SnapshotData s : byTime(playerId)) if (s.timestamp < millis) return s;
+        return null;
+    }
+
+    /** The oldest snapshot taken after {@code millis}, or null. */
+    public static SnapshotData oldestAfter(String playerId, long millis) {
+        SnapshotData best = null;
+        for (SnapshotData s : byTime(playerId)) if (s.timestamp > millis) best = s;
+        return best;
+    }
+
+    public static java.time.ZoneId zone(String playerId) {
+        java.time.ZoneId z = ZONES.get(playerId);
+        return z != null ? z : java.time.ZoneId.systemDefault();
+    }
+
+    public static void setZone(String playerId, java.time.ZoneId zone) {
+        ZONES.put(playerId, zone);
+    }
+
+    /**
+     * A time as a player types it for /snap before and after, in {@code zone}: "30s", "5m",
+     * "2h", "1d" (that long ago), "14:30" (today), "2026-09-12", "2026-09-12 14:30[:05]".
+     *
+     * @return epoch millis, or -1 when it can't be read
+     */
+    public static long parseTime(String text, java.time.ZoneId zone, long now) {
+        if (text == null) return -1;
+        String t = text.trim().toLowerCase(Locale.ROOT);
+        java.util.regex.Matcher ago = java.util.regex.Pattern.compile("(\\d+)\\s*(s|m|h|d)(?:\\s*ago)?").matcher(t);
+        if (ago.matches()) {
+            long n = Long.parseLong(ago.group(1));
+            long unit = "s".equals(ago.group(2)) ? 1000L : "m".equals(ago.group(2)) ? 60_000L
+                : "h".equals(ago.group(2)) ? 3_600_000L : 86_400_000L;
+            return now - n * unit;
+        }
+        try {
+            if (t.matches("\\d{1,2}:\\d{2}(:\\d{2})?")) {
+                java.time.LocalTime time = java.time.LocalTime.parse(t.length() == 4 || t.length() == 7 ? "0" + t : t);
+                java.time.LocalDate today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate();
+                return today.atTime(time).atZone(zone).toInstant().toEpochMilli();
+            }
+            if (t.matches("\\d{4}-\\d{2}-\\d{2}")) {
+                return java.time.LocalDate.parse(t).atStartOfDay(zone).toInstant().toEpochMilli();
+            }
+            if (t.matches("\\d{4}-\\d{2}-\\d{2}[ t]\\d{1,2}:\\d{2}(:\\d{2})?")) {
+                String date = t.substring(0, 10), time = t.substring(11);
+                if (time.indexOf(':') == 1) time = "0" + time;
+                return java.time.LocalDateTime.parse(date + "T" + time).atZone(zone).toInstant().toEpochMilli();
+            }
+        } catch (java.time.DateTimeException e) {
+            return -1;
+        }
+        return -1;
     }
 
     /**
@@ -124,9 +211,16 @@ public final class SnapshotManager {
 
         private static final java.time.format.DateTimeFormatter TIME_FORMATTER =
                 java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss").withZone(java.time.ZoneId.systemDefault());
+        private static final java.time.format.DateTimeFormatter DATE_TIME =
+                java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
         public String formattedTime() {
             return TIME_FORMATTER.format(java.time.Instant.ofEpochMilli(timestamp));
+        }
+
+        /** Date and time in {@code zone} (a player's /tz). */
+        public String formattedTime(java.time.ZoneId zone) {
+            return DATE_TIME.format(java.time.Instant.ofEpochMilli(timestamp).atZone(zone));
         }
     }
 }

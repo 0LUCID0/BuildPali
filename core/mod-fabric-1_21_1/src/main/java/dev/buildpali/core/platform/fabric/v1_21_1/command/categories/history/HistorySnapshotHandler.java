@@ -86,7 +86,8 @@ public final class HistorySnapshotHandler {
         }
         String playerId = player.getUuidAsString();
 
-        String resolvedName = name != null ? name : SnapshotManager.latestName(playerId);
+        // no name: the one chosen with /bp history snap (use, sel, before, after), else the newest
+        String resolvedName = name != null ? name : SnapshotManager.restoreName(playerId);
         if (resolvedName == null) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.empty"), false);
             return 0;
@@ -103,8 +104,15 @@ public final class HistorySnapshotHandler {
         Map<String, dev.buildpali.api.world.Block> blockCache = new HashMap<>();
         Map<BlockPos3i, dev.buildpali.api.world.Block> writes = new LinkedHashMap<>();
 
+        // WorldEdit's //restore puts back the selection from the snapshot: with a selection that
+        // overlaps the snapshot only those blocks; with none (or one elsewhere) all of it
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        boolean onlySelection = sel != null && sel.isComplete()
+            && snap.blocks.keySet().stream().anyMatch(sel::containsPos);
+
         for (Entry<BlockPos3i, String> e : snap.blocks.entrySet()) {
             BlockPos3i p = e.getKey();
+            if (onlySelection && !sel.containsPos(p)) continue;
             bp.set(p.getX(), p.getY(), p.getZ());
             if (!world.isInBuildLimit(bp)) continue;
             dev.buildpali.api.world.Block block = blockCache.computeIfAbsent(e.getValue(), HistorySnapshotHandler::toBlock);
@@ -130,21 +138,95 @@ public final class HistorySnapshotHandler {
         return new FabricBlockImpl(id, parsed.properties);
     }
 
-    /** /bp history snapshots — list all named snapshots */
+    /** /bp history snapshots, /bp history snap list — newest first, numbered for snap sel (WorldEdit's /snap list) */
     public static int executeSnapshotList(CommandContext<ServerCommandSource> ctx) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) return 0;
-        List<String> snaps = SnapshotManager.list(player.getUuidAsString());
+        String playerId = player.getUuidAsString();
+        List<SnapshotManager.SnapshotData> snaps = SnapshotManager.byTime(playerId);
         if (snaps.isEmpty()) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.empty"), false);
             return 1;
         }
+        java.time.ZoneId zone = SnapshotManager.zone(playerId);
+        String chosen = SnapshotManager.restoreName(playerId);
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.list_header", "count", snaps.size()), false);
-        for (String s : snaps) {
-            SnapshotManager.SnapshotData sd = SnapshotManager.get(player.getUuidAsString(), s);
-            String size = sd != null ? String.valueOf(sd.size()) : "?";
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.list_entry", "name", s, "count", size), false);
+        for (int i = 0; i < snaps.size(); i++) {
+            SnapshotManager.SnapshotData sd = snaps.get(i);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.list_numbered", "index", String.valueOf(i + 1),
+                "name", sd.name, "time", sd.formattedTime(zone), "count", String.valueOf(sd.size()),
+                "mark", sd.name.equals(chosen) ? " ◀" : ""), false);
         }
+        return 1;
+    }
+
+    /** /bp history snap use <name> — WorldEdit's /snap use */
+    public static int executeSnapUse(CommandContext<ServerCommandSource> ctx, String name) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        if (!SnapshotManager.select(player.getUuidAsString(), name)) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.not_found", "name", name), false);
+            return 0;
+        }
+        return announceChoice(player, SnapshotManager.get(player.getUuidAsString(), name));
+    }
+
+    /** /bp history snap sel <index> — WorldEdit's /snap sel: 1 is the newest */
+    public static int executeSnapSel(CommandContext<ServerCommandSource> ctx, int index) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        List<SnapshotManager.SnapshotData> snaps = SnapshotManager.byTime(player.getUuidAsString());
+        if (index < 1 || index > snaps.size()) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.bad_index", "index", String.valueOf(index)), false);
+            return 0;
+        }
+        SnapshotManager.SnapshotData sd = snaps.get(index - 1);
+        SnapshotManager.select(player.getUuidAsString(), sd.name);
+        return announceChoice(player, sd);
+    }
+
+    /** /bp history snap before|after <time> — WorldEdit's /snap before and after */
+    public static int executeSnapTime(CommandContext<ServerCommandSource> ctx, boolean before, String text) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        long t = SnapshotManager.parseTime(text, SnapshotManager.zone(playerId), System.currentTimeMillis());
+        if (t < 0) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.bad_time", "text", text), false);
+            return 0;
+        }
+        SnapshotManager.SnapshotData sd = before ? SnapshotManager.newestBefore(playerId, t) : SnapshotManager.oldestAfter(playerId, t);
+        if (sd == null) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg(before ? "msg.history.snap.none_before" : "msg.history.snap.none_after",
+                "time", text), false);
+            return 0;
+        }
+        SnapshotManager.select(playerId, sd.name);
+        return announceChoice(player, sd);
+    }
+
+    private static int announceChoice(ServerPlayerEntity player, SnapshotManager.SnapshotData sd) {
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.snap.selected", "name", sd.name,
+            "time", sd.formattedTime(SnapshotManager.zone(player.getUuidAsString()))), false);
+        return 1;
+    }
+
+    /** /bp history tz [zone] — WorldEdit's /tz: the zone snapshot times are read and shown in */
+    public static int executeTimeZone(CommandContext<ServerCommandSource> ctx, String zone) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        String playerId = player.getUuidAsString();
+        if (zone != null) {
+            try {
+                SnapshotManager.setZone(playerId, java.time.ZoneId.of(zone.trim()));
+            } catch (java.time.DateTimeException e) {
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.tz.bad", "zone", zone), false);
+                return 0;
+            }
+        }
+        java.time.ZoneId z = SnapshotManager.zone(playerId);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.tz", "zone", z.getId(),
+            "now", java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").format(java.time.ZonedDateTime.now(z))), false);
         return 1;
     }
 

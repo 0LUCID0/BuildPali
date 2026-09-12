@@ -173,6 +173,35 @@ public final class HistoryCommands {
         history.then(CommandManager.literal("snapshots")
             .executes(HistorySnapshotHandler::executeSnapshotList));
 
+        // /bp history snap list|use|sel|before|after — WorldEdit's /snap: which snapshot a restore uses
+        history.then(CommandManager.literal("snap")
+            .executes(HistorySnapshotHandler::executeSnapshotList)
+            .then(CommandManager.literal("list").executes(HistorySnapshotHandler::executeSnapshotList))
+            .then(CommandManager.literal("use")
+                .then(CommandManager.argument("name", StringArgumentType.word())
+                    .suggests((ctx, builder) -> {
+                        ServerPlayerEntity p = ctx.getSource().getPlayer();
+                        if (p != null) SnapshotManager.list(p.getUuidAsString()).forEach(builder::suggest);
+                        return builder.buildFuture();
+                    })
+                    .executes(ctx -> HistorySnapshotHandler.executeSnapUse(ctx, StringArgumentType.getString(ctx, "name")))))
+            .then(CommandManager.literal("sel")
+                .then(CommandManager.argument("index", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
+                    .executes(ctx -> HistorySnapshotHandler.executeSnapSel(ctx,
+                        com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "index")))))
+            .then(CommandManager.literal("before")
+                .then(CommandManager.argument("time", StringArgumentType.greedyString())
+                    .executes(ctx -> HistorySnapshotHandler.executeSnapTime(ctx, true, StringArgumentType.getString(ctx, "time")))))
+            .then(CommandManager.literal("after")
+                .then(CommandManager.argument("time", StringArgumentType.greedyString())
+                    .executes(ctx -> HistorySnapshotHandler.executeSnapTime(ctx, false, StringArgumentType.getString(ctx, "time"))))));
+
+        // /bp history tz [zone] — WorldEdit's /tz
+        history.then(CommandManager.literal("tz")
+            .executes(ctx -> HistorySnapshotHandler.executeTimeZone(ctx, null))
+            .then(CommandManager.argument("zone", StringArgumentType.greedyString())
+                .executes(ctx -> HistorySnapshotHandler.executeTimeZone(ctx, StringArgumentType.getString(ctx, "zone")))));
+
         history.then(CommandManager.literal("delsnap")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "history", "delsnap"))
             .then(CommandManager.argument("name", StringArgumentType.word())

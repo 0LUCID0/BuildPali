@@ -69,6 +69,11 @@ public final class EditorInteractionTestHarness {
         }, 0);
     }
 
+    /** history.snapshot_keeps_state: the snapshot has been taken. */
+    private static boolean snapProbeTaken = false;
+    /** history.snap_select_restore: the stepper's step, and whether the first restore brought the stone back. */
+    private static int snapStep = -1;
+    private static boolean snapStoneBack = false;
     /** tool.range_tracemask: the step the per-tick stepper is on (-1: waiting for the setup). */
     private static int traceStep = -1;
     /** tool.stacker: ticks since the first click (-1: not yet clicked). */
@@ -1448,12 +1453,22 @@ public final class EditorInteractionTestHarness {
                 GuiEditorPackets.selectPos(2, regionMin(44).add(1, 1, 1));
                 GuiEditorPackets.op("set", "oak_stairs[facing=east,half=top]");
             },
-            () -> {
-                runCommand("history snapshot snap_probe");
-                GuiEditorPackets.op("set", "gold_block");
-            },
+            () -> {},
             () -> runCommand("history restore snap_probe"),
+            // the snapshot waits for the stair (a cold first set can take > 20 ticks), the restore for the gold
             () -> {
+                BlockPos c = regionMin(44).add(1, 1, 1);
+                if (!snapProbeTaken) {
+                    if (!"east/top".equals(stairState(c))) return false;
+                    runCommand("history snapshot snap_probe");
+                    GuiEditorPackets.op("set", "gold_block");
+                    snapProbeTaken = true;
+                    return false;
+                }
+                return serverHas(c, "minecraft:gold_block");
+            },
+            () -> {
+                snapProbeTaken = false;
                 String st = stairState(regionMin(44).add(1, 1, 1));
                 return "east/top".equals(st)
                     ? "PASS snapshot restore brought the stair back as east/top"
@@ -4234,6 +4249,41 @@ public final class EditorInteractionTestHarness {
                     : "FAIL diamond before glass " + beforeGlass + ", before stone " + beforeStone + ", diamonds " + diamonds + " (want 2)";
             }, 4));
 
+        // WorldEdit 의 /snap sel·use 와 //restore — 돌일 때 찍은 snapa, 금일 때 찍은 snapb, 지금은 다이아.
+        //     snap sel 2(두 번째로 최근 = snapa) 뒤 restore 는 돌을, snap use snapb 뒤 restore 는 금을 되돌린다.
+        CASES.add(new Case("history.snap_select_restore", 140,
+            () -> {
+                snapStep = -1;
+                snapStoneBack = false;
+                GuiEditorPackets.selectPos(1, regionMin(140).add(3, 1, 3));
+                GuiEditorPackets.selectPos(2, regionMin(140).add(5, 1, 5));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {},
+            () -> {},
+            () -> {
+                BlockPos c = regionMin(140).add(4, 1, 4);
+                switch (snapStep) {
+                    case -1 -> { if (!serverHas(c, "minecraft:stone")) return false;
+                                 runCommand("history snapshot snapa"); GuiEditorPackets.op("set", "gold_block"); snapStep = 0; }
+                    case 0 -> { if (!serverHas(c, "minecraft:gold_block")) return false;
+                                runCommand("history snapshot snapb"); GuiEditorPackets.op("set", "diamond_block"); snapStep = 1; }
+                    case 1 -> { if (!serverHas(c, "minecraft:diamond_block")) return false;
+                                runCommand("history snap sel 2"); runCommand("history restore"); snapStep = 2; }
+                    case 2 -> { if (!serverHas(c, "minecraft:stone")) return false;
+                                snapStoneBack = true; runCommand("history snap use snapb"); runCommand("history restore"); snapStep = 3; }
+                    case 3 -> { return serverHas(c, "minecraft:gold_block"); }
+                    default -> { return true; }
+                }
+                return false;
+            },
+            () -> {
+                boolean gold = serverHas(regionMin(140).add(4, 1, 4), "minecraft:gold_block");
+                return (snapStoneBack && gold)
+                    ? "PASS snap sel 2 + restore brought the stone back, snap use snapb + restore the gold"
+                    : "FAIL stone came back " + snapStoneBack + ", then gold " + gold + " (step " + snapStep + ")";
+            }, 5));
+
         // WorldEdit 의 dilate 브러시 — 바닥과 그 위에 선 벽이 만나는 안쪽 모서리 공기 칸(면 두 개가 돌)이 채워지고,
         //     바닥 위의 평평한 곳과 벽의 옆면은 그대로다.
         CASES.add(new Case("brush.dilate_fills_inside_corner", 139,
@@ -5148,7 +5198,7 @@ public final class EditorInteractionTestHarness {
         // edit
         "edit regen", "edit light", "edit naturalize", "edit smooth 1", "edit update",
         "tool stacker 3 air", "tool none", "tool range 256", "tool tracemask", "sel chunkinfo", "sel listchunks",
-        "util placement", "util toggleplace", "util toggleplace",
+        "util placement", "util toggleplace", "util toggleplace", "history snap list", "history tz",
         // history / selection
         "history undo all 1", "sel expand 1 up", "sel contract 1 up",
         // families the full-tree scan surfaced after the first 22-command sample
