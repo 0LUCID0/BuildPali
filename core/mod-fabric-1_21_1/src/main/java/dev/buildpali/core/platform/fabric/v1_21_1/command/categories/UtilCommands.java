@@ -264,6 +264,14 @@ public final class UtilCommands {
             .then(CommandManager.literal("off")
                 .executes(ctx -> executePhysics(ctx, false))));
 
+        // ========== EXTINGUISH (WorldEdit's /ex [radius]) ==========
+        for (String name : new String[]{"extinguish", "ex"}) {
+            util.then(CommandManager.literal(name)
+                .executes(ctx -> extinguish(ctx, 40))
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 200))
+                    .executes(ctx -> extinguish(ctx, IntegerArgumentType.getInteger(ctx, "radius")))));
+        }
+
         // ========== PLACEMENT (WorldEdit's //placement, //toggleplace) ==========
         util.then(CommandManager.literal("placement")
             .executes(ctx -> showPlacement(ctx))
@@ -296,6 +304,29 @@ public final class UtilCommands {
     }
 
     /** {@code on} null toggles. */
+    /** Fire and soul fire within {@code radius} of the player go, through the session (undoable). */
+    private static int extinguish(CommandContext<ServerCommandSource> ctx, int radius) {
+        var player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        var world = player.getServerWorld();
+        var centre = player.getBlockPos();
+        dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.apply(player, session -> {
+            var air = new dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl("minecraft:air");
+            long r2 = (long) radius * radius;
+            int n = 0;
+            for (net.minecraft.util.math.BlockPos p : net.minecraft.util.math.BlockPos.iterate(
+                    centre.add(-radius, -radius, -radius), centre.add(radius, radius, radius))) {
+                if (p.getSquaredDistance(centre) > r2 || world.isOutOfHeightLimit(p)) continue;
+                if (!world.getBlockState(p).isIn(net.minecraft.registry.tag.BlockTags.FIRE)) continue;
+                session.setBlock(dev.buildpali.api.world.BlockPos3i.of(p.getX(), p.getY(), p.getZ()), air);
+                n++;
+            }
+            player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.util.extinguished",
+                "count", String.valueOf(n), "radius", String.valueOf(radius)), false);
+        });
+        return 1;
+    }
+
     private static int showPlacement(CommandContext<ServerCommandSource> ctx) {
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;

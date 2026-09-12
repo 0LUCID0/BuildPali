@@ -233,6 +233,8 @@
     "msg.sys.trace.off": "{prefix} §aTrace off",
     "msg.sys.report.written": "{prefix} §aReport written: {file}",
     "msg.sys.report.failed": "{prefix} §cCouldn't write the report: {error}",
+    "msg.sys.reloaded": "{prefix} §aConfig read again (ray trace distance {distance}, max selection {volume})",
+    "msg.util.extinguished": "{prefix} §aPut out {count} fires within {radius} blocks",
     "msg.brush.bound_simple": "{prefix} §a{brush} bound to {item} (radius {radius})",
     "msg.selection.cleared":  "{prefix} §aSelection cleared",
     "msg.selection.shifted":  "{prefix} §aSelection shifted: {direction} {amount}",

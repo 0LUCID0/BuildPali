@@ -4275,6 +4275,33 @@ public final class EditorInteractionTestHarness {
                     : "FAIL diamond before glass " + beforeGlass + ", before stone " + beforeStone + ", diamonds " + diamonds + " (want 2)";
             }, 4));
 
+        // WorldEdit 의 /ex — 네더랙 위 불 셋이 util ex 8 로 꺼지고(되돌리기로 돌아옴), 반경 밖 불은 그대로.
+        CASES.add(new Case("util.extinguish", 142,
+            () -> {
+                BlockPos r = regionMin(142);
+                GuiEditorPackets.selectPos(1, r.add(2, 1, 2));
+                GuiEditorPackets.selectPos(2, r.add(10, 1, 2));
+                GuiEditorPackets.op("set", "netherrack");
+                GuiEditorPackets.selectPos(1, r.add(2, 2, 2));
+                GuiEditorPackets.selectPos(2, r.add(4, 2, 2));
+                GuiEditorPackets.op("set", "fire");
+                GuiEditorPackets.selectPos(1, r.add(10, 2, 2));
+                GuiEditorPackets.selectPos(2, r.add(10, 2, 2));
+                GuiEditorPackets.op("set", "fire");
+            },
+            () -> teleportLooking(regionMin(142).add(3, 4, 2), 0f, 90f),
+            () -> runCommand("util ex 4"),
+            () -> serverHas(regionMin(142).add(10, 2, 2), "minecraft:fire") && playerNear(regionMin(142).add(3, 2, 2), 3.5),
+            () -> {
+                BlockPos r = regionMin(142);
+                int near = 0;
+                for (int x = 2; x <= 4; x++) if (serverHas(r.add(x, 2, 2), "minecraft:fire")) near++;
+                boolean farKept = serverHas(r.add(10, 2, 2), "minecraft:fire");
+                return (near == 0 && farKept)
+                    ? "PASS util ex 4 put out the three fires near the player; the one 7 blocks off still burns"
+                    : "FAIL near fires left " + near + ", far fire kept " + farKept;
+            }, 4));
+
         // WorldEdit 의 //toggleeditwand 와 /we report — 지팡이를 끄면 나무 도끼 우클릭이 pos2 를 안 바꾸고, 다시
         //     켜면 바꾼다. sys report 는 게임 폴더 buildpali/reports 에 보고서를 쓴다.
         CASES.add(new Case("sel.toggleeditwand_report", 141,
@@ -5272,7 +5299,7 @@ public final class EditorInteractionTestHarness {
         "edit regen", "edit light", "edit naturalize", "edit smooth 1", "edit update",
         "tool stacker 3 air", "tool none", "tool range 256", "tool tracemask", "sel chunkinfo", "sel listchunks",
         "util placement", "util toggleplace", "util toggleplace", "history snap list", "history tz",
-        "sys trace", "sys trace", "sys report", "sel toggleeditwand", "sel toggleeditwand",
+        "sys trace", "sys trace", "sys report", "sel toggleeditwand", "sel toggleeditwand", "sys reload", "util ex 3",
         // history / selection
         "history undo all 1", "sel expand 1 up", "sel contract 1 up",
         // families the full-tree scan surfaced after the first 22-command sample

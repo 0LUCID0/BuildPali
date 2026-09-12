@@ -318,6 +318,16 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
 
     // ========== Mod Initializer Lifecycle ==========
 
+    /**
+     * Re-reads the config file (WorldEdit's /we reload): whatever reads {@link #getConfig()}
+     * sees the new values from its next use.
+     */
+    public static BuildPaliConfig reloadConfig() {
+        BuildPaliConfig fresh = new BuildPaliConfigLoader(FabricLoader.getInstance().getConfigDir()).load();
+        staticConfig = fresh;
+        return fresh;
+    }
+
     @Override
     public void onInitialize() {
         LOGGER.info("================================");

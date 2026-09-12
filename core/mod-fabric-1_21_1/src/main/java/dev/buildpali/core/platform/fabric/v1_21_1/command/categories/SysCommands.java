@@ -56,6 +56,22 @@ public final class SysCommands {
             .then(CommandManager.literal("on").executes(ctx -> trace(ctx, true)))
             .then(CommandManager.literal("off").executes(ctx -> trace(ctx, false))));
 
+        // /bp sys reload — WorldEdit's /we reload: the config file, read again
+        sys.then(CommandManager.literal("reload")
+            .executes(ctx -> {
+                try {
+                    var c = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.reloadConfig();
+                    ctx.getSource().sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(
+                        "msg.sys.reloaded", "distance", String.valueOf(c.getRayTraceDistance()),
+                        "volume", String.valueOf(c.getMaxSelectionVolume())), false);
+                    return 1;
+                } catch (RuntimeException e) {
+                    ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(
+                        "msg.error", "message", "Config reload failed: " + e.getMessage()));
+                    return 0;
+                }
+            }));
+
         // /bp sys report — WorldEdit's /we report: versions, mods and your editing state, to a file
         sys.then(CommandManager.literal("report")
             .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.service.SysReport.write(ctx.getSource())));
