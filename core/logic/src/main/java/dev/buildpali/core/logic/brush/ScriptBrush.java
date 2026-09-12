@@ -42,6 +42,7 @@ public class ScriptBrush extends AbstractBrush implements BrushTool {
         ExpressionParser parser = new ExpressionParser(expression);
         BlockPos3i center = context.getTargetPos();
         for (int x = -size; x <= size; x++) {
+            dev.buildpali.core.logic.expression.ExpressionBudget.check();   // the player's //timeout
             for (int y = -size; y <= size; y++) {
                 for (int z = -size; z <= size; z++) {
                     boolean on;

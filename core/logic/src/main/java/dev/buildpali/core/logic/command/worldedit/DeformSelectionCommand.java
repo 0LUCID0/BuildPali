@@ -110,9 +110,11 @@ public class DeformSelectionCommand implements SelectionCommand {
         }
         java.util.Map<BlockPos3i, Block> writes = new java.util.LinkedHashMap<BlockPos3i, Block>();
         double[] p = new double[3];
-        for (int x = b.minX(); x <= b.maxX(); x++) {
-            for (int y = b.minY(); y <= b.maxY(); y++) {
-                for (int z = b.minZ(); z <= b.maxZ(); z++) {
+        try {
+            for (int x = b.minX(); x <= b.maxX(); x++) {
+                for (int y = b.minY(); y <= b.maxY(); y++) {
+                    dev.buildpali.core.logic.expression.ExpressionBudget.check();   // the player's //timeout
+                    for (int z = b.minZ(); z <= b.maxZ(); z++) {
                     p[0] = (x - zx) / ux; p[1] = (y - zy) / uy; p[2] = (z - zz) / uz;
                     try {
                         deform.apply(p);
@@ -125,8 +127,12 @@ public class DeformSelectionCommand implements SelectionCommand {
                     if (from.equals(at)) continue;
                     Block src = context.getWorldAccess().getBlock(from);
                     writes.put(at, src != null ? src : context.getBlockProvider().getBlock("minecraft:air"));
+                    }
                 }
             }
+        } catch (dev.buildpali.core.logic.expression.ExpressionBudget.TimeoutException e) {
+            return CompletableFuture.completedFuture(new CommandResult(false,
+                "Deform stopped: " + e.getMessage() + " (/bp util timeout); nothing was moved"));
         }
         for (java.util.Map.Entry<BlockPos3i, Block> e : writes.entrySet()) {
             WorldEditCommandsHelper.setBlockIfWithin(context.getSession(), context.getWorldAccess(),

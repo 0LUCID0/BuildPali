@@ -233,8 +233,16 @@ public final class ShapeCommandExecutor {
 
                 LOGGER.log(Level.INFO, "Executing WorldEditCommands: /bp " + cmdWithCoords);
                 final String resolvedCmdSnapshot = resolvedCommand;
+                // generate / deform stop when they run past the player's //timeout
+                dev.buildpali.core.logic.expression.ExpressionBudget.begin(
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.timeout(playerId));
                 @SuppressWarnings("deprecation")
-                CompletableFuture<CommandResult> executionFuture = commands.execute("/bp " + cmdWithCoords);
+                CompletableFuture<CommandResult> executionFuture;
+                try {
+                    executionFuture = commands.execute("/bp " + cmdWithCoords);
+                } finally {
+                    dev.buildpali.core.logic.expression.ExpressionBudget.end();
+                }
                 executionFuture
                     .thenAccept(result -> {
                         LOGGER.log(Level.INFO, "Command execution result: success=" + result.isSuccess() + ", message=" + result.getMessage());

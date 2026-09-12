@@ -18,6 +18,32 @@ public final class BrushCommands {
 
     private BrushCommands() {}
 
+    private static int bindSurface(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int radius) {
+        try {
+            return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                new dev.buildpali.core.logic.brush.SurfaceBrush(radius, dev.buildpali.core.logic.edit.pattern.PatternParser.parse(
+                    PatternArgumentType.getPattern(ctx, "pattern"),
+                    dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock)));
+        } catch (Exception e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int bindRecursive(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int radius) {
+        String spec = PatternArgumentType.getPattern(ctx, "pattern");
+        dev.buildpali.api.edit.pattern.Pattern pattern;
+        try {
+            pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(spec,
+                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock);
+        } catch (Exception e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
+            return 0;
+        }
+        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+            new dev.buildpali.core.logic.brush.RecursiveBrush(radius, pattern));
+    }
+
     private static int bindHeightmap(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int radius, int intensity, String flags) {
         String image = StringArgumentType.getString(ctx, "image");
         double[][] grey;
@@ -114,6 +140,53 @@ public final class BrushCommands {
 
         // /bp brush gravity [radius]
         addRadiusCommand(brush, "gravity", 1, 20, 5, BrushCommandExecutor::executeBrushGravity);
+
+        // /bp brush surface <pattern> [radius] — FastAsyncWorldEdit's surface brush: only the exposed blocks
+        brush.then(CommandManager.literal("surface")
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .executes(ctx -> bindSurface(ctx, 5))
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
+                    .executes(ctx -> bindSurface(ctx, IntegerArgumentType.getInteger(ctx, "radius"))))));
+
+        // /bp brush command <radius> <commands;...> and /bp brush scattercommand <radius> <points> <spacing> <commands;...>
+        // — FastAsyncWorldEdit's: commands run as you at the clicked block / at random ground points ({x} {y} {z} {size})
+        brush.then(CommandManager.literal("command")
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
+                .then(CommandManager.argument("commands", StringArgumentType.greedyString())
+                    .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                        new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.CommandBrush(IntegerArgumentType.getInteger(ctx, "radius"),
+                            StringArgumentType.getString(ctx, "commands"), 0, 0))))));
+        brush.then(CommandManager.literal("scattercommand")
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
+                .then(CommandManager.argument("points", IntegerArgumentType.integer(1, 64))
+                    .then(CommandManager.argument("spacing", IntegerArgumentType.integer(0, 32))
+                        .then(CommandManager.argument("commands", StringArgumentType.greedyString())
+                            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                                new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.CommandBrush(IntegerArgumentType.getInteger(ctx, "radius"),
+                                    StringArgumentType.getString(ctx, "commands"), IntegerArgumentType.getInteger(ctx, "points"),
+                                    IntegerArgumentType.getInteger(ctx, "spacing")))))))));
+
+        // /bp brush structure <id> — FastAsyncWorldEdit's structure brush
+        brush.then(CommandManager.literal("structure")
+            .then(CommandManager.argument("id", net.minecraft.command.argument.IdentifierArgumentType.identifier())
+                .suggests((ctx, builder) -> {
+                    try {
+                        return net.minecraft.command.CommandSource.suggestIdentifiers(ctx.getSource().getRegistryManager()
+                            .get(net.minecraft.registry.RegistryKeys.STRUCTURE).getIds(), builder);
+                    } catch (Exception ignored) {
+                        return builder.buildFuture();
+                    }
+                })
+                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                    new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.StructureBrush(5,
+                        net.minecraft.command.argument.IdentifierArgumentType.getIdentifier(ctx, "id").toString())))));
+
+        // /bp brush recursive <pattern> [radius] — FastAsyncWorldEdit's recursive brush: the connected blocks of one kind
+        brush.then(CommandManager.literal("recursive")
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .executes(ctx -> bindRecursive(ctx, 8))
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 64))
+                    .executes(ctx -> bindRecursive(ctx, IntegerArgumentType.getInteger(ctx, "radius"))))));
 
         // /bp brush heightmap <image> [radius] [intensity] [flags] — WorldEdit's heightmap brush;
         // flags: -e erase (lower), -f flatten (up to the clicked height), -r a random quarter turn per dab

@@ -295,6 +295,18 @@ public final class EditCommands {
         edit.then(CommandManager.literal("regen")
             .executes(EditCommands::executeRegen));
 
+        // /bp edit lay <pattern> — FastAsyncWorldEdit's //lay: each column's top block becomes the pattern
+        edit.then(CommandManager.literal("lay")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "lay"))
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .executes(ctx -> executeCommand(ctx, "lay " + PatternArgumentType.getPattern(ctx, "pattern")))));
+        // /bp edit air — FastAsyncWorldEdit's //air: the selection becomes air
+        edit.then(CommandManager.literal("air")
+            .executes(ctx -> executeCommand(ctx, "set air")));
+        // /bp edit fixblocks — FastAsyncWorldEdit's //fixblocks: the shapes and connections (edit update)
+        edit.then(CommandManager.literal("fixblocks")
+            .executes(ctx -> executeUpdate(ctx, false)));
+
         // /bp edit snowsmooth [iterations] [maxStack] — WorldEdit's //snowsmooth
         edit.then(CommandManager.literal("snowsmooth")
             .executes(ctx -> executeSnowSmooth(ctx, 1, 1))

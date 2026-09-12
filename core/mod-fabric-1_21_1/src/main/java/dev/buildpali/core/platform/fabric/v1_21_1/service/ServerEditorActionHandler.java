@@ -613,6 +613,23 @@ public final class ServerEditorActionHandler {
             case "melt" -> new dev.buildpali.core.logic.brush.MeltBrush(r);
             case "roughen" -> dev.buildpali.core.logic.brush.RoughenBrush.fromSpec(r, block);
             case "fluid" -> dev.buildpali.core.logic.brush.FluidBrush.fromSpec(r, block);
+            // FastAsyncWorldEdit's surface brush: block = the pattern
+            case "surface" -> {
+                try {
+                    yield new dev.buildpali.core.logic.brush.SurfaceBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock));
+                } catch (Exception e) {
+                    yield null;
+                }
+            }
+            // FastAsyncWorldEdit's structure brush (block = the structure id) and recursive brush (block = the pattern)
+            case "structure" -> new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.StructureBrush(r, p.block());
+            case "recursive" -> {
+                try {
+                    yield new dev.buildpali.core.logic.brush.RecursiveBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock));
+                } catch (Exception e) {
+                    yield null;
+                }
+            }
             // WorldEdit's heightmap brush: block = "image|raise|erase|flatten[|rotate]", amount = intensity
             case "heightmap" -> {
                 String[] hp = block.split("\\|");

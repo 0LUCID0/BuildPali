@@ -75,6 +75,11 @@ final class SessionBrushContext implements BrushTool.BrushContext {
         return mcWorld;
     }
 
+    /** The player using the brush (for brushes that run commands, like {@link CommandBrush}). */
+    ServerPlayerEntity player() {
+        return player;
+    }
+
     @Override
     public void setBlock(BlockPos3i pos, Block block) {
         if (pos == null) return;

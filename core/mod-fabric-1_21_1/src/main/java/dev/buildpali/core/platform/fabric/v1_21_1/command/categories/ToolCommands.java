@@ -99,6 +99,24 @@ public final class ToolCommands {
                 .then(CommandManager.argument("range", IntegerArgumentType.integer(1, 256))
                     .executes(ctx -> executeFlood(ctx, IntegerArgumentType.getInteger(ctx, "range"))))));
 
+        // /bp tool featureplacer <id>, /bp tool structureplacer <id> — FastAsyncWorldEdit's placer tools:
+        // a right click puts the vanilla feature in front of the clicked face / the structure in its chunk
+        for (String kind : new String[]{"featureplacer", "structureplacer"}) {
+            boolean feature = kind.equals("featureplacer");
+            tool.then(CommandManager.literal(kind)
+                .then(CommandManager.argument("id", net.minecraft.command.argument.IdentifierArgumentType.identifier())
+                    .suggests((ctx, builder) -> {
+                        try {
+                            return net.minecraft.command.CommandSource.suggestIdentifiers(ctx.getSource().getRegistryManager()
+                                .get(feature ? net.minecraft.registry.RegistryKeys.CONFIGURED_FEATURE : net.minecraft.registry.RegistryKeys.STRUCTURE).getIds(), builder);
+                        } catch (Exception ignored) {
+                            return builder.buildFuture();
+                        }
+                    })
+                    .executes(ctx -> bind(ctx, feature ? ToolType.FEATURE : ToolType.STRUCTURE,
+                        net.minecraft.command.argument.IdentifierArgumentType.getIdentifier(ctx, "id").toString()))));
+        }
+
         // /bp tool range <blocks> — WorldEdit's /range: how far a long-range click (tool or brush) reaches
         tool.then(CommandManager.literal("range")
             .executes(ctx -> {

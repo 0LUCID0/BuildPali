@@ -264,6 +264,12 @@ public final class UtilCommands {
             .then(CommandManager.literal("off")
                 .executes(ctx -> executePhysics(ctx, false))));
 
+        // ========== TIMEOUT (WorldEdit's //timeout) ==========
+        util.then(CommandManager.literal("timeout")
+            .executes(ctx -> timeout(ctx, -1))
+            .then(CommandManager.argument("ms", IntegerArgumentType.integer(0, 3_600_000))
+                .executes(ctx -> timeout(ctx, IntegerArgumentType.getInteger(ctx, "ms")))));
+
         // ========== EXTINGUISH (WorldEdit's /ex [radius]) ==========
         for (String name : new String[]{"extinguish", "ex"}) {
             util.then(CommandManager.literal(name)
@@ -304,6 +310,18 @@ public final class UtilCommands {
     }
 
     /** {@code on} null toggles. */
+    /** Shows ({@code ms} < 0) or sets how long generate, deform and the script brush may run. */
+    private static int timeout(CommandContext<ServerCommandSource> ctx, long ms) {
+        var player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        String id = player.getUuidAsString();
+        if (ms >= 0) dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.setTimeout(id, ms);
+        long now = dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.timeout(id);
+        player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(now <= 0 ? "msg.util.timeout.none" : "msg.util.timeout",
+            "ms", String.valueOf(now)), false);
+        return 1;
+    }
+
     /** Fire and soul fire within {@code radius} of the player go, through the session (undoable). */
     private static int extinguish(CommandContext<ServerCommandSource> ctx, int radius) {
         var player = ctx.getSource().getPlayer();

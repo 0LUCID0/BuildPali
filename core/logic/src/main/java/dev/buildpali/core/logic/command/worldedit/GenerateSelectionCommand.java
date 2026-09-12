@@ -56,8 +56,10 @@ public class GenerateSelectionCommand implements SelectionCommand {
         double cz = (bounds.minZ() + bounds.maxZ()) / 2.0;
         int placed = 0;
 
+        try {
         for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
             for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
+                dev.buildpali.core.logic.expression.ExpressionBudget.check();   // the player's //timeout
                 for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
                     try {
                         if (parser.evaluateBoolean(x - cx, y - cy, z - cz)) {
@@ -77,6 +79,11 @@ public class GenerateSelectionCommand implements SelectionCommand {
                     } catch (Exception ignored) {}
                 }
             }
+        }
+        } catch (dev.buildpali.core.logic.expression.ExpressionBudget.TimeoutException e) {
+            context.getSession().cancel();
+            return CompletableFuture.completedFuture(new CommandResult(false,
+                "Generate stopped: " + e.getMessage() + " (/bp util timeout); nothing was placed"));
         }
 
         final int count = placed;

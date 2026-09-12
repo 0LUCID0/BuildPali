@@ -42,11 +42,22 @@ public class WandEventHandler {
         return !WAND_OFF.contains(player.getUuidAsString());
     }
 
+    /**
+     * WorldEdit's wand is the wooden axe too. Fabric runs listeners in registration order, and
+     * which mod registers first changes from launch to launch, so in some launches WorldEdit took
+     * every wooden-axe click and BuildPali's wand did nothing. BuildPali's wand listens in a phase
+     * ahead of the default one: while it is on it gets the click first; turned off
+     * (/bp sel toggleeditwand) it passes, and WorldEdit's wand works.
+     */
+    private static final net.minecraft.util.Identifier WAND_PHASE = net.minecraft.util.Identifier.of("buildpali", "wand");
+
     public static void register() {
         // Server-side: Left click (attack) = pos1
-        AttackBlockCallback.EVENT.register(WandEventHandler::onAttackBlock);
+        AttackBlockCallback.EVENT.addPhaseOrdering(WAND_PHASE, net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE);
+        AttackBlockCallback.EVENT.register(WAND_PHASE, WandEventHandler::onAttackBlock);
         // Server-side: Right click (use) = pos2 (on block)
-        UseBlockCallback.EVENT.register(WandEventHandler::onUseBlock);
+        UseBlockCallback.EVENT.addPhaseOrdering(WAND_PHASE, net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE);
+        UseBlockCallback.EVENT.register(WAND_PHASE, WandEventHandler::onUseBlock);
     }
 
     /**

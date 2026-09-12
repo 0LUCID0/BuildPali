@@ -23,6 +23,16 @@ public final class Placement {
 
     private static final Setting DEFAULT = new Setting(Type.PLAYER, 0, 0, 0);
     private static final Map<String, Setting> SETTINGS = new ConcurrentHashMap<>();
+    /** WorldEdit's //timeout: ms an expression-driven edit may take (0: no limit), per player. */
+    private static final Map<String, Long> TIMEOUTS = new ConcurrentHashMap<>();
+
+    public static long timeout(String playerId) {
+        return TIMEOUTS.getOrDefault(playerId, 0L);
+    }
+
+    public static void setTimeout(String playerId, long millis) {
+        if (millis <= 0) TIMEOUTS.remove(playerId); else TIMEOUTS.put(playerId, millis);
+    }
 
     private Placement() {}
 

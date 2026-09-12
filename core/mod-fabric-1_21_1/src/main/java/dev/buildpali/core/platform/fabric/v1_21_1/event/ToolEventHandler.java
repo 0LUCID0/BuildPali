@@ -60,6 +60,8 @@ public class ToolEventHandler {
         FLOOD,          // 우클릭: 이어진 같은 블록을 패턴으로 채움 (arg: "pattern range")
         BUILD,          // lrbuild: 좌클릭은 그 블록을, 우클릭은 맞닿은 칸을 패턴으로 (arg: pattern)
         STACK,          // WorldEdit 의 stacker: 우클릭은 클릭한 블록을 그 면 쪽으로, 좌클릭은 반대쪽으로 쌓음 (arg: "range mask")
+        FEATURE,        // FAWE 의 featureplacer: 우클릭한 면 앞에 바닐라 지형 요소 (arg: feature id)
+        STRUCTURE,      // FAWE 의 structureplacer: 우클릭한 곳의 청크에 바닐라 구조물 (arg: structure id)
         COMMAND         // 명령 실행 (arg: command line)
         // Note: Farwand 기능은 Wand(나무도끼)의 Shift+클릭으로 통합됨
     }
@@ -154,6 +156,8 @@ public class ToolEventHandler {
             case CYCLER:
             case FLOOD:
             case COMMAND:
+            case FEATURE:
+            case STRUCTURE:
                 return ClickType.RIGHT;
             case DELTREE:
             case INFO:
@@ -334,6 +338,17 @@ public class ToolEventHandler {
                 return executeBuild(player, pos, isLeftClick ? pos : pos.offset(face), arg);
             case STACK:
                 return executeStack(player, world, pos, isLeftClick ? face.getOpposite() : face, arg);
+            case FEATURE:
+            case STRUCTURE: {
+                Identifier id = Identifier.tryParse(arg == null ? "" : (arg.contains(":") ? arg : "minecraft:" + arg));
+                if (id == null) return ActionResult.SUCCESS;
+                if (toolType == ToolType.FEATURE) {
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.VanillaGeneration.placeFeature(player, id, pos.offset(face));
+                } else {
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.VanillaGeneration.placeStructure(player, id, pos.offset(face));
+                }
+                return ActionResult.SUCCESS;
+            }
             case COMMAND:
                 return executeCommand(player, arg);
             default:

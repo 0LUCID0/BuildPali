@@ -69,6 +69,39 @@ public final class EditorInteractionTestHarness {
         }, 0);
     }
 
+    /** fawe.blob_surface_command: the blob's size. */
+    private static int faweBlob = 0;
+    /** gen.ores_in_stone: the box under region 148, and ore/dirt counts before, after, after undo. */
+    private static BlockPos[] oresBox = null;
+    private static final int[] oresCounts = new int[5];
+    private static int oresStep = 0;
+
+    private static int countOres(BlockPos[] box) {
+        return onServer(server -> {
+            var world = server.getOverworld();
+            int n = 0;
+            for (BlockPos p : BlockPos.iterate(box[0], box[1])) {
+                if (net.minecraft.registry.Registries.BLOCK.getId(world.getBlockState(p).getBlock()).getPath().endsWith("_ore")) n++;
+            }
+            return n;
+        }, -1);
+    }
+
+    private static int countIn(BlockPos[] box, String id) {
+        return onServer(server -> {
+            var world = server.getOverworld();
+            int n = 0;
+            for (BlockPos p : BlockPos.iterate(box[0], box[1])) {
+                if (net.minecraft.registry.Registries.BLOCK.getId(world.getBlockState(p).getBlock()).toString().equals(id)) n++;
+            }
+            return n;
+        }, -1);
+    }
+
+    /** fawe.lay_recursive_placer_air: lay's check and the recursive brush's. */
+    private static boolean faweLay = false, faweRecursive = false;
+    /** util.timeout_stops_generate: gold after the timed-out generate. */
+    private static int timeoutGoldBefore = -1;
     /** gen.heightmap_image_and_brush: the generated column heights, west to east. */
     private static String heightmapColumns = "";
 
@@ -4294,6 +4327,168 @@ public final class EditorInteractionTestHarness {
                     : "FAIL diamond before glass " + beforeGlass + ", before stone " + beforeStone + ", diamonds " + diamonds + " (want 2)";
             }, 4));
 
+        // FastAsyncWorldEdit 의 //lay 와 recursive 브러시 — 3층 돌 덩어리에 edit lay grass_block 은 맨 윗층만 풀로;
+        //     recursive 브러시(금)는 이어진 돌 32개를 전부 금으로 바꾸고, 붙어 있는 흙 한 칸은 그대로 둔다.
+        CASES.add(new Case("fawe.lay_and_recursive", 146,
+            () -> {
+                BlockPos r = regionMin(146);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(4, 3, 4));
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.selectPos(1, r.add(5, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(5, 1, 1));
+                GuiEditorPackets.op("set", "dirt");
+            },
+            () -> {
+                BlockPos r = regionMin(146);
+                runCommand("sel pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(4, 3, 4)).replace(',', ' '));
+                runCommand("edit lay grass_block");
+            },
+            () -> {
+                BlockPos r = regionMin(146);
+                faweLay = serverHas(r.add(2, 3, 2), "minecraft:grass_block") && serverHas(r.add(2, 2, 2), "minecraft:stone");
+                GuiEditorPackets.configureBrush("recursive", "gold_block", 6, 1, "");
+                GuiEditorPackets.applyBrush(r.add(4, 1, 1), "");
+            },
+            () -> serverHas(regionMin(146).add(1, 1, 4), "minecraft:gold_block"),
+            () -> {
+                BlockPos r = regionMin(146);
+                int stoneLeft = countOf(MC, 146, "minecraft:stone");
+                boolean dirtKept = serverHas(r.add(5, 1, 1), "minecraft:dirt");
+                faweRecursive = stoneLeft == 0 && dirtKept;
+                return (faweLay && faweRecursive)
+                    ? "PASS lay turned just the top layer to grass; the recursive brush turned all 32 connected stone gold and left the dirt"
+                    : "FAIL lay " + faweLay + ", recursive (stone left " + stoneLeft + ", dirt kept " + dirtKept + ")";
+            }, 3));
+
+        // FastAsyncWorldEdit 의 //blob·surface 브러시·command 브러시 — gen blob 은 반경 4 근처의 뭉툭한 덩어리를 만들고,
+        //     표면 브러시(금)는 3³ 돌 덩어리의 겉 26칸만 금으로(가운데 돌 그대로), command 브러시는 클릭한 블록 위에
+        //     /setblock 으로 다이아를 놓는다.
+        CASES.add(new Case("fawe.blob_surface_command", 149,
+            () -> {
+                BlockPos r = regionMin(149);
+                GuiEditorPackets.selectPos(1, r.add(8, 1, 8));
+                GuiEditorPackets.selectPos(2, r.add(10, 3, 10));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                BlockPos c = regionMin(149).add(3, 5, 3);
+                runCommand("gen blob sponge 2.5 1.0 0.3 " + c.getX() + " " + c.getY() + " " + c.getZ());
+            },
+            () -> {
+                BlockPos r = regionMin(149);
+                faweBlob = countOf(MC, 149, "minecraft:sponge");
+                GuiEditorPackets.configureBrush("surface", "gold_block", 2, 1, "");
+                GuiEditorPackets.applyBrush(r.add(9, 2, 9), "");
+            },
+            () -> serverHas(regionMin(149).add(8, 1, 8), "minecraft:gold_block"),
+            () -> {
+                BlockPos r = regionMin(149);
+                boolean centreStone = serverHas(r.add(9, 2, 9), "minecraft:stone");
+                int gold = countOf(MC, 149, "minecraft:gold_block");
+                return (faweBlob >= 20 && faweBlob <= 200 && centreStone && gold == 26)
+                    ? "PASS gen blob made a " + faweBlob + "-block lump; the surface brush gilded the 26 outside blocks, the centre stayed stone"
+                    : "FAIL blob " + faweBlob + " (want 20-200), centre stone " + centreStone + ", gold " + gold + " (want 26)";
+            }, 3));
+
+        // FastAsyncWorldEdit 의 //ores — 떠 있는 케이스 영역 높이(y≈250)는 광석대 밖이라, 영역 148 아래 y 0~15 에
+        //     돌 상자(가운데 y 8 은 흙 층)를 만들고 gen ores: 광석이 생기되 흙은 광석이 되지 않는다(마스크). 되돌리기
+        //     셋(광석, 흙, 돌)으로 그 자리는 다시 비어야 한다.
+        CASES.add(new Case("gen.ores_in_stone", 148,
+            () -> {
+                BlockPos r = regionMin(148);
+                oresBox = new BlockPos[]{new BlockPos(r.getX(), 0, r.getZ()), new BlockPos(r.getX() + 15, 15, r.getZ() + 15)};
+                oresStep = 0;
+                runCommand("sel pos1 " + xyz(oresBox[0]).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(oresBox[1]).replace(',', ' '));
+                runCommand("edit set stone");
+                runCommand("sel pos1 " + oresBox[0].getX() + " 8 " + oresBox[0].getZ());
+                runCommand("sel pos2 " + oresBox[1].getX() + " 8 " + oresBox[1].getZ());
+                runCommand("edit set dirt");
+            },
+            () -> {},
+            () -> {},
+            () -> {
+                switch (oresStep) {
+                    case 0 -> {
+                        if (countIn(oresBox, "minecraft:dirt") != 256 || countIn(oresBox, "minecraft:stone") != 3840) return false;
+                        runCommand("sel pos1 " + xyz(oresBox[0]).replace(',', ' '));
+                        runCommand("sel pos2 " + xyz(oresBox[1]).replace(',', ' '));
+                        runCommand("gen ores");
+                        oresStep = 1;
+                    }
+                    case 1 -> {
+                        oresCounts[1] = countOres(oresBox);
+                        if (oresCounts[1] == 0) return false;
+                        oresCounts[4] = countIn(oresBox, "minecraft:dirt");
+                        runCommand("history undo block");   // "auto" would take the sel pos1/pos2 changes too
+                        oresStep = 2;
+                    }
+                    case 2 -> {
+                        if (countOres(oresBox) != 0) return false;
+                        runCommand("history undo block 2");
+                        oresStep = 3;
+                    }
+                    case 3 -> { return countIn(oresBox, "minecraft:stone") == 0 && countIn(oresBox, "minecraft:dirt") == 0; }
+                    default -> { return true; }
+                }
+                return false;
+            },
+            () -> {
+                boolean dirtKept = oresCounts[4] == 256;
+                boolean cleared = countIn(oresBox, "minecraft:stone") == 0 && countIn(oresBox, "minecraft:dirt") == 0 && countOres(oresBox) == 0;
+                return (oresCounts[1] > 0 && dirtKept && cleared)
+                    ? "PASS gen ores put " + oresCounts[1] + " ore blocks in the stone, none in the dirt layer; the three undos emptied the box"
+                    : "FAIL ores " + oresCounts[1] + ", dirt after ores " + oresCounts[4] + "/256, box cleared " + cleared + " (step " + oresStep + ")";
+            }, 0));
+
+        // FastAsyncWorldEdit 의 featureplacer — featureplacer oak 를 든 채 풀 윗면을 우클릭하면 그 앞(위)에 나무가 선다.
+        CASES.add(new Case("fawe.featureplacer", 147,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(147).add(6, 1, 6));
+                GuiEditorPackets.selectPos(2, regionMin(147).add(6, 1, 6));
+                GuiEditorPackets.op("set", "grass_block");
+            },
+            () -> {
+                holdStickWithTool("featureplacer minecraft:oak");
+                teleportLooking(regionMin(147).add(6, 3, 3), 0f, 45f);
+            },
+            () -> rightClickBlock(regionMin(147).add(6, 1, 6)),
+            () -> serverHas(regionMin(147).add(6, 1, 6), "minecraft:grass_block") && playerNear(regionMin(147).add(6, 1, 6), 4.5)
+                    && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK),
+            () -> {
+                BlockPos r = regionMin(147);
+                int logs = countOf(MC, 147, "minecraft:oak_log");
+                boolean trunk = serverHas(r.add(6, 2, 6), "minecraft:oak_log");
+                dropToolStick();
+                return (trunk && logs >= 3)
+                    ? "PASS featureplacer oak: a right click on the grass grew a tree (" + logs + " logs) in front of the clicked face"
+                    : "FAIL trunk " + trunk + " logs " + logs;
+            }, 3));
+
+        // WorldEdit 의 //timeout — util timeout 1 뒤에는 12³ 을 채우는 gen generate 가 시간이 다 돼 멈추고 아무것도
+        //     안 놓으며, util timeout 0(제한 없음) 뒤 같은 명령은 1728 칸을 다 채운다.
+        CASES.add(new Case("util.timeout_stops_generate", 145,
+            () -> {
+                BlockPos r = regionMin(145);
+                runCommand("sel pos1 " + xyz(r).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(11, 11, 11)).replace(',', ' '));
+                runCommand("util timeout 1");
+                runCommand("gen generate gold_block sin(x)*cos(z)*sin(y)+cos(x*y) < 3");
+            },
+            () -> timeoutGoldBefore = countOf(MC, 145, "minecraft:gold_block"),
+            () -> {
+                runCommand("util timeout 0");
+                runCommand("gen generate gold_block sin(x)*cos(z)*sin(y)+cos(x*y) < 3");
+            },
+            () -> {
+                int gold = countOf(MC, 145, "minecraft:gold_block");
+                return (timeoutGoldBefore == 0 && gold == 1728)
+                    ? "PASS a 1 ms timeout stopped the generate with nothing placed; with no limit it filled all 1728"
+                    : "FAIL gold after the 1 ms run " + timeoutGoldBefore + " (want 0), after the unlimited run " + gold + " (want 1728)";
+            }, 1));
+
         // 이미지 높이맵 — gen heightmap 은 아무 모듈에도 없는 "heightmap" 셰이프 명령으로 가서 아무 일도 안 했다.
         //     x 로 25/50/75/100% 회색인 4×1 PNG 로: gen heightmap 은 4×4 선택에 높이 1,2,3,4 기둥을, 높이맵
         //     브러시(반경 4, 세기 4)는 돌 바닥의 가운데를 2, 동쪽 끝을 4 올린다.
@@ -5389,6 +5584,7 @@ public final class EditorInteractionTestHarness {
         "tool stacker 3 air", "tool none", "tool range 256", "tool tracemask", "sel chunkinfo", "sel listchunks",
         "util placement", "util toggleplace", "util toggleplace", "history snap list", "history tz",
         "sys trace", "sys trace", "sys report", "sel toggleeditwand", "sel toggleeditwand", "sys reload", "util ex 3",
+        "util timeout", "util timeout 0", "edit fixblocks", "tool featureplacer minecraft:oak", "tool none",
         // history / selection
         "history undo all 1", "sel expand 1 up", "sel contract 1 up",
         // families the full-tree scan surfaced after the first 22-command sample

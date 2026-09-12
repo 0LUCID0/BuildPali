@@ -91,45 +91,16 @@ public final class VanillaGeneration {
         }
         BlockPos origin = at.toImmutable();
         SessionEditRunner.apply(player, session -> {
-            ChunkGenerator generator = world.getChunkManager().getChunkGenerator();
-            StructureStart start;
-            try {
-                // what /place structure does: the structure as it would start in this chunk, any biome
-                start = structure.createStructureStart(world.getRegistryManager(), generator, generator.getBiomeSource(),
-                    world.getChunkManager().getNoiseConfig(), world.getStructureTemplateManager(), world.getSeed(),
-                    new ChunkPos(origin), 0, world, biome -> true);
-            } catch (RuntimeException e) {
-                LOGGER.warn("structure {} failed at {}", id, origin, e);
-                start = null;
-            }
-            if (start == null || !start.hasChildren()) {
-                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.gen.structure.failed", "id", id.toString()), false);
+            StructureRun run = generateStructure(world, id, structure, origin);
+            if (run.failure() != null) {
+                player.sendMessage(run.failure().equals("too_big")
+                    ? BuildPaliCoreFabricMod.msg("msg.gen.structure.too_big", "id", id.toString(),
+                        "chunks", String.valueOf(run.chunks()), "max", String.valueOf(MAX_STRUCTURE_CHUNKS))
+                    : BuildPaliCoreFabricMod.msg("msg.gen.structure.failed", "id", id.toString()), false);
                 return;
             }
-            BlockBox box = start.getBoundingBox();
-            int cx0 = box.getMinX() >> 4, cz0 = box.getMinZ() >> 4, cx1 = box.getMaxX() >> 4, cz1 = box.getMaxZ() >> 4;
-            int chunks = (cx1 - cx0 + 1) * (cz1 - cz0 + 1);
-            if (chunks > MAX_STRUCTURE_CHUNKS) {
-                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.gen.structure.too_big", "id", id.toString(),
-                    "chunks", String.valueOf(chunks), "max", String.valueOf(MAX_STRUCTURE_CHUNKS)), false);
-                return;
-            }
-            OverlayStructureWorld overlay = new OverlayStructureWorld(world);
-            try {
-                for (int cx = cx0; cx <= cx1; cx++) {
-                    for (int cz = cz0; cz <= cz1; cz++) {
-                        ChunkPos chunk = new ChunkPos(cx, cz);
-                        start.place(overlay, world.getStructureAccessor(), generator, world.getRandom(),
-                            new BlockBox(chunk.getStartX(), world.getBottomY(), chunk.getStartZ(),
-                                chunk.getEndX(), world.getTopY(), chunk.getEndZ()), chunk);
-                    }
-                }
-            } catch (RuntimeException e) {
-                LOGGER.warn("structure {} failed while placing at {}", id, origin, e);
-                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.gen.structure.failed", "id", id.toString()), false);
-                return;
-            }
-            int written = copyInto(session, overlay, world);
+            BlockBox box = run.box();
+            int written = copyInto(session, run.overlay(), world);
             player.sendMessage(written > 0
                 ? BuildPaliCoreFabricMod.msg("msg.gen.structure.done", "id", id.toString(), "count", String.valueOf(written),
                     "min", box.getMinX() + " " + box.getMinY() + " " + box.getMinZ(),
@@ -137,6 +108,51 @@ public final class VanillaGeneration {
                 : BuildPaliCoreFabricMod.msg("msg.gen.structure.failed", "id", id.toString()), false);
         });
         return 1;
+    }
+
+    /** A structure generated into an overlay; {@code failure} is null, "failed" or "too_big". */
+    public record StructureRun(OverlayStructureWorld overlay, BlockBox box, int chunks, String failure) {}
+
+    /**
+     * {@code structure} as it would start in {@code origin}'s chunk — what /place structure does,
+     * in any biome — generated into a fresh {@link OverlayStructureWorld}.
+     */
+    public static StructureRun generateStructure(ServerWorld world, Identifier id, Structure structure, BlockPos origin) {
+        ChunkGenerator generator = world.getChunkManager().getChunkGenerator();
+        StructureStart start;
+        try {
+            start = structure.createStructureStart(world.getRegistryManager(), generator, generator.getBiomeSource(),
+                world.getChunkManager().getNoiseConfig(), world.getStructureTemplateManager(), world.getSeed(),
+                new ChunkPos(origin), 0, world, biome -> true);
+        } catch (RuntimeException e) {
+            LOGGER.warn("structure {} failed at {}", id, origin, e);
+            start = null;
+        }
+        if (start == null || !start.hasChildren()) return new StructureRun(null, null, 0, "failed");
+        BlockBox box = start.getBoundingBox();
+        int cx0 = box.getMinX() >> 4, cz0 = box.getMinZ() >> 4, cx1 = box.getMaxX() >> 4, cz1 = box.getMaxZ() >> 4;
+        int chunks = (cx1 - cx0 + 1) * (cz1 - cz0 + 1);
+        if (chunks > MAX_STRUCTURE_CHUNKS) return new StructureRun(null, box, chunks, "too_big");
+        OverlayStructureWorld overlay = new OverlayStructureWorld(world);
+        try {
+            for (int cx = cx0; cx <= cx1; cx++) {
+                for (int cz = cz0; cz <= cz1; cz++) {
+                    ChunkPos chunk = new ChunkPos(cx, cz);
+                    start.place(overlay, world.getStructureAccessor(), generator, world.getRandom(),
+                        new BlockBox(chunk.getStartX(), world.getBottomY(), chunk.getStartZ(),
+                            chunk.getEndX(), world.getTopY(), chunk.getEndZ()), chunk);
+                }
+            }
+        } catch (RuntimeException e) {
+            LOGGER.warn("structure {} failed while placing at {}", id, origin, e);
+            return new StructureRun(null, box, chunks, "failed");
+        }
+        return new StructureRun(overlay, box, chunks, null);
+    }
+
+    /** The structure called {@code id}, or null. */
+    public static Structure structure(ServerWorld world, Identifier id) {
+        return world.getRegistryManager().get(RegistryKeys.STRUCTURE).get(id);
     }
 
     private static int copyInto(AsyncEditSession session, OverlayStructureWorld overlay, ServerWorld world) {

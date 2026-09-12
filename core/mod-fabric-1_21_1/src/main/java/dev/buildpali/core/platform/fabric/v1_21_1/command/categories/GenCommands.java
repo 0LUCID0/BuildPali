@@ -23,6 +23,14 @@ public final class GenCommands {
     private GenCommands() {}
 
     @SuppressWarnings("unused")
+    /** Decimals on purpose: three trailing integers would be read as coordinates. */
+    private static int blob(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, double frequency, double amplitude, int[] coords) {
+        String cmd = String.format(java.util.Locale.ROOT, "blob %s %.2f %.2f %.2f", PatternArgumentType.getPattern(ctx, "pattern"),
+            DoubleArgumentType.getDouble(ctx, "radius"), frequency, amplitude);
+        if (coords != null) cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
+        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
+    }
+
     private static int placeVanilla(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, boolean feature, int[] coords) {
         var player = ctx.getSource().getPlayer();
         if (player == null) {
@@ -155,6 +163,26 @@ public final class GenCommands {
                             .then(CommandManager.argument("z", IntegerArgumentType.integer())
                                 .executes(ctx -> placeVanilla(ctx, isFeature, GenExecutionHelper.getCoords(ctx))))))));
         }
+
+        // /bp gen blob <pattern> <radius> [frequency amplitude] [x y z] — FastAsyncWorldEdit's //blob
+        gen.then(CommandManager.literal("blob")
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .then(CommandManager.argument("radius", DoubleArgumentType.doubleArg(1, 64))
+                    .executes(ctx -> blob(ctx, 1.0, 0.5, null))
+                    .then(CommandManager.argument("frequency", DoubleArgumentType.doubleArg(0.05, 16))
+                        .then(CommandManager.argument("amplitude", DoubleArgumentType.doubleArg(0, 1))
+                            .executes(ctx -> blob(ctx, DoubleArgumentType.getDouble(ctx, "frequency"), DoubleArgumentType.getDouble(ctx, "amplitude"), null))
+                            .then(CommandManager.argument("x", IntegerArgumentType.integer())
+                                .then(CommandManager.argument("y", IntegerArgumentType.integer())
+                                    .then(CommandManager.argument("z", IntegerArgumentType.integer())
+                                        .executes(ctx -> blob(ctx, DoubleArgumentType.getDouble(ctx, "frequency"),
+                                            DoubleArgumentType.getDouble(ctx, "amplitude"), GenExecutionHelper.getCoords(ctx)))))))))));
+
+        // /bp gen ores [mask] — FastAsyncWorldEdit's //ores: the overworld's ores through the selection
+        gen.then(CommandManager.literal("ores")
+            .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "ores"))
+            .then(CommandManager.argument("mask", StringArgumentType.greedyString())
+                .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "ores " + StringArgumentType.getString(ctx, "mask").trim()))));
 
         // /bp gen tree <type> [x y z]
         gen.then(CommandManager.literal("tree")

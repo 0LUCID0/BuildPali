@@ -91,6 +91,7 @@ public class WorldEditCommands {
         // Basic shapes
         registry.register(new CuboidShapeCommand());
         registry.register(new SphereShapeCommand());
+        registry.register(new BlobShapeCommand());
         registry.register(new CylinderShapeCommand());
 
         // Intermediate shapes
@@ -139,6 +140,8 @@ public class WorldEditCommands {
         registry.register(new CountSelectionCommand());
         registry.register(new DistrSelectionCommand());
         registry.register(new DeformSelectionCommand());
+        registry.register(new LaySelectionCommand());
+        registry.register(new OresSelectionCommand());
         registry.register(new MazeSelectionCommand());
         registry.register(new GenerateSelectionCommand());
         registry.register(new LayersSelectionCommand());

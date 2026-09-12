@@ -68,7 +68,19 @@ public final class BrushApplyExecutor {
                 SessionBrushContext ctx = new SessionBrushContext(
                     playerId, session, worldAccess, world, brush, target,
                     RayTraceResult.Direction.UP, player, m);
-                brush.apply(ctx);
+                // the script brush stops when it runs past the player's //timeout
+                dev.buildpali.core.logic.expression.ExpressionBudget.begin(
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.timeout(playerId));
+                try {
+                    brush.apply(ctx);
+                } catch (dev.buildpali.core.logic.expression.ExpressionBudget.TimeoutException e) {
+                    session.cancel();
+                    player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(
+                        "msg.util.timeout.stopped", "ms", String.valueOf(e.millis)), true);
+                    return null;
+                } finally {
+                    dev.buildpali.core.logic.expression.ExpressionBudget.end();
+                }
                 placed.set(ctx.getPlacedCount());
                 return session.commit();
             });

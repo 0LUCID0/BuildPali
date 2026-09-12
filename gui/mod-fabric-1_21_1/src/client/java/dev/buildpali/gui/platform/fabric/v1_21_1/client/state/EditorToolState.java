@@ -233,6 +233,8 @@ public class EditorToolState extends EditorSelectionState {
     public String  deformExpression = "y-=0.2";
     /** Heightmap brush: the image in buildpali/heightmaps, raise / erase / flatten, a random turn per dab. */
     public String  heightmapImage  = "";
+    /** Structure brush: the vanilla structure each dab places. */
+    public String  structureId     = "minecraft:igloo";
     public String  heightmapMode   = "raise";
     public boolean heightmapRotate = false;
 
