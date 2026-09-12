@@ -73,6 +73,8 @@ public class ClipboardPattern implements Pattern {
 
     /** Block to use when the clipboard has no entry at the sampled offset. */
     private final Block fallback;
+    /** WorldEdit's {@code #clipboard@[x,y,z]}: shifts where the clipboard is sampled. */
+    private final BlockPos3i offset;
 
     /**
      * Creates a clipboard pattern.
@@ -82,7 +84,12 @@ public class ClipboardPattern implements Pattern {
      *                  the caller should skip placing a block)
      */
     public ClipboardPattern(Block fallback) {
+        this(fallback, null);
+    }
+
+    public ClipboardPattern(Block fallback, BlockPos3i offset) {
         this.fallback = fallback;
+        this.offset = offset;
     }
 
     /** Creates a clipboard pattern that keeps the existing block when out-of-bounds. */
@@ -102,7 +109,7 @@ public class ClipboardPattern implements Pattern {
     @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
         // Resolve player from context
-        String playerId = ctx.getPlayer() != null
+        String playerId = ctx != null && ctx.getPlayer() != null
             ? ctx.getPlayer().getUniqueId().toString()
             : null;
         BoundClipboard bc = playerId != null ? BOUND.get(playerId) : null;
@@ -114,11 +121,13 @@ public class ClipboardPattern implements Pattern {
 
         // Compute relative offset from origin
         BlockPos3i rel = new BlockPos3i(
-            pos.getX() - bc.origin.getX(),
-            pos.getY() - bc.origin.getY(),
-            pos.getZ() - bc.origin.getZ()
+            pos.getX() - bc.origin.getX() + (offset == null ? 0 : offset.getX()),
+            pos.getY() - bc.origin.getY() + (offset == null ? 0 : offset.getY()),
+            pos.getZ() - bc.origin.getZ() + (offset == null ? 0 : offset.getZ())
         );
 
+        Block full = bc.accessor.getFullBlockAt(rel);
+        if (full != null) return full;
         String blockId = bc.accessor.getBlockAt(rel);
         if (blockId == null) {
             // Out of clipboard bounds
@@ -156,6 +165,11 @@ public class ClipboardPattern implements Pattern {
          * @return block ID string, or {@code null} if out-of-bounds
          */
         String getBlockAt(BlockPos3i relativePos);
+
+        /** The clipboard's block there with its state, or null (then {@link #getBlockAt} is used). */
+        default Block getFullBlockAt(BlockPos3i relativePos) {
+            return null;
+        }
     }
 
     private static final class BoundClipboard {

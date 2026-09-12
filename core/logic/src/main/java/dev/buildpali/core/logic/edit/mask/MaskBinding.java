@@ -1,0 +1,60 @@
+package dev.buildpali.core.logic.edit.mask;
+
+import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+
+import java.util.Map;
+
+/**
+ * Connects a parsed mask to the world it will be tested in and the player's selection:
+ * neighbour masks (#surface, &gt;stone, #offset), state masks, biome masks and #region read
+ * through it. Every place that tests a mask against the world binds it here first — before
+ * this, nothing did, and those masks passed everything on their unbound default.
+ */
+public final class MaskBinding {
+
+    private MaskBinding() {}
+
+    /** A world accessor over {@code world}, with {@code pos1}/{@code pos2} as the selection (either may be null). */
+    public static WorldAwareMask.WorldAccessor accessor(final WorldAccess world, BlockPos3i pos1, BlockPos3i pos2) {
+        final BlockPos3i min = pos1 == null || pos2 == null ? null : BlockPos3i.of(
+            Math.min(pos1.getX(), pos2.getX()), Math.min(pos1.getY(), pos2.getY()), Math.min(pos1.getZ(), pos2.getZ()));
+        final BlockPos3i max = pos1 == null || pos2 == null ? null : BlockPos3i.of(
+            Math.max(pos1.getX(), pos2.getX()), Math.max(pos1.getY(), pos2.getY()), Math.max(pos1.getZ(), pos2.getZ()));
+        return new WorldAwareMask.WorldAccessor() {
+            @Override
+            public String getBlockAt(BlockPos3i pos) {
+                Block b = world == null ? null : world.getBlock(pos);
+                return b == null ? "minecraft:air" : b.getId();
+            }
+
+            @Override
+            public Map<String, String> getStateAt(BlockPos3i pos) {
+                Block b = world == null ? null : world.getBlock(pos);
+                return b == null ? null : b.getProperties();
+            }
+
+            @Override
+            public String getBiomeAt(BlockPos3i pos) {
+                return world == null ? null : world.getBiome(pos);
+            }
+
+            @Override
+            public BlockPos3i selectionMin() {
+                return min;
+            }
+
+            @Override
+            public BlockPos3i selectionMax() {
+                return max;
+            }
+        };
+    }
+
+    /** Binds {@code mask} (and every mask inside it) to {@code world} and the selection; returns it. */
+    public static Mask bind(Mask mask, WorldAccess world, BlockPos3i pos1, BlockPos3i pos2) {
+        if (mask == null) return null;
+        return WorldAwareMask.bindIfAware(mask, accessor(world, pos1, pos2));
+    }
+}

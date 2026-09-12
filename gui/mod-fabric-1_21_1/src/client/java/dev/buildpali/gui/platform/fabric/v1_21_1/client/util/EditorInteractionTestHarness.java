@@ -53,6 +53,7 @@ public final class EditorInteractionTestHarness {
     private static String harnessError = null;
     private static boolean clentArmed = false;
     private static double noclipMoved = -1;
+    private static String weBiomeHere = "?";
     private static int rebuildStarted = -1, rebuildMidClient = -1, rebuildMidServer = -1;
     private static boolean rebuildTopHidden = false;
     private static boolean rulesInvulnBefore = true;
@@ -3607,6 +3608,197 @@ public final class EditorInteractionTestHarness {
                     ? "PASS no updates: sand placed in the air stayed up, and breaking the stone left its torch on"
                     : "FAIL sandFloats=" + sandFloats + " stoneBroken=" + stoneGone + " torchKept=" + torchKept;
             }, 4));
+
+        // WorldEdit 마스크 문법 — >stone 은 "돌 위의 블록". 예전엔 블록 이름 ">stone" 으로 읽혀
+        //     아무것도 안 맞았다(gmask 로 걸면 set 이 아무 일도 안 함). 돌 위 세 칸만 금이 돼야 한다.
+        CASES.add(new Case("mask.we_offset_gmask", 120,
+            () -> {
+                BlockPos r = regionMin(120);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(3, 1, 1));
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.selectPos(1, r.add(5, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(7, 1, 1));
+                GuiEditorPackets.op("set", "dirt");
+            },
+            () -> {
+                BlockPos r = regionMin(120);
+                runCommand("util gmask >stone");
+                runCommand("sel pos1 " + xyz(r.add(1, 2, 1)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(7, 2, 1)).replace(',', ' '));
+                runCommand("edit set gold_block");
+                runCommand("util gmask");
+            },
+            () -> {},
+            () -> serverHas(regionMin(120).add(1, 2, 1), "minecraft:gold_block"),
+            () -> {
+                BlockPos r = regionMin(120);
+                int goldAboveStone = 0, goldElsewhere = 0;
+                for (int x = 1; x <= 7; x++) {
+                    boolean gold = serverHas(r.add(x, 2, 1), "minecraft:gold_block");
+                    if (x <= 3 && gold) goldAboveStone++;
+                    if (x > 3 && gold) goldElsewhere++;
+                }
+                return (goldAboveStone == 3 && goldElsewhere == 0)
+                    ? "PASS gmask >stone: set turned exactly the 3 cells above stone gold (none above dirt)"
+                    : "FAIL gold above stone " + goldAboveStone + "/3, elsewhere " + goldElsewhere + " (0/3 = >stone read as a block name)";
+            }, 3));
+
+        // 띄어쓰기 = AND, 그리고 #surface 가 실제로 월드를 본다. "#surface stone" 을 gmask 로 걸고
+        //     3×3×3 돌 정육면체에 금을 set 하면 겉 26칸만 금, 가운데는 돌. 예전엔 이 마스크가 오류라
+        //     gmask 없이 27칸 전부가 금이 됐고, #surface 는 월드에 안 묶여 늘 통과였다.
+        CASES.add(new Case("mask.we_space_and_surface", 121,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(121).add(2, 1, 2));
+                GuiEditorPackets.selectPos(2, regionMin(121).add(4, 3, 4));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                BlockPos r = regionMin(121);
+                runCommand("util gmask #surface stone");
+                runCommand("sel pos1 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(4, 3, 4)).replace(',', ' '));
+                runCommand("edit set gold_block");
+                runCommand("util gmask");
+            },
+            () -> {},
+            () -> serverHas(regionMin(121).add(2, 1, 2), "minecraft:gold_block"),
+            () -> {
+                BlockPos r = regionMin(121);
+                int gold = 0;
+                for (int x = 2; x <= 4; x++) for (int y = 1; y <= 3; y++) for (int z = 2; z <= 4; z++) {
+                    if (serverHas(r.add(x, y, z), "minecraft:gold_block")) gold++;
+                }
+                boolean coreStone = serverHas(r.add(3, 2, 3), "minecraft:stone");
+                return (gold == 26 && coreStone)
+                    ? "PASS gmask '#surface stone': the 26 outer blocks turned gold, the enclosed centre stayed stone"
+                    : "FAIL gold=" + gold + "/26 centreStone=" + coreStone + " (27 = the mask was ignored)";
+            }, 2));
+
+        // WorldEdit 패턴 — ^[facing=north] 는 방향만 바꾸고(종류·위아래 그대로, 공기 칸은 건드리지 않음),
+        //     *oak_log 는 축이 제각각인 참나무 원목, ##wool 은 양털 태그에서 아무 양털. 예전엔 셋 다
+        //     "Block not found" 였다.
+        CASES.add(new Case("pattern.we_state_random_tag", 122,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(122).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(122).add(1, 1, 1));
+                GuiEditorPackets.op("set", "spruce_stairs[facing=east,half=top]");
+            },
+            () -> {
+                BlockPos r = regionMin(122);
+                runCommand("sel pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(3, 1, 1)).replace(',', ' '));
+                runCommand("edit set ^[facing=north]");
+                runCommand("sel pos1 " + xyz(r.add(1, 3, 1)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(10, 3, 3)).replace(',', ' '));
+                runCommand("edit set *oak_log");
+                runCommand("sel pos1 " + xyz(r.add(1, 5, 1)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(10, 5, 1)).replace(',', ' '));
+                runCommand("edit set ##wool");
+            },
+            () -> {},
+            () -> onServer(sv -> net.minecraft.registry.Registries.BLOCK.getId(sv.getOverworld()
+                .getBlockState(regionMin(122).add(10, 5, 1)).getBlock()).getPath().endsWith("_wool"), false),
+            () -> {
+                BlockPos r = regionMin(122);
+                String stair = onServer(sv -> {
+                    var st = sv.getOverworld().getBlockState(r.add(1, 1, 1));
+                    return net.minecraft.registry.Registries.BLOCK.getId(st.getBlock()).getPath()
+                        + (st.contains(net.minecraft.state.property.Properties.HORIZONTAL_FACING)
+                            ? "/" + st.get(net.minecraft.state.property.Properties.HORIZONTAL_FACING).asString()
+                              + "/" + st.get(net.minecraft.state.property.Properties.BLOCK_HALF).asString() : "");
+                }, "?");
+                boolean airKept = onServer(sv -> sv.getOverworld().getBlockState(r.add(2, 1, 1)).isAir()
+                    && sv.getOverworld().getBlockState(r.add(3, 1, 1)).isAir(), false);
+                java.util.Set<String> axes = new java.util.HashSet<>();
+                int logs = onServer(sv -> {
+                    int n = 0;
+                    for (int x = 1; x <= 10; x++) for (int z = 1; z <= 3; z++) {
+                        var st = sv.getOverworld().getBlockState(r.add(x, 3, z));
+                        if (st.isOf(net.minecraft.block.Blocks.OAK_LOG)) {
+                            n++;
+                            axes.add(st.get(net.minecraft.state.property.Properties.AXIS).asString());
+                        }
+                    }
+                    return n;
+                }, -1);
+                java.util.Set<String> wools = new java.util.HashSet<>();
+                int wool = onServer(sv -> {
+                    int n = 0;
+                    for (int x = 1; x <= 10; x++) {
+                        var st = sv.getOverworld().getBlockState(r.add(x, 5, 1));
+                        if (st.isIn(net.minecraft.registry.tag.BlockTags.WOOL)) {
+                            n++;
+                            wools.add(net.minecraft.registry.Registries.BLOCK.getId(st.getBlock()).getPath());
+                        }
+                    }
+                    return n;
+                }, -1);
+                boolean ok = "spruce_stairs/north/top".equals(stair) && airKept && logs == 30 && axes.size() >= 2
+                    && wool == 10 && wools.size() >= 2;
+                return ok
+                    ? "PASS ^[facing=north] turned the stair north (still spruce, still top) and left air alone;"
+                        + " *oak_log gave axes " + axes + "; ##wool gave " + wools.size() + " kinds of wool"
+                    : "FAIL stair=" + stair + " airKept=" + airKept + " logs=" + logs + "/30 axes=" + axes
+                        + " wool=" + wool + "/10 kinds=" + wools.size();
+            }, 4));
+
+        // 바이옴 · 수식 · 블록 상태 마스크 — $<여기 바이옴> 은 맞고 다른 바이옴은 안 맞고, =y>N 은 그 높이
+        //     위만, oak_stairs[facing=north] 는 북쪽 계단만. 예전엔 셋 다 블록 이름으로 읽혀 아무것도 안 맞았다.
+        CASES.add(new Case("mask.we_biome_expr_state", 123,
+            () -> {
+                BlockPos r = regionMin(123);
+                GuiEditorPackets.selectPos(1, r.add(7, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(7, 1, 1));
+                GuiEditorPackets.op("set", "oak_stairs[facing=north,half=bottom]");
+                GuiEditorPackets.selectPos(1, r.add(8, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(8, 1, 1));
+                GuiEditorPackets.op("set", "oak_stairs[facing=south,half=bottom]");
+            },
+            () -> {
+                BlockPos r = regionMin(123);
+                String here = onServer(sv -> sv.getOverworld().getBiome(r.add(1, 1, 1)).getKey()
+                    .map(k -> k.getValue().toString()).orElse("minecraft:plains"), "minecraft:plains");
+                String other = "minecraft:the_void".equals(here) ? "minecraft:desert" : "minecraft:the_void";
+                weBiomeHere = here;
+                runCommand("util gmask $" + here);
+                runCommand("sel pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(3, 1, 1)).replace(',', ' '));
+                runCommand("edit set gold_block");
+                runCommand("util gmask $" + other);
+                runCommand("sel pos1 " + xyz(r.add(1, 2, 1)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(3, 2, 1)).replace(',', ' '));
+                runCommand("edit set gold_block");
+                runCommand("util gmask =y>" + (r.getY() + 1));
+                runCommand("sel pos1 " + xyz(r.add(5, 1, 1)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(5, 3, 1)).replace(',', ' '));
+                runCommand("edit set gold_block");
+                runCommand("util gmask");
+                runCommand("sel pos1 " + xyz(r.add(7, 1, 1)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(8, 1, 1)).replace(',', ' '));
+                runCommand("edit replace oak_stairs[facing=north] gold_block");
+            },
+            () -> {},
+            () -> serverHas(regionMin(123).add(7, 1, 1), "minecraft:gold_block"),
+            () -> {
+                BlockPos r = regionMin(123);
+                int biomeGold = 0, otherGold = 0;
+                for (int x = 1; x <= 3; x++) {
+                    if (serverHas(r.add(x, 1, 1), "minecraft:gold_block")) biomeGold++;
+                    if (serverHas(r.add(x, 2, 1), "minecraft:gold_block")) otherGold++;
+                }
+                boolean exprLow = !serverHas(r.add(5, 1, 1), "minecraft:gold_block");
+                boolean exprHigh = serverHas(r.add(5, 2, 1), "minecraft:gold_block") && serverHas(r.add(5, 3, 1), "minecraft:gold_block");
+                boolean northGold = serverHas(r.add(7, 1, 1), "minecraft:gold_block");
+                boolean southKept = serverHas(r.add(8, 1, 1), "minecraft:oak_stairs");
+                boolean ok = biomeGold == 3 && otherGold == 0 && exprLow && exprHigh && northGold && southKept;
+                return ok
+                    ? "PASS $" + weBiomeHere + " matched here and another biome didn't; =y>N kept the low cell;"
+                        + " oak_stairs[facing=north] replaced only the north stair"
+                    : "FAIL biome here=" + weBiomeHere + " gold " + biomeGold + "/3, other biome gold " + otherGold
+                        + "; expr low untouched=" + exprLow + " high gold=" + exprHigh
+                        + "; north->gold=" + northGold + " south kept=" + southKept;
+            }, 5));
 
         // 9k) 에디터 단축키 — 설정 창에서 바꿀 수는 있었지만 에디터 안에서는 아무 동작도 안 했다.
         //     실제 에디터 화면의 keyPressed 로 누른다(화면 → 디스패처 → 패킷 전부 실제 경로).

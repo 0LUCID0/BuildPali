@@ -47,8 +47,11 @@ public class SurfaceLayerPattern implements Pattern {
     public String getId() { return "surface-layer"; }
 
     @Override
+    public boolean readsCurrentBlock() { return inner.readsCurrentBlock(); }
+
+    @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
-        if (ctx.getWorld() == null) {
+        if (ctx == null || ctx.getWorld() == null) {
             // No world — apply inner unconditionally
             return inner.apply(ctx, pos, currentBlock);
         }

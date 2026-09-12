@@ -62,6 +62,11 @@ public class WorldEditCommands {
         this.selectionPos2 = null;
         this.sourceId = sourceId;
         this.historyService = historyService;
+        // patterns applied through the session see the block they replace and the player
+        if (session != null && worldAccess != null) {
+            session.setPatternEnvironment(worldAccess::getBlock,
+                dev.buildpali.core.logic.edit.pattern.SessionPatternContext.of(worldAccess, sourceId));
+        }
 
         // Initialize command registries
         this.shapeCommandRegistry = initializeShapeCommandRegistry();
@@ -191,6 +196,11 @@ public class WorldEditCommands {
     @Deprecated
     public CompletableFuture<CommandResult> execute(String command) {
         String normalizedCmd = normalizeCommand(command);
+
+        // Masks that read the world (#surface, >stone, $plains, #region...) see it through the
+        // binding; unbound they fell back to passing everything.
+        dev.buildpali.core.logic.edit.mask.MaskBinding.bind(activeMask, worldAccess, selectionPos1, selectionPos2);
+        dev.buildpali.core.logic.edit.mask.MaskBinding.bind(globalMask, worldAccess, selectionPos1, selectionPos2);
 
         // Try Command Pattern registries first (Shape + Selection commands)
         ShapeCommandRegistry.CommandMatch shapeMatch = shapeCommandRegistry.findCommandWithMatcher(normalizedCmd);

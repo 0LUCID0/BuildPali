@@ -48,9 +48,16 @@ public final class BrushApplyExecutor {
             if (expr != null && !expr.isBlank()) {
                 try {
                     mask = MaskParser.parse(expr);
-                } catch (Exception ignored) {
-                    // invalid mask — treat as no filter
+                } catch (Exception e) {
+                    // a bad mask used to mean "no filter" — the brush then painted everything
+                    player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(
+                        "msg.error", "message", "Invalid brush mask: " + e.getMessage()), true);
+                    return -1;
                 }
+                var sel = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+                boolean hasSel = sel != null && sel.isComplete();
+                dev.buildpali.core.logic.edit.mask.MaskBinding.bind(mask, worldAccess,
+                    hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null);
             }
 
             final Mask m = mask;

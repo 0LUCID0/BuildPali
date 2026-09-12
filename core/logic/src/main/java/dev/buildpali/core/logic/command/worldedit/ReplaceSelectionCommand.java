@@ -67,27 +67,21 @@ public class ReplaceSelectionCommand implements SelectionCommand {
                 new CommandResult(false, "Invalid source mask: " + e.getMessage())
             );
         }
+        // >stone, #surface, $plains... read the world; #region reads the selection
+        dev.buildpali.core.logic.edit.mask.MaskBinding.bind(from, context.getWorldAccess(),
+            context.getSelectionPos1(), context.getSelectionPos2());
 
-        boolean keepStates = toPattern.startsWith("^") && toPattern.length() > 1;
-        Pattern toPatternParsed = null;
-        Block typeBlock = null;
-        if (keepStates) {
-            String type = toPattern.substring(1);
-            typeBlock = context.getBlockProvider().getBlock(type.contains(":") ? type : "minecraft:" + type);
-            if (typeBlock == null) {
-                return CompletableFuture.completedFuture(new CommandResult(false, "Unknown block: " + type));
-            }
-        } else {
-            try {
-                toPatternParsed = PatternParser.parse(
-                    toPattern,
-                    context.getBlockProvider()::getBlock
-                );
-            } catch (IllegalArgumentException e) {
-                return CompletableFuture.completedFuture(
-                    new CommandResult(false, "Invalid target pattern: " + e.getMessage())
-                );
-            }
+        // ^spruce_stairs (keep the state) and every other pattern go through the parser
+        Pattern toPatternParsed;
+        try {
+            toPatternParsed = PatternParser.parse(
+                toPattern,
+                context.getBlockProvider()::getBlock
+            );
+        } catch (IllegalArgumentException e) {
+            return CompletableFuture.completedFuture(
+                new CommandResult(false, "Invalid target pattern: " + e.getMessage())
+            );
         }
 
         SelectionCommandContext.SelectionBounds bounds = context.getBounds();
@@ -100,18 +94,8 @@ public class ReplaceSelectionCommand implements SelectionCommand {
                     Block currentBlock = context.getWorldAccess().getBlock(pos);
                     String currentId = currentBlock == null ? "minecraft:air" : currentBlock.getId();
                     if (!from.test(pos, currentId)) continue;
-                    if (keepStates) {
-                        Block b = typeBlock;
-                        if (currentBlock != null) {
-                            // the target skips states it doesn't have
-                            for (Map.Entry<String, String> p : currentBlock.getProperties().entrySet()) {
-                                b = b.withProperty(p.getKey(), p.getValue());
-                            }
-                        }
-                        context.getSession().setBlock(pos, b);
-                    } else {
-                        context.getSession().setBlockWithPattern(pos, toPatternParsed);
-                    }
+                    // the pattern gets the block just read (^type keeps its state)
+                    context.getSession().setBlockWithPattern(pos, toPatternParsed, currentBlock);
                     replacedCount++;
                 }
             }

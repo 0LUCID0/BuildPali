@@ -51,6 +51,17 @@ public class FabricWorldAccess implements WorldAccess {
         this.physics = physics;
     }
 
+    /** The biome at {@code pos}, for biome masks ($plains). */
+    @Override
+    public String getBiome(BlockPos3i pos) {
+        try {
+            return world.getBiome(new BlockPos(pos.getX(), pos.getY(), pos.getZ()))
+                .getKey().map(k -> k.getValue().toString()).orElse(null);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     @Override
     public dev.buildpali.api.world.Block getBlock(BlockPos3i pos) {
         try {

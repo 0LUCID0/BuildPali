@@ -54,7 +54,10 @@ public final class SessionEditRunner {
         BatchQueue batchQueue = history != null
             ? new HistoryAwareBatchQueue(scheduler, worldAccess, history, true)
             : new BatchQueueImpl(scheduler, worldAccess);
-        return new AsyncEditSession(playerId, batchQueue);
+        // patterns see the block they replace and the player (hand, #clipboard, ^type)
+        dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings.bindFor(player);
+        return new AsyncEditSession(playerId, batchQueue).setPatternEnvironment(worldAccess::getBlock,
+            dev.buildpali.core.logic.edit.pattern.SessionPatternContext.of(worldAccess, playerId));
     }
 
     /**

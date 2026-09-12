@@ -21,34 +21,14 @@ public final class Masks {
      * Creates a mask that passes only if ALL provided masks pass (AND).
      */
     public static Mask intersection(Mask... masks) {
-        if (masks.length == 0) return Mask.ALLOW_ALL;
-        if (masks.length == 1) return masks[0];
-
-        return (pos, blockId) -> {
-            for (Mask mask : masks) {
-                if (!mask.test(pos, blockId)) {
-                    return false;
-                }
-            }
-            return true;
-        };
+        return CompositeMask.and(masks);   // passes a bound world down to its parts
     }
 
     /**
      * Creates a mask that passes if ANY provided mask passes (OR).
      */
     public static Mask union(Mask... masks) {
-        if (masks.length == 0) return Mask.DENY_ALL;
-        if (masks.length == 1) return masks[0];
-
-        return (pos, blockId) -> {
-            for (Mask mask : masks) {
-                if (mask.test(pos, blockId)) {
-                    return true;
-                }
-            }
-            return false;
-        };
+        return CompositeMask.or(masks);
     }
 
     /**

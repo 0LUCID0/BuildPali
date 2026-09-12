@@ -357,6 +357,9 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
 
         ArgumentTypeRegistration.register();
         dev.buildpali.core.platform.fabric.v1_21_1.service.BuildRules.register();
+        // blocks, tags, states and biomes for mask/pattern syntax (##wool, *oak_log, #solid, $plains)
+        dev.buildpali.core.logic.edit.PlatformBlockInfo.install(
+            new dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockInfo());
         dev.buildpali.core.platform.fabric.v1_21_1.service.Capabilities.register();
 
         try {
@@ -496,6 +499,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
     private static void onServerStarted(MinecraftServer server) {
         try {
             serverInstance = server;
+            dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockInfo.setServer(server);   // $biome masks
             LOGGER.debug("Server started - persistence hooks placeholder");
             try {
                 bridge = new BuildPaliBridge(server);
@@ -515,6 +519,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
     }
 
     private static void onServerStopping(MinecraftServer server) {
+        dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockInfo.setServer(null);
         try {
             LOGGER.debug("Server stopping - persistence hooks placeholder");
             if (bridge != null) {

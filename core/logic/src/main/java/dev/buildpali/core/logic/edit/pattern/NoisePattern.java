@@ -76,6 +76,12 @@ public class NoisePattern implements Pattern {
     public String getId() { return "noise"; }
 
     @Override
+    public boolean readsCurrentBlock() {
+        for (Pattern p : patternArray) if (p.readsCurrentBlock()) return true;
+        return false;
+    }
+
+    @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
         double n = perlin(pos.getX() * scale, pos.getY() * scale, pos.getZ() * scale);
         double normalized = (n + 1.0) * 0.5;                       // [-1,1] → [0,1]

@@ -16,6 +16,14 @@ public interface WorldAccess {
     Block getBlock(BlockPos3i pos);
 
     /**
+     * The biome id at {@code pos} ("minecraft:plains"), or null when this world can't tell.
+     * Biome masks ({@code $plains}) read it.
+     */
+    default String getBiome(BlockPos3i pos) {
+        return null;
+    }
+
+    /**
      * Set the block at the specified position.
      */
     void setBlock(BlockPos3i pos, Block block);

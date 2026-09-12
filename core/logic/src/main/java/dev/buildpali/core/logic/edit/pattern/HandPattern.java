@@ -57,7 +57,7 @@ public class HandPattern implements Pattern {
 
     @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
-        String playerId = ctx.getPlayer() != null
+        String playerId = ctx != null && ctx.getPlayer() != null
             ? ctx.getPlayer().getUniqueId().toString()
             : null;
         String blockId  = playerId != null ? HAND_BLOCKS.get(playerId) : null;

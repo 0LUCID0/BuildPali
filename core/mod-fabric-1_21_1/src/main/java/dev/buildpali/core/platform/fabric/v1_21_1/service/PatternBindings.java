@@ -1,0 +1,98 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.service;
+
+import dev.buildpali.api.clipboard.Clipboard;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.edit.pattern.ClipboardPattern;
+import dev.buildpali.core.logic.edit.pattern.HandPattern;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock;
+import net.minecraft.item.BlockItem;
+import net.minecraft.registry.Registries;
+import net.minecraft.server.network.ServerPlayerEntity;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Binds what per-player patterns read before an edit: the block in hand ({@code hand},
+ * {@code #hand}) and the clipboard ({@code #clipboard}, {@code #copy}). Nothing bound them,
+ * so those patterns kept every block as it was. The clipboard is tiled over world
+ * coordinates, as WorldEdit does: the block at (x, y, z) is the clipboard's at (x, y, z)
+ * modulo its size.
+ */
+public final class PatternBindings {
+
+    private static final Block AIR = new PlatformBlock("minecraft:air", Collections.emptyMap(), null);
+    /** Last clipboard tiled per player, reused while the player's clipboard is the same object. */
+    private static final Map<String, Tiled> TILED = new ConcurrentHashMap<>();
+
+    private PatternBindings() {}
+
+    public static void bindFor(ServerPlayerEntity player) {
+        if (player == null) return;
+        String id = player.getUuidAsString();
+        HandPattern.bind(id, player.getMainHandStack().getItem() instanceof BlockItem bi
+            ? Registries.BLOCK.getId(bi.getBlock()).toString() : null);
+
+        Clipboard cb = BuildPaliCoreFabricMod.getPlayerClipboard(id);
+        if (cb == null || cb.getBlockCount() == 0) {
+            ClipboardPattern.unbind(id);
+            TILED.remove(id);
+            return;
+        }
+        Tiled tiled = TILED.get(id);
+        if (tiled == null || tiled.source != cb) {
+            tiled = new Tiled(cb);
+            TILED.put(id, tiled);
+        }
+        ClipboardPattern.bind(id, tiled, BlockPos3i.of(0, 0, 0));   // world coordinates, tiled
+    }
+
+    private static final class Tiled implements ClipboardPattern.ClipboardAccessor {
+        final Clipboard source;
+        final Map<Long, Block> blocks = new HashMap<>();
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+        int sizeX, sizeY, sizeZ;
+
+        Tiled(Clipboard cb) {
+            this.source = cb;
+            int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+            java.util.List<dev.buildpali.api.clipboard.ClipboardBlockEntry> entries = new java.util.ArrayList<>();
+            cb.streamBlocks().forEach(entries::add);
+            for (var e : entries) {
+                BlockPos3i p = e.position();
+                if (p == null || e.block() == null) continue;
+                minX = Math.min(minX, p.getX()); maxX = Math.max(maxX, p.getX());
+                minY = Math.min(minY, p.getY()); maxY = Math.max(maxY, p.getY());
+                minZ = Math.min(minZ, p.getZ()); maxZ = Math.max(maxZ, p.getZ());
+            }
+            sizeX = Math.max(1, maxX - minX + 1);
+            sizeY = Math.max(1, maxY - minY + 1);
+            sizeZ = Math.max(1, maxZ - minZ + 1);
+            for (var e : entries) {
+                BlockPos3i p = e.position();
+                if (p == null || e.block() == null) continue;
+                blocks.put(key(p.getX() - minX, p.getY() - minY, p.getZ() - minZ), e.block());
+            }
+        }
+
+        private static long key(int x, int y, int z) {
+            return ((long) x << 42) ^ ((long) y << 21) ^ z;
+        }
+
+        @Override
+        public Block getFullBlockAt(BlockPos3i rel) {
+            Block b = blocks.get(key(Math.floorMod(rel.getX(), sizeX), Math.floorMod(rel.getY(), sizeY),
+                Math.floorMod(rel.getZ(), sizeZ)));
+            return b != null ? b : AIR;   // a cell the clipboard didn't keep was air
+        }
+
+        @Override
+        public String getBlockAt(BlockPos3i rel) {
+            return getFullBlockAt(rel).getId();
+        }
+    }
+}

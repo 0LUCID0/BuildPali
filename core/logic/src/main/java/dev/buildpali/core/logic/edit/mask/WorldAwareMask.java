@@ -55,6 +55,26 @@ public interface WorldAwareMask extends Mask {
          * @return block ID string, never null (use "air" for missing)
          */
         String getBlockAt(BlockPos3i pos);
+
+        /** The block's state properties at {@code pos}, or null when this accessor can't tell. */
+        default java.util.Map<String, String> getStateAt(BlockPos3i pos) {
+            return null;
+        }
+
+        /** The biome id at {@code pos} ("minecraft:plains"), or null when this accessor can't tell. */
+        default String getBiomeAt(BlockPos3i pos) {
+            return null;
+        }
+
+        /** The selection's min corner, or null when there is no selection (for #region). */
+        default BlockPos3i selectionMin() {
+            return null;
+        }
+
+        /** The selection's max corner, or null when there is no selection. */
+        default BlockPos3i selectionMax() {
+            return null;
+        }
     }
 
     // -------------------------------------------------------------------------

@@ -161,13 +161,47 @@ public class AsyncEditSession {
             return;
         }
 
-        // For now, we'll evaluate the pattern immediately
-        // TODO: Consider lazy evaluation in the future
-        Block block = pattern.apply(null, pos, null); // ctx and currentBlock can be null for simple patterns
-        Objects.requireNonNull(block, "Pattern returned null block at " + pos);
+        // Patterns that change what is there (^type) get the current block; every pattern gets
+        // the player. A "keep" answer (null, or the current block) writes nothing.
+        Block current = currentBlocks != null && pattern.readsCurrentBlock() ? currentBlocks.apply(pos) : null;
+        applyPattern(pos, pattern, current);
+    }
 
-        // setBlock 호출 전에 로깅
+    /**
+     * As {@link #setBlockWithPattern(BlockPos3i, Pattern)}, with the block already read by the
+     * caller (a replace tests its mask on it) — no second read of the world.
+     */
+    public void setBlockWithPattern(BlockPos3i pos, Pattern pattern, Block currentBlock) {
+        Objects.requireNonNull(pos, "pos");
+        Objects.requireNonNull(pattern, "pattern");
+        if (writeFilter != null && !writeFilter.test(pos)) {
+            return;
+        }
+        applyPattern(pos, pattern, currentBlock);
+    }
+
+    private void applyPattern(BlockPos3i pos, Pattern pattern, Block current) {
+        Block block = pattern.apply(patternContext, pos, current);
+        if (block == null || block == current) {
+            return;   // the pattern keeps what is there: nothing to write
+        }
         setBlock(pos, block);
+    }
+
+    /** Reads the block a pattern is about to replace; null = patterns see no current block. */
+    private java.util.function.Function<BlockPos3i, Block> currentBlocks;
+    /** Handed to every pattern (player, random); may be null. */
+    private dev.buildpali.api.edit.pattern.PatternContext patternContext;
+
+    /**
+     * What patterns see when applied through {@link #setBlockWithPattern}: the block being
+     * replaced and a context with the player. The platform sets this when it makes the session.
+     */
+    public AsyncEditSession setPatternEnvironment(java.util.function.Function<BlockPos3i, Block> currentBlocks,
+                                                  dev.buildpali.api.edit.pattern.PatternContext context) {
+        this.currentBlocks = currentBlocks;
+        this.patternContext = context;
+        return this;
     }
 
     /**

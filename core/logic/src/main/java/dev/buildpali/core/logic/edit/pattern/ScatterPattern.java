@@ -49,6 +49,9 @@ public class ScatterPattern implements Pattern {
     public String getId() { return "scatter"; }
 
     @Override
+    public boolean readsCurrentBlock() { return inner.readsCurrentBlock(); }
+
+    @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
         if (ThreadLocalRandom.current().nextDouble() < density) {
             return inner.apply(ctx, pos, currentBlock);

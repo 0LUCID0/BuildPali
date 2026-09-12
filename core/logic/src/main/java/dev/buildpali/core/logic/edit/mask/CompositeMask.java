@@ -1,0 +1,70 @@
+package dev.buildpali.core.logic.edit.mask;
+
+import dev.buildpali.api.world.BlockPos3i;
+
+import java.util.Arrays;
+
+/**
+ * AND, OR and NOT over other masks. It passes a bound world down to its parts, so a
+ * world-aware mask inside a combination ("#surface &amp; stone", "!#region") gets the world
+ * too — lambdas used to swallow the binding and leave those parts on their pass-all default.
+ */
+public final class CompositeMask implements WorldAwareMask {
+
+    public enum Kind { AND, OR, NOT }
+
+    private final Kind kind;
+    private final Mask[] parts;
+    private boolean bound;
+
+    private CompositeMask(Kind kind, Mask... parts) {
+        this.kind = kind;
+        this.parts = parts;
+    }
+
+    public static Mask and(Mask... parts) {
+        if (parts.length == 0) return Mask.ALLOW_ALL;
+        if (parts.length == 1) return parts[0];
+        return new CompositeMask(Kind.AND, parts.clone());
+    }
+
+    public static Mask or(Mask... parts) {
+        if (parts.length == 0) return Mask.DENY_ALL;
+        if (parts.length == 1) return parts[0];
+        return new CompositeMask(Kind.OR, parts.clone());
+    }
+
+    public static Mask not(Mask part) {
+        return new CompositeMask(Kind.NOT, part);
+    }
+
+    @Override
+    public boolean test(BlockPos3i pos, String currentBlockId) {
+        switch (kind) {
+            case AND:
+                for (Mask m : parts) if (!m.test(pos, currentBlockId)) return false;
+                return true;
+            case OR:
+                for (Mask m : parts) if (m.test(pos, currentBlockId)) return true;
+                return false;
+            default:
+                return !parts[0].test(pos, currentBlockId);
+        }
+    }
+
+    @Override
+    public void bindWorld(WorldAccessor accessor) {
+        for (Mask m : parts) WorldAwareMask.bindIfAware(m, accessor);
+        bound = accessor != null;
+    }
+
+    @Override
+    public boolean isWorldBound() {
+        return bound;
+    }
+
+    @Override
+    public String toString() {
+        return kind == Kind.NOT ? "!(" + parts[0] + ")" : kind + Arrays.toString(parts);
+    }
+}

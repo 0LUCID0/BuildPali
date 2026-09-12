@@ -172,6 +172,8 @@ public final class ShapeCommandExecutor {
 
                 AsyncEditSession session = new AsyncEditSession(playerId, batchQueue);
                 BlockProvider blockProvider = ShapeBlockResolver::resolveBlock;
+                // hand / #clipboard read these (WorldEditCommands gives the session the rest)
+                dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings.bindFor(player);
 
                 HistoryService histSvc = CommandServices.getHistoryService();
                 WorldEditCommands commands = new WorldEditCommands(session, blockProvider, worldAccess, playerId, histSvc);

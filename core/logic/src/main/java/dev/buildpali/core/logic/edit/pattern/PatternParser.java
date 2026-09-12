@@ -78,14 +78,33 @@ public class PatternParser {
             };
         }
 
-        // #clipboard — use active player clipboard as spatial pattern
-        if (trimmed.equalsIgnoreCase("#clipboard")) {
-            return new ClipboardPattern(); // fallback = keep existing
+        // ##wool — a random block of the tag;  ##*wool — any state of any of them (WorldEdit)
+        if (trimmed.startsWith("##")) {
+            return parseTagPattern(trimmed.substring(2).trim(), blockResolver);
         }
 
-        // #hand — use block in player's main hand
-        if (trimmed.equalsIgnoreCase("#hand")) {
+        // #clipboard / #copy, optionally shifted: #clipboard@[1,0,0] (WorldEdit)
+        java.util.regex.Matcher clip = CLIPBOARD.matcher(trimmed);
+        if (clip.matches()) {
+            BlockPos3i offset = clip.group(1) == null ? null : BlockPos3i.of(
+                Integer.parseInt(clip.group(1)), Integer.parseInt(clip.group(2)), Integer.parseInt(clip.group(3)));
+            return new ClipboardPattern(null, offset); // fallback = keep existing
+        }
+
+        // #hand / hand — use block in player's main hand
+        if (trimmed.equalsIgnoreCase("#hand") || trimmed.equalsIgnoreCase("hand")) {
             return new HandPattern();
+        }
+
+        // ^spruce_stairs, ^[facing=north], ^spruce_stairs[facing=north] — change what's there (WorldEdit)
+        if (trimmed.startsWith("^")) {
+            return parseApplyPattern(trimmed.substring(1).trim(), blockResolver);
+        }
+
+        // *oak_log — a random state of the block (WorldEdit)
+        if (trimmed.startsWith("*")) {
+            String id = trimmed.substring(1).trim();
+            return new RandomPattern(allStatesOf(id, blockResolver));
         }
 
         // #biome — use biome-appropriate surface block
@@ -184,6 +203,71 @@ public class PatternParser {
 
         // Otherwise use WeightedPattern
         return new WeightedPattern(weightedBlocks);
+    }
+
+    /** #clipboard or #copy, with an optional @[x,y,z] offset. */
+    private static final java.util.regex.Pattern CLIPBOARD = java.util.regex.Pattern.compile(
+        "#(?:clipboard|copy)(?:@\\[\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*])?",
+        java.util.regex.Pattern.CASE_INSENSITIVE);
+    private static final java.util.regex.Pattern TYPE_AND_STATE = java.util.regex.Pattern.compile(
+        "([a-z0-9_.:/-]*)(?:\\[([^\\]]*)])?", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** {@code wool} → a random block of #wool; {@code *wool} → a random state of any of them. */
+    private static Pattern parseTagPattern(String spec, BlockResolver blockResolver) {
+        boolean anyState = spec.startsWith("*");
+        String tag = dev.buildpali.core.logic.edit.PlatformBlockInfo.namespaced(anyState ? spec.substring(1) : spec);
+        dev.buildpali.core.logic.edit.PlatformBlockInfo info = dev.buildpali.core.logic.edit.PlatformBlockInfo.get();
+        if (spec.isEmpty() || !info.tagExists(tag)) {
+            throw new IllegalArgumentException("Unknown block tag: ##" + spec);
+        }
+        List<Block> blocks = new ArrayList<>();
+        for (String id : info.tagBlocks(tag)) {
+            if (anyState) blocks.addAll(allStatesOf(id, blockResolver));
+            else blocks.add(blockResolver.resolve(id));
+        }
+        if (blocks.isEmpty()) throw new IllegalArgumentException("Block tag ##" + spec + " holds no blocks");
+        return new RandomPattern(blocks);
+    }
+
+    /** {@code spruce_stairs}, {@code [facing=north]} or {@code spruce_stairs[facing=north]} after the ^. */
+    private static Pattern parseApplyPattern(String spec, BlockResolver blockResolver) {
+        java.util.regex.Matcher m = TYPE_AND_STATE.matcher(spec);
+        if (spec.isEmpty() || !m.matches() || (m.group(1).isEmpty() && m.group(2) == null)) {
+            throw new IllegalArgumentException("^ needs a block and/or a state: ^spruce_stairs, ^[facing=north]");
+        }
+        Block type = m.group(1).isEmpty() ? null : blockResolver.resolve(m.group(1));
+        if (!m.group(1).isEmpty() && type == null) {
+            throw new IllegalArgumentException("Unknown block: " + m.group(1));
+        }
+        java.util.Map<String, String> props = new java.util.LinkedHashMap<>();
+        if (m.group(2) != null) {
+            for (String kv : m.group(2).split(",")) {
+                int eq = kv.indexOf('=');
+                if (eq <= 0 || eq == kv.length() - 1) {
+                    throw new IllegalArgumentException("Bad block property '" + kv.trim() + "' (want name=value)");
+                }
+                props.put(kv.substring(0, eq).trim().toLowerCase(java.util.Locale.ROOT),
+                          kv.substring(eq + 1).trim().toLowerCase(java.util.Locale.ROOT));
+            }
+        }
+        return new TypeOrStateApplyPattern(type, props);
+    }
+
+    /** Every state of {@code id}, as blocks — the game lists them; without it there is no list. */
+    private static List<Block> allStatesOf(String id, BlockResolver blockResolver) {
+        if (id == null || id.isEmpty()) throw new IllegalArgumentException("* needs a block: *oak_log");
+        Block base = blockResolver.resolve(id);
+        if (base == null) throw new IllegalArgumentException("Unknown block: " + id);
+        List<java.util.Map<String, String>> states = dev.buildpali.core.logic.edit.PlatformBlockInfo.get()
+            .allStates(dev.buildpali.core.logic.edit.PlatformBlockInfo.namespaced(id));
+        List<Block> out = new ArrayList<>();
+        for (java.util.Map<String, String> state : states) {
+            Block b = base;
+            for (java.util.Map.Entry<String, String> p : state.entrySet()) b = b.withProperty(p.getKey(), p.getValue());
+            out.add(b);
+        }
+        if (out.isEmpty()) out.add(base);   // a block without states has just the one
+        return out;
     }
 
     // ── Scatter Pattern Parser ───────────────────────────────────────────────

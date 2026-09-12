@@ -32,7 +32,7 @@ public final class SelectionWarps {
 
     private SelectionWarps() {}
 
-    private record Mapping(Mask from, dev.buildpali.api.edit.pattern.Pattern to, Block typeOnly) {}
+    private record Mapping(Mask from, dev.buildpali.api.edit.pattern.Pattern to) {}
 
     /**
      * Palette Replace: {@code mapping} is "from>to; from>to; ..." — each block takes the first
@@ -47,12 +47,8 @@ public final class SelectionWarps {
             String from = pair.substring(0, gt).trim(), to = pair.substring(gt + 1).trim();
             try {
                 Mask mask = MaskParser.parse(from);
-                if (to.startsWith("^")) {
-                    String t = to.substring(1);
-                    maps.add(new Mapping(mask, null, new FabricBlockImpl(t.contains(":") ? t : "minecraft:" + t)));
-                } else {
-                    maps.add(new Mapping(mask, PatternParser.parse(to, ShapeBlockResolver::resolveBlock), null));
-                }
+                // ^spruce_stairs keeps the state: the session hands the pattern the current block
+                maps.add(new Mapping(mask, PatternParser.parse(to, ShapeBlockResolver::resolveBlock)));
             } catch (RuntimeException e) {
                 player.sendMessage(Text.literal("§cPalette replace: bad pair " + pair + " (" + e.getMessage() + ")"), false);
                 return;
@@ -62,18 +58,19 @@ public final class SelectionWarps {
             player.sendMessage(Text.literal("§cPalette replace: give pairs like stone>andesite; dirt>coarse_dirt"), false);
             return;
         }
+        final boolean[] bound = {false};
         run(player, (session, world, sel, pos) -> {
+            if (!bound[0]) {   // masks like >stone or #surface read the world
+                for (Mapping m : maps) {
+                    dev.buildpali.core.logic.edit.mask.MaskBinding.bind(m.from(), world, sel.getMin(), sel.getMax());
+                }
+                bound[0] = true;
+            }
             Block cur = world.getBlock(pos);
             String id = cur == null ? "minecraft:air" : cur.getId();
             for (Mapping m : maps) {
                 if (!m.from().test(pos, id)) continue;
-                if (m.typeOnly() != null) {
-                    Block b = m.typeOnly();
-                    if (cur != null) for (Map.Entry<String, String> p : cur.getProperties().entrySet()) b = b.withProperty(p.getKey(), p.getValue());
-                    session.setBlock(pos, b);
-                } else {
-                    session.setBlockWithPattern(pos, m.to());
-                }
+                session.setBlockWithPattern(pos, m.to(), cur);
                 return;
             }
         });

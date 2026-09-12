@@ -38,4 +38,13 @@ public interface Pattern {
      * @return the block that should be placed
      */
     Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock);
+
+    /**
+     * Whether {@link #apply} needs the block it replaces (to keep its state, say). Edit
+     * sessions read the world for it only when this says so: off the server thread each read
+     * is a trip to it, and a set of a few thousand blocks slowed to seconds.
+     */
+    default boolean readsCurrentBlock() {
+        return false;
+    }
 }

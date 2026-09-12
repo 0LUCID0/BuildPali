@@ -42,7 +42,7 @@ public interface Mask {
      * @return a new intersection (AND) mask
      */
     default Mask and(Mask other) {
-        return (pos, blockId) -> this.test(pos, blockId) && other.test(pos, blockId);
+        return CompositeMask.and(this, other);
     }
 
     /**
@@ -52,7 +52,7 @@ public interface Mask {
      * @return a new union (OR) mask
      */
     default Mask or(Mask other) {
-        return (pos, blockId) -> this.test(pos, blockId) || other.test(pos, blockId);
+        return CompositeMask.or(this, other);
     }
 
     /**
@@ -61,7 +61,7 @@ public interface Mask {
      * @return a new negation (NOT) mask
      */
     default Mask negate() {
-        return (pos, blockId) -> !this.test(pos, blockId);
+        return CompositeMask.not(this);
     }
 
     /**

@@ -257,6 +257,10 @@ public final class SelTransformHandler {
             return 0;
         }
         BlockPos3i min = selection.getMin(), max = selection.getMax();
+        // >stone, #surface, $plains... read the world
+        dev.buildpali.core.logic.edit.mask.MaskBinding.bind(mask,
+            new dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess((net.minecraft.server.world.ServerWorld) player.getWorld(), false),
+            min, max);
         long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
         if (volume > 8_000_000L) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",

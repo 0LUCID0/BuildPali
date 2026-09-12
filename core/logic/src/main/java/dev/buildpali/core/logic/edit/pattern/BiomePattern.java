@@ -65,7 +65,7 @@ public class BiomePattern implements Pattern {
 
     @Override
     public Block apply(PatternContext ctx, BlockPos3i pos, Block currentBlock) {
-        String playerId = ctx.getPlayer() != null
+        String playerId = ctx != null && ctx.getPlayer() != null
             ? ctx.getPlayer().getUniqueId().toString() : null;
         BiomeAccessor accessor = playerId != null ? BOUND.get(playerId) : null;
 
