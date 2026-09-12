@@ -93,6 +93,43 @@ public final class ClipboardEngine {
     }
 
     /**
+     * FastAsyncWorldEdit's //lazycopy: the selection by reference. Nothing is read now; every
+     * paste (or anything else that reads the clipboard) reads the region as it is then, so a
+     * lazy copy of a farm pastes the farm as it has grown since.
+     *
+     * @return the region's volume, or a negative {@code ERR_*} code
+     */
+    public static int lazyCopy(ServerPlayerEntity player) {
+        if (player == null) return ERR_NO_SELECTION;
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+        if (sel == null || !sel.isComplete()) return ERR_NO_SELECTION;
+        BlockPos3i min = sel.getMin(), max = sel.getMax();
+        long volume = volumeOf(min, max);
+        if (volume > maxVolume()) return ERR_TOO_LARGE;
+        ServerWorld world = (ServerWorld) player.getWorld();
+        dev.buildpali.api.region.Region shape = sel.getActiveRegion();
+        BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(),
+            new LazyClipboard(() -> readRegion(world, min, max, shape)));
+        return (int) volume;
+    }
+
+    /** A clipboard that reads its region each time it is read. */
+    private static final class LazyClipboard implements Clipboard {
+        private final java.util.function.Supplier<Clipboard> read;
+
+        LazyClipboard(java.util.function.Supplier<Clipboard> read) {
+            this.read = read;
+        }
+
+        @Override public dev.buildpali.api.clipboard.ClipboardBounds getBounds() { return read.get().getBounds(); }
+        @Override public BlockPos3i getOrigin() { return read.get().getOrigin(); }
+        @Override public Clipboard withOrigin(BlockPos3i newOrigin) { return read.get().withOrigin(newOrigin); }
+        @Override public dev.buildpali.api.clipboard.ClipboardMetadata getMetadata() { return read.get().getMetadata(); }
+        @Override public java.util.stream.Stream<dev.buildpali.api.clipboard.ClipboardBlockEntry> streamBlocks() { return read.get().streamBlocks(); }
+        @Override public int getBlockCount() { return read.get().getBlockCount(); }
+    }
+
+    /**
      * The player's selection as a clipboard, <em>without</em> touching their
      * clipboard or its history — for saving a selection straight to a blueprint.
      *
@@ -113,7 +150,12 @@ public final class ClipboardEngine {
      */
     private static Clipboard readRegion(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max,
                                         dev.buildpali.api.region.Region shape) {
-        WorldAccess access = new FabricWorldAccess((ServerWorld) player.getWorld());
+        return readRegion((ServerWorld) player.getWorld(), min, max, shape);
+    }
+
+    private static Clipboard readRegion(ServerWorld world, BlockPos3i min, BlockPos3i max,
+                                        dev.buildpali.api.region.Region shape) {
+        WorldAccess access = new FabricWorldAccess(world);
         ClipboardImpl clipboard = new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
         for (int x = min.getX(); x <= max.getX(); x++) {
             for (int y = min.getY(); y <= max.getY(); y++) {
@@ -143,7 +185,13 @@ public final class ClipboardEngine {
     public static int paste(ServerPlayerEntity player, BlockPos3i target, boolean ignoreAir) {
         if (player == null || target == null) return ERR_NO_SELECTION;
 
-        Clipboard clipboard = BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString());
+        // after /bp schem loadall, one of the loaded clipboards at random
+        return paste(player, ClipboardPool.forPaste(player.getUuidAsString()), target, ignoreAir);
+    }
+
+    /** Pastes {@code clipboard} (not necessarily the player's current one) with its offsets from {@code target}. */
+    public static int paste(ServerPlayerEntity player, Clipboard clipboard, BlockPos3i target, boolean ignoreAir) {
+        if (player == null || target == null) return ERR_NO_SELECTION;
         if (clipboard == null || clipboard.getBlockCount() == 0) return ERR_NO_SELECTION;
         if (clipboard.getBlockCount() > maxVolume()) return ERR_TOO_LARGE;
 

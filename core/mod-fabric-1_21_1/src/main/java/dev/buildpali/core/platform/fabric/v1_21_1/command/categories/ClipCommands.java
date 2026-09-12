@@ -48,6 +48,24 @@ public final class ClipCommands {
             .then(CommandManager.literal("-eb")
                 .executes(ctx -> BasicClipboardActionHandler.executeCopyWithOptions(ctx, true, true))));
 
+        // /bp clip lazycopy — FastAsyncWorldEdit's //lazycopy: the selection by reference; each paste reads it as it is then
+        clip.then(CommandManager.literal("lazycopy")
+            .executes(ctx -> {
+                var player = ctx.getSource().getPlayer();
+                if (player == null) return 0;
+                int n = dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine.lazyCopy(player);
+                if (n == dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine.ERR_TOO_LARGE) {
+                    ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
+                    return 0;
+                }
+                if (n < 0) {
+                    ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
+                    return 0;
+                }
+                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clipboard.lazycopied", "count", String.valueOf(n)), false);
+                return 1;
+            }));
+
         clip.then(CommandManager.literal("cut")
             .executes(BasicClipboardActionHandler::executeCut)
             .then(CommandManager.literal("-e")

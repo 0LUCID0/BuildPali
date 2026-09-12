@@ -132,6 +132,21 @@ public final class EditorInteractionTestHarness {
         }
     }
 
+    /** brush.item_hoe_tills: ticks since the click. */
+    private static int itemStep = 0;
+
+    /** brush.secondary_left_click: ticks since the left click. */
+    private static int leftStep = 0;
+
+    /** clip.lazycopy_reads_at_paste: the stepper. */
+    private static int lazyStep = 0;
+
+    /** clipboard.copy_paste: ticks since the copy (0 = not yet copied). */
+    private static int copyStep = 0;
+
+    /** schem.loadall_random_paste: the stepper's tick. */
+    private static int poolStep = 0;
+
     /** util.confirm_over_limit: the stepper, and whether the set was held before the confirm. */
     private static int confirmStep = 0;
     private static boolean confirmHeld = false;
@@ -1114,10 +1129,19 @@ public final class EditorInteractionTestHarness {
         //     이전에는 /bp clip copy 가 레지스트리에 없어서 "Unknown command" 로 죽어 있었다.
         CASES.add(new Case("clipboard.copy_paste", 20,
             () -> { selRegion(20, 1, 3); GuiEditorPackets.op("set", "stone"); }, // 4^3 = 64
-            () -> GuiEditorPackets.op("copy"),
+            () -> copyStep = 0,
             () -> {
                 // 같은 영역 안 빈 자리에 붙여넣어 검증 가능하게 한다.
                 GuiEditorPackets.pasteAt(regionMin(20).add(6, 1, 1));
+            },
+            // the copy reads the world: a run's first set can take longer than the prep wait, and
+            // copied air left the ghost store empty — copy once the 64 are there, paste 20 ticks on
+            () -> {
+                if (copyStep == 0) {
+                    if (countOf(MC, 20, "minecraft:stone") < 64) return false;
+                    GuiEditorPackets.op("copy");
+                }
+                return ++copyStep > 20;
             },
             () -> {
                 int stone = countOf(MC, 20, "minecraft:stone");
@@ -4774,6 +4798,185 @@ public final class EditorInteractionTestHarness {
                     : "FAIL held before confirm " + confirmHeld + ", gold after " + gold + "/27";
             }, 1));
 
+        // FastAsyncWorldEdit 의 //schem loadall — 폴더의 블루프린트를 한꺼번에 들고, 붙여넣을 때마다 하나를 무작위로.
+        //     금 하나·다이아 하나를 폴더에 저장하고 loadall 한 뒤, 클립보드 브러시로 5×5 바닥을 25번 찍으면 모두 금이나
+        //     다이아가 되고 둘 다 나온다(모두 같을 확률 2^-24).
+        CASES.add(new Case("schem.loadall_random_paste", 164,
+            () -> {
+                BlockPos r = regionMin(164);
+                GuiEditorPackets.selectPos(1, r.add(3, 1, 3));
+                GuiEditorPackets.selectPos(2, r.add(7, 1, 7));
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.selectPos(1, r.add(1, 5, 10));
+                GuiEditorPackets.selectPos(2, r.add(1, 5, 10));
+                GuiEditorPackets.op("set", "gold_block");
+                GuiEditorPackets.selectPos(1, r.add(3, 5, 10));
+                GuiEditorPackets.selectPos(2, r.add(3, 5, 10));
+                GuiEditorPackets.op("set", "diamond_block");
+            },
+            () -> poolStep = 0,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(164);
+                if (poolStep == 0) {
+                    // the copies read the world: wait for the prep's blocks
+                    if (!(serverHas(r.add(1, 5, 10), "minecraft:gold_block") && serverHas(r.add(3, 5, 10), "minecraft:diamond_block")
+                            && serverHas(r.add(7, 1, 7), "minecraft:stone"))) return false;
+                    runCommand("sel pos1 " + xyz(r.add(1, 5, 10)).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(r.add(1, 5, 10)).replace(',', ' '));
+                    runCommand("clip copy");
+                    runCommand("schem save bp_pool_probe/a");
+                    runCommand("sel pos1 " + xyz(r.add(3, 5, 10)).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(r.add(3, 5, 10)).replace(',', ' '));
+                    runCommand("clip copy");
+                    runCommand("schem save bp_pool_probe/b");
+                    runCommand("schem loadall bp_pool_probe");
+                    runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
+                    runCommand("brush clipboard");
+                    teleportLooking(r.add(5, 4, 5), 0f, 90f);
+                    poolStep = 1;
+                    return false;
+                }
+                if (poolStep == 1) {
+                    if (!(playerNear(r.add(5, 4, 5), 1.5) && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK))) return false;
+                    poolStep = 2;
+                    return false;
+                }
+                int step = poolStep++ - 2;
+                if (step % 4 == 0 && step / 4 < 25) rightClickBlock(r.add(3 + (step / 4) % 5, 1, 3 + (step / 4) / 5));
+                return step >= 25 * 4 + 8;
+            },
+            () -> {
+                BlockPos r = regionMin(164);
+                int gold = countIn(new BlockPos[]{r.add(3, 1, 3), r.add(7, 1, 7)}, "minecraft:gold_block");
+                int diamond = countIn(new BlockPos[]{r.add(3, 1, 3), r.add(7, 1, 7)}, "minecraft:diamond_block");
+                runCommand("brush none");
+                runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+                runCommand("schem delete bp_pool_probe/a");
+                runCommand("schem delete bp_pool_probe/b");
+                runCommand("schem clear");
+                poolStep = 0;
+                return (gold + diamond == 25 && gold > 0 && diamond > 0)
+                    ? "PASS loadall held both blueprints: 25 dabs pasted " + gold + " gold and " + diamond + " diamond"
+                    : "FAIL gold " + gold + ", diamond " + diamond + " (want 25 in all, both)";
+            }, 28));
+
+        // FastAsyncWorldEdit 의 //lazycopy — 참조로 복사하고 붙여넣을 때 읽는다. 금을 lazycopy 한 뒤 그 자리를 다이아로
+        //     바꾸고 붙여넣으면 다이아가 붙는다(즉시 복사였다면 금).
+        CASES.add(new Case("clip.lazycopy_reads_at_paste", 165,
+            () -> {
+                BlockPos a = regionMin(165).add(2, 2, 2);
+                GuiEditorPackets.selectPos(1, a);
+                GuiEditorPackets.selectPos(2, a);
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> lazyStep = 0,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(165), a = r.add(2, 2, 2);
+                if (lazyStep == 0) {
+                    if (!serverHas(a, "minecraft:gold_block")) return false;
+                    runCommand("sel pos1 " + xyz(a).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(a).replace(',', ' '));
+                    runCommand("clip lazycopy");
+                    GuiEditorPackets.selectPos(1, a);
+                    GuiEditorPackets.selectPos(2, a);
+                    GuiEditorPackets.op("set", "diamond_block");
+                    lazyStep = 1;
+                    return false;
+                }
+                if (lazyStep == 1) {
+                    if (!serverHas(a, "minecraft:diamond_block")) return false;
+                    GuiEditorPackets.pasteAt(r.add(8, 2, 2));
+                    lazyStep = 2;
+                    return false;
+                }
+                return ++lazyStep > 20;
+            },
+            () -> {
+                BlockPos b = regionMin(165).add(8, 2, 2);
+                boolean diamond = serverHas(b, "minecraft:diamond_block");
+                boolean gold = serverHas(b, "minecraft:gold_block");
+                lazyStep = 0;
+                return diamond
+                    ? "PASS the lazy copy pasted the block as it was at paste time (diamond, not the gold it was at copy time)"
+                    : "FAIL pasted " + (gold ? "gold (read at copy time)" : "nothing");
+            }, 3));
+
+        // FastAsyncWorldEdit 의 /secondary — 한 아이템에 왼쪽 클릭 브러시. 막대에 금 구(반경 1)를 왼쪽 클릭으로 걸고
+        //     돌 바닥을 왼쪽 클릭하면, 블록이 부서지는 대신 금이 된다.
+        CASES.add(new Case("brush.secondary_left_click", 166,
+            () -> {
+                BlockPos r = regionMin(166);
+                GuiEditorPackets.selectPos(1, r.add(3, 1, 3));
+                GuiEditorPackets.selectPos(2, r.add(7, 1, 7));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
+                runCommand("brush secondary sphere gold_block 1");
+                teleportLooking(regionMin(166).add(5, 4, 5), 0f, 90f);
+                leftStep = 0;
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(166);
+                if (leftStep == 0) {
+                    if (!(playerNear(r.add(5, 4, 5), 1.5) && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK)
+                            && serverHas(r.add(7, 1, 7), "minecraft:stone"))) return false;
+                    leftClickBlock(r.add(5, 1, 5));
+                }
+                return ++leftStep > 20;
+            },
+            () -> {
+                BlockPos r = regionMin(166);
+                boolean gold = serverHas(r.add(5, 1, 5), "minecraft:gold_block") && serverHas(r.add(5, 2, 5), "minecraft:gold_block");
+                runCommand("brush none");
+                runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+                leftStep = 0;
+                return gold
+                    ? "PASS a left click with the stick painted the gold sphere instead of breaking the stone"
+                    : "FAIL no gold where the left click landed (" + (serverHas(r.add(5, 1, 5), "minecraft:air") ? "the stone was broken" : "nothing happened") + ")";
+            }, 2));
+
+        // WorldEdit 의 아이템 브러시(//brush apply ... item) — 브러시 안의 블록에 아이템을 쓴다. 다이아 괭이(반경 2)로 흙
+        //     바닥을 오른쪽 클릭하면 원판 안 흙이 경작지가 되고, undo 가 되돌린다(아이템 사용은 월드를 바로 바꾸지만
+        //     세션으로 다시 쓴다).
+        CASES.add(new Case("brush.item_hoe_tills", 167,
+            () -> {
+                BlockPos r = regionMin(167);
+                GuiEditorPackets.selectPos(1, r.add(3, 1, 3));
+                GuiEditorPackets.selectPos(2, r.add(7, 1, 7));
+                GuiEditorPackets.op("set", "dirt");
+            },
+            () -> {
+                runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
+                runCommand("brush item minecraft:diamond_hoe 2");
+                teleportLooking(regionMin(167).add(5, 4, 5), 0f, 90f);
+                itemStep = 0;
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(167);
+                if (itemStep == 0) {
+                    if (!(playerNear(r.add(5, 4, 5), 1.5) && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK)
+                            && serverHas(r.add(7, 1, 7), "minecraft:dirt"))) return false;
+                    rightClickBlock(r.add(5, 1, 5));
+                }
+                return ++itemStep > 20;
+            },
+            () -> {
+                BlockPos r = regionMin(167);
+                int farmland = countIn(new BlockPos[]{r.add(3, 1, 3), r.add(7, 1, 7)}, "minecraft:farmland");
+                boolean corner = serverHas(r.add(3, 1, 3), "minecraft:dirt");   // outside the disc
+                runCommand("brush none");
+                runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+                itemStep = 0;
+                return (farmland >= 10 && corner)
+                    ? "PASS the hoe brush tilled " + farmland + " dirt blocks in its disc into farmland; the corner stayed dirt"
+                    : "FAIL farmland " + farmland + " (want the disc's 13), corner still dirt " + corner;
+            }, 2));
+
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
         //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clip list 는 (전엔 없는 엔진 명령으로
         //     갔다) 각자 답한다.
@@ -6091,7 +6294,7 @@ public final class EditorInteractionTestHarness {
         "sys limit", "sys help edit", "edit flora 5", "shape flora 3 5",
         "brush catenary stone 1.3 1 -hs", "brush surfacespline stone 1 0.5", "brush sweep 5", "brush cliff 4", "brush image bp_test_colour 3", "brush none",
         // were "requires 3DIO" stubs in dev runs; save/load are driven by schem.cli_roundtrip
-        "schem list", "schem formats",
+        "schem list", "schem formats", "schem loadall bp_no_such_folder", "schem unload",
         "util physics off",
     };
 

@@ -27,8 +27,31 @@ import net.minecraft.world.World;
  */
 public class BrushEventHandler {
 
+    /**
+     * Appended to an item id for its left-click brush (FastAsyncWorldEdit's /secondary); the
+     * plain item id is its right-click brush.
+     */
+    public static final String SECONDARY = "#secondary";
+
     public static void register() {
         UseBlockCallback.EVENT.register(BrushEventHandler::onUseBlock);
+        net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register(BrushEventHandler::onAttackBlock);
+    }
+
+    /** A left click with an item that has a left-click brush: the brush, instead of breaking the block. */
+    private static ActionResult onAttackBlock(PlayerEntity player, World world, Hand hand, BlockPos pos, net.minecraft.util.math.Direction direction) {
+        if (world.isClient() || !(player instanceof ServerPlayerEntity serverPlayer) || hand != Hand.MAIN_HAND) {
+            return ActionResult.PASS;
+        }
+        ItemStack heldItem = serverPlayer.getStackInHand(hand);
+        BrushManager brushManager = BuildPaliCoreFabricMod.getBrushManager();
+        if (heldItem.isEmpty() || brushManager == null) return ActionResult.PASS;
+        String itemId = Registries.ITEM.getId(heldItem.getItem()).toString();
+        BrushTool brush = brushManager.getPlayerBrush(serverPlayer.getUuidAsString(), itemId + SECONDARY);
+        if (brush == null) return ActionResult.PASS;
+        dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace.note(serverPlayer, true, "left brush " + brush.getBrushId(), pos);
+        BrushApplyExecutor.applyAt(serverPlayer, brush, BlockPos3i.of(pos.getX(), pos.getY(), pos.getZ()));
+        return ActionResult.SUCCESS;   // the block isn't broken
     }
 
     private static ActionResult onUseBlock(PlayerEntity player, World world, Hand hand, BlockHitResult hitResult) {

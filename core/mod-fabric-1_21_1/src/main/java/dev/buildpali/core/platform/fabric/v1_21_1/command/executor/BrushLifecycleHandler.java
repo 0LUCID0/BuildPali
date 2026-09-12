@@ -31,6 +31,10 @@ public final class BrushLifecycleHandler {
 
             BrushManager manager = binding.manager();
             var removed = manager.unbindBrush(binding.playerId(), binding.itemId());
+            // and the item's left-click brush (/bp brush secondary)
+            var removedLeft = manager.unbindBrush(binding.playerId(),
+                binding.itemId() + dev.buildpali.core.platform.fabric.v1_21_1.event.BrushEventHandler.SECONDARY);
+            if (removed == null) removed = removedLeft;
 
             if (removed != null) {
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.unbound", "item", binding.itemId()), false);

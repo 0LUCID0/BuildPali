@@ -40,7 +40,8 @@ public final class BrushApplyExecutor {
 
     /** WorldEdit's clipboard brush: the clipboard pasted with its centre on the clicked block. */
     private static int pasteCentred(ServerPlayerEntity player, BlockPos3i at) {
-        var clipboard = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString());
+        // after /bp schem loadall, one of the loaded clipboards at random
+        var clipboard = dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardPool.forPaste(player.getUuidAsString());
         if (clipboard == null || clipboard.getBlockCount() == 0) {
             player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.clipboard.empty"), true);
             return 0;
@@ -54,7 +55,7 @@ public final class BrushApplyExecutor {
         });
         if (lo[0] == Integer.MAX_VALUE) return 0;
         BlockPos3i corner = BlockPos3i.of(at.getX() - (lo[0] + hi[0]) / 2, at.getY() - (lo[1] + hi[1]) / 2, at.getZ() - (lo[2] + hi[2]) / 2);
-        return dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine.paste(player, corner, true);
+        return dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine.paste(player, clipboard, corner, true);
     }
 
     /** @return number of block writes queued, or -1 on failure. */

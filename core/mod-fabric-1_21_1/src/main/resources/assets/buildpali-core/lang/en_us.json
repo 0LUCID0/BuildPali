@@ -937,5 +937,13 @@
     "help.category.brush.path.desc": "Click points, then draw along them",
     "help.cmd.brush.catenary": "A rope hanging between two clicks",
     "help.cmd.brush.surfacespline": "A path on the ground through clicks",
-    "help.cmd.brush.sweep": "Your clipboard along a curve"
+    "help.cmd.brush.sweep": "Your clipboard along a curve",
+    "msg.schem.loadall.done": "{prefix} §aHolding {count} blueprints from {folder}: each paste takes one at random",
+    "msg.schem.loadall.none": "{prefix} §cNo blueprints in {folder}",
+    "msg.schem.unloaded": "{prefix} §a{name} is out of the pool",
+    "msg.schem.unloaded.all": "{prefix} §aThe blueprint pool is let go; your clipboard stays",
+    "msg.schem.unload.none": "{prefix} §c{name} isn't in the pool",
+    "msg.schem.cleared": "{prefix} §aClipboard and blueprint pool emptied",
+    "msg.clipboard.lazycopied": "{prefix} §aLazy copy: {count} blocks by reference; each paste reads them as they are then",
+    "msg.brush.secondary": "{prefix} §aLeft click with {item}: {brush}; right click keeps its brush"
 }

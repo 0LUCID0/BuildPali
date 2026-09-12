@@ -60,6 +60,32 @@ public final class SchemCommands {
                 .executes(ctx -> executeLoad(ctx, StringArgumentType.getString(ctx, "name"), true))));
         schem.then(CommandManager.literal("list")
             .executes(SchemCommands::executeList));
+        // /bp schem loadall <folder> — FastAsyncWorldEdit's //schem loadall: every blueprint in the folder
+        //     ("/" the top) held at once; each paste and clipboard-brush dab takes one of them at random
+        schem.then(CommandManager.literal("loadall")
+            .then(CommandManager.argument("folder", StringArgumentType.greedyString())
+                .suggests(SchemCommands::suggestFolders)
+                .executes(ctx -> executeLoadAll(ctx, StringArgumentType.getString(ctx, "folder")))));
+        // /bp schem unload [name] — FastAsyncWorldEdit's //schem unload: one blueprint out of the loadall pool, or the pool
+        schem.then(CommandManager.literal("unload")
+            .executes(ctx -> executeUnload(ctx, null))
+            .then(CommandManager.argument("name", StringArgumentType.greedyString())
+                .suggests((ctx, b) -> {
+                    var p = ctx.getSource().getPlayer();
+                    if (p != null) dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardPool.names(p.getUuidAsString()).forEach(b::suggest);
+                    return b.buildFuture();
+                })
+                .executes(ctx -> executeUnload(ctx, StringArgumentType.getString(ctx, "name")))));
+        // /bp schem clear — FastAsyncWorldEdit's //schem clear: the clipboard, and any loadall pool, emptied
+        schem.then(CommandManager.literal("clear")
+            .executes(ctx -> {
+                var p = ctx.getSource().getPlayer();
+                if (p == null) return 0;
+                dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardPool.clear(p.getUuidAsString());
+                BuildPaliCoreFabricMod.setPlayerClipboard(p.getUuidAsString(), null);
+                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.cleared"), false);
+                return 1;
+            }));
         schem.then(CommandManager.literal("delete")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "schem", "delete"))
             .then(CommandManager.argument("name", PatternArgumentType.pattern())
@@ -213,6 +239,64 @@ public final class SchemCommands {
     }
 
     /** Loads into the clipboard; with {@code paste}, also pastes at the player like /bp clip paste. */
+    /** Most blueprints one loadall holds. */
+    private static final int MAX_POOL = 64;
+
+    private static int executeLoadAll(CommandContext<ServerCommandSource> ctx, String folder) {
+        ServerCommandSource source = ctx.getSource();
+        try {
+            ServerPlayerEntity player = source.getPlayerOrThrow();
+            String f = folder.trim().replaceAll("^/+|/+$", "");
+            String shown = f.isEmpty() ? "/" : f;
+            Map<String, dev.buildpali.api.clipboard.Clipboard> loaded = new java.util.LinkedHashMap<>();
+            for (SchematicManagerState.SchematicInfo info : manager().list()) {
+                String n = info.getName();
+                if (n == null) continue;
+                // the folder's own blueprints, not its subfolders'
+                boolean here = f.isEmpty() ? n.indexOf('/') < 0
+                    : n.startsWith(f + "/") && n.indexOf('/', f.length() + 1) < 0;
+                if (!here) continue;
+                if (loaded.size() >= MAX_POOL) break;
+                try {
+                    var clipboard = manager().load(n);
+                    if (clipboard != null && clipboard.getBlockCount() > 0) loaded.put(n, clipboard);
+                } catch (Exception ignored) {
+                    // one that won't read leaves the rest
+                }
+            }
+            if (loaded.isEmpty()) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.schem.loadall.none", "folder", shown));
+                return 0;
+            }
+            dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardPool.set(player.getUuidAsString(), loaded);
+            int count = loaded.size();
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.loadall.done",
+                "count", String.valueOf(count), "folder", shown), false);
+            return 1;
+        } catch (Exception e) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+            return 0;
+        }
+    }
+
+    private static int executeUnload(CommandContext<ServerCommandSource> ctx, String name) {
+        ServerCommandSource source = ctx.getSource();
+        var player = source.getPlayer();
+        if (player == null) return 0;
+        String id = player.getUuidAsString();
+        if (name == null) {
+            dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardPool.clear(id);
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.unloaded.all"), false);
+            return 1;
+        }
+        if (!dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardPool.unload(id, name.trim())) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.schem.unload.none", "name", name.trim()));
+            return 0;
+        }
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.unloaded", "name", name.trim()), false);
+        return 1;
+    }
+
     private static int executeLoad(CommandContext<ServerCommandSource> ctx, String name, boolean paste) {
         ServerCommandSource source = ctx.getSource();
         try {

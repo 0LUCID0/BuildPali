@@ -30,6 +30,43 @@ public final class BrushCommands {
         }
     }
 
+    /** Runs the brush line, then moves what it bound to the held item's left click; the right-click brush stays. */
+    private static int bindSecondary(CommandContext<ServerCommandSource> ctx, CommandDispatcher<ServerCommandSource> dispatcher,
+                                     String line) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var player = ctx.getSource().getPlayer();
+        var manager = BrushCommandExecutor.getBrushManager();
+        if (player == null || manager == null) return 0;
+        var held = player.getMainHandStack();
+        if (held.isEmpty()) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.tool.no_item"));
+            return 0;
+        }
+        String id = player.getUuidAsString();
+        String item = net.minecraft.registry.Registries.ITEM.getId(held.getItem()).toString();
+        var right = manager.getPlayerBrush(id, item);
+        dispatcher.execute("bp brush " + line, ctx.getSource());
+        var made = manager.getPlayerBrush(id, item);
+        if (made == null || made == right) return 0;   // the brush line failed and said why
+        manager.bindBrush(id, item + dev.buildpali.core.platform.fabric.v1_21_1.event.BrushEventHandler.SECONDARY, made);
+        if (right != null) manager.bindBrush(id, item, right);
+        else manager.unbindBrush(id, item);
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.secondary", "brush", made.getDisplayName(), "item", item), false);
+        return 1;
+    }
+
+    private static int bindItem(CommandContext<ServerCommandSource> ctx, int radius, int density, String faceName) {
+        var id = net.minecraft.command.argument.IdentifierArgumentType.getIdentifier(ctx, "item");
+        var item = net.minecraft.registry.Registries.ITEM.getOrEmpty(id).orElse(null);
+        net.minecraft.util.math.Direction face = net.minecraft.util.math.Direction.byName(faceName);
+        if (item == null || item == net.minecraft.item.Items.AIR || face == null) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message",
+                item == null || item == net.minecraft.item.Items.AIR ? "No item called " + id : "A face is up, down, north, south, east or west: " + faceName));
+            return 0;
+        }
+        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+            new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ItemUseBrush(radius, item, density, face));
+    }
+
     private static int bindShatter(CommandContext<ServerCommandSource> ctx, String patternSpec, int radius, int pieces) {
         try {
             var pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(patternSpec,
@@ -183,6 +220,17 @@ public final class BrushCommands {
             .executes(BrushCommandExecutor::executeBrushUnbind)
         );
 
+        // /bp brush primary <brush ...> and /bp brush secondary <brush ...> — FastAsyncWorldEdit's /primary and
+        //     /secondary: one item, a brush on right click and another on left click (left click then paints
+        //     instead of breaking). primary is the usual binding; secondary moves what the brush line binds to
+        //     left click and keeps the right-click brush.
+        brush.then(CommandManager.literal("primary")
+            .then(CommandManager.argument("brush", StringArgumentType.greedyString())
+                .executes(ctx -> dispatcher.execute("bp brush " + StringArgumentType.getString(ctx, "brush"), ctx.getSource()))));
+        brush.then(CommandManager.literal("secondary")
+            .then(CommandManager.argument("brush", StringArgumentType.greedyString())
+                .executes(ctx -> bindSecondary(ctx, dispatcher, StringArgumentType.getString(ctx, "brush")))));
+
         // /bp brush apply - 바라보는 블록에 활성 브러시 적용 (WorldEdit 방식)
         brush.then(CommandManager.literal("apply")
             .executes(BrushCommandExecutor::executeBrushApply)
@@ -227,6 +275,24 @@ public final class BrushCommands {
                     .executes(ctx -> bindCircle(ctx, IntegerArgumentType.getInteger(ctx, "radius"), false))
                     .then(CommandManager.literal("-f")
                         .executes(ctx -> bindCircle(ctx, IntegerArgumentType.getInteger(ctx, "radius"), true))))));
+
+        // /bp brush item <item> [radius] [density] [face] — WorldEdit's item brushes (//brush apply|paint ... item):
+        //     the item used on the blocks under the brush as a right click on that face (bone meal, a hoe, a
+        //     shovel...), density% of them; one undo takes it back
+        brush.then(CommandManager.literal("item")
+            .then(CommandManager.argument("item", net.minecraft.command.argument.IdentifierArgumentType.identifier())
+                .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestIdentifiers(net.minecraft.registry.Registries.ITEM.getIds(), b))
+                .executes(ctx -> bindItem(ctx, 2, 100, "up"))
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(0, 16))
+                    .executes(ctx -> bindItem(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 100, "up"))
+                    .then(CommandManager.argument("density", IntegerArgumentType.integer(1, 100))
+                        .executes(ctx -> bindItem(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
+                            IntegerArgumentType.getInteger(ctx, "density"), "up"))
+                        .then(CommandManager.argument("face", StringArgumentType.word())
+                            .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(
+                                java.util.List.of("up", "down", "north", "south", "east", "west"), b))
+                            .executes(ctx -> bindItem(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
+                                IntegerArgumentType.getInteger(ctx, "density"), StringArgumentType.getString(ctx, "face"))))))));
 
         // /bp brush shatter [pattern] [radius] [pieces] — FastAsyncWorldEdit's shatter brush: the ground in the
         //     sphere breaks into pieces, the pattern (air) along the cracks

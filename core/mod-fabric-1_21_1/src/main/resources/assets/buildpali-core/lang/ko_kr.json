@@ -937,5 +937,13 @@
     "help.category.brush.path.desc": "점을 찍고 그 길을 따라 그리기",
     "help.cmd.brush.catenary": "두 클릭 사이에 늘어진 줄",
     "help.cmd.brush.surfacespline": "클릭한 점들을 잇는 지면 위의 길",
-    "help.cmd.brush.sweep": "곡선을 따라 놓이는 클립보드"
+    "help.cmd.brush.sweep": "곡선을 따라 놓이는 클립보드",
+    "msg.schem.loadall.done": "{prefix} §a{folder} 의 블루프린트 {count}개를 들었습니다: 붙여넣을 때마다 하나를 무작위로",
+    "msg.schem.loadall.none": "{prefix} §c{folder} 에 블루프린트가 없습니다",
+    "msg.schem.unloaded": "{prefix} §a{name} 을(를) 목록에서 뺐습니다",
+    "msg.schem.unloaded.all": "{prefix} §a블루프린트 목록을 놓았습니다; 클립보드는 그대로",
+    "msg.schem.unload.none": "{prefix} §c{name} 은(는) 목록에 없습니다",
+    "msg.schem.cleared": "{prefix} §a클립보드와 블루프린트 목록을 비웠습니다",
+    "msg.clipboard.lazycopied": "{prefix} §a지연 복사: {count} 블록을 참조로; 붙여넣을 때마다 그때의 모습을 읽습니다",
+    "msg.brush.secondary": "{prefix} §a{item} 왼쪽 클릭: {brush}; 오른쪽 클릭 브러시는 그대로"
 }
