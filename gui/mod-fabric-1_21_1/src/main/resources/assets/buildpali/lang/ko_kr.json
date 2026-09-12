@@ -1191,6 +1191,7 @@
   "gui.panel.sel.lasso.need3": "올가미는 꼭짓점이 3개 이상 필요합니다",
   "gui.panel.sel.filter": "선택 거르기",
   "gui.panel.sel.filter.apply": "마스크에 맞는 블록만 남기기",
+  "gui.panel.sel.trim": "이 블록들에 맞게 선택 영역 줄이기",
   "gui.panel.text.header": "글자",
   "gui.panel.text.scale": "글자 크기",
   "gui.panel.text.depth": "두께",

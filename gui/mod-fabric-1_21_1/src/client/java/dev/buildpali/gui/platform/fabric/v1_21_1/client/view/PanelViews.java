@@ -854,6 +854,9 @@ public class PanelViews {
         content.child(w(filterBox));
         content.child(fullWidthBtn(Text.translatable("gui.panel.sel.filter.apply").getString(),
             b -> GuiEditorPackets.selFilter(filterBox.getText())));
+        // WorldEdit's //trim: shrink the selection to the blocks matching the same mask
+        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.trim").getString(),
+            b -> GuiEditorPackets.bpCommand("sel trim " + (filterBox.getText().isBlank() ? "#existing" : filterBox.getText().trim()))));
 
         content.child(fullWidthBtn(Text.translatable("gui.panel.sel.clear").getString(), b -> CommandBuilder.sendClearSelectionCommand()));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));

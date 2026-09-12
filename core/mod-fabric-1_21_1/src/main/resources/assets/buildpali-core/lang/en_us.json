@@ -194,6 +194,8 @@
     "msg.schem.requires_3dio":  "{prefix} §c3DIO module required",
     "msg.remap.started":  "{prefix} §eRemapping started",
     "msg.selection.contracted":  "{prefix} §aSelection contracted: {amount}",
+    "msg.selection.trimmed": "{prefix} §aSelection trimmed to the {mask} blocks: {size}",
+    "msg.selection.trim_none": "{prefix} §eNothing in the selection matches {mask}; the selection is unchanged",
     "msg.selection.cleared":  "{prefix} §aSelection cleared",
     "msg.selection.shifted":  "{prefix} §aSelection shifted: {direction} {amount}",
     "msg.preflight.none":  "{prefix} §7No pending operation to confirm",

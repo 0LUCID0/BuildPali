@@ -57,6 +57,8 @@ public final class EditorInteractionTestHarness {
     private static int fluidWaterMid = -1;
     private static boolean fluidLoggedMid = false;
     private static String styleBefore = "", styleExported = "", styleImportError = "";
+    /** sel.trim_to_blocks: the client selection after the first trim. */
+    private static double[] trimFirst;
     private static int styleMagentaBefore = -1, styleMagentaSet = -1, styleMagentaReset = -1, styleMagentaImported = -1;
     private static int styleStep = 0, styleBright = -1;
     private static boolean styleLightButton = false, stylePresetLight = false;
@@ -3969,6 +3971,40 @@ public final class EditorInteractionTestHarness {
                     ? "PASS two dabs 6 blocks apart joined into an unbroken 7-block line, one block thick"
                     : "FAIL line " + line + "/7 (2 = the dabs weren't joined) oneThick=" + thin;
             }, 2));
+
+        // WorldEdit 의 //trim — 12³ 선택 안에 블록 셋(돌, 금, 돌)이 흩어져 있으면 sel trim 은 선택을
+        //     셋을 감싸는 가장 작은 상자(2,3,4)~(7,5,9)로 줄이고, sel trim gold_block 은 금 한 칸으로 줄인다.
+        CASES.add(new Case("sel.trim_to_blocks", 129,
+            () -> {
+                BlockPos r = regionMin(129);
+                for (Object[] b : new Object[][]{{r.add(2, 3, 4), "stone"}, {r.add(5, 4, 6), "gold_block"}, {r.add(7, 5, 9), "stone"}}) {
+                    GuiEditorPackets.selectPos(1, (BlockPos) b[0]);
+                    GuiEditorPackets.selectPos(2, (BlockPos) b[0]);
+                    GuiEditorPackets.op("set", (String) b[1]);
+                }
+            },
+            () -> {
+                BlockPos r = regionMin(129);
+                runCommand("sel pos1 " + xyz(r).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(11, 11, 11)).replace(',', ' '));
+                runCommand("sel trim");
+            },
+            () -> {
+                trimFirst = selBounds();
+                runCommand("sel trim minecraft:gold_block");
+            },
+            () -> {
+                BlockPos r = regionMin(129);
+                double[] second = selBounds();
+                double[] wantFirst = {r.getX() + 2, r.getY() + 3, r.getZ() + 4, r.getX() + 8, r.getY() + 6, r.getZ() + 10};
+                double[] wantSecond = {r.getX() + 5, r.getY() + 4, r.getZ() + 6, r.getX() + 6, r.getY() + 5, r.getZ() + 7};
+                boolean first = java.util.Arrays.equals(trimFirst, wantFirst);
+                boolean gold = java.util.Arrays.equals(second, wantSecond);
+                return (first && gold)
+                    ? "PASS sel trim shrank 12³ to the 6×3×6 box around the three blocks; trim gold_block to the one gold block"
+                    : "FAIL trim " + java.util.Arrays.toString(trimFirst) + " want " + java.util.Arrays.toString(wantFirst)
+                        + " / gold " + java.util.Arrays.toString(second) + " want " + java.util.Arrays.toString(wantSecond);
+            }, 3));
 
         // 스타일 편집기 — Axiom 의 Style Editor. 창 배경을 자홍색으로 바꾸면 오른쪽 도크가 실제로
         //     자홍색으로 칠해져야 하고(예전 테마 설정은 저장만 되고 아무 데서도 안 읽혔다), 내보낸 한 줄을

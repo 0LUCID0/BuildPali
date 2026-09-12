@@ -1191,6 +1191,7 @@
   "gui.panel.sel.lasso.need3": "A lasso needs at least 3 corners",
   "gui.panel.sel.filter": "Filter selection",
   "gui.panel.sel.filter.apply": "Keep only blocks matching the mask",
+  "gui.panel.sel.trim": "Trim the selection to these blocks",
   "gui.panel.text.header": "Text",
   "gui.panel.text.scale": "Letter size",
   "gui.panel.text.depth": "Depth",

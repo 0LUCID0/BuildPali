@@ -257,6 +257,8 @@
     "msg.sel.undo.success":  "{prefix} §a↩ 선택 취소",
     "msg.sel.undo.none":  "{prefix} §7선택 취소할 것 없음",
     "msg.selection.contracted":  "{prefix} §a선택 축소됨: {amount}",
+    "msg.selection.trimmed": "{prefix} §a선택 영역을 {mask} 블록에 맞춰 줄였습니다: {size}",
+    "msg.selection.trim_none": "{prefix} §e선택 영역에 {mask}에 맞는 블록이 없어 그대로 둡니다",
     "msg.selection.cleared":  "{prefix} §a선택 해제됨",
     "msg.selection.shifted":  "{prefix} §a선택 이동됨: {direction} {amount}",
     "msg.sp.disabled":  "{prefix} §a슈퍼픽악스 비활성화",

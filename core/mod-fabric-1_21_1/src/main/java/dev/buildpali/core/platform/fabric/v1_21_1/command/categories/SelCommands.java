@@ -94,6 +94,12 @@ public final class SelCommands {
             .executes(SelCommandExecutor::executeExpandVert));
 
         // ========== CONTRACT ==========
+        // /bp sel trim [mask] — WorldEdit's //trim: the smallest box around the matching blocks
+        sel.then(CommandManager.literal("trim")
+            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler.executeTrim(ctx, "#existing"))
+            .then(CommandManager.argument("mask", StringArgumentType.greedyString())
+                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler.executeTrim(ctx, StringArgumentType.getString(ctx, "mask")))));
+
         sel.then(CommandManager.literal("contract")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "contract"))
             .then(CommandManager.argument("amount", IntegerArgumentType.integer(1))
