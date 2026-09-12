@@ -58,4 +58,7 @@ replay_pid*.log
 # Third-party dependency jars fetched locally (WorldEdit/FAWE/Axiom).
 # Axiom is a paid, non-redistributable mod — never commit these to a public repo.
 /libs/
+# ...nor a module's libs/ (the dev run copies Axiom from gui/mod-fabric-1_21_1/libs/; that jar
+# was tracked for a while and had to be cut out of the unpushed history)
+**/libs/*.jar
 
