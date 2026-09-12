@@ -239,6 +239,8 @@
     "msg.util.timeout": "{prefix} §aGenerate, deform and the script brush stop after {ms} ms (0: no limit)",
     "msg.util.timeout.none": "{prefix} §aGenerate, deform and the script brush have no time limit (/bp util timeout <ms> sets one)",
     "msg.util.timeout.stopped": "{prefix} §eStopped after {ms} ms (/bp util timeout); nothing was placed",
+    "msg.surface.built": "{prefix} §aSurface ({type}) through {points} points: {count} blocks, {thickness} thick",
+    "msg.surface.need3": "{prefix} §eA surface needs 3 or more points ({count} so far: /bp gen curve add)",
     "msg.brush.bound_simple": "{prefix} §a{brush} bound to {item} (radius {radius})",
     "msg.selection.cleared":  "{prefix} §aSelection cleared",
     "msg.selection.shifted":  "{prefix} §aSelection shifted: {direction} {amount}",

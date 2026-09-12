@@ -213,6 +213,19 @@ public final class GuiEditorPackets {
             pat.length() > 128 ? pat.substring(0, 128) : pat);
     }
 
+    /** Axiom's modelling tool: a {@code type} surface (smart, flat, bezier, catmull) through the path points. */
+    public static void surface(java.util.List<BlockPos> points, String pattern, int thickness, String type) {
+        StringBuilder sb = new StringBuilder();
+        for (BlockPos q : points) {
+            String next = q.getX() + "," + q.getY() + "," + q.getZ() + ";";
+            if (sb.length() + next.length() > 256) break;
+            sb.append(next);
+        }
+        String pat = pattern == null || pattern.isBlank() ? "stone" : pattern.trim();
+        send("op", "surface", type == null ? "smart" : type, sb.toString(), Math.max(1, thickness), 0, BlockPos.ORIGIN,
+            pat.length() > 128 ? pat.substring(0, 128) : pat);
+    }
+
     /** Shatter the selection into {@code pieces} fragments with cracks {@code crack} blocks wide. */
     public static void shatter(int pieces, int crack) {
         send("op", "shatter", "", "", crack, pieces, BlockPos.ORIGIN, "");

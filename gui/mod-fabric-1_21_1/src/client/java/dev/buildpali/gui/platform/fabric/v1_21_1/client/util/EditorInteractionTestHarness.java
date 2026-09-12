@@ -69,6 +69,8 @@ public final class EditorInteractionTestHarness {
         }, 0);
     }
 
+    /** tool.modelling_surfaces: the Catmull-Rom control net. */
+    private static java.util.List<BlockPos> modellingNet = java.util.List.of();
     /** fawe.blob_surface_command: the blob's size. */
     private static int faweBlob = 0;
     /** gen.ores_in_stone: the box under region 148, and ore/dirt counts before, after, after undo. */
@@ -4361,6 +4363,35 @@ public final class EditorInteractionTestHarness {
                     ? "PASS lay turned just the top layer to grass; the recursive brush turned all 32 connected stone gold and left the dirt"
                     : "FAIL lay " + faweLay + ", recursive (stone left " + stoneLeft + ", dirt kept " + dirtKept + ")";
             }, 3));
+
+        // Axiom 의 모델링 — 경로 점들을 지나는 면: 네 모서리로 만든 평면은 8×8 한 층(y+3)으로 꽉 차고, 가운데를
+        //     올린 3×3 격자의 캣멀-롬 면은 아홉 점을 모두 지난다(가운데 봉우리 포함).
+        CASES.add(new Case("tool.modelling_surfaces", 150,
+            () -> {
+                BlockPos r = regionMin(150);
+                GuiEditorPackets.surface(java.util.List.of(r.add(1, 3, 1), r.add(8, 3, 1), r.add(8, 3, 8), r.add(1, 3, 8)),
+                    "stone", 1, "flat");
+            },
+            () -> {
+                BlockPos r = regionMin(150).add(0, 5, 0);
+                java.util.List<BlockPos> net = new java.util.ArrayList<>();
+                for (int zz = 0; zz < 3; zz++) for (int xx = 0; xx < 3; xx++) net.add(r.add(1 + xx * 5, xx == 1 && zz == 1 ? 5 : 0, 1 + zz * 5));
+                modellingNet = net;
+                GuiEditorPackets.surface(net, "gold_block", 1, "catmull");
+            },
+            () -> {
+                BlockPos r = regionMin(150);
+                int flat = 0, off = 0;
+                for (int x = 0; x < REGION; x++) for (int z = 0; z < REGION; z++) {
+                    if (serverHas(r.add(x, 3, z), "minecraft:stone")) flat++;
+                    if (serverHas(r.add(x, 2, z), "minecraft:stone") || serverHas(r.add(x, 4, z), "minecraft:stone")) off++;
+                }
+                int through = 0;
+                for (BlockPos q : modellingNet) if (serverHas(q, "minecraft:gold_block")) through++;
+                return (flat == 64 && off == 0 && through == 9)
+                    ? "PASS flat: the 8x8 square on its plane (64, none off it); Catmull-Rom went through all 9 points, peak included"
+                    : "FAIL flat " + flat + "/64 off-plane " + off + ", Catmull-Rom through " + through + "/9";
+            }, 2));
 
         // FastAsyncWorldEdit 의 //blob·surface 브러시·command 브러시 — gen blob 은 반경 4 근처의 뭉툭한 덩어리를 만들고,
         //     표면 브러시(금)는 3³ 돌 덩어리의 겉 26칸만 금으로(가운데 돌 그대로), command 브러시는 클릭한 블록 위에

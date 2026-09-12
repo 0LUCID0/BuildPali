@@ -302,6 +302,8 @@
     "msg.util.timeout": "{prefix} §agenerate·deform·스크립트 브러시는 {ms} ms 뒤 멈춥니다 (0: 제한 없음)",
     "msg.util.timeout.none": "{prefix} §agenerate·deform·스크립트 브러시에 시간 제한이 없습니다 (/bp util timeout <ms> 로 설정)",
     "msg.util.timeout.stopped": "{prefix} §e{ms} ms 뒤 멈췄습니다 (/bp util timeout); 아무것도 놓지 않았습니다",
+    "msg.surface.built": "{prefix} §a{points} 점을 지나는 면({type}): {count} 블록, 두께 {thickness}",
+    "msg.surface.need3": "{prefix} §e면에는 점이 3개 이상 필요합니다 (지금 {count}: /bp gen curve add)",
     "msg.brush.bound_simple": "{prefix} §a{item} 에 {brush} (반경 {radius})",
     "msg.selection.cleared":  "{prefix} §a선택 해제됨",
     "msg.selection.shifted":  "{prefix} §a선택 이동됨: {direction} {amount}",

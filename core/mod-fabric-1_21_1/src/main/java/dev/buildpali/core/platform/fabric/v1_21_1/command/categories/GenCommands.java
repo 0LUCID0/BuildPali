@@ -164,6 +164,20 @@ public final class GenCommands {
                                 .executes(ctx -> placeVanilla(ctx, isFeature, GenExecutionHelper.getCoords(ctx))))))));
         }
 
+        // /bp gen surface <smart|flat|bezier|catmull> <pattern> [thickness] — Axiom's modelling surfaces
+        // through the /bp gen curve waypoints
+        gen.then(CommandManager.literal("surface")
+            .then(CommandManager.argument("type", StringArgumentType.word())
+                .suggests((ctx, builder) -> {
+                    for (String t : new String[]{"smart", "flat", "bezier", "catmull"}) builder.suggest(t);
+                    return builder.buildFuture();
+                })
+                .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                    .executes(ctx -> CurveCommandHandler.executeSurface(ctx, StringArgumentType.getString(ctx, "type"), 1))
+                    .then(CommandManager.argument("thickness", IntegerArgumentType.integer(1, 8))
+                        .executes(ctx -> CurveCommandHandler.executeSurface(ctx, StringArgumentType.getString(ctx, "type"),
+                            IntegerArgumentType.getInteger(ctx, "thickness")))))));
+
         // /bp gen blob <pattern> <radius> [frequency amplitude] [x y z] — FastAsyncWorldEdit's //blob
         gen.then(CommandManager.literal("blob")
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())

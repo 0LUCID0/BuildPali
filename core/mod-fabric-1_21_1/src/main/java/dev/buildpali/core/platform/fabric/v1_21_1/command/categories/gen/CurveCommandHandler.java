@@ -40,6 +40,47 @@ public final class CurveCommandHandler {
         return 1;
     }
 
+    /**
+     * Axiom's modelling surfaces through {@code points} (see SurfaceGenerator): smart, flat,
+     * bezier or catmull, {@code thickness} blocks thick, in {@code pattern}, through the session.
+     *
+     * @return blocks queued, or -1 when the pattern doesn't parse
+     */
+    public static int buildSurface(ServerPlayerEntity player, List<BlockPos3i> points, String type, String pattern, int thickness) {
+        final dev.buildpali.api.edit.pattern.Pattern pat;
+        try {
+            pat = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(pattern,
+                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock);
+        } catch (Exception e) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()), false);
+            return -1;
+        }
+        java.util.Set<BlockPos3i> cells = dev.buildpali.core.logic.shape.SurfaceGenerator.generate(type, points, thickness);
+        var world = player.getServerWorld();
+        java.util.List<BlockPos3i> inside = cells.stream()
+            .filter(q -> q.getY() >= world.getBottomY() && q.getY() < world.getTopY()).toList();
+        dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.apply(player,
+            session -> inside.forEach(q -> session.setBlockWithPattern(q, pat)));
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.surface.built", "type", type, "count", inside.size(),
+            "points", points.size(), "thickness", thickness), false);
+        return inside.size();
+    }
+
+    /** /bp gen surface <type> <pattern> [thickness]: through the /bp gen curve waypoints. */
+    public static int executeSurface(CommandContext<ServerCommandSource> ctx, String type, int thickness) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+        List<BlockPos3i> points = CurveGenerator.getWaypoints(player.getUuidAsString());
+        if (points.size() < 3) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.surface.need3", "count", points.size()), false);
+            return 0;
+        }
+        return buildSurface(player, points, type, PatternArgumentType.getPattern(ctx, "pattern"), thickness) >= 0 ? 1 : 0;
+    }
+
     public static int executeCurveRun(CommandContext<ServerCommandSource> ctx, double tension, int thickness) {
         ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) {

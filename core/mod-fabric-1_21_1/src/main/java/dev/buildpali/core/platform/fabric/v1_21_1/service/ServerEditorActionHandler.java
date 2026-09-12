@@ -268,6 +268,24 @@ public final class ServerEditorActionHandler {
                     }
                     return;
                 }
+                // Modelling tool (Axiom's): a surface through the path points — type in brushType,
+                // pattern in the mask field, radius = thickness
+                if ("surface".equals(action)) {
+                    java.util.List<BlockPos3i> pts = new java.util.ArrayList<>();
+                    for (String q : (p.block() == null ? "" : p.block()).split(";")) {
+                        String[] c = q.trim().split(",");
+                        if (c.length != 3) continue;
+                        try {
+                            pts.add(BlockPos3i.of(Integer.parseInt(c[0].trim()), Integer.parseInt(c[1].trim()), Integer.parseInt(c[2].trim())));
+                        } catch (NumberFormatException ignored) { }
+                    }
+                    if (pts.size() >= 3 && pts.size() <= 32) {
+                        dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.CurveCommandHandler.buildSurface(player, pts,
+                            p.brushType() == null || p.brushType().isBlank() ? "smart" : p.brushType().trim(),
+                            p.mask() == null || p.mask().isBlank() ? "stone" : p.mask().trim(), Math.clamp(p.radius(), 1, 8));
+                    }
+                    return;
+                }
                 // Text tool: the text in blocks, standing on a wall or lying on the floor
                 if ("text".equals(action)) {
                     if (p.center() != null && !throttled(player)) placeText(player, p);
@@ -472,7 +490,7 @@ public final class ServerEditorActionHandler {
             case "clentaminate" -> "buildpali.brush";
             case "paste_at" -> "buildpali.clip";
             case "text" -> "buildpali.shape";
-            case "path" -> "buildpali.gen";
+            case "path", "surface" -> "buildpali.gen";
             case "magic_select", "lasso", "sel_filter", "sel_paint" -> "buildpali.sel";
             case "history_list" -> "buildpali.history";
             default -> null;

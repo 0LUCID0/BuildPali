@@ -235,6 +235,8 @@ public class EditorToolState extends EditorSelectionState {
     public String  heightmapImage  = "";
     /** Structure brush: the vanilla structure each dab places. */
     public String  structureId     = "minecraft:igloo";
+    /** Modelling (Axiom's): the surface the path points make — smart, flat, bezier, catmull. */
+    public String  surfaceType     = "smart";
     public String  heightmapMode   = "raise";
     public boolean heightmapRotate = false;
 
