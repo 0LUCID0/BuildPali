@@ -94,6 +94,12 @@ public final class SelCommands {
             .executes(SelCommandExecutor::executeExpandVert));
 
         // ========== CONTRACT ==========
+        // /bp sel chunkinfo, /bp sel listchunks — WorldEdit's /chunkinfo and /listchunks
+        sel.then(CommandManager.literal("chunkinfo")
+            .executes(dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler::executeChunkInfo));
+        sel.then(CommandManager.literal("listchunks")
+            .executes(dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler::executeListChunks));
+
         // /bp sel trim [mask] — WorldEdit's //trim: the smallest box around the matching blocks
         sel.then(CommandManager.literal("trim")
             .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler.executeTrim(ctx, "#existing"))

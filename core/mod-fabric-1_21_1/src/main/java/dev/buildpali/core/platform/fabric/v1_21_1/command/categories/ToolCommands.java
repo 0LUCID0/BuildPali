@@ -99,6 +99,32 @@ public final class ToolCommands {
                 .then(CommandManager.argument("range", IntegerArgumentType.integer(1, 256))
                     .executes(ctx -> executeFlood(ctx, IntegerArgumentType.getInteger(ctx, "range"))))));
 
+        // /bp tool range <blocks> — WorldEdit's /range: how far a long-range click (tool or brush) reaches
+        tool.then(CommandManager.literal("range")
+            .executes(ctx -> {
+                var player = ctx.getSource().getPlayer();
+                if (player == null) return 0;
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.range.set", "range",
+                    String.valueOf(dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.range(player))), false);
+                return 1;
+            })
+            .then(CommandManager.argument("range", IntegerArgumentType.integer(1, dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.MAX_RANGE))
+                .executes(ctx -> {
+                    var player = ctx.getSource().getPlayer();
+                    if (player == null) return 0;
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.setRange(player, IntegerArgumentType.getInteger(ctx, "range"));
+                    player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.range.set", "range",
+                        String.valueOf(dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.range(player))), false);
+                    return 1;
+                })));
+
+        // /bp tool tracemask [mask] — WorldEdit's /tracemask: a long-range click stops at the first block
+        // the mask matches (none: the first solid block)
+        tool.then(CommandManager.literal("tracemask")
+            .executes(ctx -> setTraceMask(ctx, null))
+            .then(CommandManager.argument("mask", StringArgumentType.greedyString())
+                .executes(ctx -> setTraceMask(ctx, StringArgumentType.getString(ctx, "mask")))));
+
         // /bp tool stacker [range] [mask] — WorldEdit's stacker: right click repeats the clicked block
         // out of the clicked face, left click out of the opposite one, into the cells the mask allows
         tool.then(CommandManager.literal("stacker")
@@ -157,10 +183,21 @@ public final class ToolCommands {
             .executes(ToolCommands::executeToolNone));
 
         // /bp tool superpickaxe (sp) - left click removes the connected blocks of that kind
-        tool.then(CommandManager.literal("superpickaxe")
-            .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "")));
-        tool.then(CommandManager.literal("sp")
-            .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "")));
+        // WorldEdit's modes: single (the clicked block), area <r> (that kind of block in the cube
+        // around it), recursive <r> (connected, within r); no mode: connected, up to 256 blocks
+        for (String name : new String[]{"superpickaxe", "sp"}) {
+            tool.then(CommandManager.literal(name)
+                .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, ""))
+                .then(CommandManager.literal("single").executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "single")))
+                .then(CommandManager.literal("area")
+                    .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "area 2"))
+                    .then(CommandManager.argument("range", IntegerArgumentType.integer(0, 16))
+                        .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "area " + IntegerArgumentType.getInteger(ctx, "range")))))
+                .then(CommandManager.literal("recursive")
+                    .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "recursive 5"))
+                    .then(CommandManager.argument("range", IntegerArgumentType.integer(0, 64))
+                        .executes(ctx -> bind(ctx, ToolType.SUPER_PICKAXE, "recursive " + IntegerArgumentType.getInteger(ctx, "range"))))));
+        }
     }
 
     // ========== Helper Methods ==========
@@ -191,6 +228,25 @@ public final class ToolCommands {
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.bound",
             "tool", toolName(type, arg), "item", item, "click", click.name().toLowerCase(Locale.ROOT)), false);
         return Command.SINGLE_SUCCESS;
+    }
+
+    private static int setTraceMask(CommandContext<ServerCommandSource> ctx, String mask) {
+        var player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        if (mask != null && !mask.isBlank()) {
+            try {
+                dev.buildpali.core.logic.edit.mask.MaskParser.parse(mask.trim());
+            } catch (RuntimeException e) {
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid mask: " + e.getMessage()));
+                return 0;
+            }
+        }
+        dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.setMask(player, mask);
+        String now = dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.mask(player);
+        player.sendMessage(now == null
+            ? BuildPaliCoreFabricMod.msg("msg.tool.tracemask.cleared")
+            : BuildPaliCoreFabricMod.msg("msg.tool.tracemask.set", "mask", now), false);
+        return 1;
     }
 
     private static int bindStacker(CommandContext<ServerCommandSource> ctx, int range, String mask) {

@@ -88,6 +88,18 @@ public final class BrushCommands {
         // /bp brush gravity [radius]
         addRadiusCommand(brush, "gravity", 1, 20, 5, BrushCommandExecutor::executeBrushGravity);
 
+        // /bp brush snowsmooth [radius] [iterations] — WorldEdit's snowsmooth brush
+        brush.then(CommandManager.literal("snowsmooth")
+            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                new dev.buildpali.core.logic.brush.SnowSmoothBrush(5, 1, 1)))
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
+                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                    new dev.buildpali.core.logic.brush.SnowSmoothBrush(IntegerArgumentType.getInteger(ctx, "radius"), 1, 1)))
+                .then(CommandManager.argument("iterations", IntegerArgumentType.integer(1, 10))
+                    .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                        new dev.buildpali.core.logic.brush.SnowSmoothBrush(IntegerArgumentType.getInteger(ctx, "radius"),
+                            IntegerArgumentType.getInteger(ctx, "iterations"), 1))))));
+
         // /bp brush feature <id> [radius] [density%] — WorldEdit's feature brush; a tree id is its forest brush
         brush.then(CommandManager.literal("feature")
             .executes(ctx -> { ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.feature.usage"), false); return 0; })

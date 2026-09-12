@@ -295,6 +295,15 @@ public final class EditCommands {
         edit.then(CommandManager.literal("regen")
             .executes(EditCommands::executeRegen));
 
+        // /bp edit snowsmooth [iterations] [maxStack] — WorldEdit's //snowsmooth
+        edit.then(CommandManager.literal("snowsmooth")
+            .executes(ctx -> executeSnowSmooth(ctx, 1, 1))
+            .then(CommandManager.argument("iterations", IntegerArgumentType.integer(1, 10))
+                .executes(ctx -> executeSnowSmooth(ctx, IntegerArgumentType.getInteger(ctx, "iterations"), 1))
+                .then(CommandManager.argument("maxStack", IntegerArgumentType.integer(0, 8))
+                    .executes(ctx -> executeSnowSmooth(ctx, IntegerArgumentType.getInteger(ctx, "iterations"),
+                        IntegerArgumentType.getInteger(ctx, "maxStack"))))));
+
         // /bp edit update [shapes|physics] — WorldEdit's //update
         edit.then(CommandManager.literal("update")
             .executes(ctx -> executeUpdate(ctx, false))
@@ -493,6 +502,25 @@ public final class EditCommands {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
             return 0;
         }
+    }
+
+    private static int executeSnowSmooth(CommandContext<ServerCommandSource> ctx, int iterations, int maxStack) {
+        ServerCommandSource source = ctx.getSource();
+        var player = source.getPlayer();
+        if (player == null) {
+            source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
+            return 0;
+        }
+        int r = dev.buildpali.core.platform.fabric.v1_21_1.service.SnowSmoothing.run(player, iterations, maxStack);
+        if (r == dev.buildpali.core.platform.fabric.v1_21_1.service.SnowSmoothing.ERR_NO_SELECTION) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
+            return 0;
+        }
+        if (r == dev.buildpali.core.platform.fabric.v1_21_1.service.SnowSmoothing.ERR_TOO_LARGE) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
+            return 0;
+        }
+        return 1;
     }
 
     private static int executeUpdate(CommandContext<ServerCommandSource> ctx, boolean physics) {

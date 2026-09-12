@@ -94,7 +94,8 @@ public final class ShapeCommandExecutor {
             // moved the selection for the next edit. Like WorldEdit, each command applies to
             // the selection it was issued on.
             final IssuedSelection issued = IssuedSelection.capture(BuildPaliCoreFabricMod.getPlayerSelection(playerId));
-            final BlockPos3i issuedPos = BlockPos3i.of((int) player.getX(), (int) player.getY(), (int) player.getZ());
+            // where a command without coordinates places: the player, or //placement's choice
+            final BlockPos3i issuedPos = dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.resolve(player);
             final Direction issuedFacing = player.getHorizontalFacing();
             PlayerWorkQueue workQueue = PlayerWorkQueue.getOrCreate(playerId);
             workQueue.startJob(slot -> executeAsync(source, player, world, playerId, finalCmd, finalCoords, slot,

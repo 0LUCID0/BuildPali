@@ -124,6 +124,41 @@ public final class SelTransformHandler {
         return 1;
     }
 
+    /** WorldEdit's /chunkinfo: the chunk you stand in, its blocks and its region file. */
+    public static int executeChunkInfo(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = SelCommandExecutor.requirePlayer(ctx);
+        if (player == null) return 0;
+        net.minecraft.util.math.ChunkPos c = player.getChunkPos();
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.chunk.info",
+            "x", String.valueOf(c.x), "z", String.valueOf(c.z),
+            "x1", String.valueOf(c.getStartX()), "z1", String.valueOf(c.getStartZ()),
+            "x2", String.valueOf(c.getEndX()), "z2", String.valueOf(c.getEndZ()),
+            "file", "region/r." + c.getRegionX() + "." + c.getRegionZ() + ".mca"), false);
+        return 1;
+    }
+
+    /** WorldEdit's /listchunks: the chunks the selection covers (the first 32 listed). */
+    public static int executeListChunks(CommandContext<ServerCommandSource> ctx) {
+        SelCommandExecutor.SelectionContext selection = SelCommandExecutor.requireSelection(ctx, false);
+        if (selection == null) return 0;
+        BlockPos3i min = selection.sel().getMin(), max = selection.sel().getMax();
+        int cx0 = min.getX() >> 4, cz0 = min.getZ() >> 4, cx1 = max.getX() >> 4, cz1 = max.getZ() >> 4;
+        long count = (long) (cx1 - cx0 + 1) * (cz1 - cz0 + 1);
+        StringBuilder list = new StringBuilder();
+        int shown = 0;
+        for (int cx = cx0; cx <= cx1 && shown < 32; cx++) {
+            for (int cz = cz0; cz <= cz1 && shown < 32; cz++) {
+                if (shown++ > 0) list.append(", ");
+                list.append(cx).append(' ').append(cz);
+            }
+        }
+        if (count > shown) list.append(", …");
+        selection.player().sendMessage(BuildPaliCoreFabricMod.msg("msg.chunk.list",
+            "count", String.valueOf(count), "chunks", list.toString(),
+            "regions", String.valueOf(((cx1 >> 5) - (cx0 >> 5) + 1) * ((cz1 >> 5) - (cz0 >> 5) + 1))), false);
+        return 1;
+    }
+
     /** Largest selection {@link #executeTrim} looks through. */
     public static final long TRIM_MAX_VOLUME = 8_000_000L;
 

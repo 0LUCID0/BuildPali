@@ -17,6 +17,22 @@ public final class ProceduralBrushHandler {
 
     private ProceduralBrushHandler() {}
 
+    /** Binds {@code brush} to the held item and says so. */
+    public static int bindSimple(CommandContext<ServerCommandSource> ctx, BrushTool brush) {
+        ServerCommandSource source = ctx.getSource();
+        try {
+            BrushCommandExecutor.PlayerBindingContext binding = BrushCommandExecutor.resolveBindingContext(source);
+            if (binding == null) return 0;
+            BrushCommandExecutor.recordBrushChange(binding.playerId(), binding.itemId());
+            if (BrushCommandExecutor.getBrushManager().bindBrush(binding.playerId(), binding.itemId(), brush)) {
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.bound_simple", "brush", brush.getDisplayName(),
+                    "radius", String.valueOf(brush.getSize()), "item", binding.itemId()), false);
+                return Command.SINGLE_SUCCESS;
+            }
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+    }
+
     /** /bp brush feature <id> [radius] [density] — WorldEdit's feature brush (a tree id: its forest brush). */
     public static int executeBrushFeature(CommandContext<ServerCommandSource> ctx, int radius, int density) {
         ServerCommandSource source = ctx.getSource();

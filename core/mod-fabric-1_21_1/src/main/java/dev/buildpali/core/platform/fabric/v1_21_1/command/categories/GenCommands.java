@@ -30,7 +30,9 @@ public final class GenCommands {
             return 0;
         }
         var id = net.minecraft.command.argument.IdentifierArgumentType.getIdentifier(ctx, "id");
-        var at = coords != null ? new net.minecraft.util.math.BlockPos(coords[0], coords[1], coords[2]) : player.getBlockPos();
+        var placed = dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.resolve(player);
+        var at = coords != null ? new net.minecraft.util.math.BlockPos(coords[0], coords[1], coords[2])
+            : new net.minecraft.util.math.BlockPos(placed.getX(), placed.getY(), placed.getZ());
         return feature
             ? dev.buildpali.core.platform.fabric.v1_21_1.service.VanillaGeneration.placeFeature(player, id, at)
             : dev.buildpali.core.platform.fabric.v1_21_1.service.VanillaGeneration.placeStructure(player, id, at);

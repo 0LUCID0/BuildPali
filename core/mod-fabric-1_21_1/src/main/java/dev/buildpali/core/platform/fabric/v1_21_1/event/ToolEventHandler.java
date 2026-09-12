@@ -323,7 +323,7 @@ public class ToolEventHandler {
             case CYCLER:
                 return executeCycler(player, world, pos);
             case SUPER_PICKAXE:
-                return executeSuperPickaxe(player, world, pos);
+                return executeSuperPickaxe(player, world, pos, arg);
             case REPL:
                 return isLeftClick ? pickReplacement(player, world, pos, binding) : executeRepl(player, world, pos, arg);
             case FLOOD:
@@ -523,12 +523,38 @@ public class ToolEventHandler {
     /**
      * Super Pickaxe: 연결된 같은 블록 모두 제거
      */
-    private static ActionResult executeSuperPickaxe(ServerPlayerEntity player, ServerWorld world, BlockPos startPos) {
+    /**
+     * Super pickaxe, WorldEdit's modes (arg): "single" the clicked block; "area r" every block of
+     * its kind in the cube r around it; "recursive r" the connected ones within r; "" the
+     * connected ones, up to {@link #MAX_PICKAXE_BLOCKS}.
+     */
+    private static ActionResult executeSuperPickaxe(ServerPlayerEntity player, ServerWorld world, BlockPos startPos, String arg) {
         BlockState startState = world.getBlockState(startPos);
         if (startState.isAir()) return ActionResult.PASS;
 
         Block targetBlock = startState.getBlock();
-        List<BlockPos> toRemove = connected(world, startPos, MAX_PICKAXE_BLOCKS, s -> s.getBlock() == targetBlock);
+        String[] mode = arg == null || arg.isBlank() ? new String[]{""} : arg.trim().split("\\s+");
+        int range = 0;
+        if (mode.length > 1) {
+            try { range = Math.max(0, Integer.parseInt(mode[1])); } catch (NumberFormatException ignored) {}
+        }
+        final int r = range;
+        List<BlockPos> toRemove;
+        switch (mode[0]) {
+            case "single" -> toRemove = List.of(startPos.toImmutable());
+            case "area" -> {
+                toRemove = new ArrayList<>();
+                for (BlockPos p : BlockPos.iterate(startPos.add(-r, -r, -r), startPos.add(r, r, r))) {
+                    if (world.getBlockState(p).isOf(targetBlock)) toRemove.add(p.toImmutable());
+                }
+            }
+            case "recursive" -> {
+                long rSq = (long) r * r;
+                toRemove = connected(world, startPos, MAX_FLOOD_BLOCKS, s -> s.getBlock() == targetBlock,
+                    p -> p.getSquaredDistance(startPos) <= rSq);
+            }
+            default -> toRemove = connected(world, startPos, MAX_PICKAXE_BLOCKS, s -> s.getBlock() == targetBlock);
+        }
         Map<BlockPos, BlockState> out = new LinkedHashMap<>();
         for (BlockPos pos : toRemove) out.put(pos, Blocks.AIR.getDefaultState());
         write(player, out);

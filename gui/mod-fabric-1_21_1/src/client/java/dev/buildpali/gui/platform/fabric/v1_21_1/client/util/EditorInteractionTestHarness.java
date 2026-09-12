@@ -61,6 +61,16 @@ public final class EditorInteractionTestHarness {
     private static double[] trimFirst;
     /** gen.vanilla_structure: snow blocks around the chunk before and after the igloo. */
     private static final int[] iglooSnow = new int[2];
+    /** Snow layers at {@code pos} on the server (0: not snow). */
+    private static int snowLayers(BlockPos pos) {
+        return onServer(server -> {
+            var st = server.getOverworld().getBlockState(pos);
+            return st.isOf(net.minecraft.block.Blocks.SNOW) ? st.get(net.minecraft.block.SnowBlock.LAYERS) : 0;
+        }, 0);
+    }
+
+    /** tool.range_tracemask: the step the per-tick stepper is on (-1: waiting for the setup). */
+    private static int traceStep = -1;
     /** tool.stacker: ticks since the first click (-1: not yet clicked). */
     private static int stackerClickTick = -1;
     /** edit.update_shapes: a middle fence's sides before the update. */
@@ -4144,6 +4154,135 @@ public final class EditorInteractionTestHarness {
                     : "FAIL up " + up + "/2 goldKept=" + goldKept + " east " + east + "/5";
             }, 4));
 
+        // WorldEdit 의 //snowsmooth — 돌 바닥 가운데 눈 두 칸 높이(16층)의 봉우리가 edit snowsmooth 뒤에는
+        //     낮아지고 이웃 칸에 눈층이 생긴다. 바닥 돌은 그대로.
+        CASES.add(new Case("edit.snowsmooth", 135,
+            () -> {
+                BlockPos r = regionMin(135);
+                GuiEditorPackets.selectPos(1, r.add(0, 0, 0));
+                GuiEditorPackets.selectPos(2, r.add(8, 0, 8));
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.selectPos(1, r.add(4, 1, 4));
+                GuiEditorPackets.selectPos(2, r.add(4, 2, 4));
+                GuiEditorPackets.op("set", "snow[layers=8]");
+            },
+            () -> {},
+            () -> {
+                BlockPos r = regionMin(135);
+                runCommand("sel pos1 " + xyz(r).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(8, 6, 8)).replace(',', ' '));
+                runCommand("edit snowsmooth 1");
+            },
+            () -> snowLayers(regionMin(135).add(4, 2, 4)) == 8,   // the snow peak has landed
+            () -> {
+                BlockPos r = regionMin(135);
+                int peak = snowLayers(r.add(4, 1, 4)) + snowLayers(r.add(4, 2, 4));
+                int west = snowLayers(r.add(3, 1, 4)), east = snowLayers(r.add(5, 1, 4)), north = snowLayers(r.add(4, 1, 3));
+                int stone = 0;
+                for (int x = 0; x <= 8; x++) for (int z = 0; z <= 8; z++) if (serverHas(r.add(x, 0, z), "minecraft:stone")) stone++;
+                return (peak < 16 && west > 0 && west == east && north > 0 && stone == 81)
+                    ? "PASS the 16-layer peak came down to " + peak + "; its neighbours got " + west + " layers each; the floor is untouched"
+                    : "FAIL peak " + peak + " (<16) west " + west + " east " + east + " north " + north + " floor stone " + stone + "/81";
+            }, 3));
+
+        // WorldEdit 의 /tracemask 와 /range — 15칸 떨어진 과녁(돌) 앞을 유리벽이 막고 있다. 멀리 우클릭(lrbuild)은
+        //     먼저 유리 앞에 다이아를 놓고, tracemask !air,glass,diamond_block 뒤에는 유리를 지나 돌 앞에,
+        //     range 5 뒤에는 아무것도 못 맞힌다.
+        CASES.add(new Case("tool.range_tracemask", 136,
+            () -> {
+                BlockPos r = regionMin(136);
+                GuiEditorPackets.selectPos(1, farTarget(136));
+                GuiEditorPackets.selectPos(2, farTarget(136));
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.selectPos(1, r.add(5, 9, 2));
+                GuiEditorPackets.selectPos(2, r.add(7, 10, 2));
+                GuiEditorPackets.op("set", "glass");
+            },
+            () -> {
+                traceStep = -1;
+                holdStickWithTool("lrbuild air diamond_block");
+                standFarLookingAt(136);
+            },
+            () -> {},
+            () -> {
+                // per tick: click, set the trace mask, click, set range 5, click — 0.4-0.6 s apart (click cooldown 250 ms)
+                if (traceStep < 0) {
+                    if (!(isBlock(farTarget(136), "minecraft:stone") && isBlock(regionMin(136).add(6, 10, 2), "minecraft:glass")
+                        && standingFar(136) && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK))) return false;
+                    traceStep = 0;
+                }
+                switch (traceStep++) {
+                    case 0, 20, 40 -> { faceFarAim(); MC.interactionManager.interactItem(MC.player, net.minecraft.util.Hand.MAIN_HAND); }
+                    case 10 -> runCommand("tool tracemask !air,glass,diamond_block");
+                    case 30 -> { runCommand("tool tracemask"); runCommand("tool range 5"); }
+                    default -> {}
+                }
+                return traceStep > 50;
+            },
+            () -> {
+                BlockPos r = regionMin(136);
+                int diamonds = 0;
+                for (BlockPos q : BlockPos.iterate(r.add(-1, 0, -9), r.add(12, 14, 11))) {
+                    if (serverHas(q.toImmutable(), "minecraft:diamond_block")) diamonds++;
+                }
+                boolean beforeGlass = serverHas(r.add(6, 9, 1), "minecraft:diamond_block") || serverHas(r.add(6, 10, 1), "minecraft:diamond_block");
+                boolean beforeStone = serverHas(farTarget(136).north(), "minecraft:diamond_block");
+                runCommand("tool range 256");
+                dropToolStick();
+                return (beforeGlass && beforeStone && diamonds == 2)
+                    ? "PASS no mask: the far click hit the glass; tracemask !air,glass,diamond_block: through it to the stone; range 5: nothing"
+                    : "FAIL diamond before glass " + beforeGlass + ", before stone " + beforeStone + ", diamonds " + diamonds + " (want 2)";
+            }, 4));
+
+        // WorldEdit 의 superpickaxe area — 3×3×3 돌(한 모서리는 흙) 윗면 가운데를 area 1 로 좌클릭하면 클릭한
+        //     블록 둘레 ±1 정육면체의 돌만(윗 두 층 17개) 사라지고 흙과 맨 아래층 9개는 남는다.
+        CASES.add(new Case("tool.superpickaxe_area", 138,
+            () -> {
+                BlockPos r = regionMin(138);
+                GuiEditorPackets.selectPos(1, r.add(4, 1, 4));
+                GuiEditorPackets.selectPos(2, r.add(6, 3, 6));
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.selectPos(1, r.add(6, 3, 6));
+                GuiEditorPackets.selectPos(2, r.add(6, 3, 6));
+                GuiEditorPackets.op("set", "dirt");
+            },
+            () -> {
+                holdStickWithTool("sp area 1");
+                teleportLooking(regionMin(138).add(5, 5, 2), 0f, 45f);
+            },
+            () -> leftClickBlock(regionMin(138).add(5, 3, 5)),
+            () -> serverHas(regionMin(138).add(6, 3, 6), "minecraft:dirt") && playerNear(regionMin(138).add(5, 3, 5), 4.5)
+                    && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK),
+            () -> {
+                int stone = countOf(MC, 138, "minecraft:stone");
+                boolean dirt = serverHas(regionMin(138).add(6, 3, 6), "minecraft:dirt");
+                dropToolStick();
+                return (stone == 9 && dirt)
+                    ? "PASS area 1 took the 17 stone around the clicked block; the dirt and the bottom layer stayed"
+                    : "FAIL stone left " + stone + " (want 9) dirt " + dirt;
+            }, 3));
+
+        // WorldEdit 의 //placement — util placement pos1 2 0 0 뒤에 좌표 없는 shape sphere 는 플레이어가 아니라
+        //     pos1 에서 x+2 인 곳을 중심으로 생긴다. 끝나면 player 로 되돌린다.
+        CASES.add(new Case("util.placement_pos1", 137,
+            () -> {},
+            () -> {
+                BlockPos r = regionMin(137);
+                runCommand("sel pos1 " + xyz(r.add(3, 6, 6)).replace(',', ' '));
+                runCommand("util placement pos1 2 0 0");
+                runCommand("shape sphere gold_block 1");
+                runCommand("util placement player");
+            },
+            () -> {
+                BlockPos c = regionMin(137).add(5, 6, 6);
+                int gold = countOf(MC, 137, "minecraft:gold_block");
+                boolean centre = serverHas(c, "minecraft:gold_block") && serverHas(c.east(), "minecraft:gold_block") && serverHas(c.west(), "minecraft:gold_block");
+                boolean atPos1 = serverHas(regionMin(137).add(3, 6, 6), "minecraft:gold_block");
+                return (centre && !atPos1 && gold >= 7)
+                    ? "PASS the sphere without coordinates centred on pos1 + (2,0,0) (" + gold + " gold)"
+                    : "FAIL centre " + centre + " atPos1 " + atPos1 + " gold " + gold;
+            }, 1));
+
         // WorldEdit 의 //update — 편집은 조용히 쓰므로 set 으로 놓은 울타리 한 줄은 서로 안 이어진다.
         //     edit update 뒤에는 끝 울타리는 안쪽으로만, 가운데는 양쪽으로 이어져야 한다.
         CASES.add(new Case("edit.update_shapes", 132,
@@ -4983,7 +5122,8 @@ public final class EditorInteractionTestHarness {
         "util fillr stone 4", "util setbiome plains",
         // edit
         "edit regen", "edit light", "edit naturalize", "edit smooth 1", "edit update",
-        "tool stacker 3 air", "tool none",
+        "tool stacker 3 air", "tool none", "tool range 256", "tool tracemask", "sel chunkinfo", "sel listchunks",
+        "util placement", "util toggleplace", "util toggleplace",
         // history / selection
         "history undo all 1", "sel expand 1 up", "sel contract 1 up",
         // families the full-tree scan surfaced after the first 22-command sample

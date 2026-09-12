@@ -264,6 +264,28 @@ public final class UtilCommands {
             .then(CommandManager.literal("off")
                 .executes(ctx -> executePhysics(ctx, false))));
 
+        // ========== PLACEMENT (WorldEdit's //placement, //toggleplace) ==========
+        util.then(CommandManager.literal("placement")
+            .executes(ctx -> showPlacement(ctx))
+            .then(CommandManager.argument("type", StringArgumentType.word())
+                .suggests((ctx, builder) -> {
+                    for (String t : new String[]{"player", "pos1", "min", "max", "world"}) builder.suggest(t);
+                    return builder.buildFuture();
+                })
+                .executes(ctx -> setPlacement(ctx, 0, 0, 0))
+                .then(CommandManager.argument("dx", IntegerArgumentType.integer())
+                    .then(CommandManager.argument("dy", IntegerArgumentType.integer())
+                        .then(CommandManager.argument("dz", IntegerArgumentType.integer())
+                            .executes(ctx -> setPlacement(ctx, IntegerArgumentType.getInteger(ctx, "dx"),
+                                IntegerArgumentType.getInteger(ctx, "dy"), IntegerArgumentType.getInteger(ctx, "dz"))))))));
+        util.then(CommandManager.literal("toggleplace")
+            .executes(ctx -> {
+                var player = ctx.getSource().getPlayer();
+                if (player == null) return 0;
+                dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.toggle(player);
+                return showPlacement(ctx);
+            }));
+
         // ========== FIX LIGHTING ==========
         util.then(CommandManager.literal("fixlighting")
             .executes(UtilCommandExecutor::executeFixLighting));
@@ -274,6 +296,27 @@ public final class UtilCommands {
     }
 
     /** {@code on} null toggles. */
+    private static int showPlacement(CommandContext<ServerCommandSource> ctx) {
+        var player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.util.placement",
+            "placement", dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.describe(player)), false);
+        return 1;
+    }
+
+    private static int setPlacement(CommandContext<ServerCommandSource> ctx, int dx, int dy, int dz) {
+        var player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        String name = StringArgumentType.getString(ctx, "type");
+        var type = dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.parse(name);
+        if (type == null) {
+            ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.util.placement.unknown", "type", name));
+            return 0;
+        }
+        dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.set(player, type, dx, dy, dz);
+        return showPlacement(ctx);
+    }
+
     private static int executePhysics(com.mojang.brigadier.context.CommandContext<net.minecraft.server.command.ServerCommandSource> ctx,
                                       Boolean on) {
         var player = ctx.getSource().getPlayer();

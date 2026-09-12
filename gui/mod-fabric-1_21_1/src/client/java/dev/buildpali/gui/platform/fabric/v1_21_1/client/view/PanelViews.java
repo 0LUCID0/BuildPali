@@ -274,7 +274,7 @@ public class PanelViews {
     private static final java.util.Set<String> INTERACTIVE_BRUSHES =
         java.util.Set.of("sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower", "flatten", "paint", "scatter",
             "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
-            "melt", "roughen", "fluid", "draw", "feature");
+            "melt", "roughen", "fluid", "draw", "feature", "snowsmooth");
 
     /** 현재 브러시 파라미터를 서버에 바인딩 (C2S configure 패킷). */
     private static void reconfigureBrush(EditorState st) {
@@ -413,7 +413,7 @@ public class PanelViews {
         content.child(infoLabel(Text.translatable("gui.panel.brush.type").getString()));
         String[] modeKeys = { "sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower",
                               "flatten", "paint", "scatter", "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
-                              "melt", "roughen", "fluid", "draw", "feature" };
+                              "melt", "roughen", "fluid", "draw", "feature", "snowsmooth" };
         String[] modeLabels = {
             Text.translatable("gui.panel.brush.mode.sphere").getString(),
             Text.translatable("gui.panel.brush.mode.pattern").getString(),
@@ -439,7 +439,8 @@ public class PanelViews {
             Text.translatable("gui.panel.brush.mode.roughen").getString(),
             Text.translatable("gui.panel.brush.mode.fluid").getString(),
             Text.translatable("gui.panel.brush.mode.draw").getString(),
-            Text.translatable("gui.panel.brush.mode.feature").getString()
+            Text.translatable("gui.panel.brush.mode.feature").getString(),
+            Text.translatable("gui.panel.brush.mode.snowsmooth").getString()
         };
         content.child(optionChips(modeLabels, i -> {
             st.brushType = modeKeys[Math.min(i, modeKeys.length - 1)];
@@ -452,15 +453,16 @@ public class PanelViews {
 
         // raise/lower 는 층 수, flatten 은 평탄화 허용 깊이 — 둘 다 amount 를 쓴다.
         java.util.Set<String> AMOUNT_BRUSHES =
-                java.util.Set.of("raise", "lower", "flatten", "scatter", "splatter", "fill", "cyl", "feature");
+                java.util.Set.of("raise", "lower", "flatten", "scatter", "splatter", "fill", "cyl", "feature", "snowsmooth");
         boolean usesAmount = AMOUNT_BRUSHES.contains(st.brushType);
         if (usesAmount) {
             boolean isDensity = "scatter".equals(st.brushType) || "splatter".equals(st.brushType) || "feature".equals(st.brushType);
             String amountKey = isDensity ? "gui.panel.brush.density"
                     : "flatten".equals(st.brushType) || "fill".equals(st.brushType) ? "gui.panel.brush.depth"
                     : "cyl".equals(st.brushType) ? "gui.panel.brush.height"
+                    : "snowsmooth".equals(st.brushType) ? "gui.panel.brush.iterations"
                     : "gui.panel.brush.amount";
-            int amountMax = isDensity ? 100 : "cyl".equals(st.brushType) ? 64 : 20;
+            int amountMax = isDensity ? 100 : "cyl".equals(st.brushType) ? 64 : "snowsmooth".equals(st.brushType) ? 10 : 20;
             content.child(buildSliderRow(Text.translatable(amountKey).getString(),
                     1, amountMax, Math.max(1, st.brushAmount), v -> st.brushAmount = v));
         }
@@ -891,6 +893,9 @@ public class PanelViews {
         content.child(halfBtnRow(
             Text.translatable("gui.panel.sel.update.shapes").getString(), b -> GuiEditorPackets.bpCommand("edit update shapes"),
             Text.translatable("gui.panel.sel.update.physics").getString(), b -> GuiEditorPackets.bpCommand("edit update physics")));
+        // WorldEdit's //snowsmooth over the selection
+        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.snowsmooth").getString(),
+            b -> GuiEditorPackets.bpCommand("edit snowsmooth 1")));
 
         content.child(fullWidthBtn(Text.translatable("gui.panel.sel.clear").getString(), b -> CommandBuilder.sendClearSelectionCommand()));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
