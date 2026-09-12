@@ -62,12 +62,18 @@ public final class GenExecutionHelper {
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
     }
 
+    /** The biome argument as the generator takes it: vanilla biomes bare ("plains"), others "ns:path". */
+    public static String biomeArg(CommandContext<ServerCommandSource> ctx) {
+        net.minecraft.util.Identifier id = net.minecraft.command.argument.IdentifierArgumentType.getIdentifier(ctx, "biome");
+        return "minecraft".equals(id.getNamespace()) ? id.getPath() : id.toString();
+    }
+
     public static int executeGenerateBiome(CommandContext<ServerCommandSource> ctx, int[] coords) {
         return executeGenerateBiome(ctx, coords, -1);
     }
 
     public static int executeGenerateBiome(CommandContext<ServerCommandSource> ctx, int[] coords, int radius) {
-        String biome = StringArgumentType.getString(ctx, "biome");
+        String biome = biomeArg(ctx);
         String cmd = "generatebiome " + biome;
         if (coords != null) {
             cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];

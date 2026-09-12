@@ -77,6 +77,11 @@ public final class UtilAnalysisHandler {
     }
 
     public static int executeDistr(CommandContext<ServerCommandSource> ctx, boolean clipboard) {
+        return executeDistr(ctx, clipboard, false);
+    }
+
+    /** @param byState one entry per block state ("oak_stairs[facing=north,...]"), not per block */
+    public static int executeDistr(CommandContext<ServerCommandSource> ctx, boolean clipboard, boolean byState) {
         ServerCommandSource source = ctx.getSource();
         String playerId = CommandUtils.getPlayerId(source);
         if (playerId == null) return 0;
@@ -99,7 +104,7 @@ public final class UtilAnalysisHandler {
         int maxY = Math.max(p1.getY(), p2.getY());
         int maxZ = Math.max(p1.getZ(), p2.getZ());
 
-        Map<net.minecraft.block.Block, int[]> blockCounts = new HashMap<>();
+        Map<Object, int[]> blockCounts = new HashMap<>();
         var world = source.getWorld();
         int total = 0;
         BlockPos.Mutable mut = new BlockPos.Mutable();
@@ -109,11 +114,11 @@ public final class UtilAnalysisHandler {
                 for (int z = minZ; z <= maxZ; z++) {
                     mut.set(x, y, z);
                     var blockState = world.getBlockState(mut);
-                    net.minecraft.block.Block block = blockState.getBlock();
-                    int[] c = blockCounts.get(block);
+                    Object key = byState ? blockState : blockState.getBlock();
+                    int[] c = blockCounts.get(key);
                     if (c == null) {
                         c = new int[1];
-                        blockCounts.put(block, c);
+                        blockCounts.put(key, c);
                     }
                     c[0]++;
                     total++;
@@ -122,13 +127,17 @@ public final class UtilAnalysisHandler {
         }
 
         Map<String, Integer> distribution = new HashMap<>(blockCounts.size());
-        for (Map.Entry<net.minecraft.block.Block, int[]> entry : blockCounts.entrySet()) {
-            String blockId = Registries.BLOCK.getId(entry.getKey()).toString();
+        for (Map.Entry<Object, int[]> entry : blockCounts.entrySet()) {
+            String blockId = entry.getKey() instanceof net.minecraft.block.BlockState st
+                ? net.minecraft.command.argument.BlockArgumentParser.stringifyBlockState(st)
+                : Registries.BLOCK.getId((net.minecraft.block.Block) entry.getKey()).toString();
             distribution.put(blockId, entry.getValue()[0]);
         }
 
         final int finalTotal = total;
-        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.distr.header", "total", String.valueOf(finalTotal)), false);
+        // the header's placeholder is {desc}: passing only "total" printed a literal "{desc}"
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.distr.header",
+            "desc", String.valueOf(finalTotal), "total", String.valueOf(finalTotal)), false);
 
         distribution.entrySet().stream()
             .sorted((a, b) -> b.getValue().compareTo(a.getValue()))

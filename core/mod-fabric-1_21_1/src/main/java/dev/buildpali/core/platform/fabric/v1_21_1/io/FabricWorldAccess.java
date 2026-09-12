@@ -106,9 +106,12 @@ public class FabricWorldAccess implements WorldAccess {
 
             final BlockPos bp = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
             final NbtCompound beData = FabricBlockStates.blockEntityNbt(block);   // captured, or read from a file
-            // Schedule on server thread if not on main thread (runs inline when already on it)
+            // Schedule on the server thread when off it; on it, place now. server.execute() alone
+            // queues even on the server thread while a task runs (a packet handler, say), so an
+            // edit's writes landed after the edit had "finished" — and the next queued edit read
+            // the block from before them (two state flips in a row: the second undid the first).
             var srv = world.getServer();
-            if (srv != null) {
+            if (srv != null && !srv.isOnThread()) {
                 srv.execute(() -> place(bp, state, beData, idStr));
             } else {
                 place(bp, state, beData, idStr);

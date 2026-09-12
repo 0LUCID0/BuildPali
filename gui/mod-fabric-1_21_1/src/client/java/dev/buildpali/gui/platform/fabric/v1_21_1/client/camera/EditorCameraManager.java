@@ -251,7 +251,8 @@ public final class EditorCameraManager {
         double ty = Math.floor(pos.y);
         double tz = Math.floor(pos.z) + 0.5;
 
-        CommandBuilder.sendCommand(String.format("tp @s %.2f %.2f %.2f %.1f %.1f", tx, ty, tz, yaw, pitch));
+        // there is no /bp tp: this sent "/bp tp ..." to chat and the player never moved
+        dev.buildpali.gui.integration.GuiEditorPackets.teleport(tx, ty, tz, yaw, pitch);
         showFeedback(client, Text.translatable("gui.editor_cam.tp_success", tx, ty, tz).getString());
     }
 
@@ -269,6 +270,17 @@ public final class EditorCameraManager {
         prevPitch = pitch;
 
         showFeedback(client, Text.translatable("gui.editor_cam.returned").getString());
+    }
+
+    /** Puts the free camera at {@code eye}, looking along yaw/pitch (saved views). */
+    public static void setView(Vec3d eye, float newYaw, float newPitch) {
+        if (!active || eye == null) return;
+        pos = eye;
+        prevPos = eye;
+        yaw = newYaw;
+        prevYaw = newYaw;
+        pitch = newPitch;
+        prevPitch = newPitch;
     }
 
     // ── 카메라 보간 좌표 Getter ──

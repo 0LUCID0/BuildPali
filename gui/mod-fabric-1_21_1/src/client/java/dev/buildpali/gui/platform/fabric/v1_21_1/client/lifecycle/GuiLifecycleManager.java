@@ -63,6 +63,8 @@ public class GuiLifecycleManager {
                 editorState.mirrorX = config.settings.mirrorX;
                 editorState.mirrorY = config.settings.mirrorY;
                 editorState.mirrorZ = config.settings.mirrorZ;
+                // restored axes mean nothing until the server hears them
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager.sync();
                 editorState.overlapResolutionPolicy =
                         SelectionOverlapPolicyManager.normalize(config.settings.overlapResolutionPolicy);
                 leftSidebarCollapsed = config.settings.leftSidebarCollapsed;

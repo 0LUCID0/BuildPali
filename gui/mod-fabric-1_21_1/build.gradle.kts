@@ -47,6 +47,10 @@ loom {
             if (project.hasProperty("editorTestOnly")) {
                 vmArg("-Dbuildpali.editorTest.only=" + project.property("editorTestOnly"))
             }
+            // -PeditorTestFlag=name sets -Dbuildpali.editorTest.name=true (a case's negative control)
+            if (project.hasProperty("editorTestFlag")) {
+                vmArg("-Dbuildpali.editorTest." + project.property("editorTestFlag") + "=true")
+            }
             programArg("--quickPlaySingleplayer")
             programArg("새로운 세계")
         }

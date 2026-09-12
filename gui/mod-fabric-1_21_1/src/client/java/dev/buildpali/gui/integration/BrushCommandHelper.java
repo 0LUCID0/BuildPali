@@ -16,19 +16,19 @@ public final class BrushCommandHelper {
     public static void sendTerrainBrushCommand(String type, int radius, double intensity) {
         switch (type.toLowerCase()) {
             case "smooth":
-                CommandContextHelper.sendCommand(String.format("brush smooth %d", radius));
+                CommandContextHelper.sendCommand(String.format("brush smooth %d", clamp(radius, 20)));
                 break;
             case "erode":
-                CommandContextHelper.sendCommand(String.format("brush erosion %d", radius));
+                CommandContextHelper.sendCommand(String.format("brush erosion %d", clamp(radius, 10)));
                 break;
             case "raise":
-                CommandContextHelper.sendCommand(String.format("brush raise %d", radius));
+                CommandContextHelper.sendCommand(String.format("brush raise %d", clamp(radius, 20)));
                 break;
             case "lower":
-                CommandContextHelper.sendCommand(String.format("brush lower %d", radius));
+                CommandContextHelper.sendCommand(String.format("brush lower %d", clamp(radius, 20)));
                 break;
             default:
-                CommandContextHelper.sendCommand(String.format("brush smooth %d", radius));
+                CommandContextHelper.sendCommand(String.format("brush smooth %d", clamp(radius, 20)));
                 break;
         }
     }
@@ -47,10 +47,10 @@ public final class BrushCommandHelper {
         switch (type.toLowerCase()) {
             case "flat":
             case "flatten":
-                CommandContextHelper.sendCommand(String.format("brush lower %d", radius));
+                CommandContextHelper.sendCommand(String.format("brush lower %d", clamp(radius, 20)));
                 break;
             default:
-                CommandContextHelper.sendCommand(String.format("brush smooth %d", radius));
+                CommandContextHelper.sendCommand(String.format("brush smooth %d", clamp(radius, 20)));
                 break;
         }
     }
@@ -100,7 +100,8 @@ public final class BrushCommandHelper {
     }
 
     public static void sendGravityBrushCommand(String material, int radius) {
-        CommandContextHelper.sendCommand(String.format("brush gravity %s %d", CommandContextHelper.sanitizeCommandToken(material), radius));
+        // the gravity brush drops what is there; it takes no block
+        CommandContextHelper.sendCommand(String.format("brush gravity %d", clamp(radius, 20)));
         EditorState.get().showToast(Text.translatable("gui.toast.brush.gravity", material, radius).getString(), false);
     }
 
@@ -116,8 +117,8 @@ public final class BrushCommandHelper {
         CommandContextHelper.sendCommand("brush none");
     }
 
-    public static void sendOverlayBrushCommand(String material, int radius) {
-        CommandContextHelper.sendCommand(String.format("brush overlay %s %d", CommandContextHelper.sanitizeCommandToken(material), radius));
-        EditorState.get().showToast(Text.translatable("gui.toast.brush.overlay", material, radius).getString(), false);
+    /** The brush commands' radius limits: past them the line doesn't parse and nothing happens. */
+    private static int clamp(int radius, int max) {
+        return Math.max(1, Math.min(max, radius));
     }
 }

@@ -92,6 +92,101 @@ public final class GuiEditorPackets {
         send("schem", "delete", "sphere", name == null ? "" : name, 1, 1, BlockPos.ORIGIN, "");
     }
 
+    /**
+     * While set, GUI /bp commands are handed to it instead of sent: the editor test harness
+     * collects what every button would run and parses it against the server's command tree.
+     */
+    public static volatile java.util.function.Consumer<String> auditTap;
+
+    /**
+     * A /bp command from the GUI, which the server runs as the player: the GUI never types in
+     * chat. Up to 384 characters (the payload's block field, then its mask field).
+     */
+    public static void bpCommand(String command) {
+        String c = command == null ? "" : command.trim();
+        java.util.function.Consumer<String> tap = auditTap;
+        if (tap != null) { tap.accept(c); return; }
+        if (c.isEmpty() || c.length() > 384) return;
+        String head = c.length() > 256 ? c.substring(0, 256) : c;
+        String tail = c.length() > 256 ? c.substring(256) : "";
+        send("op", "bp_command", "", head, 1, 1, BlockPos.ORIGIN, tail);
+    }
+
+    /** Teleports the player (free camera 'T', saved views); the server runs it as the player's /tp. */
+    public static void teleport(double x, double y, double z, float yaw, float pitch) {
+        send("op", "teleport", "", String.format(java.util.Locale.ROOT, "%.3f,%.3f,%.3f,%.2f,%.2f", x, y, z, yaw, pitch),
+            1, 1, BlockPos.ORIGIN, "");
+    }
+
+    /** Turns one state property (half, facing, ...) of the block at {@code pos}; undoable. */
+    public static void stateFlip(BlockPos pos, String property) {
+        send("op", "state_flip", property == null ? "" : property, "", 1, 1, pos, "");
+    }
+
+    /** Sets the front text of the sign at {@code pos}: up to four newline-separated lines; undoable. */
+    public static void signText(BlockPos pos, String lines) {
+        send("op", "sign_text", "", lines == null ? "" : lines, 1, 1, pos, "");
+    }
+
+    /**
+     * Symmetry: brush dabs and shape placements are repeated mirrored across the given axes,
+     * through the centre of the {@code origin} block. All false turns it off.
+     */
+    public static void symmetry(boolean x, boolean y, boolean z, BlockPos origin) {
+        String axes = (x ? "x" : "") + (y ? "y" : "") + (z ? "z" : "");
+        send("op", "symmetry", axes, "", 1, 1, origin == null ? BlockPos.ORIGIN : origin, "");
+    }
+
+    /**
+     * Text tool: {@code text} in blocks of {@code pattern}, centred on {@code anchor}, facing a
+     * reader who looks {@code facing} (north/south/east/west). Standing, or lying on the floor.
+     */
+    public static void text(String text, String pattern, int scale, int depth, boolean floor, String facing, BlockPos anchor) {
+        String t = text == null ? "" : text;
+        if (t.isBlank() || t.length() > 256) return;
+        send("op", "text", (floor ? "floor:" : "wall:") + (facing == null ? "north" : facing), t,
+            depth, scale, anchor, pattern == null ? "" : (pattern.length() > 128 ? pattern.substring(0, 128) : pattern));
+    }
+
+    /**
+     * Lasso: the clicked columns, in order, as the selection polygon from minY to maxY. As many
+     * points as fit the payload's two text fields (about 28); the rest are dropped.
+     */
+    public static void lasso(java.util.List<BlockPos> points, int minY, int maxY) {
+        StringBuilder sb = new StringBuilder();
+        for (BlockPos p : points) {
+            String next = p.getX() + "," + p.getZ() + ";";
+            if (sb.length() + next.length() > 384) break;
+            sb.append(next);
+        }
+        String all = sb.toString();
+        String head = all.length() > 256 ? all.substring(0, all.lastIndexOf(';', 255) + 1) : all;
+        String tail = all.substring(head.length());
+        send("op", "lasso", "", head, maxY, minY, BlockPos.ORIGIN, tail);
+    }
+
+    /** Filter Selection: keep only the selected blocks that match {@code mask}. */
+    public static void selFilter(String mask) {
+        String m = mask == null ? "" : mask.trim();
+        if (m.isEmpty()) return;
+        send("op", "sel_filter", "", m.length() > 256 ? m.substring(0, 256) : m, 1, 1, BlockPos.ORIGIN, "");
+    }
+
+    /** Freehand Select: add the blocks under a sphere to the painted selection ({@code fresh}: start over). */
+    public static void selPaint(BlockPos center, int radius, boolean fresh) {
+        send("op", "sel_paint", "", "", radius, fresh ? 1 : 0, center, "");
+    }
+
+    /** Autoshade the selection: {@code palette} darkest first, lit from {@code light} (up, north...). */
+    public static void autoshade(String palette, String light) {
+        send("op", "autoshade", light == null ? "up" : light, palette == null ? "" : palette, 1, 1, BlockPos.ORIGIN, "");
+    }
+
+    /** Ask for the history view's rows (answered after the player's queued edits). */
+    public static void historyList() {
+        send("op", "history_list", "", "", 1, 1, BlockPos.ORIGIN, "");
+    }
+
     /** World properties: {@code what} is time (ticks), weather (clear/rain/thunder) or rule (name=value). */
     public static void world(String what, String value) {
         send("world", what, "", value == null ? "" : value, 1, 1, BlockPos.ORIGIN, "");

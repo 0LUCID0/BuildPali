@@ -82,6 +82,45 @@ public final class SelectionBoxRenderer {
             matrices.pop();
         }
 
+        // Lasso corners joined in click order (closed once there are three), and the ruler
+        if ("lasso_select".equals(f.activeTool) && !f.lassoPoints.isEmpty()) {
+            matrices.push();
+            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+            var pts = f.lassoPoints;
+            for (int i = 0; i < pts.size(); i++) {
+                renderBox(matrices, lines, pts.get(i), pts.get(i), 1f, 0.85f, 0.2f, 0.9f);
+                boolean closing = i == pts.size() - 1;
+                if (closing && pts.size() < 3) break;
+                BlockPos a = pts.get(i), b = pts.get(closing ? 0 : i + 1);
+                segment(matrices, lines, a.getX() + 0.5, a.getY() + 1.02, a.getZ() + 0.5,
+                    b.getX() + 0.5, b.getY() + 1.02, b.getZ() + 0.5, 1f, 0.85f, 0.2f, closing ? 0.5f : 1f);
+            }
+            matrices.pop();
+        }
+        if (f.rulerA != null && "ruler".equals(f.activeTool)) {
+            matrices.push();
+            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+            renderBox(matrices, lines, f.rulerA, f.rulerA, 0.3f, 1f, 1f, 1f);
+            if (f.rulerB != null) {
+                renderBox(matrices, lines, f.rulerB, f.rulerB, 0.3f, 1f, 1f, 1f);
+                segment(matrices, lines, f.rulerA.getX() + 0.5, f.rulerA.getY() + 0.5, f.rulerA.getZ() + 0.5,
+                    f.rulerB.getX() + 0.5, f.rulerB.getY() + 0.5, f.rulerB.getZ() + 0.5, 0.3f, 1f, 1f, 1f);
+            }
+            matrices.pop();
+        }
+
+        // Symmetry: the mirror planes through the origin block's centre (x red, y green, z blue),
+        // so it's clear where brush and shape strokes will be repeated
+        BlockPos mo = dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager.origin();
+        if (mo != null && f.anyMirror()) {
+            matrices.push();
+            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+            renderMirrorPlanes(matrices, consumers, mo, f.mirrorX, f.mirrorY, f.mirrorZ);
+            matrices.pop();
+        }
+
         // Multi-Selection — 추가 선택 영역들 (보라/주황/청록 등)
         if (!f.getExtraSelections().isEmpty()) {
             matrices.push();
@@ -284,6 +323,46 @@ public final class SelectionBoxRenderer {
         q.vertex(m, bx, by, bz).color(r, g, b, a);
         q.vertex(m, cx, cy, cz).color(r, g, b, a);
         q.vertex(m, dx, dy, dz).color(r, g, b, a);
+    }
+
+    /** A straight line from (ax,ay,az) to (bx,by,bz). */
+    private static void segment(MatrixStack m, VertexConsumer lines, double ax, double ay, double az,
+                                double bx, double by, double bz, float r, float g, float b, float a) {
+        float nx = (float) (bx - ax), ny = (float) (by - ay), nz = (float) (bz - az);
+        float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (len < 1e-4f) return;
+        nx /= len; ny /= len; nz /= len;
+        var pos = m.peek().getPositionMatrix();
+        lines.vertex(pos, (float) ax, (float) ay, (float) az).color(r, g, b, a).normal(m.peek(), nx, ny, nz);
+        lines.vertex(pos, (float) bx, (float) by, (float) bz).color(r, g, b, a).normal(m.peek(), nx, ny, nz);
+    }
+
+    /** Half the side of a drawn mirror plane, in blocks. */
+    private static final float MIRROR_EXTENT = 16f;
+
+    private static void renderMirrorPlanes(MatrixStack matrices, VertexConsumerProvider consumers,
+                                           BlockPos o, boolean x, boolean y, boolean z) {
+        float cx = o.getX() + 0.5f, cy = o.getY() + 0.5f, cz = o.getZ() + 0.5f, e = MIRROR_EXTENT;
+        org.joml.Matrix4f m = matrices.peek().getPositionMatrix();
+        VertexConsumer quads = consumers.getBuffer(RenderLayer.getDebugQuads());
+        // both windings: seen from either side
+        if (x) {
+            quad(quads, m, cx, cy - e, cz - e, cx, cy + e, cz - e, cx, cy + e, cz + e, cx, cy - e, cz + e, 1f, 0.3f, 0.3f, 0.12f);
+            quad(quads, m, cx, cy - e, cz + e, cx, cy + e, cz + e, cx, cy + e, cz - e, cx, cy - e, cz - e, 1f, 0.3f, 0.3f, 0.12f);
+        }
+        if (y) {
+            quad(quads, m, cx - e, cy, cz - e, cx + e, cy, cz - e, cx + e, cy, cz + e, cx - e, cy, cz + e, 0.3f, 1f, 0.3f, 0.12f);
+            quad(quads, m, cx - e, cy, cz + e, cx + e, cy, cz + e, cx + e, cy, cz - e, cx - e, cy, cz - e, 0.3f, 1f, 0.3f, 0.12f);
+        }
+        if (z) {
+            quad(quads, m, cx - e, cy - e, cz, cx + e, cy - e, cz, cx + e, cy + e, cz, cx - e, cy + e, cz, 0.3f, 0.5f, 1f, 0.12f);
+            quad(quads, m, cx - e, cy + e, cz, cx + e, cy + e, cz, cx + e, cy - e, cz, cx - e, cy - e, cz, 0.3f, 0.5f, 1f, 0.12f);
+        }
+        VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+        if (x) WorldRenderer.drawBox(matrices, lines, new Box(cx, cy - e, cz - e, cx, cy + e, cz + e), 1f, 0.3f, 0.3f, 0.8f);
+        if (y) WorldRenderer.drawBox(matrices, lines, new Box(cx - e, cy, cz - e, cx + e, cy, cz + e), 0.3f, 1f, 0.3f, 0.8f);
+        if (z) WorldRenderer.drawBox(matrices, lines, new Box(cx - e, cy - e, cz, cx + e, cy + e, cz), 0.3f, 0.5f, 1f, 0.8f);
+        renderBox(matrices, lines, o, o, 1f, 1f, 1f, 0.9f);   // the origin block
     }
 
     private static void renderBox(MatrixStack m, VertexConsumer lines,

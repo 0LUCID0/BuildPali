@@ -187,6 +187,41 @@ public final class SelectionCustomPayloads {
         @Override public Id<? extends CustomPayload> getId() { return SCHEM_LIST_ID; }
     }
 
+    // ── History timeline ────────────────────────────────────────────────────
+    // The history view's rows: "time<TAB>what it did", undo side first (most recent first),
+    // then the redo side (next first); undoCount says where one ends.
+
+    public static final CustomPayload.Id<HistoryListPayload> HISTORY_LIST_ID =
+        new CustomPayload.Id<>(Identifier.of("buildpali", "history_list"));
+
+    private static final int MAX_HISTORY_ENTRIES = 200;
+
+    public static final PacketCodec<PacketByteBuf, HistoryListPayload> HISTORY_LIST_CODEC =
+        PacketCodec.of(
+            (payload, buf) -> {
+                java.util.List<String> entries = payload.entries() == null ? java.util.List.of() : payload.entries();
+                int n = Math.min(entries.size(), MAX_HISTORY_ENTRIES);
+                buf.writeInt(Math.max(0, Math.min(n, payload.undoCount())));
+                buf.writeInt(n);
+                for (int i = 0; i < n; i++) buf.writeString(entries.get(i) == null ? "" : entries.get(i), 256);
+            },
+            buf -> {
+                try {
+                    int undo = buf.readInt();
+                    int n = Math.max(0, Math.min(MAX_HISTORY_ENTRIES, buf.readInt()));
+                    java.util.List<String> entries = new java.util.ArrayList<>(n);
+                    for (int i = 0; i < n; i++) entries.add(buf.readString(256));
+                    return new HistoryListPayload(entries, Math.max(0, Math.min(n, undo)));
+                } catch (Throwable t) {
+                    return new HistoryListPayload(java.util.List.of(), 0);
+                }
+            }
+        );
+
+    public record HistoryListPayload(java.util.List<String> entries, int undoCount) implements CustomPayload {
+        @Override public Id<? extends CustomPayload> getId() { return HISTORY_LIST_ID; }
+    }
+
     // ── Selection shape ─────────────────────────────────────────────────────
     // The blocks of a selection that is not a plain box (magic select, union, sphere...), so
     // the client can show exactly what is selected. Empty: a plain box (or too big to send).

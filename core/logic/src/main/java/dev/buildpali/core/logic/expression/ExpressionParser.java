@@ -128,16 +128,41 @@ public class ExpressionParser {
     }
 
     // Grammar:
-    // expression = comparison
+    // expression = or
+    // or = and ('||' and)*
+    // and = comparison ('&&' comparison)*
     // comparison = term (('<' | '>' | '<=' | '>=' | '==' | '!=') term)*
     // term = factor (('+' | '-') factor)*
     // factor = unary (('*' | '/' | '%') unary)*
     // unary = ('+' | '-')? power
     // power = primary ('^' primary)?
     // primary = number | variable | function | '(' expression ')'
+    //
+    // && and || bind looser than comparisons: they used to sit at the comparison level, so
+    // "y == 0 && x^2+z^2 <= 4" read as "((y == 0 && x^2+z^2) <= 4)" — true everywhere.
 
     private double parseExpression() {
-        return parseComparison();
+        return parseOr();
+    }
+
+    private double parseOr() {
+        double x = parseAnd();
+        while (eat('|')) {
+            eat('|');   // || or |
+            double right = parseAnd();
+            x = (x != 0 || right != 0) ? 1.0 : 0.0;
+        }
+        return x;
+    }
+
+    private double parseAnd() {
+        double x = parseComparison();
+        while (eat('&')) {
+            eat('&');   // && or &
+            double right = parseComparison();
+            x = (x != 0 && right != 0) ? 1.0 : 0.0;
+        }
+        return x;
     }
 
     private double parseComparison() {
@@ -163,14 +188,6 @@ public class ExpressionParser {
                 if (eat('=')) {
                     x = (x != parseTerm()) ? 1.0 : 0.0;
                 }
-            } else if (eat('&')) {
-                eat('&'); // Allow && or &
-                double right = parseTerm();
-                x = (x != 0 && right != 0) ? 1.0 : 0.0;
-            } else if (eat('|')) {
-                eat('|'); // Allow || or |
-                double right = parseTerm();
-                x = (x != 0 || right != 0) ? 1.0 : 0.0;
             } else {
                 return x;
             }

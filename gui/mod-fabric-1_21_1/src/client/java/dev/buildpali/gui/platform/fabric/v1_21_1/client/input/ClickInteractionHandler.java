@@ -87,7 +87,7 @@ public final class ClickInteractionHandler {
         // BrushCircleRenderer 가 이미 크로스헤어 원 프리뷰를 담당한다.
         if (f.meshDeformToolActive && attackJust) {
             attackCooldown = COOLDOWN;
-            CommandBuilder.sendCommand(String.format(
+            CommandBuilder.sendCommand(String.format(java.util.Locale.ROOT,
                 "gen deform %s %d %.1f %s %s",
                 f.meshDeformOp, f.meshDeformRadius, f.meshDeformStrength,
                 f.meshDeformFalloff, f.meshDeformMaterial));

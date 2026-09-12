@@ -303,14 +303,13 @@ public final class SculptModeHandler {
                                              BlockPos target) {
         String cmd;
         if (op != null) {
-            cmd = String.format("/bp gen deform %s %d 3.0 cosine %s %d %d %d",
+            cmd = String.format(java.util.Locale.ROOT, "/bp gen deform %s %d 3.0 cosine %s %d %d %d",
                 op, radius, material, target.getX(), target.getY(), target.getZ());
         } else {
             cmd = String.format("/bp shape sphere %s %d %d %d %d",
                 material, radius, target.getX(), target.getY(), target.getZ());
         }
-        net.minecraft.client.network.ClientPlayNetworkHandler net = mc.getNetworkHandler();
-        if (net != null) net.sendChatCommand(cmd.substring(1));
+        if (mc.getNetworkHandler() != null) dev.buildpali.gui.integration.GuiEditorPackets.bpCommand(cmd.substring(4));
     }
 
     /** Toggles between smooth mesh-deform and hard sphere sculpt. */

@@ -183,6 +183,52 @@ public final class ClipboardEngine {
         return recorded(player, transform(player, 0, axis == null ? "x" : axis));
     }
 
+    /** Most blocks a scaled clipboard may hold. */
+    public static final int MAX_SCALED_BLOCKS = 2_000_000;
+
+    /**
+     * Scales the held clipboard by {@code factor} (0.25 to 4; Axiom's Rotate/Scale Placement),
+     * nearest block: 2 makes every block a 2x2x2 of itself, 0.5 keeps every other one. States
+     * (stair facing...) are kept. Scaling up gives a block's data (chest contents, sign text) to
+     * one of its copies only, so nothing is duplicated.
+     *
+     * @return blocks in the scaled clipboard, or a negative {@code ERR_*} code
+     */
+    public static int scale(ServerPlayerEntity player, double factor) {
+        if (player == null) return ERR_NO_SELECTION;
+        Clipboard current = BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString());
+        if (current == null || current.getBlockCount() == 0) return ERR_NO_SELECTION;
+        double f = Math.max(0.25, Math.min(4.0, factor));
+        BlockPos3i min = current.getBounds().getMin(), max = current.getBounds().getMax();
+        int w = max.getX() - min.getX() + 1, h = max.getY() - min.getY() + 1, l = max.getZ() - min.getZ() + 1;
+        int nw = Math.max(1, (int) Math.round(w * f)), nh = Math.max(1, (int) Math.round(h * f)), nl = Math.max(1, (int) Math.round(l * f));
+        if ((long) nw * nh * nl > MAX_SCALED_BLOCKS) return ERR_NO_SELECTION;
+        java.util.Map<BlockPos3i, Block> src = new java.util.HashMap<>();
+        current.streamBlocks().forEach(e -> src.put(BlockPos3i.of(e.position().getX() - min.getX(),
+            e.position().getY() - min.getY(), e.position().getZ() - min.getZ()), e.block()));
+        java.util.Set<BlockPos3i> dataGiven = new java.util.HashSet<>();
+        ClipboardImpl out = new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
+        int n = 0;
+        for (int y = 0; y < nh; y++) {
+            for (int z = 0; z < nl; z++) {
+                for (int x = 0; x < nw; x++) {
+                    BlockPos3i from = BlockPos3i.of(Math.min(w - 1, (int) (x / f)), Math.min(h - 1, (int) (y / f)), Math.min(l - 1, (int) (z / f)));
+                    Block b = src.get(from);
+                    if (b == null) continue;
+                    net.minecraft.nbt.NbtCompound nbt =
+                        dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates.blockEntityNbt(b);
+                    if (nbt != null && !dataGiven.add(from)) {
+                        b = new FabricBlockImpl(b.getId(), b.getProperties());   // a copy without the contents
+                    }
+                    out.set(BlockPos3i.of(x, y, z), b, null);
+                    n++;
+                }
+            }
+        }
+        BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), out);
+        return recorded(player, n);
+    }
+
     /** Pushes the now-current clipboard into history when a transform succeeded. */
     private static int recorded(ServerPlayerEntity player, int result) {
         if (result >= 0 && player != null) {

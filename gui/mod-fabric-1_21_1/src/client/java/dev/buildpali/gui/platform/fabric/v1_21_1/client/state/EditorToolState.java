@@ -124,6 +124,15 @@ public class EditorToolState extends EditorSelectionState {
     // ── Biome 페인트 도구 ───────────────────────────────
     public boolean biomeToolActive = false;
     public String  biomeToolId     = "minecraft:plains";
+    /** The script brush's expression of x, y, z (offset from the clicked block). */
+    public String  brushScript   = "y <= 0 && x^2 + z^2 < 16";
+    /** The text tool (the shape panel's Text section): '|' breaks lines. */
+    public String  textToolText  = "BuildPali";
+    public int     textToolScale = 1;
+    public int     textToolDepth = 1;
+    public boolean textToolFloor = false;
+    /** Half the side of the cube a biome click paints (the biome panel's slider). */
+    public int     biomeToolRadius = 4;
     public boolean biomeToolFill   = false;
 
     public void activateBiomeTool(String biomeId, boolean fillMode) {
@@ -220,7 +229,7 @@ public class EditorToolState extends EditorSelectionState {
     /** 이 activeTool이 좌드래그 연속 적용을 지원하는지 (뷰포트 좌드래그를 도구가 소비). */
     public boolean isDragPaintTool() {
         return "shape".equals(activeTool) || "left_brush".equals(activeTool) || "box_select".equals(activeTool)
-            || "biome_paint".equals(activeTool) || "tree_plant".equals(activeTool);
+            || "biome_paint".equals(activeTool) || "tree_plant".equals(activeTool) || "freehand_select".equals(activeTool);
     }
 
     /** 실제 월드를 편집하는 드래그 도구인지 (undo 스트로크 그룹화 대상). */
@@ -256,6 +265,46 @@ public class EditorToolState extends EditorSelectionState {
     }
 
     /** Magic Select: each click in the viewport selects the clicked block and the same blocks touching it. */
+    /** Lasso select: the clicked blocks, in order; "finish" makes their polygon the selection. */
+    public final java.util.List<net.minecraft.util.math.BlockPos> lassoPoints = new java.util.ArrayList<>();
+    /** How many blocks up from the lowest clicked point the lasso selection reaches. */
+    public int lassoHeight = 8;
+    /** Ruler: its two ends (B null while the second click is awaited). */
+    public net.minecraft.util.math.BlockPos rulerA, rulerB;
+
+    /** Freehand select: the selection brush's radius. */
+    public int freehandRadius = 3;
+
+    public void activateFreehandSelectTool() {
+        deactivateActiveTool();
+        this.activeTool = "freehand_select";
+        showToast(net.minecraft.text.Text.translatable("gui.tool_state.freehand").getString(), false);
+    }
+
+    public void activateLassoTool() {
+        deactivateActiveTool();
+        lassoPoints.clear();
+        this.activeTool = "lasso_select";
+        showToast(net.minecraft.text.Text.translatable("gui.tool_state.lasso").getString(), false);
+    }
+
+    public void activateRulerTool() {
+        deactivateActiveTool();
+        rulerA = null;
+        rulerB = null;
+        this.activeTool = "ruler";
+        showToast(net.minecraft.text.Text.translatable("gui.tool_state.ruler").getString(), false);
+    }
+
+    /** "dx 3  dy 0  dz 4  = 5.0 blocks" for the ruler's two ends (inclusive block counts too). */
+    public String rulerReadout() {
+        if (rulerA == null || rulerB == null) return "";
+        int dx = Math.abs(rulerB.getX() - rulerA.getX()), dy = Math.abs(rulerB.getY() - rulerA.getY()), dz = Math.abs(rulerB.getZ() - rulerA.getZ());
+        double len = Math.sqrt((double) dx * dx + (double) dy * dy + (double) dz * dz);
+        return net.minecraft.text.Text.translatable("gui.tool_state.ruler_readout", dx, dy, dz,
+            String.format(java.util.Locale.ROOT, "%.1f", len), dx + 1, dy + 1, dz + 1).getString();
+    }
+
     public void activateMagicSelectTool() {
         deactivateActiveTool();
         this.activeTool = "magic_select";

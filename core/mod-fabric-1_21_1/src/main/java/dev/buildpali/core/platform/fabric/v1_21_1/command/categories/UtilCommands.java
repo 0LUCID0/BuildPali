@@ -53,7 +53,11 @@ public final class UtilCommands {
         util.then(CommandManager.literal("distr")
             .executes(ctx -> UtilCommandExecutor.executeDistr(ctx, false))
             .then(CommandManager.literal("-c")
-                .executes(ctx -> UtilCommandExecutor.executeDistr(ctx, true))));
+                .executes(ctx -> UtilCommandExecutor.executeDistr(ctx, true)))
+            // -d: one line per block state (WorldEdit's //distr -d), e.g. each stair facing
+            .then(CommandManager.literal("-d")
+                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilAnalysisHandler
+                    .executeDistr(ctx, false, true))));
 
         // ========== WATER/LAVA COMMANDS (player position or specified coords) ==========
         util.then(CommandManager.literal("drain")
@@ -164,7 +168,7 @@ public final class UtilCommands {
         // ========== BIOME COMMANDS ==========
         util.then(CommandManager.literal("setbiome")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "setbiome"))
-            .then(CommandManager.argument("biome", StringArgumentType.word())
+            .then(CommandManager.argument("biome", net.minecraft.command.argument.IdentifierArgumentType.identifier())
                 .suggests((ctx, builder) -> {
                     try {
                         var world = ctx.getSource().getWorld();

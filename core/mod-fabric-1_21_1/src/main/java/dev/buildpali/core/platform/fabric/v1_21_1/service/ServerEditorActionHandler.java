@@ -102,6 +102,10 @@ public final class ServerEditorActionHandler {
             // packet (never a chat command); we run the matching /bp handler as
             // the player. The command's own permission node gates it.
             if ("op".equals(p.tool())) {
+                // Ops that call an engine directly need the node of the command they stand in
+                // for; the rest run a command, whose own node gates it.
+                String node = directOpNode(action);
+                if (node != null && !PermissionService.hasPermission(player.getCommandSource(), node, 2)) return;
                 // In-place selection transforms driven by the rotate / extrude / flip gizmos.
                 if ("rotate_sel".equals(action)) {
                     ClipboardEngine.rotateSelectionInPlace(player, p.amount());
@@ -125,6 +129,86 @@ public final class ServerEditorActionHandler {
                     ClipboardEngine.paste(player, BlockPos3i.of(t.getX(), t.getY(), t.getZ()), false);
                     return;
                 }
+                // A /bp command from the GUI, run as the player (the GUI never types in chat)
+                if ("bp_command".equals(action)) {
+                    String cmd = ((p.block() == null ? "" : p.block()) + (p.mask() == null ? "" : p.mask())).trim();
+                    if (cmd.isEmpty() || cmd.indexOf('\n') >= 0 || cmd.indexOf('\r') >= 0) return;
+                    var srv = player.getServer();
+                    if (srv != null) srv.getCommandManager().executeWithPrefix(player.getCommandSource(), "/bp " + cmd);
+                    return;
+                }
+                // Teleport (free camera 'T', saved views): the vanilla /tp as the player, so its
+                // permission applies; only five plain numbers get through
+                if ("teleport".equals(action)) {
+                    String[] n = (p.block() == null ? "" : p.block()).split(",");
+                    if (n.length != 5) return;
+                    try {
+                        double x = Double.parseDouble(n[0]), y = Double.parseDouble(n[1]), z = Double.parseDouble(n[2]);
+                        float yaw = Float.parseFloat(n[3]), pitch = Float.parseFloat(n[4]);
+                        if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
+                                || !Float.isFinite(yaw) || !Float.isFinite(pitch)) return;
+                        var srv = player.getServer();
+                        if (srv != null) srv.getCommandManager().executeWithPrefix(player.getCommandSource(),
+                            String.format(java.util.Locale.ROOT, "/tp @s %.3f %.3f %.3f %.2f %.2f", x, y, z, yaw, pitch));
+                    } catch (NumberFormatException ignored) { }
+                    return;
+                }
+                // History timeline: what undo and redo would do, after the player's queued edits
+                if ("history_list".equals(action)) {
+                    SessionEditRunner.inOrder(player, () -> {
+                        sendHistoryList(player);
+                        return null;
+                    });
+                    return;
+                }
+                // Autoshade: re-skin the selection's surface by how it faces the light
+                if ("autoshade".equals(action)) {
+                    AutoShade.apply(player, p.block(), p.brushType());
+                    return;
+                }
+                // Freehand Select: a dab of the selection brush (amount 1 = a stroke's first)
+                if ("sel_paint".equals(action)) {
+                    if (p.center() != null) {
+                        dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler.paintSelection(player,
+                            BlockPos3i.of(p.center().getX(), p.center().getY(), p.center().getZ()), p.radius(), p.amount() == 1);
+                    }
+                    return;
+                }
+                // Filter Selection: keep only the selected blocks matching a mask
+                if ("sel_filter".equals(action)) {
+                    dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler
+                        .filterSelection(player, p.block(), 500_000);
+                    return;
+                }
+                // Lasso: the clicked columns as a polygon, extruded over a Y range, as the selection
+                if ("lasso".equals(action)) {
+                    String pts = (p.block() == null ? "" : p.block()) + (p.mask() == null ? "" : p.mask());
+                    dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelLassoHandler
+                        .lassoFromEditor(player, pts, p.amount(), p.radius());
+                    return;
+                }
+                // Text tool: the text in blocks, standing on a wall or lying on the floor
+                if ("text".equals(action)) {
+                    if (p.center() != null && !throttled(player)) placeText(player, p);
+                    return;
+                }
+                // Symmetry: the mirror axes and where their planes cross; the editor's brush
+                // and shape placements are repeated mirrored (off when no axis is given)
+                if ("symmetry".equals(action)) {
+                    BlockPos o = p.center() != null ? p.center() : player.getBlockPos();
+                    SymmetryState.set(player.getUuid(), p.brushType(), BlockPos3i.of(o.getX(), o.getY(), o.getZ()));
+                    return;
+                }
+                // The block panel: turn one state property of the aimed block, or set a
+                // sign's text — single-block edits through a session, so they undo
+                if ("state_flip".equals(action)) {
+                    if (p.center() != null) BlockStateEdits.flip(player, p.center(), p.brushType());
+                    return;
+                }
+                if ("sign_text".equals(action)) {
+                    if (p.center() != null) BlockStateEdits.signText(player, p.center(), p.block());
+                    return;
+                }
                 // Magic Select: the blocks of the clicked block's kind connected to it
                 if ("magic_select".equals(action)) {
                     if (p.center() == null) return;
@@ -141,6 +225,7 @@ public final class ServerEditorActionHandler {
             // block contents to the client so the drag preview shows actual block
             // textures at the drop offset instead of a bare wireframe (AXIOM-style).
             if ("builder".equals(p.tool()) && "snapshot".equals(action)) {
+                if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.edit", 2)) return;
                 try {
                     var sel = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod
                         .getPlayerSelection(player.getUuidAsString());
@@ -160,6 +245,8 @@ public final class ServerEditorActionHandler {
             // Blueprint browser: push the schematic list, or load one into the
             // clipboard and hand the client its blocks for the paste preview.
             if ("schem".equals(p.tool())) {
+                // lists, reads, writes and deletes files on the server: /bp schem's node
+                if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.schem", 2)) return;
                 handleSchem(player, action, p);
                 return;
             }
@@ -295,13 +382,38 @@ public final class ServerEditorActionHandler {
         }
     }
 
-    private static void runOp(ServerPlayerEntity player, String op, EditorActionPayload p) {
-        String block = p.block() == null ? "" : p.block().trim();
-        String dir   = p.brushType() == null ? "" : p.brushType().trim();
-        String mask  = p.mask() == null ? "" : p.mask().trim();
-        int amt      = Math.max(1, p.amount());
+    /** The permission node for an op that calls an engine instead of running a command, or null. */
+    private static String directOpNode(String op) {
+        return switch (op) {
+            case "rotate_sel", "extrude_sel", "flip_sel", "state_flip", "sign_text", "autoshade" -> "buildpali.edit";
+            case "paste_at" -> "buildpali.clip";
+            case "text" -> "buildpali.shape";
+            case "magic_select", "lasso", "sel_filter", "sel_paint" -> "buildpali.sel";
+            case "history_list" -> "buildpali.history";
+            default -> null;
+        };
+    }
 
-        String cmd = switch (op) {
+    private static void runOp(ServerPlayerEntity player, String op, EditorActionPayload p) {
+        String cmd = opCommand(op, p.block(), p.brushType(), p.mask(), p.amount());
+        if (cmd == null) return;
+        var server = player.getServer();
+        if (server == null) return;
+        server.getCommandManager().executeWithPrefix(player.getCommandSource(), "/bp " + cmd);
+    }
+
+    /**
+     * The /bp command (without "/bp ") an editor op runs, or null when the op is unknown or
+     * lacks what it needs. Public so the editor test harness can parse every one against
+     * the command tree: "count" and "distr" pointed at /bp edit, which has neither.
+     */
+    public static String opCommand(String op, String blockArg, String dirArg, String maskArg, int amount) {
+        String block = blockArg == null ? "" : blockArg.trim();
+        String dir   = dirArg == null ? "" : dirArg.trim();
+        String mask  = maskArg == null ? "" : maskArg.trim();
+        int amt      = Math.max(1, amount);
+
+        return switch (op) {
             case "set", "fill"    -> block.isEmpty() ? null : "edit set " + block;
             case "replace"        -> (block.isEmpty() || mask.isEmpty()) ? null : "edit replace " + mask + " " + block;
             case "walls"          -> block.isEmpty() ? null : "edit walls " + block;
@@ -314,8 +426,8 @@ public final class ServerEditorActionHandler {
             case "stack"          -> "edit stack " + amt + " " + (dir.isEmpty() ? "up" : dir);
             case "move"           -> "edit move " + amt + " " + (dir.isEmpty() ? "up" : dir);
             case "clone"          -> "edit clone " + amt + " " + (dir.isEmpty() ? "up" : dir);
-            case "count"          -> block.isEmpty() ? null : "edit count " + block;
-            case "distr"          -> "edit distr";
+            case "count"          -> block.isEmpty() ? null : "util count " + block;
+            case "distr"          -> "util distr";
             case "expand"         -> "sel expand " + amt + (dir.isEmpty() ? "" : " " + dir);
             case "contract"       -> "sel contract " + amt + (dir.isEmpty() ? "" : " " + dir);
             case "sel_shift"      -> "sel shift " + amt + (dir.isEmpty() ? "" : " " + dir);
@@ -329,18 +441,19 @@ public final class ServerEditorActionHandler {
             case "copy"           -> "clip copy";
             case "cut"            -> "clip cut";
             case "paste"          -> "clip paste";
-            case "rotate"         -> "clip rotate " + p.amount();
+            case "rotate"         -> "clip rotate " + amount;
+            // amount = percent (200 = twice the size)
+            case "clip_scale"     -> "clip scale " + String.format(java.util.Locale.ROOT, "%.2f", Math.max(25, Math.min(400, amt)) / 100.0);
             case "flip"           -> "clip flip " + (dir.isEmpty() ? "x" : dir);
             // the GUI's undo/redo sent "/bp history undo" as a chat command; packets now
             case "undo"           -> "history undo";
             case "redo"           -> "history redo";
+            // the history view: back or forward to a row (block history only)
+            case "undo_to"        -> "history block undo " + amt;
+            case "redo_to"        -> "history block redo " + amt;
             case "physics"        -> "on".equals(dir) || "off".equals(dir) ? "util physics " + dir : null;
             default               -> null;
         };
-        if (cmd == null) return;
-        var server = player.getServer();
-        if (server == null) return;
-        server.getCommandManager().executeWithPrefix(player.getCommandSource(), "/bp " + cmd);
     }
 
     private static void setSel(ServerPlayerEntity player, EditorActionPayload p, int which) {
@@ -363,6 +476,11 @@ public final class ServerEditorActionHandler {
         BrushManager mgr = BrushCommandExecutor.getBrushManager();
         if (mgr == null) return;
         BrushTool brush = makeBrush(p);
+        if (brush == null && "script".equals(p.brushType())) {
+            String b = p.block() == null ? "" : p.block();
+            String why = dev.buildpali.core.logic.brush.ScriptBrush.check(b.indexOf('|') < 0 ? b : b.substring(b.indexOf('|') + 1));
+            player.sendMessage(net.minecraft.text.Text.literal("§cScript brush: " + (why != null ? why : "bad pattern")), true);
+        }
         if (brush != null) {
             brush.setMask(p.mask() == null || p.mask().isBlank() ? null : p.mask());
             mgr.bindBrush(player.getUuidAsString(), BrushCommandExecutor.GUI_BRUSH_ITEM, brush);
@@ -390,6 +508,21 @@ public final class ServerEditorActionHandler {
             case "gravity"  -> new GravityBrush(r);
             case "noise"    -> new NoiseBrush(r);
             case "layer"    -> new LayerBrush(r, new FabricBlockImpl(block));
+            // frays the seam between materials; takes its blocks from the world
+            case "blend" -> new dev.buildpali.core.logic.brush.BlendBrush(r);
+            // the pattern, then after the first '|' the expression (it may use || itself)
+            case "script" -> {
+                int bar = block.indexOf('|');
+                String pat = bar < 0 ? "stone" : block.substring(0, bar).trim();
+                String expr = bar < 0 ? block : block.substring(bar + 1).trim();
+                if (dev.buildpali.core.logic.brush.ScriptBrush.check(expr) != null) yield null;
+                try {
+                    yield new dev.buildpali.core.logic.brush.ScriptBrush(r,
+                        PatternParser.parse(pat.isEmpty() ? "stone" : pat, ShapeBlockResolver::resolveBlock), expr);
+                } catch (Exception e) {
+                    yield null;
+                }
+            }
             case "pattern" -> {
                 try {
                     yield new PatternSphereBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock), false);
@@ -409,7 +542,10 @@ public final class ServerEditorActionHandler {
         BrushTool brush = mgr.getPlayerBrush(playerId, BrushCommandExecutor.GUI_BRUSH_ITEM);
         if (brush == null) return;
         BlockPos c = p.center() != null ? p.center() : BlockPos.ORIGIN;
-        BrushApplyExecutor.applyAt(player, brush, BlockPos3i.of(c.getX(), c.getY(), c.getZ()), p.mask());
+        // with symmetry on, the same dab at each mirror image (a stroke collapses them to one undo)
+        for (SymmetryState.Center at : SymmetryState.centers(player.getUuid(), BlockPos3i.of(c.getX(), c.getY(), c.getZ()))) {
+            BrushApplyExecutor.applyAt(player, brush, at.pos(), p.mask());
+        }
     }
 
     private static void applyShape(ServerPlayerEntity player, EditorActionPayload p) {
@@ -428,8 +564,93 @@ public final class ServerEditorActionHandler {
                 && SHAPE_KEYS.contains(shapeType.substring(1));
         String base = hollow ? shapeType.substring(1) : shapeType;
 
-        Shape shape = switch (base) {
-            case "dome"      -> new DomeShape(r, hollow, "up", pos);
+        // one shape per mirror image when symmetry is on; a dome mirrored across Y opens down
+        java.util.List<Shape> shapes = new java.util.ArrayList<>();
+        for (SymmetryState.Center at : SymmetryState.centers(player.getUuid(), pos)) {
+            shapes.add(shapeAt(base, r, h, hollow, at.pos(), at.flippedY()));
+        }
+
+        dev.buildpali.api.edit.pattern.Pattern pattern;
+        try {
+            pattern = PatternParser.parse(block, ShapeBlockResolver::resolveBlock);
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        final dev.buildpali.api.edit.pattern.Pattern fp = pattern;
+        SessionEditRunner.apply(player, session -> {   // all images in one session: one undo
+            for (Shape shape : shapes) shape.generatePositions().forEach(sp -> session.setBlockWithPattern(sp, fp));
+        });
+    }
+
+    private static void sendHistoryList(ServerPlayerEntity player) {
+        var history = dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices.getHistoryService();
+        if (history == null) return;
+        String id = player.getUuidAsString();
+        java.util.List<dev.buildpali.api.history.ChangeSet> undo = history.undoList(id, 60);
+        java.util.List<dev.buildpali.api.history.ChangeSet> redo = history.redoList(id, 60);
+        java.time.format.DateTimeFormatter hms = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss");
+        java.util.List<String> rows = new java.util.ArrayList<>();
+        for (var list : java.util.List.of(undo, redo)) {
+            for (var cs : list) {
+                String when = java.time.LocalTime.ofInstant(java.time.Instant.ofEpochMilli(cs.getTimestampMillis()),
+                    java.time.ZoneId.systemDefault()).format(hms);
+                String what = dev.buildpali.core.logic.history.HistorySummary.describe(cs);
+                rows.add(when + "\t" + (what.length() > 200 ? what.substring(0, 200) : what));
+            }
+        }
+        try {
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                new dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads.HistoryListPayload(rows, undo.size()));
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "history list send failed", e);
+        }
+    }
+
+    /** Most blocks one text placement may write. */
+    private static final int MAX_TEXT_BLOCKS = 250_000;
+
+    /**
+     * The text tool: {@code block} is the text ('\n' between lines), {@code mask} the pattern,
+     * amount the scale (1-6), radius the depth (1-8), brushType "wall:&lt;facing&gt;" or
+     * "floor:&lt;facing&gt;" with the reader's horizontal facing. Centred on the clicked block.
+     */
+    private static void placeText(ServerPlayerEntity player, EditorActionPayload p) {
+        String text = p.block() == null ? "" : p.block();
+        if (text.isBlank() || text.length() > 256) return;
+        String pat = p.mask() == null || p.mask().isBlank() ? "stone" : p.mask().trim();
+        int scale = Math.clamp(p.amount(), 1, 6);
+        int depth = Math.clamp(p.radius(), 1, 8);
+        String[] how = (p.brushType() == null ? "" : p.brushType()).split(":");
+        boolean floor = "floor".equals(how[0]);
+        net.minecraft.util.math.Direction away = how.length > 1 ? net.minecraft.util.math.Direction.byName(how[1]) : null;
+        if (away == null || !away.getAxis().isHorizontal()) away = player.getHorizontalFacing();
+        net.minecraft.util.math.Direction right = away.rotateYClockwise();
+        int widest = 0;
+        for (String line : dev.buildpali.core.logic.shape.BlockText.lines(text)) {
+            widest = Math.max(widest, dev.buildpali.core.logic.shape.BlockText.width(line));
+        }
+        int half = widest * scale / 2;
+        BlockPos c = p.center();
+        BlockPos3i origin = BlockPos3i.of(c.getX() - right.getOffsetX() * half, c.getY(), c.getZ() - right.getOffsetZ() * half);
+        java.util.List<BlockPos3i> at = dev.buildpali.core.logic.shape.BlockText.positions(text, scale, depth, origin,
+            right.getOffsetX(), right.getOffsetZ(), away.getOffsetX(), away.getOffsetZ(), floor);
+        if (at.size() > MAX_TEXT_BLOCKS) {
+            player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.text.too_big",
+                "count", String.valueOf(at.size()), "max", String.valueOf(MAX_TEXT_BLOCKS)), false);
+            return;
+        }
+        final dev.buildpali.api.edit.pattern.Pattern pattern;
+        try {
+            pattern = PatternParser.parse(pat, ShapeBlockResolver::resolveBlock);
+        } catch (IllegalArgumentException e) {
+            return;
+        }
+        SessionEditRunner.apply(player, session -> at.forEach(sp -> session.setBlockWithPattern(sp, pattern)));
+    }
+
+    private static Shape shapeAt(String base, int r, int h, boolean hollow, BlockPos3i pos, boolean flippedY) {
+        return switch (base) {
+            case "dome"      -> new DomeShape(r, hollow, flippedY ? "down" : "up", pos);
             case "cylinder"  -> new CylinderShape(r, h, hollow, pos);
             case "cone"      -> new dev.buildpali.core.logic.shape.ConeShape(r, h, hollow, pos);
             case "pyramid"   -> new PyramidShape(r, r, hollow, pos);
@@ -439,15 +660,5 @@ public final class ServerEditorActionHandler {
             case "circle"    -> new CircleShape(r, "y", hollow, pos);
             default          -> new SphereShape(r, hollow, pos);
         };
-
-        dev.buildpali.api.edit.pattern.Pattern pattern;
-        try {
-            pattern = PatternParser.parse(block, ShapeBlockResolver::resolveBlock);
-        } catch (IllegalArgumentException e) {
-            return;
-        }
-        final dev.buildpali.api.edit.pattern.Pattern fp = pattern;
-        SessionEditRunner.apply(player, session ->
-            shape.generatePositions().forEach(sp -> session.setBlockWithPattern(sp, fp)));
     }
 }

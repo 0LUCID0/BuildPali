@@ -66,8 +66,7 @@ public final class BlockEyedropper {
         if (client == null || client.player == null
                 || client.player.networkHandler == null) return;
 
-        client.player.networkHandler.sendChatCommand(
-                "bp edit fill " + blockId);
+        dev.buildpali.gui.integration.GuiEditorPackets.bpCommand("edit set " + blockId);   // there is no edit fill
     }
 
     /**
@@ -83,8 +82,7 @@ public final class BlockEyedropper {
                 || client.player.networkHandler == null) return;
 
         String cmd = command.replace("{block}", blockId);
-        client.player.networkHandler.sendChatCommand(
-                cmd.startsWith("bp ") ? cmd : "bp " + cmd);
+        dev.buildpali.gui.integration.GuiEditorPackets.bpCommand(cmd.startsWith("bp ") ? cmd.substring(3) : cmd);
     }
 
     /** 스포이드 모드 토글 */

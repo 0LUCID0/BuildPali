@@ -23,6 +23,8 @@ public class GuiClientInitializer implements ClientModInitializer {
 
         // 3D 선택 박스 렌더러 등록
         SelectionBoxRenderer.register();
+        // notes pinned to blocks (the World panel's Annotations)
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.AnnotationRenderer.register();
         GhostBlockRenderer.register();
         // 브러시 반경 원형 HUD
         BrushCircleRenderer.register();

@@ -214,9 +214,6 @@ public class CommandBuilder {
         BrushCommandHelper.sendBrushClearCommand();
     }
 
-    public static void sendOverlayBrushCommand(String material, int radius) {
-        BrushCommandHelper.sendOverlayBrushCommand(material, radius);
-    }
 
     // ═══════════════ EDIT OPERATIONS ═══════════════
 
@@ -294,10 +291,6 @@ public class CommandBuilder {
 
     public static void sendRegionDistrDetailedCommand() {
         EditCommandHelper.sendRegionDistrDetailedCommand();
-    }
-
-    public static void sendNbtViewerCommand() {
-        EditCommandHelper.sendNbtViewerCommand();
     }
 
     public static void sendQuickStateFlipCommand(String property) {

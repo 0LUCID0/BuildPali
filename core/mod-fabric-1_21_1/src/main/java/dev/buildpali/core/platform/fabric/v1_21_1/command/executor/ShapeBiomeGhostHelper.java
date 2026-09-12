@@ -197,7 +197,8 @@ public final class ShapeBiomeGhostHelper {
                 }
             });
         };
-        CompletableFuture.runAsync(() -> {
+        // on the server thread: chunk biome containers aren't safe to write from a pool thread
+        scheduler.runSync(() -> {
             try {
                 if (!useExplicit && (sel == null || !sel.isComplete())) {
                     end.accept(BuildPaliCoreFabricMod.msg("msg.error", "message", "No selection! Set pos1/pos2 first."));
@@ -229,43 +230,19 @@ public final class ShapeBiomeGhostHelper {
                         Math.max(rawMin.getX(), rawMax.getX()),
                         Math.min(world.getTopY() - 1, Math.max(rawMin.getY(), rawMax.getY())),
                         Math.max(rawMin.getZ(), rawMax.getZ()));
-                int modified = 0;
-
-                BlockPos.Mutable columnPos = new BlockPos.Mutable();
-                Method cachedSetMethod = null;
-                Class<?> cachedContainerClass = null;
-
-                for (int x = min.getX(); x <= max.getX(); x++) {
-                    for (int z = min.getZ(); z <= max.getZ(); z++) {
-                        columnPos.set(x, min.getY(), z);
-                        WorldChunk chunk = world.getWorldChunk(columnPos);
-                        int bx = (x & 3), bz = (z & 3);
-
-                        for (int y = min.getY(); y <= max.getY(); y++) {
-                            int sectionIdx = chunk.getSectionIndex(y);
-                            if (sectionIdx < 0 || sectionIdx >= chunk.countVerticalSections()) continue;
-                            var section = chunk.getSection(sectionIdx);
-                            int by2 = (y & 3);
-                            try {
-                                var container = section.getBiomeContainer();
-                                if (container.getClass() != cachedContainerClass) {
-                                    cachedContainerClass = container.getClass();
-                                    cachedSetMethod = findSetMethod(cachedContainerClass);
-                                }
-                                if (cachedSetMethod != null) {
-                                    cachedSetMethod.invoke(container, bx, by2, bz, biome);
-                                    modified++;
-                                }
-                            } catch (Exception ignored) {}
-                        }
-                        world.getChunk(x >> 4, z >> 4).setNeedsSaving(true);
-                    }
+                // each cell's old biome goes to the player's history: undo puts it back
+                String sourceId = player != null ? player.getUuidAsString() : "server";
+                var change = dev.buildpali.core.platform.fabric.v1_21_1.service.BiomeEdits.paint(world, sourceId, min, max, biome);
+                int modified = change == null ? 0 : change.size();
+                if (change != null) {
+                    var history = dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices.getHistoryService();
+                    if (history != null) history.record(sourceId, change);
                 }
 
                 final int total = modified;
                 final String bName = biomeName;
-                scheduler.runSync(() -> source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.success",
-                        "message", "Biome set to '" + bName + "' (" + total + " cells)"), false));
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.success",
+                        "message", "Biome set to '" + bName + "' (" + total + " cells)"), false);
                 end.accept(null);
 
             } catch (Throwable e) {

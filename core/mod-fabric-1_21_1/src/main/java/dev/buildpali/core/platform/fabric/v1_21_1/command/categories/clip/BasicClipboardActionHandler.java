@@ -130,6 +130,26 @@ public final class BasicClipboardActionHandler {
         }
     }
 
+    public static int executeScale(CommandContext<ServerCommandSource> ctx) {
+        double factor = com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "factor");
+        ServerCommandSource source = ctx.getSource();
+        try {
+            int n = ClipboardEngine.scale(source.getPlayerOrThrow(), factor);
+            if (n < 0) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.clip.scale.fail",
+                    "max", String.valueOf(ClipboardEngine.MAX_SCALED_BLOCKS)));
+                return 0;
+            }
+            syncGhost(source.getPlayerOrThrow());
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.clip.scale.done",
+                "factor", String.format(java.util.Locale.ROOT, "%.2f", factor), "count", String.valueOf(n)), false);
+            return 1;
+        } catch (Exception e) {
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+            return 0;
+        }
+    }
+
     public static int executeFlip(CommandContext<ServerCommandSource> ctx, String direction) {
         ServerCommandSource source = ctx.getSource();
         try {

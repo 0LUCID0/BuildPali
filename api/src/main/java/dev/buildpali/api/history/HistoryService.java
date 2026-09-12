@@ -136,4 +136,17 @@ public interface HistoryService {
     default boolean isCompoundActive(String sourceId) {
         return false;
     }
+
+    /**
+     * The change sets undo would revert, most recent first, at most {@code max}. For a history
+     * view; nothing moves.
+     */
+    default List<ChangeSet> undoList(String sourceId, int max) {
+        return Collections.emptyList();
+    }
+
+    /** The change sets redo would replay, next first, at most {@code max}. Nothing moves. */
+    default List<ChangeSet> redoList(String sourceId, int max) {
+        return Collections.emptyList();
+    }
 }

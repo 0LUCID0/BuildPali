@@ -66,8 +66,9 @@ public final class CommandContextHelper {
             return;
         }
 
-        String fullCommand = COMMAND_PREFIX + command;
-        networkHandler.sendChatMessage(fullCommand);
+        // as a packet the server runs as the player, not a chat line: the GUI doesn't type in
+        // chat (72 call sites did, filling the player's chat history with /bp lines)
+        GuiEditorPackets.bpCommand(command);
 
         MacroManager.onCommandSent(command);
     }

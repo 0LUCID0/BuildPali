@@ -62,8 +62,7 @@ public final class ToolPresetManager {
         if (client == null || client.player == null
                 || client.player.networkHandler == null) return;
 
-        String normalized = command.startsWith("bp ") ? command : "bp " + command;
-        client.player.networkHandler.sendChatCommand(normalized);
+        dev.buildpali.gui.integration.GuiEditorPackets.bpCommand(command.startsWith("bp ") ? command.substring(3) : command);
         EditorState.get().pushJob("preset: " + command);
         notify(Text.translatable("gui.preset.activated", (index + 1), data.getSlotName(index)));
 

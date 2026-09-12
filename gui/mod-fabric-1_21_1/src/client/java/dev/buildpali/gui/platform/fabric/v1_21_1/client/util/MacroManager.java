@@ -88,9 +88,10 @@ public final class MacroManager {
 
         // 각 명령 전송 (비동기 큐로 전송하면 더 좋지만 동기로 처리)
         for (String cmd : macro.commands()) {
-            String normalized = cmd.startsWith("bp ") ? cmd : "bp " + cmd;
+            // straight to the packet, not CommandContextHelper.sendCommand: a replay mustn't record itself
+            String bare = cmd.startsWith("bp ") ? cmd.substring(3) : cmd;
             try {
-                client.player.networkHandler.sendChatCommand(normalized);
+                dev.buildpali.gui.integration.GuiEditorPackets.bpCommand(bare);
                 EditorState.get().pushJob(Text.translatable("gui.macro.job_prefix", cmd).getString());
             } catch (Exception e) {
                 notify(Text.translatable("gui.macro.failed", cmd).getString());

@@ -119,6 +119,23 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
             LOGGER.warn("Could not register schematic-list receiver: {}", e.getMessage());
         }
 
+        // ── History timeline S2C receiver ──
+        try {
+            ClientPlayNetworking.registerGlobalReceiver(
+                SelectionCustomPayloads.HISTORY_LIST_ID,
+                (payload, context) -> {
+                    try {
+                        Class<?> storeClass = Class.forName(
+                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore");
+                        storeClass.getMethod("set", java.util.List.class, int.class)
+                            .invoke(null, payload.entries(), payload.undoCount());
+                    } catch (Exception ignored) {}
+                }
+            );
+        } catch (Exception e) {
+            LOGGER.warn("Could not register history-list receiver: {}", e.getMessage());
+        }
+
         // ── Selection shape S2C receiver (a selection that is not a plain box) ──
         try {
             ClientPlayNetworking.registerGlobalReceiver(

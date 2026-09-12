@@ -37,6 +37,40 @@ public final class ActiveToolExecutionHandler {
                 return true;
             }
 
+            case "freehand_select": {
+                // a new stroke starts a new painted selection; the drag adds to it
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                GuiEditorPackets.selPaint(bhr.getBlockPos(), state.freehandRadius, true);
+                state.tryConsumeDragPaint(bhr.getBlockPos().asLong());
+                return true;
+            }
+
+            case "lasso_select": {
+                // each click adds a corner; the selection panel's "finish" sends the polygon
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                if (state.lassoPoints.size() < 28) state.lassoPoints.add(bhr.getBlockPos());
+                state.showToast(net.minecraft.text.Text.translatable("gui.tool_state.lasso_points",
+                    state.lassoPoints.size()).getString(), false);
+                return true;
+            }
+
+            case "ruler": {
+                // first click one end, second the other; a third starts over
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                if (state.rulerA == null || state.rulerB != null) {
+                    state.rulerA = bhr.getBlockPos();
+                    state.rulerB = null;
+                    state.showToast(net.minecraft.text.Text.translatable("gui.tool_state.ruler_first").getString(), false);
+                } else {
+                    state.rulerB = bhr.getBlockPos();
+                    state.showToast(state.rulerReadout(), false);
+                }
+                return true;
+            }
+
             case "paste_place": {
                 // place the clipboard where its preview is (the face under the cursor)
                 if (!state.clipboardPreviewActive) return false;
@@ -119,7 +153,7 @@ public final class ActiveToolExecutionHandler {
                 }
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 BlockPos p = bhr.getBlockPos();
-                GuiEditorPackets.applyBiome(state.biomeToolId, p);
+                GuiEditorPackets.applyBiome(state.biomeToolId, p, state.biomeToolRadius);
                 state.tryConsumeDragPaint(p.asLong());
                 return true;
             }
@@ -188,9 +222,15 @@ public final class ActiveToolExecutionHandler {
                 }
                 return true;
             }
+            case "freehand_select": {
+                if (state.tryConsumeDragPaint(hit.asLong())) {
+                    GuiEditorPackets.selPaint(hit, state.freehandRadius, false);
+                }
+                return true;
+            }
             case "biome_paint": {
                 if (state.tryConsumeDragPaint(hit.asLong())) {
-                    GuiEditorPackets.applyBiome(state.biomeToolId, hit);
+                    GuiEditorPackets.applyBiome(state.biomeToolId, hit, state.biomeToolRadius);
                 }
                 return true;
             }

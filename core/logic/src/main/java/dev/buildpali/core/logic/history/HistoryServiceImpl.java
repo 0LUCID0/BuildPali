@@ -214,6 +214,35 @@ public class HistoryServiceImpl implements BranchHistoryService {
     }
 
     @Override
+    public List<ChangeSet> undoList(String sourceId, int max) {
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return Collections.emptyList();
+        synchronized (h.lock) {
+            List<ChangeSet> out = new ArrayList<>();
+            for (Node n = h.cursor; n != null && n != h.root && n.changeSet != null && out.size() < max; n = n.parent) {
+                out.add(n.changeSet);
+            }
+            return out;
+        }
+    }
+
+    @Override
+    public List<ChangeSet> redoList(String sourceId, int max) {
+        SourceHistory h = histories.get(sourceId);
+        if (h == null) return Collections.emptyList();
+        synchronized (h.lock) {
+            List<ChangeSet> out = new ArrayList<>();
+            Node next = pickRedoChild(h);
+            while (next != null && next.changeSet != null && out.size() < max) {
+                out.add(next.changeSet);
+                // past the first step redo follows the newest branch
+                next = next.children.isEmpty() ? null : next.children.get(next.children.size() - 1);
+            }
+            return out;
+        }
+    }
+
+    @Override
     public List<ChangeSet> popForUndo(String sourceId, int times) {
         Objects.requireNonNull(sourceId);
         SourceHistory h = histories.get(sourceId);

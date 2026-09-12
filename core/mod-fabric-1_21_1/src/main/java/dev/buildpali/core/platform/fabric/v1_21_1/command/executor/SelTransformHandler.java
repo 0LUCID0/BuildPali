@@ -238,6 +238,96 @@ public final class SelTransformHandler {
      * Selects the blocks of the target's kind connected to it (Axiom's Magic Select, FAWE's
      * fuzzy selection): the selection is exactly those blocks, its box only their bounds.
      */
+    /**
+     * Filter Selection (Axiom's): the selection becomes just its blocks that match
+     * {@code maskExpr} — a block set, its box shrunk around them. Keeps to a non-box selection.
+     */
+    public static int filterSelection(ServerPlayerEntity player, String maskExpr, int maxBlocks) {
+        String playerId = player.getUuidAsString();
+        var selection = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (selection == null || !selection.isComplete()) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "No selection! Set pos1/pos2 first."), false);
+            return 0;
+        }
+        dev.buildpali.core.logic.edit.mask.Mask mask;
+        try {
+            mask = dev.buildpali.core.logic.edit.mask.MaskParser.parse(maskExpr == null ? "" : maskExpr.trim());
+        } catch (RuntimeException e) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid mask: " + e.getMessage()), false);
+            return 0;
+        }
+        BlockPos3i min = selection.getMin(), max = selection.getMax();
+        long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
+        if (volume > 8_000_000L) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",
+                "Selection too big to filter (" + volume + " blocks, at most 8000000)"), false);
+            return 0;
+        }
+        ServerWorld world = player.getServerWorld();
+        java.util.List<BlockPos3i> kept = new java.util.ArrayList<>();
+        BlockPos.Mutable bp = new BlockPos.Mutable();
+        for (int x = min.getX(); x <= max.getX(); x++) {
+            for (int y = min.getY(); y <= max.getY(); y++) {
+                for (int z = min.getZ(); z <= max.getZ(); z++) {
+                    BlockPos3i pos = BlockPos3i.of(x, y, z);
+                    if (!selection.containsPos(pos)) continue;
+                    bp.set(x, y, z);
+                    String id = Registries.BLOCK.getId(world.getBlockState(bp).getBlock()).toString();
+                    if (!mask.test(pos, id)) continue;
+                    kept.add(pos);
+                    if (kept.size() > maxBlocks) {
+                        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",
+                            "Too many matching blocks (more than " + maxBlocks + ")"), false);
+                        return 0;
+                    }
+                }
+            }
+        }
+        if (kept.isEmpty()) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "No selected block matches " + maskExpr), false);
+            return 0;
+        }
+        SelLassoHandler.selectRegion(player, new dev.buildpali.api.region.BlockSetRegion(kept));
+        player.sendMessage(net.minecraft.text.Text.literal("§aSelection filtered: " + kept.size() + " blocks match " + maskExpr), true);
+        return 1;
+    }
+
+    /** Most blocks a painted (freehand) selection may hold. */
+    public static final int MAX_PAINTED = 500_000;
+
+    /**
+     * Freehand Select (Axiom's): one dab of the selection brush adds the non-air blocks in a
+     * sphere around {@code center} to the painted selection; {@code fresh} (a stroke's first dab)
+     * starts a new one instead of adding to the current.
+     */
+    public static void paintSelection(ServerPlayerEntity player, BlockPos3i center, int radius, boolean fresh) {
+        String playerId = player.getUuidAsString();
+        var selection = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (selection == null) return;
+        java.util.Set<BlockPos3i> blocks = new java.util.HashSet<>();
+        if (!fresh && selection.getActiveRegion() instanceof dev.buildpali.api.region.BlockSetRegion painted) {
+            for (BlockPos3i p : painted.positions()) blocks.add(p);
+        }
+        ServerWorld world = player.getServerWorld();
+        int r = Math.clamp(radius, 1, 16);
+        BlockPos.Mutable bp = new BlockPos.Mutable();
+        for (int x = -r; x <= r; x++) for (int y = -r; y <= r; y++) for (int z = -r; z <= r; z++) {
+            if (x * x + y * y + z * z > r * r) continue;
+            bp.set(center.getX() + x, center.getY() + y, center.getZ() + z);
+            if (!world.getBlockState(bp).isAir()) blocks.add(BlockPos3i.of(bp.getX(), bp.getY(), bp.getZ()));
+        }
+        if (blocks.isEmpty()) return;
+        if (blocks.size() > MAX_PAINTED) {
+            player.sendMessage(Text.literal("§cPainted selection too big (at most " + MAX_PAINTED + " blocks)"), true);
+            return;
+        }
+        if (fresh) SelCommandExecutor.recordSelectionHistory(playerId);   // one step per stroke
+        var region = new dev.buildpali.api.region.BlockSetRegion(blocks);
+        BuildPaliCoreFabricMod.setPlayerPos1(playerId, region.getMinimumPoint());
+        BuildPaliCoreFabricMod.setPlayerPos2(playerId, region.getMaximumPoint());
+        selection.setActiveRegion(region);
+    }
+
     public static int fuzzySelectAt(ServerPlayerEntity player, BlockPos3i target, int maxBlocks) {
         String playerId = player.getUuidAsString();
         ServerWorld world = player.getServerWorld();

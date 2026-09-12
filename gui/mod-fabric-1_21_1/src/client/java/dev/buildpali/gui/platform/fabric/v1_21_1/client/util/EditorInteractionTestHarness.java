@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
+import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -510,6 +511,41 @@ public final class EditorInteractionTestHarness {
 
     /** Where the player stood when camera.editor_cam_moves_view switched the free camera on. */
     private static net.minecraft.util.math.Vec3d camPlayerStart = net.minecraft.util.math.Vec3d.ZERO;
+
+    /** camera.t_teleports_player: where 'T' should put the player. */
+    private static net.minecraft.util.math.Vec3d camTpTarget = net.minecraft.util.math.Vec3d.ZERO;
+    /** views.saved_view_round_trip: 0 = going to A, 1 = saved and going to B, 2 = at B. */
+    private static int viewPhase = 0;
+    private static boolean viewSaved = false;
+
+    /** tool.biome_paint_undo: the biome before the paint, and whether the client saw the desert. */
+    private static String biomeBefore = "?";
+    private static boolean biomeClientSaw = false;
+
+    /** history.timeline_jump: its step, the store version it waits past, the rows before the jump. */
+    private static int histPhase = 0;
+    private static long histVersion = 0;
+    private static java.util.List<String> histRowsBefore = new java.util.ArrayList<>();
+
+    /** annotations.pin_and_draw: the frame with the note showing; the cloud setting it turned off. */
+    private static int[] annotShot = null;
+    private static net.minecraft.client.option.CloudRenderMode cloudsBefore = net.minecraft.client.option.CloudRenderMode.FANCY;
+
+    /** The current frame's pixels (ABGR), optionally saved as {@code file}; null if it failed. */
+    private static int[] grabPixels(String file) {
+        try {
+            NativeImage img = ScreenshotRecorder.takeScreenshot(MC.getFramebuffer());
+            int w = img.getWidth(), hgt = img.getHeight();
+            int[] px = new int[w * hgt];
+            for (int y = 0; y < hgt; y++) for (int x = 0; x < w; x++) px[y * w + x] = img.getColor(x, y);
+            if (file != null) img.writeTo(new File(file));
+            img.close();
+            return px;
+        } catch (Throwable t) {
+            LOGGER.warn("[EditorTest] frame grab failed: {}", t.toString());
+            return null;
+        }
+    }
 
     /** world.properties_panel: the time before it, and whether it opened the right dock. */
     private static long worldTimeBefore = 0L;
@@ -2032,6 +2068,803 @@ public final class EditorInteractionTestHarness {
                         + " keepInventoryStillOff=" + keptOff + " twoButtonRow=" + sideBySide
                         + " sunrise=" + describe(sunrise) + " noon=" + describe(noonBtn);
             }, 0));
+
+        // GUI 버튼이 보내는 /bp 명령 — 전부 서버 명령 트리에서 실제 명령까지 파싱돼야 한다.
+        //     GUI 는 이것들을 채팅 메시지 "/bp …" 로 보냈는데, 1.21 의 채팅 메시지에서 '/' 는
+        //     그냥 글자라 버튼 수십 개가 아무 일도 안 하고 채팅에 글만 남겼다. 이제 패킷으로
+        //     가니, 없는 경로를 가리키던 버튼도 드러난다. 여기선 보내지 않고 모아서 파싱만 한다.
+        CASES.add(new Case("commands.gui_buttons_parse", 83,
+            () -> {},
+            () -> {},
+            () -> {
+                java.util.List<String> sent = new java.util.ArrayList<>();
+                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                boolean fastBefore = st.fastMode;
+                GuiEditorPackets.auditTap = sent::add;
+                try {
+                    for (String t : new String[]{"sphere", "cylinder", "cone", "pyramid", "torus", "dome", "ellipsoid", "cube"}) {
+                        CommandBuilder.sendShapeCommand(t, "stone", 4, 3);
+                        CommandBuilder.placeShapeAtPos(t, "stone", 4, 3, 0, 64, 0);
+                    }
+                    CommandBuilder.sendHollowShapeCommand("sphere", "stone", 4, 1);
+                    CommandBuilder.sendRegionSizeCommand();
+                    CommandBuilder.sendRegionCenterCommand();
+                    CommandBuilder.sendSelChunkExpandCommand();
+                    CommandBuilder.sendSnapshotCommand("audit");
+                    CommandBuilder.sendSnapshotCommand("");
+                    CommandBuilder.sendRestoreCommand("audit");
+                    CommandBuilder.sendAiCommand("", "a small hut");
+                    for (String t : new String[]{"smooth", "erode", "raise", "lower"}) CommandBuilder.sendTerrainBrushCommand(t, 8, 0.5);
+                    CommandBuilder.sendTerrainApplyCommand();
+                    CommandBuilder.sendTerrainGenerateCommand("flat", 16);
+                    for (String t : new String[]{"sphere", "cyl", "smooth", "erode", "gravity", "raise", "flatten", "heightmap", "snow"}) {
+                        CommandBuilder.sendBrushCommand(t, 5, "stone");
+                    }
+                    CommandBuilder.sendGravityBrushCommand(5);
+                    CommandBuilder.sendGravityBrushCommand("sand", 5);
+                    CommandBuilder.sendFlattenBrushCommand(5, 1.0);
+                    CommandBuilder.sendBrushApplyCommand();
+                    CommandBuilder.sendBrushClearCommand();
+                    CommandBuilder.sendMaskCommand("stone");
+                    CommandBuilder.sendMaskCommand("");
+                    CommandBuilder.sendMaskClearCommand();
+                    CommandBuilder.sendGlobalMaskCommand("stone");
+                    CommandBuilder.sendRegionDistrDetailedCommand();
+                    CommandBuilder.sendGenTreeCommand("oak");
+                    CommandBuilder.sendGenTreeCommand("oak", 42L);
+                    CommandBuilder.sendGenOreCommand("iron_ore", 8, 16);
+                    CommandBuilder.sendGenNoiseCommand("perlin", 0.05);
+                    CommandBuilder.sendGenHeightmapCommand("y<64");
+                    CommandBuilder.sendGenVoronoiCommand(0.5);
+                    CommandBuilder.sendGenCavesCommand(0.5);
+                    CommandBuilder.sendBiomeSetCommand("minecraft:plains");
+                    CommandBuilder.sendBiomeListCommand();
+                    CommandBuilder.sendGenMazeCommand("stone", 3, 1, "backtracker");
+                    CommandBuilder.sendGenHeightmapFileCommand("height.png", "stone", 32);
+                    CommandBuilder.sendGenLayersCommand("grass_block,dirt,stone");
+                    CommandBuilder.sendSchematicSaveCommand("audit");
+                    CommandBuilder.sendSchematicLoadCommand("audit");
+                    CommandBuilder.sendSchematicListCommand();
+                    CommandBuilder.sendSchematicDeleteCommand("audit");
+                    CommandBuilder.sendFastModeCommand(true);
+                    CommandBuilder.sendFastModeCommand(false);
+                    CommandBuilder.sendLimitCommand(0);
+                    CommandBuilder.sendLimitCommand(100000);
+                    CommandBuilder.sendVerifyStartCommand("audit");
+                    CommandBuilder.sendVerifyStopCommand();
+                    CommandBuilder.sendObjectScanCommand(16);
+                    CommandBuilder.sendObjectTargetCommand();
+                    CommandBuilder.sendObjectNextCommand();
+                    CommandBuilder.sendObjectPrevCommand();
+                    CommandBuilder.sendObjectSelectCommand("1");
+                    CommandBuilder.sendObjectDeselectCommand();
+                    CommandBuilder.sendObjectInfoCommand();
+                    CommandBuilder.sendObjectMoveCommand(1, 0, 0, false);
+                    CommandBuilder.sendObjectMoveCommand(1, 0, 0, true);
+                    CommandBuilder.sendObjectRotateCommand(90);
+                    CommandBuilder.sendObjectFlipCommand("x");
+                    CommandBuilder.sendObjectCloneCommand();
+                    CommandBuilder.sendObjectDeleteCommand();
+                    CommandBuilder.sendObjectReplaceCommand("stone", "dirt");
+                    CommandBuilder.sendObjectRecipeRepeatCommand(2);
+                    // the strings panels, keys and tools build inline
+                    for (String c : new String[]{
+                            "sel wand", "sel pos1", "sel pos2", "sel expand 1 west", "sel expand 1 up", "cut",
+                            "sel chunk", "sel shift 1", "sel inset 1", "sel outset 1", "sel info", "sel store",
+                            "ai history list", "ai approve", "ai reject", "edit replace stone dirt",
+                            "edit set stone",
+                            "gen deform raise 5 3.0 cosine stone 0 64 0", "shape sphere stone 5 0 64 0",
+                            "brush sphere stone 5", "shape sphere stone 5"}) {
+                        CommandBuilder.sendCommand(c);
+                    }
+                    CommandBuilder.sendCommand(String.format(java.util.Locale.ROOT, "gen deform %s %d %.1f %s %s",
+                        st.meshDeformOp, st.meshDeformRadius, st.meshDeformStrength, st.meshDeformFalloff, st.meshDeformMaterial));
+                } finally {
+                    GuiEditorPackets.auditTap = null;
+                    st.fastMode = fastBefore;
+                }
+                // the packet ops the server turns into commands: its op table ("count" and
+                // "distr" pointed at /bp edit, which has neither)
+                try {
+                    var opCommand = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.service.ServerEditorActionHandler")
+                        .getMethod("opCommand", String.class, String.class, String.class, String.class, int.class);
+                    Object[][] ops = {
+                        {"set", "stone", "", "", 1}, {"fill", "stone", "", "", 1}, {"replace", "dirt", "", "stone", 1},
+                        {"walls", "stone", "", "", 1}, {"faces", "stone", "", "", 1}, {"overlay", "grass_block", "", "", 1},
+                        {"naturalize", "", "", "", 1}, {"hollow", "", "", "", 1}, {"smooth", "", "", "", 2},
+                        {"deform", "y-=1", "", "", 1}, {"stack", "", "up", "", 2}, {"move", "", "up", "", 1},
+                        {"clone", "", "east", "", 1}, {"count", "stone", "", "", 1}, {"distr", "", "", "", 1},
+                        {"expand", "", "", "", 2}, {"expand", "", "up", "", 2}, {"contract", "", "down", "", 1},
+                        {"sel_shift", "", "north", "", 1}, {"sel_clear", "", "", "", 1}, {"sel_union", "", "", "", 1},
+                        {"sel_intersect", "", "", "", 1}, {"sel_subtract", "", "", "", 1},
+                        {"sel_mode", "", "cuboid", "", 1}, {"sel_mode", "", "sphere", "", 1},
+                        {"sel_mode", "", "cylinder", "", 1}, {"sel_mode", "", "ellipsoid", "", 1},
+                        {"hpos1", "", "", "", 1}, {"hpos2", "", "", "", 1}, {"copy", "", "", "", 1}, {"cut", "", "", "", 1},
+                        {"paste", "", "", "", 1}, {"rotate", "", "", "", 90}, {"flip", "", "x", "", 1}, {"clip_scale", "", "", "", 200},
+                        {"undo", "", "", "", 1}, {"redo", "", "", "", 1}, {"undo_to", "", "", "", 3}, {"redo_to", "", "", "", 2}, {"physics", "", "on", "", 1}, {"physics", "", "off", "", 1},
+                    };
+                    for (Object[] o : ops) {
+                        Object c = opCommand.invoke(null, o[0], o[1], o[2], o[3], o[4]);
+                        sent.add(c == null ? "(op " + o[0] + " makes no command)" : (String) c);
+                    }
+                } catch (Throwable t) {
+                    sent.add("(op table not reachable: " + t + ")");
+                }
+                java.util.List<String> broken = onServer(server -> {
+                    java.util.List<String> bad = new java.util.ArrayList<>();
+                    ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
+                    var src = sp != null ? sp.getCommandSource() : server.getCommandSource();
+                    var dispatcher = server.getCommandManager().getDispatcher();
+                    for (String c : new java.util.LinkedHashSet<>(sent)) {
+                        var parse = dispatcher.parse("bp " + c, src);
+                        String why = !parse.getExceptions().isEmpty()
+                                ? parse.getExceptions().values().iterator().next().getMessage()
+                                : parse.getReader().canRead() ? "stops at '" + parse.getReader().getRemaining() + "'"
+                                : parse.getContext().getCommand() == null ? "incomplete" : null;
+                        if (why != null) bad.add(c + "  <- " + why);
+                    }
+                    return bad;
+                }, java.util.List.of("(server query failed)"));
+                LOGGER.info("[EditorTest] GUI commands audited: {} distinct, {} broken", new java.util.LinkedHashSet<>(sent).size(), broken.size());
+                for (String b : broken) LOGGER.info("[EditorTest]   broken GUI command: {}", b);
+                return broken.isEmpty()
+                    ? "PASS all " + new java.util.LinkedHashSet<>(sent).size() + " distinct commands the GUI sends parse to a /bp command"
+                    : "FAIL " + broken.size() + " of " + new java.util.LinkedHashSet<>(sent).size()
+                        + " GUI commands don't reach a command: " + broken;
+            }, 0));
+
+        // 마스크 패널 — "설정" 버튼이 /bp edit mask 를 채팅 글로 보내 아무 일도 없었다(경로도 없었다).
+        //     그리고 plain mask 는 생성기만 따른다: 패널은 모든 편집에 걸리는 전역 마스크(gmask)여야 한다.
+        //     이제 패킷으로 util mask 를 돌린다: 돌·공기·돌 한 줄에 마스크 stone 을 걸고 흙으로
+        //     채우면 돌 두 칸만 흙이 되고 가운데 공기는 그대로여야 한다. 끝나면 마스크를 푼다.
+        CASES.add(new Case("gui.mask_panel_via_packet", 84,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(84).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(84).add(3, 1, 1));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(84).add(2, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(84).add(2, 1, 1));
+                GuiEditorPackets.op("set", "air");
+            },
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(84).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(84).add(3, 1, 1));
+                CommandBuilder.sendGlobalMaskCommand("stone");    // the mask panel's "set" button
+                GuiEditorPackets.op("set", "dirt");
+            },
+            () -> serverHas(regionMin(84).add(1, 1, 1), "minecraft:stone")
+                && serverHas(regionMin(84).add(2, 1, 1), "minecraft:air")
+                && serverHas(regionMin(84).add(3, 1, 1), "minecraft:stone"),
+            () -> {
+                boolean ends = serverHas(regionMin(84).add(1, 1, 1), "minecraft:dirt")
+                        && serverHas(regionMin(84).add(3, 1, 1), "minecraft:dirt");
+                boolean gapKept = serverHas(regionMin(84).add(2, 1, 1), "minecraft:air");
+                CommandBuilder.sendGlobalMaskCommand("");         // the panel's "clear" button
+                return (ends && gapKept)
+                    ? "PASS the mask panel's stone mask reached the server: the fill turned only the two stones to dirt"
+                    : "FAIL ends dirt=" + ends + " middle still air=" + gapKept
+                        + " (the middle filled = no mask: the button's command never ran)";
+            }, 3));
+
+        // 블록 패널 — "half 뒤집기"/"facing 돌리기"/"표지판 적용" 이 없는 /bp edit 경로를 가리켰다.
+        //     이제 서버가 세션으로 쓴다: 계단은 위쪽·동쪽이 되고, 표지판 앞면 두 줄이 바뀌고,
+        //     되돌리기 다섯 번이면(놓기 2 + 편집 3) 원래대로다.
+        CASES.add(new Case("block.state_flip_and_sign", 85,
+            () -> {},
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(85).add(2, 1, 2));
+                GuiEditorPackets.selectPos(2, regionMin(85).add(2, 1, 2));
+                GuiEditorPackets.op("set", "oak_stairs[facing=north,half=bottom]");
+                GuiEditorPackets.selectPos(1, regionMin(85).add(4, 1, 2));
+                GuiEditorPackets.selectPos(2, regionMin(85).add(4, 1, 2));
+                GuiEditorPackets.op("set", "oak_sign");
+            },
+            () -> {
+                GuiEditorPackets.stateFlip(regionMin(85).add(2, 1, 2), "half");
+                GuiEditorPackets.stateFlip(regionMin(85).add(2, 1, 2), "facing");
+                GuiEditorPackets.signText(regionMin(85).add(4, 1, 2), "Hello\nBuildPali");
+            },
+            () -> serverHas(regionMin(85).add(2, 1, 2), "minecraft:oak_stairs")
+                && serverHas(regionMin(85).add(4, 1, 2), "minecraft:oak_sign"),
+            () -> {
+                BlockPos stairs = regionMin(85).add(2, 1, 2), sign = regionMin(85).add(4, 1, 2);
+                String state = onServer(server -> {
+                    var st = server.getOverworld().getBlockState(stairs);
+                    return st.contains(net.minecraft.state.property.Properties.BLOCK_HALF)
+                        ? st.get(net.minecraft.state.property.Properties.BLOCK_HALF).asString() + "/"
+                            + st.get(net.minecraft.state.property.Properties.HORIZONTAL_FACING).asString()
+                        : st.toString();
+                }, "(query failed)");
+                String text = onServer(server -> {
+                    var be = server.getOverworld().getBlockEntity(sign);
+                    if (!(be instanceof net.minecraft.block.entity.SignBlockEntity sb)) return "(no sign)";
+                    return sb.getFrontText().getMessage(0, false).getString() + "|" + sb.getFrontText().getMessage(1, false).getString();
+                }, "(query failed)");
+                return ("top/east".equals(state) && "Hello|BuildPali".equals(text))
+                    ? "PASS half flipped to top, facing turned north->east, the sign reads Hello / BuildPali"
+                    : "FAIL stairs half/facing=" + state + " (want top/east) sign=" + text + " (want Hello|BuildPali)";
+            }, 5));
+
+        // 대칭(미러) — 단축키로 켜고 HUD 에도 떴지만 편집엔 아무 영향이 없었다. 이제 서버가 도형·
+        //     브러시를 거울상에도 놓는다: 원점 기준 X 대칭을 켜고 +3 칸에 금 구를 놓으면 -3 칸에도
+        //     생기고, 둘은 한 세션이라 되돌리기 한 번에 둘 다 사라진다.
+        CASES.add(new Case("tool.symmetry_mirrors_shape", 86,
+            () -> {},
+            () -> {
+                BlockPos o = regionMin(86).add(6, 2, 6);
+                GuiEditorPackets.symmetry(true, false, false, o);
+                GuiEditorPackets.applyShape("sphere", "gold_block", 1, 1, o.add(3, 0, 0));
+                GuiEditorPackets.symmetry(false, false, false, o);
+            },
+            () -> {
+                BlockPos o = regionMin(86).add(6, 2, 6);
+                boolean placed = serverHas(o.add(3, 0, 0), "minecraft:gold_block");
+                boolean mirrored = serverHas(o.add(-3, 0, 0), "minecraft:gold_block")
+                        && serverHas(o.add(-4, 0, 0), "minecraft:gold_block");
+                boolean originClear = !serverHas(o, "minecraft:gold_block");
+                return (placed && mirrored && originClear)
+                    ? "PASS with X symmetry the sphere at +3 also landed mirrored at -3, one undo for both"
+                    : "FAIL placed=" + placed + " mirrored=" + mirrored + " originClear=" + originClear;
+            }, 1));
+
+        // 자유 카메라 'T' — 카메라 자리로 플레이어를 옮기는 키가 없는 /bp tp 를 채팅에 보냈다.
+        //     이제 teleport 패킷(서버가 플레이어의 /tp 로 실행): 카메라를 띄우고 T, 서버 쪽 플레이어가
+        //     카메라 칸에 있어야 한다. 끝나면 제자리로.
+        CASES.add(new Case("camera.t_teleports_player", 87,
+            () -> {},
+            () -> {
+                camPlayerStart = MC.player.getPos();
+                onServer(server -> {
+                    ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
+                    if (sp != null) { sp.getAbilities().flying = true; sp.sendAbilitiesUpdate(); }
+                    return true;
+                }, false);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.enable(MC);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager
+                        .moveFlight(false, false, false, false, true, false, false, 1.0f);   // up
+            },
+            () -> {
+                var cam = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.getInterpolatedPos(1f);
+                camTpTarget = new net.minecraft.util.math.Vec3d(Math.floor(cam.x) + 0.5, Math.floor(cam.y), Math.floor(cam.z) + 0.5);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.teleportPlayerToCamera(MC);
+            },
+            () -> {
+                net.minecraft.util.math.Vec3d got = onServer(server -> {
+                    ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
+                    return sp == null ? net.minecraft.util.math.Vec3d.ZERO : sp.getPos();
+                }, net.minecraft.util.math.Vec3d.ZERO);
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.disable(MC);
+                double off = got.distanceTo(camTpTarget);
+                double rose = camTpTarget.y - camPlayerStart.y;
+                teleportLooking(BlockPos.ofFloored(camPlayerStart), 0f, 0f);   // back where it stood
+                return (off < 0.6 && rose > 3)
+                    ? "PASS T moved the player " + String.format(java.util.Locale.ROOT, "%.1f", rose) + " blocks up to the free camera"
+                    : "FAIL player at " + got + " camera spot " + camTpTarget + " (off " + String.format(java.util.Locale.ROOT, "%.2f", off)
+                        + "; unmoved = the teleport never ran)";
+            }, 0));
+
+        // 저장된 시점 — Axiom 의 Views. A 에서 저장 → B 로 이동 → 불러오면 A(와 그때 방향)로 돌아온다.
+        //     파일(config/buildpali/views.json)에 남고, 지우면 목록에서 빠진다.
+        CASES.add(new Case("views.saved_view_round_trip", 88,
+            () -> {},
+            () -> {
+                viewPhase = 0;
+                viewSaved = false;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.delete("harness_view");
+                teleportLooking(regionMin(88).add(2, 1, 2), 90f, 10f);
+            },
+            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.go("harness_view"),
+            () -> {
+                BlockPos a = regionMin(88).add(2, 1, 2), b = regionMin(88).add(9, 1, 9);
+                if (viewPhase == 0 && MC.player.getBlockPos().equals(a)) {
+                    viewSaved = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.save("harness_view");
+                    GuiEditorPackets.teleport(b.getX() + 0.5, b.getY(), b.getZ() + 0.5, 0f, 0f);
+                    viewPhase = 1;
+                } else if (viewPhase == 1 && MC.player.getBlockPos().equals(b)) {
+                    viewPhase = 2;
+                    return true;                                   // at B: now go back to the view
+                }
+                return false;
+            },
+            () -> {
+                BlockPos a = regionMin(88).add(2, 1, 2);
+                boolean back = MC.player.getBlockPos().equals(a);
+                float yaw = MC.player.getYaw();
+                boolean inFile;
+                try {
+                    inFile = Files.readString(new File("config/buildpali/views.json").toPath()).contains("harness_view");
+                } catch (Exception e) {
+                    inFile = false;
+                }
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.delete("harness_view");
+                boolean gone = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.list().stream()
+                        .noneMatch(v -> v.name().equals("harness_view"));
+                boolean facing = Math.abs(net.minecraft.util.math.MathHelper.wrapDegrees(yaw - 90f)) < 1f;
+                return (viewSaved && viewPhase == 2 && back && facing && inFile && gone)
+                    ? "PASS saved a view at A, walked to B, went back to A facing the same way; it was in views.json and deleting it worked"
+                    : "FAIL saved=" + viewSaved + " reachedB=" + (viewPhase == 2) + " backAtA=" + back + " (at " + MC.player.getBlockPos()
+                        + ") yaw=" + yaw + " inFile=" + inFile + " deleted=" + gone;
+            }, 0));
+
+        // 글자 도구 — Axiom 의 텍스트. "HI" 를 금으로, 북쪽을 보는 사람 앞에 세우면: H 17칸 + I 11칸,
+        //     바라본 블록을 가운데로 동쪽으로 읽히고, H 가운데 가로획은 아래서 넷째 줄에만 있다.
+        CASES.add(new Case("tool.text_places_letters", 89,
+            () -> {},
+            () -> GuiEditorPackets.text("HI", "gold_block", 1, 1, false, "north", regionMin(89).add(6, 1, 6)),
+            () -> {
+                BlockPos a = regionMin(89).add(6, 1, 6);
+                BlockPos o = a.add(-5, 0, 0);                         // width 11, centred
+                int gold = 0;
+                for (int x = 0; x < REGION; x++) for (int y = 0; y < REGION; y++) for (int z = 0; z < REGION; z++) {
+                    if (serverHas(regionMin(89).add(x, y, z), "minecraft:gold_block")) gold++;
+                }
+                boolean hLeftStem = serverHas(o, "minecraft:gold_block") && serverHas(o.add(0, 6, 0), "minecraft:gold_block");
+                boolean hBar = serverHas(o.add(2, 3, 0), "minecraft:gold_block") && !serverHas(o.add(2, 4, 0), "minecraft:gold_block");
+                boolean iStem = serverHas(o.add(8, 0, 0), "minecraft:gold_block") && serverHas(o.add(8, 6, 0), "minecraft:gold_block");
+                return (gold == 28 && hLeftStem && hBar && iStem)
+                    ? "PASS \"HI\" stood up in 28 gold blocks, centred on the aimed block, reading east"
+                    : "FAIL gold=" + gold + " (want 28) H stem=" + hLeftStem + " H bar=" + hBar + " I stem=" + iStem;
+            }, 1));
+
+        // 바이옴 칠하기 되돌리기 — 칠한 바이옴이 히스토리에 없어 undo 로 안 돌아왔고(비파괴 위반),
+        //     클라이언트에도 안 보냈다. 이제: 칠하면 서버·클라 둘 다 사막, undo 하면 둘 다 원래대로.
+        CASES.add(new Case("tool.biome_paint_undo", 90,
+            () -> {},
+            () -> {
+                biomeBefore = onServer(server -> server.getOverworld().getBiome(regionCenter(90)).getKey()
+                        .map(k -> k.getValue().toString()).orElse("?"), "?");
+                GuiEditorPackets.applyBiome("minecraft:desert", regionCenter(90), 2);
+            },
+            () -> GuiEditorPackets.op("undo"),
+            () -> {
+                boolean server = onServer(sv -> sv.getOverworld().getBiome(regionCenter(90)).matchesKey(BiomeKeys.DESERT), false);
+                biomeClientSaw = MC.world.getBiome(regionCenter(90)).matchesKey(BiomeKeys.DESERT);
+                return server && biomeClientSaw;
+            },
+            () -> {
+                String serverNow = onServer(server -> server.getOverworld().getBiome(regionCenter(90)).getKey()
+                        .map(k -> k.getValue().toString()).orElse("?"), "?");
+                String clientNow = MC.world.getBiome(regionCenter(90)).getKey().map(k -> k.getValue().toString()).orElse("?");
+                boolean back = serverNow.equals(biomeBefore) && !"minecraft:desert".equals(biomeBefore);
+                return (biomeClientSaw && back && clientNow.equals(biomeBefore))
+                    ? "PASS painted desert reached the client; undo put " + biomeBefore + " back on server and client"
+                    : "FAIL clientSawDesert=" + biomeClientSaw + " before=" + biomeBefore + " server now=" + serverNow
+                        + " client now=" + clientNow + " (still desert = the paint never reached history)";
+            }, 0));
+
+        // 바이옴 패널 — 바이옴 도구가 늘 plains 로만 켜졌다(고를 곳이 없었다). 오른쪽 도크의 바이옴
+        //     패널에서 "사막" 을 누르면 도구가 사막으로 켜져야 한다.
+        CASES.add(new Case("biome.panel_picks_biome", 91,
+            () -> {},
+            () -> {
+                if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
+                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.BIOME);
+                }
+            },
+            () -> {
+                screenshot("editor-test-biome-panel.png");
+                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                String desert = net.minecraft.client.resource.language.I18n.translate("biome.minecraft.desert");
+                var btn = findButton("§7• " + desert);
+                if (btn != null) btn.onPress();
+                boolean picked = "minecraft:desert".equals(st.biomeToolId) && "biome_paint".equals(st.activeTool);
+                st.deactivateActiveTool();
+                st.biomeToolId = "minecraft:plains";
+                if (worldSidebarOpened
+                        && MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    scr.toggleRightSidebarCollapse();
+                }
+                return (btn != null && picked)
+                    ? "PASS the biome panel listed " + desert + "; pressing it armed the biome tool with minecraft:desert"
+                    : "FAIL button=" + (btn != null) + " (looked for '" + desert + "') picked=" + picked;
+            }, 0));
+
+        // 바꾸기 — "stone" 을 id 에 stone 이 들어간 모든 블록으로 읽어 조약돌·석재 벽돌·레드스톤 광석까지
+        //     바꿨다. 이제 마스크라 돌만. 그리고 "^spruce_stairs" 는 종류만 바꾸고 상태(방향·위아래)는
+        //     그대로 둔다(Axiom 의 Type Replace).
+        CASES.add(new Case("edit.replace_exact_and_type", 92,
+            () -> {
+                BlockPos r = regionMin(92);
+                String[] row = {"stone", "cobblestone", "stone_bricks", "oak_stairs[facing=east,half=top]"};
+                for (int i = 0; i < row.length; i++) {
+                    GuiEditorPackets.selectPos(1, r.add(1 + i, 1, 1));
+                    GuiEditorPackets.selectPos(2, r.add(1 + i, 1, 1));
+                    GuiEditorPackets.op("set", row[i]);
+                }
+            },
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(92).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(92).add(4, 1, 1));
+                GuiEditorPackets.op("replace", "dirt", 1, "", "stone");
+                GuiEditorPackets.op("replace", "^spruce_stairs", 1, "", "oak_stairs");
+            },
+            () -> {
+                BlockPos r = regionMin(92);
+                boolean stoneGone = serverHas(r.add(1, 1, 1), "minecraft:dirt");
+                boolean othersKept = serverHas(r.add(2, 1, 1), "minecraft:cobblestone")
+                        && serverHas(r.add(3, 1, 1), "minecraft:stone_bricks");
+                String stair = onServer(server -> {
+                    var st = server.getOverworld().getBlockState(r.add(4, 1, 1));
+                    return net.minecraft.registry.Registries.BLOCK.getId(st.getBlock()).getPath()
+                        + (st.contains(net.minecraft.state.property.Properties.HORIZONTAL_FACING)
+                            ? "/" + st.get(net.minecraft.state.property.Properties.HORIZONTAL_FACING).asString()
+                              + "/" + st.get(net.minecraft.state.property.Properties.BLOCK_HALF).asString() : "");
+                }, "?");
+                return (stoneGone && othersKept && "spruce_stairs/east/top".equals(stair))
+                    ? "PASS replace stone hit only stone; ^spruce_stairs kept the stair facing east, upside down"
+                    : "FAIL stone->dirt=" + stoneGone + " cobble/bricks kept=" + othersKept + " stair=" + stair
+                        + " (want spruce_stairs/east/top)";
+            }, 6));
+
+        // 올가미 — /bp sel lasso 는 점을 모으고 "다각형 안에만 적용" 이라 했지만 어떤 편집도 그 점을
+        //     읽지 않았다. 이제 올가미가 선택 영역이 된다: 세 점 삼각형을 금으로 채우면 대각선까지의
+        //     45칸만 금이고, 삼각형 밖 모서리는 비어 있다.
+        CASES.add(new Case("selection.lasso_triangle", 93,
+            () -> {},
+            () -> {
+                BlockPos r = regionMin(93);
+                GuiEditorPackets.lasso(java.util.List.of(r.add(1, 1, 1), r.add(9, 1, 1), r.add(1, 1, 9)), r.getY() + 1, r.getY() + 1);
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                BlockPos r = regionMin(93);
+                int gold = 0;
+                for (int x = 0; x < REGION; x++) for (int z = 0; z < REGION; z++) {
+                    if (serverHas(r.add(x, 1, z), "minecraft:gold_block")) gold++;
+                }
+                boolean corners = serverHas(r.add(1, 1, 1), "minecraft:gold_block") && serverHas(r.add(9, 1, 1), "minecraft:gold_block")
+                        && serverHas(r.add(1, 1, 9), "minecraft:gold_block");
+                boolean diagonal = serverHas(r.add(5, 1, 5), "minecraft:gold_block");
+                boolean outside = !serverHas(r.add(8, 1, 8), "minecraft:gold_block");
+                return (gold == 45 && corners && diagonal && outside)
+                    ? "PASS the lasso triangle was the selection: 45 blocks up to the diagonal, the corner past it untouched"
+                    : "FAIL gold=" + gold + " (want 45) corners=" + corners + " diagonal=" + diagonal + " outsideEmpty=" + outside
+                        + " (81 = the box was filled: the lasso never reached the edit)";
+            }, 1));
+
+        // 선택 거르기 — Axiom 의 Filter Selection. 돌 바닥 3x3 에 흙 두 칸, 그 위 공기까지 고른 뒤
+        //     "흙만" 으로 거르고 금으로 채우면 흙 두 칸만 금이 된다.
+        CASES.add(new Case("selection.filter_mask", 94,
+            () -> {
+                BlockPos r = regionMin(94);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(3, 1, 3));
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(1, 1, 1));
+                GuiEditorPackets.op("set", "dirt");
+                GuiEditorPackets.selectPos(1, r.add(3, 1, 2));
+                GuiEditorPackets.selectPos(2, r.add(3, 1, 2));
+                GuiEditorPackets.op("set", "dirt");
+            },
+            () -> {
+                BlockPos r = regionMin(94);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(3, 2, 3));
+                GuiEditorPackets.selFilter("dirt");
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                BlockPos r = regionMin(94);
+                int gold = 0, stone = 0, air = 0;
+                for (int x = 1; x <= 3; x++) for (int z = 1; z <= 3; z++) {
+                    if (serverHas(r.add(x, 1, z), "minecraft:gold_block")) gold++;
+                    if (serverHas(r.add(x, 1, z), "minecraft:stone")) stone++;
+                    if (serverHas(r.add(x, 2, z), "minecraft:air")) air++;
+                }
+                boolean onDirt = serverHas(r.add(1, 1, 1), "minecraft:gold_block") && serverHas(r.add(3, 1, 2), "minecraft:gold_block");
+                return (gold == 2 && onDirt && stone == 7 && air == 9)
+                    ? "PASS filtered to the two dirt blocks: only they turned gold; stone and the air above untouched"
+                    : "FAIL gold=" + gold + " onDirt=" + onDirt + " stone=" + stone + " (want 7) airAbove=" + air + " (want 9)";
+            }, 4));
+
+        // 기록 창 — Axiom 의 History. 돌·흙·금을 차례로 놓으면 목록이 금→흙→돌 순서로 무엇을 했는지
+        //     보여주고, 두 번째 줄(흙)을 누르면 흙 전으로 돌아간다: 금·흙은 사라지고 돌은 남으며,
+        //     다시 하기 쪽 첫 줄은 흙이다.
+        CASES.add(new Case("history.timeline_jump", 95,
+            () -> {},
+            () -> {
+                histPhase = 0;
+                BlockPos r = regionMin(95);
+                String[] what = {"stone", "dirt", "gold_block"};
+                for (int i = 0; i < 3; i++) {
+                    GuiEditorPackets.selectPos(1, r.add(1 + i, 1, 1));
+                    GuiEditorPackets.selectPos(2, r.add(1 + i, 1, 1));
+                    GuiEditorPackets.op("set", what[i]);
+                }
+            },
+            () -> {},
+            () -> {
+                BlockPos r = regionMin(95);
+                switch (histPhase) {
+                    case 0 -> {
+                        if (serverHas(r.add(3, 1, 1), "minecraft:gold_block")) {
+                            histVersion = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore.version();
+                            GuiEditorPackets.historyList();
+                            histPhase = 1;
+                        }
+                    }
+                    case 1 -> {
+                        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore.version() != histVersion) {
+                            histRowsBefore = new java.util.ArrayList<>(
+                                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore.undoRows());
+                            GuiEditorPackets.op("undo_to", 2);           // the second row: back to before the dirt
+                            histPhase = 2;
+                        }
+                    }
+                    case 2 -> {
+                        if (serverHas(r.add(2, 1, 1), "minecraft:air") && serverHas(r.add(3, 1, 1), "minecraft:air")) {
+                            histVersion = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore.version();
+                            GuiEditorPackets.historyList();
+                            histPhase = 3;
+                        }
+                    }
+                    case 3 -> {
+                        return dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore.version() != histVersion;
+                    }
+                    default -> { }
+                }
+                return false;
+            },
+            () -> {
+                BlockPos r = regionMin(95);
+                var undo = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore.undoRows();
+                var redo = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore.redoRows();
+                boolean order = histRowsBefore.size() >= 3 && histRowsBefore.get(0).contains("gold_block")
+                        && histRowsBefore.get(1).contains("dirt") && histRowsBefore.get(2).contains("stone");
+                boolean world = serverHas(r.add(1, 1, 1), "minecraft:stone") && serverHas(r.add(2, 1, 1), "minecraft:air")
+                        && serverHas(r.add(3, 1, 1), "minecraft:air");
+                boolean after = !undo.isEmpty() && undo.get(0).contains("stone") && redo.size() >= 2 && redo.get(0).contains("dirt");
+                return (histPhase == 3 && order && world && after)
+                    ? "PASS the timeline read gold, dirt, stone; clicking dirt went back to just before it (stone stays, dirt is next to redo)"
+                    : "FAIL phase=" + histPhase + " rows=" + (histRowsBefore.size() > 3 ? histRowsBefore.subList(0, 3) : histRowsBefore)
+                        + " order=" + order + " world=" + world + " undoNow=" + (undo.isEmpty() ? "[]" : undo.get(0))
+                        + " redoNow=" + redo;
+            }, 1));
+
+        // 메모(Annotations) — Axiom 처럼 블록에 단 메모가 월드에 떠 보인다. 메모를 달고 그쪽을 보면
+        //     화면에 노란 글자가 그려지고, 파일에 남으며, 지우면 목록에서 빠진다.
+        CASES.add(new Case("annotations.pin_and_draw", 96,
+            () -> {},
+            () -> {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.setVisible(true);
+                if (!Boolean.getBoolean("buildpali.editorTest.noteControl")) {   // negative control: no note
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.add("HARNESS NOTE", regionMin(96).add(6, 1, 6));
+                }
+                cloudsBefore = MC.options.getCloudRenderMode().getValue();
+                MC.options.getCloudRenderMode().setValue(net.minecraft.client.option.CloudRenderMode.OFF);   // they drift
+                teleportLooking(regionMin(96).add(6, 2, 1), 0f, 5f);    // facing it from 5 blocks
+            },
+            () -> {
+                // the frame with the note, then hide notes: verify's frame is the same view without it
+                annotShot = grabPixels("editor-test-annotation.png");
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.setVisible(false);
+            },
+            () -> {
+                int[] without = grabPixels(null);
+                MC.options.getCloudRenderMode().setValue(cloudsBefore);
+                int changed = 0;
+                int fw = MC.getFramebuffer().textureWidth, fh = MC.getFramebuffer().textureHeight;
+                if (annotShot != null && without != null && annotShot.length == without.length && without.length == fw * fh) {
+                    // only around the middle of the view, where the note straight ahead is drawn
+                    for (int y = fh / 3; y < fh * 2 / 3; y++) for (int x = fw / 4; x < fw * 3 / 4; x++) {
+                        int i = y * fw + x;
+                        int a = annotShot[i], b = without[i];
+                        int d = Math.abs((a & 0xFF) - (b & 0xFF)) + Math.abs(((a >> 8) & 0xFF) - ((b >> 8) & 0xFF))
+                                + Math.abs(((a >> 16) & 0xFF) - ((b >> 16) & 0xFF));
+                        if (d > 60) changed++;
+                    }
+                }
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.setVisible(true);
+                boolean inFile;
+                try {
+                    inFile = Files.readString(new File("config/buildpali/annotations.json").toPath()).contains("HARNESS NOTE");
+                } catch (Exception e) {
+                    inFile = false;
+                }
+                var note = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.list().stream()
+                        .filter(a -> a.text().equals("HARNESS NOTE")).findFirst().orElse(null);
+                boolean removed = note != null && dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.remove(note)
+                        && dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.list().stream()
+                            .noneMatch(a -> a.text().equals("HARNESS NOTE"));
+                return (changed > 150 && inFile && removed)
+                    ? "PASS the note was drawn (" + changed + " pixels go when notes are hidden), saved to annotations.json, and deleted"
+                    : "FAIL pixelsTheNoteDrew=" + changed + " (want >150) inFile=" + inFile + " removed=" + removed;
+            }, 0));
+
+        // 블록 팔레트 — Axiom 의 Inventory/Active Block. 블록 id 를 타이핑하지 않고 아이콘을 누르면
+        //     브러시·도형·글자가 쓰는 블록이 그걸로 바뀐다. 오른쪽 도크에서 "gold_block" 으로 찾아 누른다.
+        CASES.add(new Case("palette.pick_block", 97,
+            () -> {},
+            () -> {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.PanelViews.setPaletteQuery("gold_block");
+                if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
+                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.INVENTORY);
+                }
+            },
+            () -> {
+                screenshot("editor-test-palette.png");
+                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                String brushBefore = st.brushBlock, shapeBefore = st.shapePreviewMaterial;
+                io.wispforest.owo.ui.component.ItemComponent gold = null;
+                try {
+                    var f = io.wispforest.owo.ui.base.BaseOwoScreen.class.getDeclaredField("uiAdapter");
+                    f.setAccessible(true);
+                    var adapter = (io.wispforest.owo.ui.core.OwoUIAdapter<?>) f.get(MC.currentScreen);
+                    java.util.ArrayDeque<io.wispforest.owo.ui.core.Component> todo = new java.util.ArrayDeque<>();
+                    todo.add(adapter.rootComponent);
+                    while (!todo.isEmpty() && gold == null) {
+                        var c = todo.poll();
+                        if (c instanceof io.wispforest.owo.ui.component.ItemComponent ic
+                                && ic.stack().isOf(net.minecraft.item.Items.GOLD_BLOCK)) gold = ic;
+                        if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) todo.addAll(pc.children());
+                    }
+                } catch (Throwable ignored) {}
+                if (gold != null) gold.onMouseDown(1, 1, 0);
+                boolean picked = "gold_block".equals(st.brushBlock) && "gold_block".equals(st.shapePreviewMaterial);
+                st.brushBlock = brushBefore;
+                st.shapePreviewMaterial = shapeBefore;
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.PanelViews.setPaletteQuery("");
+                if (worldSidebarOpened
+                        && MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    scr.toggleRightSidebarCollapse();
+                }
+                return (gold != null && picked)
+                    ? "PASS the palette showed the gold block icon; clicking it made gold_block the brush and shape material"
+                    : "FAIL icon=" + (gold != null) + " picked=" + picked;
+            }, 0));
+
+        // 스크립트 브러시 — Axiom 의 Script Brush. 식이 참인 곳에만 칠한다: "y == 0 && x^2+z^2 <= 4"
+        //     를 반경 2 로 한 번 찍으면 클릭한 높이에 금 원판 13칸, 그 위·아래는 비어 있다.
+        CASES.add(new Case("brush.script_disc", 98,
+            () -> {},
+            () -> {
+                GuiEditorPackets.configureBrush("script", "gold_block|y == 0 && x^2 + z^2 <= 4", 2, 1, "");
+                GuiEditorPackets.applyBrush(regionCenter(98), "");
+            },
+            () -> {
+                BlockPos c = regionCenter(98);
+                int disc = 0, above = 0, below = 0;
+                for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
+                    if (serverHas(c.add(x, 0, z), "minecraft:gold_block")) disc++;
+                    if (serverHas(c.add(x, 1, z), "minecraft:gold_block")) above++;
+                    if (serverHas(c.add(x, -1, z), "minecraft:gold_block")) below++;
+                }
+                return (disc == 13 && above == 0 && below == 0)
+                    ? "PASS the script brush painted exactly its expression: a 13-block disc at the clicked height"
+                    : "FAIL disc=" + disc + " (want 13) above=" + above + " below=" + below;
+            }, 1));
+
+        // 섞기 브러시 — Axiom 의 Blend. 돌|흙 경계에 한 번 찍으면 경계가 뒤섞인다: 흙 쪽에 돌이,
+        //     돌 쪽에 흙이 생기고, 공기는 그대로(모양은 안 바뀌고 재료만 섞인다).
+        CASES.add(new Case("brush.blend_seam", 99,
+            () -> {
+                BlockPos r = regionMin(99);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(5, 5, 9));
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.selectPos(1, r.add(6, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(10, 5, 9));
+                GuiEditorPackets.op("set", "dirt");
+            },
+            () -> {
+                GuiEditorPackets.configureBrush("blend", "stone", 3, 1, "");
+                GuiEditorPackets.applyBrush(regionMin(99).add(6, 3, 5), "");
+            },
+            () -> {
+                BlockPos r = regionMin(99);
+                int stoneOnDirtSide = 0, dirtOnStoneSide = 0, other = 0, air = 0;
+                for (int x = 1; x <= 10; x++) for (int y = 1; y <= 5; y++) for (int z = 1; z <= 9; z++) {
+                    BlockPos p = r.add(x, y, z);
+                    boolean stone = serverHas(p, "minecraft:stone"), dirt = serverHas(p, "minecraft:dirt");
+                    if (x >= 6 && stone) stoneOnDirtSide++;
+                    if (x <= 5 && dirt) dirtOnStoneSide++;
+                    if (!stone && !dirt) { if (serverHas(p, "minecraft:air")) air++; else other++; }
+                }
+                boolean aboveKept = serverHas(r.add(6, 6, 5), "minecraft:air");
+                return (stoneOnDirtSide > 3 && dirtOnStoneSide > 3 && air == 0 && other == 0 && aboveKept)
+                    ? "PASS the blend frayed the seam (" + stoneOnDirtSide + " stone on the dirt side, " + dirtOnStoneSide
+                        + " dirt on the stone side); nothing became air, nothing new appeared"
+                    : "FAIL stoneOnDirtSide=" + stoneOnDirtSide + " dirtOnStoneSide=" + dirtOnStoneSide + " air=" + air
+                        + " other=" + other + " airAboveKept=" + aboveKept;
+            }, 3));
+
+        // 붓 선택 — Axiom 의 Freehand Select. 돌 바닥 위를 두 번 찍어(첫 번째는 새로, 두 번째는 더하기)
+        //     고른 뒤 금으로 채우면 두 구 안의 돌만 금이 되고, 위의 공기와 구 밖의 돌은 그대로다.
+        CASES.add(new Case("selection.freehand_paint", 100,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(100).add(0, 1, 0));
+                GuiEditorPackets.selectPos(2, regionMin(100).add(11, 1, 11));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                BlockPos r = regionMin(100);
+                GuiEditorPackets.selPaint(r.add(3, 1, 3), 2, true);
+                GuiEditorPackets.selPaint(r.add(8, 1, 8), 2, false);
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                BlockPos r = regionMin(100);
+                int gold = 0, want = 0, air = 0;
+                for (int x = 0; x < REGION; x++) for (int z = 0; z < REGION; z++) {
+                    int d1 = (x - 3) * (x - 3) + (z - 3) * (z - 3), d2 = (x - 8) * (x - 8) + (z - 8) * (z - 8);
+                    boolean inside = d1 <= 4 || d2 <= 4;
+                    if (inside) want++;
+                    if (serverHas(r.add(x, 1, z), "minecraft:gold_block")) {
+                        if (inside) gold++; else gold -= 1000;          // a stray gold block fails it
+                    }
+                    if (serverHas(r.add(x, 2, z), "minecraft:air")) air++;
+                }
+                return (gold == want && air == REGION * REGION)
+                    ? "PASS two dabs of the selection brush selected exactly the " + want + " stone blocks under them"
+                    : "FAIL gold=" + gold + " (want " + want + "; negative = gold outside the dabs) airAbove=" + air;
+            }, 2));
+
+        // 클립보드 크기 — Axiom 의 Rotate/Scale Placement. 금 1칸 + 위쪽을 보는 계단 1칸(2x1x1)을 복사해
+        //     2배로 늘려 붙이면 4x2x2: 금 8칸, 계단 8칸이고 계단은 여전히 동쪽을 본다.
+        CASES.add(new Case("clipboard.scale_up", 101,
+            () -> {
+                BlockPos r = regionMin(101);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(1, 1, 1));
+                GuiEditorPackets.op("set", "gold_block");
+                GuiEditorPackets.selectPos(1, r.add(2, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(2, 1, 1));
+                GuiEditorPackets.op("set", "oak_stairs[facing=east]");
+            },
+            () -> {
+                BlockPos r = regionMin(101);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(2, 1, 1));
+                GuiEditorPackets.op("copy");
+                GuiEditorPackets.op("clip_scale", 200);
+                GuiEditorPackets.pasteAt(r.add(4, 1, 4));
+            },
+            () -> {
+                BlockPos o = regionMin(101).add(4, 1, 4);
+                int gold = 0, stairs = 0, east = 0;
+                for (int x = 0; x < 4; x++) for (int y = 0; y < 2; y++) for (int z = 0; z < 2; z++) {
+                    BlockPos p = o.add(x, y, z);
+                    if (serverHas(p, "minecraft:gold_block")) gold++;
+                    if (serverHas(p, "minecraft:oak_stairs")) {
+                        stairs++;
+                        String f = onServer(sv -> sv.getOverworld().getBlockState(p)
+                            .get(net.minecraft.state.property.Properties.HORIZONTAL_FACING).asString(), "?");
+                        if ("east".equals(f)) east++;
+                    }
+                }
+                boolean goldFirst = serverHas(o, "minecraft:gold_block") && serverHas(o.add(1, 1, 1), "minecraft:gold_block")
+                        && serverHas(o.add(2, 0, 0), "minecraft:oak_stairs");
+                return (gold == 8 && stairs == 8 && east == 8 && goldFirst)
+                    ? "PASS scaled x2: the 2x1x1 clipboard pasted as 4x2x2 — 8 gold, 8 stairs, every stair still facing east"
+                    : "FAIL gold=" + gold + " stairs=" + stairs + " facingEast=" + east + " layout=" + goldFirst + " (want 8/8/8/true)";
+            }, 3));
+
+        // 자동 음영 — Axiom 의 Autoshade. 돌 5x5x5 를 검정·회색·흰 양털로 "위에서 빛" 음영하면
+        //     윗면 흰색, 아랫면 검정, 옆면 회색, 속은 돌 그대로.
+        CASES.add(new Case("edit.autoshade_cube", 102,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(102).add(3, 3, 3));
+                GuiEditorPackets.selectPos(2, regionMin(102).add(7, 7, 7));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> GuiEditorPackets.autoshade("black_wool,gray_wool,white_wool", "up"),
+            () -> {
+                BlockPos c = regionMin(102).add(5, 5, 5);
+                boolean top = serverHas(c.add(0, 2, 0), "minecraft:white_wool");
+                boolean bottom = serverHas(c.add(0, -2, 0), "minecraft:black_wool");
+                boolean side = serverHas(c.add(2, 0, 0), "minecraft:gray_wool") && serverHas(c.add(0, 0, -2), "minecraft:gray_wool");
+                boolean inside = serverHas(c, "minecraft:stone") && serverHas(c.add(1, 1, 1), "minecraft:stone");
+                return (top && bottom && side && inside)
+                    ? "PASS lit from above: top white, bottom black, sides grey, the inside still stone"
+                    : "FAIL top=" + top + " bottom=" + bottom + " sides=" + side + " insideStone=" + inside;
+            }, 2));
 
         // 9k) 에디터 단축키 — 설정 창에서 바꿀 수는 있었지만 에디터 안에서는 아무 동작도 안 했다.
         //     실제 에디터 화면의 keyPressed 로 누른다(화면 → 디스패처 → 패킷 전부 실제 경로).

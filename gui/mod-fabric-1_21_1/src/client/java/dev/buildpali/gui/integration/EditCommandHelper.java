@@ -64,16 +64,19 @@ public final class EditCommandHelper {
         GuiEditorPackets.op("set", pattern);
     }
 
+    // masks live under /bp util (there is no /bp edit mask, unmask or gmask); no argument clears
     public static void sendMaskCommand(String expr) {
-        CommandContextHelper.sendCommand(String.format("edit mask %s", expr.isEmpty() ? "none" : expr));
+        String e = expr == null ? "" : expr.trim();
+        CommandContextHelper.sendCommand(e.isEmpty() || e.equals("none") ? "util mask" : "util mask " + e);
     }
 
     public static void sendMaskClearCommand() {
-        CommandContextHelper.sendCommand("edit unmask");
+        CommandContextHelper.sendCommand("util mask");
     }
 
     public static void sendGlobalMaskCommand(String expr) {
-        CommandContextHelper.sendCommand(String.format("edit gmask %s", expr.isEmpty() ? "none" : expr));
+        String e = expr == null ? "" : expr.trim();
+        CommandContextHelper.sendCommand(e.isEmpty() || e.equals("none") ? "util gmask" : "util gmask " + e);
     }
 
     public static void sendPatternSetCommand(String pattern) {
@@ -89,17 +92,15 @@ public final class EditCommandHelper {
     }
 
     public static void sendRegionDistrDetailedCommand() {
-        CommandContextHelper.sendCommand("edit distr -d");
+        CommandContextHelper.sendCommand("util distr -d");   // one line per block state
     }
 
-    public static void sendNbtViewerCommand() {
-        CommandContextHelper.sendCommand("edit nbt");
-    }
-
+    // flip_state and sign were /bp edit subcommands that never existed: packets now, and
+    // the server writes through an edit session, so both undo
     public static void sendQuickStateFlipCommand(String property) {
         BlockPos target = CommandContextHelper.getCrosshairTarget();
         if (target != null) {
-            CommandContextHelper.sendCommand(String.format("edit flip_state %s %d %d %d", property, target.getX(), target.getY(), target.getZ()));
+            GuiEditorPackets.stateFlip(target, property);
             EditorState.get().showToast(Text.translatable("gui.toast.edit.flip_state", property).getString(), false);
         } else {
             EditorState.get().showToast(Text.translatable("gui.toast.edit.no_target_block").getString(), true);
@@ -109,8 +110,13 @@ public final class EditCommandHelper {
     public static void sendSignTextUpdateCommand(String l1, String l2, String l3, String l4) {
         BlockPos target = CommandContextHelper.getCrosshairTarget();
         if (target != null) {
-            String fullText = String.format("%s|%s|%s|%s", l1, l2, l3, l4);
-            CommandContextHelper.sendCommand(String.format("edit sign \"%s\" %d %d %d", fullText, target.getX(), target.getY(), target.getZ()));
+            StringBuilder lines = new StringBuilder();
+            for (String l : new String[]{l1, l2, l3, l4}) {
+                String t = l == null ? "" : l.replace('\n', ' ');
+                if (lines.length() > 0) lines.append('\n');
+                lines.append(t.length() > 60 ? t.substring(0, 60) : t);   // four fit the 256-char field
+            }
+            GuiEditorPackets.signText(target, lines.toString());
             EditorState.get().showToast(Text.translatable("gui.toast.edit.sign_synced").getString(), false);
         } else {
             EditorState.get().showToast(Text.translatable("gui.toast.edit.no_target_sign").getString(), true);

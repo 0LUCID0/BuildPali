@@ -56,11 +56,50 @@ public final class SelLassoHandler {
             return 0;
         }
         sel.setLassoYRange(Math.min(minY, maxY), Math.max(minY, maxY));
+        // the polygon becomes the selection: every edit keeps to it (before, the points were
+        // stored and "operations will apply inside the polygon" was said, but no edit read them)
+        selectRegion(player, new dev.buildpali.api.region.PolygonRegion(sel.getLassoPoints(), minY, maxY));
         int pts = sel.getLassoPoints().size();
         player.sendMessage(Text.literal(
             "§aLasso selection finished! " + pts + " points, Y=" + minY + "~" + maxY +
             ". Operations will apply inside the polygon."), false);
         return 1;
+    }
+
+    /**
+     * Makes {@code region} the player's selection: its box as pos1/pos2 and the region itself
+     * as the shape edits keep to (set after the corners, which clear any shape).
+     */
+    public static void selectRegion(ServerPlayerEntity player, dev.buildpali.api.region.Region region) {
+        String playerId = player.getUuidAsString();
+        SelCommandExecutor.recordSelectionHistory(playerId);
+        BuildPaliCoreFabricMod.setPlayerPos1(playerId, region.getMinimumPoint());
+        BuildPaliCoreFabricMod.setPlayerPos2(playerId, region.getMaximumPoint());
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+        if (sel != null) sel.setActiveRegion(region);
+    }
+
+    /**
+     * The editor's lasso tool: {@code points} "x,z;x,z;..." (the clicked columns, in order),
+     * extruded from minY to maxY.
+     */
+    public static void lassoFromEditor(ServerPlayerEntity player, String points, int minY, int maxY) {
+        java.util.List<int[]> pts = new java.util.ArrayList<>();
+        for (String s : (points == null ? "" : points).split(";")) {
+            String[] xz = s.trim().split(",");
+            if (xz.length != 2) continue;
+            try {
+                pts.add(new int[]{Integer.parseInt(xz[0].trim()), Integer.parseInt(xz[1].trim())});
+            } catch (NumberFormatException ignored) { }
+        }
+        if (pts.size() < 3 || pts.size() > 64) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.lasso.need_points"), false);
+            return;
+        }
+        int lo = Math.max(player.getServerWorld().getBottomY(), Math.min(minY, maxY));
+        int hi = Math.min(player.getServerWorld().getTopY() - 1, Math.max(minY, maxY));
+        selectRegion(player, new dev.buildpali.api.region.PolygonRegion(pts, lo, hi));
+        player.sendMessage(Text.literal("§aLasso: " + pts.size() + " points, Y " + lo + "~" + hi), true);
     }
 
     public static int executeLassoClear(CommandContext<ServerCommandSource> ctx) {
@@ -114,6 +153,29 @@ public final class SelLassoHandler {
             return 0;
         }
         int pts = sel.getLasso3dPoints().size();
+        // the hull's blocks become the selection (read once: later lasso3d points don't move it)
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+        for (int[] q : sel.getLasso3dPoints()) {
+            minX = Math.min(minX, q[0]); maxX = Math.max(maxX, q[0]);
+            minY = Math.min(minY, q[1]); maxY = Math.max(maxY, q[1]);
+            minZ = Math.min(minZ, q[2]); maxZ = Math.max(maxZ, q[2]);
+        }
+        long volume = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+        if (volume > 4_000_000L) {
+            player.sendMessage(Text.literal("§c3D lasso too big (" + volume + " blocks in its box, at most 4000000)"), false);
+            return 0;
+        }
+        java.util.List<BlockPos3i> inside = new java.util.ArrayList<>();
+        for (int x = minX; x <= maxX; x++) for (int y = minY; y <= maxY; y++) for (int z = minZ; z <= maxZ; z++) {
+            BlockPos3i p = BlockPos3i.of(x, y, z);
+            if (sel.isInLasso3d(p)) inside.add(p);
+        }
+        if (inside.isEmpty()) {
+            player.sendMessage(Text.literal("§cThe 3D lasso holds no blocks"), false);
+            return 0;
+        }
+        selectRegion(player, new dev.buildpali.api.region.BlockSetRegion(inside));
         player.sendMessage(Text.literal(
             "§a3D Convex-Hull lasso activated! " + pts + " hull vertices. " +
             "Operations will apply inside the 3D convex hull."), false);

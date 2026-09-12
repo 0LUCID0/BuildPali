@@ -98,6 +98,16 @@ public final class ClipCommands {
                 })
                 .executes(ctx -> BasicClipboardActionHandler.executeFlip(ctx, StringArgumentType.getString(ctx, "direction")))));
 
+        // /bp clip scale <factor> — 0.25..4, nearest block (Axiom's Rotate/Scale Placement)
+        clip.then(CommandManager.literal("scale")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clip", "scale"))
+            .then(CommandManager.argument("factor", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.25, 4.0))
+                .suggests((ctx, builder) -> {
+                    builder.suggest("0.5").suggest("2").suggest("3");
+                    return builder.buildFuture();
+                })
+                .executes(BasicClipboardActionHandler::executeScale)));
+
         // ========== CLIPBOARD INFO/MANAGEMENT ==========
 
         clip.then(CommandManager.literal("clear")

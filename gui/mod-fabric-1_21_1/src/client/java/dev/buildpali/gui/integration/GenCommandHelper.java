@@ -30,7 +30,7 @@ public final class GenCommandHelper {
 
     public static void sendGenNoiseCommand(String type, double scale) {
         String coords = CommandContextHelper.crosshairCoords();
-        String cmd = String.format("gen noise %s %.2f", type, scale);
+        String cmd = String.format(java.util.Locale.ROOT, "gen noise %s %.2f", type, scale);   // "0,05" in a German locale
         if (!coords.isEmpty()) cmd += " " + coords;
         CommandContextHelper.sendCommand(cmd);
     }
@@ -40,12 +40,12 @@ public final class GenCommandHelper {
     }
 
     public static void sendGenVoronoiCommand(double scale) {
-        CommandContextHelper.sendCommand(String.format("gen noise voronoi %.2f", scale));
+        CommandContextHelper.sendCommand(String.format(java.util.Locale.ROOT, "gen noise voronoi %.2f", scale));
     }
 
     public static void sendGenCavesCommand(double density) {
         String coords = CommandContextHelper.crosshairCoords();
-        String cmd = String.format("gen caves %.2f", density);
+        String cmd = String.format(java.util.Locale.ROOT, "gen caves %.2f", density);
         if (!coords.isEmpty()) cmd += " " + coords;
         CommandContextHelper.sendCommand(cmd);
     }
@@ -62,7 +62,7 @@ public final class GenCommandHelper {
     }
 
     public static void sendBiomeListCommand() {
-        CommandContextHelper.sendCommand("gen generatebiome list");
+        CommandContextHelper.sendCommand("util biomelist");   // "gen generatebiome list" painted a biome called "list"
     }
 
     public static void sendGenMazeCommand(String wallBlock, int roomSize, int wallThickness, String algorithm) {

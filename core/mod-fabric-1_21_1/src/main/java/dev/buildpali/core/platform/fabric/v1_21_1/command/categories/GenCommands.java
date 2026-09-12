@@ -97,7 +97,7 @@ public final class GenCommands {
         // /bp gen generatebiome <biome> [x y z]
         gen.then(CommandManager.literal("generatebiome")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "generatebiome"))
-            .then(CommandManager.argument("biome", StringArgumentType.word())
+            .then(CommandManager.argument("biome", net.minecraft.command.argument.IdentifierArgumentType.identifier())
                 .suggests((ctx, builder) -> {
                     try {
                         var world = ctx.getSource().getWorld();
@@ -257,7 +257,17 @@ public final class GenCommands {
                                     DoubleArgumentType.getDouble(ctx, "strength"),
                                     StringArgumentType.getString(ctx, "falloff"),
                                     null,
-                                    PatternArgumentType.getPattern(ctx, "material"))))))));
+                                    PatternArgumentType.getPattern(ctx, "material")))
+                                // at a block (the sculpt tool's click), not where the player looks
+                                .then(CommandManager.argument("x", IntegerArgumentType.integer())
+                                    .then(CommandManager.argument("y", IntegerArgumentType.integer())
+                                        .then(CommandManager.argument("z", IntegerArgumentType.integer())
+                                            .executes(ctx -> MeshDeformCommandHandler.executeDeform(ctx, opName,
+                                                IntegerArgumentType.getInteger(ctx, "radius"),
+                                                DoubleArgumentType.getDouble(ctx, "strength"),
+                                                StringArgumentType.getString(ctx, "falloff"),
+                                                GenExecutionHelper.getCoords(ctx),
+                                                PatternArgumentType.getPattern(ctx, "material")))))))))));
         }
 
         gen.then(deformNode);

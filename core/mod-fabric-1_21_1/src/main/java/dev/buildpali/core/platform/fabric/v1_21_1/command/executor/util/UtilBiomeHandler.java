@@ -15,7 +15,7 @@ public final class UtilBiomeHandler {
     private UtilBiomeHandler() {}
 
     public static int executeSetBiome(CommandContext<ServerCommandSource> ctx) {
-        String biome = StringArgumentType.getString(ctx, "biome");
+        String biome = dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenExecutionHelper.biomeArg(ctx);
         // "setbiome" had no selection-command backing it, so this answered
         // "Unknown command". The selection-based biome writer already exists
         // behind /bp gen generatebiome — delegate rather than duplicate it.

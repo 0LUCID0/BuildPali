@@ -83,7 +83,7 @@ public final class UtilCommandExecutor {
         if (global) sel.setGlobalMaskExpression(mask); else sel.setMaskExpression(mask);
         ctx.getSource().sendFeedback(() -> mask == null
             ? BuildPaliCoreFabricMod.msg(msgKey)
-            : BuildPaliCoreFabricMod.msg(msgKey, "mask", mask), false);
+            : BuildPaliCoreFabricMod.msg(msgKey, "expression", mask), false);   // the keys say {expression}
         return 1;
     }
 
