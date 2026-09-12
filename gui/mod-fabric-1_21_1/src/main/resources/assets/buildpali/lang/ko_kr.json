@@ -1122,6 +1122,8 @@
   "gui.panel.brush.mode.roughen": "거칠게",
   "gui.panel.brush.mode.fluid": "액체 공",
   "gui.panel.brush.mode.draw": "자유 그리기",
+  "gui.panel.brush.mode.feature": "지형 요소",
+  "gui.panel.brush.feature.id": "바닐라 지형 요소 (minecraft:oak, minecraft:birch ... = 숲)",
   "gui.panel.brush.melt.hint": "드러난 모서리를 깎아 내고, 한 칸짜리 구멍은 메운다",
   "gui.panel.brush.roughen.remove": "깎기",
   "gui.panel.brush.roughen.add": "붙이기",

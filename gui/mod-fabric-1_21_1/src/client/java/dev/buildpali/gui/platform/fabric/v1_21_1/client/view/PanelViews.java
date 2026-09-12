@@ -274,7 +274,7 @@ public class PanelViews {
     private static final java.util.Set<String> INTERACTIVE_BRUSHES =
         java.util.Set.of("sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower", "flatten", "paint", "scatter",
             "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
-            "melt", "roughen", "fluid", "draw");
+            "melt", "roughen", "fluid", "draw", "feature");
 
     /** 현재 브러시 파라미터를 서버에 바인딩 (C2S configure 패킷). */
     private static void reconfigureBrush(EditorState st) {
@@ -287,6 +287,8 @@ public class PanelViews {
         // roughen: "add:3:50" (mode, min faces, ratio %); fluid ball: water / lava / drain
         if ("roughen".equals(st.brushType)) block = (st.roughenAdd ? "add" : "remove") + ":" + st.roughenMinFaces + ":" + st.roughenRatio;
         if ("fluid".equals(st.brushType)) block = st.fluidKind == null ? "water" : st.fluidKind;
+        // feature brush: the feature id; amount is the density %
+        if ("feature".equals(st.brushType)) block = st.featureId == null || st.featureId.isBlank() ? "minecraft:oak" : st.featureId;
         GuiEditorPackets.configureBrush(st.brushType, block, r, amt, mask);
     }
 
@@ -411,7 +413,7 @@ public class PanelViews {
         content.child(infoLabel(Text.translatable("gui.panel.brush.type").getString()));
         String[] modeKeys = { "sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower",
                               "flatten", "paint", "scatter", "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
-                              "melt", "roughen", "fluid", "draw" };
+                              "melt", "roughen", "fluid", "draw", "feature" };
         String[] modeLabels = {
             Text.translatable("gui.panel.brush.mode.sphere").getString(),
             Text.translatable("gui.panel.brush.mode.pattern").getString(),
@@ -436,7 +438,8 @@ public class PanelViews {
             Text.translatable("gui.panel.brush.mode.melt").getString(),
             Text.translatable("gui.panel.brush.mode.roughen").getString(),
             Text.translatable("gui.panel.brush.mode.fluid").getString(),
-            Text.translatable("gui.panel.brush.mode.draw").getString()
+            Text.translatable("gui.panel.brush.mode.draw").getString(),
+            Text.translatable("gui.panel.brush.mode.feature").getString()
         };
         content.child(optionChips(modeLabels, i -> {
             st.brushType = modeKeys[Math.min(i, modeKeys.length - 1)];
@@ -449,10 +452,10 @@ public class PanelViews {
 
         // raise/lower 는 층 수, flatten 은 평탄화 허용 깊이 — 둘 다 amount 를 쓴다.
         java.util.Set<String> AMOUNT_BRUSHES =
-                java.util.Set.of("raise", "lower", "flatten", "scatter", "splatter", "fill", "cyl");
+                java.util.Set.of("raise", "lower", "flatten", "scatter", "splatter", "fill", "cyl", "feature");
         boolean usesAmount = AMOUNT_BRUSHES.contains(st.brushType);
         if (usesAmount) {
-            boolean isDensity = "scatter".equals(st.brushType) || "splatter".equals(st.brushType);
+            boolean isDensity = "scatter".equals(st.brushType) || "splatter".equals(st.brushType) || "feature".equals(st.brushType);
             String amountKey = isDensity ? "gui.panel.brush.density"
                     : "flatten".equals(st.brushType) || "fill".equals(st.brushType) ? "gui.panel.brush.depth"
                     : "cyl".equals(st.brushType) ? "gui.panel.brush.height"
@@ -549,6 +552,16 @@ public class PanelViews {
                 if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
                 if (onRebuild != null) onRebuild.run();
             }));
+        } else if ("feature".equals(st.brushType)) {
+            content.child(infoLabel(Text.translatable("gui.panel.brush.feature.id").getString()));
+            var featureBox = Components.textBox(Sizing.fill(100), st.featureId == null ? "minecraft:oak" : st.featureId);
+            featureBox.onChanged().subscribe(v -> {
+                st.featureId = v == null || v.isBlank() ? "minecraft:oak" : v.trim();
+                if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
+            });
+            content.child(w(featureBox));
+            content.child(infoLabel(Text.translatable("gui.panel.brush.mask").getString()));
+            content.child(w(maskBox));
         } else if ("draw".equals(st.brushType)) {
             content.child(infoLabel(Text.translatable("gui.panel.brush.draw.hint").getString()));
             content.child(infoLabel(Text.translatable("gui.panel.brush.pattern").getString()));

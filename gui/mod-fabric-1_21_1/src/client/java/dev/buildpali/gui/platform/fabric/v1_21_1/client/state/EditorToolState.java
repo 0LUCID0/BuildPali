@@ -227,6 +227,8 @@ public class EditorToolState extends EditorSelectionState {
     public int     roughenRatio    = 50;
     /** Fluid ball: water, lava or drain. */
     public String  fluidKind       = "water";
+    /** Feature brush: the vanilla configured feature it grows (a tree makes it WorldEdit's forest brush). */
+    public String  featureId       = "minecraft:oak";
 
     // ── 활성 도구 ─────────────────────────────────────────
     public String  activeTool    = "";

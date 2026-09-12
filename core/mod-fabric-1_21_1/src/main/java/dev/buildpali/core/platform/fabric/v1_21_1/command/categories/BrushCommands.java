@@ -88,6 +88,26 @@ public final class BrushCommands {
         // /bp brush gravity [radius]
         addRadiusCommand(brush, "gravity", 1, 20, 5, BrushCommandExecutor::executeBrushGravity);
 
+        // /bp brush feature <id> [radius] [density%] — WorldEdit's feature brush; a tree id is its forest brush
+        brush.then(CommandManager.literal("feature")
+            .executes(ctx -> { ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.feature.usage"), false); return 0; })
+            .then(CommandManager.argument("id", net.minecraft.command.argument.IdentifierArgumentType.identifier())
+                .suggests((ctx, builder) -> {
+                    try {
+                        return net.minecraft.command.CommandSource.suggestIdentifiers(ctx.getSource().getRegistryManager()
+                            .get(net.minecraft.registry.RegistryKeys.CONFIGURED_FEATURE).getIds(), builder);
+                    } catch (Exception ignored) {
+                        return builder.buildFuture();
+                    }
+                })
+                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.executeBrushFeature(ctx, 5, 5))
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
+                    .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.executeBrushFeature(ctx,
+                        IntegerArgumentType.getInteger(ctx, "radius"), 5))
+                    .then(CommandManager.argument("density", IntegerArgumentType.integer(1, 100))
+                        .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.executeBrushFeature(ctx,
+                            IntegerArgumentType.getInteger(ctx, "radius"), IntegerArgumentType.getInteger(ctx, "density")))))));
+
         // /bp brush extinguish [radius]
         addRadiusCommand(brush, "extinguish", 1, 50, 5, BrushCommandExecutor::executeBrushExtinguish);
         // Alias: /bp brush ex

@@ -43,15 +43,24 @@ public final class VanillaGeneration {
 
     private VanillaGeneration() {}
 
+    /** The configured feature called {@code id}, or null. */
+    public static ConfiguredFeature<?, ?> feature(ServerWorld world, Identifier id) {
+        return world.getRegistryManager().get(RegistryKeys.CONFIGURED_FEATURE).get(id);
+    }
+
+    /** Ores write chunk sections directly, past any world view: nothing could undo them. */
+    public static boolean writesChunksDirectly(ConfiguredFeature<?, ?> feature) {
+        return feature.getDecoratedFeatures().anyMatch(f -> f.feature() instanceof OreFeature);
+    }
+
     public static int placeFeature(ServerPlayerEntity player, Identifier id, BlockPos at) {
         ServerWorld world = player.getServerWorld();
-        ConfiguredFeature<?, ?> feature = world.getRegistryManager().get(RegistryKeys.CONFIGURED_FEATURE).get(id);
+        ConfiguredFeature<?, ?> feature = feature(world, id);
         if (feature == null) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.gen.feature.unknown", "id", String.valueOf(id)), false);
             return 0;
         }
-        // ores write chunk sections directly, past any world view: nothing could undo them
-        if (feature.getDecoratedFeatures().anyMatch(f -> f.feature() instanceof OreFeature)) {
+        if (writesChunksDirectly(feature)) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.gen.feature.ore", "id", id.toString()), false);
             return 0;
         }
@@ -130,8 +139,13 @@ public final class VanillaGeneration {
         return 1;
     }
 
-    /** Queues the overlay's cells that differ from the world; returns how many. */
     private static int copyInto(AsyncEditSession session, OverlayStructureWorld overlay, ServerWorld world) {
+        return writeChanges(overlay, world, session::setBlock);
+    }
+
+    /** Hands {@code sink} the overlay's cells that differ from the world; returns how many. */
+    public static int writeChanges(OverlayStructureWorld overlay, ServerWorld world,
+                                   java.util.function.BiConsumer<BlockPos3i, dev.buildpali.api.world.Block> sink) {
         Map<BlockState, Map<String, String>> props = new java.util.HashMap<>();
         int written = 0;
         for (Map.Entry<BlockPos, BlockState> e : overlay.states().entrySet()) {
@@ -139,7 +153,7 @@ public final class VanillaGeneration {
             BlockState state = e.getValue();
             NbtCompound nbt = overlay.blockEntityNbt(pos);
             if (nbt == null && world.getBlockState(pos) == state) continue;   // written back unchanged
-            session.setBlock(BlockPos3i.of(pos.getX(), pos.getY(), pos.getZ()),
+            sink.accept(BlockPos3i.of(pos.getX(), pos.getY(), pos.getZ()),
                 new PlatformBlock(Registries.BLOCK.getId(state.getBlock()).toString(),
                     props.computeIfAbsent(state, FabricBlockStates::propertiesOf), nbt));
             written++;

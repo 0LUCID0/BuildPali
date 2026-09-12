@@ -208,6 +208,8 @@
     "msg.gen.structure.done": "{prefix} §aPlaced {id}: {count} blocks, {min} to {max}",
     "msg.edit.update.shapes": "{prefix} §aUpdated the selection: {count} blocks took the shape their neighbours call for (fences, panes and walls connected, stairs cornered)",
     "msg.edit.update.physics": "{prefix} §aUpdated the selection: {count} blocks reshaped, {woken} woken — what falls or flows from here isn't in the history",
+    "msg.brush.feature.usage": "{prefix} §7/bp brush feature <id> [radius] [density%] — binds a brush that grows a vanilla feature (e.g. minecraft:oak for a forest) on the ground of density% of the columns under it",
+    "msg.brush.feature_bound": "{prefix} §aFeature brush bound to {item}: {id}, radius {radius}, {density}% of the columns",
     "msg.selection.cleared":  "{prefix} §aSelection cleared",
     "msg.selection.shifted":  "{prefix} §aSelection shifted: {direction} {amount}",
     "msg.preflight.none":  "{prefix} §7No pending operation to confirm",

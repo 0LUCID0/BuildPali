@@ -70,6 +70,11 @@ final class SessionBrushContext implements BrushTool.BrushContext {
         return false;
     }
 
+    /** The world the brush is in (for brushes that run vanilla generation, like {@link FeatureBrush}). */
+    ServerWorld mcWorld() {
+        return mcWorld;
+    }
+
     @Override
     public void setBlock(BlockPos3i pos, Block block) {
         if (pos == null) return;

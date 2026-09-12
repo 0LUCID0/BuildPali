@@ -1122,6 +1122,8 @@
   "gui.panel.brush.mode.roughen": "Roughen",
   "gui.panel.brush.mode.fluid": "Fluid ball",
   "gui.panel.brush.mode.draw": "Freehand draw",
+  "gui.panel.brush.mode.feature": "Feature",
+  "gui.panel.brush.feature.id": "Vanilla feature (minecraft:oak, minecraft:birch ... = a forest)",
   "gui.panel.brush.melt.hint": "Wears exposed edges and corners away, then fills one-block pits",
   "gui.panel.brush.roughen.remove": "Remove",
   "gui.panel.brush.roughen.add": "Add",

@@ -4074,6 +4074,30 @@ public final class EditorInteractionTestHarness {
                     : "FAIL snow before " + iglooSnow[0] + ", after place " + iglooSnow[1] + ", after undo " + now;
             }, 0));
 
+        // WorldEdit 의 feature / forest 브러시 — 풀밭 위에 minecraft:oak 브러시(반경 3, 밀도 40%)를 한 번 찍으면
+        //     나무 여러 그루가 서로 겹치지 않게 선다(한 오버레이에서 생성). 전부 한 번의 되돌리기로 사라진다.
+        CASES.add(new Case("brush.feature_forest", 133,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(133).add(0, 0, 0));
+                GuiEditorPackets.selectPos(2, regionMin(133).add(11, 0, 11));
+                GuiEditorPackets.op("set", "grass_block");
+            },
+            () -> {
+                GuiEditorPackets.configureBrush("feature", "minecraft:oak", 3, 40, "");
+                GuiEditorPackets.applyBrush(regionMin(133).add(6, 0, 6), "");
+            },
+            () -> {
+                BlockPos r = regionMin(133);
+                int trunks = 0;
+                for (int x = 0; x < REGION; x++)
+                    for (int z = 0; z < REGION; z++)
+                        if (serverHas(r.add(x, 1, z), "minecraft:oak_log")) trunks++;
+                int leaves = countOf(MC, 133, "minecraft:oak_leaves");
+                return (trunks >= 2 && leaves >= 30)
+                    ? "PASS one dab grew " + trunks + " oak trees on the grass (" + leaves + " leaves)"
+                    : "FAIL trunks " + trunks + " (want >= 2), leaves " + leaves;
+            }, 2));
+
         // WorldEdit 의 //update — 편집은 조용히 쓰므로 set 으로 놓은 울타리 한 줄은 서로 안 이어진다.
         //     edit update 뒤에는 끝 울타리는 안쪽으로만, 가운데는 양쪽으로 이어져야 한다.
         CASES.add(new Case("edit.update_shapes", 132,

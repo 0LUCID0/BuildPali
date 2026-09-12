@@ -606,6 +606,9 @@ public final class ServerEditorActionHandler {
             case "melt" -> new dev.buildpali.core.logic.brush.MeltBrush(r);
             case "roughen" -> dev.buildpali.core.logic.brush.RoughenBrush.fromSpec(r, block);
             case "fluid" -> dev.buildpali.core.logic.brush.FluidBrush.fromSpec(r, block);
+            // WorldEdit's feature / forest brush: block = the feature id, amount = density %
+            case "feature" -> new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.FeatureBrush(
+                r, p.block() == null || p.block().isBlank() ? "minecraft:oak" : p.block(), Math.clamp(p.amount(), 1, 100));
             case "draw" -> {
                 try {
                     yield new dev.buildpali.core.logic.brush.DrawBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock));

@@ -17,6 +17,33 @@ public final class ProceduralBrushHandler {
 
     private ProceduralBrushHandler() {}
 
+    /** /bp brush feature <id> [radius] [density] — WorldEdit's feature brush (a tree id: its forest brush). */
+    public static int executeBrushFeature(CommandContext<ServerCommandSource> ctx, int radius, int density) {
+        ServerCommandSource source = ctx.getSource();
+        try {
+            var id = net.minecraft.command.argument.IdentifierArgumentType.getIdentifier(ctx, "id");
+            var feature = source.getRegistryManager().get(net.minecraft.registry.RegistryKeys.CONFIGURED_FEATURE).get(id);
+            if (feature == null) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.gen.feature.unknown", "id", id.toString()));
+                return 0;
+            }
+            if (dev.buildpali.core.platform.fabric.v1_21_1.service.VanillaGeneration.writesChunksDirectly(feature)) {
+                source.sendError(BuildPaliCoreFabricMod.msg("msg.gen.feature.ore", "id", id.toString()));
+                return 0;
+            }
+            BrushCommandExecutor.PlayerBindingContext binding = BrushCommandExecutor.resolveBindingContext(source);
+            if (binding == null) return 0;
+            BrushCommandExecutor.recordBrushChange(binding.playerId(), binding.itemId());
+            BrushManager manager = BrushCommandExecutor.getBrushManager();
+            if (manager.bindBrush(binding.playerId(), binding.itemId(), new FeatureBrush(radius, id.toString(), density))) {
+                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.feature_bound", "id", id.toString(),
+                    "radius", String.valueOf(radius), "density", String.valueOf(density), "item", binding.itemId()), false);
+                return Command.SINGLE_SUCCESS;
+            }
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.max_bindings")); return 0;
+        } catch (Exception e) { source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage())); return 0; }
+    }
+
     public static int executeBrushGravity(CommandContext<ServerCommandSource> ctx, int radius) {
         ServerCommandSource source = ctx.getSource();
         try {
