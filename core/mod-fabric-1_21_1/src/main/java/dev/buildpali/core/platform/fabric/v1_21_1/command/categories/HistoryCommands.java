@@ -30,6 +30,13 @@ import net.minecraft.server.network.ServerPlayerEntity;
 public final class HistoryCommands {
     private HistoryCommands() {}
 
+    /** "stone 40, dirt 12, ..." — the eight most, most first. */
+    private static String top(java.util.Map<String, Integer> counts) {
+        if (counts.isEmpty()) return "-";
+        return counts.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(8)
+            .map(e -> e.getKey() + " " + e.getValue()).collect(java.util.stream.Collectors.joining(", "));
+    }
+
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> history = CommandManager.literal("history")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.history", 2))
@@ -172,6 +179,35 @@ public final class HistoryCommands {
 
         history.then(CommandManager.literal("snapshots")
             .executes(HistorySnapshotHandler::executeSnapshotList));
+
+        // /bp history distr — FastAsyncWorldEdit's //history distr: what your last edit placed and removed, by block
+        history.then(CommandManager.literal("distr")
+            .executes(ctx -> {
+                ServerPlayerEntity p = ctx.getSource().getPlayer();
+                if (p == null) return 0;
+                var list = dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices.getHistoryService().undoList(p.getUuidAsString(), 1);
+                if (list.isEmpty()) {
+                    p.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.distr.none"), false);
+                    return 0;
+                }
+                java.util.Map<String, Integer> placed = new java.util.TreeMap<>(), removed = new java.util.TreeMap<>();
+                java.util.ArrayDeque<dev.buildpali.api.history.ChangeSet> todo = new java.util.ArrayDeque<>(list);
+                while (!todo.isEmpty()) {
+                    var cs = todo.poll();
+                    if (cs instanceof dev.buildpali.core.logic.history.CompoundChangeSet compound) todo.addAll(compound.getChildren());
+                    if (!(cs instanceof dev.buildpali.core.logic.history.ChangeSetImpl impl)) continue;
+                    for (var change : impl.getBlockChangesInternal().values()) {
+                        String after = change.getAfter() == null ? "minecraft:air" : change.getAfter().getId();
+                        String before = change.getBefore() == null ? "minecraft:air" : change.getBefore().getId();
+                        if (after.equals(before)) continue;
+                        if (!after.endsWith("air")) placed.merge(after.replace("minecraft:", ""), 1, Integer::sum);
+                        if (!before.endsWith("air")) removed.merge(before.replace("minecraft:", ""), 1, Integer::sum);
+                    }
+                }
+                p.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.distr", "desc", String.valueOf(list.get(0).getDescription()),
+                    "placed", top(placed), "removed", top(removed)), false);
+                return 1;
+            }));
 
         // /bp history snap list|use|sel|before|after — WorldEdit's /snap: which snapshot a restore uses
         history.then(CommandManager.literal("snap")

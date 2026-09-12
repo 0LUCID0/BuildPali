@@ -18,6 +18,20 @@ public final class BrushCommands {
 
     private BrushCommands() {}
 
+    private static int bindStencil(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int radius, boolean onlyWhite) {
+        String image = StringArgumentType.getString(ctx, "image");
+        try {
+            double[][] grey = dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.load(image);
+            var pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
+                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock);
+            return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                new dev.buildpali.core.logic.brush.StencilBrush(radius, pattern, image, grey, onlyWhite));
+        } catch (Exception e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Stencil brush: " + e.getMessage()));
+            return 0;
+        }
+    }
+
     private static int bindSurface(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int radius) {
         try {
             return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
@@ -140,6 +154,39 @@ public final class BrushCommands {
 
         // /bp brush gravity [radius]
         addRadiusCommand(brush, "gravity", 1, 20, 5, BrushCommandExecutor::executeBrushGravity);
+
+        // /bp brush stencil <pattern> <image> [radius] [-w] — FastAsyncWorldEdit's stencil brush: a grey image in
+        // buildpali/heightmaps decides where the pattern paints the ground (its brightness; -w: only the white)
+        brush.then(CommandManager.literal("stencil")
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .then(CommandManager.argument("image", StringArgumentType.word())
+                    .suggests((ctx, builder) -> {
+                        dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.list().forEach(builder::suggest);
+                        return builder.buildFuture();
+                    })
+                    .executes(ctx -> bindStencil(ctx, 5, false))
+                    .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
+                        .executes(ctx -> bindStencil(ctx, IntegerArgumentType.getInteger(ctx, "radius"), false))
+                        .then(CommandManager.literal("-w")
+                            .executes(ctx -> bindStencil(ctx, IntegerArgumentType.getInteger(ctx, "radius"), true)))))));
+
+        // /bp brush pull [radius] — FastAsyncWorldEdit's pull brush: what is under the brush comes a block toward you
+        brush.then(CommandManager.literal("pull")
+            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.PullBrush(4)))
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 16))
+                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                    new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.PullBrush(IntegerArgumentType.getInteger(ctx, "radius"))))));
+
+        // /bp brush populateschematic <radius> <points> <spacing> — FastAsyncWorldEdit's: your clipboard pasted
+        // (air left out) on random ground points under the brush
+        brush.then(CommandManager.literal("populateschematic")
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 64))
+                .then(CommandManager.argument("points", IntegerArgumentType.integer(1, 32))
+                    .then(CommandManager.argument("spacing", IntegerArgumentType.integer(0, 64))
+                        .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                            new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.PopulateBrush(IntegerArgumentType.getInteger(ctx, "radius"),
+                                IntegerArgumentType.getInteger(ctx, "points"), IntegerArgumentType.getInteger(ctx, "spacing"))))))));
 
         // /bp brush surface <pattern> [radius] — FastAsyncWorldEdit's surface brush: only the exposed blocks
         brush.then(CommandManager.literal("surface")

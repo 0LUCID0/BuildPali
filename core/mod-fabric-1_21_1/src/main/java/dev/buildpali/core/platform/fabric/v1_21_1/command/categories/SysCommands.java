@@ -56,6 +56,22 @@ public final class SysCommands {
             .then(CommandManager.literal("on").executes(ctx -> trace(ctx, true)))
             .then(CommandManager.literal("off").executes(ctx -> trace(ctx, false))));
 
+        // /bp sys threads — FastAsyncWorldEdit's /threads: the JVM's threads and BuildPali's work queues
+        sys.then(CommandManager.literal("threads")
+            .executes(ctx -> {
+                var threads = Thread.getAllStackTraces().keySet();
+                long bp = threads.stream().filter(t -> t.getName().toLowerCase(java.util.Locale.ROOT).contains("buildpali")
+                    || t.getName().startsWith("ForkJoinPool")).count();
+                long running = threads.stream().filter(t -> t.getState() == Thread.State.RUNNABLE).count();
+                var player = ctx.getSource().getPlayer();
+                String queue = player == null ? "-" : String.valueOf(
+                    dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.getOrCreate(player.getUuidAsString()).getQueuedCount());
+                ctx.getSource().sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.sys.threads",
+                    "total", String.valueOf(threads.size()), "running", String.valueOf(running), "workers", String.valueOf(bp),
+                    "queue", queue), false);
+                return 1;
+            }));
+
         // /bp sys reload — WorldEdit's /we reload: the config file, read again
         sys.then(CommandManager.literal("reload")
             .executes(ctx -> {

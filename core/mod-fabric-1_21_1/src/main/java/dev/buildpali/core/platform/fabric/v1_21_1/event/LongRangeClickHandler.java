@@ -91,7 +91,7 @@ public final class LongRangeClickHandler {
             bhr == null ? null : bhr.getBlockPos());
         if (bhr == null) return false;
         if (brush != null) {
-            var p = bhr.getBlockPos();
+            var p = dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.brushTarget(player, bhr);
             int placed = dev.buildpali.core.platform.fabric.v1_21_1.command.executor.BrushApplyExecutor.applyAt(
                 player, brush, dev.buildpali.api.world.BlockPos3i.of(p.getX(), p.getY(), p.getZ()));
             if (placed > 0) {

@@ -65,6 +65,22 @@ public final class SchemCommands {
             .then(CommandManager.argument("name", PatternArgumentType.pattern())
                 .suggests(SchemCommands::suggestNames)
                 .executes(ctx -> executeDelete(ctx, StringArgumentType.getString(ctx, "name")))));
+        // /bp schem move <name> <folder> — FastAsyncWorldEdit's //schem move: into another library folder ("/": the top)
+        schem.then(CommandManager.literal("move")
+            .then(CommandManager.argument("name", StringArgumentType.string())
+                .suggests(SchemCommands::suggestNames)
+                .then(CommandManager.argument("folder", StringArgumentType.greedyString())
+                    .executes(ctx -> {
+                        String name = StringArgumentType.getString(ctx, "name");
+                        try {
+                            String moved = manager().move(name, StringArgumentType.getString(ctx, "folder"));
+                            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.moved", "name", name, "to", moved), false);
+                            return 1;
+                        } catch (Exception e) {
+                            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Move failed: " + e.getMessage()));
+                            return 0;
+                        }
+                    }))));
         // /bp schem export <name> [-f] — the clipboard as a Sponge v3 .schem in WorldEdit's
         // folder, so "//schem load <name>" picks it up (refuses to replace a file without -f)
         schem.then(CommandManager.literal("export")

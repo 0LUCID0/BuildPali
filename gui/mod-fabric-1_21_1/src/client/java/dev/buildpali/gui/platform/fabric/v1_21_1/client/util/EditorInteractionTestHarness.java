@@ -69,6 +69,14 @@ public final class EditorInteractionTestHarness {
         }, 0);
     }
 
+    /** BuildPali's blueprint library in the run's config folder. */
+    private static java.nio.file.Path schemDir() {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("buildpali").resolve("schematics");
+    }
+
+    /** fawe.target_stencil_pull: the stepper's tick; gold the stencil laid {white side, black side}. */
+    private static int faweStep = 0;
+    private static int[] faweStencil = new int[2];
     /** tool.modelling_surfaces: the Catmull-Rom control net. */
     private static java.util.List<BlockPos> modellingNet = java.util.List.of();
     /** fawe.blob_surface_command: the blob's size. */
@@ -4364,6 +4372,76 @@ public final class EditorInteractionTestHarness {
                     : "FAIL lay " + faweLay + ", recursive (stone left " + stoneLeft + ", dirt kept " + dirtKept + ")";
             }, 3));
 
+        // FastAsyncWorldEdit 의 //target face·stencil·pull 브러시 — tool target face 뒤 돌 윗면을 우클릭한 금 구 브러시는
+        //     돌이 아니라 그 위 칸을 가운데로 칠해 돌이 남는다. stencil(흰 쪽만, -w) 은 동쪽 반의 바닥만 칠하고, pull 은
+        //     플레이어 쪽으로 블록을 한 칸 끌어온다.
+        CASES.add(new Case("fawe.target_stencil_pull", 151,
+            () -> {
+                writeGradientPng();
+                faweStep = 0;
+                faweStencil = new int[2];
+                BlockPos r = regionMin(151);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(9, 1, 9));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
+                runCommand("brush stencil gold_block bp_test_grad 4 -w");
+                teleportLooking(regionMin(151).add(5, 3, 5), 0f, 90f);
+            },
+            () -> {},
+            () -> {
+                BlockPos r = regionMin(151);
+                if (faweStep == 0 && !(playerNear(r.add(5, 1, 5), 4.5) && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK))) return false;
+                switch (faweStep++) {
+                    case 0 -> rightClickBlock(r.add(5, 1, 5));                                        // stencil on the floor
+                    case 12 -> {
+                        for (int x = 1; x <= 9; x++) for (int z = 1; z <= 9; z++)
+                            if (serverHas(r.add(x, 1, z), "minecraft:gold_block")) faweStencil[x >= 4 ? 0 : 1]++;
+                        runCommand("brush sphere diamond_block 1");
+                        runCommand("tool target face");
+                    }
+                    case 24 -> rightClickBlock(r.add(3, 1, 6));                                        // lands on the cell above
+                    case 36 -> { runCommand("tool target block"); runCommand("brush pull 2"); }
+                    case 48 -> rightClickBlock(r.add(7, 1, 6));                                        // pulled toward the player
+                    default -> {}
+                }
+                return faweStep > 60;
+            },
+            () -> {
+                BlockPos r = regionMin(151);
+                boolean faceHit = serverHas(r.add(3, 3, 6), "minecraft:diamond_block") && serverHas(r.add(3, 0, 6), "minecraft:air");
+                boolean pulled = !serverHas(r.add(7, 2, 6), "minecraft:air") && serverHas(r.add(7, 1, 6), "minecraft:air");
+                runCommand("brush none");
+                runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+                return (faweStencil[0] > 0 && faweStencil[1] == 0 && faceHit && pulled)
+                    ? "PASS stencil -w gilded only the white side (" + faweStencil[0] + " blocks, none west); target face centred the sphere above the clicked stone; pull lifted the floor a step toward the player"
+                    : "FAIL stencil east " + faweStencil[0] + " west " + faweStencil[1] + ", target face " + faceHit + ", pull " + pulled;
+            }, 4));
+
+        // FastAsyncWorldEdit 의 //schem move — 저장한 블루프린트를 폴더로 옮기면 파일이 그 폴더로 가고 맨 위에서는 사라진다.
+        CASES.add(new Case("schem.move_to_folder", 152,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(152).add(5, 1, 5));
+                GuiEditorPackets.selectPos(2, regionMin(152).add(5, 1, 5));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                runCommand("clip copy");
+                runCommand("schem save bp_move_probe");
+            },
+            () -> runCommand("schem move bp_move_probe bp_probe_dir"),
+            () -> java.nio.file.Files.exists(schemDir().resolve("bp_move_probe.bpschem")),
+            () -> {
+                boolean moved = java.nio.file.Files.exists(schemDir().resolve("bp_probe_dir").resolve("bp_move_probe.bpschem"));
+                boolean goneFromTop = !java.nio.file.Files.exists(schemDir().resolve("bp_move_probe.bpschem"));
+                runCommand("schem delete bp_probe_dir/bp_move_probe");
+                return (moved && goneFromTop)
+                    ? "PASS schem move put bp_move_probe into bp_probe_dir and it left the top folder"
+                    : "FAIL in the folder " + moved + ", gone from the top " + goneFromTop;
+            }, 1));
+
         // Axiom 의 모델링 — 경로 점들을 지나는 면: 네 모서리로 만든 평면은 8×8 한 층(y+3)으로 꽉 차고, 가운데를
         //     올린 3×3 격자의 캣멀-롬 면은 아홉 점을 모두 지난다(가운데 봉우리 포함).
         CASES.add(new Case("tool.modelling_surfaces", 150,
@@ -5616,6 +5694,7 @@ public final class EditorInteractionTestHarness {
         "util placement", "util toggleplace", "util toggleplace", "history snap list", "history tz",
         "sys trace", "sys trace", "sys report", "sel toggleeditwand", "sel toggleeditwand", "sys reload", "util ex 3",
         "util timeout", "util timeout 0", "edit fixblocks", "tool featureplacer minecraft:oak", "tool none",
+        "tool target block 0", "sys threads", "history distr",
         // history / selection
         "history undo all 1", "sel expand 1 up", "sel contract 1 up",
         // families the full-tree scan surfaced after the first 22-command sample

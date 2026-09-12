@@ -631,6 +631,18 @@ public final class ServerEditorActionHandler {
             case "melt" -> new dev.buildpali.core.logic.brush.MeltBrush(r);
             case "roughen" -> dev.buildpali.core.logic.brush.RoughenBrush.fromSpec(r, block);
             case "fluid" -> dev.buildpali.core.logic.brush.FluidBrush.fromSpec(r, block);
+            // FastAsyncWorldEdit's pull brush, and stencil (block = "pattern|image[|white]")
+            case "pull" -> new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.PullBrush(r);
+            case "stencil" -> {
+                String[] sp = block.split("\\|");
+                try {
+                    yield new dev.buildpali.core.logic.brush.StencilBrush(r, PatternParser.parse(sp[0].trim(), ShapeBlockResolver::resolveBlock),
+                        sp.length > 1 ? sp[1].trim() : "", dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.load(sp.length > 1 ? sp[1].trim() : ""),
+                        sp.length > 2 && "white".equalsIgnoreCase(sp[2].trim()));
+                } catch (Exception e) {
+                    yield null;
+                }
+            }
             // FastAsyncWorldEdit's surface brush: block = the pattern
             case "surface" -> {
                 try {

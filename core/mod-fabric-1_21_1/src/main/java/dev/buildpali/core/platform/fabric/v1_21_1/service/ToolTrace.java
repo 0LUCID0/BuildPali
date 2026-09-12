@@ -29,30 +29,73 @@ public final class ToolTrace {
     public static final int DEFAULT_RANGE = 256;
     public static final int MAX_RANGE = 1024;
 
-    private record Settings(int range, String mask) {}
+    /** Where a brush lands on a long-range or near click (FastAsyncWorldEdit's //target). */
+    public enum Target { BLOCK, FACE, POINT }
+
+    private record Settings(int range, String mask, Target target, int offset) {}
+
+    private static final Settings DEFAULTS = new Settings(DEFAULT_RANGE, null, Target.BLOCK, 0);
 
     private static final Map<String, Settings> SETTINGS = new ConcurrentHashMap<>();
 
     private ToolTrace() {}
 
+    private static Settings settings(ServerPlayerEntity player) {
+        return SETTINGS.getOrDefault(player.getUuidAsString(), DEFAULTS);
+    }
+
     public static int range(ServerPlayerEntity player) {
-        Settings s = SETTINGS.get(player.getUuidAsString());
-        return s == null ? DEFAULT_RANGE : s.range();
+        return settings(player).range();
     }
 
     /** The trace mask expression, or null (vanilla's trace). */
     public static String mask(ServerPlayerEntity player) {
-        Settings s = SETTINGS.get(player.getUuidAsString());
-        return s == null ? null : s.mask();
+        return settings(player).mask();
+    }
+
+    public static Target target(ServerPlayerEntity player) {
+        return settings(player).target();
+    }
+
+    public static int offset(ServerPlayerEntity player) {
+        return settings(player).offset();
     }
 
     public static void setRange(ServerPlayerEntity player, int range) {
-        SETTINGS.put(player.getUuidAsString(), new Settings(Math.clamp(range, 1, MAX_RANGE), mask(player)));
+        Settings s = settings(player);
+        SETTINGS.put(player.getUuidAsString(), new Settings(Math.clamp(range, 1, MAX_RANGE), s.mask(), s.target(), s.offset()));
     }
 
     /** @param mask a mask expression (already parsed once by the caller), or null to clear */
     public static void setMask(ServerPlayerEntity player, String mask) {
-        SETTINGS.put(player.getUuidAsString(), new Settings(range(player), mask == null || mask.isBlank() ? null : mask.trim()));
+        Settings s = settings(player);
+        SETTINGS.put(player.getUuidAsString(), new Settings(s.range(), mask == null || mask.isBlank() ? null : mask.trim(), s.target(), s.offset()));
+    }
+
+    public static void setTarget(ServerPlayerEntity player, Target target, int offset) {
+        Settings s = settings(player);
+        SETTINGS.put(player.getUuidAsString(), new Settings(s.range(), s.mask(), target, Math.clamp(offset, -64, 64)));
+    }
+
+    /**
+     * Where a brush used on {@code hit} lands: the block (default), the block in front of the
+     * hit face, or — POINT — the point {@code range} blocks along the look even in the air;
+     * then moved {@code offset} blocks along the look (negative: toward the player).
+     */
+    public static BlockPos brushTarget(ServerPlayerEntity player, BlockHitResult hit) {
+        Settings s = settings(player);
+        Vec3d eye = player.getCameraPosVec(1f), dir = player.getRotationVec(1f);
+        BlockPos at;
+        if (s.target() == Target.POINT) {
+            double d = hit != null ? Math.min(s.range(), Math.sqrt(hit.getPos().squaredDistanceTo(eye))) : s.range();
+            at = BlockPos.ofFloored(eye.add(dir.multiply(d)));
+        } else if (hit == null) {
+            return null;
+        } else {
+            at = s.target() == Target.FACE ? hit.getBlockPos().offset(hit.getSide()) : hit.getBlockPos();
+        }
+        if (s.offset() != 0) at = BlockPos.ofFloored(Vec3d.ofCenter(at).add(dir.multiply(s.offset())));
+        return at;
     }
 
     /** The block a long-range click from {@code player} lands on, or null. */

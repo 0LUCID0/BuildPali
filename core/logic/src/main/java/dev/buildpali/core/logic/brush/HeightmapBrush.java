@@ -48,6 +48,11 @@ public class HeightmapBrush extends AbstractBrush implements BrushTool {
 
     /** The image's value for column (dx, dz) of a disc of radius r, after {@code turns} quarter turns. */
     double sample(int dx, int dz, int r, int turns) {
+        return sampleImage(grey, dx, dz, r, turns);
+    }
+
+    /** {@link #sample} for any grey image (the stencil brush's too). */
+    static double sampleImage(double[][] grey, int dx, int dz, int r, int turns) {
         int w = grey.length, h = grey[0].length;
         double u = (dx + r) / (2.0 * r + 1), v = (dz + r) / (2.0 * r + 1);
         for (int t = 0; t < (turns & 3); t++) {

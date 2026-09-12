@@ -117,6 +117,22 @@ public final class ToolCommands {
                         net.minecraft.command.argument.IdentifierArgumentType.getIdentifier(ctx, "id").toString()))));
         }
 
+        // /bp tool target <block|face|point> [offset], /bp tool targetoffset <n> — FastAsyncWorldEdit's //target and
+        // //targetoffset: where a brush lands (the block, the one in front of the face, the point at range), moved
+        // n blocks along the look
+        tool.then(CommandManager.literal("target")
+            .then(CommandManager.argument("mode", StringArgumentType.word())
+                .suggests((ctx, builder) -> {
+                    for (String m : new String[]{"block", "face", "point"}) builder.suggest(m);
+                    return builder.buildFuture();
+                })
+                .executes(ctx -> setTarget(ctx, StringArgumentType.getString(ctx, "mode"), null))
+                .then(CommandManager.argument("offset", IntegerArgumentType.integer(-64, 64))
+                    .executes(ctx -> setTarget(ctx, StringArgumentType.getString(ctx, "mode"), IntegerArgumentType.getInteger(ctx, "offset"))))));
+        tool.then(CommandManager.literal("targetoffset")
+            .then(CommandManager.argument("offset", IntegerArgumentType.integer(-64, 64))
+                .executes(ctx -> setTarget(ctx, null, IntegerArgumentType.getInteger(ctx, "offset")))));
+
         // /bp tool range <blocks> — WorldEdit's /range: how far a long-range click (tool or brush) reaches
         tool.then(CommandManager.literal("range")
             .executes(ctx -> {
@@ -246,6 +262,26 @@ public final class ToolCommands {
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.bound",
             "tool", toolName(type, arg), "item", item, "click", click.name().toLowerCase(Locale.ROOT)), false);
         return Command.SINGLE_SUCCESS;
+    }
+
+    private static int setTarget(CommandContext<ServerCommandSource> ctx, String mode, Integer offset) {
+        var player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.Target target =
+            dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.target(player);
+        if (mode != null) {
+            try {
+                target = dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.Target.valueOf(mode.toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.tool.target.unknown", "mode", mode));
+                return 0;
+            }
+        }
+        int off = offset != null ? offset : dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.offset(player);
+        dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.setTarget(player, target, off);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.target.set", "mode", target.name().toLowerCase(Locale.ROOT),
+            "offset", String.valueOf(off)), false);
+        return 1;
     }
 
     private static int setTraceMask(CommandContext<ServerCommandSource> ctx, String mask) {

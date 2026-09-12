@@ -61,7 +61,9 @@ public class BrushEventHandler {
             return ActionResult.PASS;
         }
 
-        BlockPos hitPos = hitResult.getBlockPos();
+        // the player's /bp tool target and targetoffset (FastAsyncWorldEdit's //target, //targetoffset)
+        BlockPos hitPos = dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.brushTarget(serverPlayer, hitResult);
+        if (hitPos == null) hitPos = hitResult.getBlockPos();
         dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace.note(serverPlayer, false, "brush " + brush.getBrushId(), hitPos);
         int placed = BrushApplyExecutor.applyAt(
             serverPlayer, brush, BlockPos3i.of(hitPos.getX(), hitPos.getY(), hitPos.getZ()));

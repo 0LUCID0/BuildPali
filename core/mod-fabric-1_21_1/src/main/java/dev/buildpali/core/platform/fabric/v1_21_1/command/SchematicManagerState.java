@@ -64,6 +64,15 @@ public final class SchematicManagerState {
         default Path exportForWorldEdit(Clipboard clipboard, String name, boolean overwrite) throws Exception {
             throw new UnsupportedOperationException("Schematic manager not initialized");
         }
+
+        /**
+         * Moves {@code name} (in BuildPali's folder) into {@code folder} ("" or "/": the top).
+         *
+         * @return its new name, as the library lists it
+         */
+        default String move(String name, String folder) throws Exception {
+            throw new UnsupportedOperationException("Schematic manager not initialized");
+        }
     }
 
     // ========== SchematicInfo ==========
@@ -255,6 +264,29 @@ public final class SchematicManagerState {
             try (InputStream in = Files.newInputStream(file)) {
                 return clipboardIO.read(in).getClipboard();
             }
+        }
+
+        @Override
+        public String move(String name, String folder) throws Exception {
+            // Only BuildPali's own folder, and never over another file: a move can't lose anything
+            String n = checkName(name);
+            Path from = null;
+            Path exact = inside(schematicsDir, n);
+            if (isSchematicFile(exact) && Files.isRegularFile(exact)) from = exact;
+            for (String ext : extensions()) {
+                if (from != null) break;
+                Path f = inside(schematicsDir, n + ext);
+                if (Files.isRegularFile(f)) from = f;
+            }
+            if (from == null) throw new FileNotFoundException("Schematic not found: " + name);
+            String dir = folder == null ? "" : folder.trim().replaceAll("^/+|/+$", "");
+            Path targetDir = dir.isEmpty() ? schematicsDir.toAbsolutePath().normalize() : inside(schematicsDir, checkName(dir));
+            Path to = targetDir.resolve(from.getFileName().toString()).normalize();
+            if (!to.startsWith(schematicsDir.toAbsolutePath().normalize())) throw new IllegalArgumentException("Leaves the folder: " + folder);
+            if (Files.exists(to)) throw new java.nio.file.FileAlreadyExistsException(schematicsDir.relativize(to).toString());
+            Files.createDirectories(targetDir);
+            Files.move(from, to);
+            return schematicsDir.toAbsolutePath().normalize().relativize(to).toString().replace('\\', '/');
         }
 
         @Override
