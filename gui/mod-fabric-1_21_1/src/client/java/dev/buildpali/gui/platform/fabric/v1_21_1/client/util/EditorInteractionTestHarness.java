@@ -59,6 +59,22 @@ public final class EditorInteractionTestHarness {
     private static String styleBefore = "", styleExported = "", styleImportError = "";
     /** sel.trim_to_blocks: the client selection after the first trim. */
     private static double[] trimFirst;
+    /** gen.vanilla_structure: snow blocks around the chunk before and after the igloo. */
+    private static final int[] iglooSnow = new int[2];
+
+    /** Snow blocks (server side) in the 3×3 chunks around {@code pos}'s chunk, full height. */
+    private static int snowAroundChunk(BlockPos pos) {
+        return onServer(server -> {
+            var world = server.getOverworld();
+            int cx = pos.getX() >> 4, cz = pos.getZ() >> 4, n = 0;
+            BlockPos.Mutable at = new BlockPos.Mutable();
+            for (int x = (cx - 1) << 4; x < (cx + 2) << 4; x++)
+                for (int z = (cz - 1) << 4; z < (cz + 2) << 4; z++)
+                    for (int y = world.getBottomY(); y < world.getTopY(); y++)
+                        if (world.getBlockState(at.set(x, y, z)).isOf(net.minecraft.block.Blocks.SNOW_BLOCK)) n++;
+            return n;
+        }, -1);
+    }
     private static int styleMagentaBefore = -1, styleMagentaSet = -1, styleMagentaReset = -1, styleMagentaImported = -1;
     private static int styleStep = 0, styleBright = -1;
     private static boolean styleLightButton = false, stylePresetLight = false;
@@ -4005,6 +4021,45 @@ public final class EditorInteractionTestHarness {
                     : "FAIL trim " + java.util.Arrays.toString(trimFirst) + " want " + java.util.Arrays.toString(wantFirst)
                         + " / gold " + java.util.Arrays.toString(second) + " want " + java.util.Arrays.toString(wantSecond);
             }, 3));
+
+        // WorldEdit 의 /feature — 바닐라 지형 요소(여기선 minecraft:oak)가 풀 블록 위에 실제 나무로 서고,
+        //     되돌리기 한 번에 사라진다(오버레이에만 생성해 세션으로 쓰므로). 광석은 청크에 직접 써서 거부된다.
+        CASES.add(new Case("gen.vanilla_feature", 130,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(130).add(6, 0, 6));
+                GuiEditorPackets.selectPos(2, regionMin(130).add(6, 0, 6));
+                GuiEditorPackets.op("set", "grass_block");
+            },
+            () -> {
+                runCommand("gen feature minecraft:ore_iron " + xyz(regionMin(130).add(6, 1, 6)).replace(',', ' '));
+                runCommand("gen feature minecraft:oak " + xyz(regionMin(130).add(6, 1, 6)).replace(',', ' '));
+            },
+            () -> {
+                int logs = countOf(MC, 130, "minecraft:oak_log");
+                int leaves = countOf(MC, 130, "minecraft:oak_leaves");
+                boolean trunk = serverHas(regionMin(130).add(6, 1, 6), "minecraft:oak_log");
+                return (trunk && logs >= 3 && leaves >= 20)
+                    ? "PASS minecraft:oak grew on the grass block: " + logs + " logs, " + leaves + " leaves"
+                    : "FAIL trunk at origin=" + trunk + " logs=" + logs + " leaves=" + leaves;
+            }, 2));
+
+        // WorldEdit 의 /structure — 바닐라 구조물(이글루)이 이 청크의 지표에 생기고, 되돌리기로 전부 사라진다.
+        //     이글루는 케이스 영역 밖(지표)에 생기므로 청크 주변의 눈 블록 수로 확인한다.
+        CASES.add(new Case("gen.vanilla_structure", 131,
+            () -> iglooSnow[0] = snowAroundChunk(regionMin(131)),
+            () -> runCommand("gen structure minecraft:igloo " + xyz(regionMin(131).add(6, 1, 6)).replace(',', ' ')),
+            () -> {
+                iglooSnow[1] = snowAroundChunk(regionMin(131));
+                runCommand("history undo");
+            },
+            () -> snowAroundChunk(regionMin(131)) > iglooSnow[0],
+            () -> {
+                int now = snowAroundChunk(regionMin(131));
+                int added = iglooSnow[1] - iglooSnow[0];
+                return (added >= 20 && now == iglooSnow[0])
+                    ? "PASS minecraft:igloo placed " + added + " snow blocks; undo took every one away"
+                    : "FAIL snow before " + iglooSnow[0] + ", after place " + iglooSnow[1] + ", after undo " + now;
+            }, 0));
 
         // 스타일 편집기 — Axiom 의 Style Editor. 창 배경을 자홍색으로 바꾸면 오른쪽 도크가 실제로
         //     자홍색으로 칠해져야 하고(예전 테마 설정은 저장만 되고 아무 데서도 안 읽혔다), 내보낸 한 줄을

@@ -23,6 +23,19 @@ public final class GenCommands {
     private GenCommands() {}
 
     @SuppressWarnings("unused")
+    private static int placeVanilla(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, boolean feature, int[] coords) {
+        var player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
+            return 0;
+        }
+        var id = net.minecraft.command.argument.IdentifierArgumentType.getIdentifier(ctx, "id");
+        var at = coords != null ? new net.minecraft.util.math.BlockPos(coords[0], coords[1], coords[2]) : player.getBlockPos();
+        return feature
+            ? dev.buildpali.core.platform.fabric.v1_21_1.service.VanillaGeneration.placeFeature(player, id, at)
+            : dev.buildpali.core.platform.fabric.v1_21_1.service.VanillaGeneration.placeStructure(player, id, at);
+    }
+
     public static void register(LiteralArgumentBuilder<ServerCommandSource> bp, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> gen = CommandManager.literal("gen")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.gen", 2))
@@ -114,6 +127,28 @@ public final class GenCommands {
                             .then(CommandManager.argument("radius", IntegerArgumentType.integer(0, 64))
                                 .executes(ctx -> GenExecutionHelper.executeGenerateBiome(ctx,
                                     GenExecutionHelper.getCoords(ctx), IntegerArgumentType.getInteger(ctx, "radius")))))))));
+
+        // /bp gen feature <id> [x y z], /bp gen structure <id> [x y z] — WorldEdit's /feature and
+        // /structure: a vanilla configured feature or structure, undoable
+        for (String kind : new String[]{"feature", "structure"}) {
+            boolean isFeature = kind.equals("feature");
+            gen.then(CommandManager.literal(kind)
+                .executes(ctx -> { ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.gen." + kind + ".usage"), false); return 0; })
+                .then(CommandManager.argument("id", net.minecraft.command.argument.IdentifierArgumentType.identifier())
+                    .suggests((ctx, builder) -> {
+                        try {
+                            var registry = ctx.getSource().getRegistryManager().get(isFeature ? RegistryKeys.CONFIGURED_FEATURE : RegistryKeys.STRUCTURE);
+                            return net.minecraft.command.CommandSource.suggestIdentifiers(registry.getIds(), builder);
+                        } catch (Exception ignored) {
+                            return builder.buildFuture();
+                        }
+                    })
+                    .executes(ctx -> placeVanilla(ctx, isFeature, null))
+                    .then(CommandManager.argument("x", IntegerArgumentType.integer())
+                        .then(CommandManager.argument("y", IntegerArgumentType.integer())
+                            .then(CommandManager.argument("z", IntegerArgumentType.integer())
+                                .executes(ctx -> placeVanilla(ctx, isFeature, GenExecutionHelper.getCoords(ctx))))))));
+        }
 
         // /bp gen tree <type> [x y z]
         gen.then(CommandManager.literal("tree")

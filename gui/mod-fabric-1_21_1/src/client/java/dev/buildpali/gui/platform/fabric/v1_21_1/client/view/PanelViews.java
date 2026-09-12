@@ -759,6 +759,14 @@ public class PanelViews {
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
     }
 
+    /** "gen feature|structure <id> x y z" — on top of the block looked at, else at the player's feet. */
+    static String vanillaGenCommand(String kind, String id) {
+        String cmd = "gen " + kind + " " + dev.buildpali.gui.integration.CommandContextHelper.sanitizeCommandToken(id.isBlank() ? "minecraft:fancy_oak" : id.trim());
+        var target = dev.buildpali.gui.integration.CommandContextHelper.getCrosshairTarget();
+        if (target != null) cmd += " " + target.getX() + " " + (target.getY() + 1) + " " + target.getZ();
+        return cmd;
+    }
+
     public static void buildGenerateView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         // 생성 도구: 생성 종류만 고르면 즉시 실행.
         content.child(infoLabel(Text.translatable("gui.panel.gen.type").getString()));
@@ -777,6 +785,15 @@ public class PanelViews {
                 default -> CommandBuilder.sendGenMazeCommand("stone", 3, 1, "backtracker");
             }
         }));
+        // WorldEdit's /feature and /structure: any vanilla feature or structure, on the block looked at
+        content.child(sectionHeader(Text.translatable("gui.panel.gen.vanilla").getString()));
+        var vanillaBox = Components.textBox(Sizing.fill(100), "minecraft:fancy_oak");
+        content.child(w(vanillaBox));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.gen.vanilla.feature").getString(),
+                b -> GuiEditorPackets.bpCommand(vanillaGenCommand("feature", vanillaBox.getText())),
+            Text.translatable("gui.panel.gen.vanilla.structure").getString(),
+                b -> GuiEditorPackets.bpCommand(vanillaGenCommand("structure", vanillaBox.getText()))));
         content.child(fullWidthBtn(Text.translatable("gui.panel.terrain.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(4)));
     }
 
