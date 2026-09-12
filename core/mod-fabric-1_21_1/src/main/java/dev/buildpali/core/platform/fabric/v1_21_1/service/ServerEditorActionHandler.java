@@ -606,6 +606,16 @@ public final class ServerEditorActionHandler {
             case "melt" -> new dev.buildpali.core.logic.brush.MeltBrush(r);
             case "roughen" -> dev.buildpali.core.logic.brush.RoughenBrush.fromSpec(r, block);
             case "fluid" -> dev.buildpali.core.logic.brush.FluidBrush.fromSpec(r, block);
+            // WorldEdit's dilate brush, and morph (block = "erodeFaces:erodePasses:dilateFaces:dilatePasses")
+            case "dilate" -> dev.buildpali.core.logic.brush.MorphBrush.dilate(r);
+            case "morph" -> {
+                int[] m = {2, 1, 5, 1};
+                String[] parts = block.split(":");
+                for (int i = 0; i < Math.min(4, parts.length); i++) {
+                    try { m[i] = Integer.parseInt(parts[i].trim()); } catch (NumberFormatException ignored) {}
+                }
+                yield new dev.buildpali.core.logic.brush.MorphBrush(r, m[0], m[1], m[2], m[3]);
+            }
             // WorldEdit's snowsmooth brush: amount = smoothing passes
             case "snowsmooth" -> new dev.buildpali.core.logic.brush.SnowSmoothBrush(r, Math.clamp(p.amount(), 1, 10), 1);
             // WorldEdit's feature / forest brush: block = the feature id, amount = density %

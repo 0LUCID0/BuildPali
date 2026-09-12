@@ -274,7 +274,7 @@ public class PanelViews {
     private static final java.util.Set<String> INTERACTIVE_BRUSHES =
         java.util.Set.of("sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower", "flatten", "paint", "scatter",
             "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
-            "melt", "roughen", "fluid", "draw", "feature", "snowsmooth");
+            "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "dilate");
 
     /** 현재 브러시 파라미터를 서버에 바인딩 (C2S configure 패킷). */
     private static void reconfigureBrush(EditorState st) {
@@ -413,7 +413,7 @@ public class PanelViews {
         content.child(infoLabel(Text.translatable("gui.panel.brush.type").getString()));
         String[] modeKeys = { "sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower",
                               "flatten", "paint", "scatter", "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
-                              "melt", "roughen", "fluid", "draw", "feature", "snowsmooth" };
+                              "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "dilate" };
         String[] modeLabels = {
             Text.translatable("gui.panel.brush.mode.sphere").getString(),
             Text.translatable("gui.panel.brush.mode.pattern").getString(),
@@ -440,7 +440,8 @@ public class PanelViews {
             Text.translatable("gui.panel.brush.mode.fluid").getString(),
             Text.translatable("gui.panel.brush.mode.draw").getString(),
             Text.translatable("gui.panel.brush.mode.feature").getString(),
-            Text.translatable("gui.panel.brush.mode.snowsmooth").getString()
+            Text.translatable("gui.panel.brush.mode.snowsmooth").getString(),
+            Text.translatable("gui.panel.brush.mode.dilate").getString()
         };
         content.child(optionChips(modeLabels, i -> {
             st.brushType = modeKeys[Math.min(i, modeKeys.length - 1)];

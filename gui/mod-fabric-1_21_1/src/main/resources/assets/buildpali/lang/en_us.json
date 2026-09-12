@@ -1125,6 +1125,7 @@
   "gui.panel.brush.mode.feature": "Feature",
   "gui.panel.brush.feature.id": "Vanilla feature (minecraft:oak, minecraft:birch ... = a forest)",
   "gui.panel.brush.mode.snowsmooth": "Snow smooth",
+  "gui.panel.brush.mode.dilate": "Dilate",
   "gui.panel.brush.iterations": "Passes",
   "gui.panel.sel.snowsmooth": "Smooth the snow in the selection",
   "gui.panel.brush.melt.hint": "Wears exposed edges and corners away, then fills one-block pits",

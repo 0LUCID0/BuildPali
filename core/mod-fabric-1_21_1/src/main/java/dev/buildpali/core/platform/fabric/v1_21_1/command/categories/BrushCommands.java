@@ -88,6 +88,27 @@ public final class BrushCommands {
         // /bp brush gravity [radius]
         addRadiusCommand(brush, "gravity", 1, 20, 5, BrushCommandExecutor::executeBrushGravity);
 
+        // /bp brush dilate [radius], /bp brush morph <radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>
+        // — WorldEdit's dilate and morph brushes (its erode is BuildPali's melt: morph 2 1 5 1)
+        brush.then(CommandManager.literal("dilate")
+            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                dev.buildpali.core.logic.brush.MorphBrush.dilate(5)))
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
+                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                    dev.buildpali.core.logic.brush.MorphBrush.dilate(IntegerArgumentType.getInteger(ctx, "radius"))))));
+        brush.then(CommandManager.literal("morph")
+            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                new dev.buildpali.core.logic.brush.MorphBrush(5, 4, 1, 5, 1)))
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
+                .then(CommandManager.argument("erodeFaces", IntegerArgumentType.integer(1, 6))
+                    .then(CommandManager.argument("erodePasses", IntegerArgumentType.integer(0, 10))
+                        .then(CommandManager.argument("dilateFaces", IntegerArgumentType.integer(1, 6))
+                            .then(CommandManager.argument("dilatePasses", IntegerArgumentType.integer(0, 10))
+                                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                                    new dev.buildpali.core.logic.brush.MorphBrush(IntegerArgumentType.getInteger(ctx, "radius"),
+                                        IntegerArgumentType.getInteger(ctx, "erodeFaces"), IntegerArgumentType.getInteger(ctx, "erodePasses"),
+                                        IntegerArgumentType.getInteger(ctx, "dilateFaces"), IntegerArgumentType.getInteger(ctx, "dilatePasses"))))))))));
+
         // /bp brush snowsmooth [radius] [iterations] — WorldEdit's snowsmooth brush
         brush.then(CommandManager.literal("snowsmooth")
             .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,

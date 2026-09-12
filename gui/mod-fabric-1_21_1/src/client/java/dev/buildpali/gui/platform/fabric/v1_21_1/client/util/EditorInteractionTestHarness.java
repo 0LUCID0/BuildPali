@@ -4234,6 +4234,31 @@ public final class EditorInteractionTestHarness {
                     : "FAIL diamond before glass " + beforeGlass + ", before stone " + beforeStone + ", diamonds " + diamonds + " (want 2)";
             }, 4));
 
+        // WorldEdit 의 dilate 브러시 — 바닥과 그 위에 선 벽이 만나는 안쪽 모서리 공기 칸(면 두 개가 돌)이 채워지고,
+        //     바닥 위의 평평한 곳과 벽의 옆면은 그대로다.
+        CASES.add(new Case("brush.dilate_fills_inside_corner", 139,
+            () -> {
+                BlockPos r = regionMin(139);
+                GuiEditorPackets.selectPos(1, r.add(2, 1, 2));
+                GuiEditorPackets.selectPos(2, r.add(9, 1, 9));
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.selectPos(1, r.add(5, 2, 2));
+                GuiEditorPackets.selectPos(2, r.add(5, 5, 9));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                GuiEditorPackets.configureBrush("dilate", "stone", 3, 1, "");
+                GuiEditorPackets.applyBrush(regionMin(139).add(5, 2, 5), "");
+            },
+            () -> {
+                BlockPos r = regionMin(139);
+                boolean east = serverHas(r.add(6, 2, 5), "minecraft:stone"), west = serverHas(r.add(4, 2, 5), "minecraft:stone");
+                boolean flat = !serverHas(r.add(7, 2, 5), "minecraft:stone") && !serverHas(r.add(6, 6, 5), "minecraft:stone");
+                return (east && west && flat)
+                    ? "PASS dilate filled both inside corners of the floor and wall; flat floor and the wall's side stayed"
+                    : "FAIL east corner " + east + " west corner " + west + " flat kept " + flat;
+            }, 3));
+
         // WorldEdit 의 superpickaxe area — 3×3×3 돌(한 모서리는 흙) 윗면 가운데를 area 1 로 좌클릭하면 클릭한
         //     블록 둘레 ±1 정육면체의 돌만(윗 두 층 17개) 사라지고 흙과 맨 아래층 9개는 남는다.
         CASES.add(new Case("tool.superpickaxe_area", 138,

@@ -1125,6 +1125,7 @@
   "gui.panel.brush.mode.feature": "지형 요소",
   "gui.panel.brush.feature.id": "바닐라 지형 요소 (minecraft:oak, minecraft:birch ... = 숲)",
   "gui.panel.brush.mode.snowsmooth": "눈 다듬기",
+  "gui.panel.brush.mode.dilate": "팽창",
   "gui.panel.brush.iterations": "반복 횟수",
   "gui.panel.sel.snowsmooth": "선택 영역의 눈 매끄럽게",
   "gui.panel.brush.melt.hint": "드러난 모서리를 깎아 내고, 한 칸짜리 구멍은 메운다",
