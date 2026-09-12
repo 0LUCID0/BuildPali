@@ -52,14 +52,14 @@ public class RaiseBrush extends AbstractBrush implements BrushTool {
                     if (!context.isWithinBounds(checkPos)) continue;
 
                     Block block = context.getBlock(checkPos);
-                    if (block != null && !block.getId().contains("air")) {
+                    if (block != null && !Block.isAirId(block.getId())) {
                         topY = cy + dy;
                         break;
                     }
                 }
 
                 Block topBlock = context.getBlock(BlockPos3i.of(worldX, topY, worldZ));
-                if (topBlock == null || topBlock.getId().contains("air")) {
+                if (topBlock == null || Block.isAirId(topBlock.getId())) {
                     continue; // Skip empty columns
                 }
 

@@ -270,9 +270,20 @@ public final class ShapeCommandExecutor {
                         if (result.isSuccess() && resolvedCmdSnapshot.equals("copy") && sel != null && sel.isComplete()) {
                             ShapeBiomeGhostHelper.sendClipboardGhostMap(player, world, sel);
                         }
-                        ShapeProgressCoordinator.handleSuccess(source, player, workQueue, slot::release, sessionId,
-                            isRunning, isCancelled, speedFutureRef, scheduler, jobName,
-                            totalBlocksRef, startTime);
+                        if (result.isSuccess()) {
+                            // "done: N blocks" said the estimate — the live selection's volume, which
+                            // by now may be the next command's (flora on 40 columns said 550)
+                            BatchQueue.BatchStats stats = batchQueue.getStatsForSource(playerId);
+                            if (stats.getTotalBlocksQueued() > 0) totalBlocksRef.set(stats.getCompletedBlocks());
+                            ShapeProgressCoordinator.handleSuccess(source, player, workQueue, slot::release, sessionId,
+                                isRunning, isCancelled, speedFutureRef, scheduler, jobName,
+                                totalBlocksRef, startTime);
+                        } else {
+                            // a refusal (bad syntax, no selection, a route to no engine command) used to
+                            // end like a success: "complete, 0 blocks", and never why
+                            ShapeProgressCoordinator.handleFailure(source, player, workQueue, slot::release, sessionId,
+                                isRunning, isCancelled, speedFutureRef, scheduler, String.valueOf(result.getMessage()));
+                        }
 
                         runQuietly(onComplete);   // the job has ended: nothing here may end it again
                     })

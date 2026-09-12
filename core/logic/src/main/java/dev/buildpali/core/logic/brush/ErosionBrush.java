@@ -72,7 +72,7 @@ public class ErosionBrush extends AbstractBrush implements BrushTool {
                         if (!context.isWithinBounds(pos)) continue;
 
                         Block block = context.getBlock(pos);
-                        if (block != null && !block.getId().contains("air")) {
+                        if (block != null && !Block.isAirId(block.getId())) {
                             // Check neighbors - erode if exposed
                             int exposedFaces = countExposedFaces(context, worldX, cy + dy, worldZ);
 
@@ -98,7 +98,7 @@ public class ErosionBrush extends AbstractBrush implements BrushTool {
         for (int i = 0; i < 6; i++) {
             BlockPos3i neighbor = BlockPos3i.of(x + NX[i], y + NY[i], z + NZ[i]);
             Block block = context.getBlock(neighbor);
-            if (block == null || block.getId().contains("air")) {
+            if (block == null || Block.isAirId(block.getId())) {
                 exposed++;
             }
         }

@@ -206,7 +206,7 @@ public final class UtilEditEngine {
 
     private static boolean isAirAt(WorldAccess access, BlockPos3i p) {
         Block b = access.getBlock(p);
-        return b == null || idOf(b).contains("air");
+        return b == null || Block.isAirId(idOf(b));
     }
 
     private static String idOf(Block b) {

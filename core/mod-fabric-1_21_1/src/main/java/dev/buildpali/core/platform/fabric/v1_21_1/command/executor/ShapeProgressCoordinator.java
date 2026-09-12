@@ -202,6 +202,41 @@ public final class ShapeProgressCoordinator {
 
         LOGGER.log(Level.INFO, "[IDLE] ========== ERROR HANDLING START ==========");
         LOGGER.log(Level.INFO, "[IDLE] Error: " + ex.getMessage());
+        endFailed(source, player, workQueue, releaseSlot, sessionId, isRunning, isCancelled, speedFutureRef, scheduler,
+            String.valueOf(ex.getMessage()));
+        if (!isCancelled.get()) LOGGER.log(Level.SEVERE, "Error during command execution (async)", ex);
+    }
+
+    /**
+     * The engine answered but refused: bad syntax, no selection, an unknown block, a pattern
+     * that doesn't parse. The player reads why; before, the job ended as if it had worked.
+     */
+    public static void handleFailure(
+            ServerCommandSource source,
+            ServerPlayerEntity player,
+            PlayerWorkQueue workQueue,
+            Runnable releaseSlot,
+            String sessionId,
+            AtomicBoolean isRunning,
+            AtomicBoolean isCancelled,
+            AtomicReference<ScheduledFuture<?>> speedFutureRef,
+            Scheduler scheduler,
+            String message) {
+        LOGGER.log(Level.INFO, "[IDLE] Command refused: " + message);
+        endFailed(source, player, workQueue, releaseSlot, sessionId, isRunning, isCancelled, speedFutureRef, scheduler, message);
+    }
+
+    private static void endFailed(
+            ServerCommandSource source,
+            ServerPlayerEntity player,
+            PlayerWorkQueue workQueue,
+            Runnable releaseSlot,
+            String sessionId,
+            AtomicBoolean isRunning,
+            AtomicBoolean isCancelled,
+            AtomicReference<ScheduledFuture<?>> speedFutureRef,
+            Scheduler scheduler,
+            String message) {
         isRunning.set(false);
         cancelSpeedFuture(speedFutureRef);
         workQueue.unregisterCancellationFlag(sessionId);
@@ -218,8 +253,7 @@ public final class ShapeProgressCoordinator {
         });
 
         if (!isCancelled.get()) {
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", ex.getMessage()));
-            LOGGER.log(Level.SEVERE, "Error during command execution (async)", ex);
+            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", message));
         }
 
         LOGGER.log(Level.INFO, "[IDLE] Releasing the job's slot (error)");

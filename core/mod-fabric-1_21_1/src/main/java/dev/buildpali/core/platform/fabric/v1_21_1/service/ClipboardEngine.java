@@ -653,7 +653,7 @@ public final class ClipboardEngine {
 
     private static boolean isAir(Block block) {
         String id = block.getId();
-        return id == null || id.contains("air");
+        return id == null || Block.isAirId(id);
     }
 
     private static long volumeOf(BlockPos3i min, BlockPos3i max) {

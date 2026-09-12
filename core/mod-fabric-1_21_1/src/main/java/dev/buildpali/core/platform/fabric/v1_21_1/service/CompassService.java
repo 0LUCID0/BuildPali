@@ -143,7 +143,7 @@ public final class CompassService {
         boolean enabled = compassEnabled.getOrDefault(id, Boolean.FALSE);
         enabled = !enabled;
         compassEnabled.put(id, enabled);
-        sendCompassMessage(player, "msg.compass.toggle", "state", enabled ? "enabled" : "disabled");
+        sendCompassMessage(player, "msg.compass.toggle", "state", LocalizationService.getLocalizedString(enabled ? "msg.compass.on" : "msg.compass.off"));
         if (enabled) {
             SelectionService s = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
             if (s != null && s.isComplete()) {
@@ -159,7 +159,7 @@ public final class CompassService {
                     double dz = center.getZ() - p.getZ();
                     double dist = Math.sqrt(dx*dx + dz*dz);
                     String dir = dx == 0 && dz == 0 ? "here" : (Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? "east" : "west") : (dz > 0 ? "south" : "north"));
-                    sendCompassMessage(player, "msg.compass.selection_center", "x", String.valueOf(cx), "y", String.valueOf(cy), "z", String.valueOf(cz), "dir", dir, "dist", String.format("%.1f", dist));
+                    sendCompassMessage(player, "msg.compass.selection_center", "x", String.valueOf(cx), "y", String.valueOf(cy), "z", String.valueOf(cz), "dir", LocalizationService.getLocalizedString("msg.compass.dir." + dir), "dist", String.format(java.util.Locale.ROOT, "%.1f", dist));
                 }
             }
         }

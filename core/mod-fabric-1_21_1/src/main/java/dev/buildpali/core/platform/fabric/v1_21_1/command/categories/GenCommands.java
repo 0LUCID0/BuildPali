@@ -31,6 +31,16 @@ public final class GenCommands {
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
     }
 
+    private static int placeImage(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int width, boolean wall) {
+        var player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
+            return 0;
+        }
+        return dev.buildpali.core.platform.fabric.v1_21_1.service.ImageBlocks.place(player,
+            StringArgumentType.getString(ctx, "file"), width, wall) > 0 ? 1 : 0;
+    }
+
     private static int placeVanilla(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, boolean feature, int[] coords) {
         var player = ctx.getSource().getPlayer();
         if (player == null) {
@@ -86,6 +96,23 @@ public final class GenCommands {
                                                 IntegerArgumentType.getInteger(ctx, "wallThickness"),
                                                 StringArgumentType.getString(ctx, "algorithm"),
                                                 GenExecutionHelper.getCoords(ctx))))))))))));
+
+        // /bp gen image <file> [width] [flat|wall] — FastAsyncWorldEdit's //img: the picture in concrete, wool
+        //     and terracotta, flat ahead of you or as a wall in front of you
+        gen.then(CommandManager.literal("image")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "image"))
+            .then(CommandManager.argument("file", StringArgumentType.word())
+                .suggests((ctx, builder) -> {
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.list().forEach(builder::suggest);
+                    return builder.buildFuture();
+                })
+                .executes(ctx -> placeImage(ctx, 0, false))
+                .then(CommandManager.argument("width", IntegerArgumentType.integer(1, 256))
+                    .executes(ctx -> placeImage(ctx, IntegerArgumentType.getInteger(ctx, "width"), false))
+                    .then(CommandManager.literal("flat")
+                        .executes(ctx -> placeImage(ctx, IntegerArgumentType.getInteger(ctx, "width"), false)))
+                    .then(CommandManager.literal("wall")
+                        .executes(ctx -> placeImage(ctx, IntegerArgumentType.getInteger(ctx, "width"), true))))));
 
         // /bp gen heightmap <file> <pattern> [maxHeight] [x y z]
         gen.then(CommandManager.literal("heightmap")

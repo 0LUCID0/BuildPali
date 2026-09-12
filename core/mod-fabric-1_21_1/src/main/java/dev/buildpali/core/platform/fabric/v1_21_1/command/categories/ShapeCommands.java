@@ -268,23 +268,27 @@ public final class ShapeCommands {
 
         // ========== NATURE GENERATION ==========
 
-        // /bp shape forest <type> <radius>
+        // /bp shape forest <type> <radius> [density] — WorldEdit's /forestgen: trees on the ground
+        //     of density% (5) of the columns in a cube of ±radius around you
         shape.then(CommandManager.literal("forest")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "shape", "forest"))
             .then(CommandManager.argument("type", StringArgumentType.word())
-                .suggests((ctx, builder) -> {
-                    builder.suggest("oak").suggest("birch").suggest("spruce").suggest("jungle")
-                        .suggest("acacia").suggest("dark_oak").suggest("cherry").suggest("mangrove");
-                    return builder.buildFuture();
-                })
+                .suggests((ctx, builder) -> net.minecraft.command.CommandSource.suggestMatching(
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter.treeTypes(), builder))
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 100))
-                    .executes(ShapeCommands::executeForest))));
+                    .executes(ctx -> executeForest(ctx, 5))
+                    .then(CommandManager.argument("density", DoubleArgumentType.doubleArg(0, 100))
+                        .executes(ctx -> executeForest(ctx, DoubleArgumentType.getDouble(ctx, "density")))))));
 
-        // /bp shape pumpkins [radius]
+        // /bp shape pumpkins [radius] [density] — WorldEdit's /pumpkins: pumpkin patches on the grass
+        //     of density% (2) of the columns around you
         shape.then(CommandManager.literal("pumpkins")
-            .executes(ctx -> executePumpkins(ctx, 10))
+            .executes(ctx -> executePumpkins(ctx, 10, 2))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 100))
-                .executes(ctx -> executePumpkins(ctx, IntegerArgumentType.getInteger(ctx, "radius")))));
+                .executes(ctx -> executePumpkins(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 2))
+                .then(CommandManager.argument("density", DoubleArgumentType.doubleArg(0, 100))
+                    .executes(ctx -> executePumpkins(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
+                        DoubleArgumentType.getDouble(ctx, "density"))))));
 
         // /bp shape flora [radius] [density]
         shape.then(CommandManager.literal("flora")
@@ -402,16 +406,22 @@ public final class ShapeCommands {
 
     // ========== Nature Generation ==========
 
-    private static int executeForest(CommandContext<ServerCommandSource> ctx) {
+    // forest and pumpkins grow vanilla's trees and pumpkin patches: they routed to engine
+    // commands that never existed, and did nothing
+    private static int executeForest(CommandContext<ServerCommandSource> ctx, double density) {
         String type = StringArgumentType.getString(ctx, "type");
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
-        // ✅ 직접 ShapeCommandExecutor 호출
-        return ShapeCommandExecutor.execute(ctx, "forest " + type + " " + radius);
+        var player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        return dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter.report(ctx.getSource(),
+            dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter.forestGen(player, radius, type, density), type);
     }
 
-    private static int executePumpkins(CommandContext<ServerCommandSource> ctx, int radius) {
-        // ✅ 직접 ShapeCommandExecutor 호출
-        return ShapeCommandExecutor.execute(ctx, "pumpkins " + radius);
+    private static int executePumpkins(CommandContext<ServerCommandSource> ctx, int radius, double density) {
+        var player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        return dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter.report(ctx.getSource(),
+            dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter.pumpkins(player, radius, density), "pumpkins");
     }
 
     private static int executeShapeFlora(CommandContext<ServerCommandSource> ctx, int radius, int density) {

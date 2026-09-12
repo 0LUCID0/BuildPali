@@ -49,7 +49,7 @@ public class SmoothBrush extends AbstractBrush implements BrushTool {
                 for (int dy = 5; dy >= -5; dy--) {
                     BlockPos3i pos = BlockPos3i.of(cx + dx, cy + dy, cz + dz);
                     Block block = context.getBlock(pos);
-                    if (block != null && !block.getId().contains("air")) {
+                    if (block != null && !Block.isAirId(block.getId())) {
                         heightMap[row + (dz + size)] = cy + dy;
                         break;
                     }

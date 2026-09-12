@@ -118,7 +118,7 @@ public final class ShapeBiomeGhostHelper {
                 dev.buildpali.api.world.Block block = e.block();
                 if (pos == null || block == null) continue;
                 String id = block.getId();
-                if (id == null || id.contains("air")) continue;
+                if (id == null || dev.buildpali.api.world.Block.isAirId(id)) continue;
                 BlockState state = resolveState(id);
                 if (state == null) continue;
                 // the preview must show what the paste places: orientation included

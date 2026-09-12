@@ -165,7 +165,7 @@ public final class UnifiedHistoryHandler {
         SelectionHistoryService.clearHistory(playerId);
         BrushHistoryService.clearHistory(playerId);
         BuildPaliCoreFabricMod.executeShapeCommand(ctx, "clearhistory");
-        BuildPaliCoreFabricMod.executeShapeCommand(ctx, "cliphistory clear");
+        dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory.clear(playerId);
 
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.clearall.success"), false);
         return 1;

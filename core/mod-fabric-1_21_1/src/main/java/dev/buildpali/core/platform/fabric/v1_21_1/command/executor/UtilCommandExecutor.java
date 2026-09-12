@@ -104,11 +104,19 @@ public final class UtilCommandExecutor {
     private interface UtilOp { int run(net.minecraft.server.network.ServerPlayerEntity player); }
 
     private static int runUtil(CommandContext<ServerCommandSource> ctx, String msgKey, UtilOp op) {
+        return runUtil(ctx, msgKey, op, new String[0]);
+    }
+
+    /** @param extra more placeholder name/value pairs for {@code msgKey} than its count */
+    private static int runUtil(CommandContext<ServerCommandSource> ctx, String msgKey, UtilOp op, String... extra) {
         ServerCommandSource source = ctx.getSource();
         try {
             int n = op.run(source.getPlayerOrThrow());
-            final int count = n;
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(msgKey, "count", String.valueOf(count)), false);
+            Object[] args = new Object[2 + extra.length];
+            args[0] = "count";
+            args[1] = String.valueOf(n);
+            System.arraycopy(extra, 0, args, 2, extra.length);
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(msgKey, args), false);
             return 1;
         } catch (Exception e) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
@@ -124,14 +132,17 @@ public final class UtilCommandExecutor {
 
     public static int executeFixWater(CommandContext<ServerCommandSource> ctx) {
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
+        // the text names the fluid: without it chat read "Fixed 0 {fluid}"
         return runUtil(ctx, "msg.fixfluid.success",
-            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.fixWater(p, radius));
+            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.fixWater(p, radius),
+            "fluid", BuildPaliCoreFabricMod.getLocalizedString("msg.fixfluid.water"));
     }
 
     public static int executeFixLava(CommandContext<ServerCommandSource> ctx) {
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
         return runUtil(ctx, "msg.fixfluid.success",
-            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.fixLava(p, radius));
+            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.fixLava(p, radius),
+            "fluid", BuildPaliCoreFabricMod.getLocalizedString("msg.fixfluid.lava"));
     }
 
     public static int executeRemoveAbove(CommandContext<ServerCommandSource> ctx, int size, int height) {

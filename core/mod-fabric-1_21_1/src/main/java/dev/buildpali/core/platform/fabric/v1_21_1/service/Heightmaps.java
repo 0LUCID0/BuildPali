@@ -60,6 +60,36 @@ public final class Heightmaps {
      * @throws IOException when there is no such image or it can't be read
      */
     public static double[][] load(String name) throws IOException {
+        Path file = file(name);
+        long modified = Files.getLastModifiedTime(file).toMillis();
+        Cached c = CACHE.get(file);
+        if (c != null && c.modified() == modified) return c.grey();
+        int[][] argb = argb(file);
+        double[][] grey = new double[argb.length][argb.length == 0 ? 0 : argb[0].length];
+        for (int x = 0; x < grey.length; x++) {
+            for (int z = 0; z < grey[x].length; z++) {
+                int p = argb[x][z];
+                double a = ((p >>> 24) & 0xFF) / 255.0;
+                double lum = (0.299 * ((p >> 16) & 0xFF) + 0.587 * ((p >> 8) & 0xFF) + 0.114 * (p & 0xFF)) / 255.0;
+                grey[x][z] = lum * a;
+            }
+        }
+        CACHE.put(file, new Cached(modified, grey));
+        return grey;
+    }
+
+    /**
+     * argb[x][y] of the image called {@code name}, in colour: pictures made of blocks.
+     *
+     * @throws IllegalArgumentException for a name that isn't a plain file name
+     * @throws IOException when there is no such image or it can't be read
+     */
+    public static int[][] loadArgb(String name) throws IOException {
+        return argb(file(name));
+    }
+
+    /** The image file called {@code name} in the folder ("hills" finds hills.png). */
+    private static Path file(String name) throws IOException {
         if (name == null || !NAME.matcher(name).matches() || name.contains("..")) {
             throw new IllegalArgumentException("not a plain file name: " + name);
         }
@@ -67,25 +97,21 @@ public final class Heightmaps {
         Files.createDirectories(dir);
         for (String ext : EXTENSIONS) {
             Path file = dir.resolve(name + ext).normalize();
-            if (!file.startsWith(dir) || !Files.isRegularFile(file)) continue;
-            long modified = Files.getLastModifiedTime(file).toMillis();
-            Cached c = CACHE.get(file);
-            if (c != null && c.modified() == modified) return c.grey();
-            BufferedImage img = ImageIO.read(file.toFile());
-            if (img == null) throw new IOException(file.getFileName() + " isn't an image Java can read");
-            double[][] grey = new double[img.getWidth()][img.getHeight()];
-            for (int x = 0; x < img.getWidth(); x++) {
-                for (int z = 0; z < img.getHeight(); z++) {
-                    int argb = img.getRGB(x, z);
-                    double a = ((argb >>> 24) & 0xFF) / 255.0;
-                    double lum = (0.299 * ((argb >> 16) & 0xFF) + 0.587 * ((argb >> 8) & 0xFF) + 0.114 * (argb & 0xFF)) / 255.0;
-                    grey[x][z] = lum * a;
-                }
-            }
-            CACHE.put(file, new Cached(modified, grey));
-            return grey;
+            if (file.startsWith(dir) && Files.isRegularFile(file)) return file;
         }
-        throw new IOException("no heightmap image " + name + " in buildpali/heightmaps (png, jpg, bmp, gif)");
+        throw new IOException("no image " + name + " in buildpali/heightmaps (png, jpg, bmp, gif)");
+    }
+
+    private static int[][] argb(Path file) throws IOException {
+        BufferedImage img = ImageIO.read(file.toFile());
+        if (img == null) throw new IOException(file.getFileName() + " isn't an image Java can read");
+        int[][] out = new int[img.getWidth()][img.getHeight()];
+        for (int x = 0; x < img.getWidth(); x++) {
+            for (int y = 0; y < img.getHeight(); y++) {
+                out[x][y] = img.getRGB(x, y);
+            }
+        }
+        return out;
     }
 
     /**

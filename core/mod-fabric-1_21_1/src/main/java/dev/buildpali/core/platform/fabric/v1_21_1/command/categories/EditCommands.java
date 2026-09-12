@@ -205,6 +205,17 @@ public final class EditCommands {
             .then(CommandManager.argument("density", IntegerArgumentType.integer(1, 100))
                 .executes(ctx -> executeFlora(ctx, IntegerArgumentType.getInteger(ctx, "density")))));
 
+        // /bp edit forest [type] [density] — WorldEdit's //forest: trees on the selection's ground
+        edit.then(CommandManager.literal("forest")
+            .executes(ctx -> executeForest(ctx, "tree", 5))
+            .then(CommandManager.argument("type", StringArgumentType.word())
+                .suggests((ctx, builder) -> net.minecraft.command.CommandSource.suggestMatching(
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter.treeTypes(), builder))
+                .executes(ctx -> executeForest(ctx, StringArgumentType.getString(ctx, "type"), 5))
+                .then(CommandManager.argument("density", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0, 100))
+                    .executes(ctx -> executeForest(ctx, StringArgumentType.getString(ctx, "type"),
+                        com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "density"))))));
+
         // /bp edit green
         edit.then(CommandManager.literal("green")
             .executes(EditCommands::executeGreen));
@@ -446,6 +457,13 @@ public final class EditCommands {
 
     private static int executeFlora(CommandContext<ServerCommandSource> ctx, int density) {
         return executeCommand(ctx, "flora " + density);
+    }
+
+    private static int executeForest(CommandContext<ServerCommandSource> ctx, String type, double density) {
+        net.minecraft.server.network.ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        return dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter.report(ctx.getSource(),
+            dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter.forest(player, type, density), type);
     }
 
     private static int executeGreen(CommandContext<ServerCommandSource> ctx) {

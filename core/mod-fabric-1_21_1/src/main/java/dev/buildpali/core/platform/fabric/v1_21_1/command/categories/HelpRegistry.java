@@ -151,6 +151,7 @@ public final class HelpRegistry {
             .sub("nature", CategoryHelp.builder()
                 .desc("help.category.edit.nature.desc")
                 .cmd(CommandHelp.builder("flora [density]").desc("help.cmd.edit.flora").prev("sel complete").build())
+                .cmd(CommandHelp.builder("forest [type] [density]").desc("help.cmd.edit.forest").prev("sel complete").build())
                 .cmd(CommandHelp.builder("green").desc("help.cmd.edit.green").prev("sel complete").build())
                 .cmd(CommandHelp.builder("snow").desc("help.cmd.edit.snow").prev("sel complete").build())
                 .cmd(CommandHelp.builder("thaw").desc("help.cmd.edit.thaw").prev("sel complete").build())
@@ -373,7 +374,6 @@ public final class HelpRegistry {
                 .cmd(CommandHelp.builder("job resume [id|all]").desc("help.cmd.job.resume").prev("sys job pause").build())
                 .cmd(CommandHelp.builder("job stop [id|all]").desc("help.cmd.job.stop").build())
                 .cmd(CommandHelp.builder("job cancel [id|all]").desc("help.cmd.job.cancel").build())
-                .cmd(CommandHelp.builder("job priority <id> <1-10>").desc("help.cmd.job.priority").build())
                 .build())
             .sub("alias", CategoryHelp.builder()
                 .desc("help.category.alias.desc")
@@ -451,6 +451,7 @@ public final class HelpRegistry {
             .cmd(CommandHelp.builder("/bp generate <pattern> <expression>").desc("help.cmd.gen.generate").prev("sel complete").next("history undo").build())
             .cmd(CommandHelp.builder("/bp generatebiome <biome>").desc("help.cmd.gen.generatebiome").prev("sel complete").build())
             .cmd(CommandHelp.builder("/bp heightmap <file> <pattern> [maxHeight]").desc("help.cmd.gen.heightmap").prev("sel complete").build())
+            .cmd(CommandHelp.builder("/bp gen image <file> [width] [flat|wall]").desc("help.cmd.gen.image").next("history undo").build())
             .cmd(CommandHelp.builder("/bp layers <layers>").desc("help.cmd.gen.layers").prev("sel complete").build())
             .build());
 

@@ -6,6 +6,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.buildpali.core.logic.history.SnapshotManager;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.clip.BasicClipboardActionHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history.BrushHistoryHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history.HistoryBranchHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history.HistorySnapshotHandler;
@@ -110,20 +111,20 @@ public final class HistoryCommands {
 
         // ========== CLIPBOARD HISTORY ==========
 
+        // the same history as /bp clip history (these routed to an engine command that never existed)
         history.then(CommandManager.literal("clip")
-            .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "cliphistory list"))
+            .executes(BasicClipboardActionHandler::executeHistoryList)
             .then(CommandManager.literal("list")
-                .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "cliphistory list")))
+                .executes(BasicClipboardActionHandler::executeHistoryList))
             .then(CommandManager.literal("undo")
-                .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "cliphistory undo")))
+                .executes(BasicClipboardActionHandler::executeHistoryUndo))
             .then(CommandManager.literal("redo")
-                .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "cliphistory redo")))
+                .executes(BasicClipboardActionHandler::executeHistoryRedo))
             .then(CommandManager.literal("slot")
                 .then(CommandManager.argument("index", IntegerArgumentType.integer(0, 9))
-                    .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx,
-                        "cliphistory slot " + IntegerArgumentType.getInteger(ctx, "index")))))
+                    .executes(BasicClipboardActionHandler::executeHistorySlot)))
             .then(CommandManager.literal("clear")
-                .executes(ctx -> BuildPaliCoreFabricMod.executeShapeCommand(ctx, "cliphistory clear"))));
+                .executes(BasicClipboardActionHandler::executeHistoryClear)));
 
         // ========== BRUSH HISTORY ==========
 

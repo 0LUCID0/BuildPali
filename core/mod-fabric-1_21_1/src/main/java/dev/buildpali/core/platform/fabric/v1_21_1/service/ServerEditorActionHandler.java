@@ -571,8 +571,12 @@ public final class ServerEditorActionHandler {
 
     private static boolean throttled(ServerPlayerEntity player) {
         long now = System.currentTimeMillis();
-        Long last = LAST_MS.put(player.getUuid(), now);
-        return last != null && (now - last) < MIN_INTERVAL_MS;
+        Long last = LAST_MS.get(player.getUuid());
+        if (last != null && now - last < MIN_INTERVAL_MS) return true;
+        // only a dab that goes through restarts the wait: counting the dropped ones too, a drag
+        // sending faster than MIN_INTERVAL_MS had every dab after its first dropped
+        LAST_MS.put(player.getUuid(), now);
+        return false;
     }
 
     private static void configure(ServerPlayerEntity player, EditorActionPayload p) {
@@ -647,6 +651,36 @@ public final class ServerEditorActionHandler {
             case "surface" -> {
                 try {
                     yield new dev.buildpali.core.logic.brush.SurfaceBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock));
+                } catch (Exception e) {
+                    yield null;
+                }
+            }
+            // FastAsyncWorldEdit's catenary brush: block = the pattern, amount = slack in % (120 = 1.2×
+            // the distance), radius 1 = a one-block rope
+            case "catenary" -> {
+                try {
+                    yield new dev.buildpali.core.logic.brush.CatenaryBrush(PatternParser.parse(block, ShapeBlockResolver::resolveBlock),
+                        Math.clamp(p.amount(), 100, 1000) / 100.0, r - 1, false, false);
+                } catch (Exception e) {
+                    yield null;
+                }
+            }
+            // FastAsyncWorldEdit's image brush: block = the picture's file name
+            case "image" -> {
+                try {
+                    yield new dev.buildpali.core.logic.brush.ImageBrush(r, p.block(),
+                        dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.loadArgb(p.block()));
+                } catch (Exception e) {
+                    yield null;
+                }
+            }
+            // FastAsyncWorldEdit's sweep brush: the clipboard along the clicked curve
+            case "sweep" -> new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SweepBrush(-1);
+            // FastAsyncWorldEdit's surfacespline brush: block = the pattern, radius 1 = a one-block path
+            case "surfacespline" -> {
+                try {
+                    yield new dev.buildpali.core.logic.brush.SurfaceSplineBrush(PatternParser.parse(block, ShapeBlockResolver::resolveBlock),
+                        r - 1, 0.5);
                 } catch (Exception e) {
                     yield null;
                 }

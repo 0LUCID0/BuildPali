@@ -53,7 +53,7 @@ public class PaintBrush extends AbstractBrush implements BrushTool {
                     if (!context.isWithinBounds(pos)) continue;
 
                     Block current = context.getBlock(pos);
-                    if (current == null || current.getId().contains("air")) continue;
+                    if (current == null || Block.isAirId(current.getId())) continue;
                     if (!isExposed(context, pos)) continue;
 
                     context.setBlock(pos, material);
@@ -80,7 +80,7 @@ public class PaintBrush extends AbstractBrush implements BrushTool {
         BlockPos3i p = BlockPos3i.of(x, y, z);
         if (!context.isWithinBounds(p)) return true; // edge of the world counts as exposed
         Block b = context.getBlock(p);
-        return b == null || b.getId().contains("air");
+        return b == null || Block.isAirId(b.getId());
     }
 
     @Override

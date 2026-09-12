@@ -132,6 +132,35 @@ public final class EditorInteractionTestHarness {
         }
     }
 
+    /** The two-click brushes' stepper: ticks since their dabs began. */
+    private static int dabStep = 0;
+
+    /**
+     * One GUI brush dab at each of {@code at}, every other tick (the server drops dabs closer
+     * than 40 ms apart); true a few ticks after the last.
+     */
+    private static boolean dabs(BlockPos... at) {
+        int step = dabStep++;
+        if (step % 2 == 0 && step / 2 < at.length) GuiEditorPackets.applyBrush(at[step / 2], "");
+        return step >= at.length * 2 + 4;
+    }
+
+    /** gen.image_in_blocks: a 2×2 picture — red, blue / white, see-through. */
+    private static void writeColourPng() {
+        try {
+            var img = new java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            img.setRGB(0, 0, 0xFFFF0000);
+            img.setRGB(1, 0, 0xFF0000FF);
+            img.setRGB(0, 1, 0xFFFFFFFF);
+            img.setRGB(1, 1, 0x00000000);
+            var dir = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("buildpali").resolve("heightmaps");
+            java.nio.file.Files.createDirectories(dir);
+            javax.imageio.ImageIO.write(img, "png", dir.resolve("bp_test_colour.png").toFile());
+        } catch (Exception e) {
+            LOGGER.warn("[EditorTest] couldn't write the test picture: {}", e.toString());
+        }
+    }
+
     /** edit.deform_moves_blocks: the region deform's check, taken before the brush dab. */
     private static boolean regionDeformOk = false;
     /** sel.toggleeditwand_report: stepper step, pos2 after the wand-off click, reports before. */
@@ -220,6 +249,25 @@ public final class EditorInteractionTestHarness {
         if (!Boolean.getBoolean("buildpali.editorTest")) return;
         LOGGER.info("[EditorTest] Editor Interaction Regression Harness ENABLED (-Dbuildpali.editorTest=true)");
         ClientTickEvents.END_CLIENT_TICK.register(EditorInteractionTestHarness::tick);
+        // a refused command only tells the player, in chat: keep the game messages for the cases to read
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (!overlay) CHAT.add(message.getString());
+        });
+    }
+
+    /** Game messages the client got, oldest first. */
+    private static final List<String> CHAT = java.util.Collections.synchronizedList(new ArrayList<>());
+    /** cmd.refusals_and_sys_answers: how many messages there were when it started. */
+    private static int chatMark = 0;
+
+    /** Whether a game message after the first {@code mark} contains {@code text}. */
+    private static boolean chatSince(int mark, String text) {
+        synchronized (CHAT) {
+            for (int i = mark; i < CHAT.size(); i++) {
+                if (CHAT.get(i).contains(text)) return true;
+            }
+        }
+        return false;
     }
 
     // ---------------------------------------------------------------- main loop
@@ -4476,6 +4524,229 @@ public final class EditorInteractionTestHarness {
                     : "FAIL gravity " + fell + ", fall " + settled + ", clipboard " + pasted;
             }, 8));
 
+        // WorldEdit 의 //flora 와 //forest — flora 는 없는 엔진 명령으로 가서 아무것도 안 했고 forest 는 명령조차
+        //     없었다. 잔디 띠(z 1-4)에 flora 100% 면 잔디 기둥 40개 모두에 풀이나 꽃이 서고, 다른 잔디 띠(z 6-10)에
+        //     forest oak 40% 면 참나무가 자란다.
+        CASES.add(new Case("gen.flora_and_forest", 154,
+            () -> {
+                BlockPos r = regionMin(154);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(10, 1, 10));
+                GuiEditorPackets.op("set", "grass_block");
+            },
+            () -> {
+                BlockPos r = regionMin(154);
+                runCommand("sel pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(10, 4, 4)).replace(',', ' '));
+                runCommand("edit flora 100");
+                runCommand("sel pos1 " + xyz(r.add(1, 1, 6)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(10, 11, 10)).replace(',', ' '));
+                runCommand("edit forest oak 40");
+            },
+            () -> {
+                BlockPos r = regionMin(154);
+                int plants = 0;
+                for (int x = 1; x <= 10; x++) for (int z = 1; z <= 4; z++) {
+                    BlockPos p = r.add(x, 2, z);
+                    if (serverHas(p, "minecraft:short_grass") || serverHas(p, "minecraft:poppy") || serverHas(p, "minecraft:dandelion")) plants++;
+                }
+                int logs = countIn(new BlockPos[]{r, r.add(REGION - 1, REGION - 1, REGION - 1)}, "minecraft:oak_log");
+                return (plants == 40 && logs > 0)
+                    ? "PASS flora put a plant on all 40 grass columns; forest grew oak trees (" + logs + " logs)"
+                    : "FAIL flora plants " + plants + "/40, oak logs " + logs;
+            }, 4));
+
+        // WorldEdit 의 /pumpkins — 없는 엔진 명령으로 가서 아무것도 안 했다. 잔디 바닥 가운데 서서 shape pumpkins 5 30
+        //     이면 바닥 위에 호박이 생긴다.
+        CASES.add(new Case("gen.pumpkins", 155,
+            () -> {
+                BlockPos r = regionMin(155);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(10, 1, 10));
+                GuiEditorPackets.op("set", "grass_block");
+            },
+            () -> teleportLooking(regionMin(155).add(5, 2, 5), 0f, 90f),
+            () -> runCommand("shape pumpkins 5 30"),
+            () -> playerNear(regionMin(155).add(5, 2, 5), 1.5),
+            () -> {
+                BlockPos r = regionMin(155);
+                int pumpkins = countIn(new BlockPos[]{r.add(1, 2, 1), r.add(10, 2, 10)}, "minecraft:pumpkin");
+                return pumpkins > 0
+                    ? "PASS pumpkin patches grew on the grass (" + pumpkins + " pumpkins)"
+                    : "FAIL no pumpkins on the grass";
+            }, 2));
+
+        // FastAsyncWorldEdit 의 catenary 브러시 — 한쪽 끝, 다른 쪽 끝을 차례로 찍으면 그 사이에 줄이 늘어진다. 높이가
+        //     같은 두 점(9칸 떨어짐)에 늘어짐 1.5 면 양 끝은 금이고, 가운데는 곧은 선보다 한참 아래로 처진다.
+        CASES.add(new Case("brush.catenary_hangs", 157,
+            () -> GuiEditorPackets.configureBrush("catenary", "gold_block", 1, 150, ""),
+            () -> dabStep = 0,
+            () -> { },
+            // one dab every other tick: the server drops dabs closer than 40 ms (drag painting)
+            () -> dabs(regionMin(157).add(1, 10, 5), regionMin(157).add(10, 10, 5)),
+            () -> {
+                BlockPos r = regionMin(157);
+                boolean ends = serverHas(r.add(1, 10, 5), "minecraft:gold_block") && serverHas(r.add(10, 10, 5), "minecraft:gold_block");
+                int gold = countIn(new BlockPos[]{r, r.add(REGION - 1, REGION - 1, REGION - 1)}, "minecraft:gold_block");
+                int lowest = Integer.MAX_VALUE;
+                for (int y = 0; y < REGION; y++) {
+                    if (serverHas(r.add(5, y, 5), "minecraft:gold_block") || serverHas(r.add(6, y, 5), "minecraft:gold_block")) lowest = Math.min(lowest, y);
+                }
+                boolean straightEmpty = !serverHas(r.add(5, 10, 5), "minecraft:gold_block") && !serverHas(r.add(6, 10, 5), "minecraft:gold_block");
+                return (ends && gold >= 12 && lowest <= 7 && straightEmpty)
+                    ? "PASS the rope runs between the two clicks (" + gold + " gold) and sags to y+" + lowest + " in the middle"
+                    : "FAIL ends " + ends + ", gold " + gold + ", lowest in the middle y+" + lowest + ", straight line empty " + straightEmpty;
+            }, 1));
+
+        // FastAsyncWorldEdit 의 surfacespline 브러시 — 땅 위의 점을 찍고 마지막 점을 한 번 더 찍으면 그 사이 길이
+        //     지면을 따라 칠해진다. 돌 바닥(y+1)과 계단(x 6-10 은 y+3)에서, 길은 낮은 쪽에선 y+1, 높은 쪽에선 y+3
+        //     표면에 놓이고 허공엔 없다.
+        CASES.add(new Case("brush.surfacespline_on_ground", 158,
+            () -> {
+                BlockPos r = regionMin(158);
+                GuiEditorPackets.selectPos(1, r.add(0, 1, 3));
+                GuiEditorPackets.selectPos(2, r.add(10, 1, 7));
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.selectPos(1, r.add(6, 2, 3));
+                GuiEditorPackets.selectPos(2, r.add(10, 3, 7));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                GuiEditorPackets.configureBrush("surfacespline", "gold_block", 1, 1, "");
+                dabStep = 0;
+            },
+            () -> { },
+            () -> serverHas(regionMin(158).add(10, 3, 7), "minecraft:stone")
+                && dabs(regionMin(158).add(1, 1, 5), regionMin(158).add(9, 3, 5), regionMin(158).add(9, 3, 5)),
+            () -> {
+                BlockPos r = regionMin(158);
+                boolean low = serverHas(r.add(3, 1, 5), "minecraft:gold_block");
+                boolean high = serverHas(r.add(8, 3, 5), "minecraft:gold_block");
+                int gold = countIn(new BlockPos[]{r, r.add(REGION - 1, REGION - 1, REGION - 1)}, "minecraft:gold_block");
+                int floating = 0;
+                for (int x = 0; x <= 10; x++) for (int y = 2; y < REGION; y++) {
+                    int ground = x >= 6 ? 3 : 1;
+                    if (y > ground && serverHas(r.add(x, y, 5), "minecraft:gold_block")) floating++;
+                }
+                return (low && high && gold >= 9 && floating == 0)
+                    ? "PASS the path lies on the stone: y+1 on the low side, y+3 on the step (" + gold + " gold, none in the air)"
+                    : "FAIL low " + low + ", high " + high + ", gold " + gold + ", above the ground " + floating;
+            }, 3));
+
+        // FastAsyncWorldEdit 의 //img — 그림을 콘크리트·양털·테라코타로. 빨강·파랑/흰색·투명 2×2 그림을 벽으로 세우면
+        //     블록은 셋(투명은 비움)이고 각각 빨강·파랑·흰 계열이다.
+        CASES.add(new Case("gen.image_in_blocks", 159,
+            EditorInteractionTestHarness::writeColourPng,
+            () -> teleportLooking(regionMin(159).add(5, 3, 2), 0f, 0f),
+            () -> runCommand("gen image bp_test_colour 2 wall"),
+            () -> playerNear(regionMin(159).add(5, 3, 2), 1.5),
+            () -> {
+                BlockPos r = regionMin(159);
+                int red = 0, blue = 0, white = 0, other = 0;
+                for (BlockPos p : BlockPos.iterate(r, r.add(REGION - 1, REGION - 1, REGION - 1))) {
+                    if (MC.world == null) break;
+                    String id = net.minecraft.registry.Registries.BLOCK.getId(MC.world.getBlockState(p).getBlock()).getPath();
+                    if (id.equals("air")) continue;
+                    if (id.startsWith("red_")) red++;
+                    else if (id.startsWith("blue_") || id.startsWith("light_blue_")) blue++;
+                    else if (id.startsWith("white_")) white++;
+                    else other++;
+                }
+                return (red == 1 && blue == 1 && white == 1 && other == 0)
+                    ? "PASS the 2x2 picture stands as a wall: one red, one blue, one white block, the see-through pixel left empty"
+                    : "FAIL red " + red + ", blue " + blue + ", white " + white + ", other " + other;
+            }, 1));
+
+        // FastAsyncWorldEdit 의 sweep 브러시 — 점들을 찍고 마지막 점을 한 번 더 찍으면 클립보드가 그 곡선을 따라
+        //     이어 놓인다. 두께 1·폭 3·높이 2 의 금 단면을 복사해 x 3→10 으로 쓸면, 가운데 x 6 에도 폭 3(z 5-7)·높이
+        //     2(y 5-6) 단면이 서고 그 위(y 7)는 비어 있다.
+        CASES.add(new Case("brush.sweep_clipboard", 160,
+            () -> {
+                BlockPos r = regionMin(160);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(1, 2, 3));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                BlockPos r = regionMin(160);
+                runCommand("sel pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(1, 2, 3)).replace(',', ' '));
+                runCommand("clip copy");
+                GuiEditorPackets.configureBrush("sweep", "stone", 1, 1, "");
+                dabStep = 0;
+            },
+            () -> { },
+            () -> serverHas(regionMin(160).add(1, 2, 3), "minecraft:gold_block")
+                && dabs(regionMin(160).add(3, 5, 6), regionMin(160).add(10, 5, 6), regionMin(160).add(10, 5, 6)),
+            () -> {
+                BlockPos r = regionMin(160);
+                boolean section = serverHas(r.add(6, 5, 5), "minecraft:gold_block") && serverHas(r.add(6, 5, 6), "minecraft:gold_block")
+                    && serverHas(r.add(6, 5, 7), "minecraft:gold_block") && serverHas(r.add(6, 6, 6), "minecraft:gold_block");
+                boolean nothingAbove = !serverHas(r.add(6, 7, 6), "minecraft:gold_block");
+                int gold = countIn(new BlockPos[]{r, r.add(REGION - 1, REGION - 1, REGION - 1)}, "minecraft:gold_block");
+                return (section && nothingAbove && gold >= 6 + 6 * 7)
+                    ? "PASS the clipboard's 1x3x2 section runs along the curve (" + gold + " gold), two high, three wide"
+                    : "FAIL section at x+6 " + section + ", nothing above " + nothingAbove + ", gold " + gold;
+            }, 2));
+
+        // FastAsyncWorldEdit 의 image 브러시 — 그림을 땅에 칠한다. 잔디 바닥 가운데 반경 2 로 찍으면 빨강·파랑·흰
+        //     블록이 바닥 층(y+1)에 생기고, 바닥 위(y+2)엔 아무것도 없다.
+        CASES.add(new Case("brush.image_paints_ground", 161,
+            () -> {
+                writeColourPng();
+                BlockPos r = regionMin(161);
+                GuiEditorPackets.selectPos(1, r.add(2, 1, 2));
+                GuiEditorPackets.selectPos(2, r.add(9, 1, 9));
+                GuiEditorPackets.op("set", "grass_block");
+            },
+            () -> GuiEditorPackets.configureBrush("image", "bp_test_colour", 2, 1, ""),
+            () -> GuiEditorPackets.applyBrush(regionMin(161).add(5, 1, 5), ""),
+            () -> serverHas(regionMin(161).add(9, 1, 9), "minecraft:grass_block"),
+            () -> {
+                BlockPos r = regionMin(161);
+                int red = 0, blue = 0, white = 0, above = 0;
+                for (BlockPos p : BlockPos.iterate(r.add(0, 1, 0), r.add(REGION - 1, 1, REGION - 1))) {
+                    String id = net.minecraft.registry.Registries.BLOCK.getId(MC.world.getBlockState(p).getBlock()).getPath();
+                    if (id.startsWith("red_")) red++;
+                    else if (id.startsWith("blue_") || id.startsWith("light_blue_")) blue++;
+                    else if (id.startsWith("white_")) white++;
+                }
+                for (BlockPos p : BlockPos.iterate(r.add(0, 2, 0), r.add(REGION - 1, 2, REGION - 1))) {
+                    if (!MC.world.getBlockState(p).isAir()) above++;
+                }
+                return (red > 0 && blue > 0 && white > 0 && above == 0)
+                    ? "PASS the picture is on the ground: " + red + " red, " + blue + " blue, " + white + " white, nothing above"
+                    : "FAIL red " + red + ", blue " + blue + ", white " + white + ", above the ground " + above;
+            }, 2));
+
+        // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
+        //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clip list 는 (전엔 없는 엔진 명령으로
+        //     갔다) 각자 답한다.
+        CASES.add(new Case("cmd.refusals_and_sys_answers", 156,
+            () -> chatMark = CHAT.size(),
+            () -> {
+                runCommand("sel clear");
+                runCommand("edit green");
+                runCommand("sys job status");
+                runCommand("sys job pause 1");
+                runCommand("sys config tickTimeBudgetMs");
+                runCommand("sys info");
+                runCommand("history clip list");
+            },
+            () -> {
+                boolean refusal = chatSince(chatMark, "No selection");
+                boolean jobs = chatSince(chatMark, "No active jobs") || chatSince(chatMark, "활성 작업 없음");
+                boolean byId = chatSince(chatMark, "/bp sys job list");
+                boolean config = chatSince(chatMark, "tickTimeBudgetMs");
+                boolean info = chatSince(chatMark, "Minecraft");
+                boolean clip = chatSince(chatMark, "Clipboard history") || chatSince(chatMark, "클립보드 히스토리");
+                boolean unknown = chatSince(chatMark, "Unknown command or invalid syntax");
+                return (refusal && jobs && byId && config && info && clip && !unknown)
+                    ? "PASS the refused edit said why; job status, job pause 1, sys config, sys info and history clip list each answered"
+                    : "FAIL refusal " + refusal + ", job status " + jobs + ", pause by id " + byId + ", config " + config
+                        + ", info " + info + ", clip list " + clip + ", unknown-command reply " + unknown;
+            }, 0));
+
         // FastAsyncWorldEdit 의 //schem move — 저장한 블루프린트를 폴더로 옮기면 파일이 그 폴더로 가고 맨 위에서는 사라진다.
         CASES.add(new Case("schem.move_to_folder", 152,
             () -> {
@@ -5756,7 +6027,11 @@ public final class EditorInteractionTestHarness {
         // families the full-tree scan surfaced after the first 22-command sample
         "util replacenear 4 stone dirt",
         "clip apply hollow 1", "clip history list",
-        "job status", "sys info", "tool info",
+        "sys job status", "sys job list", "sys info", "tool info",
+        // routed to engine commands that never existed (cliphistory, queue, sys, flora)
+        "history clip list", "history clip undo", "sys job pause 1", "sys config", "sys config includeFluids",
+        "sys limit", "sys help edit", "edit flora 5", "shape flora 3 5",
+        "brush catenary stone 1.3 1 -hs", "brush surfacespline stone 1 0.5", "brush sweep 5", "brush cliff 4", "brush image bp_test_colour 3", "brush none",
         // were "requires 3DIO" stubs in dev runs; save/load are driven by schem.cli_roundtrip
         "schem list", "schem formats",
         "util physics off",

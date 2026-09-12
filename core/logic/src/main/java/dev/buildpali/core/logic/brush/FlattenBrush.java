@@ -59,7 +59,7 @@ public class FlattenBrush extends AbstractBrush implements BrushTool {
                     BlockPos3i checkPos = BlockPos3i.of(worldX, y, worldZ);
                     if (!context.isWithinBounds(checkPos)) continue;
                     Block block = context.getBlock(checkPos);
-                    if (block != null && !block.getId().contains("air")) {
+                    if (block != null && !Block.isAirId(block.getId())) {
                         topY = y;
                         topBlock = block;
                         break;

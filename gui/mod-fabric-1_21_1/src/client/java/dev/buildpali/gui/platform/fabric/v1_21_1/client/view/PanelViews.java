@@ -274,7 +274,7 @@ public class PanelViews {
     private static final java.util.Set<String> INTERACTIVE_BRUSHES =
         java.util.Set.of("sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower", "flatten", "paint", "scatter",
             "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
-            "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "dilate", "deform", "heightmap", "structure", "recursive", "surface");
+            "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "dilate", "deform", "heightmap", "structure", "recursive", "surface", "catenary", "surfacespline", "sweep", "image");
 
     /** 현재 브러시 파라미터를 서버에 바인딩 (C2S configure 패킷). */
     private static void reconfigureBrush(EditorState st) {
@@ -291,6 +291,7 @@ public class PanelViews {
         if ("feature".equals(st.brushType)) block = st.featureId == null || st.featureId.isBlank() ? "minecraft:oak" : st.featureId;
         if ("deform".equals(st.brushType)) block = st.deformExpression == null || st.deformExpression.isBlank() ? "y-=0.2" : st.deformExpression;
         if ("structure".equals(st.brushType)) block = st.structureId == null || st.structureId.isBlank() ? "minecraft:igloo" : st.structureId;
+        if ("image".equals(st.brushType)) block = st.heightmapImage == null ? "" : st.heightmapImage;
         if ("heightmap".equals(st.brushType)) block = (st.heightmapImage == null ? "" : st.heightmapImage) + "|"
             + (st.heightmapMode == null ? "raise" : st.heightmapMode) + (st.heightmapRotate ? "|rotate" : "");
         GuiEditorPackets.configureBrush(st.brushType, block, r, amt, mask);
@@ -417,7 +418,7 @@ public class PanelViews {
         content.child(infoLabel(Text.translatable("gui.panel.brush.type").getString()));
         String[] modeKeys = { "sphere", "pattern", "replace", "smooth", "erosion", "raise", "lower",
                               "flatten", "paint", "scatter", "splatter", "fill", "cyl", "snow", "gravity", "noise", "layer", "script", "blend", "weld",
-                              "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "dilate", "deform", "heightmap", "structure", "recursive", "surface" };
+                              "melt", "roughen", "fluid", "draw", "feature", "snowsmooth", "dilate", "deform", "heightmap", "structure", "recursive", "surface", "catenary", "surfacespline", "sweep", "image" };
         String[] modeLabels = {
             Text.translatable("gui.panel.brush.mode.sphere").getString(),
             Text.translatable("gui.panel.brush.mode.pattern").getString(),
@@ -450,10 +451,16 @@ public class PanelViews {
             Text.translatable("gui.panel.brush.mode.heightmap").getString(),
             Text.translatable("gui.panel.brush.mode.structure").getString(),
             Text.translatable("gui.panel.brush.mode.recursive").getString(),
-            Text.translatable("gui.panel.brush.mode.surface").getString()
+            Text.translatable("gui.panel.brush.mode.surface").getString(),
+            Text.translatable("gui.panel.brush.mode.catenary").getString(),
+            Text.translatable("gui.panel.brush.mode.surfacespline").getString(),
+            Text.translatable("gui.panel.brush.mode.sweep").getString(),
+            Text.translatable("gui.panel.brush.mode.image").getString()
         };
         content.child(optionChips(modeLabels, i -> {
             st.brushType = modeKeys[Math.min(i, modeKeys.length - 1)];
+            // the catenary's amount is its slack in %: below 100 the rope is a straight line
+            if ("catenary".equals(st.brushType) && st.brushAmount < 100) st.brushAmount = 120;
             if ("left_brush".equals(st.activeTool)) st.deactivateActiveTool();
             EditorState.get().showToast(Text.translatable("gui.panel.brush.toast", st.brushType).getString(), false);
             if (onRebuild != null) onRebuild.run();
@@ -465,6 +472,10 @@ public class PanelViews {
         java.util.Set<String> AMOUNT_BRUSHES =
                 java.util.Set.of("raise", "lower", "flatten", "scatter", "splatter", "fill", "cyl", "feature", "snowsmooth", "heightmap");
         boolean usesAmount = AMOUNT_BRUSHES.contains(st.brushType);
+        if ("catenary".equals(st.brushType)) {
+            content.child(buildSliderRow(Text.translatable("gui.panel.brush.slack").getString(),
+                    100, 300, Math.clamp(st.brushAmount, 100, 300), v -> st.brushAmount = v));
+        }
         if (usesAmount) {
             boolean isDensity = "scatter".equals(st.brushType) || "splatter".equals(st.brushType) || "feature".equals(st.brushType);
             String amountKey = isDensity ? "gui.panel.brush.density"
@@ -564,6 +575,17 @@ public class PanelViews {
                 if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
                 if (onRebuild != null) onRebuild.run();
             }));
+        } else if ("image".equals(st.brushType)) {
+            // FastAsyncWorldEdit's image brush: a picture from buildpali/heightmaps painted on the ground
+            content.child(infoLabel(Text.translatable("gui.panel.brush.image.file").getString()));
+            var pictureBox = Components.textBox(Sizing.fill(100), st.heightmapImage == null ? "" : st.heightmapImage);
+            pictureBox.onChanged().subscribe(v -> {
+                st.heightmapImage = v == null ? "" : v.trim();
+                if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
+            });
+            content.child(w(pictureBox));
+        } else if ("sweep".equals(st.brushType)) {
+            content.child(infoLabel(Text.translatable("gui.panel.brush.sweep.hint").getString()));
         } else if ("structure".equals(st.brushType)) {
             content.child(infoLabel(Text.translatable("gui.panel.brush.structure.id").getString()));
             var structureBox = Components.textBox(Sizing.fill(100), st.structureId == null ? "minecraft:igloo" : st.structureId);
@@ -572,7 +594,8 @@ public class PanelViews {
                 if ("left_brush".equals(st.activeTool)) reconfigureBrush(st);
             });
             content.child(w(structureBox));
-        } else if ("recursive".equals(st.brushType) || "surface".equals(st.brushType)) {
+        } else if ("recursive".equals(st.brushType) || "surface".equals(st.brushType) || "catenary".equals(st.brushType)
+                || "surfacespline".equals(st.brushType)) {
             content.child(infoLabel(Text.translatable("gui.panel.brush." + st.brushType + ".hint").getString()));
             content.child(infoLabel(Text.translatable("gui.panel.brush.pattern").getString()));
             content.child(w(matBox));

@@ -45,6 +45,14 @@ public final class SnowSmoothing {
         if (volume > MAX_VOLUME) return ERR_TOO_LARGE;
         ServerWorld world = player.getServerWorld();
         int midY = (min.getY() + max.getY()) / 2;
+        // the selection as issued: the job may start after the player has moved it on
+        int width = max.getX() - min.getX() + 1, depth = max.getZ() - min.getZ() + 1;
+        boolean[] inside = new boolean[width * depth];
+        for (int x = 0; x < width; x++) {
+            for (int z = 0; z < depth; z++) {
+                inside[x * depth + z] = sel.containsPos(BlockPos3i.of(min.getX() + x, midY, min.getZ() + z));
+            }
+        }
         SessionEditRunner.apply(player, session -> {
             Map<BlockState, dev.buildpali.api.world.Block> blocks = new HashMap<>();
             Map<dev.buildpali.api.world.Block, BlockState> states = new IdentityHashMap<>();
@@ -62,7 +70,7 @@ public final class SnowSmoothing {
                 },
                 BlockPos3i.of(min.getX(), Math.max(min.getY(), world.getBottomY()), min.getZ()),
                 BlockPos3i.of(max.getX(), Math.min(max.getY(), world.getTopY() - 2), max.getZ()),
-                (x, z) -> sel.containsPos(BlockPos3i.of(x, midY, z)),
+                (x, z) -> inside[(x - min.getX()) * depth + (z - min.getZ())],
                 b -> holdsSnow(world, states.get(b)),
                 iterations, maxStack,
                 (p, b) -> session.setBlock(p, b == null ? air : b));

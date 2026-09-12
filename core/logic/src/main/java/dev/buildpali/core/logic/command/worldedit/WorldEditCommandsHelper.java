@@ -95,7 +95,7 @@ public class WorldEditCommandsHelper {
     public static boolean isAir(Block block) {
         if (block == null) return true;
         String id = block.getId();
-        return id.contains("air");
+        return Block.isAirId(id);
     }
 
     public static boolean isLiquid(Block block) {

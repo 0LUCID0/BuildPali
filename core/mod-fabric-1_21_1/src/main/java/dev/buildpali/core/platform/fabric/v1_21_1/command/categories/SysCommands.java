@@ -22,32 +22,55 @@ public final class SysCommands {
         return 1;
     }
 
+    /** {@code s}, made for another command line, moved {@code shift} characters to fit {@code input}. */
+    private static com.mojang.brigadier.suggestion.Suggestions shifted(com.mojang.brigadier.suggestion.Suggestions s, String input, int shift) {
+        if (s.isEmpty()) return s;
+        return com.mojang.brigadier.suggestion.Suggestions.create(input, s.getList().stream()
+            .map(x -> new com.mojang.brigadier.suggestion.Suggestion(com.mojang.brigadier.context.StringRange.between(
+                x.getRange().getStart() + shift, x.getRange().getEnd() + shift), x.getText(), x.getTooltip()))
+            .toList());
+    }
+
     public static void register(LiteralArgumentBuilder<ServerCommandSource> sys, CommandDispatcher<ServerCommandSource> dispatcher) {
         Objects.requireNonNull(dispatcher);
 
-        String[] subs = new String[]{"limit", "config", "alias", "info", "help"};
-        for (String sub : subs) {
+        // /bp sys limit|help [args] — the same as /bp util limit and /bp help. These (and config,
+        // info, alias) sent "sys <sub> <args>" to an engine command that never existed.
+        String[][] mirrors = {{"limit", "bp util limit"}, {"help", "bp help"}};
+        for (String[] m : mirrors) {
+            String target = m[1];
             SuggestionProvider<ServerCommandSource> provider = (ctx, builder) -> {
                 try {
-                    String rem = builder.getRemaining();
-                    String full = "bp sys " + sub + (rem.isEmpty() ? "" : " " + rem);
-                    return CommandCategoryUtils.delegateSuggestions(dispatcher, full, ctx.getSource(), full.length());
+                    String full = target + " " + builder.getRemaining();
+                    int shift = builder.getStart() - (target.length() + 1);   // from full's offsets to the typed line's
+                    return CommandCategoryUtils.delegateSuggestions(dispatcher, full, ctx.getSource(), full.length())
+                        .thenApply(s -> shifted(s, builder.getInput(), shift));
                 } catch (Exception e) {
                     return builder.buildFuture();
                 }
             };
-
-            LiteralArgumentBuilder<ServerCommandSource> lit = CommandManager.literal(sub)
-                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sys", sub))
+            sys.then(CommandManager.literal(m[0])
+                .executes(ctx -> dispatcher.execute(target, ctx.getSource()))
                 .then(CommandManager.argument("args", StringArgumentType.greedyString())
                     .suggests(provider)
-                    .executes(ctx -> {
-                        String args = StringArgumentType.getString(ctx, "args");
-                        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "sys " + sub + (args == null || args.isEmpty() ? "" : " " + args));
-                    })
-                );
-            sys.then(lit);
+                    .executes(ctx -> dispatcher.execute(target + " " + StringArgumentType.getString(ctx, "args"), ctx.getSource()))));
         }
+
+        // /bp sys config [key] [value] — the settings in config/buildpali-core.json: all, one, or one set
+        sys.then(CommandManager.literal("config")
+            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.service.SysConfig.run(ctx.getSource(), null, null))
+            .then(CommandManager.argument("key", StringArgumentType.word())
+                .suggests((ctx, builder) -> net.minecraft.command.CommandSource.suggestMatching(
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.SysConfig.keys(), builder))
+                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.service.SysConfig.run(ctx.getSource(),
+                    StringArgumentType.getString(ctx, "key"), null))
+                .then(CommandManager.argument("value", StringArgumentType.greedyString())
+                    .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.service.SysConfig.run(ctx.getSource(),
+                        StringArgumentType.getString(ctx, "key"), StringArgumentType.getString(ctx, "value"))))));
+
+        // /bp sys info — WorldEdit's /we version: versions, memory and the edits running
+        sys.then(CommandManager.literal("info")
+            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.service.SysConfig.info(ctx.getSource())));
 
         // /bp sys gui - Open GUI (placeholder)
         // /bp sys trace [on|off] — WorldEdit's /we trace: which handler took each click, and where

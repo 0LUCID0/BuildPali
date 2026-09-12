@@ -33,5 +33,19 @@ public interface Block {
     default String getDataKey() {
         return null;
     }
+
+    /**
+     * Whether {@code id} names air — air, cave_air or void_air, with or without a namespace
+     * or a state suffix. A null id is air. Testing {@code id.contains("air")} instead also
+     * matched every {@code *_stairs} block.
+     */
+    static boolean isAirId(String id) {
+        if (id == null) return true;
+        int colon = id.indexOf(':');
+        String name = colon >= 0 ? id.substring(colon + 1) : id;
+        int bracket = name.indexOf('[');
+        if (bracket >= 0) name = name.substring(0, bracket);
+        return name.equals("air") || name.equals("cave_air") || name.equals("void_air");
+    }
 }
 

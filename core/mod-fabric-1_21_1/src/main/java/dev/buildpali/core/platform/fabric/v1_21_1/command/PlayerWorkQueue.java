@@ -380,12 +380,59 @@ public class PlayerWorkQueue {
         return waitingQueue.size();
     }
 
+    // ========== One job, by number ==========
+
+    /** A running job as /bp sys job list shows it; {@code number} is what the by-id job commands take. */
+    public record JobView(int number, String id, String name, double progress, int completed, int total, boolean paused) {}
+
+    /** The player's running jobs, oldest first, numbered from 1. */
+    public java.util.List<JobView> jobs() {
+        java.util.List<Map.Entry<String, JobProgress>> entries = new java.util.ArrayList<>(activeJobProgress.entrySet());
+        entries.sort(java.util.Comparator.comparingLong(e -> e.getValue().started));
+        java.util.List<JobView> out = new java.util.ArrayList<>();
+        for (int i = 0; i < entries.size(); i++) {
+            Map.Entry<String, JobProgress> e = entries.get(i);
+            JobProgress jp = e.getValue();
+            JobRecord r = jobRecords.get(e.getKey());
+            out.add(new JobView(i + 1, e.getKey(), jp.jobName, jp.progress, jp.completed, jp.total,
+                r != null && r.pause != null && r.pause.get()));
+        }
+        return out;
+    }
+
+    /** Pauses or resumes the running job {@code jobId}; false if it isn't running, or already is so. */
+    public boolean setPaused(String jobId, boolean paused) {
+        JobRecord r = jobRecords.get(jobId);
+        if (r == null || r.pause == null || r.pause.get() == paused) return false;
+        r.pause.set(paused);
+        return true;
+    }
+
+    /** Ends the running job {@code jobId}: {@code keep} stops it with what it has done, else cancels it. */
+    public StopResult end(String jobId, boolean keep) {
+        JobRecord r = jobRecords.get(jobId);
+        if (r == null) return new StopResult(0, 0);
+        forceReleaseLater();
+        if (r.cancel != null) r.cancel.set(true);
+        int blocksChanged = 0;
+        if (r.bq != null) {
+            if (keep) {
+                r.bq.stopAllForSource(jobId);
+                if (r.bq instanceof HistoryAwareBatchQueue h) blocksChanged = h.getLastStoppedBlockCount(jobId);
+            } else {
+                r.bq.cancelAllForSource(jobId);
+            }
+        }
+        return new StopResult(1, blocksChanged);
+    }
+
     // ========== Inner Classes ==========
 
     public record StopResult(int jobsStopped, int blocksChanged) {}
 
     private static class JobProgress {
          final String jobName;
+         final long started = System.nanoTime();
          double progress;
          int completed;
          int total;

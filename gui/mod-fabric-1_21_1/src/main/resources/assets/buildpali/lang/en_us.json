@@ -1811,5 +1811,14 @@
   "gui.editor_cam.speed": "Flight Speed: %sx",
   "gui.editor_cam.tp_success": "Teleported to camera (%.1f, %.1f, %.1f)",
   "gui.editor_cam.returned": "Camera reset to player",
-  "gui.shortcut.editor_cam": "Editor Camera"
+  "gui.shortcut.editor_cam": "Editor Camera",
+  "gui.panel.brush.mode.catenary": "Catenary",
+  "gui.panel.brush.catenary.hint": "Click one end, then the other: a rope hangs between them. Radius 1 is one block thick.",
+  "gui.panel.brush.slack": "Slack (%)",
+  "gui.panel.brush.mode.surfacespline": "Surface spline",
+  "gui.panel.brush.surfacespline.hint": "Click points on the ground, then the last one again: a smooth path is painted on the surface. Radius 1 is one block wide.",
+  "gui.panel.brush.mode.sweep": "Sweep",
+  "gui.panel.brush.sweep.hint": "Click points, then the last one again: your clipboard is laid along a curve through them, each copy facing along it.",
+  "gui.panel.brush.mode.image": "Image",
+  "gui.panel.brush.image.file": "Picture (a file in buildpali/heightmaps)"
 }

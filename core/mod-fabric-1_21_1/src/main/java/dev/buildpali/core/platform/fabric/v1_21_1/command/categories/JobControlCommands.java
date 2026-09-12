@@ -8,6 +8,7 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
 
 /**
  * Job control commands - manage async block editing jobs.
@@ -20,7 +21,9 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
  * - stop [id|all]: Stop job(s) and keep changes
  * - cancel [id|all]: Cancel job(s) and revert changes
  * - list: List all active jobs
- * - priority <id> <priority>: Set job priority
+ *
+ * <p>Jobs run one at a time, in the order issued (as in WorldEdit), so there is no priority to
+ * set: {@code job priority} was a route to an engine command that never existed.</p>
  */
 public final class JobControlCommands {
     private JobControlCommands() {}
@@ -69,24 +72,81 @@ public final class JobControlCommands {
             .then(CommandManager.argument("id", IntegerArgumentType.integer(1))
                 .executes(JobControlCommands::handleCancelById)));
 
-        // /bp job priority <id> <priority>
-        job.then(CommandManager.literal("priority")
-            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "job", "priority"))
-            .then(CommandManager.argument("id", IntegerArgumentType.integer(1))
-                .then(CommandManager.argument("priority", IntegerArgumentType.integer(1, 10))
-                    .executes(JobControlCommands::handlePriority))));
-
         parent.then(job);
     }
 
     // ========== Status/List ==========
 
+    // These went through the edit queue to an engine command that never existed: status and
+    // list waited behind the very job they were asked about, then said nothing.
+
     public static int handleStatus(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "queue status");
+        return showJobs(ctx, false);
     }
 
     public static int handleList(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "queue list");
+        return showJobs(ctx, true);
+    }
+
+    private static int showJobs(CommandContext<ServerCommandSource> ctx, boolean numbered) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        PlayerWorkQueue queue = PlayerWorkQueue.getOrCreate(player.getUuidAsString());
+        var jobs = queue.jobs();
+        int waiting = queue.getQueuedCount();
+        if (jobs.isEmpty() && waiting == 0) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.none_active"), false);
+            return 1;
+        }
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.status.header",
+            "running", String.valueOf(jobs.size()), "waiting", String.valueOf(waiting)), false);
+        for (var j : jobs) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(j.paused() ? "job.status.entry.paused" : "job.status.entry",
+                "number", numbered ? j.number() + ". " : "", "job", j.name(),
+                "percent", String.valueOf((int) j.progress()),
+                "completed", String.valueOf(j.completed()), "total", String.valueOf(j.total())), false);
+        }
+        return 1;
+    }
+
+    /** The running job {@code /bp sys job list} numbers {@code number}, or null (and the player is told). */
+    private static PlayerWorkQueue.JobView jobNumbered(CommandContext<ServerCommandSource> ctx, PlayerWorkQueue queue) {
+        int number = IntegerArgumentType.getInteger(ctx, "id");
+        for (var j : queue.jobs()) {
+            if (j.number() == number) return j;
+        }
+        ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("job.no_such", "id", String.valueOf(number)));
+        return null;
+    }
+
+    private static int byId(CommandContext<ServerCommandSource> ctx, String action) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        PlayerWorkQueue queue = PlayerWorkQueue.getOrCreate(player.getUuidAsString());
+        PlayerWorkQueue.JobView job = jobNumbered(ctx, queue);
+        if (job == null) return 0;
+        switch (action) {
+            case "pause", "resume" -> {
+                boolean pause = action.equals("pause");
+                if (!queue.setPaused(job.id(), pause)) {
+                    ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(pause ? "job.none_active" : "job.none_paused"), false);
+                    return 0;
+                }
+                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(pause ? "job.paused" : "job.resumed",
+                    "count", job.number() + ". " + job.name()), false);
+            }
+            case "stop" -> {
+                var r = queue.end(job.id(), true);
+                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.stopped",
+                    "count", String.valueOf(r.jobsStopped()), "blocks", String.valueOf(r.blocksChanged())), false);
+            }
+            default -> {
+                queue.end(job.id(), false);
+                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.cancelled",
+                    "count", job.number() + ". " + job.name()), false);
+            }
+        }
+        return 1;
     }
 
     // ========== Stop ==========
@@ -117,7 +177,7 @@ public final class JobControlCommands {
             var result = BuildPaliCoreFabricMod.stopCurrentJob(playerId);
             if (result.jobsStopped() > 0) {
                 ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.stopped",
-                    "blocks", String.valueOf(result.blocksChanged())), false);
+                    "count", String.valueOf(result.jobsStopped()), "blocks", String.valueOf(result.blocksChanged())), false);
             } else {
                 ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("job.none_active"), false);
             }
@@ -129,8 +189,7 @@ public final class JobControlCommands {
     }
 
     public static int handleStopById(CommandContext<ServerCommandSource> ctx) {
-        int id = IntegerArgumentType.getInteger(ctx, "id");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "queue stop " + id);
+        return byId(ctx, "stop");
     }
 
     // ========== Resume ==========
@@ -171,8 +230,7 @@ public final class JobControlCommands {
     }
 
     public static int handleResumeById(CommandContext<ServerCommandSource> ctx) {
-        int id = IntegerArgumentType.getInteger(ctx, "id");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "queue resume " + id);
+        return byId(ctx, "resume");
     }
 
     // ========== Pause ==========
@@ -213,8 +271,7 @@ public final class JobControlCommands {
     }
 
     public static int handlePauseById(CommandContext<ServerCommandSource> ctx) {
-        int id = IntegerArgumentType.getInteger(ctx, "id");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "queue pause " + id);
+        return byId(ctx, "pause");
     }
 
     // ========== Cancel ==========
@@ -255,15 +312,6 @@ public final class JobControlCommands {
     }
 
     public static int handleCancelById(CommandContext<ServerCommandSource> ctx) {
-        int id = IntegerArgumentType.getInteger(ctx, "id");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "queue cancel " + id);
-    }
-
-    // ========== Priority ==========
-
-    public static int handlePriority(CommandContext<ServerCommandSource> ctx) {
-        int id = IntegerArgumentType.getInteger(ctx, "id");
-        int priority = IntegerArgumentType.getInteger(ctx, "priority");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "queue priority " + id + " " + priority);
+        return byId(ctx, "cancel");
     }
 }

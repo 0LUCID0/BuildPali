@@ -30,6 +30,46 @@ public final class BrushCommands {
         }
     }
 
+    private static int bindImage(CommandContext<ServerCommandSource> ctx, int radius) {
+        String file = StringArgumentType.getString(ctx, "file");
+        try {
+            return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                new dev.buildpali.core.logic.brush.ImageBrush(radius, file,
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.loadArgb(file)));
+        } catch (Exception e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+            return 0;
+        }
+    }
+
+    private static int bindSurfaceSpline(CommandContext<ServerCommandSource> ctx, int radius, double tension) {
+        try {
+            var pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
+                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock);
+            return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                new dev.buildpali.core.logic.brush.SurfaceSplineBrush(pattern, radius, tension));
+        } catch (Exception e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int bindCatenary(CommandContext<ServerCommandSource> ctx, double slack, int size, String flags) {
+        if (!flags.isEmpty() && !flags.matches("-[hs]+")) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Flags are -h (hollow) and -s (chain): " + flags));
+            return 0;
+        }
+        try {
+            var pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
+                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock);
+            return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                new dev.buildpali.core.logic.brush.CatenaryBrush(pattern, slack, size, flags.contains("h"), flags.contains("s")));
+        } catch (Exception e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
+            return 0;
+        }
+    }
+
     private static int bindStencil(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int radius, boolean onlyWhite) {
         String image = StringArgumentType.getString(ctx, "image");
         try {
@@ -175,6 +215,55 @@ public final class BrushCommands {
                     .executes(ctx -> bindCircle(ctx, IntegerArgumentType.getInteger(ctx, "radius"), false))
                     .then(CommandManager.literal("-f")
                         .executes(ctx -> bindCircle(ctx, IntegerArgumentType.getInteger(ctx, "radius"), true))))));
+
+        // /bp brush image <file> [radius] — FastAsyncWorldEdit's image brush: the picture (from buildpali/heightmaps)
+        //     painted onto the ground under the brush in concrete, wool and terracotta
+        brush.then(CommandManager.literal("image")
+            .then(CommandManager.argument("file", StringArgumentType.word())
+                .suggests((ctx, b) -> {
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.list().forEach(b::suggest);
+                    return b.buildFuture();
+                })
+                .executes(ctx -> bindImage(ctx, 5))
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
+                    .executes(ctx -> bindImage(ctx, IntegerArgumentType.getInteger(ctx, "radius"))))));
+
+        // /bp brush sweep [copies] — FastAsyncWorldEdit's sweep brush: click points, then the last one again,
+        //     and your clipboard is laid along a curve through them, each copy facing along it
+        brush.then(CommandManager.literal("sweep")
+            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SweepBrush(-1)))
+            .then(CommandManager.argument("copies", IntegerArgumentType.integer(1, 1000))
+                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                    new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SweepBrush(IntegerArgumentType.getInteger(ctx, "copies"))))));
+
+        // /bp brush surfacespline <pattern> [radius] [tension] — FastAsyncWorldEdit's surfacespline brush: each
+        //     click adds a point on the ground, clicking the last one again paints a spline through them on the
+        //     surface, radius blocks either side
+        brush.then(CommandManager.literal("surfacespline")
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .executes(ctx -> bindSurfaceSpline(ctx, 0, 0.5))
+                .then(CommandManager.argument("radius", IntegerArgumentType.integer(0, 16))
+                    .executes(ctx -> bindSurfaceSpline(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 0.5))
+                    .then(CommandManager.argument("tension", DoubleArgumentType.doubleArg(0, 1))
+                        .executes(ctx -> bindSurfaceSpline(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
+                            DoubleArgumentType.getDouble(ctx, "tension")))))));
+
+        // /bp brush catenary <pattern> [slack] [size] [-h|-s|-hs] — FastAsyncWorldEdit's catenary brush: click one
+        //     end, then the other, and a rope slack × their distance long hangs between them; size makes it a
+        //     tube (-h hollow), -s starts the next rope where this one ended
+        brush.then(CommandManager.literal("catenary")
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .executes(ctx -> bindCatenary(ctx, 1.2, 0, ""))
+                .then(CommandManager.argument("slack", DoubleArgumentType.doubleArg(1, 10))
+                    .executes(ctx -> bindCatenary(ctx, DoubleArgumentType.getDouble(ctx, "slack"), 0, ""))
+                    .then(CommandManager.argument("size", IntegerArgumentType.integer(0, 16))
+                        .executes(ctx -> bindCatenary(ctx, DoubleArgumentType.getDouble(ctx, "slack"),
+                            IntegerArgumentType.getInteger(ctx, "size"), ""))
+                        .then(CommandManager.argument("flags", StringArgumentType.word())
+                            .suggests((ctx, b) -> b.suggest("-h").suggest("-s").suggest("-hs").buildFuture())
+                            .executes(ctx -> bindCatenary(ctx, DoubleArgumentType.getDouble(ctx, "slack"),
+                                IntegerArgumentType.getInteger(ctx, "size"), StringArgumentType.getString(ctx, "flags"))))))));
 
         // /bp brush stencil <pattern> <image> [radius] [-w] — FastAsyncWorldEdit's stencil brush: a grey image in
         // buildpali/heightmaps decides where the pattern paints the ground (its brightness; -w: only the white)
@@ -367,6 +456,14 @@ public final class BrushCommands {
                         IntegerArgumentType.getInteger(ctx, "depth"))))
             )
         );
+        // /bp brush cliff <radius> [depth] — FastAsyncWorldEdit's cliff brush ("flatcylinder"): the flatten
+        //     brush's cylinder, which levels to the clicked height and leaves a cliff at its edge
+        brush.then(CommandManager.literal("cliff")
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 20))
+                .executes(ctx -> BrushCommandExecutor.executeBrushFlatten(ctx, 8))
+                .then(CommandManager.argument("depth", IntegerArgumentType.integer(1, 20))
+                    .executes(ctx -> BrushCommandExecutor.executeBrushFlatten(ctx,
+                        IntegerArgumentType.getInteger(ctx, "depth"))))));
 
         // /bp brush snow <radius>
         addRadiusCommand(brush, "snow", 1, 20, 5, BrushCommandExecutor::executeBrushSnow);

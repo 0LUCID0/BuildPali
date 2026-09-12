@@ -73,7 +73,7 @@ public class LayerBrush extends AbstractBrush implements BrushTool {
     private static boolean isAir(Block b) {
         if (b == null) return true;
         String id = b.getId();
-        return id == null || id.contains("air");
+        return id == null || Block.isAirId(id);
     }
 
     @Override public int getEstimatedBlockCount() { return (int)(Math.PI * size * size * (topDepth + midDepth + 2)); }

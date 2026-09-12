@@ -1811,5 +1811,14 @@
   "gui.editor_cam.speed": "비행 속도: %sx",
   "gui.editor_cam.tp_success": "카메라 위치로 텔레포트 (%.1f, %.1f, %.1f)",
   "gui.editor_cam.returned": "카메라를 플레이어 위치로 복귀",
-  "gui.shortcut.editor_cam": "에디터 카메라"
+  "gui.shortcut.editor_cam": "에디터 카메라",
+  "gui.panel.brush.mode.catenary": "현수선",
+  "gui.panel.brush.catenary.hint": "한쪽 끝, 다른 쪽 끝 차례로 클릭: 그 사이에 줄이 늘어집니다. 반경 1 은 한 칸 두께.",
+  "gui.panel.brush.slack": "늘어짐 (%)",
+  "gui.panel.brush.mode.surfacespline": "지면 스플라인",
+  "gui.panel.brush.surfacespline.hint": "땅 위의 점들을 찍고 마지막 점을 한 번 더: 지면을 따라 부드러운 길이 칠해집니다. 반경 1 은 한 칸 폭.",
+  "gui.panel.brush.mode.sweep": "스윕",
+  "gui.panel.brush.sweep.hint": "점들을 찍고 마지막 점을 한 번 더: 그 곡선을 따라 클립보드가 이어 놓이고, 각 조각은 곡선 방향을 봅니다.",
+  "gui.panel.brush.mode.image": "이미지",
+  "gui.panel.brush.image.file": "그림 (buildpali/heightmaps 의 파일)"
 }
