@@ -844,7 +844,6 @@
     "msg.curve.list_header": "{prefix} §r웨이포인트 목록 ({count}개):",
 
     "msg.mesh.deform_done": "{prefix} §r메시 변형 §e{op}§r: §b{count}§r 블록 변경\n  §7반경 §e{radius}§r 강도 §e{strength}§r 감쇠 §e{falloff}",
-    "msg.preflight.limit_warning": "§e⚠ [BuildPali] §r선택 영역 §b{volume}§r 블록 > 제한 §b{limit}§r 블록. §7/bp util limit unlimited§r 으로 해제 가능.",
 
     "msg.history.snap.no_selection": "{prefix} §r선택 영역이 없습니다. /bp sel wand 로 선택 후 사용하세요.",
     "msg.history.snap.saved": "{prefix} §r스냅샷 §e'{name}'§r 저장 완료: §b{count}§r 블록.",
@@ -887,7 +886,7 @@
     "msg.util.limit.info.unlimited": "{prefix} §e최대 블록 제한: §b무제한\n  §7/bp util limit <숫자>§r 로 제한 설정",
     "msg.util.limit.info.set": "{prefix} §e최대 블록 제한: §b{limit}§r 블록/작업\n  §7/bp util limit unlimited§r 으로 해제",
     "msg.util.limit.cleared": "{prefix} §a블록 제한 §b해제§r.",
-    "msg.util.limit.applied": "{prefix} §a블록 제한: §b{limit}§r 블록/작업 설정.\n  §7이 이상 편집 시 경고가 표시됩니다.",
+    "msg.util.limit.applied": "{prefix} §a블록 제한: §b{limit}§r 블록/작업 설정.\n  §7더 큰 편집은 /bp util confirm 을 기다립니다.",
     "msg.gen.forest.done": "{prefix} §a나무 {trees}그루를 심었습니다: {count} 블록",
     "msg.gen.forest.unknown": "{prefix} §c{type} 이라는 나무 종류나 피처가 없습니다 (oak, birch, redwood, jungle, random ...)",
     "msg.gen.forest.too_large": "{prefix} §c{max} 기둥보다 많습니다: 더 작게 하세요",

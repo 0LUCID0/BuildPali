@@ -93,7 +93,7 @@
  *   </li>
  *   <li><strong>{@link ServerPreflightManager}</strong> - 대용량 블록 작업 사전 확인(Preflight) 및 제한 경고 전담 매니저.
  *     <ul>
- *       <li><strong>Key Methods:</strong> <code>checkAndWarnLimit()</code>, <code>queuePreflightAction()</code>, <code>confirmPendingAction()</code></li>
+ *       <li><strong>Key Methods:</strong> <code>holdOverLimit()</code>, <code>queuePreflightAction()</code>, <code>confirmPendingAction()</code></li>
  *     </ul>
  *   </li>
  *   <li><strong>{@link ServerSculptHandler}</strong> - 서버 사이드 조각/지형 변형 액션 처리기. 클라이언트로부터 전달된 SculptActionPayload를 권한 및 레이트 리밋 검사 후 메시 엔진을 통해 적용합니다.

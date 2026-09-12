@@ -264,9 +264,12 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
     }
 
     public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs) {
-        commandArgs = prepareCommand(ctx.getSource(), commandArgs);
-        ServerPreflightManager.checkAndWarnLimit(ctx.getSource());
-        return ShapeCommandExecutor.execute(ctx, commandArgs);
+        final String command = prepareCommand(ctx.getSource(), commandArgs);
+        // over the player's /bp util limit: held for /bp util confirm (it used to warn and run anyway)
+        if (ServerPreflightManager.holdOverLimit(ctx.getSource(), command, () -> ShapeCommandExecutor.execute(ctx, command))) {
+            return com.mojang.brigadier.Command.SINGLE_SUCCESS;
+        }
+        return ShapeCommandExecutor.execute(ctx, command);
     }
 
     public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs, Runnable onComplete) {

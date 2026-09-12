@@ -132,6 +132,10 @@ public final class EditorInteractionTestHarness {
         }
     }
 
+    /** util.confirm_over_limit: the stepper, and whether the set was held before the confirm. */
+    private static int confirmStep = 0;
+    private static boolean confirmHeld = false;
+
     /** The two-click brushes' stepper: ticks since their dabs began. */
     private static int dabStep = 0;
 
@@ -4738,6 +4742,37 @@ public final class EditorInteractionTestHarness {
                     ? "PASS the stone cracked into pieces: " + (405 - stone) + " of 405 blocks opened along the cracks"
                     : "FAIL stone left " + stone + " of 405 (want fewer, but more than half)";
             }, 2));
+
+        // FastAsyncWorldEdit 의 /confirm — 한도(util limit)를 넘는 편집은 경고만 하고 그냥 실행됐고, 안내한 "/bp confirm"
+        //     은 없는 명령이었다. 한도 10 에 27칸 set 은 멈춰 있다가 util confirm 뒤에야 채워진다.
+        CASES.add(new Case("util.confirm_over_limit", 163,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(163);
+                runCommand("util limit 10");
+                runCommand("sel pos1 " + xyz(r.add(2, 2, 2)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(4, 4, 4)).replace(',', ' '));
+                runCommand("edit set gold_block");
+                confirmStep = 0;
+                confirmHeld = false;
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(163);
+                if (++confirmStep == 10) {
+                    confirmHeld = countIn(new BlockPos[]{r.add(2, 2, 2), r.add(4, 4, 4)}, "minecraft:gold_block") == 0;
+                    runCommand("util confirm");
+                }
+                return confirmStep > 40;
+            },
+            () -> {
+                BlockPos r = regionMin(163);
+                int gold = countIn(new BlockPos[]{r.add(2, 2, 2), r.add(4, 4, 4)}, "minecraft:gold_block");
+                runCommand("util limit unlimited");
+                return (confirmHeld && gold == 27)
+                    ? "PASS the 27-block set waited over the limit of 10, and util confirm ran it"
+                    : "FAIL held before confirm " + confirmHeld + ", gold after " + gold + "/27";
+            }, 1));
 
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
         //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clip list 는 (전엔 없는 엔진 명령으로

@@ -272,9 +272,12 @@ public final class ShapeCommandExecutor {
                         }
                         if (result.isSuccess()) {
                             // "done: N blocks" said the estimate — the live selection's volume, which
-                            // by now may be the next command's (flora on 40 columns said 550)
-                            BatchQueue.BatchStats stats = batchQueue.getStatsForSource(playerId);
-                            if (stats.getTotalBlocksQueued() > 0) totalBlocksRef.set(stats.getCompletedBlocks());
+                            // by now may be the next command's (flora on 40 columns said 550). The job's
+                            // own queue counts what it wrote (a source's stats are gone by now).
+                            if (batchQueue instanceof dev.buildpali.core.logic.edit.operation.BatchQueueImpl q
+                                    && q.getBlocksWritten() > 0) {
+                                totalBlocksRef.set((int) Math.min(Integer.MAX_VALUE, q.getBlocksWritten()));
+                            }
                             ShapeProgressCoordinator.handleSuccess(source, player, workQueue, slot::release, sessionId,
                                 isRunning, isCancelled, speedFutureRef, scheduler, jobName,
                                 totalBlocksRef, startTime);

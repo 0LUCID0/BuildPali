@@ -34,6 +34,8 @@ public class BatchQueueImpl implements BatchQueue {
     private final Map<String, QueuedBatch> activeBatches = new ConcurrentHashMap<>();
     private final Map<String, BatchStatsTracker.SourceStats> sourceStats = new ConcurrentHashMap<>();
     private final AtomicInteger activeCount = new AtomicInteger(0);
+    /** Blocks this queue has written, over its whole life (a job's queue: the job's). */
+    private final java.util.concurrent.atomic.AtomicLong blocksWritten = new java.util.concurrent.atomic.AtomicLong();
     private final Object workerLock = new Object();
     private final AtomicInteger maxConcurrent = new AtomicInteger(4);
     private final AtomicInteger msBudgetPerTick = new AtomicInteger(25);
@@ -116,6 +118,11 @@ public class BatchQueueImpl implements BatchQueue {
 
     @Override
     public int getActiveCount() { return activeCount.get(); }
+
+    /** Blocks written since this queue was made; a source's stats vanish when its last batch ends. */
+    public long getBlocksWritten() {
+        return blocksWritten.get();
+    }
 
     @Override
     public BatchStats getStatsForSource(String sourceId) {
@@ -399,6 +406,7 @@ public class BatchQueueImpl implements BatchQueue {
         }
 
         success.addAndGet(successCount);
+        blocksWritten.addAndGet(successCount);
         failure.addAndGet(failureCount);
         if (stats != null && successCount > 0) {
             stats.addCompletedBatch(successCount);

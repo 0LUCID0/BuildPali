@@ -844,7 +844,6 @@
     "msg.curve.list_header": "{prefix} §rWaypoint list ({count}):",
 
     "msg.mesh.deform_done": "{prefix} §rMesh deform §e{op}§r: §b{count}§r blocks modified\n  §7Radius §e{radius}§r Strength §e{strength}§r Falloff §e{falloff}",
-    "msg.preflight.limit_warning": "§e⚠ [BuildPali] §rSelection §b{volume}§r blocks > limit §b{limit}§r blocks. Unlock with §7/bp util limit unlimited§r.",
 
     "msg.history.snap.no_selection": "{prefix} §rNo selection. Select an area with /bp sel wand first.",
     "msg.history.snap.saved": "{prefix} §rSaved snapshot §e'{name}'§r: §b{count}§r blocks.",
@@ -887,7 +886,7 @@
     "msg.util.limit.info.unlimited": "{prefix} §eMax block limit: §bUnlimited\n  §7/bp util limit <number>§r to set limit",
     "msg.util.limit.info.set": "{prefix} §eMax block limit: §b{limit}§r blocks/operation\n  §7/bp util limit unlimited§r to clear",
     "msg.util.limit.cleared": "{prefix} §aBlock limit §bcleared§r.",
-    "msg.util.limit.applied": "{prefix} §aBlock limit set to §b{limit}§r blocks/operation.\n  §7Warnings will show when exceeding this limit.",
+    "msg.util.limit.applied": "{prefix} §aBlock limit set to §b{limit}§r blocks/operation.\n  §7Bigger edits wait for /bp util confirm.",
     "msg.gen.forest.done": "{prefix} §aGrew {trees} trees: {count} blocks",
     "msg.gen.forest.unknown": "{prefix} §cNo tree type or feature called {type} (oak, birch, redwood, jungle, random ...)",
     "msg.gen.forest.too_large": "{prefix} §cThat's more than {max} columns: make it smaller",

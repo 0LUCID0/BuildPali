@@ -1,13 +1,11 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
-import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.UtilCommands;
 import dev.buildpali.core.platform.fabric.v1_21_1.config.BuildPaliConfig;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -39,32 +37,37 @@ public final class ServerPreflightManager {
 
     private ServerPreflightManager() {}
 
+    /** Engine words that don't write blocks: no confirmation, however big the selection. */
+    private static final java.util.Set<String> READ_ONLY = java.util.Set.of(
+        "undo", "redo", "clearhistory", "mask", "unmask", "gmask", "count", "distr", "copy");
+
     /**
-     * 플레이어의 블록 제한을 현재 선택 영역 볼륨과 비교하여 초과 시 경고 메시지를 전송합니다.
+     * FastAsyncWorldEdit's /confirm for {@code /bp util limit}: an edit estimated at more blocks
+     * than the player's limit waits for {@code /bp util confirm} (60 s) instead of running; before,
+     * it only warned and ran anyway.
+     *
+     * @return true when the edit is held (the caller must not run it)
      */
-    public static void checkAndWarnLimit(ServerCommandSource source) {
+    public static boolean holdOverLimit(ServerCommandSource source, String command, Runnable action) {
         try {
             ServerPlayerEntity player = source.getPlayer();
-            if (player == null) return;
+            if (player == null || command == null) return false;
+            String word = command.trim().split("\\s+", 2)[0];
+            if (READ_ONLY.contains(word)) return false;
             String id = player.getUuidAsString();
             int limit = UtilCommands.getPlayerLimit(id);
-            if (limit < 0) return; // unlimited
-
-            SelectionService sel = ServerSelectionCoordinator.getPlayerSelection(id);
-            if (sel == null || !sel.isComplete()) return;
-            BlockPos3i min = sel.getMin();
-            BlockPos3i max = sel.getMax();
-            if (min == null || max == null) return;
-            long vol = (long) (Math.abs(max.getX() - min.getX()) + 1)
-                     * (Math.abs(max.getY() - min.getY()) + 1)
-                     * (Math.abs(max.getZ() - min.getZ()) + 1);
-            if (vol > limit) {
-                final long v = vol;
-                final int l = limit;
-                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.preflight.limit_warning",
-                    "volume", v, "limit", l), false);
-            }
-        } catch (Exception ignored) {}
+            if (limit < 0) return false;   // unlimited
+            int blocks = dev.buildpali.core.platform.fabric.v1_21_1.command.BlockCountEstimator.estimate(
+                command, ServerSelectionCoordinator.getPlayerSelection(id));
+            if (blocks <= limit) return false;
+            PENDING_ACTIONS.put(id, new PendingAction(action, command, blocks, 60_000L));
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.preflight.required",
+                "desc", command, "blocks", String.valueOf(blocks), "max", String.valueOf(limit)), false);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.preflight.how_to_confirm", "cmd", "/bp util confirm"), false);
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     /**
@@ -83,7 +86,7 @@ public final class ServerPreflightManager {
             // TTL 60s for confirmation
             PENDING_ACTIONS.put(pid, new PendingAction(action, description, blocks, 60_000L));
             CompassService.sendCompassMessage(player, "msg.preflight.required", "desc", description, "blocks", String.valueOf(blocks), "max", String.valueOf(max));
-            CompassService.sendCompassMessage(player, "msg.preflight.how_to_confirm", "cmd", "wand:confirm or /bp confirm");
+            CompassService.sendCompassMessage(player, "msg.preflight.how_to_confirm", "cmd", "/bp util confirm");
             return true;
         } catch (Throwable ignored) {}
         return false;
@@ -97,11 +100,11 @@ public final class ServerPreflightManager {
         String pid = player.getUuidAsString();
         PendingAction pa = PENDING_ACTIONS.remove(pid);
         if (pa == null) {
-            CompassService.sendCompassMessage(player, "msg.preflight.none");
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.preflight.none"), false);
             return false;
         }
         if (pa.isExpired()) {
-            CompassService.sendCompassMessage(player, "msg.preflight.expired");
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.preflight.expired"), false);
             return false;
         }
         try {
@@ -113,7 +116,7 @@ public final class ServerPreflightManager {
             } else {
                 pa.action.run();
             }
-            CompassService.sendCompassMessage(player, "msg.preflight.executed", "desc", pa.description, "blocks", String.valueOf(pa.blocks));
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.preflight.executed", "desc", pa.description, "blocks", String.valueOf(pa.blocks)), false);
             return true;
         } catch (Throwable ignored) {
             return false;

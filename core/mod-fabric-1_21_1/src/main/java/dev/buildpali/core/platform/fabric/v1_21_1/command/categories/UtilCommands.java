@@ -239,6 +239,16 @@ public final class UtilCommands {
         util.then(CommandManager.literal("cancel")
             .executes(JobControlCommands::handleCancelAll));
 
+        // /bp util confirm — FastAsyncWorldEdit's /confirm: runs the edit held for being over your limit
+        //     (or the GUI paste held for being over the server's). The hold message named "/bp confirm",
+        //     which didn't exist.
+        util.then(CommandManager.literal("confirm")
+            .executes(ctx -> {
+                var player = ctx.getSource().getPlayer();
+                if (player == null) return 0;
+                return dev.buildpali.core.platform.fabric.v1_21_1.service.ServerPreflightManager.confirmPendingAction(player) ? 1 : 0;
+            }));
+
         util.then(CommandManager.literal("limit")
             .executes(UtilCommandExecutor::executeLimitInfo)
             .then(CommandManager.argument("blocks", IntegerArgumentType.integer(1, 20_000_000))
