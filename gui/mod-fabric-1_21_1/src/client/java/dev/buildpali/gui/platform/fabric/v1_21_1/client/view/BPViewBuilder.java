@@ -24,6 +24,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.*;
 public class BPViewBuilder {
 
     public static final int PANEL_WIDTH = 260;
+    // The dark preset's values, kept for callers; what is drawn comes from EditorStyle.
     public static final int COL_BG      = 0xFF1A1A1A;
     public static final int COL_SURFACE = 0xFF242424;
     public static final int COL_SECTION = 0xFF2C2C2C;
@@ -34,21 +35,21 @@ public class BPViewBuilder {
 
     public static FlowLayout sectionHeader(String label) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18));
-        row.surface(Surface.flat(COL_SECTION)).padding(Insets.of(3, 6, 3, 6));
-        row.child(Components.label(Text.literal(label)).color(Color.ofArgb(COL_ACCENT)));
+        row.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.SECTION_BG)).padding(Insets.of(3, 6, 3, 6));
+        row.child(Components.label(Text.literal(label)).color(Color.ofArgb(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.ACCENT))));
         return row;
     }
 
     public static FlowLayout separator() {
         FlowLayout line = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
-        line.surface(Surface.flat(COL_BORDER));
+        line.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.BORDER));
         return line;
     }
 
     public static FlowLayout infoLabel(String text) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.padding(Insets.of(1, 0, 3, 2));
-        row.child(Components.label(Text.literal(text)).color(Color.ofArgb(COL_MUTED)));
+        row.child(Components.label(Text.literal(text)).color(Color.ofArgb(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT_MUTED))));
         return row;
     }
 
@@ -105,7 +106,7 @@ public class BPViewBuilder {
 
         if (label != null && !label.isEmpty()) {
             var nameLabel = Components.label(Text.literal(label));
-            nameLabel.color(Color.ofArgb(COL_TEXT));
+            nameLabel.color(Color.ofArgb(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT)));
             col.child(w(nameLabel));
         }
 
@@ -174,7 +175,7 @@ public class BPViewBuilder {
         row.child(w(stepBtn("++", () -> setValue.accept(val[0] + bigStep))));
         row.child(w(valueBox));
         var unitLabel = Components.label(Text.literal(unit == null ? "" : unit));
-        unitLabel.color(Color.ofArgb(COL_MUTED));
+        unitLabel.color(Color.ofArgb(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT_MUTED)));
         unitLabel.sizing(Sizing.fixed(28), Sizing.content());
         row.child(w(unitLabel));
 
@@ -184,7 +185,7 @@ public class BPViewBuilder {
             setValue.accept(current);
         });
         size(resetBtn, Sizing.fixed(16), Sizing.fixed(16));
-        resetBtn.renderer(ButtonComponent.Renderer.flat(0xFF252528, 0xFF3D3D42, 0xFF18181A));
+        resetBtn.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.button());
         tooltip(resetBtn, Text.translatable("gui.builder.reset_tooltip", disp.apply(current) + (unit != null && !unit.isEmpty() ? " " + unit : "")));
         row.child(w(resetBtn));
 
@@ -219,7 +220,7 @@ public class BPViewBuilder {
 
         if (label != null && !label.isEmpty()) {
             var nameLabel = Components.label(Text.literal(label));
-            nameLabel.color(Color.ofArgb(COL_TEXT));
+            nameLabel.color(Color.ofArgb(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT)));
             col.child(w(nameLabel));
         }
 
@@ -279,7 +280,7 @@ public class BPViewBuilder {
         row.child(w(stepBtn("++", () -> setIndex.accept(idx[0] + bigStep))));
         row.child(w(valueBox));
         var unitLabel = Components.label(Text.literal(unit == null ? "" : unit));
-        unitLabel.color(Color.ofArgb(COL_MUTED));
+        unitLabel.color(Color.ofArgb(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT_MUTED)));
         unitLabel.sizing(Sizing.fixed(28), Sizing.content());
         row.child(w(unitLabel));
 
@@ -290,7 +291,7 @@ public class BPViewBuilder {
             setIndex.accept(defaultIndex);
         });
         size(resetBtn, Sizing.fixed(16), Sizing.fixed(16));
-        resetBtn.renderer(ButtonComponent.Renderer.flat(0xFF252528, 0xFF3D3D42, 0xFF18181A));
+        resetBtn.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.button());
         tooltip(resetBtn, Text.translatable("gui.builder.reset_tooltip", current + (unit != null && !unit.isEmpty() ? " " + unit : "")));
         row.child(w(resetBtn));
 
@@ -300,7 +301,7 @@ public class BPViewBuilder {
     private static ButtonComponent stepBtn(String glyph, Runnable onPress) {
         var btn = Components.button(Text.literal(glyph), b -> onPress.run());
         size(btn, Sizing.fixed(glyph.length() >= 2 ? 16 : 12), Sizing.fixed(16));
-        btn.renderer(ButtonComponent.Renderer.flat(0xFF2A2A2E, 0xFF3D3D44, 0xFF1A1A1C));
+        btn.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.button());
         btn.textShadow(false);
         return btn;
     }
@@ -327,7 +328,7 @@ public class BPViewBuilder {
 
         ButtonComponent display = Components.button(Text.literal(opts[sel[0]] + "   \u25be"), b -> {});
         size(display, Sizing.fill(100), Sizing.fixed(20));
-        display.renderer(ButtonComponent.Renderer.flat(0xFF222226, 0xFF3D3D42, 0xFF141416));
+        display.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.button());
 
         final Runnable[] rebuild = new Runnable[1];
         rebuild[0] = () -> {
@@ -344,7 +345,7 @@ public class BPViewBuilder {
                         rebuild[0].run();
                     });
                     size(opt, Sizing.fill(100), Sizing.fixed(18));
-                    opt.renderer(ButtonComponent.Renderer.flat(cur ? 0xFF2A3550 : 0xFF1B1B1F, 0xFF33384A, 0xFF141416));
+                    opt.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.chip(cur));
                     opt.textShadow(false);
                     list.child(w(opt));
                 }

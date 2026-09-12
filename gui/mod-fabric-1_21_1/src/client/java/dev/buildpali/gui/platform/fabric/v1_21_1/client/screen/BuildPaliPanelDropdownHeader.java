@@ -68,7 +68,7 @@ public final class BuildPaliPanelDropdownHeader {
 
         // 1. 헤더 상단 바 (아이콘 드롭다운 + 플로팅 라벨 + 닫기 버튼)
         FlowLayout headerBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(HEADER_H));
-        headerBar.surface(Surface.flat(0xFF1B1B1F));
+        headerBar.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.PANEL_HEADER_BG));
         headerBar.padding(Insets.of(2, 2, 4, 4));
         headerBar.verticalAlignment(VerticalAlignment.CENTER);
 
@@ -105,7 +105,7 @@ public final class BuildPaliPanelDropdownHeader {
 
         // (2) 플로팅 라벨 (Floating Label / Pill Badge)
         FlowLayout floatingLabelPill = Containers.horizontalFlow(Sizing.content(), Sizing.fixed(20));
-        floatingLabelPill.surface(Surface.flat(0xFF26262C));
+        floatingLabelPill.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.PILL_BG));
         floatingLabelPill.padding(Insets.of(2, 2, 6, 6));
         floatingLabelPill.verticalAlignment(VerticalAlignment.CENTER);
         floatingLabelPill.horizontalAlignment(HorizontalAlignment.LEFT);
@@ -143,7 +143,7 @@ public final class BuildPaliPanelDropdownHeader {
         // 2. 드롭다운 팝오버 메뉴 (dropdownOpen == true 일 때 렌더링)
         if (dropdownOpen) {
             FlowLayout popover = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-            popover.surface(Surface.flat(0xF018181C));
+            popover.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.POPUP_BG));
             popover.padding(Insets.of(4));
             popover.gap(2);
 

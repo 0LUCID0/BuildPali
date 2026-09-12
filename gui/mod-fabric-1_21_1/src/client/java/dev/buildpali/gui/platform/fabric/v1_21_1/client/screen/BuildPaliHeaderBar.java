@@ -35,7 +35,7 @@ public class BuildPaliHeaderBar {
 
     public FlowLayout createHeaderBar() {
         container = Containers.horizontalFlow(Sizing.fill(), Sizing.fixed(TOOLBAR_H));
-        container.surface(Surface.flat(C_TOOLBAR));
+        container.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TOOLBAR_BG));
         container.padding(Insets.of(4, 4, 2, 2));
         container.verticalAlignment(VerticalAlignment.CENTER);
 
@@ -75,7 +75,7 @@ public class BuildPaliHeaderBar {
         center.horizontalAlignment(HorizontalAlignment.CENTER);
 
         FlowLayout commandCenterPill = Containers.horizontalFlow(Sizing.fixed(300), Sizing.fixed(20));
-        commandCenterPill.surface(Surface.flat(0xFF252529));
+        commandCenterPill.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.PILL_BG));
         commandCenterPill.padding(Insets.of(1, 1, 6, 6));
         commandCenterPill.verticalAlignment(VerticalAlignment.CENTER);
         commandCenterPill.gap(4);
@@ -86,7 +86,7 @@ public class BuildPaliHeaderBar {
 
         // 안내 라벨
         var hintLabel = Components.label(Text.translatable("gui.header.command_center_label"));
-        hintLabel.color(Color.ofArgb(0xFF8A8A92));
+        hintLabel.color(Color.ofArgb(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT_MUTED)));
         commandCenterPill.child(w(hintLabel));
 
         // 우측 스페이서

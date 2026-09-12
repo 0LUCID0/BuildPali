@@ -64,7 +64,10 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
 
         // 1-2. 반투명 유리 슬라이더 (실제 panelGlassOpacity 바인딩)
         int initialOpacity = state.panelGlassOpacity > 0 ? state.panelGlassOpacity : 85;
-        var opacitySlider = buildSliderRow(Text.translatable("gui.settings.theme.opacity.label").getString(), 10, 100, initialOpacity, Text.translatable("gui.settings.theme.opacity.unit").getString(), v -> state.panelGlassOpacity = v);
+        var opacitySlider = buildSliderRow(Text.translatable("gui.settings.theme.opacity.label").getString(), 10, 100, initialOpacity, Text.translatable("gui.settings.theme.opacity.unit").getString(), v -> {
+            state.panelGlassOpacity = v;
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.setOpacity(v);
+        });
         tooltip(opacitySlider, Text.translatable("gui.settings.theme.opacity.tip"));
         body2D.child(opacitySlider);
 
@@ -82,12 +85,53 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
         // 1-3. 2D GUI 액센트 색상 커스텀 Hex 피커
         CustomColorPicker guiAccentPicker = new CustomColorPicker(Text.translatable("gui.settings.theme.accent.label").getString(), state.uiAccentColor, color -> {
             state.uiAccentColor = color;
-            EditorConfigPersistenceManager.autoSaveSettings();
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.setOverride(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.ACCENT, color);   // saves and repaints
         });
         tooltip(guiAccentPicker.getLayout(), Text.translatable("gui.settings.theme.accent.tip"));
         body2D.child(guiAccentPicker.getLayout());
 
         panel.child(acc2D.getContainer());
+
+        // ── Style editor (Axiom's): every colour of the editor, shareable as one line ──
+        AccordionSection accStyle = new AccordionSection(Text.translatable("gui.settings.style.header").getString(), false);
+        FlowLayout styleBody = accStyle.getBody();
+        revertTo = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.export();
+        var nameBox = Components.textBox(Sizing.fill(100), dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.name());
+        nameBox.setMaxLength(40);
+        nameBox.setPlaceholder(Text.translatable("gui.settings.style.name"));
+        nameBox.onChanged().subscribe(v -> dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.setName(v));
+        styleBody.child(Components.label(Text.translatable("gui.settings.style.name")).color(Color.ofArgb(0xFFCCCCCC)));
+        styleBody.child(w(nameBox));
+        FlowLayout actions1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        actions1.gap(4);
+        actions1.child(w(styleBtn(Text.translatable("gui.settings.style.reset").getString(), () -> {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.resetOverrides();
+            rebuildStyleRows();
+        })));
+        actions1.child(w(styleBtn(Text.translatable("gui.settings.style.revert").getString(), () -> {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.importStyle(revertTo);
+            rebuildStyleRows();
+        })));
+        styleBody.child(actions1);
+        FlowLayout actions2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        actions2.gap(4);
+        actions2.child(w(styleBtn(Text.translatable("gui.settings.style.export").getString(), () -> {
+            MinecraftClient.getInstance().keyboard.setClipboard(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.export());
+            EditorState.get().showToast(Text.translatable("gui.settings.style.copied").getString(), false);
+        })));
+        actions2.child(w(styleBtn(Text.translatable("gui.settings.style.import").getString(), () -> {
+            String why = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.importStyle(MinecraftClient.getInstance().keyboard.getClipboard());
+            EditorState.get().showToast(why == null
+                ? Text.translatable("gui.settings.style.imported").getString()
+                : Text.translatable("gui.settings.style.import_failed", why).getString(), why != null);
+            rebuildStyleRows();
+        })));
+        styleBody.child(actions2);
+        styleRows = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        styleRows.gap(4);
+        styleBody.child(styleRows);
+        rebuildStyleRows();
+        panel.child(accStyle.getContainer());
 
         // ── 아코디언 섹션 2: 3D 월드 뷰포트 오버레이 테마 ──
         AccordionSection acc3D = new AccordionSection(Text.translatable("gui.settings.theme.sec.world").getString(), true);
@@ -129,12 +173,50 @@ public final class UiThemeSettingsPanel implements SettingsCategoryPanel {
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
             state.selectedThemePreset = index;
             refreshPresetHighlights(state);
-            EditorConfigPersistenceManager.autoSaveSettings();
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.setPreset(index);   // saves and repaints
+            rebuildStyleRows();
         });
         size(btn, Sizing.fill(50), Sizing.fixed(18));
         btn.renderer(ButtonComponent.Renderer.flat(active ? 0xFF4A9EFF : 0xFF2D2D32, 0xFF357ABD, 0xFF18181A));
         tooltip(btn, Text.translatable("gui.settings.theme.preset.tip", title));
         presetButtons.add(btn);
+        return btn;
+    }
+
+    /** The style editor's colour rows: one picker per token, rebuilt after a preset, reset or import. */
+    private FlowLayout styleRows;
+    /** What Revert goes back to: the style when this tab was opened. */
+    private String revertTo = "";
+
+    private void rebuildStyleRows() {
+        if (styleRows == null) return;
+        styleRows.clearChildren();
+        for (dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token t : dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.values()) {
+            String label = Text.translatable("gui.settings.style.token." + t.key).getString()
+                + (dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.isOverridden(t) ? " *" : "");
+            int shown = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.isOverridden(t) || t != dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.WINDOW_BG ? dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(t) : dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.presetColor(t);
+            if (t == dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.WINDOW_BG) shown = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.isOverridden(t) ? overriddenWindowBg() : dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.presetColor(t);
+            CustomColorPicker picker = new CustomColorPicker(label, shown, c -> dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.setOverride(t, c));
+            styleRows.child(picker.getLayout());
+        }
+    }
+
+    /** The window background as set (without the opacity the palette applies on top). */
+    private static int overriddenWindowBg() {
+        String line = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.export();
+        for (String part : line.split(";")) {
+            if (part.startsWith("window_bg=")) {
+                Integer c = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.parseColor(part.substring("window_bg=".length()));
+                if (c != null) return c;
+            }
+        }
+        return dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.presetColor(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.WINDOW_BG);
+    }
+
+    private static ButtonComponent styleBtn(String title, Runnable action) {
+        var btn = Components.button(Text.literal(title), b -> action.run());
+        size(btn, Sizing.fill(50), Sizing.fixed(18));
+        btn.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.button());
         return btn;
     }
 

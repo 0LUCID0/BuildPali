@@ -38,9 +38,9 @@ public class BuildPaliStatusBar {
             int w = component.width();
             int h = component.height();
             // 1px 상단 경계선
-            context.fill(x, y, x + w, y + 1, 0xFF27272A);
+            context.fill(x, y, x + w, y + 1, dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.SEPARATOR));
             // 메인 배경 (#141416)
-            context.fill(x, y + 1, x + w, y + h, 0xFF141416);
+            context.fill(x, y + 1, x + w, y + h, dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.STATUS_BAR_BG));
         });
         statusBar.padding(Insets.of(1, 1, 6, 6));
         statusBar.verticalAlignment(VerticalAlignment.CENTER);

@@ -59,8 +59,18 @@ public final class EditorConfigPersistenceManager {
      * 클라이언트 최초 로드 시 호출 (1회 보장).
      */
     public static synchronized void ensureLoaded() {
+        ensureLoaded(EditorState.get());
+    }
+
+    /**
+     * Loads into {@code target} — EditorState passes itself from its constructor, where
+     * EditorState.get() is still null. Loading into get() there copied into nothing, so the saved
+     * settings were never read back at start-up (only the key bindings were).
+     */
+    public static synchronized void ensureLoaded(EditorSettingsState target) {
         if (!initialized) {
-            loadSettings();
+            loadSettings(target);
+            syncStyle(target);   // also with no settings file yet: the defaults' opacity
             initialized = true;
         }
     }
@@ -69,6 +79,11 @@ public final class EditorConfigPersistenceManager {
      * 디스크에서 설정을 읽어 EditorState 및 BuildPaliKeybindingManager에 반영합니다.
      */
     public static synchronized void loadSettings() {
+        loadSettings(EditorState.get());
+    }
+
+    public static synchronized void loadSettings(EditorSettingsState target) {
+        if (target == null) return;
         if (!Files.exists(CONFIG_PATH)) {
             LOGGER.info("Editor settings config not found, using defaults: {}", CONFIG_PATH);
             return;
@@ -82,7 +97,8 @@ public final class EditorConfigPersistenceManager {
             }
 
             // 1. EditorSettingsState 복원
-            copySettings(dto.settings, EditorState.get());
+            copySettings(dto.settings, target);
+            syncStyle(target);   // the editor's colours follow the saved theme
 
             // 2. 단축키 복원
             if (dto.keybindings != null && !dto.keybindings.isEmpty()) {
@@ -96,7 +112,7 @@ public final class EditorConfigPersistenceManager {
             }
 
             // 3. 백엔드 AI 설정 동기화
-            syncWithAiBackend(EditorState.get());
+            syncWithAiBackend(target);
 
             LOGGER.info("Successfully loaded editor settings from {}", CONFIG_PATH);
         } catch (Exception e) {
@@ -144,11 +160,23 @@ public final class EditorConfigPersistenceManager {
         saveSettings();
     }
 
+    /** Puts the theme settings into the editor's palette (EditorStyle). */
+    public static void syncStyle() {
+        syncStyle(EditorState.get());
+    }
+
+    public static void syncStyle(EditorSettingsState s) {
+        if (s == null) return;
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.load(
+            s.selectedThemePreset, s.styleOverrides, s.uiAccentColor, s.panelGlassOpacity, s.styleName);
+    }
+
     /**
      * 기본값 복원 후 즉시 디스크에 저장합니다.
      */
     public static synchronized void resetSettings() {
         EditorState.get().resetDefaults();
+        syncStyle();
         BuildPaliKeybindingManager.get().resetAllDefaults();
         saveSettings();
         LOGGER.info("Editor settings reset to defaults and saved.");
@@ -241,6 +269,11 @@ public final class EditorConfigPersistenceManager {
         dest.verboseLogging = src.verboseLogging;
 
         dest.panelGlassOpacity = src.panelGlassOpacity;
+        // the theme tab: these were saved in the file but never read back
+        dest.selectedThemePreset = src.selectedThemePreset;
+        dest.uiAccentColor = src.uiAccentColor;
+        dest.styleOverrides = src.styleOverrides != null ? src.styleOverrides : "";
+        dest.styleName = src.styleName != null ? src.styleName : "";
     }
 
     /**

@@ -56,6 +56,11 @@ public final class EditorInteractionTestHarness {
     private static String weBiomeHere = "?";
     private static int fluidWaterMid = -1;
     private static boolean fluidLoggedMid = false;
+    private static String styleBefore = "", styleExported = "", styleImportError = "";
+    private static int styleMagentaBefore = -1, styleMagentaSet = -1, styleMagentaReset = -1, styleMagentaImported = -1;
+    private static int styleStep = 0, styleBright = -1;
+    private static boolean styleLightButton = false, stylePresetLight = false;
+    private static String styleSaved = "";
     private static int rebuildStarted = -1, rebuildMidClient = -1, rebuildMidServer = -1;
     private static boolean rebuildTopHidden = false;
     private static boolean rulesInvulnBefore = true;
@@ -556,6 +561,29 @@ public final class EditorInteractionTestHarness {
     private static net.minecraft.client.option.CloudRenderMode cloudsBefore = net.minecraft.client.option.CloudRenderMode.FANCY;
 
     /** The current frame's pixels (ABGR), optionally saved as {@code file}; null if it failed. */
+    /**
+     * The share (percent) of the right dock's background showing magenta, or (bright) near-white —
+     * sampled from a screenshot, below the header and above the status bar. Magenta has red and
+     * blue high and green low, so the pixel byte order doesn't matter.
+     */
+    private static int dockShare(boolean bright) {
+        if (!(MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr)) return -1;
+        int[] px = grabPixels(null);
+        int fw = MC.getFramebuffer().textureWidth, fh = MC.getFramebuffer().textureHeight;
+        if (px == null || px.length != fw * fh) return -1;
+        double k = fw / (double) scr.width;
+        int x0 = (int) ((scr.width - scr.getRightReservedWidth() + 3) * k), x1 = (int) ((scr.width - 3) * k);
+        int y0 = (int) (40 * k), y1 = (int) ((scr.height - 24) * k);
+        int n = 0, hit = 0;
+        for (int y = y0; y < y1; y += 3) for (int x = x0; x < x1; x += 3) {
+            int c = px[y * fw + x];
+            int lo = c & 0xFF, mid = (c >> 8) & 0xFF, hi = (c >> 16) & 0xFF;
+            n++;
+            if (bright ? (lo > 200 && mid > 190 && hi > 180) : (lo > 170 && hi > 170 && mid < 90)) hit++;
+        }
+        return n == 0 ? -1 : hit * 100 / n;
+    }
+
     private static int[] grabPixels(String file) {
         try {
             NativeImage img = ScreenshotRecorder.takeScreenshot(MC.getFramebuffer());
@@ -2987,7 +3015,9 @@ public final class EditorInteractionTestHarness {
                     if (z == 5 && !stone) holes++;
                     if (!stone && !serverHas(p, "minecraft:air")) other++;
                 }
-                return (offPlane > 5 && holes > 5 && other == 0)
+                // the seed is random each run: off-plane counts have ranged 4..46 (holes 26..57), so
+                // ask for movement both ways rather than a fixed share of it
+                return (offPlane > 0 && holes > 5 && offPlane + holes > 12 && other == 0)
                     ? "PASS the wall wobbled: " + offPlane + " stone moved off its plane, " + holes + " gaps in it, nothing else appeared"
                     : "FAIL offPlane=" + offPlane + " holes=" + holes + " other=" + other + " (0/0 = nothing moved)";
             }, 2));
@@ -3939,6 +3969,77 @@ public final class EditorInteractionTestHarness {
                     ? "PASS two dabs 6 blocks apart joined into an unbroken 7-block line, one block thick"
                     : "FAIL line " + line + "/7 (2 = the dabs weren't joined) oneThick=" + thin;
             }, 2));
+
+        // 스타일 편집기 — Axiom 의 Style Editor. 창 배경을 자홍색으로 바꾸면 오른쪽 도크가 실제로
+        //     자홍색으로 칠해져야 하고(예전 테마 설정은 저장만 되고 아무 데서도 안 읽혔다), 내보낸 한 줄을
+        //     초기화 뒤 가져오면 다시 같은 색이 된다. 설정 창의 "라이트" 프리셋 버튼은 도크를 밝게 한다.
+        //     끝나면 원래 스타일로 되돌린다.
+        CASES.add(new Case("ui.style_editor_recolors", 128,
+            () -> {
+                styleBefore = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.export();
+                styleStep = 0;
+                if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
+                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.WORLD);
+                }
+            },
+            () -> styleStep = 0,
+            () -> {},
+            // one step per tick, so a frame is drawn between a change and the screenshot of it
+            () -> {
+                switch (styleStep++) {
+                    case 0 -> {
+                        styleMagentaBefore = dockShare(false);
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.setOverride(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.WINDOW_BG, 0xFFFF00FF);
+                        styleExported = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.export();
+                    }
+                    case 2 -> {
+                        styleMagentaSet = dockShare(false);
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.resetOverrides();
+                    }
+                    case 4 -> {
+                        styleMagentaReset = dockShare(false);
+                        String why = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.importStyle(styleExported);
+                        styleImportError = why == null ? "" : why;
+                    }
+                    case 6 -> {
+                        styleMagentaImported = dockShare(false);
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.resetOverrides();
+                        if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) scr.openSettingsModal(1);
+                    }
+                    case 10 -> {   // the settings window's light preset button, pressed as a click does
+                        var light = findButton(net.minecraft.text.Text.translatable("gui.settings.theme.preset.light").getString());
+                        styleLightButton = light != null;
+                        if (light != null) light.onPress();
+                        stylePresetLight = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.preset() == 3;
+                        if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) scr.closeSettingsModal();
+                    }
+                    case 12 -> {
+                        styleBright = dockShare(true);
+                        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.setPreset(0);
+                        styleSaved = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().styleOverrides;
+                        return true;
+                    }
+                    default -> { }
+                }
+                return false;
+            },
+            () -> {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.importStyle(styleBefore);   // the style as it was
+                if (worldSidebarOpened && MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) scr.toggleRightSidebarCollapse();
+                boolean ok = styleMagentaBefore >= 0 && styleMagentaBefore < 2 && styleMagentaSet >= 15 && styleMagentaReset < 2
+                    && styleImportError.isEmpty() && styleMagentaImported >= 15 && styleExported.contains("window_bg=FFFF00FF")
+                    && styleLightButton && stylePresetLight && styleBright >= 15 && styleSaved.startsWith("BPStyle1");
+                return ok
+                    ? "PASS window background magenta: the dock turned magenta (" + styleMagentaSet + "% of it), reset cleared it,"
+                        + " importing the exported line brought it back (" + styleMagentaImported + "%); the settings window's light"
+                        + " preset button lit the dock (" + styleBright + "% bright); the style is saved with the settings"
+                    : "FAIL magenta before/set/reset/imported=" + styleMagentaBefore + "/" + styleMagentaSet + "/" + styleMagentaReset
+                        + "/" + styleMagentaImported + "% import='" + styleImportError + "' exported=" + styleExported
+                        + " lightButton=" + styleLightButton + " preset->light=" + stylePresetLight + " bright=" + styleBright + "%"
+                        + " saved=" + styleSaved;
+            }, 0));
 
         // 9k) 에디터 단축키 — 설정 창에서 바꿀 수는 있었지만 에디터 안에서는 아무 동작도 안 했다.
         //     실제 에디터 화면의 keyPressed 로 누른다(화면 → 디스패처 → 패킷 전부 실제 경로).

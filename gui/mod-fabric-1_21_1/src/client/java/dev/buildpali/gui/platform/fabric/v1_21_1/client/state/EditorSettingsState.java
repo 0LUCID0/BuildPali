@@ -121,6 +121,10 @@ public class EditorSettingsState {
     public int panelGlassOpacity = 85; // 패널 유리 투명도 (10 ~ 100%)
     public int selectedThemePreset = 0; // 0: Deep Dark, 1: Cyberpunk, 2: Slate, 3: Light
     public int uiAccentColor = 0xFF4A9EFF; // 2D UI 액센트 색상
+    /** Style editor: the overridden colours, as EditorStyle.export() writes them ("" = the preset). */
+    public String styleOverrides = "";
+    /** Style editor: the theme's name. */
+    public String styleName = "";
     public int selectionBoxColor = 0xFF00E5FF; // 3D 선택 바운딩 박스
     public int hologramColor = 0xFF55FF55; // 3D 청사진 홀로그램
 
@@ -207,6 +211,8 @@ public class EditorSettingsState {
         panelGlassOpacity = 85;
         selectedThemePreset = 0;
         uiAccentColor = 0xFF4A9EFF;
+        styleOverrides = "";
+        styleName = "";
         selectionBoxColor = 0xFF00E5FF;
         hologramColor = 0xFF55FF55;
     }

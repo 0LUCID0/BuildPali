@@ -301,9 +301,7 @@ public class PanelViews {
     private static ButtonComponent armChip(String label, boolean armed, java.util.function.Consumer<ButtonComponent> onPress) {
         var btn = Components.button(Text.literal((armed ? "■ " : "□ ") + label), onPress::accept);
         size(btn, Sizing.content(), Sizing.fixed(16));
-        btn.renderer(armed
-                ? ButtonComponent.Renderer.flat(0xFF1D4ED8, 0xFF2563EB, 0xFF1E3A8A)
-                : ButtonComponent.Renderer.flat(0xFF2A2A2E, 0xFF3D3D44, 0xFF1A1A1C));
+        btn.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.chip(armed));   // the style editor's chip colours
         btn.textShadow(false);
         return btn;
     }
@@ -316,7 +314,7 @@ public class PanelViews {
             final int idx = i;
             var btn = Components.button(Text.literal(labels[i]), b -> onPick.accept(idx));
             size(btn, Sizing.content(), Sizing.fixed(16));
-            btn.renderer(ButtonComponent.Renderer.flat(0xFF2A2A2E, 0xFF3D3D44, 0xFF1A1A1C));
+            btn.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.button());
             btn.textShadow(false);
             row.child(w(btn));
         }

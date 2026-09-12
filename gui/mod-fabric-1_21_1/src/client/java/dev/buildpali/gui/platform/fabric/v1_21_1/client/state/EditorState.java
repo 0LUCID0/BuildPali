@@ -20,7 +20,8 @@ public final class EditorState extends EditorToolState {
 
     private static final EditorState INSTANCE = new EditorState();
     private EditorState() {
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.ensureLoaded();
+        // into this instance: get() is still null while INSTANCE is being built
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.ensureLoaded(this);
     }
     public static EditorState get() { return INSTANCE; }
 

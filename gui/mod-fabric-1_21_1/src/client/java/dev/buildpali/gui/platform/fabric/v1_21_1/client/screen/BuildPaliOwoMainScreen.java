@@ -282,6 +282,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     @Override
     protected void init() {
         super.init();
+        // a style change is saved with the settings and repaints the labels (surfaces and
+        // buttons read the palette as they draw)
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.setOnChange(this::onStyleChanged);
 
         lifecycleManager = new GuiLifecycleManager(this.client);
         lifecycleManager.initialize(this.width, this.height);
@@ -417,6 +420,10 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         if (uiAdapter != null) uiAdapter.inflateAndMount();
     }
 
+    public void closeSettingsModal() {
+        modalCoordinator.closeSettingsModal();
+    }
+
     public static void openSettings(int categoryIndex) {
         var client = MinecraftClient.getInstance();
         if (client != null && client.currentScreen instanceof BuildPaliOwoMainScreen screen) {
@@ -536,6 +543,19 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         splitterHandler.updateBodyLayoutWidths(centerViewportContainer, activitySidebarManager, this.width);
     }
 
+    /** The style editor changed a colour: remember it and rebuild what caches colours. */
+    public void onStyleChanged() {
+        var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+        st.selectedThemePreset = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.preset();
+        st.styleOverrides = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.export();
+        st.styleName = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.name();
+        st.uiAccentColor = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.ACCENT);
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.autoSaveSettings();
+        rebuildAllDockTabs();
+        if (headerBarManager != null) headerBarManager.rebuild();
+    }
+
     public void onUiScaleChanged() {
         updateBodyLayoutWidths();
         rebuildAllDockTabs();
@@ -559,6 +579,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     public void removed() {
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.setOnChange(null);
         cleanupAndRestore();
         super.removed();
     }
