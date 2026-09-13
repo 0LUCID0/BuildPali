@@ -140,6 +140,26 @@ public final class EditorInteractionTestHarness {
     private static final java.util.ArrayDeque<String> helpQueue = new java.util.ArrayDeque<>();
     private static final java.util.Map<String, String> helpFrom = new java.util.HashMap<>();
 
+    /** history.undo_big_chunk_edit: the column's corner, its states before, and what the set and the undo left. */
+    private static BlockPos bigCol = BlockPos.ORIGIN;
+    private static final java.util.Map<BlockPos, net.minecraft.block.BlockState> bigBefore = new java.util.HashMap<>();
+    private static int bigStone = -1;
+    private static int bigDiff = -1;
+
+    /** Cells of the 16×40×16 column at {@link #bigCol} that are stone, and that differ from {@link #bigBefore}. */
+    private static int[] bigColumnState() {
+        return onServer(sv -> {
+            var w = sv.getOverworld();
+            int stone = 0, diff = 0;
+            for (var e : bigBefore.entrySet()) {
+                var st = w.getBlockState(e.getKey());
+                if (st.isOf(net.minecraft.block.Blocks.STONE)) stone++;
+                if (!st.equals(e.getValue())) diff++;
+            }
+            return new int[]{stone, diff};
+        }, new int[]{-1, -1});
+    }
+
     /** help.bare_equals_help: the commands asked, and each one's lines and links. */
     private static final List<String> pageCmds = new ArrayList<>();
     private static final java.util.Map<String, List<String>> pageOut = new java.util.LinkedHashMap<>();
@@ -6422,6 +6442,53 @@ public final class EditorInteractionTestHarness {
                 return (ok ? "PASS " : "FAIL ") + pageCmds.size() + " pages read, " + cats.size() + " categories"
                     + "; different from their help page " + differ + "; bare commands not warning+help " + bareWrong
                     + "; util filling group " + groupOk + "; root list missing or without a hover " + unlisted;
+            }, 0));
+
+        // 한 청크에 8192 블록이 넘는 편집(16×40×16)을 되돌리면 전부 돌아온다: 배치 큐가 큰 배치를 조각내면 조각마다 다른
+        //     id 로 바뀐 블록을 알렸고, 기록은 조각을 몰라서 다 버렸다 — 되돌리기가 그 편집을 통째로 남겼다(속도 측정의
+        //     4M 되돌리기가 끝나지 않던 까닭). 케이스 칸(16³)엔 안 들어가서 칸 서쪽 청크 하나에서 하고, 칸마다 서버에서 센다.
+        CASES.add(new Case("history.undo_big_chunk_edit", 186,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(186);
+                bigCol = new BlockPos(((r.getX() - 32) >> 4) << 4, r.getY(), (r.getZ() >> 4) << 4);
+                bigBefore.clear();
+                bigBefore.putAll(onServer(sv -> {
+                    java.util.Map<BlockPos, net.minecraft.block.BlockState> m = new java.util.HashMap<>();
+                    for (int x = 0; x < 16; x++) for (int y = 0; y < 40; y++) for (int z = 0; z < 16; z++) {
+                        BlockPos p = bigCol.add(x, y, z);
+                        m.put(p, sv.getOverworld().getBlockState(p));
+                    }
+                    return m;
+                }, new java.util.HashMap<BlockPos, net.minecraft.block.BlockState>()));
+                runCommand("sel pos1 " + xyz(bigCol).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(bigCol.add(15, 39, 15)).replace(',', ' '));
+                runCommand("edit set stone");
+                bigStone = -1;
+                bigDiff = -1;
+                extraStep = 0;
+                perfWait = 0;
+            },
+            () -> { },
+            () -> {
+                int[] s = bigColumnState();
+                if (extraStep == 0) {
+                    if (s[0] < bigBefore.size() && ++perfWait < 150) return false;
+                    bigStone = s[0];
+                    runCommand("history undo");
+                    extraStep = 1;
+                    perfWait = 0;
+                    return false;
+                }
+                if (s[1] > 0 && ++perfWait < 150) return false;
+                bigDiff = s[1];
+                return true;
+            },
+            () -> {
+                extraStep = 0;
+                boolean ok = bigBefore.size() == 10240 && bigStone == 10240 && bigDiff == 0;
+                return (ok ? "PASS " : "FAIL ") + "set stone on a 16x40x16 column in one chunk: " + bigStone + " of " + bigBefore.size()
+                    + " stone; after one undo " + bigDiff + " cells differ from before";
             }, 0));
 
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가

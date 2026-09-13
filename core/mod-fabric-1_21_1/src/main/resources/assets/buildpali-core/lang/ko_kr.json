@@ -310,7 +310,7 @@
     "msg.speed.current":  "{prefix} §a현재 속도: §f{speed}x",
     "msg.sp.enabled":  "{prefix} §a슈퍼픽악스 활성화: §f{mode}§a (반경: {radius})",
     "msg.set.start":  "{prefix} §e설정 중 §f{count}§e...",
-    "msg.set.complete":  "{prefix} §a설정 §f{count}§a ({time}s)",
+    "msg.set.complete":  "{prefix} §a{job} §f{count}§a블록 ({time}s)",
     "msg.smooth.success":  "{prefix} §a스무딩 §f{count}§a ({iterations}x)",
     "msg.shape.start":  "{prefix} §e{shape} 생성 중: §f{count}...",
     "msg.schem.saved":  "{prefix} §a저장 §f{name}§a (§f{blocks}§a)",

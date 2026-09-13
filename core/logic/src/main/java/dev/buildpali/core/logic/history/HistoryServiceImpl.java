@@ -184,6 +184,8 @@ public class HistoryServiceImpl implements BranchHistoryService {
                 h.redoBranchIndex = -1;
                 done++;
             }
+            // the undo is over when its blocks are in the world, not when they're queued for it
+            if (done > 0) world.flush();
             return done;
         }
     }
@@ -204,6 +206,7 @@ public class HistoryServiceImpl implements BranchHistoryService {
                 h.redoBranchIndex = -1;
                 done++;
             }
+            if (done > 0) world.flush();
             return done;
         }
     }

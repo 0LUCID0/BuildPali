@@ -375,7 +375,10 @@ public class BatchQueueImpl implements BatchQueue {
 
         if (positions == null || blockIds == null) return;
 
-        String batchId = qb.batch.getBatchId();
+        // a part of a split batch reports its blocks as the batch's: history registered the batch, not its parts,
+        // and dropped every block of a part (an edit with more than 8192 blocks in one chunk lost its undo)
+        String batchId = qb.batch instanceof ChunkedBatchOperation
+            ? ((ChunkedBatchOperation) qb.batch).parent.getBatchId() : qb.batch.getBatchId();
         int successCount = 0;
         int failureCount = 0;
 

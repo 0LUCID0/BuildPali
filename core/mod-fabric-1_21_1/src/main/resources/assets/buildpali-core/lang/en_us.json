@@ -634,7 +634,7 @@
     "msg.sel.undo.success":  "{prefix} §a↩ Selection undone",
     "msg.wand.given":  "{prefix} §aWand given! L=pos1, R=pos2",
     "msg.sel.redo.success":  "{prefix} §a↪ Selection redone",
-    "msg.set.complete":  "{prefix} §aSet §f{count}§a in §f{time}s",
+    "msg.set.complete":  "{prefix} §a{job} §f{count}§a blocks in §f{time}s",
     "msg.remap.complete":  "{prefix} §aRemapped §f{count}§a blocks ({mappings} types, {time}s)",
     "msg.remap.start":  "{prefix} §eRemapping {from} → {to}...",
     "msg.butcher.complete":  "{prefix} §aKilled §f{count}§a entities",

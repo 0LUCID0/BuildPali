@@ -169,7 +169,9 @@ public final class ShapeProgressCoordinator {
         int totalBlocks = totalBlocksRef.get();
         LOGGER.log(Level.INFO, "[IDLE] Elapsed time: " + String.format("%.2f", elapsedSeconds) + "s");
 
+        // every job said "set N": a replace, a walls, an undo (an undo's end read like a set)
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.set.complete",
+            "job", jobName,
             "count", String.valueOf(totalBlocks),
             "time", String.format("%.2f", elapsedSeconds)), false);
 

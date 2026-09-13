@@ -12,6 +12,13 @@ import java.util.*;
 public class ChunkBatcher {
 
     /**
+     * Every batch's number, across flushes and sessions. It counted from 0 in each call, so a session's flushes
+     * named their batches alike (batch-0 every time, or the same chunk at the same place), and history — which
+     * follows an edit's batches by name — closed the edit when the first of a name finished and dropped the rest.
+     */
+    private static final java.util.concurrent.atomic.AtomicLong SEQUENCE = new java.util.concurrent.atomic.AtomicLong();
+
+    /**
      * Groups block changes into chunk-aligned batches for better performance.
      *
      * @param changes input block changes
@@ -37,14 +44,13 @@ public class ChunkBatcher {
 
         // Create batches
         List<BatchOperation> batches = new ArrayList<>();
-        int batchIndex = 0;
 
         for (Map.Entry<ChunkCoord, List<BatchOperation.BlockChange>> entry : chunkMap.entrySet()) {
             String batchId = String.format("%s-chunk-%d-%d-%d",
                 sourceId,
                 entry.getKey().x,
                 entry.getKey().z,
-                batchIndex++);
+                SEQUENCE.getAndIncrement());
 
             SimpleBatchOperation.Builder builder = new SimpleBatchOperation.Builder(batchId, sourceId)
                 .priority(basePriority);
@@ -84,7 +90,6 @@ public class ChunkBatcher {
         List<BatchOperation> batches = new ArrayList<>();
         SimpleBatchOperation.Builder currentBuilder = null;
         int currentSize = 0;
-        int batchIndex = 0;
 
         for (BatchOperation.BlockChange change : changes) {
             if (currentBuilder == null || currentSize >= maxBatchSize) {
@@ -92,7 +97,7 @@ public class ChunkBatcher {
                     batches.add(currentBuilder.build());
                 }
 
-                String batchId = String.format("%s-batch-%d", sourceId, batchIndex++);
+                String batchId = String.format("%s-batch-%d", sourceId, SEQUENCE.getAndIncrement());
                 currentBuilder = new SimpleBatchOperation.Builder(batchId, sourceId)
                     .priority(basePriority);
                 currentSize = 0;

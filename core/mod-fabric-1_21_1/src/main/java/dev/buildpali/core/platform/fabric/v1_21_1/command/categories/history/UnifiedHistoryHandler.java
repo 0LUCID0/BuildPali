@@ -31,6 +31,11 @@ public final class UnifiedHistoryHandler {
 
         switch (type.toLowerCase(Locale.ROOT)) {
             case "auto": {
+                // an edit still running or waiting is the latest thing done, though its history isn't written until it
+                // ends: "edit set" then "history undo" at once undid the selection before it, and left the edit. The
+                // block undo waits in the job queue behind it.
+                var queue = dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.get(playerId);
+                if (queue != null && (queue.getActiveCount() > 0 || queue.getQueuedCount() > 0)) return undoBlock(ctx, times);
                 // Smart detection: try in order: sel, block
                 UnifiedHistoryService.HistoryEntry.Type lastType = UnifiedHistoryService.getUndoType(playerId);
                 if (lastType == UnifiedHistoryService.HistoryEntry.Type.SELECTION_CHANGE) {
@@ -81,6 +86,9 @@ public final class UnifiedHistoryHandler {
 
         switch (type.toLowerCase(Locale.ROOT)) {
             case "auto": {
+                // a block undo still running or waiting is what was undone last (see executeUnified)
+                var queue = dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.get(playerId);
+                if (queue != null && (queue.getActiveCount() > 0 || queue.getQueuedCount() > 0)) return redoBlock(ctx, times);
                 // Redo what was undone last — the top of the *redo* stack.
                 UnifiedHistoryService.HistoryEntry.Type lastType = UnifiedHistoryService.getRedoType(playerId);
                 if (lastType != null) {

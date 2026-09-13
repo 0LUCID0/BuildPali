@@ -41,6 +41,37 @@ public class FabricWorldAccess implements WorldAccess {
     private final dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.Settings effects;
     private static final Logger LOGGER = Logger.getLogger(FabricWorldAccess.class.getName());
 
+    // ---- Writes made off the server thread ----
+    // Each used to be its own server.execute(): an undo of 4M blocks queued 4M tasks at once, which the server ran
+    // outside any budget — 10 s behind ("Can't keep up") and frozen for 27 s at a time, still going after 5 minutes.
+    // They queue per access and land a tick budget's worth at a time, like an edit's batches: the first of a burst
+    // right away (a few writes land as soon as server.execute put them), the rest at each tick's end. flush() waits.
+    private static final java.util.Set<FabricWorldAccess> WITH_WRITES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static boolean drainRegistered = false;
+    /** A flush places up to this many of its writes at once, as server.execute did; beyond that, the drain's pace. */
+    private static final int FLUSH_AT_ONCE = 8192;
+    private final java.util.concurrent.ConcurrentLinkedQueue<Runnable> writes = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    /** This access's writes not in the world yet. */
+    private final java.util.concurrent.atomic.AtomicInteger pending = new java.util.concurrent.atomic.AtomicInteger();
+
+    // ---- Reads made off the server thread ----
+    // world.getBlockState() off the server thread hands the chunk lookup to it and waits, every call: edit replace
+    // read a million blocks that way (61 s for 1M, set took 9). A read copies its chunk on the server thread once
+    // and reads the copy; a write of ours to that chunk (versions) makes the next read copy it again.
+    private record ChunkCopy(long version, int bottomSection,
+                             List<net.minecraft.world.chunk.PalettedContainer<BlockState>> sections,
+                             Map<BlockPos, NbtCompound> blockEntities) {}
+    private final Map<Long, ChunkCopy> chunkCopies = Collections.synchronizedMap(new java.util.LinkedHashMap<>(64, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Long, ChunkCopy> eldest) {
+            return size() > 1024;   // a few MB at most: 1024 chunks of copied sections
+        }
+    });
+    /** Writes of ours per chunk, so a copy taken before one isn't read after it. */
+    private final Map<Long, Long> chunkVersions = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Set before the first copy is taken: from then on every write counts (before, there's nothing to outdate). */
+    private volatile boolean copying = false;
+
     /** Physics on: for reading, and for writers with no player to ask. */
     public FabricWorldAccess(ServerWorld world) {
         this(world, true);
@@ -56,6 +87,77 @@ public class FabricWorldAccess implements WorldAccess {
     public FabricWorldAccess(ServerWorld world, dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.Settings effects) {
         this.world = world;
         this.effects = effects;
+        registerDrain();
+    }
+
+    /** Once per JVM: the queued writes land at every server tick's end; a stopped server's are dropped. */
+    private static void registerDrain() {
+        synchronized (WITH_WRITES) {
+            if (drainRegistered) return;
+            drainRegistered = true;
+        }
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(server -> drain(budgetNanos()));
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            for (FabricWorldAccess a : WITH_WRITES) {
+                a.writes.clear();
+                a.pending.set(0);
+            }
+            WITH_WRITES.clear();
+        });
+    }
+
+    /** The per-tick budget edits use (BuildPaliConfig's tickTimeBudgetMs). */
+    private static long budgetNanos() {
+        var config = dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices.getConfigSupplier();
+        int ms = config != null && config.get() != null ? config.get().getTickTimeBudgetMs() : 40;
+        return ms * 1_000_000L;
+    }
+
+    /** Queued writes, each access's oldest first, until {@code budgetNs} is spent. On the server thread. */
+    private static void drain(long budgetNs) {
+        if (WITH_WRITES.isEmpty()) return;
+        long end = System.nanoTime() + budgetNs;
+        int n = 0;
+        for (FabricWorldAccess a : WITH_WRITES) {
+            Runnable r;
+            while ((r = a.writes.poll()) != null) {
+                r.run();
+                if ((++n & 63) == 0 && System.nanoTime() > end) return;
+            }
+            WITH_WRITES.remove(a);
+            if (!a.writes.isEmpty()) WITH_WRITES.add(a);   // one came in after the last poll
+        }
+    }
+
+    /** All of this access's queued writes, now. On the server thread. */
+    private void placeQueued() {
+        Runnable r;
+        while ((r = writes.poll()) != null) r.run();
+    }
+
+    private static long chunkKey(int x, int z) {
+        return net.minecraft.util.math.ChunkPos.toLong(x >> 4, z >> 4);
+    }
+
+    /** The chunk around {@code bp} as it is now, copied on the server thread (or our copy, if no write of ours has passed it). */
+    private ChunkCopy chunkCopy(BlockPos bp) {
+        long key = chunkKey(bp.getX(), bp.getZ());
+        ChunkCopy copy = chunkCopies.get(key);
+        if (copy != null && copy.version() == chunkVersions.getOrDefault(key, 0L)) return copy;
+        int cx = bp.getX() >> 4, cz = bp.getZ() >> 4;
+        copying = true;
+        copy = world.getServer().submit(() -> {
+            net.minecraft.world.chunk.WorldChunk chunk = world.getChunk(cx, cz);
+            List<net.minecraft.world.chunk.PalettedContainer<BlockState>> sections = new ArrayList<>();
+            for (net.minecraft.world.chunk.ChunkSection s : chunk.getSectionArray()) sections.add(s.getBlockStateContainer().copy());
+            Map<BlockPos, NbtCompound> bes = new HashMap<>();
+            for (Map.Entry<BlockPos, BlockEntity> e : chunk.getBlockEntities().entrySet()) {
+                bes.put(e.getKey(), e.getValue().createNbtWithId(world.getRegistryManager()));
+            }
+            return new ChunkCopy(chunkVersions.getOrDefault(key, 0L), world.getBottomSectionCoord(), sections, bes);
+        }).join();
+        chunkCopies.put(key, copy);
+        return copy;
     }
 
     /** The biome at {@code pos}, for biome masks ($plains). */
@@ -73,21 +175,31 @@ public class FabricWorldAccess implements WorldAccess {
     public dev.buildpali.api.world.Block getBlock(BlockPos3i pos) {
         try {
             BlockPos bp = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
-            BlockState st = world.getBlockState(bp);
+            BlockState st;
+            NbtCompound beNbt = null;
+            var srv = world.getServer();
+            if (srv != null && !srv.isOnThread()) {
+                flush();   // what we wrote from here lands before we read it
+                ChunkCopy copy = chunkCopy(bp);
+                int i = (bp.getY() >> 4) - copy.bottomSection();
+                st = i < 0 || i >= copy.sections().size() ? Blocks.AIR.getDefaultState()
+                    : copy.sections().get(i).get(bp.getX() & 15, bp.getY() & 15, bp.getZ() & 15);
+                beNbt = copy.blockEntities().get(bp);
+            } else {
+                st = world.getBlockState(bp);
+                // Block-entity data (chest contents, sign text, ...). The old reflective lookup of
+                // createNbt()/writeNbt(NbtCompound) matched no 1.21 signature, so this was always
+                // null and copy/paste/undo emptied every container and blanked every sign.
+                BlockEntity be = world.getBlockEntity(bp);
+                if (be != null) {
+                    beNbt = be.createNbtWithId(world.getRegistryManager());   // id: .schem needs the type
+                }
+            }
             Identifier id = Registries.BLOCK.getId(st.getBlock());
             String sid = Objects.toString(id, "minecraft:air");
 
             // State properties, spelled the way Property.parse reads them back.
             Map<String, String> props = FabricBlockStates.propertiesOf(st);
-
-            // Block-entity data (chest contents, sign text, ...). The old reflective lookup of
-            // createNbt()/writeNbt(NbtCompound) matched no 1.21 signature, so this was always
-            // null and copy/paste/undo emptied every container and blanked every sign.
-            NbtCompound beNbt = null;
-            BlockEntity be = world.getBlockEntity(bp);
-            if (be != null) {
-                beNbt = be.createNbtWithId(world.getRegistryManager());   // id: .schem needs the type
-            }
 
             return new PlatformBlock(sid, Collections.unmodifiableMap(props), beNbt);
         } catch (Throwable t) {
@@ -130,7 +242,17 @@ public class FabricWorldAccess implements WorldAccess {
             // the block from before them (two state flips in a row: the second undid the first).
             var srv = world.getServer();
             if (srv != null && !srv.isOnThread()) {
-                srv.execute(() -> place(bp, state, beData, idStr));
+                boolean first = pending.getAndIncrement() == 0;
+                writes.add(() -> {
+                    try {
+                        place(bp, state, beData, idStr);
+                    } finally {
+                        pending.decrementAndGet();
+                    }
+                });
+                WITH_WRITES.add(this);
+                // the first of a burst: a tick budget's worth now, not at the tick's end
+                if (first) srv.execute(() -> drain(budgetNanos()));
             } else {
                 place(bp, state, beData, idStr);
             }
@@ -144,6 +266,7 @@ public class FabricWorldAccess implements WorldAccess {
      * them (WorldEdit clears Clearable block entities the same way).
      */
     private void place(BlockPos bp, BlockState state, NbtCompound beData, String idStr) {
+        if (copying) chunkVersions.merge(chunkKey(bp.getX(), bp.getZ()), 1L, Long::sum);   // our copy of it is old now
         // Side effects as flags where vanilla has one (neighbors, validation, the listener
         // call that re-paths mobs); the rest are dropped inside the placement's scope. With
         // BuildPali's defaults: exact state, nothing around it reacts (see PlacementPhysics).
@@ -250,7 +373,39 @@ public class FabricWorldAccess implements WorldAccess {
     }
 
     @Override
-    public void flush() { /* no-op */ }
+    public void flush() {
+        if (pending.get() == 0) return;
+        var srv = world.getServer();
+        if (srv == null) return;
+        if (srv.isOnThread()) {   // the queue is ours to run: the drain would wait for this tick to end
+            placeQueued();
+            return;
+        }
+        if (pending.get() <= FLUSH_AT_ONCE) {   // a few: placed now, as server.execute placed them
+            srv.submit(this::placeQueued).join();
+            if (pending.get() == 0) return;
+        }
+        // off it: the drain places them tick by tick. A server that stops draining (stopped, or waiting on
+        // this thread) mustn't hang us for good.
+        int last = pending.get();
+        long stalledSince = System.nanoTime();
+        while (pending.get() > 0) {
+            try {
+                Thread.sleep(2);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+            int now = pending.get();
+            if (now != last) {
+                last = now;
+                stalledSince = System.nanoTime();
+            } else if (System.nanoTime() - stalledSince > 30_000_000_000L) {
+                LOGGER.warning("flush: " + now + " writes haven't moved in 30 s, not waiting for them");
+                return;
+            }
+        }
+    }
 
     @Override
     public void spawnEntity(EntityData entity) { /* no-op */ }
