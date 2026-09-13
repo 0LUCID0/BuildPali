@@ -949,5 +949,18 @@
     "msg.schem.code.ready": "{prefix} §a{name} 공유 코드 준비됨 ({size} 글자) — §n클릭해서 복사§r§a; 다른 사람의 BuildPali 에디터 블루프린트 목록이 설치를 제안합니다",
     "msg.schem.code.hover": "블루프린트 코드 복사",
     "msg.schem.code.too_big": "{prefix} §c코드로 만들기엔 너무 큽니다 ({size} 글자, 최대 {max}): /bp schem export 를 쓰세요",
-    "msg.schem.installed": "{prefix} §a{name} 을(를) 설치했습니다 ({blocks} 블록); 이제 클립보드에 있습니다"
+    "msg.schem.installed": "{prefix} §a{name} 을(를) 설치했습니다 ({blocks} 블록); 이제 클립보드에 있습니다",
+    "msg.scroll.set": "{prefix} §a{item} 을(를) 든 채 마우스 휠: {action} (휠 위로 = 키우기)",
+    "msg.scroll.size": "§e브러시 크기 §f{size}",
+    "msg.scroll.range": "§e도구 거리 §f{range}",
+    "msg.scroll.target": "§e대상 §f{target}",
+    "msg.scroll.offset": "§e대상 오프셋 §f{offset}",
+    "msg.brush.smask.set": "{prefix} §a{item} 브러시는 이제 {value} 만 봅니다 (나머지는 공기로 읽음)",
+    "msg.brush.smask.cleared": "{prefix} §a{item} 브러시가 다시 모두 봅니다",
+    "msg.brush.transform.set": "{prefix} §a{item} 브러시의 쓰기 변환: {value}",
+    "msg.brush.transform.cleared": "{prefix} §a{item} 브러시가 다시 칠한 자리에 씁니다",
+    "msg.util.gsmask.set": "{prefix} §a내 브러시가 보고 복사가 가져가는 블록: {value} 만",
+    "msg.util.gsmask.cleared": "{prefix} §a전역 소스 마스크 해제",
+    "msg.util.gtransform.set": "{prefix} §a내 브러시와 선택 편집의 쓰기 변환: {value}",
+    "msg.util.gtransform.cleared": "{prefix} §a전역 변환 해제"
 }

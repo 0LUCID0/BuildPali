@@ -172,6 +172,12 @@ public final class ShapeCommandExecutor {
                         scheduler, player, playerId, workQueue, sessionId, jobName, totalBlocksRef));
 
                 AsyncEditSession session = new AsyncEditSession(playerId, batchQueue);
+                // FastAsyncWorldEdit's //gtransform: each write moved (about where the command places)
+                var gtransform = dev.buildpali.core.platform.fabric.v1_21_1.service.BrushExtras.globalTransform(playerId);
+                if (gtransform != null) {
+                    java.util.Random random = new java.util.Random();
+                    session.setWriteTransform(p -> gtransform.apply(issuedPos, p, random));
+                }
                 BlockProvider blockProvider = ShapeBlockResolver::resolveBlock;
                 // hand / #clipboard read these (WorldEditCommands gives the session the rest)
                 dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings.bindFor(player);

@@ -30,6 +30,36 @@ public final class BrushCommands {
         }
     }
 
+    /** /bp brush smask (source) or /bp brush transform on the held item's brush; "none" takes it off. */
+    private static int setBrushExtra(CommandContext<ServerCommandSource> ctx, boolean source, String value) {
+        var player = ctx.getSource().getPlayer();
+        var manager = BrushCommandExecutor.getBrushManager();
+        if (player == null || manager == null) return 0;
+        String item = net.minecraft.registry.Registries.ITEM.getId(player.getMainHandStack().getItem()).toString();
+        var brush = manager.getPlayerBrush(player.getUuidAsString(), item);
+        if (brush == null) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.brush.not_bound", "item", item));
+            return 0;
+        }
+        String v = value.trim();
+        boolean off = v.equalsIgnoreCase("none");
+        try {
+            if (source) {
+                if (!off) dev.buildpali.core.logic.edit.mask.MaskParser.parse(v);   // refused now, not at the dab
+                dev.buildpali.core.platform.fabric.v1_21_1.service.BrushExtras.setSourceMask(brush, off ? null : v);
+            } else {
+                dev.buildpali.core.platform.fabric.v1_21_1.service.BrushExtras.setTransform(brush,
+                    off ? null : dev.buildpali.core.logic.brush.BrushTransform.parse(v));
+            }
+        } catch (Exception e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
+            return 0;
+        }
+        String key = (source ? "msg.brush.smask" : "msg.brush.transform") + (off ? ".cleared" : ".set");
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(key, "value", v, "item", item), false);
+        return 1;
+    }
+
     /** Runs the brush line, then moves what it bound to the held item's left click; the right-click brush stays. */
     private static int bindSecondary(CommandContext<ServerCommandSource> ctx, CommandDispatcher<ServerCommandSource> dispatcher,
                                      String line) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
@@ -230,6 +260,47 @@ public final class BrushCommands {
         brush.then(CommandManager.literal("secondary")
             .then(CommandManager.argument("brush", StringArgumentType.greedyString())
                 .executes(ctx -> bindSecondary(ctx, dispatcher, StringArgumentType.getString(ctx, "brush")))));
+
+        // /bp brush smask <mask|none> — FastAsyncWorldEdit's /smask: what the held brush sees (blocks the mask
+        //     doesn't match read as air); its own mask stays what it may change
+        brush.then(CommandManager.literal("smask")
+            .then(CommandManager.argument("mask", StringArgumentType.greedyString())
+                .executes(ctx -> setBrushExtra(ctx, true, StringArgumentType.getString(ctx, "mask")))));
+        // /bp brush transform <steps|none> — FastAsyncWorldEdit's /transform: where the held brush's writes go
+        //     (offset x y z; spread d; scale s; rotate deg — ";" between steps)
+        brush.then(CommandManager.literal("transform")
+            .then(CommandManager.argument("transform", StringArgumentType.greedyString())
+                .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(
+                    java.util.List.of("none", "offset 0 1 0", "spread 2", "scale 2", "rotate 90"), b))
+                .executes(ctx -> setBrushExtra(ctx, false, StringArgumentType.getString(ctx, "transform")))));
+
+        // /bp brush scroll <none|size|range|target|targetoffset> — FastAsyncWorldEdit's /scroll: with the held
+        //     item, the mouse wheel changes the brush size (or the tool range, target, offset) instead of the slot
+        brush.then(CommandManager.literal("scroll")
+            .then(CommandManager.argument("action", StringArgumentType.word())
+                .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(
+                    java.util.List.of("none", "size", "range", "target", "targetoffset"), b))
+                .executes(ctx -> {
+                    var player = ctx.getSource().getPlayer();
+                    if (player == null) return 0;
+                    var held = player.getMainHandStack();
+                    if (held.isEmpty()) {
+                        ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.tool.no_item"));
+                        return 0;
+                    }
+                    String name = StringArgumentType.getString(ctx, "action");
+                    var action = dev.buildpali.core.platform.fabric.v1_21_1.service.ScrollActions.parse(name);
+                    if (action == null) {
+                        ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message",
+                            "Scroll does none, size, range, target or targetoffset: " + name));
+                        return 0;
+                    }
+                    String item = net.minecraft.registry.Registries.ITEM.getId(held.getItem()).toString();
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.ScrollActions.set(player, item, action);
+                    ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.scroll.set",
+                        "action", action.name().toLowerCase(java.util.Locale.ROOT), "item", item), false);
+                    return 1;
+                })));
 
         // /bp brush apply - 바라보는 블록에 활성 브러시 적용 (WorldEdit 방식)
         brush.then(CommandManager.literal("apply")

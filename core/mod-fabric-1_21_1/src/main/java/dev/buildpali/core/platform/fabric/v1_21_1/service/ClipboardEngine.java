@@ -71,7 +71,8 @@ public final class ClipboardEngine {
         if (volumeOf(min, max) > maxVolume()) return ERR_TOO_LARGE;
 
         dev.buildpali.api.region.Region shape = sel.getActiveRegion();   // non-cuboid selection, or null
-        Clipboard clipboard = readRegion(player, min, max, shape);
+        dev.buildpali.core.logic.edit.mask.Mask keep = globalSourceMask(player);
+        Clipboard clipboard = readRegion((ServerWorld) player.getWorld(), min, max, shape, keep);
         int captured = clipboard.getBlockCount();
 
         BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), clipboard);
@@ -79,13 +80,20 @@ public final class ClipboardEngine {
 
         if (cut) {
             final BlockPos3i cmin = min, cmax = max;
+            WorldAccess access = keep == null ? null : new FabricWorldAccess((ServerWorld) player.getWorld());
             SessionEditRunner.apply(player, session -> {
                 Block air = new FabricBlockImpl("minecraft:air");
                 for (int x = cmin.getX(); x <= cmax.getX(); x++)
                     for (int y = cmin.getY(); y <= cmax.getY(); y++)
                         for (int z = cmin.getZ(); z <= cmax.getZ(); z++) {
                             BlockPos3i p = BlockPos3i.of(x, y, z);
-                            if (shape == null || shape.contains(p)) session.setBlock(p, air);
+                            if (shape != null && !shape.contains(p)) continue;
+                            // with a //gsmask, only what was copied is cut
+                            if (keep != null) {
+                                Block b = access.getBlock(p);
+                                if (b == null || !keep.test(p, b.getId())) continue;
+                            }
+                            session.setBlock(p, air);
                         }
             });
         }
@@ -155,7 +163,27 @@ public final class ClipboardEngine {
 
     private static Clipboard readRegion(ServerWorld world, BlockPos3i min, BlockPos3i max,
                                         dev.buildpali.api.region.Region shape) {
+        return readRegion(world, min, max, shape, null);
+    }
+
+    /**
+     * FastAsyncWorldEdit's //gsmask on a copy: only the blocks it matches are copied, so a paste
+     * leaves the rest of its box alone. Null without one (or with one that won't parse).
+     */
+    private static dev.buildpali.core.logic.edit.mask.Mask globalSourceMask(ServerPlayerEntity player) {
+        String expr = BrushExtras.globalSourceMask(player.getUuidAsString());
+        if (expr == null) return null;
+        try {
+            return dev.buildpali.core.logic.edit.mask.MaskParser.parse(expr);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static Clipboard readRegion(ServerWorld world, BlockPos3i min, BlockPos3i max,
+                                        dev.buildpali.api.region.Region shape, dev.buildpali.core.logic.edit.mask.Mask keep) {
         WorldAccess access = new FabricWorldAccess(world);
+        if (keep != null) dev.buildpali.core.logic.edit.mask.MaskBinding.bind(keep, access, min, max);
         ClipboardImpl clipboard = new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
         for (int x = min.getX(); x <= max.getX(); x++) {
             for (int y = min.getY(); y <= max.getY(); y++) {
@@ -163,6 +191,7 @@ public final class ClipboardEngine {
                     if (shape != null && !shape.contains(BlockPos3i.of(x, y, z))) continue;
                     Block block = access.getBlock(BlockPos3i.of(x, y, z));
                     if (block == null) continue;
+                    if (keep != null && !keep.test(BlockPos3i.of(x, y, z), block.getId())) continue;
                     // Air is stored too: pasting must be able to carve holes the
                     // original had, otherwise a copied room comes back solid.
                     clipboard.set(

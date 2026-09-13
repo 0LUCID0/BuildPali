@@ -20,6 +20,31 @@ public final class UtilCommands {
 
     private UtilCommands() {}
 
+    /** /bp util gsmask (source) or /bp util gtransform for the player; "none" takes it off. */
+    private static int setGlobalExtra(CommandContext<ServerCommandSource> ctx, boolean source, String value) {
+        var player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        String id = player.getUuidAsString();
+        String v = value.trim();
+        boolean off = v.equalsIgnoreCase("none");
+        try {
+            if (source) {
+                if (!off) dev.buildpali.core.logic.edit.mask.MaskParser.parse(v);
+                dev.buildpali.core.platform.fabric.v1_21_1.service.BrushExtras.setGlobalSourceMask(id, off ? null : v);
+            } else {
+                dev.buildpali.core.platform.fabric.v1_21_1.service.BrushExtras.setGlobalTransform(id,
+                    off ? null : dev.buildpali.core.logic.brush.BrushTransform.parse(v));
+            }
+        } catch (Exception e) {
+            ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(
+                "msg.error", "message", String.valueOf(e.getMessage())));
+            return 0;
+        }
+        String key = (source ? "msg.util.gsmask" : "msg.util.gtransform") + (off ? ".cleared" : ".set");
+        ctx.getSource().sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(key, "value", v), false);
+        return 1;
+    }
+
     private static RequiredArgumentBuilder<ServerCommandSource, Integer> centerCoordsArgument(
             Function<CommandContext<ServerCommandSource>, Integer> executor) {
         return CommandManager.argument("x", IntegerArgumentType.integer())
@@ -235,6 +260,17 @@ public final class UtilCommands {
                 .executes(UtilCommandExecutor::executeCalc)));
 
         // ========== LIMIT ==========
+        // /bp util gsmask <mask|none> — FastAsyncWorldEdit's //gsmask: what every brush of yours sees, and what a
+        //     copy or cut takes (the rest of the box is left out)
+        util.then(CommandManager.literal("gsmask")
+            .then(CommandManager.argument("mask", StringArgumentType.greedyString())
+                .executes(ctx -> setGlobalExtra(ctx, true, StringArgumentType.getString(ctx, "mask")))));
+        // /bp util gtransform <steps|none> — FastAsyncWorldEdit's //gtransform: where every brush dab and selection
+        //     edit of yours writes (offset x y z; spread d; scale s; rotate deg — ";" between steps)
+        util.then(CommandManager.literal("gtransform")
+            .then(CommandManager.argument("transform", StringArgumentType.greedyString())
+                .executes(ctx -> setGlobalExtra(ctx, false, StringArgumentType.getString(ctx, "transform")))));
+
         // /bp util cancel — FastAsyncWorldEdit's /cancel: every edit of yours, running or waiting, cancelled
         util.then(CommandManager.literal("cancel")
             .executes(JobControlCommands::handleCancelAll));

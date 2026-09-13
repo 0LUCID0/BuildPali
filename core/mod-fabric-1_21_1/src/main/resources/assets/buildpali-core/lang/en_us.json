@@ -949,5 +949,18 @@
     "msg.schem.code.ready": "{prefix} §aShare code for {name} ready ({size} characters) — §nclick to copy§r§a; in someone's BuildPali editor, the blueprint browser offers to install it",
     "msg.schem.code.hover": "Copy the blueprint code",
     "msg.schem.code.too_big": "{prefix} §cToo big for a code ({size} characters, at most {max}): use /bp schem export",
-    "msg.schem.installed": "{prefix} §aInstalled {name} ({blocks} blocks); it's your clipboard now"
+    "msg.schem.installed": "{prefix} §aInstalled {name} ({blocks} blocks); it's your clipboard now",
+    "msg.scroll.set": "{prefix} §aThe mouse wheel with {item}: {action} (wheel up grows)",
+    "msg.scroll.size": "§eBrush size §f{size}",
+    "msg.scroll.range": "§eTool range §f{range}",
+    "msg.scroll.target": "§eTarget §f{target}",
+    "msg.scroll.offset": "§eTarget offset §f{offset}",
+    "msg.brush.smask.set": "{prefix} §aThe brush on {item} sees only {value} (the rest reads as air)",
+    "msg.brush.smask.cleared": "{prefix} §aThe brush on {item} sees everything again",
+    "msg.brush.transform.set": "{prefix} §aThe brush on {item} writes through: {value}",
+    "msg.brush.transform.cleared": "{prefix} §aThe brush on {item} writes where it paints again",
+    "msg.util.gsmask.set": "{prefix} §aYour brushes see, and your copies take, only {value}",
+    "msg.util.gsmask.cleared": "{prefix} §aGlobal source mask off",
+    "msg.util.gtransform.set": "{prefix} §aYour brushes and selection edits write through: {value}",
+    "msg.util.gtransform.cleared": "{prefix} §aGlobal transform off"
 }

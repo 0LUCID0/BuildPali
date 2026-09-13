@@ -31,6 +31,11 @@ final class SessionBrushContext implements BrushTool.BrushContext {
     private final ServerPlayerEntity player;
     /** Optional filter: only positions passing this are written. Null = no filter. */
     private final Mask mask;
+    /** FastAsyncWorldEdit's source mask: blocks it doesn't match read as air. Null = sees everything. */
+    private Mask sourceMask;
+    /** FastAsyncWorldEdit's transform: where each write really goes. Null = where it's asked. */
+    private dev.buildpali.core.logic.brush.BrushTransform transform;
+    private final java.util.Random random = new java.util.Random();
     private int placed = 0;
 
     /** Terrain brushes (lower/erosion) pass {@code null} to mean "clear to air". */
@@ -70,6 +75,13 @@ final class SessionBrushContext implements BrushTool.BrushContext {
         return false;
     }
 
+    /** The brush's source mask and transform (/smask, /transform, or the player's global ones). */
+    SessionBrushContext withExtras(Mask sourceMask, dev.buildpali.core.logic.brush.BrushTransform transform) {
+        this.sourceMask = sourceMask;
+        this.transform = transform;
+        return this;
+    }
+
     /** The world the brush is in (for brushes that run vanilla generation, like {@link FeatureBrush}). */
     ServerWorld mcWorld() {
         return mcWorld;
@@ -83,6 +95,14 @@ final class SessionBrushContext implements BrushTool.BrushContext {
     @Override
     public void setBlock(BlockPos3i pos, Block block) {
         if (pos == null) return;
+        if (transform != null) {
+            for (BlockPos3i p : transform.apply(target, pos, random)) write(p, block);
+            return;
+        }
+        write(pos, block);
+    }
+
+    private void write(BlockPos3i pos, Block block) {
         if (mask != null) {
             Block current = world.getBlock(pos);
             String id = current != null ? current.getId() : "minecraft:air";
@@ -99,7 +119,9 @@ final class SessionBrushContext implements BrushTool.BrushContext {
 
     @Override
     public Block getBlock(BlockPos3i pos) {
-        return world.getBlock(pos);
+        Block b = world.getBlock(pos);
+        if (sourceMask != null && !sourceMask.test(pos, b != null ? b.getId() : "minecraft:air")) return AIR;
+        return b;
     }
 
     @Override

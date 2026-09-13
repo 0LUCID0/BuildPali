@@ -16,7 +16,8 @@
     "PhantomCapabilityMixin",
     "NoUpdatesPlaceMixin",
     "NoUpdatesBreakMixin",
-    "NoUpdatesFlagsMixin"
+    "NoUpdatesFlagsMixin",
+    "ScrollSlotMixin"
   ],
   "injectors": {
     "defaultRequire": 0

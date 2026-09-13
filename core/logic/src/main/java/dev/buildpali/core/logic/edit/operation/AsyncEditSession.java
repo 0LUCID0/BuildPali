@@ -101,6 +101,16 @@ public class AsyncEditSession {
     private java.util.function.Predicate<BlockPos3i> writeFilter;
 
     /**
+     * FastAsyncWorldEdit's //gtransform: where each write really goes — none, one or several
+     * places (an offset, a spread, a scale about a pivot). Null writes where asked.
+     */
+    public void setWriteTransform(java.util.function.Function<BlockPos3i, java.util.List<BlockPos3i>> transform) {
+        this.writeTransform = transform;
+    }
+
+    private java.util.function.Function<BlockPos3i, java.util.List<BlockPos3i>> writeTransform;
+
+    /**
      * Queues a block change for async processing.
      *
      * @param pos block position
@@ -109,6 +119,14 @@ public class AsyncEditSession {
     public void setBlock(BlockPos3i pos, Block block) {
         Objects.requireNonNull(pos, "pos");
         Objects.requireNonNull(block, "block");
+        if (writeTransform != null) {
+            for (BlockPos3i p : writeTransform.apply(pos)) queue(p, block);
+            return;
+        }
+        queue(pos, block);
+    }
+
+    private void queue(BlockPos3i pos, Block block) {
         if (writeFilter != null && !writeFilter.test(pos)) {
             return;
         }
@@ -134,6 +152,10 @@ public class AsyncEditSession {
      */
     public void setBlocks(Map<BlockPos3i, Block> changes) {
         Objects.requireNonNull(changes, "changes");
+        if (writeTransform != null) {
+            for (Map.Entry<BlockPos3i, Block> entry : changes.entrySet()) setBlock(entry.getKey(), entry.getValue());
+            return;
+        }
 
         synchronized (buffer) {
             for (Map.Entry<BlockPos3i, Block> entry : changes.entrySet()) {

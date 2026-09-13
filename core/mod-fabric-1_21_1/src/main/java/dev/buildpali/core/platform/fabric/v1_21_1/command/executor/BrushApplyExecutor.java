@@ -96,6 +96,25 @@ public final class BrushApplyExecutor {
                     hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null);
             }
 
+            // FastAsyncWorldEdit's source mask and transform: the brush's own, or the player's global ones
+            Mask source = null;
+            String sourceExpr = dev.buildpali.core.platform.fabric.v1_21_1.service.BrushExtras.sourceMask(brush, playerId);
+            if (sourceExpr != null) {
+                try {
+                    source = MaskParser.parse(sourceExpr);
+                } catch (Exception e) {
+                    player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(
+                        "msg.error", "message", "Invalid source mask: " + e.getMessage()), true);
+                    return -1;
+                }
+                var sel = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getPlayerSelection(playerId);
+                boolean hasSel = sel != null && sel.isComplete();
+                dev.buildpali.core.logic.edit.mask.MaskBinding.bind(source, worldAccess,
+                    hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null);
+            }
+            final Mask sm = source;
+            final var transform = dev.buildpali.core.platform.fabric.v1_21_1.service.BrushExtras.transform(brush, playerId);
+
             final Mask m = mask;
             java.util.concurrent.atomic.AtomicInteger placed = new java.util.concurrent.atomic.AtomicInteger(0);
             // in the player's queue with every other edit (a dab after a big set lands after it)
@@ -103,7 +122,7 @@ public final class BrushApplyExecutor {
                 AsyncEditSession session = SessionEditRunner.newSession(player);
                 SessionBrushContext ctx = new SessionBrushContext(
                     playerId, session, worldAccess, world, brush, target,
-                    RayTraceResult.Direction.UP, player, m);
+                    RayTraceResult.Direction.UP, player, m).withExtras(sm, transform);
                 // the script brush stops when it runs past the player's //timeout
                 dev.buildpali.core.logic.expression.ExpressionBudget.begin(
                     dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.timeout(playerId));

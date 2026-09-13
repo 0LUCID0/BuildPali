@@ -132,6 +132,13 @@ public final class EditorInteractionTestHarness {
         }
     }
 
+    /** brush.transform_and_smask, util.gsmask_gtransform: the stepper. */
+    private static int extraStep = 0;
+
+    /** brush.scroll_size: the stepper, and the hotbar slot after the two wheel-ups. */
+    private static int scrollStep = 0;
+    private static int scrollSlotAfter = -1;
+
     /** schem.code_install: the stepper, and whether the code went out. */
     private static int installStep = 0;
     private static boolean installSent = false;
@@ -5032,6 +5039,160 @@ public final class EditorInteractionTestHarness {
                     ? "PASS schem code offered a click-to-copy code, and sending it put the blueprint in installed/"
                     : "FAIL code offered " + ready + ", copied " + copiedCode.length() + " chars, sent " + installSent + ", installed " + installed;
             }, 1));
+
+        // FastAsyncWorldEdit 의 /scroll — 도구를 든 채 휠이 슬롯 대신 브러시를 바꾼다. 막대에 금 구(크기 1)와 scroll size
+        //     를 걸고 휠을 두 번 올리면(슬롯 하나 앞으로 두 번) 크기 3 이 되고 슬롯은 제자리다. 찍으면 금이 80칸 넘게.
+        CASES.add(new Case("brush.scroll_size", 169,
+            () -> {
+                BlockPos a = regionMin(169).add(5, 5, 5);
+                GuiEditorPackets.selectPos(1, a);
+                GuiEditorPackets.selectPos(2, a);
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                scrollStep = 0;
+                MC.player.getInventory().selectedSlot = 0;
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(169);
+                int step = scrollStep++;
+                if (step == 4) {
+                    runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
+                    runCommand("brush sphere gold_block 1");
+                    runCommand("brush scroll size");
+                    teleportLooking(r.add(5, 9, 5), 0f, 90f);
+                }
+                if (step < 12) return false;
+                if (step == 12) {
+                    if (!(MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK) && playerNear(r.add(5, 9, 5), 1.5)
+                            && serverHas(r.add(5, 5, 5), "minecraft:stone"))) {
+                        scrollStep = 12;
+                        return false;
+                    }
+                    MC.player.getInventory().selectedSlot = 8;   // the wheel up from slot 0
+                }
+                if (step == 18) MC.player.getInventory().selectedSlot = 8;
+                if (step == 24) scrollSlotAfter = MC.player.getInventory().selectedSlot;
+                if (step == 25) rightClickBlock(r.add(5, 5, 5));
+                return step > 45;
+            },
+            () -> {
+                BlockPos r = regionMin(169);
+                int gold = countIn(new BlockPos[]{r, r.add(REGION - 1, REGION - 1, REGION - 1)}, "minecraft:gold_block");
+                runCommand("brush scroll none");
+                runCommand("brush none");
+                runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+                scrollStep = 0;
+                return (gold >= 80 && scrollSlotAfter == 0)
+                    ? "PASS two wheel-ups grew the brush to 3 (" + gold + " gold) and the hotbar stayed on slot 0"
+                    : "FAIL gold " + gold + " (a size-3 sphere is 80+), slot after the wheel " + scrollSlotAfter;
+            }, 2));
+
+        // FastAsyncWorldEdit 의 /transform 과 /smask — 브러시가 쓰는 자리와 보는 블록. 금 구(크기 1)에 offset 0 4 0 을
+        //     걸면 찍은 돌 위 4칸에 금이 서고 돌은 그대로; 표면 브러시에 smask stone 을 걸면 흙 뚜껑 아래 돌(흙을 공기로
+        //     보니 겉이 된다)까지 금이 된다.
+        CASES.add(new Case("brush.transform_and_smask", 170,
+            () -> {
+                BlockPos r = regionMin(170);
+                GuiEditorPackets.selectPos(1, r.add(2, 3, 2));
+                GuiEditorPackets.selectPos(2, r.add(2, 3, 2));
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.selectPos(1, r.add(7, 1, 7));
+                GuiEditorPackets.selectPos(2, r.add(9, 2, 9));
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.selectPos(1, r.add(7, 3, 7));
+                GuiEditorPackets.selectPos(2, r.add(9, 3, 9));
+                GuiEditorPackets.op("set", "dirt");
+            },
+            () -> extraStep = 0,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(170);
+                int step = extraStep++;
+                if (step == 0) {
+                    if (!(serverHas(r.add(2, 3, 2), "minecraft:stone") && serverHas(r.add(9, 3, 9), "minecraft:dirt"))) {
+                        extraStep = 0;
+                        return false;
+                    }
+                    runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
+                    runCommand("brush sphere gold_block 1");
+                    runCommand("brush transform offset 0 4 0");
+                    teleportLooking(r.add(5, 6, 5), 0f, 90f);
+                }
+                if (step == 10) rightClickBlock(r.add(2, 3, 2));
+                if (step == 20) {
+                    runCommand("brush transform none");
+                    runCommand("brush surface gold_block 2");
+                    runCommand("brush smask stone");
+                }
+                if (step == 30) rightClickBlock(r.add(8, 3, 8));
+                return step > 50;
+            },
+            () -> {
+                BlockPos r = regionMin(170);
+                boolean moved = serverHas(r.add(2, 7, 2), "minecraft:gold_block") && serverHas(r.add(2, 3, 2), "minecraft:stone");
+                boolean under = serverHas(r.add(8, 2, 8), "minecraft:gold_block") && serverHas(r.add(8, 3, 8), "minecraft:dirt");
+                runCommand("brush smask none");
+                runCommand("brush none");
+                runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+                extraStep = 0;
+                return (moved && under)
+                    ? "PASS the offset transform painted 4 above the click (the stone stayed); smask stone painted the stone under the dirt cap"
+                    : "FAIL offset transform " + moved + ", smask surface under the dirt " + under;
+            }, 5));
+
+        // FastAsyncWorldEdit 의 //gsmask 와 //gtransform — 전역. gsmask gold_block 이면 금·돌 줄을 복사해도 금만 붙고,
+        //     gtransform offset 0 5 0 이면 선택한 칸에 한 set 이 5칸 위에 선다.
+        CASES.add(new Case("util.gsmask_gtransform", 171,
+            () -> {
+                BlockPos r = regionMin(171);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(1, 1, 1));
+                GuiEditorPackets.op("set", "gold_block");
+                GuiEditorPackets.selectPos(1, r.add(2, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(2, 1, 1));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> extraStep = 0,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(171);
+                int step = extraStep++;
+                if (step == 0) {
+                    if (!(serverHas(r.add(1, 1, 1), "minecraft:gold_block") && serverHas(r.add(2, 1, 1), "minecraft:stone"))) {
+                        extraStep = 0;
+                        return false;
+                    }
+                    runCommand("util gsmask gold_block");
+                    runCommand("sel pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(r.add(2, 1, 1)).replace(',', ' '));
+                    GuiEditorPackets.op("copy");
+                }
+                if (step == 10) {
+                    runCommand("util gsmask none");
+                    GuiEditorPackets.pasteAt(r.add(1, 1, 6));
+                }
+                if (step == 20) {
+                    runCommand("util gtransform offset 0 5 0");
+                    runCommand("sel pos1 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
+                    runCommand("edit set diamond_block");
+                }
+                if (step == 35) runCommand("util gtransform none");
+                return step > 45;
+            },
+            () -> {
+                BlockPos r = regionMin(171);
+                boolean onlyGold = serverHas(r.add(1, 1, 6), "minecraft:gold_block") && serverHas(r.add(2, 1, 6), "minecraft:air");
+                boolean lifted = serverHas(r.add(8, 6, 8), "minecraft:diamond_block") && serverHas(r.add(8, 1, 8), "minecraft:air");
+                runCommand("util gsmask none");
+                runCommand("util gtransform none");
+                extraStep = 0;
+                return (onlyGold && lifted)
+                    ? "PASS gsmask copied only the gold (the stone's cell stayed empty); gtransform lifted the set 5 blocks"
+                    : "FAIL gsmask copy only gold " + onlyGold + ", gtransform lift " + lifted;
+            }, 4));
 
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
         //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clip list 는 (전엔 없는 엔진 명령으로
