@@ -5909,6 +5909,62 @@ public final class EditorInteractionTestHarness {
                     + ", after one undo " + patBiomeUndone + "; #hotbar replaced the stone and kept the " + patBiomeOther + " " + hotbar;
             }, 7));
 
+        // FastAsyncWorldEdit 의 spline 브러시 — 높이와 깊이가 다른 흰 양털 줄 둘을 클릭(각각 모양), 두 번째를 한 번 더
+        //     클릭하면 두 줄 사이가 금 곡선들로 이어진다(가운데 높이를 지나고, 줄 너비 밖으로는 안 나간다).
+        CASES.add(new Case("brush.spline_joins_shapes", 182,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(182);
+                runCommand("sel pos1 " + (r.getX() + 2) + " " + (r.getY() + 2) + " " + (r.getZ() + 2));
+                runCommand("sel pos2 " + (r.getX() + 6) + " " + (r.getY() + 2) + " " + (r.getZ() + 2));
+                runCommand("edit set white_wool");
+                runCommand("sel pos1 " + (r.getX() + 2) + " " + (r.getY() + 6) + " " + (r.getZ() + 9));
+                runCommand("sel pos2 " + (r.getX() + 6) + " " + (r.getY() + 6) + " " + (r.getZ() + 9));
+                runCommand("edit set white_wool");
+                extraStep = 0;
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(182);
+                int step = extraStep++;
+                if (step == 0) {
+                    if (!serverHas(r.add(6, 6, 9), "minecraft:white_wool")) {
+                        extraStep = 0;
+                        return false;
+                    }
+                    runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
+                    runCommand("brush spline gold_block 10");
+                    teleportLooking(r.add(2, 6, 2), 0f, 90f);
+                }
+                if (step == 10) rightClickBlock(r.add(2, 2, 2));           // the first shape
+                if (step == 20) teleportLooking(r.add(2, 10, 9), 0f, 90f);
+                if (step == 30) rightClickBlock(r.add(2, 6, 9));           // the second
+                if (step == 40) rightClickBlock(r.add(2, 6, 9));           // the same spot again: join
+                return step > 70;
+            },
+            () -> {
+                BlockPos r = regionMin(182);
+                String skin = onServer(sv -> {
+                    var w = sv.getOverworld();
+                    int between = 0, outside = 0, middle = 0;
+                    for (int x = 0; x <= 11; x++)
+                        for (int y = 0; y <= 11; y++)
+                            for (int z = 0; z <= 11; z++) {
+                                if (!w.getBlockState(r.add(x, y, z)).isOf(net.minecraft.block.Blocks.GOLD_BLOCK)) continue;
+                                if (x < 2 || x > 6) outside++;
+                                else if (z >= 3 && z <= 8) between++;
+                                if (x == 4 && (z == 5 || z == 6) && y >= 3 && y <= 5) middle++;
+                            }
+                    return between + "/" + outside + "/" + middle;
+                }, "?");
+                String[] n = skin.split("/");
+                runCommand("brush none");
+                runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+                extraStep = 0;
+                boolean ok = n.length == 3 && Integer.parseInt(n[0]) >= 15 && n[1].equals("0") && Integer.parseInt(n[2]) >= 1;
+                return (ok ? "PASS " : "FAIL ") + "gold between the rows / outside their width / halfway along the middle curve: " + skin;
+            }, 5));
+
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
         //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clip list 는 (전엔 없는 엔진 명령으로
         //     갔다) 각자 답한다.

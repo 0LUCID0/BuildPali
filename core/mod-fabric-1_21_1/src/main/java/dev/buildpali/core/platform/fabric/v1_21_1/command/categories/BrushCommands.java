@@ -204,6 +204,18 @@ public final class BrushCommands {
         }
     }
 
+    private static int bindSpline(CommandContext<ServerCommandSource> ctx, int size) {
+        try {
+            var pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
+                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock);
+            return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
+                new dev.buildpali.core.logic.brush.SplineBrush(pattern, size));
+        } catch (Exception e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
+            return 0;
+        }
+    }
+
     private static int bindCatenary(CommandContext<ServerCommandSource> ctx, double slack, int size, String flags) {
         if (!flags.isEmpty() && !flags.matches("-[hs]+")) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Flags are -h (hollow) and -s (chain): " + flags));
@@ -497,6 +509,15 @@ public final class BrushCommands {
                     .then(CommandManager.argument("tension", DoubleArgumentType.doubleArg(0, 1))
                         .executes(ctx -> bindSurfaceSpline(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
                             DoubleArgumentType.getDouble(ctx, "tension")))))));
+
+        // /bp brush spline <pattern> [size] — FastAsyncWorldEdit's spline brush: each click takes the shape under it
+        //     (blocks like the clicked one, followed up to size steps), clicking the same spot again joins the shapes
+        //     with curves through their matching points
+        brush.then(CommandManager.literal("spline")
+            .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
+                .executes(ctx -> bindSpline(ctx, 25))
+                .then(CommandManager.argument("size", IntegerArgumentType.integer(0, 64))
+                    .executes(ctx -> bindSpline(ctx, IntegerArgumentType.getInteger(ctx, "size"))))));
 
         // /bp brush catenary <pattern> [slack] [size] [-h|-s|-hs] — FastAsyncWorldEdit's catenary brush: click one
         //     end, then the other, and a rope slack × their distance long hangs between them; size makes it a
