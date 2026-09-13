@@ -229,9 +229,7 @@ public final class SelCommandExecutor {
         if (!setPosIfChanged(player, playerId, true, bp)) return 0;
         boolean changed = BuildPaliCoreFabricMod.setPlayerPos1(playerId, bp);
         if (changed) {
-            BuildPaliCoreFabricMod.sendCompassMessage(player, "msg.pos1.set",
-                "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ()));
-            BuildPaliCoreFabricMod.sendSelectionInfoIfComplete(player);
+            dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService.sendPosSet(player, true, pos.getX(), pos.getY(), pos.getZ(), true);
         }
         return 1;
     }
@@ -249,9 +247,7 @@ public final class SelCommandExecutor {
         if (!setPosIfChanged(player, playerId, true, bp)) return 0;
         boolean changed = BuildPaliCoreFabricMod.setPlayerPos1(playerId, bp);
         if (changed) {
-            BuildPaliCoreFabricMod.sendCompassMessage(player, "msg.pos1.set",
-                "x", String.valueOf(x), "y", String.valueOf(y), "z", String.valueOf(z));
-            BuildPaliCoreFabricMod.sendSelectionInfoIfComplete(player);
+            dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService.sendPosSet(player, true, x, y, z, true);
         }
         return 1;
     }
@@ -267,9 +263,7 @@ public final class SelCommandExecutor {
         if (!setPosIfChanged(player, playerId, false, bp)) return 0;
         boolean changed = BuildPaliCoreFabricMod.setPlayerPos2(playerId, bp);
         if (changed) {
-            BuildPaliCoreFabricMod.sendCompassMessage(player, "msg.pos2.set",
-                "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ()));
-            BuildPaliCoreFabricMod.sendSelectionInfoIfComplete(player);
+            dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService.sendPosSet(player, false, pos.getX(), pos.getY(), pos.getZ(), true);
         }
         return 1;
     }
@@ -287,9 +281,7 @@ public final class SelCommandExecutor {
         if (!setPosIfChanged(player, playerId, false, bp)) return 0;
         boolean changed = BuildPaliCoreFabricMod.setPlayerPos2(playerId, bp);
         if (changed) {
-            BuildPaliCoreFabricMod.sendCompassMessage(player, "msg.pos2.set",
-                "x", String.valueOf(x), "y", String.valueOf(y), "z", String.valueOf(z));
-            BuildPaliCoreFabricMod.sendSelectionInfoIfComplete(player);
+            dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService.sendPosSet(player, false, x, y, z, true);
         }
         return 1;
     }
@@ -311,9 +303,7 @@ public final class SelCommandExecutor {
         if (!setPosIfChanged(player, playerId, true, bp)) return 0;
         boolean changed = BuildPaliCoreFabricMod.setPlayerPos1(playerId, bp);
         if (changed) {
-            BuildPaliCoreFabricMod.sendCompassMessage(player, "msg.pos1.set",
-                "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ()));
-            BuildPaliCoreFabricMod.sendSelectionInfoIfComplete(player);
+            dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService.sendPosSet(player, true, pos.getX(), pos.getY(), pos.getZ(), true);
         }
         return 1;
     }
@@ -335,9 +325,7 @@ public final class SelCommandExecutor {
         if (!setPosIfChanged(player, playerId, false, bp)) return 0;
         boolean changed = BuildPaliCoreFabricMod.setPlayerPos2(playerId, bp);
         if (changed) {
-            BuildPaliCoreFabricMod.sendCompassMessage(player, "msg.pos2.set",
-                "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ()));
-            BuildPaliCoreFabricMod.sendSelectionInfoIfComplete(player);
+            dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService.sendPosSet(player, false, pos.getX(), pos.getY(), pos.getZ(), true);
         }
         return 1;
     }

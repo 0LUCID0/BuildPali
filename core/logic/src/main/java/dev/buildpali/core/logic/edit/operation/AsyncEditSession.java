@@ -249,6 +249,10 @@ public class AsyncEditSession {
 
         return flush().thenCompose(v -> {
             LOGGER.log(Level.INFO, "AsyncEditSession flush complete, waiting for " + pendingBatches.size() + " batches");
+            // its progress counts to what was handed over, not the command's guess (a replace writes what matched)
+            if (batchQueue instanceof BatchQueueImpl) {
+                ((BatchQueueImpl) batchQueue).markSubmissionComplete();
+            }
             // Mark registration complete now that all batches are submitted
             // This prevents race condition in HistoryAwareBatchQueue
             if (batchQueue instanceof HistoryAwareBatchQueue) {

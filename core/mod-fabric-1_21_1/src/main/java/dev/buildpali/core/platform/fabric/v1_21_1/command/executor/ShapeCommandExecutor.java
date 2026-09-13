@@ -144,8 +144,11 @@ public final class ShapeCommandExecutor {
                 int tickBudgetInitial = initialConfig != null ? initialConfig.getTickTimeBudgetMs() : 5;
                 int fallbackBpsInit = Math.max(1, tickBudgetInitial * 40000);
 
-                final SpeedEstimator jobEstimator = new SpeedEstimator(0.2, fallbackBpsInit);
+                final SpeedEstimator jobEstimator = new SpeedEstimator();
                 batchQueue.setRateLimit(fallbackBpsInit);
+                // what the job has put in the world, whichever way (batches, or an undo's writes)
+                final java.util.function.LongSupplier placed = worldAccess instanceof FabricWorldAccess fwa ? fwa::placedCount
+                    : () -> batchQueue instanceof dev.buildpali.core.logic.edit.operation.BatchQueueImpl q ? q.getBlocksWritten() : 0L;
 
                 int sp = command.indexOf(' ');
                 String jobName = sp >= 0 ? command.substring(0, sp) : command;
@@ -162,14 +165,13 @@ public final class ShapeCommandExecutor {
 
                 scheduler.runSync(() -> player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.start", "job", jobName), true));
 
-                final AtomicInteger lastCompletedRef = new AtomicInteger(-1);
                 final AtomicBoolean wasPausedRef = new AtomicBoolean(false);
                 final AtomicReference<ScheduledFuture<?>> speedFutureRef = new AtomicReference<>();
 
                 ScheduledExecutorService sharedScheduler = CommandServices.getSharedScheduler();
-                speedFutureRef.set(ShapeProgressCoordinator.scheduleSpeedFuture(sharedScheduler, batchQueue, isRunning, isCancelled, isPaused,
-                        lastCompletedRef, wasPausedRef, jobEstimator, tickBudgetInitial, fallbackBpsInit,
-                        scheduler, player, playerId, workQueue, sessionId, jobName, totalBlocksRef));
+                speedFutureRef.set(ShapeProgressCoordinator.scheduleSpeedFuture(sharedScheduler, batchQueue, placed, isRunning,
+                        isCancelled, isPaused, wasPausedRef, jobEstimator, tickBudgetInitial, fallbackBpsInit,
+                        scheduler, player, workQueue, sessionId, jobName, totalBlocksRef));
 
                 AsyncEditSession session = new AsyncEditSession(playerId, batchQueue);
                 // FastAsyncWorldEdit's //gtransform: each write moved (about where the command places)
@@ -205,7 +207,10 @@ public final class ShapeCommandExecutor {
                     resolvedCommand = ME_WORD_PATTERN.matcher(resolvedCommand).replaceAll(dirName);
                 }
 
-                int estimatedBlocks = BlockCountEstimator.estimate(resolvedCommand, sel);
+                // the box it was issued on (the live one may be the next command's by now); an undo or redo: the
+                // blocks of the edits it goes over, which were counted as the selection's volume
+                int estimatedBlocks = historyBlocks(histSvc, playerId, resolvedCommand);
+                if (estimatedBlocks < 0) estimatedBlocks = BlockCountEstimator.estimate(resolvedCommand, issued.pos1(), issued.pos2());
                 totalBlocksRef.set(estimatedBlocks);
 
                 String cmdWithCoords = resolvedCommand;
@@ -284,12 +289,10 @@ public final class ShapeCommandExecutor {
                         }
                         if (result.isSuccess()) {
                             // "done: N blocks" said the estimate — the live selection's volume, which
-                            // by now may be the next command's (flora on 40 columns said 550). The job's
-                            // own queue counts what it wrote (a source's stats are gone by now).
-                            if (batchQueue instanceof dev.buildpali.core.logic.edit.operation.BatchQueueImpl q
-                                    && q.getBlocksWritten() > 0) {
-                                totalBlocksRef.set((int) Math.min(Integer.MAX_VALUE, q.getBlocksWritten()));
-                            }
+                            // by now may be the next command's (flora on 40 columns said 550). The job
+                            // counts what it put in the world (an undo's writes too: it said the box's size).
+                            long wrote = placed.getAsLong();
+                            if (wrote > 0) totalBlocksRef.set((int) Math.min(Integer.MAX_VALUE, wrote));
                             ShapeProgressCoordinator.handleSuccess(source, player, workQueue, slot::release, sessionId,
                                 isRunning, isCancelled, speedFutureRef, scheduler, jobName,
                                 totalBlocksRef, startTime);
@@ -320,6 +323,22 @@ public final class ShapeCommandExecutor {
                 runQuietly(onComplete);
             }
         });
+    }
+
+    /** The blocks an "undo [n]" or "redo [n]" goes over, from the player's history; -1 for any other command. */
+    private static int historyBlocks(HistoryService history, String playerId, String command) {
+        String[] parts = WHITESPACE_PATTERN.split(command.trim());
+        boolean undo = parts[0].equals("undo");
+        if (history == null || !undo && !parts[0].equals("redo")) return -1;
+        int times = 1;
+        if (parts.length > 1) {
+            try {
+                times = Math.max(1, Integer.parseInt(parts[1]));
+            } catch (NumberFormatException ignored) {}
+        }
+        long blocks = 0;
+        for (var changes : undo ? history.undoList(playerId, times) : history.redoList(playerId, times)) blocks += changes.size();
+        return (int) Math.min(Integer.MAX_VALUE, blocks);
     }
 
     private static void runQuietly(Runnable r) {

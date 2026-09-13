@@ -56,8 +56,7 @@ public final class ServerWandActionHandler {
                 int[] p = parseCoords(action.substring("pos1:".length()));
                 if (p != null) {
                     if (ServerSelectionCoordinator.setPlayerPos1(player.getUuidAsString(), new BlockPos3i(p[0], p[1], p[2]))) {
-                        CompassService.sendCompassMessage(player, "msg.pos1.set", "x", String.valueOf(p[0]), "y", String.valueOf(p[1]), "z", String.valueOf(p[2]));
-                        ServerSelectionCoordinator.sendSelectionInfoIfComplete(player);
+                        CompassService.sendPosSet(player, true, p[0], p[1], p[2], false);
                     }
                 }
                 return;
@@ -66,8 +65,7 @@ public final class ServerWandActionHandler {
                 int[] p = parseCoords(action.substring("pos2:".length()));
                 if (p != null) {
                     if (ServerSelectionCoordinator.setPlayerPos2(player.getUuidAsString(), new BlockPos3i(p[0], p[1], p[2]))) {
-                        CompassService.sendCompassMessage(player, "msg.pos2.set", "x", String.valueOf(p[0]), "y", String.valueOf(p[1]), "z", String.valueOf(p[2]));
-                        ServerSelectionCoordinator.sendSelectionInfoIfComplete(player);
+                        CompassService.sendPosSet(player, false, p[0], p[1], p[2], false);
                     }
                 }
                 return;

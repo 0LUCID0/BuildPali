@@ -63,6 +63,8 @@ public final class EditSpeedBenchmark {
     private static final List<Timing> RESULTS = new ArrayList<>();
     private static final List<String> NOTES = new ArrayList<>();
     private static final java.util.Map<BlockPos, String> ORIGINAL = new java.util.HashMap<>();
+    /** Every block of each box before the edits, as raw state ids (x, then y, then z): what an undo must bring back. */
+    private static final java.util.Map<Box, int[]> BEFORE = new java.util.HashMap<>();
 
     private static int stage = -1;
     private static int stepIdx = 0;
@@ -79,6 +81,12 @@ public final class EditSpeedBenchmark {
     private static volatile long lastTickEnd;
     private static volatile long longestGap;
     private static volatile int ticks;
+
+    // BuildPali's action bar while a step runs, to hold its ETA to when the step really ended
+    private static final java.util.regex.Pattern BAR = java.util.regex.Pattern.compile("(\\d+)%.*ETA:(--:--|(?:(\\d+):)?(\\d+):(\\d+))");
+    /** {ms since the command, progress %, ETA in s or -1 for none}. */
+    private static final List<double[]> BARS = java.util.Collections.synchronizedList(new ArrayList<>());
+    private static final List<String> ETA_ROWS = new ArrayList<>();
 
     /** One client tick of the benchmark; true once the report is written and the client is stopping. */
     public static boolean tick(MinecraftClient client) {
@@ -104,6 +112,7 @@ public final class EditSpeedBenchmark {
                 onServer(server, () -> {
                     ServerWorld w = server.getOverworld();
                     for (Step s : STEPS) for (BlockPos p : s.box().samples()) ORIGINAL.putIfAbsent(p, id(w, p));
+                    for (Step s : STEPS) BEFORE.computeIfAbsent(s.box(), b -> states(w, b));
                 });
                 long notAir = ORIGINAL.values().stream().filter(v -> !v.equals("minecraft:air")).count();
                 NOTES.add("samples not air before the edits: " + notAir + (notAir > 0 ? " (terrain, or a run cut short: the times may be off)" : ""));
@@ -129,6 +138,7 @@ public final class EditSpeedBenchmark {
                 Step s = STEPS.get(stepIdx);
                 finished = false;
                 current = s;
+                BARS.clear();
                 server.execute(() -> {
                     ServerPlayerEntity sp = server.getPlayerManager().getPlayer(client.player.getUuid());
                     ticks = 0;
@@ -158,6 +168,7 @@ public final class EditSpeedBenchmark {
                 onServer(server, () -> wrong[0] = wrongBlocks(server.getOverworld(), s));
                 Timing t = new Timing(s.engine(), s.name(), s.box().volume(), ms, longestGap / 1e6, ticks, finished, wrong[0]);
                 if (!s.warmup()) RESULTS.add(t);
+                if (!s.warmup() && s.engine().equals("BuildPali")) ETA_ROWS.add(etaRow(s, ms));
                 LOGGER.info("[Bench] {} {} ({} blocks): {} ms, longest tick gap {} ms over {} ticks, {} wrong{}", s.engine(), s.name(),
                     s.box().volume(), String.format("%.0f", ms), String.format("%.0f", longestGap / 1e6), ticks, wrong[0],
                     finished ? "" : " — TIMED OUT");
@@ -173,6 +184,15 @@ public final class EditSpeedBenchmark {
     /** The boxes, far from the player on chunk lines, the steps for both engines, and the chunks to keep loaded. */
     private static void plan(MinecraftClient client, MinecraftServer server) {
         ServerTickEvents.END_SERVER_TICK.register(EditSpeedBenchmark::onTickEnd);
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            Step s = current;
+            if (!overlay || !running || finished || s == null || !s.engine().equals("BuildPali")) return;
+            var m = BAR.matcher(message.getString().replaceAll("§.", ""));
+            if (!m.find()) return;
+            double eta = m.group(2).equals("--:--") ? -1
+                : (m.group(3) == null ? 0 : Integer.parseInt(m.group(3)) * 3600) + Integer.parseInt(m.group(4)) * 60 + Integer.parseInt(m.group(5));
+            BARS.add(new double[]{(System.nanoTime() - opStart) / 1e6, Integer.parseInt(m.group(1)), eta});
+        });
         seed = server.getOverworld().getSeed();
         BlockPos p = client.player.getBlockPos();
         // a new strip each run: a run cut short leaves its blocks behind, and a box already full looks done at once
@@ -183,8 +203,11 @@ public final class EditSpeedBenchmark {
             {"WorldEdit", "//set stone", "//replace stone dirt", "//undo"},
             {"BuildPali", "/bp edit set stone", "/bp edit replace stone dirt", "/bp history undo"},
         };
+        // -Dbuildpali.bench.engines=BuildPali: just those (a profiling run needn't wait on WorldEdit too)
+        String only = System.getProperty("buildpali.bench.engines", "");
         for (int e = 0; e < engines.length; e++) {
             String name = engines[e][0];
+            if (!only.isEmpty() && !java.util.Arrays.asList(only.split(",")).contains(name)) continue;
             int x0 = bx + e * 512;
             Box warm = new Box(x0, 211, bz, x0 + 9, 220, bz + 9);
             Box a = new Box(x0 + 32, 211, bz, x0 + 131, 310, bz + 99);
@@ -261,20 +284,76 @@ public final class EditSpeedBenchmark {
         return true;
     }
 
-    /** Blocks in the step's box that aren't what it should have left (an undo of a set: air, the boxes start empty). */
+    /**
+     * Blocks in the step's box that aren't what it should have left: its block, or for an undo of the first edit, the
+     * very state each block had before (not air: a box that cut into a hill counted the hill as wrong).
+     */
     private static long wrongBlocks(ServerWorld w, Step s) {
-        net.minecraft.block.Block want = Registries.BLOCK.get(net.minecraft.util.Identifier.of(s.expect() != null ? s.expect() : "minecraft:air"));
+        net.minecraft.block.Block want = s.expect() != null ? Registries.BLOCK.get(net.minecraft.util.Identifier.of(s.expect())) : null;
+        int[] before = BEFORE.get(s.box());
         Box b = s.box();
         BlockPos.Mutable p = new BlockPos.Mutable();
         long wrong = 0;
+        int i = 0;
         for (int x = b.x1(); x <= b.x2(); x++) {
             for (int y = b.y1(); y <= b.y2(); y++) {
-                for (int z = b.z1(); z <= b.z2(); z++) {
-                    if (w.getBlockState(p.set(x, y, z)).getBlock() != want) wrong++;
+                for (int z = b.z1(); z <= b.z2(); z++, i++) {
+                    net.minecraft.block.BlockState st = w.getBlockState(p.set(x, y, z));
+                    if (want != null ? st.getBlock() != want : net.minecraft.block.Block.getRawIdFromState(st) != before[i]) wrong++;
                 }
             }
         }
         return wrong;
+    }
+
+    /** A box's block states, x then y then z. */
+    private static int[] states(ServerWorld w, Box b) {
+        int[] out = new int[(int) b.volume()];
+        BlockPos.Mutable p = new BlockPos.Mutable();
+        int i = 0;
+        for (int x = b.x1(); x <= b.x2(); x++) {
+            for (int y = b.y1(); y <= b.y2(); y++) {
+                for (int z = b.z1(); z <= b.z2(); z++) out[i++] = net.minecraft.block.Block.getRawIdFromState(w.getBlockState(p.set(x, y, z)));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * One BuildPali step's action bar held to its real end: when an ETA first showed, how far off the ETA was when a
+     * quarter, half and three quarters of the step had run (+: it said longer than was left; it's in whole seconds),
+     * the most progress shown, and how often progress went back.
+     */
+    private static String etaRow(Step s, double ms) {
+        List<double[]> bars;
+        synchronized (BARS) {
+            bars = new ArrayList<>(BARS);
+        }
+        double firstEta = -1, lastPct = -1, topPct = 0;
+        int back = 0;
+        // the curve, a bar a second, in the log: "2.0s 12% eta 20"
+        StringBuilder curve = new StringBuilder();
+        double nextAt = 0;
+        for (double[] b : bars) {
+            if (b[0] < nextAt) continue;
+            curve.append(String.format(" %.1fs %.0f%% eta %.0f;", b[0] / 1000, b[1], b[2]));
+            nextAt = b[0] + 1000;
+        }
+        LOGGER.info("[Bench] {} bars over {} ms:{}", s.name(), String.format("%.0f", ms), curve);
+        for (double[] b : bars) {
+            if (firstEta < 0 && b[2] >= 0) firstEta = b[0];
+            if (b[1] < lastPct) back++;
+            lastPct = b[1];
+            topPct = Math.max(topPct, b[1]);
+        }
+        StringBuilder errs = new StringBuilder();
+        for (double f : new double[]{0.25, 0.5, 0.75}) {
+            double[] shown = null;   // the ETA on screen at that moment, and when it was worked out
+            for (double[] b : bars) if (b[0] <= ms * f && b[2] >= 0) shown = b;
+            errs.append(String.format(" %8s", shown == null ? "-" : String.format("%+.1f s", shown[2] - (ms - shown[0]) / 1000.0)));
+        }
+        return String.format("  %-16s %5d %12s%s %6.0f%% %5d", s.name(), bars.size(),
+            firstEta < 0 ? "never" : String.format("%.1f s", firstEta / 1000.0), errs, topPct, back);
     }
 
     /** BuildPali's running and waiting jobs, server-wide. */
@@ -321,6 +400,11 @@ public final class EditSpeedBenchmark {
         for (Timing t : RESULTS) {
             sb.append(String.format("  %-10s %-16s %,10d %,10.0f %9.0f ms %6d %,10d  %s%n", t.engine(), t.name(), t.blocks(), t.ms(),
                 t.longestGapMs(), t.ticks(), t.wrong(), t.ok() ? "yes" : "TIMED OUT"));
+        }
+        if (!ETA_ROWS.isEmpty()) {
+            sb.append("  BuildPali's action bar: its ETA against what was really left, a quarter / half / three quarters in\n");
+            sb.append(String.format("  %-16s %5s %12s %8s %8s %8s %7s %5s%n", "step", "bars", "first ETA at", "25%", "50%", "75%", "top", "back"));
+            for (String row : ETA_ROWS) sb.append(row).append('\n');
         }
         // nothing of ours stays loaded: forceloaded chunks outlive the run, and the next one ticked both
         MinecraftServer server = client.getServer();

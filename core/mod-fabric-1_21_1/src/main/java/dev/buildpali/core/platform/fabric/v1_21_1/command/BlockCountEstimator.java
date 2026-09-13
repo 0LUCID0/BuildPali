@@ -18,6 +18,12 @@ public final class BlockCountEstimator {
     private BlockCountEstimator() {}
 
     public static int estimate(String command, SelectionService sel) {
+        boolean complete = sel != null && sel.isComplete();
+        return estimate(command, complete ? sel.getPos1() : null, complete ? sel.getPos2() : null);
+    }
+
+    /** As {@link #estimate(String, SelectionService)}, for the box {@code p1}..{@code p2} (null: no selection). */
+    public static int estimate(String command, BlockPos3i p1, BlockPos3i p2) {
         if (command == null || command.isEmpty()) return 0;
 
         String[] parts = WHITESPACE_PATTERN.split(command.trim());
@@ -116,9 +122,7 @@ public final class BlockCountEstimator {
                     }
                 }
                 case "walls" -> {
-                    if (sel != null && sel.isComplete()) {
-                        BlockPos3i p1 = sel.getPos1();
-                        BlockPos3i p2 = sel.getPos2();
+                    if (p1 != null && p2 != null) {
                         int sizeX = Math.abs(p2.getX() - p1.getX()) + 1;
                         int sizeY = Math.abs(p2.getY() - p1.getY()) + 1;
                         int sizeZ = Math.abs(p2.getZ() - p1.getZ()) + 1;
@@ -126,18 +130,14 @@ public final class BlockCountEstimator {
                     }
                 }
                 case "floor", "ceil" -> {
-                    if (sel != null && sel.isComplete()) {
-                        BlockPos3i p1 = sel.getPos1();
-                        BlockPos3i p2 = sel.getPos2();
+                    if (p1 != null && p2 != null) {
                         int sizeX = Math.abs(p2.getX() - p1.getX()) + 1;
                         int sizeZ = Math.abs(p2.getZ() - p1.getZ()) + 1;
                         return sizeX * sizeZ;
                     }
                 }
                 case "outline" -> {
-                    if (sel != null && sel.isComplete()) {
-                        BlockPos3i p1 = sel.getPos1();
-                        BlockPos3i p2 = sel.getPos2();
+                    if (p1 != null && p2 != null) {
                         int sizeX = Math.abs(p2.getX() - p1.getX()) + 1;
                         int sizeY = Math.abs(p2.getY() - p1.getY()) + 1;
                         int sizeZ = Math.abs(p2.getZ() - p1.getZ()) + 1;
@@ -147,9 +147,7 @@ public final class BlockCountEstimator {
                     }
                 }
                 case "line" -> {
-                    if (sel != null && sel.isComplete()) {
-                        BlockPos3i p1 = sel.getPos1();
-                        BlockPos3i p2 = sel.getPos2();
+                    if (p1 != null && p2 != null) {
                         int dx = Math.abs(p2.getX() - p1.getX());
                         int dy = Math.abs(p2.getY() - p1.getY());
                         int dz = Math.abs(p2.getZ() - p1.getZ());
@@ -157,13 +155,13 @@ public final class BlockCountEstimator {
                     }
                 }
                 case "set", "fill" -> {
-                    if (sel != null && sel.isComplete()) {
-                        return getSelectionVolume(sel);
+                    if (p1 != null && p2 != null) {
+                        return getSelectionVolume(p1, p2);
                     }
                 }
                 case "maze" -> {
-                    if (sel != null && sel.isComplete()) {
-                        return estimateMazeBlocks(parts, sel);
+                    if (p1 != null && p2 != null) {
+                        return estimateMazeBlocks(parts, p1, p2);
                     }
                 }
             }
@@ -172,8 +170,8 @@ public final class BlockCountEstimator {
         }
 
         // Default: use selection volume if available
-        if (sel != null && sel.isComplete()) {
-            return getSelectionVolume(sel);
+        if (p1 != null && p2 != null) {
+            return getSelectionVolume(p1, p2);
         }
 
         return 0;
@@ -183,9 +181,7 @@ public final class BlockCountEstimator {
         return s.equalsIgnoreCase("h") || s.equalsIgnoreCase("hollow");
     }
 
-    private static int getSelectionVolume(SelectionService sel) {
-        BlockPos3i p1 = sel.getPos1();
-        BlockPos3i p2 = sel.getPos2();
+    private static int getSelectionVolume(BlockPos3i p1, BlockPos3i p2) {
         int sizeX = Math.abs(p2.getX() - p1.getX()) + 1;
         int sizeY = Math.abs(p2.getY() - p1.getY()) + 1;
         int sizeZ = Math.abs(p2.getZ() - p1.getZ()) + 1;
@@ -200,9 +196,7 @@ public final class BlockCountEstimator {
         return false;
     }
 
-    private static int estimateMazeBlocks(String[] parts, SelectionService sel) {
-        BlockPos3i p1 = sel.getPos1();
-        BlockPos3i p2 = sel.getPos2();
+    private static int estimateMazeBlocks(String[] parts, BlockPos3i p1, BlockPos3i p2) {
         int sizeX = Math.abs(p2.getX() - p1.getX()) + 1;
         int sizeY = Math.abs(p2.getY() - p1.getY()) + 1;
         int sizeZ = Math.abs(p2.getZ() - p1.getZ()) + 1;

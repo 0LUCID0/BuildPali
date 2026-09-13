@@ -51,8 +51,7 @@ public final class RaycastHelper {
         if (hit instanceof BlockHitResult blockHit) {
             BlockPos pos = blockHit.getBlockPos();
             if (BuildPaliCoreFabricMod.setPlayerPos1(player.getUuidAsString(), new BlockPos3i(pos.getX(), pos.getY(), pos.getZ()))) {
-                CompassService.sendCompassMessage(player, "msg.pos1.set", "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ()));
-                BuildPaliCoreFabricMod.sendSelectionInfoIfComplete(player);
+                CompassService.sendPosSet(player, true, pos.getX(), pos.getY(), pos.getZ(), false);
             }
         } else {
             // If initial ray hit an entity or nothing, retry with block-only raycast to ignore entities
@@ -60,8 +59,7 @@ public final class RaycastHelper {
             if (retry != null) {
                 BlockPos pos = retry.getBlockPos();
                 if (BuildPaliCoreFabricMod.setPlayerPos1(player.getUuidAsString(), new BlockPos3i(pos.getX(), pos.getY(), pos.getZ()))) {
-                    CompassService.sendCompassMessage(player, "msg.pos1.set", "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ()));
-                    BuildPaliCoreFabricMod.sendSelectionInfoIfComplete(player);
+                    CompassService.sendPosSet(player, true, pos.getX(), pos.getY(), pos.getZ(), false);
                 }
             } else {
                 CompassService.sendCompassMessage(player, "msg.no.block");
@@ -84,8 +82,7 @@ public final class RaycastHelper {
         if (hit instanceof BlockHitResult blockHit) {
             BlockPos pos = blockHit.getBlockPos();
             if (BuildPaliCoreFabricMod.setPlayerPos2(player.getUuidAsString(), new BlockPos3i(pos.getX(), pos.getY(), pos.getZ()))) {
-                CompassService.sendCompassMessage(player, "msg.pos2.set", "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ()));
-                BuildPaliCoreFabricMod.sendSelectionInfoIfComplete(player);
+                CompassService.sendPosSet(player, false, pos.getX(), pos.getY(), pos.getZ(), false);
             }
         } else {
             // If initial ray hit an entity or nothing, retry with block-only raycast to ignore entities
@@ -93,8 +90,7 @@ public final class RaycastHelper {
             if (retry != null) {
                 BlockPos pos = retry.getBlockPos();
                 if (BuildPaliCoreFabricMod.setPlayerPos2(player.getUuidAsString(), new BlockPos3i(pos.getX(), pos.getY(), pos.getZ()))) {
-                    CompassService.sendCompassMessage(player, "msg.pos2.set", "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ()));
-                    BuildPaliCoreFabricMod.sendSelectionInfoIfComplete(player);
+                    CompassService.sendPosSet(player, false, pos.getX(), pos.getY(), pos.getZ(), false);
                 }
             } else {
                 CompassService.sendCompassMessage(player, "msg.no.block");

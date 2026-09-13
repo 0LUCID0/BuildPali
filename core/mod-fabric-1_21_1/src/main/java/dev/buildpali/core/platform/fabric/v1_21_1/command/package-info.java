@@ -62,9 +62,9 @@
  *       <li><strong>Key Methods:</strong> <code>initSchematicManager()</code>, <code>setSchematicManagerAdapter()</code>, <code>getSchematicManager()</code>, <code>getName()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link SpeedEstimator}</strong> - Adaptive speed estimator using exponential moving average. Extracted from BuildPaliCommandRegistry for modularity.
+ *   <li><strong>{@link SpeedEstimator}</strong> - A job's speed over the last few seconds of its writes, for its ETA.
  *     <ul>
- *       <li><strong>Key Methods:</strong> <code>updateAndGet()</code>, <code>computeDesiredBps()</code>, <code>formatEta()</code></li>
+ *       <li><strong>Key Methods:</strong> <code>updateAndGet()</code>, <code>computeDesiredBps()</code>, <code>formatEta()</code>, <code>formatSpeed()</code></li>
  *     </ul>
  *   </li>
  * </ul>

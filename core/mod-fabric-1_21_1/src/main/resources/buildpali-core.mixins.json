@@ -10,6 +10,7 @@
     "NeighborUpdateSuppressionMixin",
     "LightingSideEffectMixin",
     "BrushRecipeCaptureMixin",
+    "HeldFeedbackFlushMixin",
     "HandSwingMixin",
     "BlockGravityRuleMixin",
     "TrampleFarmlandRuleMixin",

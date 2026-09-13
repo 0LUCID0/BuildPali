@@ -1,34 +1,40 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command;
 
+import java.util.ArrayDeque;
+
 /**
- * Adaptive speed estimator using exponential moving average.
- * Extracted from BuildPaliCommandRegistry for modularity.
+ * A job's speed: blocks placed per second over the last few seconds of its writes, for its ETA.
+ * <p>
+ * It was an average that started at a made-up 1.6M blocks/s and moved a fifth of the way to each 100 ms reading:
+ * the first seconds of every job said it was nearly done, and a reading between two bursts of batches (the edit's
+ * blocks come in 50k at a time) threw it the other way. The window starts at the first block placed, so the
+ * time an edit takes to work out its blocks isn't counted as slowness; until it has lasted half a second there is
+ * no speed, and the ETA says so.
  */
 public final class SpeedEstimator {
-    private final double alpha;
-    private double emaBps;
-    private long lastTimeMs;
-    private int lastCompleted;
+    /** Readings this far back make the speed. */
+    static final long WINDOW_MS = 3000;
+    /** Less than this measured: no speed yet. */
+    static final long MIN_SPAN_MS = 500;
 
-    public SpeedEstimator(double alpha, double initialBps) {
-        this.alpha = alpha;
-        this.emaBps = initialBps > 0 ? initialBps : 0.0;
-        this.lastTimeMs = System.currentTimeMillis();
-        this.lastCompleted = 0;
+    private final ArrayDeque<long[]> samples = new ArrayDeque<>();   // {time ms, blocks placed}
+
+    public synchronized double updateAndGet(long completed) {
+        return updateAndGet(completed, System.currentTimeMillis());
     }
 
-    public synchronized double updateAndGet(int completed) {
-        long now = System.currentTimeMillis();
-        long dt = now - lastTimeMs;
-        int delta = completed - lastCompleted;
-        if (dt > 0 && delta >= 0) {
-            double instBps = (delta * 1000.0) / (double) dt;
-            if (emaBps <= 0) emaBps = instBps;
-            else emaBps = alpha * instBps + (1.0 - alpha) * emaBps;
-            lastTimeMs = now;
-            lastCompleted = completed;
+    /** Takes a reading of blocks placed so far; returns blocks per second, 0 while not known. */
+    public synchronized double updateAndGet(long completed, long nowMs) {
+        if (completed <= 0) return 0.0;   // nothing placed yet: the edit is still working out its blocks
+        long[] last = samples.peekLast();
+        if (last == null || completed != last[1] || nowMs - last[0] >= WINDOW_MS / 2) {
+            samples.addLast(new long[]{nowMs, completed});
         }
-        return emaBps <= 0 ? 0.0 : emaBps;
+        while (samples.size() > 2 && nowMs - samples.peekFirst()[0] > WINDOW_MS) samples.pollFirst();
+        long[] first = samples.peekFirst();
+        long span = nowMs - first[0];
+        if (span < MIN_SPAN_MS) return 0.0;
+        return Math.max(0, completed - first[1]) * 1000.0 / span;
     }
 
     public static double computeDesiredBps(double emaBps, int tickTimeBudgetMs, int fallbackBps) {
@@ -41,14 +47,19 @@ public final class SpeedEstimator {
         return desiredBps;
     }
 
-    public static String formatEta(long remainingBlocks, double emaBps) {
+    public static String formatEta(long remainingBlocks, double bps) {
         if (remainingBlocks <= 0) return "00:00";
-        if (emaBps <= 0) return "--:--";
-        double seconds = remainingBlocks / emaBps;
-        int s = (int) Math.max(0, Math.round(seconds));
-        int mm = s / 60;
-        int ss = s % 60;
-        return String.format("%02d:%02d", mm, ss);
+        if (bps <= 0) return "--:--";
+        long s = Math.max(0, Math.round(remainingBlocks / bps));
+        if (s >= 3600) return String.format("%d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
+        return String.format("%02d:%02d", s / 60, s % 60);
+    }
+
+    /** 152k, 1.2M: a speed for the action bar. */
+    public static String formatSpeed(double bps) {
+        if (bps <= 0) return "-";
+        if (bps >= 1_000_000) return String.format("%.1fM", bps / 1_000_000);
+        if (bps >= 1_000) return String.format("%.0fk", bps / 1_000);
+        return String.valueOf(Math.round(bps));
     }
 }
-

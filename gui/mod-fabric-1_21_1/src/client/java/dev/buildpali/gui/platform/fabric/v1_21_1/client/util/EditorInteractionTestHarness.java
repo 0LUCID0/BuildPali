@@ -362,7 +362,10 @@ public final class EditorInteractionTestHarness {
         ClientTickEvents.END_CLIENT_TICK.register(EditorInteractionTestHarness::tick);
         // a refused command only tells the player, in chat: keep the game messages for the cases to read
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-            if (overlay) return;
+            if (overlay) {
+                OVERLAY.add(message.getString());
+                return;
+            }
             List<ChatLink> links = linksOf(message);
             // a click-to-copy value (/bp schem code's share code)
             for (ChatLink l : links) if (l.click().startsWith("copy_to_clipboard:")) copiedCode = l.click().substring("copy_to_clipboard:".length());
@@ -375,6 +378,8 @@ public final class EditorInteractionTestHarness {
 
     /** Game messages the client got, oldest first. */
     private static final List<String> CHAT = java.util.Collections.synchronizedList(new ArrayList<>());
+    /** Action-bar messages the client got, oldest first. */
+    private static final List<String> OVERLAY = java.util.Collections.synchronizedList(new ArrayList<>());
     /** A clickable or hoverable part of a game message: what it says, "run_command:/bp help sel", and its hover text. */
     private record ChatLink(String text, String click, String hover) {}
     /** Each game message's links, at the same index as {@link #CHAT} (added under its lock). */
@@ -445,12 +450,35 @@ public final class EditorInteractionTestHarness {
 
     /** Whether a game message after the first {@code mark} contains {@code text}. */
     private static boolean chatSince(int mark, String text) {
+        return chatIndex(mark, text) >= 0;
+    }
+
+    /** The first game message after the first {@code mark} that contains {@code text}; -1 for none. */
+    private static int chatIndex(int mark, String text) {
         synchronized (CHAT) {
             for (int i = mark; i < CHAT.size(); i++) {
-                if (CHAT.get(i).contains(text)) return true;
+                if (CHAT.get(i).contains(text)) return i;
             }
         }
-        return false;
+        return -1;
+    }
+
+    /** chat.pos_feedback_order: where its messages start, its step, and what each step saw. */
+    private static int orderMark = 0, orderBarMark = 0, orderStep = 0, orderWait = 0;
+    private static long orderT0;
+    private static String orderTyped = "", orderRun = "", orderTrail = "";
+    private static boolean orderTypedOk, orderRunOk, orderTrailOk;
+
+    /** A wand click setting pos1 ({@code first}) or pos2, the way the wand does it. On the server thread. */
+    private static void wandClick(MinecraftServer sv, BlockPos p, boolean first) throws ReflectiveOperationException {
+        ServerPlayerEntity sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
+        Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.event.WandEventHandler")
+            .getMethod("setPosition", ServerPlayerEntity.class, BlockPos.class, boolean.class).invoke(null, sp, p, first);
+    }
+
+    /** A position as "Pos1 set" writes it. */
+    private static String spaced(BlockPos p) {
+        return p.getX() + ", " + p.getY() + ", " + p.getZ();
     }
 
     // ---------------------------------------------------------------- main loop
@@ -6490,6 +6518,92 @@ public final class EditorInteractionTestHarness {
                 return (ok ? "PASS " : "FAIL ") + "set stone on a 16x40x16 column in one chunk: " + bigStone + " of " + bigBefore.size()
                     + " stone; after one undo " + bigDiff + " cells differ from before";
             }, 0));
+
+        // pos 메시지 순서: 입력한 pos1·pos2 는 곧바로, 순서대로 나온다(1초씩 늦게 나와서 둘이 만든 상자 줄과 편집 완료 줄보다
+        //     뒤였다). 완드로 연달아 찍으면 첫 줄만 채팅에, 나머지는 액션바에 나오고, 마지막 위치는 다음 명령보다 먼저
+        //     (명령이 없으면 멈추고 1초 뒤에) 채팅에 남는다.
+        CASES.add(new Case("chat.pos_feedback_order", 187,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(187);
+                orderMark = CHAT.size();
+                orderStep = 0;
+                orderWait = 0;
+                runCommand("sel pos1 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(3, 2, 3)).replace(',', ' '));
+                runCommand("edit set stone");
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(187);
+                if (orderStep == 0) {   // typed: Pos1, Pos2, the box they make, then the edit's end
+                    String done = "§aset §f8§a";
+                    if (chatIndex(orderMark, done) < 0 && ++orderWait < 100) return false;
+                    int p1 = chatIndex(orderMark, spaced(r.add(2, 1, 2)));
+                    int p2 = chatIndex(orderMark, spaced(r.add(3, 2, 3)));
+                    int box = chatIndex(orderMark, "(" + xyz(r.add(2, 1, 2)) + ")→(" + xyz(r.add(3, 2, 3)) + ")");
+                    int end = chatIndex(orderMark, done);
+                    orderTypedOk = p1 >= 0 && p1 < p2 && p2 < box && box < end;
+                    orderTyped = "lines after the commands: pos1 " + (p1 - orderMark) + ", pos2 " + (p2 - orderMark)
+                        + ", box " + (box - orderMark) + ", edit done " + (end - orderMark);
+                    // four wand clicks in one tick, then a typed command
+                    orderMark = CHAT.size();
+                    orderBarMark = OVERLAY.size();
+                    onServer(sv -> {
+                        try {
+                            for (int i = 0; i < 4; i++) wandClick(sv, r.add(5 + i, 1, 5), true);
+                            ServerPlayerEntity sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
+                            sv.getCommandManager().executeWithPrefix(sp.getCommandSource(), "/bp sel pos2 " + xyz(r.add(9, 2, 6)).replace(',', ' '));
+                        } catch (Exception e) {
+                            LOGGER.warn("[EditorTest] wand clicks failed: {}", e.toString());
+                        }
+                        return true;
+                    }, false);
+                    orderStep = 1;
+                    orderWait = 0;
+                    return false;
+                }
+                if (orderStep == 1) {
+                    if (++orderWait < 5) return false;   // to the client
+                    int first = chatIndex(orderMark, spaced(r.add(5, 1, 5)));
+                    boolean middleInChat = chatSince(orderMark, spaced(r.add(6, 1, 5))) || chatSince(orderMark, spaced(r.add(7, 1, 5)));
+                    int last = chatIndex(orderMark, spaced(r.add(8, 1, 5)));
+                    int typed = chatIndex(orderMark, spaced(r.add(9, 2, 6)));
+                    boolean onBar;
+                    synchronized (OVERLAY) {
+                        onBar = OVERLAY.subList(orderBarMark, OVERLAY.size()).stream().anyMatch(s -> s.contains(spaced(r.add(6, 1, 5))));
+                    }
+                    orderRunOk = first >= 0 && !middleInChat && first < last && last < typed && onBar;
+                    orderRun = "first click line " + (first - orderMark) + ", 2nd/3rd in chat " + middleInChat + ", on the action bar "
+                        + onBar + ", last click " + (last - orderMark) + ", typed pos2 " + (typed - orderMark);
+                    // two clicks, then nothing: the last reaches chat by itself
+                    orderMark = CHAT.size();
+                    orderT0 = System.currentTimeMillis();
+                    onServer(sv -> {
+                        try {
+                            wandClick(sv, r.add(5, 1, 8), true);
+                            wandClick(sv, r.add(6, 1, 8), true);
+                        } catch (Exception e) {
+                            LOGGER.warn("[EditorTest] wand clicks failed: {}", e.toString());
+                        }
+                        return true;
+                    }, false);
+                    orderStep = 2;
+                    orderWait = 0;
+                    return false;
+                }
+                if (chatIndex(orderMark, spaced(r.add(6, 1, 8))) < 0 && ++orderWait < 60) return false;
+                long after = System.currentTimeMillis() - orderT0;   // the run's window is 1 s
+                boolean firstShown = chatSince(orderMark, spaced(r.add(5, 1, 8)));
+                orderTrailOk = firstShown && chatSince(orderMark, spaced(r.add(6, 1, 8))) && after >= 700 && after < 2500;
+                orderTrail = "first click shown " + firstShown + ", the last reached chat after " + after + " ms";
+                return true;
+            },
+            () -> {
+                boolean ok = orderTypedOk && orderRunOk && orderTrailOk;
+                return (ok ? "PASS " : "FAIL ") + "typed: " + orderTyped + "; a run of wand clicks, then a command: " + orderRun
+                    + "; a run left alone: " + orderTrail;
+            }, 1));
 
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
         //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clip list 는 (전엔 없는 엔진 명령으로

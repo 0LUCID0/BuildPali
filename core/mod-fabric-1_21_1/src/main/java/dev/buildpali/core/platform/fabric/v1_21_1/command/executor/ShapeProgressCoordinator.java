@@ -25,23 +25,32 @@ public final class ShapeProgressCoordinator {
 
     private ShapeProgressCoordinator() {}
 
+    /**
+     * Every 100 ms while the job runs: its progress on the action bar and the scoreboard, and its ETA.
+     * <p>
+     * Progress is the blocks the job has put in the world ({@code placed}: its world access counts them, batches and
+     * an undo's writes alike). It was the batch queue's count for the player, which an undo never touches (a 19 s undo
+     * sat at 0% with a 3 s ETA the whole time) and which started again at 0 whenever the queue ran dry between two of
+     * the edit's 50k-block handovers.
+     */
     public static ScheduledFuture<?> scheduleSpeedFuture(ScheduledExecutorService sharedScheduler,
                                                           BatchQueue batchQueue,
+                                                          java.util.function.LongSupplier placed,
                                                           AtomicBoolean isRunning,
                                                           AtomicBoolean isCancelled,
                                                           AtomicBoolean isPaused,
-                                                          AtomicInteger lastCompletedRef,
                                                           AtomicBoolean wasPausedRef,
                                                           SpeedEstimator jobEstimator,
                                                           int tickBudgetInitial,
                                                           int fallbackBpsInit,
                                                           Scheduler scheduler,
                                                           ServerPlayerEntity player,
-                                                          String playerId,
                                                           PlayerWorkQueue workQueue,
                                                           String sessionId,
                                                           String jobName,
                                                           AtomicInteger totalBlocksRef) {
+        final double[] shownProgress = {0};   // never goes back: a later phase of an edit can raise its total
+        final String[] shownText = {""};
         try {
             return sharedScheduler.scheduleAtFixedRate(() -> {
                 try {
@@ -51,52 +60,63 @@ public final class ShapeProgressCoordinator {
                         batchQueue.setRateLimit(0);
                         if (!wasPausedRef.get()) {
                             wasPausedRef.set(true);
-                            int pausedAt = lastCompletedRef.get();
-                            int pausedTotal = totalBlocksRef.get();
+                            String pausedAt = String.format("%.0f", shownProgress[0]);
                             scheduler.runSync(() -> player.sendMessage(
-                                BuildPaliCoreFabricMod.msg("actionbar.paused", "job", jobName,
-                                    "completed", String.valueOf(Math.max(0, pausedAt)),
-                                    "total", String.valueOf(pausedTotal)), true));
+                                BuildPaliCoreFabricMod.msg("actionbar.paused", "job", jobName, "progress", pausedAt), true));
                         }
                         return;
                     } else if (wasPausedRef.getAndSet(false)) {
+                        shownText[0] = "";
                         scheduler.runSync(() -> player.sendMessage(
                             BuildPaliCoreFabricMod.msg("actionbar.resumed", "job", jobName), true));
                     }
 
-                    BatchQueue.BatchStats stats = batchQueue.getStatsForSource(playerId);
-                    int completed = stats.getCompletedBlocks();
-                    double ema = jobEstimator.updateAndGet(completed);
-                    double desiredBpsNow = SpeedEstimator.computeDesiredBps(ema, tickBudgetInitial, fallbackBpsInit);
+                    long completed = placed.getAsLong();
+                    double bps = jobEstimator.updateAndGet(completed);
+                    double desiredBpsNow = SpeedEstimator.computeDesiredBps(bps, tickBudgetInitial, fallbackBpsInit);
                     try { batchQueue.setRateLimit((int) Math.max(1, Math.round(desiredBpsNow))); } catch (Exception ignored) {}
 
-                    int total = totalBlocksRef.get();
-                    int last = lastCompletedRef.get();
-
-                    if (total > 0 && isRunning.get() && completed != last) {
-                        lastCompletedRef.set(completed);
-                        double progress = Math.min(100.0, (completed * 100.0) / total);
-                        final int finalCompleted = Math.min(completed, total);
-                        final int finalTotal = total;
-                        final double finalProgress = progress;
-                        final String eta = SpeedEstimator.formatEta(total - completed, ema);
-                        scheduler.runSync(() -> {
-                            workQueue.updateJobProgress(sessionId, finalProgress, finalCompleted, finalTotal);
-                            if (isRunning.get()) {
-                                player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.progress",
-                                    "job", jobName,
-                                    "progress", String.format("%.0f", finalProgress),
-                                    "completed", String.valueOf(finalCompleted),
-                                    "total", String.valueOf(finalTotal))
-                                    .append(BuildPaliCoreFabricMod.msg("msg.shape.eta", "eta", eta)), true);
-                            }
-                        });
-                    }
+                    long total = jobTotal(batchQueue, totalBlocksRef.get(), completed);
+                    if (total <= 0 || !isRunning.get()) return;
+                    shownProgress[0] = Math.max(shownProgress[0], Math.min(100.0, completed * 100.0 / total));
+                    final double finalProgress = shownProgress[0];
+                    final int finalCompleted = (int) Math.min(Integer.MAX_VALUE, completed);
+                    final int finalTotal = (int) Math.min(Integer.MAX_VALUE, total);
+                    final String eta = SpeedEstimator.formatEta(total - completed, bps);
+                    final String text = String.format("%.0f", finalProgress) + "|" + finalCompleted + "|" + finalTotal + "|"
+                        + SpeedEstimator.formatSpeed(bps) + "|" + eta;
+                    if (text.equals(shownText[0])) return;   // nothing new to say
+                    shownText[0] = text;
+                    scheduler.runSync(() -> {
+                        workQueue.updateJobProgress(sessionId, finalProgress, finalCompleted, finalTotal);
+                        if (isRunning.get()) {
+                            player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.progress",
+                                "job", jobName,
+                                "progress", String.format("%.0f", finalProgress),
+                                "completed", String.valueOf(finalCompleted),
+                                "total", String.valueOf(finalTotal),
+                                "speed", SpeedEstimator.formatSpeed(bps))
+                                .append(BuildPaliCoreFabricMod.msg("msg.shape.eta", "eta", eta)), true);
+                        }
+                    });
                 } catch (Exception ignored) {}
             }, 100, 100, TimeUnit.MILLISECONDS);
         } catch (Exception e) {
             return null;
         }
+    }
+
+    /**
+     * How many blocks the job will place: the command's estimate until its edit has handed the queue all it has,
+     * then what it handed (a replace writes what matched, not the whole box); never less than it has placed.
+     */
+    static long jobTotal(BatchQueue batchQueue, long estimate, long placed) {
+        long total = estimate;
+        if (batchQueue instanceof dev.buildpali.core.logic.edit.operation.BatchQueueImpl q) {
+            long submitted = q.getBlocksSubmitted();
+            total = q.isSubmissionComplete() ? submitted : Math.max(estimate, submitted);
+        }
+        return Math.max(total, placed);
     }
 
     public static void handleSuccess(
@@ -170,6 +190,7 @@ public final class ShapeProgressCoordinator {
         LOGGER.log(Level.INFO, "[IDLE] Elapsed time: " + String.format("%.2f", elapsedSeconds) + "s");
 
         // every job said "set N": a replace, a walls, an undo (an undo's end read like a set)
+        dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService.flushHeld(player);   // a click made meanwhile first
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.set.complete",
             "job", jobName,
             "count", String.valueOf(totalBlocks),
@@ -255,6 +276,7 @@ public final class ShapeProgressCoordinator {
         });
 
         if (!isCancelled.get()) {
+            dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService.flushHeld(player);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", message));
         }
 

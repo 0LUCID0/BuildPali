@@ -102,9 +102,8 @@ public class WandEventHandler {
                 ? BuildPaliCoreFabricMod.setPlayerPos1(playerId, newPos)
                 : BuildPaliCoreFabricMod.setPlayerPos2(playerId, newPos);
         if (changed) {
-            BuildPaliCoreFabricMod.sendCompassMessage(player, first ? "msg.pos1.set" : "msg.pos2.set",
-                "x", String.valueOf(pos.getX()), "y", String.valueOf(pos.getY()), "z", String.valueOf(pos.getZ()));
-            showSelectionInfo(player, playerId);
+            dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService.sendPosSet(player, first,
+                pos.getX(), pos.getY(), pos.getZ(), false);
         }
     }
 
@@ -133,29 +132,6 @@ public class WandEventHandler {
         setPosition(serverPlayer, hitResult.getBlockPos(), false);
         return ActionResult.SUCCESS; // Prevent block interaction
     }
-
-    /**
-     * Show selection info (detailed) if selection is complete
-     */
-    private static void showSelectionInfo(ServerPlayerEntity player, String playerId) {
-        var selection = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
-        if (selection != null && selection.isComplete()) {
-            BlockPos3i p1 = selection.getPos1();
-            BlockPos3i p2 = selection.getPos2();
-            if (p1 != null && p2 != null) {
-                int sizeX = Math.abs(p2.getX() - p1.getX()) + 1;
-                int sizeY = Math.abs(p2.getY() - p1.getY()) + 1;
-                int sizeZ = Math.abs(p2.getZ() - p1.getZ()) + 1;
-                long blocks = (long) sizeX * sizeY * sizeZ;
-                // Send detailed selection info: coordinates, sizes, block count
-                BuildPaliCoreFabricMod.sendCompassMessage(player, "msg.sel.info",
-                    "x1", String.valueOf(p1.getX()), "y1", String.valueOf(p1.getY()), "z1", String.valueOf(p1.getZ()),
-                    "x2", String.valueOf(p2.getX()), "y2", String.valueOf(p2.getY()), "z2", String.valueOf(p2.getZ()),
-                    "sizeX", String.valueOf(sizeX), "sizeY", String.valueOf(sizeY), "sizeZ", String.valueOf(sizeZ),
-                    "blocks", String.valueOf(blocks));
-             }
-         }
-     }
- }
+}
 
 

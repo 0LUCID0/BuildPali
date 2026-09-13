@@ -8,6 +8,8 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -19,21 +21,33 @@ import java.util.concurrent.TimeUnit;
 public final class CompassService {
 
     private static final Map<UUID, Boolean> compassEnabled = new ConcurrentHashMap<>();
-    private static final Map<UUID, Long> compassLastMessageAt = new ConcurrentHashMap<>();
-    private static final Map<UUID, String> compassLastMessageContent = new ConcurrentHashMap<>();
-    private static final Map<UUID, PendingMessage> compassPendingMessages = new ConcurrentHashMap<>();
-    private static final Map<UUID, ScheduledFuture<?>> compassPendingFutures = new ConcurrentHashMap<>();
 
-    private static final class PendingMessage {
-        final String key;
-        final Object[] args;
-        PendingMessage(String key, Object... args) {
-            this.key = key;
-            this.args = args;
-        }
+    /**
+     * Tool feedback, per player. A held wand, compass or hpos key says the same kind of thing many times a second:
+     * the first of such a run goes to chat, the ones after it show on the action bar as they come, and the run's last
+     * reaches chat when it stops. Before anything else is said — another message here, any command, an edit ending —
+     * a held line goes out first, so chat never shows a position after what was done with it.
+     * (Every message used to wait out 1 s after the one before, in a queue of one: "Pos2 set" came after the box it
+     * made and after the edit run on it, and a newer message replaced a waiting one of another kind — preflight's
+     * first line never showed. A line the same as the last was dropped for good: a second paste of the same size
+     * said nothing.)
+     */
+    private static final class Feed {
+        String lastKey;          // the kind of the last message, and when: a run is one kind, each inside the window
+        long lastAt;
+        String lastSig;          // the last line chat got, and when: the same one again inside the window is dropped
+        long lastSigAt;
+        List<Line> held;         // a run's latest lines, not in chat yet
+        String heldSig;
+        ScheduledFuture<?> timer;
     }
 
-    // Scheduled executor to debounce rapid messages per-player
+    /** A message: its key and {@code name, value} arguments. */
+    private record Line(String key, Object[] args) {}
+
+    private static final Map<UUID, Feed> feeds = new ConcurrentHashMap<>();
+
+    // a run's last line, once it has stopped
     private static final ScheduledExecutorService messageScheduler =
         Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "bp-msg-scheduler");
@@ -47,95 +61,119 @@ public final class CompassService {
         return compassEnabled.getOrDefault(playerId, Boolean.FALSE);
     }
 
+    /** Feedback from a tool or a jump, which a held button repeats (see {@link Feed}). */
     public static void sendCompassMessage(ServerPlayerEntity player, String key, Object... args) {
         if (player == null) return;
+        feedback(player, key, List.of(new Line(key, args)), false);
+    }
+
+    /**
+     * "Pos1 set", and the box it makes once both are set, as one message. {@code typed}: a command's, which goes out
+     * at once (a command isn't repeated many times a second); a tool click's may be part of a run.
+     */
+    public static void sendPosSet(ServerPlayerEntity player, boolean first, int x, int y, int z, boolean typed) {
+        if (player == null) return;
+        String key = first ? "msg.pos1.set" : "msg.pos2.set";
+        List<Line> lines = new ArrayList<>();
+        lines.add(new Line(key, new Object[]{"x", String.valueOf(x), "y", String.valueOf(y), "z", String.valueOf(z)}));
+        Object[] box = ServerSelectionCoordinator.selectionInfoArgs(player);
+        if (box != null) lines.add(new Line("msg.sel.info", box));
+        feedback(player, key, lines, typed);
+    }
+
+    /** A held line goes to chat now: before a command runs, and before an edit says it has ended. */
+    public static void flushHeld(ServerPlayerEntity player) {
+        if (player == null) return;
+        Feed f = feeds.get(player.getUuid());
+        if (f == null) return;
+        synchronized (f) {
+            flushLocked(player, f);
+        }
+    }
+
+    private static void feedback(ServerPlayerEntity player, String key, List<Line> lines, boolean typed) {
         try {
-            StringBuilder sbc = new StringBuilder();
-            sbc.append(key);
+            long now = System.currentTimeMillis();
+            long window = window();
+            String sig = signature(lines);
+            Feed f = feeds.computeIfAbsent(player.getUuid(), k -> new Feed());
+            synchronized (f) {
+                boolean inRun = !typed && key.equals(f.lastKey) && now - f.lastAt < window;
+                f.lastKey = typed ? null : key;
+                f.lastAt = now;
+                if (!typed && (sig.equals(f.heldSig) || sig.equals(f.lastSig) && now - f.lastSigAt < window)) return;
+                if (inRun) {
+                    f.held = lines;
+                    f.heldSig = sig;
+                    player.sendMessage(barText(lines), true);
+                    if (f.timer != null) f.timer.cancel(false);
+                    UUID id = player.getUuid();
+                    f.timer = messageScheduler.schedule(() -> {
+                        MinecraftServer srv = BuildPaliCoreFabricMod.getServer();
+                        if (srv != null) srv.execute(() -> flushHeld(srv.getPlayerManager().getPlayer(id)));
+                    }, window, TimeUnit.MILLISECONDS);
+                    return;
+                }
+                flushLocked(player, f);   // an earlier run's last line first
+                send(player, f, lines, sig);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static void flushLocked(ServerPlayerEntity player, Feed f) {
+        if (f.timer != null) {
+            f.timer.cancel(false);
+            f.timer = null;
+        }
+        if (f.held == null) return;
+        List<Line> lines = f.held;
+        String sig = f.heldSig;
+        f.held = null;
+        f.heldSig = null;
+        if (!sig.equals(f.lastSig)) send(player, f, lines, sig);   // a run that ended where it began: chat has it
+    }
+
+    private static void send(ServerPlayerEntity player, Feed f, List<Line> lines, String sig) {
+        for (Line l : lines) player.sendMessage(LocalizationService.msg(l.key(), l.args()), false);
+        f.lastSig = sig;
+        f.lastSigAt = System.currentTimeMillis();
+    }
+
+    /** The lines on one action-bar line, without the chat prefix. */
+    private static net.minecraft.text.Text barText(List<Line> lines) {
+        StringBuilder sb = new StringBuilder();
+        for (Line l : lines) {
+            Object[] args = java.util.Arrays.copyOf(l.args(), l.args().length + 2);
+            args[args.length - 2] = "prefix";
+            args[args.length - 1] = "";
+            if (sb.length() > 0) sb.append(" §7| ");
+            sb.append(LocalizationService.getLocalizedString(l.key(), args).trim());
+        }
+        return net.minecraft.text.Text.literal(sb.toString());
+    }
+
+    private static String signature(List<Line> lines) {
+        StringBuilder sb = new StringBuilder();
+        for (Line l : lines) {
+            sb.append(l.key());
+            Object[] args = l.args();
             if (args != null) {
                 for (int i = 0; i + 1 < args.length; i += 2) {
-                    sbc.append('|').append(Objects.toString(args[i], "")).append('=').append(Objects.toString(args[i+1], ""));
+                    sb.append('|').append(Objects.toString(args[i], "")).append('=').append(Objects.toString(args[i + 1], ""));
                 }
             }
-            String contentSig = sbc.toString();
-            long now = System.currentTimeMillis();
-            long cooldown = 1000L; // default 1s
-            try {
-                cooldown = Long.parseLong(System.getProperty("bp.nav.cooldown_ms", "1000"));
-            } catch (Throwable ignored) {}
-            UUID id = player.getUuid();
-            String lastContent = compassLastMessageContent.get(id);
-            if (lastContent != null && lastContent.equals(contentSig)) return;
-            PendingMessage pending = compassPendingMessages.get(id);
-            if (pending != null) {
-                StringBuilder pbs = new StringBuilder();
-                pbs.append(pending.key);
-                if (pending.args != null) {
-                    for (int i = 0; i + 1 < pending.args.length; i += 2) {
-                        pbs.append('|').append(Objects.toString(pending.args[i], "")).append('=').append(Objects.toString(pending.args[i+1], ""));
-                    }
-                }
-                if (pbs.toString().equals(contentSig)) return;
-            }
-            long last = compassLastMessageAt.getOrDefault(id, 0L);
-            if (last > 0 && now - last < cooldown) {
-                compassPendingMessages.put(id, new PendingMessage(key, args));
-                ScheduledFuture<?> prev = compassPendingFutures.get(id);
-                if (prev != null) prev.cancel(false);
-                long delay = cooldown - (now - last);
-                long scheduleDelay = Math.max(20L, delay);
-                ScheduledFuture<?> fut = messageScheduler.schedule(() -> {
-                    try {
-                        PendingMessage pm = compassPendingMessages.remove(id);
-                        compassPendingFutures.remove(id);
-                        if (pm == null) return;
-                        StringBuilder sb = new StringBuilder();
-                        sb.append(pm.key);
-                        if (pm.args != null) {
-                            for (int i = 0; i + 1 < pm.args.length; i += 2) {
-                                sb.append('|').append(Objects.toString(pm.args[i], "")).append('=').append(Objects.toString(pm.args[i+1], ""));
-                            }
-                        }
-                        String pmContent = sb.toString();
-                        try {
-                            MinecraftServer srv = BuildPaliCoreFabricMod.getServer();
-                            if (srv != null) {
-                                srv.execute(() -> {
-                                    try {
-                                        ServerPlayerEntity p = srv.getPlayerManager().getPlayer(id);
-                                        if (p != null) {
-                                            p.sendMessage(LocalizationService.msg(pm.key, pm.args), false);
-                                            compassLastMessageAt.put(id, System.currentTimeMillis());
-                                            compassLastMessageContent.put(id, pmContent);
-                                        }
-                                    } catch (Throwable ignored) {}
-                                });
-                            } else {
-                                ServerPlayerEntity fallbackPlayer = player;
-                                if (fallbackPlayer != null) {
-                                    fallbackPlayer.sendMessage(LocalizationService.msg(pm.key, pm.args), false);
-                                    compassLastMessageAt.put(id, System.currentTimeMillis());
-                                    compassLastMessageContent.put(id, pmContent);
-                                }
-                            }
-                        } catch (Throwable t) {
-                            try {
-                                if (player != null) {
-                                    player.sendMessage(LocalizationService.msg(pm.key, pm.args), false);
-                                    compassLastMessageAt.put(id, System.currentTimeMillis());
-                                    compassLastMessageContent.put(id, pmContent);
-                                }
-                            } catch (Throwable ignored) {}
-                        }
-                    } catch (Throwable ignored) {}
-                }, scheduleDelay, TimeUnit.MILLISECONDS);
-                compassPendingFutures.put(id, fut);
-                return;
-            }
-            compassLastMessageAt.put(id, now);
-            compassLastMessageContent.put(id, contentSig);
-            player.sendMessage(LocalizationService.msg(key, args), false);
-        } catch (Throwable ignored) {}
+            sb.append(';');
+        }
+        return sb.toString();
+    }
+
+    /** How close together a run's messages come (bp.nav.cooldown_ms, 1 s). */
+    private static long window() {
+        try {
+            return Long.parseLong(System.getProperty("bp.nav.cooldown_ms", "1000"));
+        } catch (Throwable t) {
+            return 1000L;
+        }
     }
 
     public static void toggleCompassForPlayer(ServerPlayerEntity player) {

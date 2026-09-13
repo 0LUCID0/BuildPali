@@ -36,6 +36,10 @@ public class BatchQueueImpl implements BatchQueue {
     private final AtomicInteger activeCount = new AtomicInteger(0);
     /** Blocks this queue has written, over its whole life (a job's queue: the job's). */
     private final java.util.concurrent.atomic.AtomicLong blocksWritten = new java.util.concurrent.atomic.AtomicLong();
+    /** Blocks handed to this queue, over its whole life. */
+    private final java.util.concurrent.atomic.AtomicLong blocksSubmitted = new java.util.concurrent.atomic.AtomicLong();
+    /** The edit feeding this queue has handed it everything (AsyncEditSession.commit): blocksSubmitted is its size. */
+    private volatile boolean submissionsDone;
     private final Object workerLock = new Object();
     private final AtomicInteger maxConcurrent = new AtomicInteger(4);
     private final AtomicInteger msBudgetPerTick = new AtomicInteger(25);
@@ -65,6 +69,7 @@ public class BatchQueueImpl implements BatchQueue {
         PackedBatchData packedData = packBatchData(batch);
 
         LOG.info("Submitting batch with ID: " + batch.getBatchId() + ", Total blocks: " + packedData.total);
+        blocksSubmitted.addAndGet(packedData.total);
 
         if (packedData.total <= MICRO_BATCH_SIZE) {
             return submitSingleBatch(batch, packedData);
@@ -122,6 +127,20 @@ public class BatchQueueImpl implements BatchQueue {
     /** Blocks written since this queue was made; a source's stats vanish when its last batch ends. */
     public long getBlocksWritten() {
         return blocksWritten.get();
+    }
+
+    /** Blocks handed to this queue so far. */
+    public long getBlocksSubmitted() {
+        return blocksSubmitted.get();
+    }
+
+    /** Whether the edit feeding this queue has handed it all its blocks (it may still hand more, in a later phase). */
+    public boolean isSubmissionComplete() {
+        return submissionsDone;
+    }
+
+    public void markSubmissionComplete() {
+        submissionsDone = true;
     }
 
     @Override

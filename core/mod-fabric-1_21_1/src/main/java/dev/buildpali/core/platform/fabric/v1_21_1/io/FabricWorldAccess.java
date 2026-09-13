@@ -53,6 +53,8 @@ public class FabricWorldAccess implements WorldAccess {
     private final java.util.concurrent.ConcurrentLinkedQueue<Runnable> writes = new java.util.concurrent.ConcurrentLinkedQueue<>();
     /** This access's writes not in the world yet. */
     private final java.util.concurrent.atomic.AtomicInteger pending = new java.util.concurrent.atomic.AtomicInteger();
+    /** Blocks this access has put in the world: a job's progress, whichever way its writes came (batches, an undo). */
+    private final java.util.concurrent.atomic.AtomicLong placed = new java.util.concurrent.atomic.AtomicLong();
 
     // ---- Reads made off the server thread ----
     // world.getBlockState() off the server thread hands the chunk lookup to it and waits, every call: edit replace
@@ -282,6 +284,12 @@ public class FabricWorldAccess implements WorldAccess {
                 == dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.State.DELAYED) {
             dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting.add(world, bp);
         }
+        placed.incrementAndGet();
+    }
+
+    /** Blocks put in the world through this access so far. */
+    public long placedCount() {
+        return placed.get();
     }
 
     private void placeNow(BlockPos bp, BlockState state, NbtCompound beData, String idStr, int flags) {

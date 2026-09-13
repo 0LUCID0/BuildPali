@@ -105,21 +105,28 @@ public final class ServerSelectionCoordinator {
     public static void sendSelectionInfoIfComplete(ServerPlayerEntity player) {
         if (player == null) return;
         try {
-            String playerId = player.getUuidAsString();
-            SelectionService s = getPlayerSelection(playerId);
-            if (s == null || !s.isComplete()) return;
-            BlockPos3i p1 = s.getPos1();
-            BlockPos3i p2 = s.getPos2();
-            if (p1 == null || p2 == null) return;
-            int sizeX = Math.abs(p2.getX() - p1.getX()) + 1;
-            int sizeY = Math.abs(p2.getY() - p1.getY()) + 1;
-            int sizeZ = Math.abs(p2.getZ() - p1.getZ()) + 1;
-            long blocks = (long) sizeX * sizeY * sizeZ;
-            player.sendMessage(LocalizationService.msg("msg.sel.info",
-                "x1", String.valueOf(p1.getX()), "y1", String.valueOf(p1.getY()), "z1", String.valueOf(p1.getZ()),
-                "x2", String.valueOf(p2.getX()), "y2", String.valueOf(p2.getY()), "z2", String.valueOf(p2.getZ()),
-                "sizeX", String.valueOf(sizeX), "sizeY", String.valueOf(sizeY), "sizeZ", String.valueOf(sizeZ),
-                "blocks", String.valueOf(blocks)), false);
+            Object[] args = selectionInfoArgs(player);
+            if (args == null) return;
+            CompassService.flushHeld(player);   // a tool's last position, if it's still held back, first
+            player.sendMessage(LocalizationService.msg("msg.sel.info", args), false);
         } catch (Throwable ignored) {}
+    }
+
+    /** msg.sel.info's arguments for the player's box, or null when it isn't complete. */
+    public static Object[] selectionInfoArgs(ServerPlayerEntity player) {
+        SelectionService s = getPlayerSelection(player.getUuidAsString());
+        if (s == null || !s.isComplete()) return null;
+        BlockPos3i p1 = s.getPos1();
+        BlockPos3i p2 = s.getPos2();
+        if (p1 == null || p2 == null) return null;
+        int sizeX = Math.abs(p2.getX() - p1.getX()) + 1;
+        int sizeY = Math.abs(p2.getY() - p1.getY()) + 1;
+        int sizeZ = Math.abs(p2.getZ() - p1.getZ()) + 1;
+        long blocks = (long) sizeX * sizeY * sizeZ;
+        return new Object[]{
+            "x1", String.valueOf(p1.getX()), "y1", String.valueOf(p1.getY()), "z1", String.valueOf(p1.getZ()),
+            "x2", String.valueOf(p2.getX()), "y2", String.valueOf(p2.getY()), "z2", String.valueOf(p2.getZ()),
+            "sizeX", String.valueOf(sizeX), "sizeY", String.valueOf(sizeY), "sizeZ", String.valueOf(sizeZ),
+            "blocks", String.valueOf(blocks)};
     }
 }
