@@ -968,5 +968,15 @@
     "msg.history.rollback.unknown": "{prefix} §cNo player called {player} known to this server",
     "msg.util.gtexture.set": "{prefix} §aYour #color patterns and pictures pick from {count} blocks ({value})",
     "msg.util.gtexture.cleared": "{prefix} §aYour colours pick from the whole palette again",
-    "msg.util.gtexture.none": "{prefix} §cNone of the palette's concretes, wools and terracottas is {value}"
+    "msg.util.gtexture.none": "{prefix} §cNone of the palette's concretes, wools and terracottas is {value}",
+    "msg.script.bad_name": "{prefix} §cA script's name is letters, digits, '_' and '-': {name}",
+    "msg.script.not_found": "{prefix} §cNo script {name} (buildpali/scripts/{name}.bps)",
+    "msg.script.too_long": "{prefix} §c{name} has more than {max} lines",
+    "msg.script.nested": "{prefix} §eSkipped (a script can't run a script): {line}",
+    "msg.script.line_failed": "{prefix} §cThe script stopped at \"{line}\": {error}",
+    "msg.script.done": "{prefix} §aRan {name}: {count} lines",
+    "msg.script.none_yet": "{prefix} §7No script run yet: /bp sys cs run <name>",
+    "msg.script.list": "{prefix} §aScripts: §f{names}",
+    "msg.script.list.empty": "{prefix} §7No scripts yet: put .bps files in buildpali/scripts",
+    "help.cmd.sys.cs": "Run a script of /bp commands"
 }

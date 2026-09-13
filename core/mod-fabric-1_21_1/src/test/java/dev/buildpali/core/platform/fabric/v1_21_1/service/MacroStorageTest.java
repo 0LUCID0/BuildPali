@@ -40,11 +40,18 @@ class MacroStorageTest {
         service.setGlobal("global_spawn", List.of("//pos1", "//set air"));
         assertTrue(service.listMacros(playerId).contains("[G] global_spawn"));
 
-        // Simulate reload from disk
+        // Reload from disk: what was saved comes back. A delete is saved too, so the file as it was
+        // before the delete is what gets loaded.
+        Path saved = tmpDir.resolve("saved.json");
+        try {
+            Files.copy(file, saved);
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
+        }
         service.deleteMacro(playerId, macroName);
         assertNull(service.getMacro(playerId, macroName));
 
-        MacroStorage.load(file, service);
+        MacroStorage.load(saved, service);
         // After load, macro is restored
         assertNotNull(service.getMacro(playerId, macroName));
         assertEquals(3, service.getMacro(playerId, macroName).size());

@@ -968,5 +968,15 @@
     "msg.history.rollback.unknown": "{prefix} §c이 서버가 아는 {player} 라는 플레이어가 없습니다",
     "msg.util.gtexture.set": "{prefix} §a#color 패턴과 그림이 {count}개 블록에서 고릅니다 ({value})",
     "msg.util.gtexture.cleared": "{prefix} §a색이 다시 팔레트 전체에서 고릅니다",
-    "msg.util.gtexture.none": "{prefix} §c팔레트의 콘크리트·양털·테라코타 중 {value} 에 맞는 게 없습니다"
+    "msg.util.gtexture.none": "{prefix} §c팔레트의 콘크리트·양털·테라코타 중 {value} 에 맞는 게 없습니다",
+    "msg.script.bad_name": "{prefix} §c스크립트 이름은 영문·숫자·'_'·'-' 만: {name}",
+    "msg.script.not_found": "{prefix} §c{name} 스크립트가 없습니다 (buildpali/scripts/{name}.bps)",
+    "msg.script.too_long": "{prefix} §c{name} 은(는) {max}줄보다 깁니다",
+    "msg.script.nested": "{prefix} §e건너뜀 (스크립트 안에서 스크립트 실행 불가): {line}",
+    "msg.script.line_failed": "{prefix} §c스크립트가 \"{line}\" 에서 멈췄습니다: {error}",
+    "msg.script.done": "{prefix} §a{name} 실행: {count}줄",
+    "msg.script.none_yet": "{prefix} §7아직 실행한 스크립트가 없습니다: /bp sys cs run <이름>",
+    "msg.script.list": "{prefix} §a스크립트: §f{names}",
+    "msg.script.list.empty": "{prefix} §7스크립트가 없습니다: buildpali/scripts 에 .bps 파일을 넣으세요",
+    "help.cmd.sys.cs": "/bp 명령 스크립트 실행"
 }

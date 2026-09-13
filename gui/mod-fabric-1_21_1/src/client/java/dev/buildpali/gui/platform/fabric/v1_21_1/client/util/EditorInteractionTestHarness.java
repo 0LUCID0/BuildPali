@@ -5268,6 +5268,51 @@ public final class EditorInteractionTestHarness {
                     : "FAIL without gtexture " + plain + ", with it " + limited;
             }, 2));
 
+        // WorldEdit 의 CraftScripts(/cs, /.s) — /bp 명령 스크립트. $1..$4 를 받아 한 칸을 채우는 스크립트를 run 하면
+        //     금이, again 에 새 인수를 주면 두 칸 위에 다이아가 선다.
+        CASES.add(new Case("sys.cs_scripts", 174,
+            () -> {
+                try {
+                    var dir = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("buildpali").resolve("scripts");
+                    java.nio.file.Files.createDirectories(dir);
+                    java.nio.file.Files.writeString(dir.resolve("bp_probe.bps"),
+                        "# one block: x y z block\n/bp sel pos1 $1 $2 $3\nsel pos2 $1 $2 $3\nedit set $4\n");
+                } catch (Exception e) {
+                    LOGGER.warn("[EditorTest] couldn't write the probe script: {}", e.toString());
+                }
+            },
+            () -> {
+                BlockPos a = regionMin(174).add(3, 2, 3);
+                runCommand("sys cs run bp_probe " + a.getX() + " " + a.getY() + " " + a.getZ() + " gold_block");
+                extraStep = 0;
+            },
+            () -> { },
+            () -> {
+                BlockPos a = regionMin(174).add(3, 2, 3);
+                if (extraStep == 0) {
+                    if (!serverHas(a, "minecraft:gold_block")) return false;
+                    runCommand("sys cs again " + a.getX() + " " + (a.getY() + 2) + " " + a.getZ() + " diamond_block");
+                    extraStep = 1;
+                    return false;
+                }
+                return serverHas(a.up(2), "minecraft:diamond_block") || ++extraStep > 60;
+            },
+            () -> {
+                BlockPos a = regionMin(174).add(3, 2, 3);
+                boolean run = serverHas(a, "minecraft:gold_block");
+                boolean again = serverHas(a.up(2), "minecraft:diamond_block");
+                try {
+                    java.nio.file.Files.deleteIfExists(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir()
+                        .resolve("buildpali").resolve("scripts").resolve("bp_probe.bps"));
+                } catch (Exception ignored) {
+                    // a probe left behind is harmless
+                }
+                extraStep = 0;
+                return (run && again)
+                    ? "PASS the script set gold at its arguments, and cs again with new ones set diamond two above"
+                    : "FAIL run " + run + ", again " + again;
+            }, 2));
+
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
         //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clip list 는 (전엔 없는 엔진 명령으로
         //     갔다) 각자 답한다.

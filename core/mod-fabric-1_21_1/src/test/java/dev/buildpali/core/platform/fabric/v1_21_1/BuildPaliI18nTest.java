@@ -16,19 +16,25 @@ public class BuildPaliI18nTest {
         }
     }
 
+    /** The line of {@code key} in a lang file (the key a finished edit reports with: msg.set.complete). */
+    private String line(String res, String key) {
+        for (String l : res.split("\n")) {
+            if (l.trim().startsWith("\"" + key + "\"")) return l;
+        }
+        return null;
+    }
+
     @Test
     public void enUsContainsSetCompleteKey() throws Exception {
-        String res = readResource("assets/buildpali-core/lang/en_us.json");
-        assertTrue(res.contains("\"message.buildpali.set.complete\""), "en_us.json should contain message.buildpali.set.complete");
-        assertTrue(res.contains("{count}"), "en_us.json set.complete should have {count} placeholder");
-        assertTrue(res.contains("{time}"), "en_us.json set.complete should have {time} placeholder");
+        String l = line(readResource("assets/buildpali-core/lang/en_us.json"), "msg.set.complete");
+        assertNotNull(l, "en_us.json should contain msg.set.complete");
+        assertTrue(l.contains("{count}") && l.contains("{time}"), "en_us.json msg.set.complete should have {count} and {time}: " + l);
     }
 
     @Test
     public void koKrContainsSetCompleteKey() throws Exception {
-        String res = readResource("assets/buildpali-core/lang/ko_kr.json");
-        assertTrue(res.contains("\"message.buildpali.set.complete\""), "ko_kr.json should contain message.buildpali.set.complete");
-        assertTrue(res.contains("{count}"), "ko_kr.json set.complete should have {count} placeholder");
-        assertTrue(res.contains("{time}"), "ko_kr.json set.complete should have {time} placeholder");
+        String l = line(readResource("assets/buildpali-core/lang/ko_kr.json"), "msg.set.complete");
+        assertNotNull(l, "ko_kr.json should contain msg.set.complete");
+        assertTrue(l.contains("{count}") && l.contains("{time}"), "ko_kr.json msg.set.complete should have {count} and {time}: " + l);
     }
 }

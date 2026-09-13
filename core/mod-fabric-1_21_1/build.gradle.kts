@@ -144,6 +144,11 @@ dependencies {
     testImplementation("com.mojang:brigadier:${rootProject.property("brigadier_version")}")
 }
 
+// JUnit 5: without this the tests here were never found ("No tests found"), so they never ran
+tasks.test {
+    useJUnitPlatform()
+}
+
 // Process resources (fabric.mod.json variable expansion)
 tasks.processResources {
     val props = mapOf(
