@@ -2,6 +2,8 @@ package dev.buildpali.core.logic.edit;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The block nearest a colour, for pictures made of blocks (FastAsyncWorldEdit's //img): the 16
@@ -49,19 +51,49 @@ public final class ImagePalette {
         RGB.add(new int[]{r, g, b});
     }
 
+    /** FastAsyncWorldEdit's //gtexture: the palette blocks a player's colours may pick from. */
+    private static final Map<String, java.util.function.Predicate<String>> ALLOWED =
+        new ConcurrentHashMap<String, java.util.function.Predicate<String>>();
+
     private ImagePalette() {}
+
+    /** Limits {@code playerId}'s colours to the palette blocks {@code allowed} keeps; null lifts it. */
+    public static void restrict(String playerId, java.util.function.Predicate<String> allowed) {
+        if (allowed == null) ALLOWED.remove(playerId);
+        else ALLOWED.put(playerId, allowed);
+    }
+
+    /** How many palette blocks {@code allowed} keeps. */
+    public static int count(java.util.function.Predicate<String> allowed) {
+        int n = 0;
+        for (String id : IDS) if (allowed.test(id)) n++;
+        return n;
+    }
 
     /** The block for an ARGB pixel, or null for one mostly see-through (left empty). */
     public static String forPixel(int argb) {
+        return forPixel(argb, null);
+    }
+
+    /** As {@link #forPixel(int)}, from the blocks {@code playerId}'s //gtexture leaves. */
+    public static String forPixel(int argb, String playerId) {
         if ((argb >>> 24) < 128) return null;
-        return nearest((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF);
+        return nearest((argb >> 16) & 0xFF, (argb >> 8) & 0xFF, argb & 0xFF, playerId);
     }
 
     /** The palette block whose colour is nearest r, g, b. */
     public static String nearest(int r, int g, int b) {
+        return nearest(r, g, b, null);
+    }
+
+    /** As {@link #nearest(int, int, int)}, from the blocks {@code playerId}'s //gtexture leaves (all if none). */
+    public static String nearest(int r, int g, int b, String playerId) {
+        java.util.function.Predicate<String> allowed = playerId == null ? null : ALLOWED.get(playerId);
+        if (allowed != null && count(allowed) == 0) allowed = null;
         String best = IDS.get(0);
         double bestD = Double.MAX_VALUE;
         for (int i = 0; i < IDS.size(); i++) {
+            if (allowed != null && !allowed.test(IDS.get(i))) continue;
             int[] c = RGB.get(i);
             double mean = (r + c[0]) / 2.0;
             double dr = r - c[0], dg = g - c[1], db = b - c[2];

@@ -52,7 +52,7 @@ public class ImageBrush extends AbstractBrush implements BrushTool {
             for (int dz = -size; dz <= size; dz++) {
                 if (dx * dx + dz * dz > size * size) continue;
                 int px = Math.min(w - 1, (dx + size) * w / span), py = Math.min(h - 1, (dz + size) * h / span);
-                String id = ImagePalette.forPixel(argb[px][py]);
+                String id = ImagePalette.forPixel(argb[px][py], context.getPlayerId());
                 if (id == null) continue;
                 Integer y = SurfaceSplineBrush.surfaceNear(ground, c.getX() + dx, c.getY(), c.getZ() + dz);
                 if (y == null) continue;

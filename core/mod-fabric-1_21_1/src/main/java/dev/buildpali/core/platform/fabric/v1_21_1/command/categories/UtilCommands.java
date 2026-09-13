@@ -20,6 +20,44 @@ public final class UtilCommands {
 
     private UtilCommands() {}
 
+    /** /bp util gtexture: the palette blocks the player's colours pick from; "none" gives back all of them. */
+    private static int setGtexture(CommandContext<ServerCommandSource> ctx, String value) {
+        var player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        String id = player.getUuidAsString();
+        String v = value.trim();
+        java.util.function.Predicate<String> allowed;
+        if (v.equalsIgnoreCase("none")) {
+            dev.buildpali.core.logic.edit.ImagePalette.restrict(id, null);
+            ctx.getSource().sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.util.gtexture.cleared"), false);
+            return 1;
+        }
+        if (v.equalsIgnoreCase("#clipboard") || v.equalsIgnoreCase("#copy")) {
+            var clipboard = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getPlayerClipboard(id);
+            java.util.Set<String> ids = new java.util.HashSet<>();
+            if (clipboard != null) clipboard.streamBlocks().forEach(e -> { if (e.block() != null) ids.add(e.block().getId()); });
+            allowed = ids::contains;
+        } else {
+            try {
+                var mask = dev.buildpali.core.logic.edit.mask.MaskParser.parse(v);
+                allowed = blockId -> mask.test(dev.buildpali.api.world.BlockPos3i.ZERO, blockId);
+            } catch (Exception e) {
+                ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(
+                    "msg.error", "message", String.valueOf(e.getMessage())));
+                return 0;
+            }
+        }
+        int count = dev.buildpali.core.logic.edit.ImagePalette.count(allowed);
+        if (count == 0) {
+            ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.util.gtexture.none", "value", v));
+            return 0;
+        }
+        dev.buildpali.core.logic.edit.ImagePalette.restrict(id, allowed);
+        ctx.getSource().sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.util.gtexture.set",
+            "count", String.valueOf(count), "value", v), false);
+        return 1;
+    }
+
     /** /bp util gsmask (source) or /bp util gtransform for the player; "none" takes it off. */
     private static int setGlobalExtra(CommandContext<ServerCommandSource> ctx, boolean source, String value) {
         var player = ctx.getSource().getPlayer();
@@ -270,6 +308,15 @@ public final class UtilCommands {
         util.then(CommandManager.literal("gtransform")
             .then(CommandManager.argument("transform", StringArgumentType.greedyString())
                 .executes(ctx -> setGlobalExtra(ctx, false, StringArgumentType.getString(ctx, "transform")))));
+
+        // /bp util gtexture <mask|#clipboard|none> — FastAsyncWorldEdit's //gtexture: the blocks your #color patterns
+        //     and pictures (gen image, the image brush) pick from — the palette's blocks the mask matches, or those
+        //     in your clipboard
+        util.then(CommandManager.literal("gtexture")
+            .then(CommandManager.argument("blocks", StringArgumentType.greedyString())
+                .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(
+                    java.util.List.of("none", "#clipboard", "##wool", "##terracotta"), b))
+                .executes(ctx -> setGtexture(ctx, StringArgumentType.getString(ctx, "blocks")))));
 
         // /bp util cancel — FastAsyncWorldEdit's /cancel: every edit of yours, running or waiting, cancelled
         util.then(CommandManager.literal("cancel")

@@ -119,6 +119,12 @@ public class PatternParser {
             return parseNoisePattern(trimmed, blockResolver);
         }
 
+        // #color:ff0000, #color:255,0,0, #color:red, #color[ff0000] — FAWE's colour pattern: the palette
+        // block nearest the colour (within the player's //gtexture)
+        if (lower.startsWith("#color")) {
+            return ColorPattern.parse(trimmed.substring("#color".length()), blockResolver);
+        }
+
         // #scatter[density](pattern)  — FAWE-style scatter
         // e.g. #scatter[0.3](stone)  or  #scatter[0.1](stone,dirt)
         if (lower.startsWith("#scatter")) {

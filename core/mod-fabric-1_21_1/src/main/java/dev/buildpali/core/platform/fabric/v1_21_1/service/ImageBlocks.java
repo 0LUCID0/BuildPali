@@ -63,7 +63,7 @@ public final class ImageBlocks {
                     // nearest pixel: the picture stretched to w by h
                     int px = Math.min(iw - 1, (int) ((x + 0.5) * iw / w));
                     int py = Math.min(ih - 1, (int) ((y + 0.5) * ih / h));
-                    String id = ImagePalette.forPixel(argb[px][py]);
+                    String id = ImagePalette.forPixel(argb[px][py], player.getUuidAsString());
                     if (id == null) continue;
                     int row = h - 1 - y;   // 0 = the picture's bottom row
                     BlockPos3i pos = wall

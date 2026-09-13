@@ -5229,6 +5229,45 @@ public final class EditorInteractionTestHarness {
                     : "FAIL near gold rolled back " + near + ", far diamond kept " + far;
             }, 3));
 
+        // FastAsyncWorldEdit 의 #color 패턴과 //gtexture — 색에 가장 가까운 블록. #color:ff0000 은 빨간 양털·콘크리트,
+        //     gtexture 를 테라코타 둘로 좁히면 같은 색이 빨간 테라코타가 된다.
+        CASES.add(new Case("util.gtexture_color", 173,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(173);
+                runCommand("sel pos1 " + xyz(r.add(2, 2, 2)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(2, 2, 2)).replace(',', ' '));
+                runCommand("edit set #color:ff0000");
+                extraStep = 0;
+            },
+            () -> { },
+            // the sets run as jobs, and a pattern reads the limit when its job runs: one at a time
+            () -> {
+                BlockPos r = regionMin(173);
+                if (extraStep == 0) {
+                    if (serverHas(r.add(2, 2, 2), "minecraft:air")) return false;
+                    runCommand("util gtexture red_terracotta,orange_terracotta");
+                    runCommand("sel pos1 " + xyz(r.add(5, 2, 2)).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(r.add(5, 2, 2)).replace(',', ' '));
+                    runCommand("edit set #color:ff0000");
+                    extraStep = 1;
+                    return false;
+                }
+                return !serverHas(r.add(5, 2, 2), "minecraft:air");
+            },
+            () -> {
+                BlockPos r = regionMin(173);
+                String plain = onServer(sv -> net.minecraft.registry.Registries.BLOCK.getId(
+                    sv.getOverworld().getBlockState(r.add(2, 2, 2)).getBlock()).getPath(), "?");
+                String limited = onServer(sv -> net.minecraft.registry.Registries.BLOCK.getId(
+                    sv.getOverworld().getBlockState(r.add(5, 2, 2)).getBlock()).getPath(), "?");
+                boolean red = plain.equals("red_wool") || plain.equals("red_concrete");
+                runCommand("util gtexture none");
+                return (red && limited.equals("red_terracotta"))
+                    ? "PASS #color:ff0000 set " + plain + "; with gtexture on two terracottas it set red_terracotta"
+                    : "FAIL without gtexture " + plain + ", with it " + limited;
+            }, 2));
+
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
         //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clip list 는 (전엔 없는 엔진 명령으로
         //     갔다) 각자 답한다.
