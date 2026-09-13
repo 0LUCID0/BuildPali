@@ -135,6 +135,12 @@ public final class EditorInteractionTestHarness {
     /** brush.transform_and_smask, util.gsmask_gtransform: the stepper. */
     private static int extraStep = 0;
 
+    /** help.covers_every_command: the topics asked, the next one, and what each answered. */
+    private static final List<String> helpTopics = new ArrayList<>();
+    private static int helpIdx = 0;
+    private static int helpMark = 0;
+    private static final java.util.Map<String, List<String>> helpOut = new java.util.LinkedHashMap<>();
+
     /** util.setlight_undo: the probe's light at each stage. */
     private static String lightBefore = "?/?";
     private static String lightSet = "?";
@@ -6047,6 +6053,158 @@ public final class EditorInteractionTestHarness {
                 return (ok ? "PASS " : "FAIL ") + "block/sky light before " + lightBefore + "; setblocklight 12 gave " + lightSet
                     + ", one undo " + lightUndone + "; removelighting gave " + lightRemoved + ", one undo brought sky back to " + lightRestored;
             }, 5));
+
+        // /bp help 이 등록된 명령을 모두 보여주고, 도움말에 나오는 /bp 명령은 모두 실제로 있는 명령이다: 명령 트리의 분류마다
+        //     help 를 받아 하위 명령이 다 나오는지, 나온 "/bp ..." 가 트리를 따라가지는지 본다(예전엔 324개 중 198개가 빠졌고,
+        //     "/bp limit" "/bp maze" 처럼 없는 명령을 보여줬다). mask/pattern 문법 쪽, 인자 없이 친 brush size 가 그 명령의
+        //     쓰임을 보여주는지, edit set $<내 인자> 가 바이옴이 아니라 인자로 풀리는지도.
+        CASES.add(new Case("help.covers_every_command", 184,
+            () -> { },
+            () -> {
+                helpTopics.clear();
+                helpOut.clear();
+                helpTopics.addAll(onServer(sv -> {
+                    var bp = sv.getCommandManager().getDispatcher().getRoot().getChild("bp");
+                    var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
+                    List<String> cats = new ArrayList<>();
+                    if (bp == null || sp == null) return cats;
+                    for (var n : bp.getChildren()) {
+                        if (n instanceof com.mojang.brigadier.tree.LiteralCommandNode && !n.getChildren().isEmpty()
+                                && n.canUse(sp.getCommandSource()) && !n.getName().equals("help")) cats.add(n.getName());
+                    }
+                    return cats;
+                }, new ArrayList<String>()));
+                helpTopics.add("mask");
+                helpTopics.add("pattern");
+                helpTopics.add("#brush size");     // a command typed without its argument
+                helpTopics.add("#sys macro record");   // one under sys, whose help named "macro" as a category
+                helpIdx = 0;
+                helpMark = CHAT.size();
+                extraStep = 0;
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(184);
+                if (helpIdx < helpTopics.size()) {
+                    if (extraStep == 0) {
+                        helpMark = CHAT.size();
+                        perfWait = helpMark;
+                        String t = helpTopics.get(helpIdx);
+                        runCommand(t.startsWith("#") ? t.substring(1) : "help " + t);
+                    }
+                    // a page is in once its lines have stopped coming (60-odd pages must fit the step limit)
+                    int now = CHAT.size();
+                    boolean settled = now > helpMark && now == perfWait;
+                    perfWait = now;
+                    if (!settled && ++extraStep < 12) return false;
+                    String topic = helpTopics.get(helpIdx);
+                    List<String> got;
+                    synchronized (CHAT) {
+                        got = new ArrayList<>(CHAT.subList(helpMark, CHAT.size()));
+                    }
+                    helpOut.put(topic, got);
+                    // a category page lists its subcategories; their commands are one page down
+                    if (!topic.contains(" ") && !topic.startsWith("#") && !topic.equals("mask") && !topic.equals("pattern")) {
+                        java.util.regex.Pattern subLine = java.util.regex.Pattern.compile("▸ §b([a-z0-9_]+) §7- ");
+                        for (String l : got) {
+                            java.util.regex.Matcher m = subLine.matcher(l);
+                            while (m.find()) helpTopics.add(topic + " " + m.group(1));
+                        }
+                    }
+                    helpIdx++;
+                    extraStep = 0;
+                    return false;
+                }
+                if (extraStep == 0) {
+                    runCommand("sys args add bpprobe gold_block");
+                    setOne(r.add(2, 1, 2), "$bpprobe");
+                }
+                if (++extraStep > 40 || serverHas(r.add(2, 1, 2), "minecraft:gold_block")) {
+                    runCommand("sys args remove bpprobe");
+                    return true;
+                }
+                return false;
+            },
+            () -> {
+                BlockPos r = regionMin(184);
+                // every subcommand each category page mentions: as "/bp cat sub" or as a listed subcategory
+                List<String> missing = new ArrayList<>();
+                java.util.Map<String, List<String>> children = onServer(sv -> {
+                    var bp = sv.getCommandManager().getDispatcher().getRoot().getChild("bp");
+                    var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
+                    java.util.Map<String, List<String>> m = new java.util.LinkedHashMap<>();
+                    for (String cat : helpTopics) {
+                        var node = bp == null || cat.startsWith("#") || cat.contains(" ") ? null : bp.getChild(cat);
+                        if (node == null) continue;
+                        List<String> subs = new ArrayList<>();
+                        for (var c : node.getChildren()) {
+                            // named subcommands; an argument slot (sys <alias_name>) is no command of its own
+                            if (sp != null && c instanceof com.mojang.brigadier.tree.LiteralCommandNode && c.canUse(sp.getCommandSource())) {
+                                subs.add(c.getName());
+                            }
+                        }
+                        m.put(cat, subs);
+                    }
+                    return m;
+                }, new java.util.LinkedHashMap<String, List<String>>());
+                for (var e : children.entrySet()) {
+                    // the category's page and its subcategories' pages
+                    StringBuilder all = new StringBuilder();
+                    for (var o : helpOut.entrySet()) {
+                        if (o.getKey().equals(e.getKey()) || o.getKey().startsWith(e.getKey() + " ")) all.append(String.join("\n", o.getValue())).append('\n');
+                    }
+                    String page = all.toString();
+                    for (String sub : e.getValue()) {
+                        if (!page.contains("/bp " + e.getKey() + " " + sub) && !page.contains("▸ " + sub + " ")
+                                && !page.contains("▸ §b" + sub + " ")) {
+                            missing.add(e.getKey() + " " + sub);
+                        }
+                    }
+                }
+                // every "/bp ..." any page shows: its words walk the command tree (a word that is no child stops
+                // the walk only where the node takes an argument)
+                java.util.Set<String> shown = new java.util.LinkedHashSet<>();
+                java.util.regex.Pattern cmd = java.util.regex.Pattern.compile("/bp(?: [a-z0-9_]+)+");
+                for (List<String> lines : helpOut.values()) {
+                    for (String l : lines) {
+                        java.util.regex.Matcher m = cmd.matcher(l.replaceAll("§.", ""));
+                        while (m.find()) shown.add(m.group());
+                    }
+                }
+                List<String> broken = onServer(sv -> {
+                    var root = sv.getCommandManager().getDispatcher().getRoot();
+                    List<String> bad = new ArrayList<>();
+                    for (String c : shown) {
+                        var node = root.getChild("bp");
+                        for (String w : c.substring(4).split(" ")) {
+                            var next = node.getChild(w);
+                            if (next != null) {
+                                node = next;
+                                continue;
+                            }
+                            boolean takesArgument = node.getChildren().stream()
+                                .anyMatch(ch -> ch instanceof com.mojang.brigadier.tree.ArgumentCommandNode);
+                            if (!takesArgument) bad.add(c);
+                            break;
+                        }
+                    }
+                    return bad;
+                }, List.of("?"));
+                String maskPage = String.join("\n", helpOut.getOrDefault("mask", List.of()));
+                String patternPage = String.join("\n", helpOut.getOrDefault("pattern", List.of()));
+                boolean syntax = maskPage.contains("#angle") && maskPage.contains("~[stone]") && patternPage.contains("#typeswap")
+                    && patternPage.contains("$desert");
+                String bare = String.join("\n", helpOut.getOrDefault("#brush size", List.of()));
+                boolean bareOk = bare.contains("/bp brush size")
+                    && String.join("\n", helpOut.getOrDefault("#sys macro record", List.of())).contains("/bp sys macro record");
+                boolean arg = serverHas(r.add(2, 1, 2), "minecraft:gold_block");
+                extraStep = 0;
+                boolean ok = missing.isEmpty() && broken.isEmpty() && syntax && bareOk && arg && !children.isEmpty();
+                return (ok ? "PASS " : "FAIL ") + children.size() + " categories, "
+                    + children.values().stream().mapToInt(List::size).sum() + " subcommands, " + shown.size() + " commands shown;"
+                    + " missing " + missing + ", broken " + broken + "; syntax pages " + syntax + "; bare 'brush size' shows its usage "
+                    + bareOk + "; edit set $<arg> used the arg " + arg;
+            }, 2));
 
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
         //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clip list 는 (전엔 없는 엔진 명령으로

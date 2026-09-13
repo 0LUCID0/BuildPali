@@ -390,11 +390,18 @@ public final class EditCommands {
         // FastAsyncWorldEdit's biome pattern: //set $desert (or #biome[desert]) sets the selection's
         // biome and leaves the blocks — the selection biome writer behind /bp gen generatebiome
         java.util.regex.Matcher biome = BIOME_PATTERN.matcher(pattern.trim());
-        if (biome.matches()) {
+        var player = ctx.getSource().getPlayer();
+        // $name is also the player's own argument (/bp sys args, $rainbow...): that wins, as it always did
+        boolean isArg = player != null && pattern.trim().startsWith("$")
+            && !dev.buildpali.core.platform.fabric.v1_21_1.service.ArgsService.getInstance()
+                .resolveArgs(player.getUuidAsString(), pattern.trim()).equals(pattern.trim());
+        if (biome.matches() && !isArg) {
             String id = biome.group(1) != null ? biome.group(1) : biome.group(2);
-            if (id.startsWith("minecraft:")) id = id.substring("minecraft:".length());
-            ctx.getSource().getServer().getCommandManager().executeWithPrefix(ctx.getSource(), "/bp gen generatebiome " + id);
-            return 1;
+            if (dev.buildpali.core.logic.edit.PlatformBlockInfo.get().biomeExists(dev.buildpali.core.logic.edit.PlatformBlockInfo.namespaced(id))) {
+                if (id.startsWith("minecraft:")) id = id.substring("minecraft:".length());
+                ctx.getSource().getServer().getCommandManager().executeWithPrefix(ctx.getSource(), "/bp gen generatebiome " + id);
+                return 1;
+            }
         }
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "set " + pattern);
     }
