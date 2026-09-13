@@ -470,6 +470,7 @@
     "msg.schem.saved":  "{prefix} §aSaved §f{name}§a (§f{blocks}§a)",
     "msg.physics.off":  "{prefix} §aPhysics off§7 — edits leave sand floating and water still (Axiom-style)",
     "msg.physics.on":  "{prefix} §ePhysics on§7 — placed sand falls and fluids flow",
+    "msg.biome.pattern": "{prefix} §aThe $biome pattern painted {cells} biome cells (one undo takes them back)",
     "msg.perf.title":  "Side effects of your edits (click to change)",
     "msg.perf.current":  "Current",
     "msg.perf.change_to":  "Click to set to {state}",

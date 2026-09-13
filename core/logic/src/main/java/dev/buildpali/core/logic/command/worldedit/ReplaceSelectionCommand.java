@@ -69,7 +69,8 @@ public class ReplaceSelectionCommand implements SelectionCommand {
         }
         // >stone, #surface, $plains... read the world; #region reads the selection
         dev.buildpali.core.logic.edit.mask.MaskBinding.bind(from, context.getWorldAccess(),
-            context.getSelectionPos1(), context.getSelectionPos2());
+            context.getSelectionPos1(), context.getSelectionPos2(), context.getSelectionPos1(),
+            context.getSession() != null ? context.getSession().getSourceId() : null);
 
         // ^spruce_stairs (keep the state) and every other pattern go through the parser
         Pattern toPatternParsed;

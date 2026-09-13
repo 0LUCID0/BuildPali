@@ -55,6 +55,44 @@ public final class BiomeEdits {
         return new BiomeChangeSet(world, sourceId, cells);
     }
 
+    /**
+     * Paints each position's biome (FAWE's $biome pattern: block coordinates → biome id), cell by
+     * cell (a cell takes the last biome given in it). Unknown biome ids are skipped.
+     *
+     * @return the change (null when no cell changed); the caller records it
+     */
+    public static ChangeSet paintAt(ServerWorld world, String sourceId, Map<dev.buildpali.api.world.BlockPos3i, String> biomes) {
+        var registry = world.getRegistryManager().get(net.minecraft.registry.RegistryKeys.BIOME);
+        int bottom = world.getBottomY() >> 2, top = (world.getTopY() - 1) >> 2;
+        Map<Long, RegistryEntry<Biome>> byCell = new LinkedHashMap<>();
+        Map<String, RegistryEntry<Biome>> entries = new java.util.HashMap<>();
+        for (Map.Entry<dev.buildpali.api.world.BlockPos3i, String> e : biomes.entrySet()) {
+            RegistryEntry<Biome> biome = entries.computeIfAbsent(e.getValue(), id -> {
+                net.minecraft.util.Identifier ident = net.minecraft.util.Identifier.tryParse(id);
+                return ident == null ? null : registry.getEntry(ident).map(x -> (RegistryEntry<Biome>) x).orElse(null);
+            });
+            int qy = e.getKey().getY() >> 2;
+            if (biome == null || qy < bottom || qy > top) continue;
+            byCell.put(net.minecraft.util.math.BlockPos.asLong(e.getKey().getX() >> 2, qy, e.getKey().getZ() >> 2), biome);
+        }
+        List<Cell> cells = new ArrayList<>();
+        Map<Long, Chunk> touched = new LinkedHashMap<>();
+        for (Map.Entry<Long, RegistryEntry<Biome>> c : byCell.entrySet()) {
+            int qx = net.minecraft.util.math.BlockPos.unpackLongX(c.getKey());
+            int qy = net.minecraft.util.math.BlockPos.unpackLongY(c.getKey());
+            int qz = net.minecraft.util.math.BlockPos.unpackLongZ(c.getKey());
+            WorldChunk chunk = world.getChunk(qx >> 2, qz >> 2);
+            RegistryEntry<Biome> before = set(chunk, qx, qy, qz, c.getValue());
+            if (before != null && !before.equals(c.getValue())) {
+                cells.add(new Cell(qx, qy, qz, before, c.getValue()));
+                touched.putIfAbsent(chunk.getPos().toLong(), chunk);
+            }
+        }
+        if (cells.isEmpty()) return null;
+        resync(world, touched.values());
+        return new BiomeChangeSet(world, sourceId, cells);
+    }
+
     /** Sets one cell, returning what it held (null if the section can't be written). */
     @SuppressWarnings("unchecked")
     private static RegistryEntry<Biome> set(WorldChunk chunk, int qx, int qy, int qz, RegistryEntry<Biome> biome) {

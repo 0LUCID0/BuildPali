@@ -114,7 +114,7 @@ public final class ToolTrace {
             return null;   // checked when it was set
         }
         ServerWorld world = player.getServerWorld();
-        Mask bound = MaskBinding.bind(mask, new FabricWorldAccess(world, false), null, null);
+        Mask bound = MaskBinding.bind(mask, new FabricWorldAccess(world, false), null, null, null, player.getUuidAsString());
         return walk(world, player.getCameraPosVec(1f), player.getRotationVec(1f), range, bound);
     }
 

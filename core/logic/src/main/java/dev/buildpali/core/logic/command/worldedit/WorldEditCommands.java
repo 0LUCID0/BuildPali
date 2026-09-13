@@ -204,8 +204,10 @@ public class WorldEditCommands {
 
         // Masks that read the world (#surface, >stone, $plains, #region...) see it through the
         // binding; unbound they fell back to passing everything.
-        dev.buildpali.core.logic.edit.mask.MaskBinding.bind(activeMask, worldAccess, selectionPos1, selectionPos2);
-        dev.buildpali.core.logic.edit.mask.MaskBinding.bind(globalMask, worldAccess, selectionPos1, selectionPos2);
+        dev.buildpali.core.logic.edit.mask.MaskBinding.bind(activeMask, worldAccess, selectionPos1, selectionPos2, selectionPos1,
+            session != null ? session.getSourceId() : null);
+        dev.buildpali.core.logic.edit.mask.MaskBinding.bind(globalMask, worldAccess, selectionPos1, selectionPos2, selectionPos1,
+            session != null ? session.getSourceId() : null);
 
         // Try Command Pattern registries first (Shape + Selection commands)
         ShapeCommandRegistry.CommandMatch shapeMatch = shapeCommandRegistry.findCommandWithMatcher(normalizedCmd);

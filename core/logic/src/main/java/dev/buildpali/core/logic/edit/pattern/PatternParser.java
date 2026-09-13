@@ -114,11 +114,16 @@ public class PatternParser {
             return new RandomPattern(allStatesOf(id, blockResolver));
         }
 
-        // FAWE's biome pattern ($plains, #biome[plains]) changes the biome, not a block: /bp edit set
-        // takes it (the selection's biome); a pattern that has to give a block can't
-        if (trimmed.startsWith("$") || lower0(trimmed).startsWith("#biome[")) {
-            throw new IllegalArgumentException("A biome pattern (" + trimmed + ") sets the biome: use it with /bp edit set"
-                + " (the selection), or /bp brush biome");
+        // FAWE's biome pattern ($plains, #biome[plains]): the biome where it's applied, the block kept
+        if (trimmed.startsWith("$") || (lower0(trimmed).startsWith("#biome[") && trimmed.endsWith("]"))) {
+            String id = trimmed.startsWith("$") ? trimmed.substring(1).trim()
+                : trimmed.substring("#biome[".length(), trimmed.length() - 1).trim();
+            if (id.isEmpty()) throw new IllegalArgumentException("A biome pattern needs a biome: $plains");
+            String ns = dev.buildpali.core.logic.edit.PlatformBlockInfo.namespaced(id);
+            if (!dev.buildpali.core.logic.edit.PlatformBlockInfo.get().biomeExists(ns)) {
+                throw new IllegalArgumentException("Unknown biome: " + id);
+            }
+            return new BiomeApplyPattern(ns);
         }
 
         // #biome — use biome-appropriate surface block

@@ -654,7 +654,8 @@ public class ToolEventHandler {
             BlockState state = world.getBlockState(from);
             if (state.isAir()) return;
             var bound = dev.buildpali.core.logic.edit.mask.MaskBinding.bind(mask,
-                new dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess(world, false), null, null);
+                new dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess(world, false), null, null, null,
+                player.getUuidAsString());
             net.minecraft.block.entity.BlockEntity be = state.hasBlockEntity() ? world.getBlockEntity(from) : null;
             dev.buildpali.api.world.Block block = new dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock(
                 Registries.BLOCK.getId(state.getBlock()).toString(), FabricBlockStates.propertiesOf(state),

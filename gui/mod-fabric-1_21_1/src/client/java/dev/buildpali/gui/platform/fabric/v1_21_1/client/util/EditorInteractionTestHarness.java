@@ -135,6 +135,12 @@ public final class EditorInteractionTestHarness {
     /** brush.transform_and_smask, util.gsmask_gtransform: the stepper. */
     private static int extraStep = 0;
 
+    /** pattern.biome_pattern_hotbar_mask: a block not in the hotbar, and the biomes at each stage. */
+    private static String patBiomeOther = "sponge";
+    private static String patBiomeBefore = "?/?";
+    private static String patBiomeAfter = "?";
+    private static String patBiomeUndone = "?";
+
     /** util.perf_side_effects: the stepper, ticks waited in a stage, and the two light readings. */
     private static int perfStep = 0;
     private static int perfWait = 0;
@@ -5817,8 +5823,90 @@ public final class EditorInteractionTestHarness {
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 extraStep = 0;
                 boolean ok = shades.startsWith("3/3/3") && desert && shell;
+                if (!ok) LOGGER.info("[EditorTest]   shade/biome/radius detail: {}", shades);
                 return (ok ? "PASS " : "FAIL ") + "#darken/#lighten/control rows " + shades + "; edit set $desert set the biome and kept"
                     + " the stone " + desert + "; {[2][3] brush shell " + shell;
+            }, 7));
+
+        // FastAsyncWorldEdit 의 $biome 패턴(어디서나)과 #hotbar 마스크 — replace stone $mushroom_fields 면 돌이 있는 칸만
+        //     바이옴이 바뀌고(흙 칸은 그대로) 블록은 그대로, history undo 한 번에 바이옴이 돌아온다. 핫바 첫 칸에 돌을
+        //     두고 replace #hotbar gold_block 이면 돌만 금(핫바에 없는 옆 블록은 그대로).
+        CASES.add(new Case("pattern.biome_pattern_hotbar_mask", 181,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(181);
+                runRaw("item replace entity @s hotbar.0 with minecraft:stone");
+                // a block the hotbar hasn't: the test player's hotbar keeps blocks from earlier runs
+                patBiomeOther = onServer(sv -> {
+                    var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
+                    java.util.Set<net.minecraft.block.Block> held = new java.util.HashSet<>();
+                    for (int s = 1; sp != null && s < 9; s++) {
+                        if (sp.getInventory().getStack(s).getItem() instanceof net.minecraft.item.BlockItem bi) held.add(bi.getBlock());
+                    }
+                    for (var b : new net.minecraft.block.Block[]{net.minecraft.block.Blocks.SPONGE, net.minecraft.block.Blocks.PRISMARINE,
+                            net.minecraft.block.Blocks.PURPUR_BLOCK, net.minecraft.block.Blocks.END_STONE}) {
+                        if (!held.contains(b)) return net.minecraft.registry.Registries.BLOCK.getId(b).getPath();
+                    }
+                    return "sponge";
+                }, "sponge");
+                setOne(r.add(2, 1, 2), "stone");
+                setOne(r.add(9, 1, 9), "dirt");
+                setOne(r.add(2, 1, 6), "stone");
+                setOne(r.add(4, 1, 6), patBiomeOther);
+                extraStep = 0;
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(181);
+                // the cell's own biome: getBiome(pos) samples with vanilla's jitter and can land on a neighbour cell
+                java.util.function.Function<BlockPos, String> biomeAt = p -> onServer(sv -> sv.getOverworld()
+                    .getBiomeForNoiseGen(p.getX() >> 2, p.getY() >> 2, p.getZ() >> 2)
+                    .getKey().map(k -> k.getValue().getPath()).orElse("?"), "?");
+                switch (extraStep) {
+                    case 0 -> {
+                        if (!serverHas(r.add(4, 1, 6), "minecraft:" + patBiomeOther)) return false;
+                        patBiomeBefore = biomeAt.apply(r.add(2, 1, 2)) + "/" + biomeAt.apply(r.add(9, 1, 9));
+                        runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                        runCommand("sel pos2 " + (r.getX() + 10) + " " + (r.getY() + 1) + " " + (r.getZ() + 10));
+                        runCommand("edit replace stone $mushroom_fields");
+                        perfWait = 0;
+                        extraStep = 1;
+                    }
+                    case 1 -> {
+                        // painted when the replace's job ends, on the server thread
+                        if (!biomeAt.apply(r.add(2, 1, 2)).equals("mushroom_fields") && ++perfWait < 60) return false;
+                        patBiomeAfter = biomeAt.apply(r.add(2, 1, 2)) + "/" + biomeAt.apply(r.add(9, 1, 9))
+                            + "/" + (serverHas(r.add(2, 1, 2), "minecraft:stone") ? "stone" : "changed");
+                        runCommand("history undo block 1");   // the edit history, not the selection's
+                        perfWait = 0;
+                        extraStep = 2;
+                    }
+                    case 2 -> {
+                        if (biomeAt.apply(r.add(2, 1, 2)).equals("mushroom_fields") && ++perfWait < 60) return false;
+                        patBiomeUndone = biomeAt.apply(r.add(2, 1, 2));
+                        runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 6));
+                        runCommand("sel pos2 " + (r.getX() + 5) + " " + (r.getY() + 1) + " " + (r.getZ() + 6));
+                        runCommand("edit replace #hotbar gold_block");
+                        perfWait = 0;
+                        extraStep = 3;
+                    }
+                    default -> {
+                        return serverHas(r.add(2, 1, 6), "minecraft:gold_block") || ++perfWait > 60;
+                    }
+                }
+                return false;
+            },
+            () -> {
+                BlockPos r = regionMin(181);
+                String[] before = patBiomeBefore.split("/");
+                boolean painted = patBiomeAfter.equals("mushroom_fields/" + before[1] + "/stone") && !before[0].equals("mushroom_fields");
+                boolean undone = patBiomeUndone.equals(before[0]);
+                boolean hotbar = serverHas(r.add(2, 1, 6), "minecraft:gold_block") && serverHas(r.add(4, 1, 6), "minecraft:" + patBiomeOther);
+                runRaw("item replace entity @s hotbar.0 with minecraft:air");
+                extraStep = 0;
+                boolean ok = painted && undone && hotbar;
+                return (ok ? "PASS " : "FAIL ") + "biomes before (stone/dirt cells) " + patBiomeBefore + ", after $mushroom_fields " + patBiomeAfter
+                    + ", after one undo " + patBiomeUndone + "; #hotbar replaced the stone and kept the " + patBiomeOther + " " + hotbar;
             }, 7));
 
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가

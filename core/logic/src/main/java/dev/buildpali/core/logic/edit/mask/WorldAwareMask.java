@@ -83,6 +83,11 @@ public interface WorldAwareMask extends Mask {
         default BlockPos3i origin() {
             return null;
         }
+
+        /** Whose edit this is (for FAWE's #hotbar mask), or null when unknown. */
+        default String playerId() {
+            return null;
+        }
     }
 
     // -------------------------------------------------------------------------

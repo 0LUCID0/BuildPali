@@ -421,6 +421,8 @@ public final class MaskParser {
         if (fawe != null) return fawe;
 
         switch (keyword.trim().toLowerCase(java.util.Locale.ROOT)) {
+            case "hotbar":      // FAWE: the blocks in the player's hotbar
+                return new HotbarMask();
             case "xaxis":       // FAWE: the layer through where the edit starts
                 return new AxisMask(0);
             case "yaxis":

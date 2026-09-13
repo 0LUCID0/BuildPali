@@ -116,6 +116,22 @@ class FaweMaskSyntaxTest {
     }
 
     @Test
+    void hotbarMaskIsTheBlocksInThatPlayersHotbar() {
+        dev.buildpali.core.logic.edit.PlayerEditState.bindHotbar("hotbar-player", java.util.Arrays.asList("minecraft:stone"));
+        WorldAwareMask.WorldAccessor theirs = new WorldAwareMask.WorldAccessor() {
+            @Override public String getBlockAt(BlockPos3i pos) { return "minecraft:air"; }
+            @Override public String playerId() { return "hotbar-player"; }
+        };
+        Mask m = WorldAwareMask.bindIfAware(MaskParser.parse("#hotbar"), theirs);
+        assertTrue(m.test(BlockPos3i.of(0, 0, 0), "minecraft:stone"));
+        assertTrue(m.test(BlockPos3i.of(0, 0, 0), "stone"), "bare ids too");
+        assertFalse(m.test(BlockPos3i.of(0, 0, 0), "minecraft:dirt"));
+        Mask nobody = WorldAwareMask.bindIfAware(MaskParser.parse("#hotbar"), world(new HashMap<BlockPos3i, String>(), null));
+        assertFalse(nobody.test(BlockPos3i.of(0, 0, 0), "minecraft:stone"), "no player: nothing");
+        dev.buildpali.core.logic.edit.PlayerEditState.bindHotbar("hotbar-player", null);
+    }
+
+    @Test
     void radiusIsAShellAroundTheOrigin() {
         Mask shell = WorldAwareMask.bindIfAware(MaskParser.parse("{[2][3]"), world(new HashMap<BlockPos3i, String>(), BlockPos3i.of(10, 64, 10)));
         assertTrue(shell.test(BlockPos3i.of(13, 64, 10), "minecraft:stone"), "3 away");

@@ -191,7 +191,8 @@ public final class SelTransformHandler {
         SessionEditRunner.inOrder(player, () -> {
             ServerWorld serverWorld = player.getServerWorld();
             var bound = dev.buildpali.core.logic.edit.mask.MaskBinding.bind(mask,
-                new dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess(serverWorld, false), min, max);
+                new dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess(serverWorld, false), min, max, min,
+                player.getUuidAsString());
             // block id strings, one per block type (the scan may cover millions of blocks)
             java.util.Map<net.minecraft.block.Block, String> ids = new java.util.IdentityHashMap<>();
             BlockPos.Mutable at = new BlockPos.Mutable();
@@ -359,7 +360,7 @@ public final class SelTransformHandler {
         // >stone, #surface, $plains... read the world
         dev.buildpali.core.logic.edit.mask.MaskBinding.bind(mask,
             new dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess((net.minecraft.server.world.ServerWorld) player.getWorld(), false),
-            min, max);
+            min, max, min, player.getUuidAsString());
         long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
         if (volume > 8_000_000L) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message",

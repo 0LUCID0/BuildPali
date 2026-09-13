@@ -51,7 +51,8 @@ public class OresSelectionCommand implements SelectionCommand {
         Mask mask;
         try {
             mask = MaskBinding.bind(MaskParser.parse(maskText), context.getWorldAccess(),
-                context.getSelectionPos1(), context.getSelectionPos2());
+                context.getSelectionPos1(), context.getSelectionPos2(), context.getSelectionPos1(),
+                context.getSession() != null ? context.getSession().getSourceId() : null);
         } catch (RuntimeException e) {
             return CompletableFuture.completedFuture(new CommandResult(false, "Invalid mask: " + e.getMessage()));
         }

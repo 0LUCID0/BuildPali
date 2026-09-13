@@ -62,7 +62,8 @@ public final class SelectionWarps {
         run(player, (session, world, sel, pos) -> {
             if (!bound[0]) {   // masks like >stone or #surface read the world
                 for (Mapping m : maps) {
-                    dev.buildpali.core.logic.edit.mask.MaskBinding.bind(m.from(), world, sel.getMin(), sel.getMax());
+                    dev.buildpali.core.logic.edit.mask.MaskBinding.bind(m.from(), world, sel.getMin(), sel.getMax(), sel.getMin(),
+                        player.getUuidAsString());
                 }
                 bound[0] = true;
             }

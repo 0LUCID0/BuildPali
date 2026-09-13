@@ -205,8 +205,21 @@ class FawePatternSyntaxTest {
         assertTrue(dev.buildpali.core.logic.edit.BlockColors.luminance(dev.buildpali.core.logic.edit.PlatformBlockInfo.get().colorOf(steep))
             < dev.buildpali.core.logic.edit.BlockColors.luminance(dev.buildpali.core.logic.edit.PlatformBlockInfo.get().colorOf("white_wool")),
             "darker: " + steep);
-        assertThrows(IllegalArgumentException.class, () -> parse("$plains"), "a biome pattern isn't a block pattern");
         assertThrows(IllegalArgumentException.class, () -> parse("#averagecolor[1][2]"));
+    }
+
+    @Test
+    void biomePatternLeavesTheBlockAndNotesTheBiomeForThePlatform() {
+        PatternContext c = ctx(new MapWorld().put(0, 0, 0, "stone"));
+        String player = "11111111-2222-3333-4444-555555555555";
+        dev.buildpali.core.logic.edit.PlayerEditState.takeBiomes(player);
+        assertNull(at(parse("$desert"), c, 0, 0, 0), "the block stays");
+        assertNull(at(parse("#biome[minecraft:jungle]"), c, 5, 0, 0));
+        java.util.Map<BlockPos3i, String> noted = dev.buildpali.core.logic.edit.PlayerEditState.takeBiomes(player);
+        assertEquals("minecraft:desert", noted.get(BlockPos3i.of(0, 0, 0)));
+        assertEquals("minecraft:jungle", noted.get(BlockPos3i.of(5, 0, 0)));
+        assertTrue(dev.buildpali.core.logic.edit.PlayerEditState.takeBiomes(player).isEmpty(), "taken once");
+        assertTrue(parse("#biome") instanceof BiomePattern, "BP's own bare #biome is still BP's");
     }
 
     @Test
