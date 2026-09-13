@@ -135,11 +135,10 @@ public final class EditorInteractionTestHarness {
     /** brush.transform_and_smask, util.gsmask_gtransform: the stepper. */
     private static int extraStep = 0;
 
-    /** help.covers_every_command: the topics asked, the next one, and what each answered. */
-    private static final List<String> helpTopics = new ArrayList<>();
-    private static int helpIdx = 0;
-    private static int helpMark = 0;
-    private static final java.util.Map<String, List<String>> helpOut = new java.util.LinkedHashMap<>();
+    /** help.covers_every_command: the pages read (by address), the ones still to read, and the page that first linked each. */
+    private static final java.util.Map<String, HelpPage> helpPages = new java.util.LinkedHashMap<>();
+    private static final java.util.ArrayDeque<String> helpQueue = new java.util.ArrayDeque<>();
+    private static final java.util.Map<String, String> helpFrom = new java.util.HashMap<>();
 
     /** help.bare_equals_help: the commands asked, and each one's lines and links. */
     private static final List<String> pageCmds = new ArrayList<>();
@@ -344,19 +343,9 @@ public final class EditorInteractionTestHarness {
         // a refused command only tells the player, in chat: keep the game messages for the cases to read
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (overlay) return;
-            List<ChatLink> links = new ArrayList<>();
-            message.visit((style, str) -> {
-                var click = style.getClickEvent();
-                // a click-to-copy value (/bp schem code's share code)
-                if (click != null && click.getAction() == net.minecraft.text.ClickEvent.Action.COPY_TO_CLIPBOARD) copiedCode = click.getValue();
-                var hover = style.getHoverEvent();
-                net.minecraft.text.Text hoverText = hover == null ? null : hover.getValue(net.minecraft.text.HoverEvent.Action.SHOW_TEXT);
-                if (click != null || hoverText != null) {
-                    links.add(new ChatLink(str, click == null ? "" : click.getAction().name().toLowerCase(java.util.Locale.ROOT) + ":" + click.getValue(),
-                        hoverText == null ? "" : hoverText.getString()));
-                }
-                return java.util.Optional.empty();
-            }, net.minecraft.text.Style.EMPTY);
+            List<ChatLink> links = linksOf(message);
+            // a click-to-copy value (/bp schem code's share code)
+            for (ChatLink l : links) if (l.click().startsWith("copy_to_clipboard:")) copiedCode = l.click().substring("copy_to_clipboard:".length());
             synchronized (CHAT) {
                 CHAT.add(message.getString());
                 CHAT_LINKS.add(links);
@@ -370,6 +359,46 @@ public final class EditorInteractionTestHarness {
     private record ChatLink(String text, String click, String hover) {}
     /** Each game message's links, at the same index as {@link #CHAT} (added under its lock). */
     private static final List<List<ChatLink>> CHAT_LINKS = java.util.Collections.synchronizedList(new ArrayList<>());
+
+    /** The parts of a message that do something on click or hover. */
+    private static List<ChatLink> linksOf(net.minecraft.text.Text message) {
+        List<ChatLink> links = new ArrayList<>();
+        message.visit((style, str) -> {
+            var click = style.getClickEvent();
+            var hover = style.getHoverEvent();
+            net.minecraft.text.Text hoverText = hover == null ? null : hover.getValue(net.minecraft.text.HoverEvent.Action.SHOW_TEXT);
+            if (click != null || hoverText != null) {
+                links.add(new ChatLink(str, click == null ? "" : click.getAction().name().toLowerCase(java.util.Locale.ROOT) + ":" + click.getValue(),
+                    hoverText == null ? "" : hoverText.getString()));
+            }
+            return java.util.Optional.empty();
+        }, net.minecraft.text.Style.EMPTY);
+        return links;
+    }
+
+    /** One help page as the player would get it: its lines and links. */
+    private record HelpPage(List<String> lines, List<ChatLink> links) {}
+
+    /** /bp help {@code address}, run for the player on the server with its answer kept here instead of sent. */
+    private static HelpPage renderHelp(MinecraftServer server, String address) {
+        ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
+        List<net.minecraft.text.Text> got = new ArrayList<>();
+        if (sp == null) return new HelpPage(List.of(), List.of());
+        var output = new net.minecraft.server.command.CommandOutput() {
+            @Override public void sendMessage(net.minecraft.text.Text message) { got.add(message); }
+            @Override public boolean shouldReceiveFeedback() { return true; }
+            @Override public boolean shouldTrackOutput() { return true; }
+            @Override public boolean shouldBroadcastConsoleToOps() { return false; }
+        };
+        server.getCommandManager().executeWithPrefix(sp.getCommandSource().withOutput(output), address.isEmpty() ? "/bp help" : "/bp help " + address);
+        List<String> lines = new ArrayList<>();
+        List<ChatLink> links = new ArrayList<>();
+        for (net.minecraft.text.Text t : got) {
+            lines.add(t.getString());
+            links.addAll(linksOf(t));
+        }
+        return new HelpPage(lines, links);
+    }
     /** cmd.refusals_and_sys_answers: how many messages there were when it started. */
     private static int chatMark = 0;
 
@@ -6103,65 +6132,43 @@ public final class EditorInteractionTestHarness {
                     + ", one undo " + lightUndone + "; removelighting gave " + lightRemoved + ", one undo brought sky back to " + lightRestored;
             }, 5));
 
-        // /bp help 이 등록된 명령을 모두 보여주고, 도움말에 나오는 /bp 명령은 모두 실제로 있는 명령이다: 명령 트리의 분류마다
-        //     help 를 받아 하위 명령이 다 나오는지, 나온 "/bp ..." 가 트리를 따라가지는지 본다(예전엔 324개 중 198개가 빠졌고,
-        //     "/bp limit" "/bp maze" 처럼 없는 명령을 보여줬다). mask/pattern 문법 쪽, 인자 없이 친 brush size 가 그 명령의
-        //     쓰임을 보여주는지, edit set $<내 인자> 가 바이옴이 아니라 인자로 풀리는지도.
+        // 도움말은 한 그루의 나무다: /bp help 에서 시작해 링크만 따라가 모든 쪽을 서버에서 바로 읽는다(쪽마다 채팅을 기다리면
+        //     500쪽이 단계 한도에 안 든다). 링크마다 없는 쪽이 아니고, 모든 쪽이 맨 위(BP)와 제 분류로 올라가는 링크를 갖고,
+        //     등록된 이름 붙은 명령은 (예전엔 324개 중 198개가 빠졌고, "/bp limit" 처럼 없는 명령도 보여줬다) 빠짐없이 제
+        //     쪽이 있고, 채팅창에 넣는 명령은 모두 트리를 따라간다. 명령 이름을 쓴 묶음이 그 명령을 가리지 않는지(가족만 된다),
+        //     mask/pattern 문법 쪽, edit set $<내 인자> 가 바이옴이 아니라 인자로 풀리는지도.
         CASES.add(new Case("help.covers_every_command", 184,
             () -> { },
             () -> {
-                helpTopics.clear();
-                helpOut.clear();
-                helpTopics.addAll(onServer(sv -> {
-                    var bp = sv.getCommandManager().getDispatcher().getRoot().getChild("bp");
-                    var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
-                    List<String> cats = new ArrayList<>();
-                    if (bp == null || sp == null) return cats;
-                    for (var n : bp.getChildren()) {
-                        if (n instanceof com.mojang.brigadier.tree.LiteralCommandNode && !n.getChildren().isEmpty()
-                                && n.canUse(sp.getCommandSource()) && !n.getName().equals("help")) cats.add(n.getName());
-                    }
-                    return cats;
-                }, new ArrayList<String>()));
-                helpTopics.add("mask");
-                helpTopics.add("pattern");
-                helpTopics.add("#brush size");     // a command typed without its argument
-                helpTopics.add("#sys macro record");   // one under sys, whose help named "macro" as a category
-                helpIdx = 0;
-                helpMark = CHAT.size();
+                helpPages.clear();
+                helpQueue.clear();
+                helpFrom.clear();
+                helpQueue.add("");
                 extraStep = 0;
             },
             () -> { },
             () -> {
                 BlockPos r = regionMin(184);
-                if (helpIdx < helpTopics.size()) {
-                    if (extraStep == 0) {
-                        helpMark = CHAT.size();
-                        perfWait = helpMark;
-                        String t = helpTopics.get(helpIdx);
-                        runCommand(t.startsWith("#") ? t.substring(1) : "help " + t);
-                    }
-                    // a page is in once its lines have stopped coming (60-odd pages must fit the step limit)
-                    int now = CHAT.size();
-                    boolean settled = now > helpMark && now == perfWait;
-                    perfWait = now;
-                    if (!settled && ++extraStep < 12) return false;
-                    String topic = helpTopics.get(helpIdx);
-                    List<String> got;
-                    synchronized (CHAT) {
-                        got = new ArrayList<>(CHAT.subList(helpMark, CHAT.size()));
-                    }
-                    helpOut.put(topic, got);
-                    // a category page lists its subcategories; their commands are one page down
-                    if (!topic.contains(" ") && !topic.startsWith("#") && !topic.equals("mask") && !topic.equals("pattern")) {
-                        java.util.regex.Pattern subLine = java.util.regex.Pattern.compile("▸ §b([a-z0-9_]+) §7- ");
-                        for (String l : got) {
-                            java.util.regex.Matcher m = subLine.matcher(l);
-                            while (m.find()) helpTopics.add(topic + " " + m.group(1));
+                if (!helpQueue.isEmpty()) {
+                    List<String> batch = new ArrayList<>();
+                    while (!helpQueue.isEmpty() && batch.size() < 25) batch.add(helpQueue.poll());
+                    java.util.Map<String, HelpPage> read = onServer(sv -> {
+                        java.util.Map<String, HelpPage> m = new java.util.LinkedHashMap<>();
+                        for (String a : batch) m.put(a, renderHelp(sv, a));
+                        return m;
+                    }, new java.util.LinkedHashMap<String, HelpPage>());
+                    for (var e : read.entrySet()) {
+                        helpPages.put(e.getKey(), e.getValue());
+                        for (ChatLink l : e.getValue().links()) {
+                            if (!l.click().startsWith("run_command:/bp help")) continue;
+                            String to = l.click().substring("run_command:/bp help".length()).trim();
+                            if (!helpPages.containsKey(to) && !helpQueue.contains(to) && !batch.contains(to)) {
+                                helpQueue.add(to);
+                                helpFrom.put(to, e.getKey());
+                            }
                         }
                     }
-                    helpIdx++;
-                    extraStep = 0;
+                    if (read.size() < batch.size()) helpQueue.clear();   // the server didn't answer: stop, and say so below
                     return false;
                 }
                 if (extraStep == 0) {
@@ -6176,57 +6183,83 @@ public final class EditorInteractionTestHarness {
             },
             () -> {
                 BlockPos r = regionMin(184);
-                // every subcommand each category page mentions: as "/bp cat sub" or as a listed subcategory
-                List<String> missing = new ArrayList<>();
-                java.util.Map<String, List<String>> children = onServer(sv -> {
-                    var bp = sv.getCommandManager().getDispatcher().getRoot().getChild("bp");
-                    var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
-                    java.util.Map<String, List<String>> m = new java.util.LinkedHashMap<>();
-                    for (String cat : helpTopics) {
-                        var node = bp == null || cat.startsWith("#") || cat.contains(" ") ? null : bp.getChild(cat);
-                        if (node == null) continue;
-                        List<String> subs = new ArrayList<>();
-                        for (var c : node.getChildren()) {
-                            // named subcommands; an argument slot (sys <alias_name>) is no command of its own
-                            if (sp != null && c instanceof com.mojang.brigadier.tree.LiteralCommandNode && c.canUse(sp.getCommandSource())) {
-                                subs.add(c.getName());
-                            }
-                        }
-                        m.put(cat, subs);
+                // a link to a page that isn't there: no header line
+                List<String> dead = new ArrayList<>();
+                // a page without the way up: to BP, and to its category once it's deeper
+                List<String> noWayUp = new ArrayList<>();
+                int commandPages = 0;
+                int groupPages = 0;
+                List<String> groupAddresses = new ArrayList<>();
+                for (var e : helpPages.entrySet()) {
+                    String a = e.getKey();
+                    HelpPage p = e.getValue();
+                    if (p.lines().isEmpty() || !p.lines().get(0).contains("━━━")) {
+                        dead.add(a + " (from '" + helpFrom.get(a) + "')");
+                        continue;
                     }
-                    return m;
-                }, new java.util.LinkedHashMap<String, List<String>>());
-                for (var e : children.entrySet()) {
-                    // the category's page and its subcategories' pages
-                    StringBuilder all = new StringBuilder();
-                    for (var o : helpOut.entrySet()) {
-                        if (o.getKey().equals(e.getKey()) || o.getKey().startsWith(e.getKey() + " ")) all.append(String.join("\n", o.getValue())).append('\n');
-                    }
-                    String page = all.toString();
-                    for (String sub : e.getValue()) {
-                        if (!page.contains("/bp " + e.getKey() + " " + sub) && !page.contains("▸ " + sub + " ")
-                                && !page.contains("▸ §b" + sub + " ")) {
-                            missing.add(e.getKey() + " " + sub);
+                    if (a.isEmpty()) continue;
+                    java.util.Set<String> runs = new java.util.HashSet<>();
+                    for (ChatLink l : p.links()) if (l.click().startsWith("run_command:")) runs.add(l.click().substring("run_command:".length()));
+                    String[] w = a.split(" ");
+                    if (!runs.contains("/bp help") || (w.length > 1 && !runs.contains("/bp help " + w[0]))) noWayUp.add(a);
+                    if (w.length > 1) {
+                        // a command's page puts itself in the chat box; a group's doesn't
+                        boolean command = p.links().stream().anyMatch(l -> l.click().equals("suggest_command:/bp " + a + " "));
+                        if (command) commandPages++;
+                        else {
+                            groupPages++;
+                            groupAddresses.add(a);
                         }
                     }
                 }
-                // every "/bp ..." any page shows: its words walk the command tree (a word that is no child stops
-                // the walk only where the node takes an argument)
-                java.util.Set<String> shown = new java.util.LinkedHashSet<>();
-                java.util.regex.Pattern cmd = java.util.regex.Pattern.compile("/bp(?: [a-z0-9_]+)+");
-                for (List<String> lines : helpOut.values()) {
-                    for (String l : lines) {
-                        java.util.regex.Matcher m = cmd.matcher(l.replaceAll("§.", ""));
-                        while (m.find()) shown.add(m.group());
+                // every named command registered under /bp has a page (tool brush is /bp brush mounted again; help is this)
+                java.util.Set<String> read = helpPages.keySet();
+                java.util.Map<String, List<String>> tree = onServer(sv -> {
+                    var bp = sv.getCommandManager().getDispatcher().getRoot().getChild("bp");
+                    var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
+                    java.util.Map<String, List<String>> m = new java.util.HashMap<>();
+                    List<String> paths = new ArrayList<>();
+                    List<String> leaves = new ArrayList<>();
+                    java.util.ArrayDeque<java.util.Map.Entry<String, com.mojang.brigadier.tree.CommandNode<net.minecraft.server.command.ServerCommandSource>>> todo = new java.util.ArrayDeque<>();
+                    if (bp == null || sp == null) return m;
+                    todo.add(java.util.Map.entry("", bp));
+                    while (!todo.isEmpty()) {
+                        var at = todo.poll();
+                        boolean hasNamed = false;
+                        for (var c : at.getValue().getChildren()) {
+                            if (!(c instanceof com.mojang.brigadier.tree.LiteralCommandNode) || !c.canUse(sp.getCommandSource())) continue;
+                            hasNamed = true;
+                            String path = at.getKey().isEmpty() ? c.getName() : at.getKey() + " " + c.getName();
+                            if (path.equals("help") || path.equals("tool brush")) continue;
+                            paths.add(path);
+                            todo.add(java.util.Map.entry(path, c));
+                        }
+                        if (!hasNamed && !at.getKey().isEmpty()) leaves.add(at.getKey());
                     }
+                    m.put("paths", paths);
+                    m.put("leaves", leaves);
+                    return m;
+                }, new java.util.HashMap<String, List<String>>());
+                List<String> paths = tree.getOrDefault("paths", List.of());
+                List<String> unreached = new ArrayList<>();
+                for (String p : paths) if (!read.contains(p)) unreached.add(p);
+                // a group named after a command hides that command's page, unless the group is the command's family
+                java.util.Set<String> withNamedChildren = new java.util.HashSet<>();
+                for (String p : paths) if (p.contains(" ")) withNamedChildren.add(p.substring(0, p.lastIndexOf(' ')));
+                List<String> shadowing = new ArrayList<>();
+                for (String g : groupAddresses) if (paths.contains(g) && !withNamedChildren.contains(g)) shadowing.add(g);
+                // every command a page puts in the chat box walks the tree (a word that's no child is fine only at an argument)
+                java.util.Set<String> suggested = new java.util.TreeSet<>();
+                for (HelpPage p : helpPages.values()) {
+                    for (ChatLink l : p.links()) if (l.click().startsWith("suggest_command:/bp ")) suggested.add(l.click().substring("suggest_command:".length()).trim());
                 }
                 List<String> broken = onServer(sv -> {
                     var root = sv.getCommandManager().getDispatcher().getRoot();
                     List<String> bad = new ArrayList<>();
-                    for (String c : shown) {
+                    for (String c : suggested) {
                         var node = root.getChild("bp");
-                        for (String w : c.substring(4).split(" ")) {
-                            var next = node.getChild(w);
+                        for (String word : c.substring(4).split(" ")) {
+                            var next = node.getChild(word);
                             if (next != null) {
                                 node = next;
                                 continue;
@@ -6239,20 +6272,19 @@ public final class EditorInteractionTestHarness {
                     }
                     return bad;
                 }, List.of("?"));
-                String maskPage = String.join("\n", helpOut.getOrDefault("mask", List.of()));
-                String patternPage = String.join("\n", helpOut.getOrDefault("pattern", List.of()));
+                String maskPage = String.join("\n", helpPages.getOrDefault("mask", new HelpPage(List.of(), List.of())).lines());
+                String patternPage = String.join("\n", helpPages.getOrDefault("pattern", new HelpPage(List.of(), List.of())).lines());
                 boolean syntax = maskPage.contains("#angle") && maskPage.contains("~[stone]") && patternPage.contains("#typeswap")
                     && patternPage.contains("$desert");
-                String bare = String.join("\n", helpOut.getOrDefault("#brush size", List.of()));
-                boolean bareOk = bare.contains("/bp brush size")
-                    && String.join("\n", helpOut.getOrDefault("#sys macro record", List.of())).contains("/bp sys macro record");
                 boolean arg = serverHas(r.add(2, 1, 2), "minecraft:gold_block");
                 extraStep = 0;
-                boolean ok = missing.isEmpty() && broken.isEmpty() && syntax && bareOk && arg && !children.isEmpty();
-                return (ok ? "PASS " : "FAIL ") + children.size() + " categories, "
-                    + children.values().stream().mapToInt(List::size).sum() + " subcommands, " + shown.size() + " commands shown;"
-                    + " missing " + missing + ", broken " + broken + "; syntax pages " + syntax + "; bare 'brush size' shows its usage "
-                    + bareOk + "; edit set $<arg> used the arg " + arg;
+                boolean ok = dead.isEmpty() && noWayUp.isEmpty() && unreached.isEmpty() && shadowing.isEmpty() && broken.isEmpty()
+                    && syntax && arg && paths.size() > 300 && groupPages > 20;
+                return (ok ? "PASS " : "FAIL ") + helpPages.size() + " pages (" + groupPages + " groups, " + commandPages + " commands), "
+                    + paths.size() + " named commands registered, " + suggested.size() + " commands to type;"
+                    + " dead links " + dead + ", no way up " + noWayUp + ", commands without a page " + unreached
+                    + ", groups hiding a command " + shadowing + ", broken " + broken + "; syntax pages " + syntax
+                    + "; edit set $<arg> used the arg " + arg;
             }, 2));
 
         // /bp 와 /bp help 는 같은 목록이고, /bp <분류> 는 /bp help <분류> 와 같은 쪽이다(예전엔 /bp 가 열 개만, /bp edit 는
@@ -6319,9 +6351,10 @@ public final class EditorInteractionTestHarness {
                     if (help.isEmpty() || bare.size() != help.size() + 1 || !bare.subList(1, bare.size()).equals(help)
                             || !String.join("\n", help).contains(cmd)) bareWrong.add(s + " (" + bare.size() + "/" + help.size() + ")");
                 }
-                // the group once named fill: still there under its new name, with both its commands
-                String filling = String.join("\n", pageOut.getOrDefault("help util filling", List.of()));
-                boolean groupOk = filling.contains("/bp util fill ") && filling.contains("/bp util fillr");
+                // the group once named fill: still there under its new name, both its commands opening their pages
+                List<ChatLink> filling = pageLinks.getOrDefault("help util filling", List.of());
+                boolean groupOk = filling.stream().anyMatch(l -> l.click().equals("run_command:/bp help util fill"))
+                    && filling.stream().anyMatch(l -> l.click().equals("run_command:/bp help util fillr"));
                 // the root list: every category and the two syntax pages, a click that opens it, a hover that says what it is
                 List<String> unlisted = new ArrayList<>();
                 List<String> names = new ArrayList<>(cats);
@@ -6335,48 +6368,11 @@ public final class EditorInteractionTestHarness {
                     });
                     if (!ok) unlisted.add(c);
                 }
-                // a help group named after a command hides that command's help, unless it's the command's own family
-                java.util.Map<String, List<String>> groups = new java.util.LinkedHashMap<>();
-                java.util.regex.Pattern groupLine = java.util.regex.Pattern.compile("▸ §b([a-z0-9_]+) §7- ");
-                java.util.regex.Pattern nestedLine = java.util.regex.Pattern.compile("^§6([a-z0-9_]+) §7- ");
-                for (String c : cats) {
-                    List<String> g = new ArrayList<>();
-                    for (String l : pageOut.getOrDefault("help " + c, List.of())) {
-                        java.util.regex.Matcher m = groupLine.matcher(l);
-                        if (m.find()) g.add(m.group(1));
-                    }
-                    groups.put(c, g);
-                }
-                for (String s : new String[]{"alias", "args", "macro", "job"}) {
-                    List<String> g = new ArrayList<>();
-                    for (String l : pageOut.getOrDefault("help sys " + s, List.of())) {
-                        java.util.regex.Matcher m = nestedLine.matcher(l);
-                        if (m.find()) g.add(m.group(1));
-                    }
-                    groups.put("sys " + s, g);
-                }
-                List<String> shadowing = onServer(sv -> {
-                    var bp = sv.getCommandManager().getDispatcher().getRoot().getChild("bp");
-                    List<String> bad = new ArrayList<>();
-                    for (var e : groups.entrySet()) {
-                        var node = bp;
-                        for (String w : e.getKey().split(" ")) node = node == null ? null : node.getChild(w);
-                        for (String g : e.getValue()) {
-                            var cmd = node == null ? null : node.getChild(g);
-                            if (cmd != null && cmd.getChildren().stream().noneMatch(ch -> ch instanceof com.mojang.brigadier.tree.LiteralCommandNode)) {
-                                bad.add(e.getKey() + " " + g);
-                            }
-                        }
-                    }
-                    return bad;
-                }, List.of("?"));
-                int groupCount = groups.values().stream().mapToInt(List::size).sum();
-                boolean ok = differ.isEmpty() && bareWrong.isEmpty() && groupOk && unlisted.isEmpty() && shadowing.isEmpty()
-                    && cats.size() >= 10 && groupCount > 20;
-                return (ok ? "PASS " : "FAIL ") + pageCmds.size() + " pages read, " + cats.size() + " categories, " + groupCount
-                    + " groups; different from their help page " + differ + "; bare commands not warning+help " + bareWrong
-                    + "; util filling group " + groupOk + "; root list missing or without a hover " + unlisted
-                    + "; groups hiding a command " + shadowing;
+                // (a group hiding a command, and every link down and up: help.covers_every_command)
+                boolean ok = differ.isEmpty() && bareWrong.isEmpty() && groupOk && unlisted.isEmpty() && cats.size() >= 10;
+                return (ok ? "PASS " : "FAIL ") + pageCmds.size() + " pages read, " + cats.size() + " categories"
+                    + "; different from their help page " + differ + "; bare commands not warning+help " + bareWrong
+                    + "; util filling group " + groupOk + "; root list missing or without a hover " + unlisted;
             }, 0));
 
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
