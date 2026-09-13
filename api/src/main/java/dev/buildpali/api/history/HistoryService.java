@@ -149,4 +149,9 @@ public interface HistoryService {
     default List<ChangeSet> redoList(String sourceId, int max) {
         return Collections.emptyList();
     }
+
+    /** Every source that has a history (a copy): who to look through for edits near a place. */
+    default java.util.Set<String> sources() {
+        return Collections.emptySet();
+    }
 }

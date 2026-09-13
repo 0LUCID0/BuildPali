@@ -206,7 +206,7 @@ public final class DynamicRootCommandManager {
 
             var server = source.getServer();
             if (server != null) {
-                return server.getCommandManager().getDispatcher().execute(exec, source);
+                return dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes.dispatch(source, exec);
             }
             return 0;
         } catch (Exception e) {

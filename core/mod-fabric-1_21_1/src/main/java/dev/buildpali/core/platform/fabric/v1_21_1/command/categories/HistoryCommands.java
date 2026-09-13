@@ -61,6 +61,39 @@ public final class HistoryCommands {
         return dev.buildpali.core.platform.fabric.v1_21_1.service.HistoryRollback.rollback(caller, id.toString(), name, minutes, radius) > 0 ? 1 : 0;
     }
 
+    /** /bp history list: yours, or (with the permission) a named player's. */
+    private static int listHistory(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, String name, int page) {
+        ServerPlayerEntity caller = ctx.getSource().getPlayer();
+        if (caller == null) return 0;
+        if (name == null) {
+            return dev.buildpali.core.platform.fabric.v1_21_1.service.HistoryBrowse.list(caller, caller.getUuidAsString(),
+                caller.getGameProfile().getName(), true, page) > 0 ? 1 : 0;
+        }
+        var server = ctx.getSource().getServer();
+        var online = server.getPlayerManager().getPlayer(name);
+        java.util.UUID id = online != null ? online.getUuid()
+            : server.getUserCache() == null ? null
+            : server.getUserCache().findByName(name).map(com.mojang.authlib.GameProfile::getId).orElse(null);
+        if (id == null) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.history.rollback.unknown", "player", name));
+            return 0;
+        }
+        boolean own = id.equals(caller.getUuid());
+        if (!own && !BuildPaliCoreFabricMod.hasPermission(ctx.getSource(), "buildpali.history.list.others", 3)) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("error.no_permission"));
+            return 0;
+        }
+        return dev.buildpali.core.platform.fabric.v1_21_1.service.HistoryBrowse.list(caller, id.toString(), name, own, page) > 0 ? 1 : 0;
+    }
+
+    /** /bp history find: everyone's edits with the permission, your own without. */
+    private static int findHistory(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int radius, int minutes) {
+        ServerPlayerEntity caller = ctx.getSource().getPlayer();
+        if (caller == null) return 0;
+        boolean everyone = BuildPaliCoreFabricMod.hasPermission(ctx.getSource(), "buildpali.history.find.others", 3);
+        return dev.buildpali.core.platform.fabric.v1_21_1.service.HistoryBrowse.showFind(caller, radius, minutes, everyone) > 0 ? 1 : 0;
+    }
+
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> history = CommandManager.literal("history")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.history", 2))
@@ -246,6 +279,31 @@ public final class HistoryCommands {
                     .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 1000))
                         .executes(ctx -> rollback(ctx, IntegerArgumentType.getInteger(ctx, "minutes"),
                             IntegerArgumentType.getInteger(ctx, "radius")))))));
+
+        // /bp history list [page] | list <player> [page] — FastAsyncWorldEdit's //history list: the entries, newest
+        //     first. Another player's need buildpali.history.list.others (level 3), like rolling them back
+        history.then(CommandManager.literal("list")
+            .executes(ctx -> listHistory(ctx, null, 1))
+            .then(CommandManager.argument("page", IntegerArgumentType.integer(1))
+                .executes(ctx -> listHistory(ctx, null, IntegerArgumentType.getInteger(ctx, "page"))))
+            .then(CommandManager.argument("player", StringArgumentType.word())
+                .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(
+                    ctx.getSource().getServer().getPlayerManager().getPlayerNames(), b))
+                .executes(ctx -> listHistory(ctx, StringArgumentType.getString(ctx, "player"), 1))
+                .then(CommandManager.argument("page", IntegerArgumentType.integer(1))
+                    .executes(ctx -> listHistory(ctx, StringArgumentType.getString(ctx, "player"),
+                        IntegerArgumentType.getInteger(ctx, "page"))))));
+
+        // /bp history find [radius] [minutes] — FastAsyncWorldEdit's //history find: whose edits of the last minutes
+        //     (60) changed blocks within radius (5) of you, each with its rollback. Without
+        //     buildpali.history.find.others (level 3) it looks through your own edits only
+        history.then(CommandManager.literal("find")
+            .executes(ctx -> findHistory(ctx, 5, 60))
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 1000))
+                .executes(ctx -> findHistory(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 60))
+                .then(CommandManager.argument("minutes", IntegerArgumentType.integer(1, 60 * 24 * 7))
+                    .executes(ctx -> findHistory(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
+                        IntegerArgumentType.getInteger(ctx, "minutes"))))));
 
         // /bp history snap list|use|sel|before|after — WorldEdit's /snap: which snapshot a restore uses
         history.then(CommandManager.literal("snap")

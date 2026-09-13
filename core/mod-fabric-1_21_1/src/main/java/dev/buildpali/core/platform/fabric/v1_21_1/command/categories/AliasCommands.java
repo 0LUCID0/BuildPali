@@ -294,7 +294,7 @@ public final class AliasCommands {
             }
 
             try {
-                return ctx.getSource().getServer().getCommandManager().getDispatcher().execute(full, ctx.getSource());
+                return dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes.dispatch(ctx.getSource(), full);
             } catch (Exception e) {
                 LOGGER.log(Level.SEVERE, "Failed to execute alias '" + aliasName + "'", e);
                 ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));

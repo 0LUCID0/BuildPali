@@ -27,6 +27,25 @@ public final class HistoryRollback {
 
     private HistoryRollback() {}
 
+    /** Every block change in {@code cs}, a compound's children included. */
+    public static void forEachChange(ChangeSet cs, java.util.function.BiConsumer<BlockPos3i, ChangeSetImpl.BlockChange> out) {
+        ArrayDeque<ChangeSet> todo = new ArrayDeque<>();
+        todo.add(cs);
+        while (!todo.isEmpty()) {
+            ChangeSet c = todo.poll();
+            if (c instanceof CompoundChangeSet compound) todo.addAll(compound.getChildren());
+            if (!(c instanceof ChangeSetImpl impl)) continue;
+            impl.getBlockChangesInternal().forEach(out);
+        }
+    }
+
+    /** Whether {@code p} is within {@code radius} of {@code at}; a negative radius is everywhere. */
+    public static boolean near(BlockPos3i p, BlockPos3i at, int radius) {
+        if (radius < 0) return true;
+        long dx = p.getX() - at.getX(), dy = p.getY() - at.getY(), dz = p.getZ() - at.getZ();
+        return dx * dx + dy * dy + dz * dz <= (long) radius * radius;
+    }
+
     /**
      * @param radius blocks from the caller, or negative for everywhere
      * @return the entries rolled back (0: nothing matched, and the caller was told)
@@ -36,7 +55,6 @@ public final class HistoryRollback {
         if (history == null) return 0;
         long since = System.currentTimeMillis() - minutes * 60_000L;
         BlockPos3i at = BlockPos3i.of(caller.getBlockX(), caller.getBlockY(), caller.getBlockZ());
-        long r2 = (long) radius * radius;
         Block air = new FabricBlockImpl("minecraft:air");
 
         Map<BlockPos3i, Block> restore = new LinkedHashMap<>();
@@ -44,25 +62,14 @@ public final class HistoryRollback {
         List<ChangeSet> list = history.undoList(targetId, 100_000);   // newest first
         for (ChangeSet cs : list) {
             if (cs.getTimestampMillis() < since) break;
-            boolean touched = false;
-            ArrayDeque<ChangeSet> todo = new ArrayDeque<>();
-            todo.add(cs);
-            while (!todo.isEmpty()) {
-                ChangeSet c = todo.poll();
-                if (c instanceof CompoundChangeSet compound) todo.addAll(compound.getChildren());
-                if (!(c instanceof ChangeSetImpl impl)) continue;
-                for (Map.Entry<BlockPos3i, ChangeSetImpl.BlockChange> e : impl.getBlockChangesInternal().entrySet()) {
-                    BlockPos3i p = e.getKey();
-                    if (radius >= 0) {
-                        long dx = p.getX() - at.getX(), dy = p.getY() - at.getY(), dz = p.getZ() - at.getZ();
-                        if (dx * dx + dy * dy + dz * dz > r2) continue;
-                    }
-                    Block before = e.getValue().getBefore();
-                    restore.put(p, before != null ? before : air);   // an older entry's "before" wins
-                    touched = true;
-                }
-            }
-            if (touched) entries++;
+            boolean[] touched = {false};
+            forEachChange(cs, (p, change) -> {
+                if (!near(p, at, radius)) return;
+                Block before = change.getBefore();
+                restore.put(p, before != null ? before : air);   // an older entry's "before" wins
+                touched[0] = true;
+            });
+            if (touched[0]) entries++;
         }
         if (restore.isEmpty()) {
             caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.rollback.none",

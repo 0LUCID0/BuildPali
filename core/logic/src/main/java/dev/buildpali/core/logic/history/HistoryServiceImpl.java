@@ -227,6 +227,11 @@ public class HistoryServiceImpl implements BranchHistoryService {
     }
 
     @Override
+    public java.util.Set<String> sources() {
+        return new java.util.HashSet<>(histories.keySet());
+    }
+
+    @Override
     public List<ChangeSet> redoList(String sourceId, int max) {
         SourceHistory h = histories.get(sourceId);
         if (h == null) return Collections.emptyList();

@@ -3643,8 +3643,11 @@ public final class EditorInteractionTestHarness {
             },
             () -> {
                 BlockPos r = regionMin(114);
+                // not (3,1,5): it touches the crop spray's farmland at (3,1,6), whose random tick (drying,
+                // flags 2) shape-updates its neighbours, and floating sand told of a neighbour falls — vanilla,
+                // after the edit, now and then inside this window (suite #5)
                 boolean sand = serverHas(r.add(3, 1, 3), "minecraft:sand") && serverHas(r.add(1, 1, 3), "minecraft:sand")
-                    && serverHas(r.add(3, 1, 5), "minecraft:sand");
+                    && serverHas(r.add(3, 1, 1), "minecraft:sand");
                 boolean edgeKept = serverHas(r.add(5, 1, 4), "minecraft:grass_block");
                 boolean buildKept = serverHas(r.add(4, 1, 3), "minecraft:stone_bricks") && serverHas(r.add(8, 2, 9), "minecraft:stone_bricks");
                 int plants = onServer(sv -> {
@@ -5482,6 +5485,110 @@ public final class EditorInteractionTestHarness {
                 return (ok ? "PASS " : "FAIL ") + what;
             }, 15));
 
+        // FastAsyncWorldEdit 의 //history list·//history find — 가까운 금 3칸 set 과 먼 다이아 5칸 set 을 한 뒤 list 는
+        //     최근 것부터 #1 5블록·#2 3블록, 반경 4 find 는 내 편집 1개·3블록(먼 다이아는 안 셈)을 보여준다.
+        CASES.add(new Case("history.list_find", 176,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(176);
+                runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                runCommand("sel pos2 " + (r.getX() + 3) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                runCommand("edit set gold_block");
+                extraStep = 0;
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(176);
+                switch (extraStep) {
+                    case 0 -> {
+                        if (!serverHas(r.add(3, 1, 1), "minecraft:gold_block")) return false;
+                        runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 9));
+                        runCommand("sel pos2 " + (r.getX() + 5) + " " + (r.getY() + 1) + " " + (r.getZ() + 9));
+                        runCommand("edit set diamond_block");
+                        extraStep = 1;
+                    }
+                    case 1 -> {
+                        if (!serverHas(r.add(5, 1, 9), "minecraft:diamond_block")) return false;
+                        teleportLooking(r.add(2, 3, 1), 0f, 90f);
+                        extraStep = 2;
+                    }
+                    case 2 -> {
+                        if (!playerNear(r.add(2, 3, 1), 1.5)) return false;
+                        chatMark = CHAT.size();
+                        runCommand("history list");
+                        runCommand("history find 4 10");
+                        extraStep = 3;
+                    }
+                    default -> {
+                        return ++extraStep > 8;
+                    }
+                }
+                return false;
+            },
+            () -> {
+                String name = MC.player.getGameProfile().getName();
+                boolean newest = chatSince(chatMark, "#1 5 block(s)") || chatSince(chatMark, "#1 5블록");
+                boolean older = chatSince(chatMark, "#2 3 block(s)") || chatSince(chatMark, "#2 3블록");
+                boolean found = chatSince(chatMark, name + ": 1 edit(s), 3 block(s)")
+                    || chatSince(chatMark, name + ": 편집 1개, 여기서 3블록");
+                extraStep = 0;
+                return (newest && older && found)
+                    ? "PASS history list showed #1 the 5 diamonds and #2 the 3 golds; find within 4 counted 1 edit, 3 blocks (not the far diamonds)"
+                    : "FAIL list #1 5 blocks " + newest + ", #2 3 blocks " + older + ", find 1 edit 3 blocks " + found;
+            }, 2));
+
+        // FastAsyncWorldEdit 의 //savebrush·//loadbrush·/listbrush — 금 구 브러시(반경 1)에 마스크 air 를 걸어 저장하고,
+        //     풀었다가 불러와 돌을 우클릭하면 돌은 그대로(마스크도 돌아왔다), 둘레 빈칸은 금(브러시가 돌아왔다).
+        //     brush saved 목록에 이름이 나온다.
+        CASES.add(new Case("brush.save_load", 177,
+            () -> {
+                BlockPos r = regionMin(177);
+                GuiEditorPackets.selectPos(1, r.add(5, 1, 5));
+                GuiEditorPackets.selectPos(2, r.add(5, 1, 5));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> extraStep = 0,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(177);
+                int step = extraStep++;
+                if (step == 0) {
+                    if (!serverHas(r.add(5, 1, 5), "minecraft:stone")) {
+                        extraStep = 0;
+                        return false;
+                    }
+                    runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
+                    runCommand("brush sphere gold_block 1");
+                    runCommand("brush mask air");
+                    runCommand("brush save bp_probe");
+                    runCommand("brush none");
+                    runCommand("brush load bp_probe");
+                    chatMark = CHAT.size();
+                    runCommand("brush saved");
+                    teleportLooking(r.add(5, 6, 5), 0f, 90f);
+                }
+                if (step == 10) rightClickBlock(r.add(5, 1, 5));
+                return step > 30;
+            },
+            () -> {
+                BlockPos r = regionMin(177);
+                boolean painted = serverHas(r.add(5, 2, 5), "minecraft:gold_block") && serverHas(r.add(4, 1, 5), "minecraft:gold_block");
+                boolean masked = serverHas(r.add(5, 1, 5), "minecraft:stone");
+                boolean listed = chatSince(chatMark, "[bp_probe]");
+                runCommand("brush none");
+                runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+                try {
+                    java.nio.file.Files.deleteIfExists(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir()
+                        .resolve("buildpali").resolve("brushes").resolve("bp_probe.bpbrush"));
+                } catch (Exception ignored) {
+                    // a probe left behind is harmless
+                }
+                extraStep = 0;
+                return (painted && masked && listed)
+                    ? "PASS the loaded brush painted gold around the click and its saved air mask kept the stone; brush saved listed it"
+                    : "FAIL loaded brush painted " + painted + ", saved mask kept the stone " + masked + ", listed " + listed;
+            }, 2));
+
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
         //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clip list 는 (전엔 없는 엔진 명령으로
         //     갔다) 각자 답한다.
@@ -6802,6 +6909,8 @@ public final class EditorInteractionTestHarness {
         "schem list", "schem formats", "schem loadall bp_no_such_folder", "schem unload",
         "util physics off",
         "util perf", "util perf lighting",
+        "history list", "history find 3",
+        "brush saved",
     };
 
     private static int auditIndex = 0;

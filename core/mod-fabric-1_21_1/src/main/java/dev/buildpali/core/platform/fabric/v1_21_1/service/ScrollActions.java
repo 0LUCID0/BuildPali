@@ -38,6 +38,11 @@ public final class ScrollActions {
         }
     }
 
+    /** What the wheel does with {@code itemId} in hand, or null for nothing. */
+    public static Action get(ServerPlayerEntity player, String itemId) {
+        return ACTIONS.get(key(player, itemId));
+    }
+
     public static void set(ServerPlayerEntity player, String itemId, Action action) {
         if (action == null || action == Action.NONE) ACTIONS.remove(key(player, itemId));
         else ACTIONS.put(key(player, itemId), action);

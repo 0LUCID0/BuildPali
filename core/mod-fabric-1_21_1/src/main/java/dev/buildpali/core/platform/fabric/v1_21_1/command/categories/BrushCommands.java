@@ -30,6 +30,77 @@ public final class BrushCommands {
         }
     }
 
+    /** /bp brush save: the held item's brush to buildpali/brushes/&lt;name&gt;.bpbrush. */
+    private static int saveBrush(CommandContext<ServerCommandSource> ctx, String name) {
+        var player = ctx.getSource().getPlayer();
+        var manager = BrushCommandExecutor.getBrushManager();
+        if (player == null || manager == null) return 0;
+        if (!dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes.validName(name)) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.brush.saved.bad_name", "name", name));
+            return 0;
+        }
+        String item = net.minecraft.registry.Registries.ITEM.getId(player.getMainHandStack().getItem()).toString();
+        var brush = manager.getPlayerBrush(player.getUuidAsString(), item);
+        if (brush == null) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.brush.not_bound", "item", item));
+            return 0;
+        }
+        var lines = dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes.recipe(player, item, brush);
+        if (lines == null) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.brush.saved.no_recipe", "item", item));
+            return 0;
+        }
+        try {
+            dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes.save(name, brush.getDisplayName(), lines);
+        } catch (java.io.IOException e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            return 0;
+        }
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.saved.saved",
+            "name", name, "brush", brush.getDisplayName(), "lines", String.valueOf(lines.size())), false);
+        return 1;
+    }
+
+    /** /bp brush load: a saved brush bound to the item in hand, by running its brush lines. */
+    private static int loadBrush(CommandContext<ServerCommandSource> ctx, String name) {
+        if (ctx.getSource().getPlayer() == null) return 0;
+        int ran;
+        try {
+            ran = dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes.load(ctx.getSource(), name);
+        } catch (java.io.IOException e) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
+            return 0;
+        }
+        if (ran < 0) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.brush.saved.unknown", "name", name));
+            return 0;
+        }
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.saved.loaded",
+            "name", name, "lines", String.valueOf(ran)), false);
+        return ran > 0 ? 1 : 0;
+    }
+
+    /** /bp brush saved: the saved brushes, each with a load to click. */
+    private static int listSavedBrushes(CommandContext<ServerCommandSource> ctx) {
+        var saved = dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes.saved();
+        if (saved.isEmpty()) {
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.saved.none"), false);
+            return 0;
+        }
+        net.minecraft.text.MutableText out = BuildPaliCoreFabricMod.msg("msg.brush.saved.title", "count", String.valueOf(saved.size()));
+        saved.forEach((name, desc) -> {
+            String cmd = "/bp brush load " + name;
+            out.append(net.minecraft.text.Text.literal("\n "))
+                .append(net.minecraft.text.Text.literal("[" + name + "]").formatted(net.minecraft.util.Formatting.AQUA)
+                    .styled(st -> st.withClickEvent(new net.minecraft.text.ClickEvent(net.minecraft.text.ClickEvent.Action.RUN_COMMAND, cmd))
+                        .withHoverEvent(new net.minecraft.text.HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT,
+                            net.minecraft.text.Text.literal(cmd)))))
+                .append(net.minecraft.text.Text.literal(" " + desc).formatted(net.minecraft.util.Formatting.GRAY));
+        });
+        ctx.getSource().sendFeedback(() -> out, false);
+        return saved.size();
+    }
+
     /** /bp brush smask (source) or /bp brush transform on the held item's brush; "none" takes it off. */
     private static int setBrushExtra(CommandContext<ServerCommandSource> ctx, boolean source, String value) {
         var player = ctx.getSource().getPlayer();
@@ -316,6 +387,22 @@ public final class BrushCommands {
         brush.then(CommandManager.literal("list")
             .executes(BrushCommandExecutor::executeBrushList)
         );
+
+        // /bp brush save <name> | load <name> | saved — FastAsyncWorldEdit's //savebrush, //loadbrush and /listbrush:
+        //     the held item's brush as the line that bound it plus its size, mask, smask, transform and scroll,
+        //     in buildpali/brushes; loading binds it to the item in hand
+        brush.then(CommandManager.literal("save")
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .executes(ctx -> saveBrush(ctx, StringArgumentType.getString(ctx, "name")))));
+        brush.then(CommandManager.literal("load")
+            .then(CommandManager.argument("name", StringArgumentType.word())
+                .suggests((ctx, b) -> {
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes.saved().keySet().forEach(b::suggest);
+                    return b.buildFuture();
+                })
+                .executes(ctx -> loadBrush(ctx, StringArgumentType.getString(ctx, "name")))));
+        brush.then(CommandManager.literal("saved")
+            .executes(BrushCommands::listSavedBrushes));
 
         // /bp brush mask <mask>
         brush.then(CommandManager.literal("mask")

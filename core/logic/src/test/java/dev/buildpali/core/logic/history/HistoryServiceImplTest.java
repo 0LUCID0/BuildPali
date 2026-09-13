@@ -47,6 +47,18 @@ class HistoryServiceImplTest {
     }
 
     @Test
+    void sourcesAreEveryoneWithAHistoryAsACopy() {
+        historyService.record("alex", changeSet("a"));
+        historyService.record("steve", changeSet("s"));
+        java.util.Set<String> seen = historyService.sources();
+        assertEquals(new java.util.HashSet<>(java.util.Arrays.asList("alex", "steve")), seen);
+        historyService.clearHistory("steve");
+        assertEquals(Collections.singleton("alex"), historyService.sources());
+        seen.clear();   // a copy: the history keeps its sources
+        assertEquals(Collections.singleton("alex"), historyService.sources());
+    }
+
+    @Test
     void testCompoundUndoRedo() {
         historyService.startCompound("player", "MacroTest");
         assertTrue(historyService.isCompoundActive("player"));

@@ -57,6 +57,16 @@ public final class BrushExtras {
         return own != null ? own : GLOBAL_TRANSFORMS.get(playerId);
     }
 
+    /** The brush's own source mask, not the global one (what a saved brush keeps). */
+    public static String ownSourceMask(BrushTool brush) {
+        return brush == null ? null : SOURCE_MASKS.get(brush);
+    }
+
+    /** The brush's own transform, not the global one. */
+    public static BrushTransform ownTransform(BrushTool brush) {
+        return brush == null ? null : TRANSFORMS.get(brush);
+    }
+
     public static String globalSourceMask(String playerId) {
         return GLOBAL_SOURCE_MASKS.get(playerId);
     }

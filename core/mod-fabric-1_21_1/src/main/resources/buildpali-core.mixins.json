@@ -9,6 +9,7 @@
     "ScheduledTickSuppressionMixin",
     "NeighborUpdateSuppressionMixin",
     "LightingSideEffectMixin",
+    "BrushRecipeCaptureMixin",
     "HandSwingMixin",
     "BlockGravityRuleMixin",
     "TrampleFarmlandRuleMixin",
