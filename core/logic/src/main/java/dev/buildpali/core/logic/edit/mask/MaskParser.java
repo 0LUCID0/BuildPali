@@ -155,6 +155,11 @@ public final class MaskParser {
                 return adjacent(rest, false, token);
             case '/':   // FAWE: /[min][max][-o] — the slope (same as #angle)
                 return slope(SlopeMask.Kind.ANGLE, rest, token);
+            case '{': { // FAWE: {[min][max] — that far from where the edit starts
+                List<String> a = richArgs(rest);
+                if (a.size() != 2) throw new IllegalArgumentException("{[min][max] — " + token);
+                return new RadiusMask(intArg(a.get(0), token), intArg(a.get(1), token));
+            }
             case '#':
                 if (rest.startsWith("#")) {
                     String tag = rest.substring(1).trim();
@@ -531,6 +536,7 @@ public final class MaskParser {
                "  #surfaceangle[0][45][1]  - Surface facing within those degrees of up (FAWE)\n" +
                "  #simplex[20][40][60]     - A band of simplex noise, 0..100 (FAWE)\n" +
                "  #xaxis #yaxis #zaxis     - The layer through where the edit starts (FAWE)\n" +
+               "  {[3][5]                  - 3 to 5 blocks from where the edit starts (FAWE)\n" +
                "  y>64  y<128  y=64..128   - Height\n" +
                "  a b   a & b              - Both (space or &)\n" +
                "  a | b                    - Either\n";

@@ -86,6 +86,52 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
         return out;
     }
 
+    /** Blocks that are full and solid but not ones to build with by colour. */
+    private static final java.util.Set<String> NOT_FOR_BUILDING = java.util.Set.of(
+        "minecraft:bedrock", "minecraft:reinforced_deepslate", "minecraft:budding_amethyst", "minecraft:tnt",
+        "minecraft:barrier", "minecraft:structure_void", "minecraft:command_block", "minecraft:spawner");
+
+    private static volatile Map<String, Integer> building;
+
+    /** The block's map colour; -1 for none (air, glass: the see-through ones). */
+    @Override
+    public int colorOf(String blockId) {
+        Block b = block(blockId);
+        if (b == null) return -1;
+        net.minecraft.block.MapColor mc = b.getDefaultMapColor();
+        return mc == null || mc == net.minecraft.block.MapColor.CLEAR ? -1 : mc.color;
+    }
+
+    /**
+     * Opaque full cubes with a map colour that stay put and hold nothing (no falling blocks, ores,
+     * infested stone or block entities), by map colour — what FAWE's colour patterns pick from.
+     */
+    @Override
+    public Map<String, Integer> buildingColors() {
+        Map<String, Integer> known = building;
+        if (known != null) return known;
+        Map<String, Integer> out = new java.util.LinkedHashMap<>();
+        for (Block b : Registries.BLOCK) {
+            BlockState st = b.getDefaultState();
+            String id = Registries.BLOCK.getId(b).toString();
+            if (NOT_FOR_BUILDING.contains(id) || st.hasBlockEntity()
+                    || b instanceof net.minecraft.block.FallingBlock || b instanceof net.minecraft.block.ExperienceDroppingBlock
+                    || b instanceof net.minecraft.block.RedstoneOreBlock || b instanceof net.minecraft.block.InfestedBlock) {
+                continue;
+            }
+            try {
+                if (!st.isOpaqueFullCube(net.minecraft.world.EmptyBlockView.INSTANCE, net.minecraft.util.math.BlockPos.ORIGIN)) continue;
+            } catch (RuntimeException e) {
+                continue;   // a block that needs a real world to answer isn't a plain building block
+            }
+            net.minecraft.block.MapColor mc = b.getDefaultMapColor();
+            if (mc == null || mc == net.minecraft.block.MapColor.CLEAR) continue;
+            out.put(id, mc.color);
+        }
+        building = java.util.Collections.unmodifiableMap(out);
+        return building;
+    }
+
     @Override
     public boolean biomeExists(String biomeId) {
         MinecraftServer s = server;

@@ -116,6 +116,16 @@ class FaweMaskSyntaxTest {
     }
 
     @Test
+    void radiusIsAShellAroundTheOrigin() {
+        Mask shell = WorldAwareMask.bindIfAware(MaskParser.parse("{[2][3]"), world(new HashMap<BlockPos3i, String>(), BlockPos3i.of(10, 64, 10)));
+        assertTrue(shell.test(BlockPos3i.of(13, 64, 10), "minecraft:stone"), "3 away");
+        assertTrue(shell.test(BlockPos3i.of(10, 66, 10), "minecraft:stone"), "2 away");
+        assertFalse(shell.test(BlockPos3i.of(11, 64, 10), "minecraft:stone"), "1 away is inside the shell");
+        assertFalse(shell.test(BlockPos3i.of(14, 64, 10), "minecraft:stone"), "4 away is outside");
+        assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("{[2]"));
+    }
+
+    @Test
     void simplexIsABandOfTheSameNoiseEveryTime() {
         Mask all = MaskParser.parse("#simplex[10][0][100]");
         Mask band = MaskParser.parse("#simplex[10][40][60]");

@@ -5747,6 +5747,80 @@ public final class EditorInteractionTestHarness {
                     + " copied above, all east) " + stairs + "; #hotbar cells from the hotbar " + hotbarCells;
             }, 6));
 
+        // FastAsyncWorldEdit 의 색 패턴·바이옴 패턴·반경 마스크 — 돌 판의 한 줄에 #darken 이면 지도 색이 돌보다 어두운 블록,
+        //     다른 줄에 #lighten 이면 밝은 블록(가운데 줄은 돌 그대로). edit set $desert 면 블록은 그대로 바이옴만 사막.
+        //     구 브러시에 마스크 {[2][3] 이면 껍질만: 클릭한 블록과 바로 옆은 그대로, 2~3칸 떨어진 곳만 금.
+        CASES.add(new Case("pattern.fawe_shade_biome_radius", 180,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(180);
+                runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                runCommand("sel pos2 " + (r.getX() + 3) + " " + (r.getY() + 1) + " " + (r.getZ() + 3));
+                runCommand("edit set stone");
+                runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                runCommand("sel pos2 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 3));
+                runCommand("edit set #darken");
+                runCommand("sel pos1 " + (r.getX() + 3) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                runCommand("sel pos2 " + (r.getX() + 3) + " " + (r.getY() + 1) + " " + (r.getZ() + 3));
+                runCommand("edit set #lighten");
+                runCommand("sel pos1 " + (r.getX() + 6) + " " + (r.getY() + 1) + " " + (r.getZ() + 6));
+                runCommand("sel pos2 " + (r.getX() + 8) + " " + (r.getY() + 2) + " " + (r.getZ() + 8));
+                runCommand("edit set stone");
+                runCommand("edit set $desert");
+                setOne(r.add(5, 8, 3), "stone");
+                extraStep = 0;
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(180);
+                int step = extraStep++;
+                if (step == 0) {
+                    if (!serverHas(r.add(5, 8, 3), "minecraft:stone")) {
+                        extraStep = 0;
+                        return false;
+                    }
+                    runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
+                    runCommand("brush sphere gold_block 3");
+                    runCommand("brush mask {[2][3]");
+                    teleportLooking(r.add(5, 12, 3), 0f, 90f);   // within reach: 6 blocks up the click never landed
+                }
+                if (step == 12) rightClickBlock(r.add(5, 8, 3));
+                return step > 40;
+            },
+            () -> {
+                BlockPos r = regionMin(180);
+                String shades = onServer(sv -> {
+                    var w = sv.getOverworld();
+                    java.util.function.ToDoubleFunction<net.minecraft.block.BlockState> lum = st -> {
+                        int c = st.getBlock().getDefaultMapColor().color;
+                        return 0.3 * ((c >> 16) & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255);
+                    };
+                    double stone = lum.applyAsDouble(net.minecraft.block.Blocks.STONE.getDefaultState());
+                    int dark = 0, light = 0, kept = 0;
+                    String darkId = "", lightId = "";
+                    for (int z = 1; z <= 3; z++) {
+                        var d = w.getBlockState(r.add(1, 1, z));
+                        var l = w.getBlockState(r.add(3, 1, z));
+                        if (!d.isOf(net.minecraft.block.Blocks.STONE) && !d.isAir() && lum.applyAsDouble(d) < stone) dark++;
+                        if (!l.isOf(net.minecraft.block.Blocks.STONE) && !l.isAir() && lum.applyAsDouble(l) > stone) light++;
+                        if (w.getBlockState(r.add(2, 1, z)).isOf(net.minecraft.block.Blocks.STONE)) kept++;
+                        darkId = net.minecraft.registry.Registries.BLOCK.getId(d.getBlock()).getPath();
+                        lightId = net.minecraft.registry.Registries.BLOCK.getId(l.getBlock()).getPath();
+                    }
+                    return dark + "/" + light + "/" + kept + " (" + darkId + ", " + lightId + ")";
+                }, "?");
+                boolean desert = onServer(sv -> sv.getOverworld().getBiome(r.add(7, 1, 7)).matchesKey(net.minecraft.world.biome.BiomeKeys.DESERT)
+                    && sv.getOverworld().getBlockState(r.add(7, 1, 7)).isOf(net.minecraft.block.Blocks.STONE), false);
+                boolean shell = serverHas(r.add(7, 8, 3), "minecraft:gold_block") && serverHas(r.add(5, 8, 6), "minecraft:gold_block")
+                    && serverHas(r.add(6, 8, 3), "minecraft:air") && serverHas(r.add(5, 8, 3), "minecraft:stone");
+                runCommand("brush none");
+                runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+                extraStep = 0;
+                boolean ok = shades.startsWith("3/3/3") && desert && shell;
+                return (ok ? "PASS " : "FAIL ") + "#darken/#lighten/control rows " + shades + "; edit set $desert set the biome and kept"
+                    + " the stone " + desert + "; {[2][3] brush shell " + shell;
+            }, 7));
+
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
         //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clip list 는 (전엔 없는 엔진 명령으로
         //     갔다) 각자 답한다.

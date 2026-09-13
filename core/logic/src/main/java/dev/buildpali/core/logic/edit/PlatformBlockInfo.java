@@ -34,6 +34,23 @@ public interface PlatformBlockInfo {
     boolean biomeExists(String biomeId);
 
     /** The installed implementation (never null). */
+    /**
+     * A block's colour (0xRRGGBB), as the game draws it on maps; -1 when it has none (air, glass).
+     * Without the game: the image palette's colours.
+     */
+    default int colorOf(String blockId) {
+        Integer c = ImagePalette.colors().get(namespaced(blockId));
+        return c != null ? c : -1;
+    }
+
+    /**
+     * Full, solid blocks to build with, id → colour, for patterns that pick a block by colour
+     * (FAWE's #darken, #desaturate ...). Without the game: the image palette.
+     */
+    default Map<String, Integer> buildingColors() {
+        return ImagePalette.colors();
+    }
+
     static PlatformBlockInfo get() {
         return Holder.current;
     }

@@ -71,7 +71,42 @@ final class FawePatternSyntax {
         String lower = t.toLowerCase(Locale.ROOT);
         if (!lower.startsWith("#")) return null;
         if (lower.equals("#hotbar")) return new HotbarPattern(r);
+        if (lower.equals("#darken")) return new ShadePattern(ShadePattern.Op.DARKEN, 0, 0, r);
+        if (lower.equals("#lighten")) return new ShadePattern(ShadePattern.Op.LIGHTEN, 0, 0, r);
+        if (lower.equals("#anglecolor") || lower.equals("#anglecolour")) return new ShadePattern(ShadePattern.Op.ANGLE, 0, 0, r);
         if (lower.indexOf('[') < 0) return null;
+
+        if (lower.startsWith("#desaturate[")) {
+            List<String> a = args(t);
+            count(a, 1, 1, "#desaturate[percent]", t);
+            return new ShadePattern(ShadePattern.Op.DESATURATE, 0, Math.max(0, Math.min(100, doubleArg(a.get(0), t))) / 100.0, r);
+        }
+        ShadePattern.Op tint = lower.startsWith("#saturate[") ? ShadePattern.Op.SATURATE
+            : starts(lower, "#averagecolor[", "#averagecolour[") ? ShadePattern.Op.AVERAGE : null;
+        if (tint != null) {
+            List<String> a = args(t);
+            int rgb;
+            if (a.size() == 3 || a.size() == 4) {   // FAWE: [r][g][b][a], the alpha unused
+                rgb = 0;
+                for (int i = 0; i < 3; i++) {
+                    int v = intArg(a.get(i), t);
+                    if (v < 0 || v > 255) throw new IllegalArgumentException("A colour's parts are 0 to 255: " + t);
+                    rgb = (rgb << 8) | v;
+                }
+            } else if (a.size() == 1) {             // BP: any colour #color takes (ff0000, 255,0,0, red)
+                int[] c = ColorPattern.rgb(a.get(0).trim().toLowerCase(Locale.ROOT));
+                rgb = (c[0] << 16) | (c[1] << 8) | c[2];
+            } else {
+                throw new IllegalArgumentException("#" + (tint == ShadePattern.Op.SATURATE ? "saturate" : "averagecolor")
+                    + "[r][g][b] or [colour] — " + t);
+            }
+            return new ShadePattern(tint, rgb, 0, r);
+        }
+        if (starts(lower, "#anglecolor[", "#anglecolour[")) {
+            List<String> a = args(t);
+            count(a, 0, 1, "#anglecolor[distance]", t);   // FAWE's sampling distance: BP samples the next columns
+            return new ShadePattern(ShadePattern.Op.ANGLE, 0, 0, r);
+        }
 
         if (starts(lower, "#linear2d[", "#l2d[")) {
             List<String> a = args(t);

@@ -387,8 +387,21 @@ public final class EditCommands {
 
     private static int executeSet(CommandContext<ServerCommandSource> ctx) {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
+        // FastAsyncWorldEdit's biome pattern: //set $desert (or #biome[desert]) sets the selection's
+        // biome and leaves the blocks — the selection biome writer behind /bp gen generatebiome
+        java.util.regex.Matcher biome = BIOME_PATTERN.matcher(pattern.trim());
+        if (biome.matches()) {
+            String id = biome.group(1) != null ? biome.group(1) : biome.group(2);
+            if (id.startsWith("minecraft:")) id = id.substring("minecraft:".length());
+            ctx.getSource().getServer().getCommandManager().executeWithPrefix(ctx.getSource(), "/bp gen generatebiome " + id);
+            return 1;
+        }
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "set " + pattern);
     }
+
+    /** {@code $plains} or {@code #biome[plains]}. */
+    private static final java.util.regex.Pattern BIOME_PATTERN =
+        java.util.regex.Pattern.compile("\\$([a-z0-9_.:/-]+)|#biome\\[([a-z0-9_.:/-]+)]", java.util.regex.Pattern.CASE_INSENSITIVE);
 
     private static int executeReplace(CommandContext<ServerCommandSource> ctx) {
         String from = PatternArgumentType.getPattern(ctx, "from");

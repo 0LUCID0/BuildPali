@@ -230,6 +230,12 @@ public final class ShapeCommandExecutor {
                             biomeMax = BlockPos3i.of(cx + rad, cy + rad, cz + rad);
                         } catch (NumberFormatException ignored) { /* fall back to selection */ }
                     }
+                    if (biomeMin == null && issued.pos1() != null && issued.pos2() != null) {
+                        // the selection it was issued on, like every other edit: read when the job ran,
+                        // a queued biome landed on whatever was selected next (1 cell instead of 18)
+                        biomeMin = issued.pos1();
+                        biomeMax = issued.pos2();
+                    }
                     ShapeBiomeGhostHelper.handleGenerateBiome(source, player, world, biomeName, sel,
                             biomeMin, biomeMax, scheduler,
                             workQueue, slot::release, sessionId, isRunning, isCancelled, speedFutureRef,

@@ -112,8 +112,8 @@ public class SlopeMask implements WorldAwareMask {
         return kind == Kind.EXTREMA ? v > min && v < max : v >= min && v <= max;
     }
 
-    /** The slope, or the signed change of slope with the largest size. */
-    double value(int x, int y, int z) {
+    /** The slope, or the signed change of slope with the largest size (FAWE's #anglecolor shades by it). */
+    public double value(int x, int y, int z) {
         int base = kind == Kind.ANGLE ? 0 : height(x, y, z);
         double best = 0;
         for (int[] a : AXES) {

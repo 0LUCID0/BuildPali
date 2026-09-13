@@ -63,6 +63,21 @@ public final class ImagePalette {
         else ALLOWED.put(playerId, allowed);
     }
 
+    /** {@code playerId}'s //gtexture, or null when they have none. */
+    public static java.util.function.Predicate<String> allowed(String playerId) {
+        return playerId == null ? null : ALLOWED.get(playerId);
+    }
+
+    /** The palette as id → 0xRRGGBB (what a platform without its own colours answers with). */
+    public static Map<String, Integer> colors() {
+        Map<String, Integer> out = new java.util.LinkedHashMap<String, Integer>();
+        for (int i = 0; i < IDS.size(); i++) {
+            int[] c = RGB.get(i);
+            out.put(IDS.get(i), (c[0] << 16) | (c[1] << 8) | c[2]);
+        }
+        return out;
+    }
+
     /** How many palette blocks {@code allowed} keeps. */
     public static int count(java.util.function.Predicate<String> allowed) {
         int n = 0;

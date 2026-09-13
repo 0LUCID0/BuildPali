@@ -114,6 +114,13 @@ public class PatternParser {
             return new RandomPattern(allStatesOf(id, blockResolver));
         }
 
+        // FAWE's biome pattern ($plains, #biome[plains]) changes the biome, not a block: /bp edit set
+        // takes it (the selection's biome); a pattern that has to give a block can't
+        if (trimmed.startsWith("$") || lower0(trimmed).startsWith("#biome[")) {
+            throw new IllegalArgumentException("A biome pattern (" + trimmed + ") sets the biome: use it with /bp edit set"
+                + " (the selection), or /bp brush biome");
+        }
+
         // #biome — use biome-appropriate surface block
         if (trimmed.equalsIgnoreCase("#biome")) {
             return new BiomePattern();
@@ -216,6 +223,10 @@ public class PatternParser {
 
         // Otherwise use WeightedPattern
         return new WeightedPattern(weightedBlocks);
+    }
+
+    private static String lower0(String s) {
+        return s.toLowerCase(java.util.Locale.ROOT);
     }
 
     /** #clipboard or #copy, with an optional @[x,y,z] offset. */

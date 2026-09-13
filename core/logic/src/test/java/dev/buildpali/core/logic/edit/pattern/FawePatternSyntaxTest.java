@@ -175,6 +175,41 @@ class FawePatternSyntaxTest {
     }
 
     @Test
+    void colourPatternsPickByTheBlocksOwnColour() {
+        // without the game the palette is the 49 concretes, wools and terracottas
+        MapWorld w = new MapWorld().put(0, 0, 0, "white_wool").put(1, 0, 0, "white_concrete").put(2, 0, 0, "red_wool")
+            .put(3, 0, 0, "stone");
+        PatternContext c = ctx(w);
+        assertEquals("white_concrete", at(parse("#darken"), c, 0, 0, 0), "the nearest darker one");
+        assertEquals("white_wool", at(parse("#lighten"), c, 1, 0, 0), "the nearest lighter one");
+        assertNull(at(parse("#lighten"), c, 0, 0, 0), "nothing is lighter than white wool: keep");
+        assertEquals("gray_wool", at(parse("#desaturate[100]"), c, 2, 0, 0), "all grey");
+        assertTrue(at(parse("#saturate[255][0][0]"), c, 0, 0, 0).startsWith("red_"), "white times red is red");
+        assertTrue(at(parse("#saturate[red]"), c, 0, 0, 0).contains("red") || at(parse("#saturate[red]"), c, 0, 0, 0).contains("brown"),
+            "a colour name works too");
+        String bluer = at(parse("#averagecolor[0][0][255][255]"), c, 0, 0, 0);
+        int col = dev.buildpali.core.logic.edit.PlatformBlockInfo.get().colorOf(bluer);
+        assertTrue((col & 0xFF) > ((col >> 16) & 0xFF), "halfway to blue is bluer than it is red: " + bluer);
+        assertNull(at(parse("#darken"), c, 3, 0, 0), "a block with no known colour stays");
+        MapWorld floor = new MapWorld();
+        MapWorld ramp = new MapWorld();
+        for (int x = -3; x <= 3; x++) {
+            for (int z = -3; z <= 3; z++) {
+                floor.put(x, 0, z, "white_wool");
+                for (int y = 0; y <= x + 3; y++) ramp.put(x, y, z, "white_wool");   // 45 degrees along x
+            }
+        }
+        assertNull(at(parse("#anglecolor"), ctx(floor), 0, 0, 0), "flat ground: its own colour, so it stays");
+        String steep = at(parse("#anglecolor"), ctx(ramp), 0, 3, 0);
+        assertNotNull(steep, "a 45-degree slope is shaded");
+        assertTrue(dev.buildpali.core.logic.edit.BlockColors.luminance(dev.buildpali.core.logic.edit.PlatformBlockInfo.get().colorOf(steep))
+            < dev.buildpali.core.logic.edit.BlockColors.luminance(dev.buildpali.core.logic.edit.PlatformBlockInfo.get().colorOf("white_wool")),
+            "darker: " + steep);
+        assertThrows(IllegalArgumentException.class, () -> parse("$plains"), "a biome pattern isn't a block pattern");
+        assertThrows(IllegalArgumentException.class, () -> parse("#averagecolor[1][2]"));
+    }
+
+    @Test
     void hotbarIsTheBoundPlayersBlocks() {
         PatternContext c = ctx(new MapWorld());
         Pattern h = parse("#hotbar");
