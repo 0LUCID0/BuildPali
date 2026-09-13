@@ -50,11 +50,7 @@ public final class MinecraftTestHarnessRunner {
             }
 
             if (captureStarted) {
-                // Step 1b: 인게임 실시간 커맨드 & 블록 배치 벤치마크 (WorldEdit vs BuildPali)
-                if (tickCount == 15) {
-                    LOGGER.info("[TestHarness] Step 1b: Running Live In-Game Benchmark...");
-                    runInGameLiveBenchmark(client);
-                }
+                // (the edit speed benchmark is -PeditorTest -PeditorTestFlag=bench: EditSpeedBenchmark)
 
                 // Step 2: Axiom 실사 캡처
                 if (tickCount == 35) {
@@ -217,53 +213,4 @@ public final class MinecraftTestHarnessRunner {
         }
     }
 
-    private static void runInGameLiveBenchmark(MinecraftClient client) {
-        if (client.getServer() == null) {
-            LOGGER.warn("[InGameBenchmark] Integrated server not available");
-            return;
-        }
-        var server = client.getServer();
-        server.execute(() -> {
-            try {
-                LOGGER.info("================================================================================");
-                LOGGER.info("🏆 [IN-GAME MINECRAFT LIVE ENGINE BENCHMARK]");
-                LOGGER.info("   Executing Real In-Game Block Placement inside Minecraft ServerWorld");
-                LOGGER.info("================================================================================");
-
-                var serverPlayer = client.player != null ? server.getPlayerManager().getPlayer(client.player.getUuid()) : null;
-                var source = serverPlayer != null ? serverPlayer.getCommandSource() : server.getCommandSource();
-
-                // 1. FAWE in-game test: /sphere stone 15 (14,147 blocks)
-                long t0 = System.nanoTime();
-                boolean faweOk = false;
-                try {
-                    server.getCommandManager().executeWithPrefix(source, "/sphere stone 15");
-                    faweOk = true;
-                } catch (Throwable t) {
-                    LOGGER.warn("[InGameBenchmark] FAWE command notice: {}", t.getMessage());
-                }
-                double faweMs = (System.nanoTime() - t0) / 1_000_000.0;
-
-                // 2. BuildPali in-game test: /bp shape sphere stone 15 (14,147 blocks)
-                t0 = System.nanoTime();
-                boolean bpOk = false;
-                try {
-                    server.getCommandManager().executeWithPrefix(source, "/bp shape sphere stone 15");
-                    bpOk = true;
-                } catch (Throwable t) {
-                    LOGGER.warn("[InGameBenchmark] BuildPali command notice: {}", t.getMessage());
-                }
-                double bpMs = (System.nanoTime() - t0) / 1_000_000.0;
-
-                LOGGER.info(String.format("  • FAWE In-Game Placement (//sphere stone 15)       : %8.2f ms (ok=%b)", faweMs, faweOk));
-                LOGGER.info(String.format("  • BuildPali In-Game Placement (/bp shape sphere 15): %8.2f ms (ok=%b)", bpMs, bpOk));
-                if (faweMs > 0 && bpMs > 0) {
-                    LOGGER.info(String.format("  >>> ⚡ BuildPali vs FAWE In-Game Speedup: %.2fx faster", faweMs / bpMs));
-                }
-                LOGGER.info("================================================================================");
-            } catch (Throwable t) {
-                LOGGER.error("[InGameBenchmark] Benchmark execution failed", t);
-            }
-        });
-    }
 }

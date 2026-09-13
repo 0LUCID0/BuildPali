@@ -43,7 +43,7 @@ public final class EditorInteractionTestHarness {
     private EditorInteractionTestHarness() {}
 
     // ------------------------------------------------------------------ state
-    private enum Phase { WAIT_WORLD, SETTLE, OPEN_EDITOR, RUN, AUDIT, REPORT, DONE }
+    private enum Phase { WAIT_WORLD, SETTLE, OPEN_EDITOR, RUN, AUDIT, REPORT, BENCH, DONE }
 
     private static Phase phase = Phase.WAIT_WORLD;
     private static int timer = 0;
@@ -456,6 +456,7 @@ public final class EditorInteractionTestHarness {
                 case RUN -> runCases(client);
                 case AUDIT -> runCommandAudit(client);
                 case REPORT -> report(client);
+                case BENCH -> { if (EditSpeedBenchmark.tick(client)) phase = Phase.DONE; }
                 case DONE -> { /* no-op */ }
             }
         } catch (Throwable t) {
@@ -492,6 +493,14 @@ public final class EditorInteractionTestHarness {
             });
         }
         if (client.interactionManager != null) client.interactionManager.setGameMode(GameMode.CREATIVE);
+
+        // -PeditorTestFlag=bench: the edit speed benchmark instead of the cases
+        if (Boolean.getBoolean("buildpali.editorTest.bench")) {
+            LOGGER.info("[EditorTest] edit speed benchmark instead of the cases");
+            phase = Phase.BENCH;
+            waitTicks = 40;
+            return;
+        }
 
         buildCases();
         // -PeditorTestOnly=a,b → just those cases, no command audit (quick diagnosis runs)
