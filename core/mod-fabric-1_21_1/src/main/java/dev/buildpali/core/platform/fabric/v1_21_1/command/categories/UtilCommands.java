@@ -416,6 +416,18 @@ public final class UtilCommands {
                 return showPlacement(ctx);
             }));
 
+        // ========== SET LIGHT (FastAsyncWorldEdit's //setblocklight, //setskylight, //removelighting) ==========
+        // the stored light level of every block in the selection, set outright (undoable); the game keeps it
+        // until something nearby makes it work that spot out again
+        util.then(CommandManager.literal("setblocklight")
+            .then(CommandManager.argument("level", IntegerArgumentType.integer(0, 15))
+                .executes(ctx -> setLight(ctx, false, IntegerArgumentType.getInteger(ctx, "level")))));
+        util.then(CommandManager.literal("setskylight")
+            .then(CommandManager.argument("level", IntegerArgumentType.integer(0, 15))
+                .executes(ctx -> setLight(ctx, true, IntegerArgumentType.getInteger(ctx, "level")))));
+        util.then(CommandManager.literal("removelighting")
+            .executes(ctx -> setLight(ctx, null, 0)));
+
         // ========== FIX LIGHTING ==========
         util.then(CommandManager.literal("fixlighting")
             .executes(UtilCommandExecutor::executeFixLighting));
@@ -491,6 +503,56 @@ public final class UtilCommands {
             : !dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.isEnabled(id);
         dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.setEnabled(id, next);
         ctx.getSource().sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(next ? "msg.physics.on" : "msg.physics.off"), false);
+        return 1;
+    }
+
+    /** Blocks one light edit may set. */
+    private static final long LIGHT_MAX_VOLUME = 4_000_000L;
+
+    /** {@code sky} true: sky light; false: block light; null: both to {@code level} (removelighting). */
+    private static int setLight(CommandContext<ServerCommandSource> ctx, Boolean sky, int level) {
+        var player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        String id = player.getUuidAsString();
+        var sel = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getPlayerSelection(id);
+        if (sel == null || !sel.isComplete()) {
+            ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.error", "message",
+                "No selection! Set pos1/pos2 first."));
+            return 0;
+        }
+        var min = sel.getMin();
+        var max = sel.getMax();
+        long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
+        if (volume > LIGHT_MAX_VOLUME) {
+            ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.light.too_big",
+                "count", String.valueOf(volume), "max", String.valueOf(LIGHT_MAX_VOLUME)));
+            return 0;
+        }
+        net.minecraft.world.LightType[] types = sky == null
+            ? new net.minecraft.world.LightType[]{net.minecraft.world.LightType.BLOCK, net.minecraft.world.LightType.SKY}
+            : new net.minecraft.world.LightType[]{sky ? net.minecraft.world.LightType.SKY : net.minecraft.world.LightType.BLOCK};
+        String what = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getLocalizedString(
+            sky == null ? "msg.light.type.both" : sky ? "msg.light.type.sky" : "msg.light.type.block");
+        // in the player's queue with their other edits, on the server thread
+        dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.inOrder(player, () -> {
+            var history = dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices.getHistoryService();
+            if (history != null && types.length > 1) history.startCompound(id, "Remove lighting");
+            int changed = 0, skipped = 0;
+            try {
+                for (net.minecraft.world.LightType t : types) {
+                    var r = dev.buildpali.core.platform.fabric.v1_21_1.service.LightEdits.set(player.getServerWorld(), id, min, max, t, level);
+                    if (r.change() != null && history != null) history.record(id, r.change());
+                    changed += r.changed();
+                    skipped += r.skipped();
+                }
+            } finally {
+                if (history != null && types.length > 1) history.endCompound(id);
+            }
+            player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.light.set",
+                "type", what, "level", String.valueOf(level), "count", String.valueOf(changed),
+                "skipped", String.valueOf(skipped)), false);
+            return java.util.concurrent.CompletableFuture.completedFuture(null);
+        });
         return 1;
     }
 

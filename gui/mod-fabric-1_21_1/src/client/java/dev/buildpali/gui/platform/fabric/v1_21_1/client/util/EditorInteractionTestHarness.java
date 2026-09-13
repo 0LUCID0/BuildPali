@@ -135,6 +135,13 @@ public final class EditorInteractionTestHarness {
     /** brush.transform_and_smask, util.gsmask_gtransform: the stepper. */
     private static int extraStep = 0;
 
+    /** util.setlight_undo: the probe's light at each stage. */
+    private static String lightBefore = "?/?";
+    private static String lightSet = "?";
+    private static String lightUndone = "?";
+    private static String lightRemoved = "?";
+    private static String lightRestored = "?";
+
     /** pattern.biome_pattern_hotbar_mask: a block not in the hotbar, and the biomes at each stage. */
     private static String patBiomeOther = "sponge";
     private static String patBiomeBefore = "?/?";
@@ -5963,6 +5970,82 @@ public final class EditorInteractionTestHarness {
                 extraStep = 0;
                 boolean ok = n.length == 3 && Integer.parseInt(n[0]) >= 15 && n[1].equals("0") && Integer.parseInt(n[2]) >= 1;
                 return (ok ? "PASS " : "FAIL ") + "gold between the rows / outside their width / halfway along the middle curve: " + skin;
+            }, 5));
+
+        // FastAsyncWorldEdit 의 //setblocklight · //removelighting — 돌 바닥 위 빈 칸들에 setblocklight 12 면 서버의 블록광이
+        //     12, undo 한 번이면 원래대로. removelighting 은 블록광·하늘광을 0 으로, undo 한 번(한 묶음)에 하늘광이 돌아온다.
+        CASES.add(new Case("util.setlight_undo", 183,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(183);
+                runCommand("sel pos1 " + (r.getX() + 2) + " " + (r.getY() + 1) + " " + (r.getZ() + 2));
+                runCommand("sel pos2 " + (r.getX() + 6) + " " + (r.getY() + 1) + " " + (r.getZ() + 6));
+                runCommand("edit set stone");
+                extraStep = 0;
+                perfWait = 0;
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(183);
+                BlockPos probe = r.add(4, 3, 4);
+                java.util.function.Function<net.minecraft.world.LightType, Integer> light = t -> onServer(sv ->
+                    sv.getOverworld().getLightLevel(t, probe), -1);
+                switch (extraStep) {
+                    case 0 -> {
+                        if (!serverHas(r.add(6, 1, 6), "minecraft:stone") || ++perfWait < 10) return false;
+                        lightBefore = light.apply(net.minecraft.world.LightType.BLOCK) + "/" + light.apply(net.minecraft.world.LightType.SKY);
+                        runCommand("sel pos1 " + (r.getX() + 3) + " " + (r.getY() + 2) + " " + (r.getZ() + 3));
+                        runCommand("sel pos2 " + (r.getX() + 5) + " " + (r.getY() + 4) + " " + (r.getZ() + 5));
+                        runCommand("util setblocklight 12");
+                        perfWait = 0;
+                        extraStep = 1;
+                    }
+                    case 1 -> {
+                        if (light.apply(net.minecraft.world.LightType.BLOCK) != 12 && ++perfWait < 60) return false;
+                        // and the client got it (what the player sees)
+                        int client = MC.world != null ? MC.world.getLightLevel(net.minecraft.world.LightType.BLOCK, probe) : -1;
+                        if (client != 12 && perfWait < 60) {
+                            perfWait++;
+                            return false;
+                        }
+                        lightSet = light.apply(net.minecraft.world.LightType.BLOCK) + "/" + (serverHas(probe, "minecraft:air") ? "air" : "block!")
+                            + "/client" + client;
+                        runCommand("history undo block 1");
+                        perfWait = 0;
+                        extraStep = 2;
+                    }
+                    case 2 -> {
+                        if (light.apply(net.minecraft.world.LightType.BLOCK) == 12 && ++perfWait < 60) return false;
+                        lightUndone = String.valueOf(light.apply(net.minecraft.world.LightType.BLOCK));
+                        runCommand("util removelighting");
+                        perfWait = 0;
+                        extraStep = 3;
+                    }
+                    case 3 -> {
+                        if (light.apply(net.minecraft.world.LightType.SKY) != 0 && ++perfWait < 60) return false;
+                        lightRemoved = light.apply(net.minecraft.world.LightType.BLOCK) + "/" + light.apply(net.minecraft.world.LightType.SKY);
+                        runCommand("history undo block 1");
+                        perfWait = 0;
+                        extraStep = 4;
+                    }
+                    default -> {
+                        if (light.apply(net.minecraft.world.LightType.SKY) == 0 && ++perfWait < 60) return false;
+                        lightRestored = String.valueOf(light.apply(net.minecraft.world.LightType.SKY));
+                        return true;
+                    }
+                }
+                return false;
+            },
+            () -> {
+                String[] before = lightBefore.split("/");
+                boolean set = lightSet.equals("12/air/client12");
+                boolean undone = lightUndone.equals(before[0]);
+                boolean removed = lightRemoved.equals("0/0") && !before[1].equals("0");
+                boolean restored = lightRestored.equals(before[1]);
+                extraStep = 0;
+                boolean ok = set && undone && removed && restored;
+                return (ok ? "PASS " : "FAIL ") + "block/sky light before " + lightBefore + "; setblocklight 12 gave " + lightSet
+                    + ", one undo " + lightUndone + "; removelighting gave " + lightRemoved + ", one undo brought sky back to " + lightRestored;
             }, 5));
 
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
