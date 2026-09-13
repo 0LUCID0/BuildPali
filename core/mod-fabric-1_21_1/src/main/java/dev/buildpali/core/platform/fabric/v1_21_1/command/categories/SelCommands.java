@@ -20,7 +20,7 @@ public final class SelCommands {
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> sel = CommandManager.literal("sel")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.sel", 2))
-            .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "sel"));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "sel"));
 
         // ========== WAND ==========
         sel.then(CommandManager.literal("wand")

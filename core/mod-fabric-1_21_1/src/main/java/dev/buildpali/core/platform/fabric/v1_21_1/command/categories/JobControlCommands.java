@@ -30,7 +30,7 @@ public final class JobControlCommands {
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> job = CommandManager.literal("job")
-            .executes(JobControlCommands::handleStatus);
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "job"));   // like sys alias/macro/args; status is job status
 
         // /bp job status
         job.then(CommandManager.literal("status")

@@ -35,7 +35,7 @@ public final class ClipCommands {
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> clip = CommandManager.literal("clip")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.clip", 2))
-            .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "clip"));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "clip"));
 
         // ========== BASIC CLIPBOARD OPERATIONS ==========
 

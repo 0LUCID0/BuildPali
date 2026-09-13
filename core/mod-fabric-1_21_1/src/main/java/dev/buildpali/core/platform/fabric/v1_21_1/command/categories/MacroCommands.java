@@ -47,7 +47,7 @@ public final class MacroCommands {
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> macro = CommandManager.literal("macro")
-            .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "macro"));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "macro"));
 
         // /bp macro record <name>
         macro.then(CommandManager.literal("record")

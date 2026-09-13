@@ -97,7 +97,7 @@ public final class HistoryCommands {
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> history = CommandManager.literal("history")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.history", 2))
-            .executes(UnifiedHistoryHandler::executeHistoryInfo);
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "history"));   // the status: /bp history info
 
         // ========== UNIFIED UNDO/REDO (smart detection) ==========
 

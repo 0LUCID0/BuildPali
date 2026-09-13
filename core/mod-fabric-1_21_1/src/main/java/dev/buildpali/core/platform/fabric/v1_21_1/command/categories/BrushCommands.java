@@ -303,7 +303,7 @@ public final class BrushCommands {
         assert dispatcher != null;
         LiteralArgumentBuilder<ServerCommandSource> brush = CommandManager.literal("brush")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.brush", 2))
-            .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "brush"));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "brush"));
 
         // /bp brush sphere <block> <radius> [h]
         addSphereCommand(brush, "sphere", true);

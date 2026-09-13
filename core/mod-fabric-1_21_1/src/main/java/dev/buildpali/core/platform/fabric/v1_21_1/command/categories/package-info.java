@@ -46,7 +46,7 @@
  *   </li>
  *   <li><strong>{@link HelpCommands}</strong> - Optimized hierarchical help system with 3-level structure: Category -> SubCategory (optional) -> Commands Features: - Builder pattern for clean registration ...
  *     <ul>
- *       <li><strong>Key Methods:</strong> <code>showRootHelp()</code>, <code>showIncompleteCommandHelp()</code>, <code>showIncompleteSubCommandHelp()</code>, <code>register()</code></li>
+ *       <li><strong>Key Methods:</strong> <code>showRootHelp()</code>, <code>showCategoryPage()</code>, <code>showIncompleteSubCommandHelp()</code>, <code>register()</code></li>
  *     </ul>
  *   </li>
  *   <li><strong>{@link HelpRegistry}</strong> - Central registry for help data (categories, commands, examples). Extracted from HelpCommands to keep rendering logic lean.

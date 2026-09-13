@@ -59,7 +59,7 @@ public final class GenCommands {
     public static void register(LiteralArgumentBuilder<ServerCommandSource> bp, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> gen = CommandManager.literal("gen")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.gen", 2))
-            .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "gen"));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "gen"));
 
         // /bp gen maze <wallBlock> [roomSize] [wallThickness] [-a algorithm] [x y z]
         gen.then(CommandManager.literal("maze")

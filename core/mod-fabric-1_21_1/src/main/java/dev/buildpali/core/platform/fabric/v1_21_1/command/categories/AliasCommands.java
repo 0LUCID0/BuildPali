@@ -29,7 +29,7 @@ public final class AliasCommands {
         var aliasRegistry = BuildPaliCoreFabricMod.getAliasRegistry();
 
         LiteralArgumentBuilder<ServerCommandSource> alias = CommandManager.literal("alias")
-            .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "alias"));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "alias"));
 
         // /bp alias add <name> <command>
         alias.then(literalWithUsage("add", "usage.alias.add")

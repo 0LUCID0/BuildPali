@@ -27,7 +27,7 @@ public final class NavCommands {
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> nav = CommandManager.literal("nav")
-            .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "nav"));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "nav"));
 
         // /bp nav jumpto [x y z]
         nav.then(CommandManager.literal("jumpto")

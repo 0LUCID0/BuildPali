@@ -33,11 +33,7 @@ public final class SchemCommands {
                                 CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> schem = CommandManager.literal("schem")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.schem", 2))
-            .executes(ctx -> {
-                ctx.getSource().sendFeedback(() ->
-                    BuildPaliCoreFabricMod.msg("msg.schem.requires_3dio"), false);
-                return 0;
-            });
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "schem"));
 
         // ── /bp schem save|load|list|delete|paste — the GUI blueprint browser's library ──
         // (these were "requires 3DIO" stubs; 3DIO's own versions read a clipboard store the

@@ -141,6 +141,41 @@ public final class EditorInteractionTestHarness {
     private static int helpMark = 0;
     private static final java.util.Map<String, List<String>> helpOut = new java.util.LinkedHashMap<>();
 
+    /** help.bare_equals_help: the commands asked, and each one's lines and links. */
+    private static final List<String> pageCmds = new ArrayList<>();
+    private static final java.util.Map<String, List<String>> pageOut = new java.util.LinkedHashMap<>();
+    private static final java.util.Map<String, List<ChatLink>> pageLinks = new java.util.LinkedHashMap<>();
+    private static int pageIdx = 0;
+    private static int pageMark = 0;
+    private static int pageSeen = 0;
+    private static int pageWait = 0;
+
+    /**
+     * One step of reading pages: runs the next of {@link #pageCmds}, and once its lines have stopped coming (or after
+     * 12 polls) keeps them in {@link #pageOut} and their links in {@link #pageLinks}. True when every one is in.
+     */
+    private static boolean capturePages() {
+        if (pageIdx >= pageCmds.size()) return true;
+        if (pageWait == 0) {
+            pageMark = CHAT.size();
+            pageSeen = pageMark;
+            runCommand(pageCmds.get(pageIdx));
+        }
+        int now = CHAT.size();
+        boolean settled = now > pageMark && now == pageSeen;
+        pageSeen = now;
+        if (!settled && ++pageWait < 12) return false;
+        synchronized (CHAT) {
+            pageOut.put(pageCmds.get(pageIdx), new ArrayList<>(CHAT.subList(pageMark, now)));
+            List<ChatLink> links = new ArrayList<>();
+            for (List<ChatLink> l : CHAT_LINKS.subList(pageMark, now)) links.addAll(l);
+            pageLinks.put(pageCmds.get(pageIdx), links);
+        }
+        pageIdx++;
+        pageWait = 0;
+        return pageIdx >= pageCmds.size();
+    }
+
     /** util.setlight_undo: the probe's light at each stage. */
     private static String lightBefore = "?/?";
     private static String lightSet = "?";
@@ -309,18 +344,32 @@ public final class EditorInteractionTestHarness {
         // a refused command only tells the player, in chat: keep the game messages for the cases to read
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             if (overlay) return;
-            CHAT.add(message.getString());
-            // a click-to-copy value (/bp schem code's share code)
+            List<ChatLink> links = new ArrayList<>();
             message.visit((style, str) -> {
                 var click = style.getClickEvent();
+                // a click-to-copy value (/bp schem code's share code)
                 if (click != null && click.getAction() == net.minecraft.text.ClickEvent.Action.COPY_TO_CLIPBOARD) copiedCode = click.getValue();
+                var hover = style.getHoverEvent();
+                net.minecraft.text.Text hoverText = hover == null ? null : hover.getValue(net.minecraft.text.HoverEvent.Action.SHOW_TEXT);
+                if (click != null || hoverText != null) {
+                    links.add(new ChatLink(str, click == null ? "" : click.getAction().name().toLowerCase(java.util.Locale.ROOT) + ":" + click.getValue(),
+                        hoverText == null ? "" : hoverText.getString()));
+                }
                 return java.util.Optional.empty();
             }, net.minecraft.text.Style.EMPTY);
+            synchronized (CHAT) {
+                CHAT.add(message.getString());
+                CHAT_LINKS.add(links);
+            }
         });
     }
 
     /** Game messages the client got, oldest first. */
     private static final List<String> CHAT = java.util.Collections.synchronizedList(new ArrayList<>());
+    /** A clickable or hoverable part of a game message: what it says, "run_command:/bp help sel", and its hover text. */
+    private record ChatLink(String text, String click, String hover) {}
+    /** Each game message's links, at the same index as {@link #CHAT} (added under its lock). */
+    private static final List<List<ChatLink>> CHAT_LINKS = java.util.Collections.synchronizedList(new ArrayList<>());
     /** cmd.refusals_and_sys_answers: how many messages there were when it started. */
     private static int chatMark = 0;
 
@@ -940,7 +989,7 @@ public final class EditorInteractionTestHarness {
             try {
                 ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
                 var src = sp != null ? sp.getCommandSource() : server.getCommandSource();
-                server.getCommandManager().executeWithPrefix(src, "/bp " + cmd);
+                server.getCommandManager().executeWithPrefix(src, cmd.isEmpty() ? "/bp" : "/bp " + cmd);
             } catch (Throwable t) {
                 LOGGER.warn("[EditorTest] command {} failed: {}", cmd, t.toString());
             }
@@ -6205,6 +6254,130 @@ public final class EditorInteractionTestHarness {
                     + " missing " + missing + ", broken " + broken + "; syntax pages " + syntax + "; bare 'brush size' shows its usage "
                     + bareOk + "; edit set $<arg> used the arg " + arg;
             }, 2));
+
+        // /bp 와 /bp help 는 같은 목록이고, /bp <분류> 는 /bp help <분류> 와 같은 쪽이다(예전엔 /bp 가 열 개만, /bp edit 는
+        //     "인자가 더 필요합니다" 아래 다섯 개만 보였고, history·object·schem 은 딴 말을 했다). 목록의 분류마다 누르면 그
+        //     쪽이 열리고 올리면 설명이 뜬다. 인자 없이 친 명령(brush size, util fill, edit move, sys macro record)은 경고 한 줄
+        //     더하기 /bp help 의 그 명령 쪽이다 — util fill 은 도움말의 묶음 이름이기도 해서 명령 쪽을 볼 길이 없었다.
+        CASES.add(new Case("help.bare_equals_help", 185,
+            () -> { },
+            () -> {
+                pageCmds.clear();
+                pageOut.clear();
+                pageLinks.clear();
+                pageIdx = 0;
+                pageWait = 0;
+                pageCmds.add("");
+                pageCmds.add("help");
+                for (String c : onServer(sv -> {
+                    var bp = sv.getCommandManager().getDispatcher().getRoot().getChild("bp");
+                    var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
+                    List<String> cats = new ArrayList<>();
+                    if (bp == null || sp == null) return cats;
+                    for (var n : bp.getChildren()) {
+                        if (n instanceof com.mojang.brigadier.tree.LiteralCommandNode && !n.getChildren().isEmpty()
+                                && n.canUse(sp.getCommandSource()) && !n.getName().equals("help")) cats.add(n.getName());
+                    }
+                    return cats;
+                }, new ArrayList<String>())) {
+                    pageCmds.add(c);
+                    pageCmds.add("help " + c);
+                }
+                for (String s : new String[]{"alias", "args", "macro", "job"}) {
+                    pageCmds.add("sys " + s);
+                    pageCmds.add("help sys " + s);
+                }
+                pageCmds.add("help macro");
+                for (String s : new String[]{"brush size", "util fill", "edit move", "macro record"}) {
+                    pageCmds.add((s.startsWith("macro") ? "sys " : "") + s);
+                    pageCmds.add("help " + s);
+                }
+                pageCmds.add("help util filling");
+            },
+            () -> { },
+            EditorInteractionTestHarness::capturePages,
+            () -> {
+                List<String> cats = new ArrayList<>();
+                for (String c : pageCmds) if (!c.isEmpty() && !c.contains(" ") && !c.equals("help")) cats.add(c);
+                // the same page both ways
+                List<String> differ = new ArrayList<>();
+                java.util.function.BiConsumer<String, String> same = (a, b) -> {
+                    List<String> x = pageOut.getOrDefault(a, List.of());
+                    if (x.size() < 3 || !x.equals(pageOut.get(b))) differ.add("/bp " + a + " (" + x.size() + ") vs /bp " + b + " ("
+                        + pageOut.getOrDefault(b, List.of()).size() + ")");
+                };
+                same.accept("", "help");
+                for (String c : cats) same.accept(c, "help " + c);
+                for (String s : new String[]{"alias", "args", "macro", "job"}) same.accept("sys " + s, "help sys " + s);
+                same.accept("help macro", "help sys macro");
+                // a command typed bare: one warning line, then its help page
+                List<String> bareWrong = new ArrayList<>();
+                for (String s : new String[]{"brush size", "util fill", "edit move", "macro record"}) {
+                    List<String> bare = pageOut.getOrDefault((s.startsWith("macro") ? "sys " : "") + s, List.of());
+                    List<String> help = pageOut.getOrDefault("help " + s, List.of());
+                    String cmd = "/bp " + (s.startsWith("macro") ? "sys " : "") + s;
+                    if (help.isEmpty() || bare.size() != help.size() + 1 || !bare.subList(1, bare.size()).equals(help)
+                            || !String.join("\n", help).contains(cmd)) bareWrong.add(s + " (" + bare.size() + "/" + help.size() + ")");
+                }
+                // the group once named fill: still there under its new name, with both its commands
+                String filling = String.join("\n", pageOut.getOrDefault("help util filling", List.of()));
+                boolean groupOk = filling.contains("/bp util fill ") && filling.contains("/bp util fillr");
+                // the root list: every category and the two syntax pages, a click that opens it, a hover that says what it is
+                List<String> unlisted = new ArrayList<>();
+                List<String> names = new ArrayList<>(cats);
+                names.add("mask");
+                names.add("pattern");
+                for (String c : names) {
+                    boolean ok = pageLinks.getOrDefault("", List.of()).stream().anyMatch(l -> {
+                        String[] hover = l.hover().replaceAll("§.", "").split("\n");
+                        return l.text().equals(c) && l.click().equals("run_command:/bp help " + c)
+                            && hover.length >= 3 && hover[0].equals(c.toUpperCase(java.util.Locale.ROOT)) && !hover[1].isBlank();
+                    });
+                    if (!ok) unlisted.add(c);
+                }
+                // a help group named after a command hides that command's help, unless it's the command's own family
+                java.util.Map<String, List<String>> groups = new java.util.LinkedHashMap<>();
+                java.util.regex.Pattern groupLine = java.util.regex.Pattern.compile("▸ §b([a-z0-9_]+) §7- ");
+                java.util.regex.Pattern nestedLine = java.util.regex.Pattern.compile("^§6([a-z0-9_]+) §7- ");
+                for (String c : cats) {
+                    List<String> g = new ArrayList<>();
+                    for (String l : pageOut.getOrDefault("help " + c, List.of())) {
+                        java.util.regex.Matcher m = groupLine.matcher(l);
+                        if (m.find()) g.add(m.group(1));
+                    }
+                    groups.put(c, g);
+                }
+                for (String s : new String[]{"alias", "args", "macro", "job"}) {
+                    List<String> g = new ArrayList<>();
+                    for (String l : pageOut.getOrDefault("help sys " + s, List.of())) {
+                        java.util.regex.Matcher m = nestedLine.matcher(l);
+                        if (m.find()) g.add(m.group(1));
+                    }
+                    groups.put("sys " + s, g);
+                }
+                List<String> shadowing = onServer(sv -> {
+                    var bp = sv.getCommandManager().getDispatcher().getRoot().getChild("bp");
+                    List<String> bad = new ArrayList<>();
+                    for (var e : groups.entrySet()) {
+                        var node = bp;
+                        for (String w : e.getKey().split(" ")) node = node == null ? null : node.getChild(w);
+                        for (String g : e.getValue()) {
+                            var cmd = node == null ? null : node.getChild(g);
+                            if (cmd != null && cmd.getChildren().stream().noneMatch(ch -> ch instanceof com.mojang.brigadier.tree.LiteralCommandNode)) {
+                                bad.add(e.getKey() + " " + g);
+                            }
+                        }
+                    }
+                    return bad;
+                }, List.of("?"));
+                int groupCount = groups.values().stream().mapToInt(List::size).sum();
+                boolean ok = differ.isEmpty() && bareWrong.isEmpty() && groupOk && unlisted.isEmpty() && shadowing.isEmpty()
+                    && cats.size() >= 10 && groupCount > 20;
+                return (ok ? "PASS " : "FAIL ") + pageCmds.size() + " pages read, " + cats.size() + " categories, " + groupCount
+                    + " groups; different from their help page " + differ + "; bare commands not warning+help " + bareWrong
+                    + "; util filling group " + groupOk + "; root list missing or without a hover " + unlisted
+                    + "; groups hiding a command " + shadowing;
+            }, 0));
 
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
         //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clip list 는 (전엔 없는 엔진 명령으로

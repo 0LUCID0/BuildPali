@@ -27,7 +27,7 @@ public final class ShapeCommands {
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> shape = CommandManager.literal("shape")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.shape", 2))
-            .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "shape"));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "shape"));
 
         // ========== SPHERE ==========
         // /bp shape sphere <block> <radius> [x y z] [h|hollow]

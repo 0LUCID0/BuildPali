@@ -34,7 +34,7 @@ public final class ModCommandRegister {
 
         // Unified Tool commands (brush, tool)
         LiteralArgumentBuilder<ServerCommandSource> tool = CommandManager.literal("tool")
-            .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "tool"));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "tool"));
         ToolCommands.register(tool, dispatcher);
         BrushCommands.register(tool, dispatcher);
         bp.then(tool);
@@ -44,7 +44,7 @@ public final class ModCommandRegister {
 
         // Unified System commands (sys, jobs, macro, args, alias)
         LiteralArgumentBuilder<ServerCommandSource> sys = CommandManager.literal("sys")
-            .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "sys"));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "sys"));
         SysCommands.register(sys, dispatcher);
         JobControlCommands.register(sys, dispatcher);
         MacroCommands.register(sys, dispatcher);

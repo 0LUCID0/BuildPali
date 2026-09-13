@@ -94,7 +94,7 @@ public final class EditCommands {
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> edit = CommandManager.literal("edit")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.edit", 2))
-            .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "edit"));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "edit"));
 
         // ========== BASIC BLOCK OPERATIONS ==========
 

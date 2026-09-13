@@ -61,6 +61,10 @@ public final class HelpRegistry {
                 this.commands.add(new CommandHelp(name, desc, List.of(), List.of()));
                 return this;
             }
+            /**
+             * A group's name is its address (/bp help util filling): never a command's name, or that command's help
+             * can't be asked for — unless the group is the command's own family (history sel: sel undo, sel redo).
+             */
             public Builder sub(String name, CategoryHelp sub) { this.subCategories.put(name, sub); return this; }
             public CategoryHelp build() {
                 return new CategoryHelp(description, examples.toArray(String[]::new), commands, subCategories);
@@ -156,7 +160,7 @@ public final class HelpRegistry {
                 .cmd(CommandHelp.builder("snow").desc("help.cmd.edit.snow").prev("sel complete").build())
                 .cmd(CommandHelp.builder("thaw").desc("help.cmd.edit.thaw").prev("sel complete").build())
                 .build())
-            .sub("move", CategoryHelp.builder()
+            .sub("transform", CategoryHelp.builder()
                 .desc("help.category.edit.move.desc")
                 .cmd(CommandHelp.builder("move [count] [direction]").desc("help.cmd.edit.move").prev("sel complete").build())
                 .cmd(CommandHelp.builder("clone [count] [direction]").desc("help.cmd.edit.clone").prev("sel complete").build())
@@ -314,7 +318,7 @@ public final class HelpRegistry {
         registry.put("util", CategoryHelp.builder()
             .desc("help.category.util.desc")
             .example("/bp util drain 10", "/bp util butcher 50", "/bp util calc 2^10")
-            .sub("mask", CategoryHelp.builder()
+            .sub("masks", CategoryHelp.builder()
                 .desc("help.category.util.mask.desc")
                 .cmd(CommandHelp.builder("mask [mask]").desc("help.cmd.util.mask").build())
                 .cmd(CommandHelp.builder("gmask [mask]").desc("help.cmd.util.gmask").build())
@@ -344,14 +348,14 @@ public final class HelpRegistry {
                 .cmd(CommandHelp.builder("fixwater <radius>").desc("help.cmd.util.fixwater").build())
                 .cmd(CommandHelp.builder("fixlava <radius>").desc("help.cmd.util.fixlava").build())
                 .build())
-            .sub("remove", CategoryHelp.builder()
+            .sub("removal", CategoryHelp.builder()
                 .desc("help.category.util.remove.desc")
                 .cmd(CommandHelp.builder("removeabove <size> [height]").desc("help.cmd.util.removeabove").build())
                 .cmd(CommandHelp.builder("removebelow <size> [depth]").desc("help.cmd.util.removebelow").build())
                 .cmd(CommandHelp.builder("removenear <block> <size>").desc("help.cmd.util.removenear").build())
                 .cmd(CommandHelp.builder("replacenear <size> <from> <to>").desc("help.cmd.util.replacenear").build())
                 .build())
-            .sub("fill", CategoryHelp.builder()
+            .sub("filling", CategoryHelp.builder()
                 .desc("help.category.edit.fill.desc")
                 .cmd(CommandHelp.builder("fill <pattern> <radius> [depth]").desc("help.cmd.util.fill").build())
                 .cmd(CommandHelp.builder("fillr <pattern> <radius>").desc("help.cmd.util.fillr").build())
@@ -374,7 +378,7 @@ public final class HelpRegistry {
                 .cmd(CommandHelp.builder("biomelist [page]").desc("help.cmd.util.biomelist").build())
                 .cmd(CommandHelp.builder("biomeinfo").desc("help.cmd.util.biomeinfo").build())
                 .build())
-            .sub("light", CategoryHelp.builder()
+            .sub("lighting", CategoryHelp.builder()
                 .desc("help.category.util.light.desc")
                 .cmd(CommandHelp.builder("fixlighting").desc("help.cmd.util.fixlighting").build())
                 .cmd(CommandHelp.builder("light").desc("help.cmd.util.fixlighting").build())
@@ -431,7 +435,7 @@ public final class HelpRegistry {
                     .cmd(CommandHelp.builder("/bp <alias> [args]").desc("help.cmd.alias.run").prev("sys alias add").build())
                     .cmd(CommandHelp.builder("alias clear confirm").desc("help.cmd.alias.clear").prev("sys alias remove").build())
                     .build())
-                .sub("share", CategoryHelp.builder()
+                .sub("sharing", CategoryHelp.builder()
                     .desc("help.category.alias.share.desc")
                     .cmd(CommandHelp.builder("alias share <name> <player>").desc("help.cmd.alias.share").prev("sys alias add").next("sys alias unshare").build())
                     .cmd(CommandHelp.builder("alias unshare <name> <player>").desc("help.cmd.alias.unshare").prev("sys alias share").build())
@@ -470,7 +474,7 @@ public final class HelpRegistry {
             .sub("macro", CategoryHelp.builder()
                 .desc("help.category.macro.desc")
                 .example("/bp sys macro record build1", "/bp sel pos1 ...", "/bp sys macro stop", "/bp sys macro play build1")
-                .sub("record", CategoryHelp.builder()
+                .sub("recording", CategoryHelp.builder()
                     .desc("help.category.macro.record.desc")
                     .cmd(CommandHelp.builder("macro record <name>").desc("help.cmd.macro.record").next("sys macro stop", "sys macro cancel").build())
                     .cmd(CommandHelp.builder("macro stop").desc("help.cmd.macro.stop").prev("sys macro record").next("sys macro play").build())

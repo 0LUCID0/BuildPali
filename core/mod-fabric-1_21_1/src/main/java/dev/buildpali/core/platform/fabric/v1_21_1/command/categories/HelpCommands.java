@@ -54,14 +54,16 @@ public final class HelpCommands {
     // had no entry, and a category without one answered "unknown category", even to its own
     // commands typed without arguments.)
 
-    /** /bp {@code path...} in the dispatcher, or null. */
+    /** /bp {@code path...} in the dispatcher ("sys macro" is two steps), or null. */
     private static com.mojang.brigadier.tree.CommandNode<ServerCommandSource> treeNode(ServerCommandSource source, String... path) {
         if (source.getServer() == null) return null;
         com.mojang.brigadier.tree.CommandNode<ServerCommandSource> node =
             source.getServer().getCommandManager().getDispatcher().getRoot().getChild("bp");
         for (String p : path) {
-            if (node == null) return null;
-            node = node.getChild(p.toLowerCase(Locale.ROOT));
+            for (String w : p.split(" ")) {
+                if (node == null) return null;
+                node = node.getChild(w.toLowerCase(Locale.ROOT));
+            }
         }
         return node;
     }
@@ -114,15 +116,29 @@ public final class HelpCommands {
         return out;
     }
 
-    /** Categories registered under /bp that have no written help (shape, object, schem...). */
+    /** Categories registered under /bp that have no written help (shape, object, schem...), not the alias router's argument. */
     private static List<String> treeOnlyCategories(ServerCommandSource source) {
         var bp = treeNode(source);
         List<String> out = new java.util.ArrayList<>();
         if (bp == null) return out;
         for (String name : usages(source, bp).keySet()) {
             var node = bp.getChild(name);
-            if (!CATEGORY_HELP.containsKey(name) && node != null && !node.getChildren().isEmpty()) out.add(name);
+            if (!CATEGORY_HELP.containsKey(name) && node instanceof com.mojang.brigadier.tree.LiteralCommandNode
+                    && !node.getChildren().isEmpty()) out.add(name);
         }
+        return out;
+    }
+
+    /** Every category the source may use, in the order /bp lists them: the main ones first, then the rest. */
+    private static List<String> categories(ServerCommandSource source) {
+        java.util.LinkedHashSet<String> order = new java.util.LinkedHashSet<>(MAIN_CATEGORIES);
+        order.addAll(CATEGORY_HELP.keySet());
+        order.addAll(treeOnlyCategories(source));
+        order.remove("help");
+        if (source.getServer() == null) return new java.util.ArrayList<>(order);
+        java.util.Set<String> usable = usages(source, treeNode(source)).keySet();
+        List<String> out = new java.util.ArrayList<>();
+        for (String c : order) if (usable.contains(c)) out.add(c);
         return out;
     }
 
@@ -182,83 +198,77 @@ public final class HelpCommands {
     // ==================== Public API ====================
 
     /**
-     * 루트 /bp 명령어 실행 시 도움말 표시
+     * /bp and /bp help, one page: every category (/bp showed ten, /bp help all of them, each its own way),
+     * then the mask and pattern syntax.
      */
     public static int showRootHelp(ServerCommandSource source) {
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.title"), false);
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.usage"), false);
         source.sendFeedback(() -> Text.literal(""), false);
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.main_categories"), false);
-
-        // 등록된 카테고리에서 주요 카테고리만 표시
-        for (String cat : MAIN_CATEGORIES) {
+        for (String cat : categories(source)) {
             CategoryHelp ch = CATEGORY_HELP.get(cat);
-            if (ch != null) {
-                source.sendFeedback(() -> createCategoryLine(cat, ch.description()), false);
-            } else if (treeNode(source, cat) != null) {
-                source.sendFeedback(() -> createCategoryLine(cat, categoryDesc(cat)), false);
-            }
+            source.sendFeedback(() -> createCategoryLine(source, cat, ch != null ? ch.description() : categoryDesc(cat)), false);
         }
-
         source.sendFeedback(() -> Text.literal(""), false);
-        source.sendFeedback(() -> Text.literal(" §8▸ ")
-            .append(BuildPaliCoreFabricMod.msg("help.view_all")
-                .setStyle(Style.EMPTY
-                    .withColor(0x55FF55)
-                    .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/bp help"))
-                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                        BuildPaliCoreFabricMod.msg("help.view_all.hover"))))), false);
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.syntax.header"), false);
+        for (String kind : new String[]{"mask", "pattern"}) {
+            source.sendFeedback(() -> createCategoryLine(source, kind, "help.syntax." + kind + ".desc"), false);
+        }
+        source.sendFeedback(() -> Text.literal(""), false);
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.category.click_hint"), false);
         return 1;
     }
 
-    /**
-     * 클릭 가능한 카테고리 라인 생성
-     */
-    private static MutableText createCategoryLine(String category, String descriptionKey) {
+    /** A category in the root list: its description beside it, and on hover how many commands and which groups it holds. */
+    private static MutableText createCategoryLine(ServerCommandSource source, String category, String descriptionKey) {
         String description = BuildPaliCoreFabricMod.getLocalizedString(descriptionKey);
+        MutableText hover = Text.literal("§f" + category.toUpperCase(Locale.ROOT) + "\n§7" + description);
+        int count = usages(source, treeNode(source, category)).size();
+        if (count > 0) {
+            hover.append("\n").append(BuildPaliCoreFabricMod.msg("help.category.hover.count", "count", String.valueOf(count)));
+        }
+        CategoryHelp ch = CATEGORY_HELP.get(category);
+        if (ch != null && ch.subCategories() != null && !ch.subCategories().isEmpty()) {
+            hover.append("\n").append(BuildPaliCoreFabricMod.msg("help.category.hover.subs",
+                "subs", String.join(", ", ch.subCategories().keySet())));
+        }
+        hover.append("\n\n").append(BuildPaliCoreFabricMod.msg("help.click.details"));
         return Text.literal(" §8▸ ")
-            .append(Text.literal("§e" + category)
+            .append(Text.literal(category)
                 .setStyle(Style.EMPTY
                     .withColor(0xFFFF55)
                     .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/bp help " + category))
-                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                        BuildPaliCoreFabricMod.msg("help.category.hover", "category", category.toUpperCase(Locale.ROOT), "desc", description)))))
+                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover))))
             .append(Text.literal(" §7- " + description));
     }
 
     // ==================== Tab Completion ====================
 
     private static final SuggestionProvider<ServerCommandSource> CATEGORY_SUGGESTIONS = (ctx, builder) -> {
-        CATEGORY_HELP.keySet().forEach(builder::suggest);
-        treeOnlyCategories(ctx.getSource()).forEach(builder::suggest);
+        categories(ctx.getSource()).forEach(builder::suggest);
+        CategoryHelp sys = CATEGORY_HELP.get("sys");
+        if (sys != null && sys.subCategories() != null) sys.subCategories().keySet().forEach(builder::suggest);   // /bp help macro
         builder.suggest("mask").suggest("pattern");
         return builder.buildFuture();
     };
 
     private static final SuggestionProvider<ServerCommandSource> SUBCATEGORY_SUGGESTIONS = (ctx, builder) -> {
         try {
-            String topic = StringArgumentType.getString(ctx, "topic");
-            CategoryHelp cat = CATEGORY_HELP.get(topic.toLowerCase(Locale.ROOT));
+            String topic = StringArgumentType.getString(ctx, "topic").toLowerCase(Locale.ROOT);
+            CategoryHelp cat = underSys(topic) != null ? underSys(topic) : CATEGORY_HELP.get(topic);
             if (cat != null && cat.subCategories() != null) {
                 cat.subCategories().keySet().forEach(builder::suggest);
             }
-            usages(ctx.getSource(), treeNode(ctx.getSource(), topic)).keySet().forEach(builder::suggest);
+            usages(ctx.getSource(), treeNode(ctx.getSource(), underSys(topic) != null ? "sys " + topic : topic)).keySet().forEach(builder::suggest);
         } catch (IllegalArgumentException ignored) {
             // topic argument not yet specified
         }
         return builder.buildFuture();
     };
 
-    // ==================== Public API for incomplete commands ====================
+    // ==================== Public API for bare categories and incomplete commands ====================
 
-    /**
-     * 명령어가 미완성일 때 해당 카테고리의 도움말을 표시합니다.
-     * 다른 Commands 클래스에서 호출할 수 있습니다.
-     *
-     * @param source 명령어 소스
-     * @param category 카테고리 이름 (예: "sel", "edit", "clip")
-     * @return 성공 시 1
-     */
     /** alias, args, macro, job: written help under sys (their commands are /bp sys ...), or null. */
     private static CategoryHelp underSys(String category) {
         CategoryHelp sys = CATEGORY_HELP.get("sys");
@@ -266,112 +276,73 @@ public final class HelpCommands {
         return CATEGORY_HELP.containsKey(c) || sys == null || sys.subCategories() == null ? null : sys.subCategories().get(c);
     }
 
-    public static int showIncompleteCommandHelp(ServerCommandSource source, String category) {
-        CategoryHelp inSys = underSys(category);
-        if (inSys != null) {   // "/bp sys macro" typed bare: that part of sys, not "unknown category"
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.incomplete.warning"), false);
-            return showSubCategoryHelp(source, "sys", category.toLowerCase(Locale.ROOT), inSys);
-        }
-        CategoryHelp ch = CATEGORY_HELP.get(category.toLowerCase(Locale.ROOT));
-        if (ch == null) {
-            if (treeNode(source, category) != null) {
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.incomplete.warning"), false);
-                return showTreeCategory(source, category.toLowerCase(Locale.ROOT));
-            }
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.unknown_category", "topic", category), false);
-            return 0;
-        }
+    /**
+     * /bp {@code category} typed on its own: the page /bp help {@code category} shows. It used to be five
+     * commands under an "incomplete" warning, and history, object and schem each answered something else.
+     */
+    public static int showCategoryPage(ServerCommandSource source, String category) {
+        String c = category.toLowerCase(Locale.ROOT);
+        CategoryHelp inSys = underSys(c);
+        if (inSys != null) return showSubCategoryHelp(source, "sys", c, inSys);   // /bp sys macro = /bp help sys macro
+        return showCategoryHelp(source, c, null);
+    }
 
-        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.incomplete.warning"), false);
-        source.sendFeedback(() -> Text.literal(""), false);
-
-        // Show category header
-        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.category.usage", "category", category.toUpperCase(Locale.ROOT)), false);
-        source.sendFeedback(() -> Text.literal("§7" + BuildPaliCoreFabricMod.getLocalizedString(ch.description())), false);
-        source.sendFeedback(() -> Text.literal(""), false);
-
-        // Show subcategories if any (compact)
-        if (ch.subCategories() != null && !ch.subCategories().isEmpty()) {
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.subcategories.hint",
-                "category", category, "subs", String.join(" | ", ch.subCategories().keySet())), false);
-        }
-
-        // Show examples (clickable)
-        if (ch.examples() != null && ch.examples().length > 0) {
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.examples"), false);
-            for (String ex : ch.examples()) {
-                source.sendFeedback(() -> Text.literal(" §8▸ ").append(clickableCommand(ex,
-                    BuildPaliCoreFabricMod.getLocalizedString("help.click.input"))), false);
-            }
-        }
-
-        // Quick command list
-        if (ch.commands() != null && !ch.commands().isEmpty()) {
-            source.sendFeedback(() -> Text.literal(""), false);
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.main_commands"), false);
-            int count = 0;
-            for (CommandHelp cmd : ch.commands()) {
-                if (count++ >= 5) {
-                    int remaining = ch.commands().size() - 5;
-                    source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.more_commands",
-                        "count", String.valueOf(remaining), "category", category)
-                        .setStyle(Style.EMPTY
-                            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/bp help " + category))), false);
-                    break;
-                }
-                String cmdName = cmd.name().startsWith(category) ? cmd.name() : category + " " + cmd.name();
-                source.sendFeedback(() -> Text.literal(" §8▸ ").append(clickableCommand("/bp " + cmdName, cmd.description()))
-                    .append(Text.literal(" §7— " + BuildPaliCoreFabricMod.getLocalizedString(cmd.description()))), false);
-            }
-        }
-
-        source.sendFeedback(() -> Text.literal(""), false);
-        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.full_help", "category", category)
-            .setStyle(Style.EMPTY
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/bp help " + category))), false);
-
+    /**
+     * /bp {@code category} {@code sub} typed without its arguments: the page /bp help {@code category} {@code sub}
+     * shows, under the "needs more arguments" warning (/bp brush size used to show the whole category, or "unknown
+     * category" when it had no written help). A group of commands (/bp history sel) is a page, not a mistake: no warning.
+     */
+    public static int showIncompleteSubCommandHelp(ServerCommandSource source, String category, String subCategory) {
+        String c = category.toLowerCase(Locale.ROOT);
+        String s = subCategory.toLowerCase(Locale.ROOT);
+        CategoryHelp ch = underSys(c) != null ? underSys(c) : CATEGORY_HELP.get(c);
+        boolean group = ch != null && ch.subCategories() != null && ch.subCategories().containsKey(s);
+        if (!group) source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.incomplete.warning"), false);
+        if (showSubtopic(source, c, s, false) == 0) return showCategoryPage(source, c);
         return 1;
     }
 
     /**
-     * 서브카테고리 명령어가 미완성일 때 도움말을 표시합니다.
+     * /bp help {@code topic} {@code sub}: a group of the category's commands, or one command, written or from the
+     * command tree. Groups come first — none is named after a command other than its own family (see
+     * {@link HelpRegistry.CategoryHelp.Builder#sub}). The sys parts (macro, alias...) answer as categories of their own.
+     *
+     * @return 0, having said nothing, when there's no such group or command (unless {@code sayMissing})
      */
-    public static int showIncompleteSubCommandHelp(ServerCommandSource source, String category, String subCategory) {
-        CategoryHelp inSys = underSys(category);
-        if (inSys != null) {   // "/bp sys macro record" typed bare: that command's written help
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.incomplete.warning"), false);
-            CommandHelp written = findCommandAnywhere(inSys, subCategory, category.toLowerCase(Locale.ROOT));
-            if (written != null) return showSingleCommandHelp(source, "sys", written);
-            return showSubCategoryHelp(source, "sys", category.toLowerCase(Locale.ROOT), inSys);
+    private static int showSubtopic(ServerCommandSource source, String topic, String sub, boolean sayMissing) {
+        CategoryHelp inSys = underSys(topic);
+        CategoryHelp ch = inSys != null ? inSys : CATEGORY_HELP.get(topic);
+        String parent = inSys != null ? "sys" : topic;
+        String label = inSys != null ? "sys/" + topic : topic;
+        if (ch != null && ch.subCategories() != null && ch.subCategories().containsKey(sub)) {
+            // /bp help macro recording: its entries are written relative to sys ("macro record <name>")
+            return showSubCategoryHelp(source, parent, inSys != null ? topic + " " + sub : sub, ch.subCategories().get(sub));
         }
-        CategoryHelp ch = CATEGORY_HELP.get(category.toLowerCase(Locale.ROOT));
-        CategoryHelp sub = ch == null || ch.subCategories() == null ? null : ch.subCategories().get(subCategory.toLowerCase(Locale.ROOT));
-        if (sub == null) {
-            // "/bp brush size" typed bare: that command's help, written or from the command tree —
-            // it used to show the whole category, or "unknown category" when it had no written help
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.incomplete.warning"), false);
-            CommandHelp written = ch == null ? null : findCommandAnywhere(ch, subCategory, category);
-            if (written != null) return showSingleCommandHelp(source, category, written);
-            if (treeNode(source, category, subCategory) != null) return showTreeCommand(source, category, subCategory);
-            return showIncompleteCommandHelp(source, category);
-        }
-
-        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.incomplete.warning"), false);
-        source.sendFeedback(() -> Text.literal(""), false);
-        source.sendFeedback(() -> Text.literal("§6§l━━━ " + category.toUpperCase(Locale.ROOT) + " / " + subCategory.toUpperCase(Locale.ROOT) + " ━━━"), false);
-        source.sendFeedback(() -> Text.literal("§7" + BuildPaliCoreFabricMod.getLocalizedString(sub.description())), false);
-        source.sendFeedback(() -> Text.literal(""), false);
-
-        if (sub.commands() != null && !sub.commands().isEmpty()) {
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.commands"), false);
-            for (CommandHelp cmd : sub.commands()) {
-                String fullCmd = "/bp " + category + " " + cmd.name();
-                source.sendFeedback(() -> Text.literal(" §8▸ ").append(clickableCommand(fullCmd, cmd.description()))
-                    .append(Text.literal(" §7— " + BuildPaliCoreFabricMod.getLocalizedString(cmd.description()))), false);
+        if (ch != null) {
+            CommandHelp found = findCommandInCategory(ch, sub, topic);
+            if (found != null) return showSingleCommandHelp(source, label, found);
+            if (ch.subCategories() != null) {
+                for (Map.Entry<String, CategoryHelp> g : ch.subCategories().entrySet()) {
+                    found = findCommandAnywhere(g.getValue(), sub, topic);
+                    if (found != null) return showSingleCommandHelp(source, label + "/" + g.getKey(), found);
+                }
             }
         }
-
-        return 1;
+        // a registered command without a written entry: what the command tree knows
+        String[] path = inSys != null ? new String[]{"sys", topic, sub} : new String[]{topic, sub};
+        if (treeNode(source, path) != null) {
+            return inSys != null ? showTreeCommand(source, "sys " + topic, sub) : showTreeCommand(source, topic, sub);
+        }
+        if (!sayMissing) return 0;
+        source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.not_found", "name", topic + " " + sub), false);
+        if (ch != null && ch.subCategories() != null && !ch.subCategories().isEmpty()) {
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.subcategories.available", "list", String.join(", ", ch.subCategories().keySet())), false);
+        }
+        List<String> names = new java.util.ArrayList<>(usages(source, treeNode(source, inSys != null ? new String[]{"sys", topic} : new String[]{topic})).keySet());
+        if (!names.isEmpty()) {
+            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.commands.available", "list", String.join(", ", names)), false);
+        }
+        return 0;
     }
 
     // ==================== Command Search ====================
@@ -485,57 +456,15 @@ public final class HelpCommands {
                     Text.literal(description + "\n").append(BuildPaliCoreFabricMod.msg("help.click.input")))));
     }
 
-    private static MutableText categoryLink(String category, String descriptionKey) {
-        String description = BuildPaliCoreFabricMod.getLocalizedString(descriptionKey);
-        return Text.literal("§e" + category)
-            .setStyle(Style.EMPTY
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/bp help " + category))
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                    Text.literal(description + "\n").append(BuildPaliCoreFabricMod.msg("help.click.details")))));
-    }
-
     // ==================== Command Registration ====================
 
     @SuppressWarnings("unused") // dispatcher reserved for future use
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
-        // /bp 만 쳤을 때 카테고리 리스트 표시
+        // /bp and /bp help: the same category list
         parent.executes(ctx -> showRootHelp(ctx.getSource()));
 
         LiteralArgumentBuilder<ServerCommandSource> help = CommandManager.literal("help")
-            .executes(ctx -> {
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.title"), false);
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.usage"), false);
-                ctx.getSource().sendFeedback(() -> Text.literal(""), false);
-
-                CATEGORY_HELP.forEach((name, ch) -> {
-                    MutableText line = Text.literal(" §8▸ ")
-                        .append(categoryLink(name, ch.description()))
-                        .append(Text.literal(" §7- " + BuildPaliCoreFabricMod.getLocalizedString(ch.description())));
-
-                    // Show subcategory count if any
-                    if (ch.subCategories() != null && !ch.subCategories().isEmpty()) {
-                        line.append(BuildPaliCoreFabricMod.msg("help.subcategory_count", "count", String.valueOf(ch.subCategories().size())));
-                    }
-
-                    ctx.getSource().sendFeedback(() -> line, false);
-                });
-                // registered categories without written help, from the command tree
-                for (String name : treeOnlyCategories(ctx.getSource())) {
-                    String desc = categoryDesc(name);
-                    ctx.getSource().sendFeedback(() -> Text.literal(" §8▸ ").append(categoryLink(name, desc))
-                        .append(Text.literal(" §7- " + BuildPaliCoreFabricMod.getLocalizedString(desc))), false);
-                }
-                // the mask and pattern syntax
-                for (String name : new String[]{"mask", "pattern"}) {
-                    String desc = "help.syntax." + name + ".desc";
-                    ctx.getSource().sendFeedback(() -> Text.literal(" §8▸ ").append(categoryLink(name, desc))
-                        .append(Text.literal(" §7- " + BuildPaliCoreFabricMod.getLocalizedString(desc))), false);
-                }
-
-                ctx.getSource().sendFeedback(() -> Text.literal(""), false);
-                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.category.click_hint"), false);
-                return 1;
-            });
+            .executes(ctx -> showRootHelp(ctx.getSource()));
 
         // /bp help <category>
         help.then(CommandManager.argument("topic", StringArgumentType.word())
@@ -559,6 +488,12 @@ public final class HelpCommands {
         String lowerTopic = topic.toLowerCase(Locale.ROOT);
         if (lowerTopic.equals("mask") || lowerTopic.equals("pattern")) return showSyntaxHelp(source, lowerTopic);
         CategoryHelp ch = CATEGORY_HELP.get(lowerTopic);
+        if (subtopic != null && (ch != null || underSys(lowerTopic) != null)) {
+            return showSubtopic(source, lowerTopic, subtopic.toLowerCase(Locale.ROOT), true);
+        }
+        if (underSys(lowerTopic) != null) {   // /bp help macro: it lives under sys
+            return showSubCategoryHelp(source, "sys", lowerTopic, underSys(lowerTopic));
+        }
         if (ch == null) {
             if (treeNode(source, lowerTopic) != null) {
                 if (subtopic != null && treeNode(source, lowerTopic, subtopic) != null) {
@@ -567,56 +502,10 @@ public final class HelpCommands {
                 return showTreeCategory(source, lowerTopic);
             }
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.unknown_category", "topic", topic), false);
-            List<String> all = new java.util.ArrayList<>(CATEGORY_HELP.keySet());
-            all.addAll(treeOnlyCategories(source));
+            List<String> all = new java.util.ArrayList<>(categories(source));
+            all.add("mask");
+            all.add("pattern");
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.available", "list", String.join(", ", all)), false);
-            return 0;
-        }
-
-        // If subtopic requested
-        if (subtopic != null) {
-            String subLower = subtopic.toLowerCase(Locale.ROOT);
-
-            // 1. 먼저 서브카테고리 확인
-            if (ch.subCategories() != null) {
-                CategoryHelp subHelp = ch.subCategories().get(subLower);
-                if (subHelp != null) {
-                    return showSubCategoryHelp(source, topic, subtopic, subHelp);
-                }
-            }
-
-            // 2. 서브카테고리에 없으면 개별 명령어 검색
-            CommandHelp foundCmd = findCommandInCategory(ch, subLower, topic);
-            if (foundCmd != null) {
-                return showSingleCommandHelp(source, topic, foundCmd);
-            }
-
-            // 3. 서브카테고리 내의 명령어도 검색
-            if (ch.subCategories() != null) {
-                for (Map.Entry<String, CategoryHelp> subEntry : ch.subCategories().entrySet()) {
-                    CommandHelp subCmd = findCommandInCategory(subEntry.getValue(), subLower, topic);
-                    if (subCmd != null) {
-                        return showSingleCommandHelp(source, topic + "/" + subEntry.getKey(), subCmd);
-                    }
-                }
-            }
-
-            // a registered command without a written entry: what the command tree knows
-            if (treeNode(source, lowerTopic, subLower) != null) return showTreeCommand(source, lowerTopic, subLower);
-
-            // 못 찾음
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.not_found", "name", topic + " " + subtopic), false);
-            if (ch.subCategories() != null && !ch.subCategories().isEmpty()) {
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.subcategories.available", "list", String.join(", ", ch.subCategories().keySet())), false);
-            }
-            if (ch.commands() != null && !ch.commands().isEmpty()) {
-                List<String> cmdNames = ch.commands().stream()
-                    .map(c -> firstWord(c.name()).replace(topic + " ", ""))
-                    .distinct()
-                    .limit(5)
-                    .toList();
-                source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("help.commands.available", "list", String.join(", ", cmdNames)), false);
-            }
             return 0;
         }
 

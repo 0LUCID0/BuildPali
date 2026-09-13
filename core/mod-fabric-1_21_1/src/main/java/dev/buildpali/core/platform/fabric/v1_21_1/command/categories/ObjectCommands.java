@@ -33,10 +33,7 @@ public final class ObjectCommands {
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> obj = CommandManager.literal("object")
-            .executes(ctx -> {
-                say(ctx.getSource(), "msg.object.usage");
-                return 1;
-            });
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "object"));
 
         // /bp object scan [radius]
         obj.then(CommandManager.literal("scan")

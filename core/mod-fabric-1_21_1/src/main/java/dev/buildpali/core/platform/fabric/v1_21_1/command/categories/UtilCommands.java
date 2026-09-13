@@ -95,7 +95,7 @@ public final class UtilCommands {
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         Objects.requireNonNull(dispatcher);
         LiteralArgumentBuilder<ServerCommandSource> util = CommandManager.literal("util")
-            .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "util"));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "util"));
 
         // ========== MASK COMMANDS ==========
         util.then(CommandManager.literal("mask")

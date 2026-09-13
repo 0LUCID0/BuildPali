@@ -40,7 +40,7 @@ public final class ArgsCommands {
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         assert dispatcher != null;
         LiteralArgumentBuilder<ServerCommandSource> args = CommandManager.literal("args")
-            .executes(ctx -> HelpCommands.showIncompleteCommandHelp(ctx.getSource(), "args"));
+            .executes(ctx -> HelpCommands.showCategoryPage(ctx.getSource(), "args"));
 
         // /bp args add <name> <value>
         args.then(CommandManager.literal("add")
