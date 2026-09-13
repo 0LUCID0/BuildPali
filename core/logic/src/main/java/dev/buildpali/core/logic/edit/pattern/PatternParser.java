@@ -68,6 +68,8 @@ public class PatternParser {
                 || trimmed.equalsIgnoreCase("#keep")) {
             return new Pattern() {
                 @Override public String getId() { return "existing"; }
+                // it is what is there: a pattern that moves it (#offset[#existing][0][-1][0]) must read it
+                @Override public boolean readsCurrentBlock() { return true; }
                 @Override public Block apply(
                         PatternContext ctx,
                         BlockPos3i pos,
@@ -77,6 +79,11 @@ public class PatternParser {
                 @Override public String toString() { return "##"; }
             };
         }
+
+        // FastAsyncWorldEdit's bracketed patterns: #linear[..], #mask[..], #offset[..], #spread[..],
+        // #typeswap[..], #buffer[..], #simplex / #perlin / #rmf / #voronoi [scale][list], #hotbar ...
+        Pattern fawe = FawePatternSyntax.parse(trimmed, blockResolver);
+        if (fawe != null) return fawe;
 
         // ##wool — a random block of the tag;  ##*wool — any state of any of them (WorldEdit)
         if (trimmed.startsWith("##")) {

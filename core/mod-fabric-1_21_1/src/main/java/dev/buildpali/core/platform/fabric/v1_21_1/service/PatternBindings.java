@@ -36,6 +36,14 @@ public final class PatternBindings {
         String id = player.getUuidAsString();
         HandPattern.bind(id, player.getMainHandStack().getItem() instanceof BlockItem bi
             ? Registries.BLOCK.getId(bi.getBlock()).toString() : null);
+        // FAWE's #hotbar: the blocks in the nine hotbar slots
+        java.util.List<String> hotbar = new java.util.ArrayList<>();
+        for (int slot = 0; slot < 9; slot++) {
+            if (player.getInventory().getStack(slot).getItem() instanceof BlockItem hb) {
+                hotbar.add(Registries.BLOCK.getId(hb.getBlock()).toString());
+            }
+        }
+        dev.buildpali.core.logic.edit.pattern.HotbarPattern.bind(id, hotbar);
 
         Clipboard cb = BuildPaliCoreFabricMod.getPlayerClipboard(id);
         if (cb == null || cb.getBlockCount() == 0) {

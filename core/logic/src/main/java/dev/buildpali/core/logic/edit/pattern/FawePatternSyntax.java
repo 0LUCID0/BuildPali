@@ -1,0 +1,159 @@
+package dev.buildpali.core.logic.edit.pattern;
+
+import dev.buildpali.api.edit.pattern.Pattern;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * FastAsyncWorldEdit's bracketed patterns ({@code #name[arg][arg]...}), for {@link PatternParser}.
+ * Each argument that is a pattern or a list goes back through the parser, so they nest.
+ */
+final class FawePatternSyntax {
+
+    private FawePatternSyntax() {}
+
+    private static boolean starts(String lower, String... prefixes) {
+        for (String p : prefixes) if (lower.startsWith(p)) return true;
+        return false;
+    }
+
+    /** The bracketed arguments after the prefix (the text up to the first '['). */
+    private static List<String> args(String t) {
+        return MaskParser.richArgs(t.substring(t.indexOf('[')));
+    }
+
+    private static int intArg(String s, String t) {
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Not a whole number: '" + s + "' in " + t);
+        }
+    }
+
+    private static double doubleArg(String s, String t) {
+        try {
+            return Double.parseDouble(s.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Not a number: '" + s + "' in " + t);
+        }
+    }
+
+    private static void count(List<String> a, int min, int max, String usage, String t) {
+        if (a.size() < min || a.size() > max) throw new IllegalArgumentException(usage + " — " + t);
+    }
+
+    /** "stone,50%dirt" as its patterns, the weights (1 unless given) into {@code weights}. */
+    private static Pattern[] entries(String spec, PatternParser.BlockResolver r, List<Double> weights) {
+        List<Pattern> out = new ArrayList<>();
+        for (String raw : PatternParser.splitTopLevel(spec)) {
+            String part = raw.trim();
+            if (part.isEmpty()) continue;
+            double w = 1;
+            java.util.regex.Matcher m = WEIGHT.matcher(part);
+            if (m.matches()) {
+                w = Double.parseDouble(m.group(1));
+                part = m.group(2).trim();
+            }
+            out.add(PatternParser.parse(part, r));
+            if (weights != null) weights.add(w);
+        }
+        if (out.isEmpty()) throw new IllegalArgumentException("Empty list: " + spec);
+        return out.toArray(new Pattern[0]);
+    }
+
+    private static final java.util.regex.Pattern WEIGHT = java.util.regex.Pattern.compile("(\\d+(?:\\.\\d+)?)%(.+)");
+
+    /** The FAWE pattern {@code t} spells, or null when it isn't one of them. */
+    static Pattern parse(String t, PatternParser.BlockResolver r) {
+        String lower = t.toLowerCase(Locale.ROOT);
+        if (!lower.startsWith("#")) return null;
+        if (lower.equals("#hotbar")) return new HotbarPattern(r);
+        if (lower.indexOf('[') < 0) return null;
+
+        if (starts(lower, "#linear2d[", "#l2d[")) {
+            List<String> a = args(t);
+            count(a, 1, 3, "#linear2d[list][xscale][zscale]", t);
+            return new LinearPattern(entries(a.get(0), r, null), LinearPattern.Mode.PLANE,
+                a.size() > 1 ? intArg(a.get(1), t) : 1, 1, a.size() > 2 ? intArg(a.get(2), t) : 1);
+        }
+        if (starts(lower, "#linear3d[", "#l3d[")) {
+            List<String> a = args(t);
+            count(a, 1, 4, "#linear3d[list][xscale][yscale][zscale]", t);
+            return new LinearPattern(entries(a.get(0), r, null), LinearPattern.Mode.SPACE,
+                a.size() > 1 ? intArg(a.get(1), t) : 1, a.size() > 2 ? intArg(a.get(2), t) : 1, a.size() > 3 ? intArg(a.get(3), t) : 1);
+        }
+        if (starts(lower, "#linear[", "#l[")) {
+            List<String> a = args(t);
+            count(a, 1, 1, "#linear[list]", t);
+            return new LinearPattern(entries(a.get(0), r, null), LinearPattern.Mode.SEQUENCE, 1, 1, 1);
+        }
+        if (lower.startsWith("#mask[")) {
+            List<String> a = args(t);
+            count(a, 2, 3, "#mask[mask][pattern][else pattern]", t);
+            return new MaskedPattern(MaskParser.parse(a.get(0)), PatternParser.parse(a.get(1), r),
+                a.size() > 2 ? PatternParser.parse(a.get(2), r) : null);
+        }
+        ShiftedPattern.Mode axis = starts(lower, "#!x[", "#nx[", "#nox[") ? ShiftedPattern.Mode.NO_X
+            : starts(lower, "#!y[", "#ny[", "#noy[") ? ShiftedPattern.Mode.NO_Y
+            : starts(lower, "#!z[", "#nz[", "#noz[") ? ShiftedPattern.Mode.NO_Z : null;
+        if (axis != null) {
+            List<String> a = args(t);
+            count(a, 1, 1, "#!x[pattern]", t);
+            return new ShiftedPattern(PatternParser.parse(a.get(0), r), axis, 0, 0, 0);
+        }
+        if (lower.startsWith("#offset[")) {
+            List<String> a = args(t);
+            count(a, 4, 4, "#offset[pattern][dx][dy][dz]", t);
+            return new ShiftedPattern(PatternParser.parse(a.get(0), r), ShiftedPattern.Mode.OFFSET,
+                intArg(a.get(1), t), intArg(a.get(2), t), intArg(a.get(3), t));
+        }
+        if (starts(lower, "#relative[", "#~[", "#r[", "#rel[")) {
+            List<String> a = args(t);
+            count(a, 1, 1, "#relative[pattern]", t);
+            return new ShiftedPattern(PatternParser.parse(a.get(0), r), ShiftedPattern.Mode.RELATIVE, 0, 0, 0);
+        }
+        SpreadPattern.Mode spread = starts(lower, "#spread[", "#randomoffset[") ? SpreadPattern.Mode.RANDOM
+            : lower.startsWith("#solidspread[") ? SpreadPattern.Mode.SOLID : null;
+        if (spread != null) {
+            List<String> a = args(t);
+            if (a.size() != 2 && a.size() != 4) throw new IllegalArgumentException("#spread[pattern][d] or [pattern][dx][dy][dz] — " + t);
+            int x = intArg(a.get(1), t);
+            int y = a.size() == 4 ? intArg(a.get(2), t) : x;
+            int z = a.size() == 4 ? intArg(a.get(3), t) : x;
+            return new SpreadPattern(PatternParser.parse(a.get(0), r), spread, x, y, z);
+        }
+        if (lower.startsWith("#surfacespread[")) {
+            List<String> a = args(t);
+            count(a, 2, 2, "#surfacespread[pattern][moves]", t);
+            return new SpreadPattern(PatternParser.parse(a.get(0), r), SpreadPattern.Mode.SURFACE, intArg(a.get(1), t), 0, 0);
+        }
+        if (starts(lower, "#typeswap[", "#ts[", "#swaptype[")) {
+            List<String> a = args(t);
+            count(a, 2, 2, "#typeswap[from][to]", t);
+            return new TypeSwapPattern(a.get(0), a.get(1), r);
+        }
+        if (starts(lower, "#buffer2d[", "#buffer[")) {
+            List<String> a = args(t);
+            count(a, 1, 1, "#buffer[pattern]", t);
+            return new BufferedPattern(PatternParser.parse(a.get(0), r), lower.startsWith("#buffer2d["));
+        }
+        NoisePickPattern.Kind noise = lower.startsWith("#simplex[") ? NoisePickPattern.Kind.SIMPLEX
+            : lower.startsWith("#rmf[") ? NoisePickPattern.Kind.RIDGED
+            : lower.startsWith("#voronoi[") ? NoisePickPattern.Kind.VORONOI
+            // BP's own #perlin[0.05](a,b) has a ( after the scale; FAWE's has a second [
+            : lower.matches("#perlin\\[[^\\]]*]\\[.*") ? NoisePickPattern.Kind.PERLIN : null;
+        if (noise != null) {
+            List<String> a = args(t);
+            count(a, 2, 2, "#" + noise.name().toLowerCase(Locale.ROOT) + "[scale][list]", t);
+            List<Double> w = new ArrayList<>();
+            Pattern[] list = entries(a.get(1), r, w);
+            double[] weights = new double[w.size()];
+            for (int i = 0; i < weights.length; i++) weights[i] = w.get(i);
+            return new NoisePickPattern(noise, doubleArg(a.get(0), t), list, weights);
+        }
+        return null;
+    }
+}

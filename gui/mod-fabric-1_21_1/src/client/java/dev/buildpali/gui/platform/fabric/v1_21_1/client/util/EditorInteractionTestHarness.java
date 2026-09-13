@@ -986,10 +986,13 @@ public final class EditorInteractionTestHarness {
         // 5) 마스크 브러시 (replace: dirt→stone) — 비파괴 + 마스크
         CASES.add(new Case("brush.replace_mask", 5,
             () -> { selRegion(5, 1, 9); GuiEditorPackets.op("set", "dirt"); },
+            () -> { },
             () -> {
                 GuiEditorPackets.configureBrush("replace", "stone", 4, 0, "dirt");
                 GuiEditorPackets.applyBrush(regionCenter(5), "dirt");
             },
+            // a cold first run's 1000-block set outlasted the act's wait (2.08 s) and the brush found no dirt
+            () -> countOf(MC, 5, "minecraft:dirt") >= 1000,
             () -> {
                 int stone = countOf(MC, 5, "minecraft:stone");
                 int dirt = countOf(MC, 5, "minecraft:dirt");
@@ -5659,6 +5662,90 @@ public final class EditorInteractionTestHarness {
                         + " (not the corners) diamond; #yaxis kept the sphere brush to the clicked layer"
                     : "FAIL #angle ramp gold " + rampGold + "/9 right " + rampRight + ", ~ adjacent " + adjacent + ", #yaxis disc " + disc;
             }, 11));
+
+        // FastAsyncWorldEdit 의 패턴 — #linear2d 로 x+z 짝홀 줄무늬(금/다이아)를 칠하고 #mask 로 금→에메랄드, 다이아→청금석.
+        //     동쪽 참나무 계단 줄 위에 #offset[#existing][0][-1][0] 이면 계단이 상태째 복사되고, 아래 줄에
+        //     #typeswap[oak][spruce] 면 가문비 계단(동쪽 그대로). 핫바에 금·다이아를 두고 #hotbar 면 그 둘만.
+        CASES.add(new Case("pattern.fawe_linear_offset_typeswap", 179,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(179);
+                runRaw("item replace entity @s hotbar.0 with minecraft:gold_block");
+                runRaw("item replace entity @s hotbar.1 with minecraft:diamond_block");
+                runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                runCommand("sel pos2 " + (r.getX() + 6) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                runCommand("edit set #linear2d[gold_block,diamond_block]");
+                runCommand("edit set #mask[gold_block][emerald_block][lapis_block]");
+                runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));
+                runCommand("sel pos2 " + (r.getX() + 4) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));
+                runCommand("edit set oak_stairs[facing=east]");
+                runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 4) + " " + (r.getZ() + 5));
+                runCommand("sel pos2 " + (r.getX() + 4) + " " + (r.getY() + 4) + " " + (r.getZ() + 5));
+                runCommand("edit set #offset[#existing][0][-1][0]");
+                runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));
+                runCommand("sel pos2 " + (r.getX() + 4) + " " + (r.getY() + 3) + " " + (r.getZ() + 5));
+                runCommand("edit set #typeswap[oak][spruce]");
+                runCommand("sel pos1 " + (r.getX() + 8) + " " + (r.getY() + 1) + " " + (r.getZ() + 8));
+                runCommand("sel pos2 " + (r.getX() + 10) + " " + (r.getY() + 1) + " " + (r.getZ() + 10));
+                runCommand("edit set #hotbar");
+                extraStep = 0;
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(179);
+                // the last job's block, then a moment for the rest
+                if (extraStep == 0 && serverHas(r.add(10, 1, 10), "minecraft:air")) return false;
+                return ++extraStep > 10;
+            },
+            () -> {
+                BlockPos r = regionMin(179);
+                int stripesRight = onServer(sv -> {
+                    int n = 0;
+                    for (int x = 1; x <= 6; x++) {
+                        BlockPos p = r.add(x, 1, 1);
+                        boolean even = Math.floorMod(p.getX() + p.getZ(), 2) == 0;
+                        var bs = sv.getOverworld().getBlockState(p);
+                        if (bs.isOf(even ? net.minecraft.block.Blocks.EMERALD_BLOCK : net.minecraft.block.Blocks.LAPIS_BLOCK)) n++;
+                    }
+                    return n;
+                }, -1);
+                String stairs = onServer(sv -> {
+                    StringBuilder sb = new StringBuilder();
+                    for (int x = 1; x <= 4; x++) {
+                        var low = sv.getOverworld().getBlockState(r.add(x, 3, 5));
+                        var high = sv.getOverworld().getBlockState(r.add(x, 4, 5));
+                        boolean lowOk = low.isOf(net.minecraft.block.Blocks.SPRUCE_STAIRS)
+                            && low.get(net.minecraft.block.StairsBlock.FACING) == net.minecraft.util.math.Direction.EAST;
+                        boolean highOk = high.isOf(net.minecraft.block.Blocks.OAK_STAIRS)
+                            && high.get(net.minecraft.block.StairsBlock.FACING) == net.minecraft.util.math.Direction.EAST;
+                        sb.append(lowOk ? 'S' : '.').append(highOk ? 'O' : '.');
+                    }
+                    return sb.toString();
+                }, "?");
+                // the player's hotbar holds whatever earlier runs left too: every cell must be one of its blocks
+                String hotbarCells = onServer(sv -> {
+                    var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
+                    java.util.Set<net.minecraft.block.Block> held = new java.util.HashSet<>();
+                    for (int s = 0; sp != null && s < 9; s++) {
+                        if (sp.getInventory().getStack(s).getItem() instanceof net.minecraft.item.BlockItem bi) held.add(bi.getBlock());
+                    }
+                    if (!held.contains(net.minecraft.block.Blocks.GOLD_BLOCK) || !held.contains(net.minecraft.block.Blocks.DIAMOND_BLOCK)) {
+                        return "hotbar lacks gold/diamond";
+                    }
+                    int n = 0;
+                    for (int x = 8; x <= 10; x++)
+                        for (int z = 8; z <= 10; z++)
+                            if (held.contains(sv.getOverworld().getBlockState(r.add(x, 1, z)).getBlock())) n++;
+                    return n + "/9 of " + held.size() + " hotbar blocks";
+                }, "?");
+                int hotbar = hotbarCells.startsWith("9/9") ? 9 : 0;
+                runRaw("item replace entity @s hotbar.0 with minecraft:air");
+                runRaw("item replace entity @s hotbar.1 with minecraft:air");
+                extraStep = 0;
+                boolean ok = stripesRight == 6 && stairs.equals("SOSOSOSO") && hotbar == 9;
+                return (ok ? "PASS " : "FAIL ") + "#linear2d + #mask stripes right " + stripesRight + "/6; stairs (S spruce below, O oak"
+                    + " copied above, all east) " + stairs + "; #hotbar cells from the hotbar " + hotbarCells;
+            }, 6));
 
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
         //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clip list 는 (전엔 없는 엔진 명령으로

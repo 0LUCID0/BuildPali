@@ -228,7 +228,7 @@ public final class MaskParser {
      * FAWE's bracketed arguments: "[stone][1][3]" gives stone, 1, 3 (brackets inside one nest, so
      * "[oak_stairs[facing=north]]" is one). Text without brackets is a single argument ("~stone").
      */
-    static List<String> richArgs(String s) {
+    public static List<String> richArgs(String s) {
         List<String> out = new ArrayList<>();
         String t = s == null ? "" : s.trim();
         if (!t.startsWith("[")) {

@@ -36,6 +36,11 @@ public final class SimplexNoise {
 
     private SimplexNoise() {}
 
+    /** Ken Perlin's permutation, for the other noises here (NoiseFunctions). */
+    static int perm(int i) {
+        return PERM[i & 511];
+    }
+
     private static int floor(double v) {
         int i = (int) v;
         return v < i ? i - 1 : i;
