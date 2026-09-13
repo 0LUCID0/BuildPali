@@ -167,7 +167,8 @@ class MaskPatternSyntaxTest {
 
     @Test
     void nonsenseIsRefusedNotSilentlyEmpty() {
-        for (String bad : new String[]{"~stone", "*oak_log", "stone!", "not a block", "$", "##", "^[]", "@stone"}) {
+        // ~stone is FAWE's adjacent mask now (FaweMaskSyntaxTest); a bare ~ still says nothing
+        for (String bad : new String[]{"~", "*oak_log", "stone!", "not a block", "$", "##", "^[]", "@stone"}) {
             assertThrows(IllegalArgumentException.class, () -> MaskParser.parse(bad), bad);
         }
         assertThrows(IllegalArgumentException.class, () -> MaskParser.parse("stonee"), "unknown block (the game says)");

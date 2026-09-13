@@ -93,7 +93,7 @@ public final class BrushApplyExecutor {
                 var sel = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getPlayerSelection(playerId);
                 boolean hasSel = sel != null && sel.isComplete();
                 dev.buildpali.core.logic.edit.mask.MaskBinding.bind(mask, worldAccess,
-                    hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null);
+                    hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, target);   // #xaxis: through the click
             }
 
             // FastAsyncWorldEdit's source mask and transform: the brush's own, or the player's global ones
@@ -110,7 +110,7 @@ public final class BrushApplyExecutor {
                 var sel = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getPlayerSelection(playerId);
                 boolean hasSel = sel != null && sel.isComplete();
                 dev.buildpali.core.logic.edit.mask.MaskBinding.bind(source, worldAccess,
-                    hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null);
+                    hasSel ? sel.getMin() : null, hasSel ? sel.getMax() : null, target);
             }
             final Mask sm = source;
             final var transform = dev.buildpali.core.platform.fabric.v1_21_1.service.BrushExtras.transform(brush, playerId);

@@ -5589,6 +5589,77 @@ public final class EditorInteractionTestHarness {
                     : "FAIL loaded brush painted " + painted + ", saved mask kept the stone " + masked + ", listed " + listed;
             }, 2));
 
+        // FastAsyncWorldEdit 의 마스크 — #angle: 45도 계단(기둥 5개, 폭 3)에 replace #angle[40d][50d] 금이면 가운데 줄
+        //     안쪽 기둥 3개(9블록)만 금(가장자리는 옆이 비어 가파르다). ~[gold_block]: 금이 가운데인 돌 3×3 판에
+        //     replace 하면 옆 4칸만 다이아(모서리는 대각선이라 그대로). #yaxis: 구 브러시에 마스크를 걸면 클릭한 층만(원판).
+        CASES.add(new Case("mask.fawe_adjacent_angle_yaxis", 178,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(178);
+                for (int x = 1; x <= 5; x++) {
+                    runCommand("sel pos1 " + (r.getX() + x) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                    runCommand("sel pos2 " + (r.getX() + x) + " " + (r.getY() + x) + " " + (r.getZ() + 3));
+                    runCommand("edit set stone");
+                }
+                runCommand("sel pos1 " + (r.getX() + 8) + " " + (r.getY() + 1) + " " + (r.getZ() + 8));
+                runCommand("sel pos2 " + (r.getX() + 10) + " " + (r.getY() + 1) + " " + (r.getZ() + 10));
+                runCommand("edit set stone");
+                setOne(r.add(9, 1, 9), "gold_block");
+                setOne(r.add(8, 6, 4), "stone");
+                extraStep = 0;
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(178);
+                int step = extraStep++;
+                if (step == 0) {
+                    if (!(serverHas(r.add(5, 5, 3), "minecraft:stone") && serverHas(r.add(9, 1, 9), "minecraft:gold_block")
+                            && serverHas(r.add(8, 6, 4), "minecraft:stone"))) {
+                        extraStep = 0;
+                        return false;
+                    }
+                    runCommand("sel pos1 " + (r.getX() + 1) + " " + (r.getY() + 1) + " " + (r.getZ() + 1));
+                    runCommand("sel pos2 " + (r.getX() + 5) + " " + (r.getY() + 5) + " " + (r.getZ() + 3));
+                    runCommand("edit replace #angle[40d][50d] gold_block");
+                    runCommand("sel pos1 " + (r.getX() + 8) + " " + (r.getY() + 1) + " " + (r.getZ() + 8));
+                    runCommand("sel pos2 " + (r.getX() + 10) + " " + (r.getY() + 1) + " " + (r.getZ() + 10));
+                    runCommand("edit replace ~[gold_block] diamond_block");
+                    runRaw("item replace entity @s weapon.mainhand with minecraft:stick");
+                    runCommand("brush sphere gold_block 2");
+                    runCommand("brush mask #yaxis");
+                    teleportLooking(r.add(8, 10, 4), 0f, 90f);
+                }
+                if (step == 12) rightClickBlock(r.add(8, 6, 4));
+                return step > 40;
+            },
+            () -> {
+                BlockPos r = regionMin(178);
+                int rampGold = onServer(sv -> {
+                    int n = 0;
+                    for (int x = 1; x <= 5; x++)
+                        for (int y = 1; y <= 5; y++)
+                            for (int z = 1; z <= 3; z++)
+                                if (sv.getOverworld().getBlockState(r.add(x, y, z)).isOf(net.minecraft.block.Blocks.GOLD_BLOCK)) n++;
+                    return n;
+                }, -1);
+                boolean rampRight = rampGold == 9 && serverHas(r.add(3, 3, 2), "minecraft:gold_block")
+                    && serverHas(r.add(3, 3, 1), "minecraft:stone") && serverHas(r.add(1, 1, 2), "minecraft:stone")
+                    && serverHas(r.add(5, 5, 2), "minecraft:stone");
+                boolean adjacent = serverHas(r.add(8, 1, 9), "minecraft:diamond_block") && serverHas(r.add(10, 1, 9), "minecraft:diamond_block")
+                    && serverHas(r.add(9, 1, 8), "minecraft:diamond_block") && serverHas(r.add(9, 1, 10), "minecraft:diamond_block")
+                    && serverHas(r.add(8, 1, 8), "minecraft:stone") && serverHas(r.add(10, 1, 10), "minecraft:stone")
+                    && serverHas(r.add(9, 1, 9), "minecraft:gold_block");
+                boolean disc = serverHas(r.add(10, 6, 4), "minecraft:gold_block") && serverHas(r.add(8, 6, 6), "minecraft:gold_block")
+                    && serverHas(r.add(8, 7, 4), "minecraft:air") && serverHas(r.add(8, 5, 4), "minecraft:air");
+                runCommand("brush none");
+                runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+                extraStep = 0;
+                return (rampRight && adjacent && disc)
+                    ? "PASS #angle[40d][50d] turned the 9 blocks of the ramp's 45-degree middle gold; ~[gold_block] the 4 side cells"
+                        + " (not the corners) diamond; #yaxis kept the sphere brush to the clicked layer"
+                    : "FAIL #angle ramp gold " + rampGold + "/9 right " + rampRight + ", ~ adjacent " + adjacent + ", #yaxis disc " + disc;
+            }, 11));
+
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
         //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clip list 는 (전엔 없는 엔진 명령으로
         //     갔다) 각자 답한다.

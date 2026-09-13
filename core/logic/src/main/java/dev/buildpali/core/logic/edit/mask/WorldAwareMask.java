@@ -75,6 +75,14 @@ public interface WorldAwareMask extends Mask {
         default BlockPos3i selectionMax() {
             return null;
         }
+
+        /**
+         * Where the edit starts, for FAWE's #xaxis / #yaxis / #zaxis: a brush's clicked block, a
+         * region edit's first corner. Null when unknown (those masks then take the first block tested).
+         */
+        default BlockPos3i origin() {
+            return null;
+        }
     }
 
     // -------------------------------------------------------------------------

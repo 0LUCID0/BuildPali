@@ -151,6 +151,10 @@ public final class MaskParser {
             }
             case '^':
                 return stateMask(token);
+            case '~':   // FAWE: ~[mask][min][max] — that many of the six neighbours match
+                return adjacent(rest, false, token);
+            case '/':   // FAWE: /[min][max][-o] — the slope (same as #angle)
+                return slope(SlopeMask.Kind.ANGLE, rest, token);
             case '#':
                 if (rest.startsWith("#")) {
                     String tag = rest.substring(1).trim();
@@ -217,8 +221,118 @@ public final class MaskParser {
     /** What the user probably meant, for the refusal message. */
     private static String hint(String item) {
         if (item.startsWith("*")) return " (random states are pattern syntax, for the block to put)";
-        if (item.startsWith("~")) return " (FAWE's adjacent mask isn't supported; try #offset[dx,dy,dz]block)";
         return " — not a block id or a known mask";
+    }
+
+    /**
+     * FAWE's bracketed arguments: "[stone][1][3]" gives stone, 1, 3 (brackets inside one nest, so
+     * "[oak_stairs[facing=north]]" is one). Text without brackets is a single argument ("~stone").
+     */
+    static List<String> richArgs(String s) {
+        List<String> out = new ArrayList<>();
+        String t = s == null ? "" : s.trim();
+        if (!t.startsWith("[")) {
+            if (!t.isEmpty()) out.add(t);
+            return out;
+        }
+        int depth = 0;
+        int start = 0;
+        for (int i = 0; i < t.length(); i++) {
+            char ch = t.charAt(i);
+            if (ch == '[') {
+                if (depth == 0) start = i + 1;
+                depth++;
+            } else if (ch == ']') {
+                depth--;
+                if (depth < 0) throw new IllegalArgumentException("Stray ] in " + s);
+                if (depth == 0) out.add(t.substring(start, i).trim());
+            } else if (depth == 0 && !Character.isWhitespace(ch)) {
+                throw new IllegalArgumentException("Arguments go in brackets, [a][b]: " + s);
+            }
+        }
+        if (depth != 0) throw new IllegalArgumentException("Unclosed [ in " + s);
+        return out;
+    }
+
+    private static int intArg(String s, String token) {
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Not a whole number: '" + s + "' in " + token);
+        }
+    }
+
+    private static double doubleArg(String s, String token) {
+        try {
+            return Double.parseDouble(s.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Not a number: '" + s + "' in " + token);
+        }
+    }
+
+    /** FAWE's ~[mask][min][max] (all six faces) and #beside[mask][min][max] (the four sideways). */
+    private static Mask adjacent(String args, boolean sideways, String token) {
+        List<String> a = richArgs(args);
+        if (a.isEmpty() || a.size() > 3) {
+            throw new IllegalArgumentException((sideways ? "#beside" : "~") + "[mask][min][max] — " + token);
+        }
+        Mask inner = parse(a.get(0));
+        int min = a.size() > 1 ? intArg(a.get(1), token) : -1;
+        int max = a.size() > 2 ? intArg(a.get(2), token) : -1;
+        if (min == -1 && max == -1) {   // FAWE: any one
+            min = 1;
+            max = 8;
+        } else if (max == -1) {
+            max = min;
+        }
+        return new AdjacentMask(inner, min, max, sideways);
+    }
+
+    /** FAWE's #angle / #roc / #extrema [min][max][-o]. */
+    private static Mask slope(SlopeMask.Kind kind, String args, String token) {
+        boolean overlay = false;
+        List<String> bounds = new ArrayList<>();
+        for (String a : richArgs(args)) {
+            if (a.equalsIgnoreCase("-o")) overlay = true;
+            else bounds.add(a);
+        }
+        if (bounds.size() != 2) {
+            throw new IllegalArgumentException("#" + kind.name().toLowerCase(java.util.Locale.ROOT)
+                + "[min][max] (degrees with d, -o for exposed blocks only) — " + token);
+        }
+        try {
+            double[] b = SlopeMask.bounds(bounds.get(0), bounds.get(1));
+            return new SlopeMask(kind, b[0], b[1], overlay);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Not an angle: " + token);
+        }
+    }
+
+    /** FAWE's bracketed special masks (#angle[..], #simplex[..], #offset[x][y][z][mask] ...), or null. */
+    private static Mask faweSpecial(String keyword) {
+        String lower = keyword.trim().toLowerCase(java.util.Locale.ROOT);
+        String token = "#" + keyword;
+        if (lower.startsWith("angle[")) return slope(SlopeMask.Kind.ANGLE, keyword.substring(5), token);
+        if (lower.startsWith("roc[")) return slope(SlopeMask.Kind.ROC, keyword.substring(3), token);
+        if (lower.startsWith("extrema[")) return slope(SlopeMask.Kind.EXTREMA, keyword.substring(7), token);
+        if (lower.startsWith("beside[")) return adjacent(keyword.substring(6), true, token);
+        if (lower.startsWith("surfaceangle[")) {
+            List<String> a = richArgs(keyword.substring(12));
+            if (a.size() < 2 || a.size() > 3) throw new IllegalArgumentException("#surfaceangle[min][max][size] — " + token);
+            return new SurfaceAngleMask(doubleArg(a.get(0), token), doubleArg(a.get(1), token),
+                a.size() > 2 ? intArg(a.get(2), token) : 1);
+        }
+        if (lower.startsWith("simplex[")) {
+            List<String> a = richArgs(keyword.substring(7));
+            if (a.size() != 3) throw new IllegalArgumentException("#simplex[scale][min][max] (min, max 0..100) — " + token);
+            return new SimplexMask(doubleArg(a.get(0), token), doubleArg(a.get(1), token), doubleArg(a.get(2), token));
+        }
+        if (lower.startsWith("offset[")) {   // FAWE's spelling of BP's #offset[dx,dy,dz]mask
+            List<String> a = richArgs(keyword.substring(6));
+            if (a.size() != 4) throw new IllegalArgumentException("#offset[dx][dy][dz][mask] — " + token);
+            return new OffsetMask(intArg(a.get(0), token), intArg(a.get(1), token), intArg(a.get(2), token), parse(a.get(3)));
+        }
+        return null;
     }
 
     private static Mask heightMask(String s) {
@@ -298,7 +412,16 @@ public final class MaskParser {
             return new BrightnessMask(minL, maxL, sky);
         }
 
+        Mask fawe = faweSpecial(keyword);
+        if (fawe != null) return fawe;
+
         switch (keyword.trim().toLowerCase(java.util.Locale.ROOT)) {
+            case "xaxis":       // FAWE: the layer through where the edit starts
+                return new AxisMask(0);
+            case "yaxis":
+                return new AxisMask(1);
+            case "zaxis":
+                return new AxisMask(2);
             case "solid":       // WorldEdit: blocks that stop movement (the game knows which)
                 return (pos, blockId) -> blockId != null
                     && PlatformBlockInfo.get().isSolid(PlatformBlockInfo.namespaced(blockId));
@@ -400,7 +523,14 @@ public final class MaskParser {
                "  #ore #natural #liquid #wood #leaves\n" +
                "  #noise[0.1,0.7]          - Perlin noise (scale, threshold)\n" +
                "  #brightness[0][4][sky?]  - Light level\n" +
-               "  #offset[0,-1,0]stone     - The block at that offset matches\n" +
+               "  #offset[0,-1,0]stone     - The block at that offset matches (FAWE: #offset[0][-1][0][stone])\n" +
+               "  ~[stone][1][3]           - 1 to 3 of the six neighbours are stone (FAWE; ~stone = any)\n" +
+               "  #beside[stone][1][4]     - The same, the four sideways neighbours only\n" +
+               "  #angle[0d][30d] (/[..])  - Ground slope, degrees or rise/run; -o exposed only (FAWE)\n" +
+               "  #roc[..] #extrema[..]    - How sharply the slope bends / peaks and pits (FAWE)\n" +
+               "  #surfaceangle[0][45][1]  - Surface facing within those degrees of up (FAWE)\n" +
+               "  #simplex[20][40][60]     - A band of simplex noise, 0..100 (FAWE)\n" +
+               "  #xaxis #yaxis #zaxis     - The layer through where the edit starts (FAWE)\n" +
                "  y>64  y<128  y=64..128   - Height\n" +
                "  a b   a & b              - Both (space or &)\n" +
                "  a | b                    - Either\n";

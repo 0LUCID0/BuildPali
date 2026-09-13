@@ -18,6 +18,12 @@ public final class MaskBinding {
 
     /** A world accessor over {@code world}, with {@code pos1}/{@code pos2} as the selection (either may be null). */
     public static WorldAwareMask.WorldAccessor accessor(final WorldAccess world, BlockPos3i pos1, BlockPos3i pos2) {
+        return accessor(world, pos1, pos2, pos1);
+    }
+
+    /** The same, with {@code origin} as where the edit starts (a brush's clicked block). */
+    public static WorldAwareMask.WorldAccessor accessor(final WorldAccess world, BlockPos3i pos1, BlockPos3i pos2,
+                                                        final BlockPos3i origin) {
         final BlockPos3i min = pos1 == null || pos2 == null ? null : BlockPos3i.of(
             Math.min(pos1.getX(), pos2.getX()), Math.min(pos1.getY(), pos2.getY()), Math.min(pos1.getZ(), pos2.getZ()));
         final BlockPos3i max = pos1 == null || pos2 == null ? null : BlockPos3i.of(
@@ -49,6 +55,11 @@ public final class MaskBinding {
             public BlockPos3i selectionMax() {
                 return max;
             }
+
+            @Override
+            public BlockPos3i origin() {
+                return origin;
+            }
         };
     }
 
@@ -56,5 +67,11 @@ public final class MaskBinding {
     public static Mask bind(Mask mask, WorldAccess world, BlockPos3i pos1, BlockPos3i pos2) {
         if (mask == null) return null;
         return WorldAwareMask.bindIfAware(mask, accessor(world, pos1, pos2));
+    }
+
+    /** The same, with {@code origin} as where the edit starts (a brush's clicked block). */
+    public static Mask bind(Mask mask, WorldAccess world, BlockPos3i pos1, BlockPos3i pos2, BlockPos3i origin) {
+        if (mask == null) return null;
+        return WorldAwareMask.bindIfAware(mask, accessor(world, pos1, pos2, origin));
     }
 }
