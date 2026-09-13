@@ -56,7 +56,8 @@ public final class EditSpeedBenchmark {
     /** One timed command: {@code expect} is a block id, or null for what was there before the first edit. */
     private record Step(String engine, String name, Box box, boolean select, String command, String expect, boolean warmup) {}
 
-    private record Timing(String engine, String name, long blocks, double ms, double longestGapMs, int ticks, boolean ok) {}
+    /** {@code wrong}: blocks in the box that aren't what the step should have left, counted after it (-1: not counted). */
+    private record Timing(String engine, String name, long blocks, double ms, double longestGapMs, int ticks, boolean ok, long wrong) {}
 
     private static final List<Step> STEPS = new ArrayList<>();
     private static final List<Timing> RESULTS = new ArrayList<>();
@@ -104,6 +105,8 @@ public final class EditSpeedBenchmark {
                     ServerWorld w = server.getOverworld();
                     for (Step s : STEPS) for (BlockPos p : s.box().samples()) ORIGINAL.putIfAbsent(p, id(w, p));
                 });
+                long notAir = ORIGINAL.values().stream().filter(v -> !v.equals("minecraft:air")).count();
+                NOTES.add("samples not air before the edits: " + notAir + (notAir > 0 ? " (terrain, or a run cut short: the times may be off)" : ""));
                 stage = 1;
                 wait = 40;
             }
@@ -149,10 +152,15 @@ public final class EditSpeedBenchmark {
                 if (!finished && !timedOut) return false;
                 running = false;
                 double ms = ((finished ? opEnd : System.nanoTime()) - opStart) / 1e6;
-                Timing t = new Timing(s.engine(), s.name(), s.box().volume(), ms, longestGap / 1e6, ticks, finished);
+                // the samples say when; every block of the box says whether it all happened (an undo that missed
+                // part of an edit passed on 16 samples)
+                long[] wrong = {-1};
+                onServer(server, () -> wrong[0] = wrongBlocks(server.getOverworld(), s));
+                Timing t = new Timing(s.engine(), s.name(), s.box().volume(), ms, longestGap / 1e6, ticks, finished, wrong[0]);
                 if (!s.warmup()) RESULTS.add(t);
-                LOGGER.info("[Bench] {} {} ({} blocks): {} ms, longest tick gap {} ms over {} ticks{}", s.engine(), s.name(),
-                    s.box().volume(), String.format("%.0f", ms), String.format("%.0f", longestGap / 1e6), ticks, finished ? "" : " — TIMED OUT");
+                LOGGER.info("[Bench] {} {} ({} blocks): {} ms, longest tick gap {} ms over {} ticks, {} wrong{}", s.engine(), s.name(),
+                    s.box().volume(), String.format("%.0f", ms), String.format("%.0f", longestGap / 1e6), ticks, wrong[0],
+                    finished ? "" : " — TIMED OUT");
                 stepIdx++;
                 stage = 1;
                 wait = 60;   // let the chunk saves and garbage from the last one settle
@@ -167,8 +175,10 @@ public final class EditSpeedBenchmark {
         ServerTickEvents.END_SERVER_TICK.register(EditSpeedBenchmark::onTickEnd);
         seed = server.getOverworld().getSeed();
         BlockPos p = client.player.getBlockPos();
+        // a new strip each run: a run cut short leaves its blocks behind, and a box already full looks done at once
+        int strip = (int) ((System.currentTimeMillis() / 1000) % 64);
         int bx = ((p.getX() + 640) >> 4) << 4;
-        int bz = ((p.getZ() + 640) >> 4) << 4;
+        int bz = ((p.getZ() + 640 + strip * 256) >> 4) << 4;
         String[][] engines = {
             {"WorldEdit", "//set stone", "//replace stone dirt", "//undo"},
             {"BuildPali", "/bp edit set stone", "/bp edit replace stone dirt", "/bp history undo"},
@@ -191,6 +201,7 @@ public final class EditSpeedBenchmark {
             FORCELOAD.add(new int[]{x0, bz, x0 + 175, bz + 199});
             FORCELOAD.add(new int[]{x0 + 176, bz, x0 + 359, bz + 199});
         }
+        run(server, "/forceload remove all");   // an earlier run's, if it was cut short
         for (int[] f : FORCELOAD) run(server, "/forceload add " + f[0] + " " + f[1] + " " + f[2] + " " + f[3]);
         // WorldEdit's //set must be WorldEdit's: BuildPali's preset takes a // name only where WorldEdit has none
         onServer(server, () -> {
@@ -250,6 +261,22 @@ public final class EditSpeedBenchmark {
         return true;
     }
 
+    /** Blocks in the step's box that aren't what it should have left (an undo of a set: air, the boxes start empty). */
+    private static long wrongBlocks(ServerWorld w, Step s) {
+        net.minecraft.block.Block want = Registries.BLOCK.get(net.minecraft.util.Identifier.of(s.expect() != null ? s.expect() : "minecraft:air"));
+        Box b = s.box();
+        BlockPos.Mutable p = new BlockPos.Mutable();
+        long wrong = 0;
+        for (int x = b.x1(); x <= b.x2(); x++) {
+            for (int y = b.y1(); y <= b.y2(); y++) {
+                for (int z = b.z1(); z <= b.z2(); z++) {
+                    if (w.getBlockState(p.set(x, y, z)).getBlock() != want) wrong++;
+                }
+            }
+        }
+        return wrong;
+    }
+
     /** BuildPali's running and waiting jobs, server-wide. */
     private static int bpJobs() {
         try {
@@ -290,11 +317,14 @@ public final class EditSpeedBenchmark {
         sb.append("BuildPali edit speed benchmark (integrated server)\n");
         sb.append("==================================================\n");
         for (String n : NOTES) sb.append("  ").append(n).append('\n');
-        sb.append(String.format("  %-10s %-16s %10s %10s %12s %6s  %s%n", "engine", "step", "blocks", "ms", "longest gap", "ticks", "done"));
+        sb.append(String.format("  %-10s %-16s %10s %10s %12s %6s %10s  %s%n", "engine", "step", "blocks", "ms", "longest gap", "ticks", "wrong", "done"));
         for (Timing t : RESULTS) {
-            sb.append(String.format("  %-10s %-16s %,10d %,10.0f %9.0f ms %6d  %s%n", t.engine(), t.name(), t.blocks(), t.ms(),
-                t.longestGapMs(), t.ticks(), t.ok() ? "yes" : "TIMED OUT"));
+            sb.append(String.format("  %-10s %-16s %,10d %,10.0f %9.0f ms %6d %,10d  %s%n", t.engine(), t.name(), t.blocks(), t.ms(),
+                t.longestGapMs(), t.ticks(), t.wrong(), t.ok() ? "yes" : "TIMED OUT"));
         }
+        // nothing of ours stays loaded: forceloaded chunks outlive the run, and the next one ticked both
+        MinecraftServer server = client.getServer();
+        if (server != null) run(server, "/forceload remove all");
         String text = sb.toString();
         for (String line : text.split("\n")) LOGGER.info("[Bench] {}", line);
         try {
