@@ -6261,6 +6261,8 @@ public final class EditorInteractionTestHarness {
                     // the flows: every address a page, written in full; and how many single commands have a step
                     m.put("flowProblems", helpReport(sp.getCommandSource(), "flowProblems"));
                     m.put("flowCoverage", helpReport(sp.getCommandSource(), "flowCoverage"));
+                    // every command's page says what it does: a written entry, or help.cmd.<path>
+                    m.put("undescribed", helpReport(sp.getCommandSource(), "undescribed"));
                     return m;
                 }, new java.util.HashMap<String, List<String>>());
                 // an option word has no page of its own
@@ -6271,6 +6273,8 @@ public final class EditorInteractionTestHarness {
                 }
                 List<String> flowProblems = tree.getOrDefault("flowProblems", List.of("?"));
                 List<String> coverage = tree.getOrDefault("flowCoverage", List.of("?", "?"));
+                List<String> undescribed = tree.getOrDefault("undescribed", List.of("?"));
+                LOGGER.info("[EditorTest]   undescribed ({}): {}", undescribed.size(), undescribed);
                 List<String> paths = tree.getOrDefault("paths", List.of());
                 List<String> unreached = new ArrayList<>();
                 for (String p : paths) if (!read.contains(p)) unreached.add(p);
@@ -6311,13 +6315,15 @@ public final class EditorInteractionTestHarness {
                 extraStep = 0;
                 boolean ok = dead.isEmpty() && noWayUp.isEmpty() && unreached.isEmpty() && shadowing.isEmpty() && broken.isEmpty()
                     && optionPages.isEmpty() && flowProblems.isEmpty() && coverage.size() == 2 && coverage.get(0).equals(coverage.get(1))
+                    && undescribed.isEmpty()
                     && syntax && arg && paths.size() > 300 && groupPages > 20;
                 return (ok ? "PASS " : "FAIL ") + helpPages.size() + " pages (" + groupPages + " groups, " + commandPages + " commands), "
                     + paths.size() + " named commands registered, " + suggested.size() + " commands to type;"
                     + " dead links " + dead + ", no way up " + noWayUp + ", commands without a page " + unreached
                     + ", groups hiding a command " + shadowing + ", broken " + broken + ", option words with a page " + optionPages
                     + "; flow problems " + flowProblems + "; single commands with a flow step " + coverage.get(0) + "/" + coverage.get(1)
-                    + " (without: " + coverage.subList(2, coverage.size()) + "); syntax pages " + syntax
+                    + " (without: " + coverage.subList(2, coverage.size()) + "); commands without a description " + undescribed.size()
+                    + "; syntax pages " + syntax
                     + "; edit set $<arg> used the arg " + arg;
             }, 2));
 

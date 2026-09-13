@@ -502,10 +502,7 @@ public final class HelpCommands {
             case SYNTAX -> "help.syntax." + t.category() + ".desc";
             case CATEGORY -> t.help() != null ? t.help().description() : categoryDesc(t.category());
             case GROUP -> t.help().description();
-            case COMMAND -> {
-                Entry e = entryAt(source, t.category(), t.path());
-                yield e == null ? null : e.cmd().description();
-            }
+            case COMMAND -> descKey(source, t.category(), t.path());
         };
         return key == null ? "" : BuildPaliCoreFabricMod.getLocalizedString(key);
     }
@@ -659,7 +656,43 @@ public final class HelpCommands {
     private static MutableText treeItem(List<String> at, String name, String usage) {
         List<String> path = new ArrayList<>(at);
         path.add(name);
-        return commandItem(path, 1, usage.length() > name.length() ? usage.substring(name.length()).trim() : "", null);
+        String key = pathDescKey(path);
+        return commandItem(path, 1, usage.length() > name.length() ? usage.substring(name.length()).trim() : "",
+            key == null ? null : BuildPaliCoreFabricMod.getLocalizedString(key));
+    }
+
+    /** help.cmd.&lt;path&gt; ("help.cmd.edit.regen"): the description of a command no entry describes, when the lang has it. */
+    private static String pathDescKey(List<String> path) {
+        String key = "help.cmd." + String.join(".", path);
+        return BuildPaliCoreFabricMod.getLocalizedString(key).equals(key) ? null : key;
+    }
+
+    /** A command's description key: its written entry's, else its help.cmd.&lt;path&gt;; null when it has none. */
+    private static String descKey(ServerCommandSource source, String category, List<String> path) {
+        Entry e = entryAt(source, category, path);
+        return e != null ? e.cmd().description() : pathDescKey(path);
+    }
+
+    /**
+     * The commands whose page has no description — no written entry and no help.cmd.&lt;path&gt; — by address (not
+     * /bp tool brush, which is /bp brush again). Empty when all is well; help.covers_every_command runs it.
+     */
+    public static List<String> undescribed(ServerCommandSource source) {
+        List<String> out = new ArrayList<>();
+        for (String cat : categories(source)) listUndescribed(source, cat, new ArrayList<>(List.of(cat)), out);
+        return out;
+    }
+
+    private static void listUndescribed(ServerCommandSource source, String category, List<String> at, List<String> out) {
+        for (String child : namedChildren(source, at).keySet()) {
+            List<String> path = new ArrayList<>(at);
+            path.add(child);
+            if (String.join(" ", path).equals("tool brush")) continue;
+            // a family group (history sel) is described by its group; its page is the group's
+            Target t = resolve(source, path);
+            if (t != null && t.kind() == Kind.COMMAND && descKey(source, category, path) == null) out.add(String.join(" ", path));
+            listUndescribed(source, category, path, out);
+        }
     }
 
     /** A command to type: click to put it in the chat box, without its placeholders. */
@@ -833,7 +866,8 @@ public final class HelpCommands {
         }
         crumbs.add(new Crumb(path.get(path.size() - 1), null));
         header(source, crumbs);
-        if (entry != null) description(source, entry.cmd().description());
+        String desc = descKey(source, category, path);
+        if (desc != null) description(source, desc);
         CommandNode<ServerCommandSource> node = treeNode(source, path);
         Map<String, String> under = namedChildren(source, path);
         String address = String.join(" ", path);
