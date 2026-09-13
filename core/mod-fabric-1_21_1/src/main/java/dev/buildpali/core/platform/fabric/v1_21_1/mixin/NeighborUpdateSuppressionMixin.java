@@ -24,24 +24,24 @@ public abstract class NeighborUpdateSuppressionMixin {
 
     @Inject(method = "updateNeighborsAlways", at = @At("HEAD"), cancellable = true, require = 1)
     private void buildpali$quietAlways(BlockPos pos, Block sourceBlock, CallbackInfo ci) {
-        if (PlacementPhysics.suppressing()) ci.cancel();
+        if (PlacementPhysics.dropNeighborUpdates()) ci.cancel();
     }
 
     @Inject(method = "updateNeighborsExcept", at = @At("HEAD"), cancellable = true, require = 1)
     private void buildpali$quietExcept(BlockPos pos, Block sourceBlock, Direction direction, CallbackInfo ci) {
-        if (PlacementPhysics.suppressing()) ci.cancel();
+        if (PlacementPhysics.dropNeighborUpdates()) ci.cancel();
     }
 
     @Inject(method = "updateNeighbor(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;Lnet/minecraft/util/math/BlockPos;)V",
             at = @At("HEAD"), cancellable = true, require = 1)
     private void buildpali$quietOne(BlockPos pos, Block sourceBlock, BlockPos sourcePos, CallbackInfo ci) {
-        if (PlacementPhysics.suppressing()) ci.cancel();
+        if (PlacementPhysics.dropNeighborUpdates()) ci.cancel();
     }
 
     @Inject(method = "updateNeighbor(Lnet/minecraft/block/BlockState;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/block/Block;Lnet/minecraft/util/math/BlockPos;Z)V",
             at = @At("HEAD"), cancellable = true, require = 1)
     private void buildpali$quietOneState(BlockState state, BlockPos pos, Block sourceBlock, BlockPos sourcePos,
                                          boolean notify, CallbackInfo ci) {
-        if (PlacementPhysics.suppressing()) ci.cancel();
+        if (PlacementPhysics.dropNeighborUpdates()) ci.cancel();
     }
 }

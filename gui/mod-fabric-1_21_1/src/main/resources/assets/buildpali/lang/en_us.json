@@ -225,6 +225,7 @@
   "gui.panel.edit.btn_air": "Clear (Air)",
   "gui.panel.edit.physics_off": "Physics: off (sand stays, water still)",
   "gui.panel.edit.physics_on": "Physics: on (sand falls, fluids flow)",
+  "gui.panel.edit.side_effects": "Side effects, one by one (/perf)...",
   "gui.panel.brush.type": "§7Brush Type:",
   "gui.panel.badge.edit": "§b[Edit] §7Fill/Replace/Basic",
   "gui.panel.badge.brush": "§b[Brush] §73D Sculpting & Painting",

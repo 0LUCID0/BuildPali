@@ -9,6 +9,7 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.UtilCommandExecutor;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
@@ -361,6 +362,24 @@ public final class UtilCommands {
             .then(CommandManager.literal("off")
                 .executes(ctx -> executePhysics(ctx, false))));
 
+        // ========== PERF (WorldEdit's //perf: side effects one by one) ==========
+        util.then(CommandManager.literal("perf")
+            .executes(UtilCommands::perfBox)
+            .then(CommandManager.argument("effect", StringArgumentType.word())
+                .suggests((ctx, builder) -> {
+                    for (SideEffects.Effect e : SideEffects.Effect.values()) builder.suggest(e.id());
+                    builder.suggest("all");
+                    return builder.buildFuture();
+                })
+                .executes(ctx -> perf(ctx, StringArgumentType.getString(ctx, "effect"), null))
+                .then(CommandManager.argument("state", StringArgumentType.word())
+                    .suggests((ctx, builder) -> {
+                        for (SideEffects.State s : SideEffects.State.values()) builder.suggest(s.id());
+                        return builder.buildFuture();
+                    })
+                    .executes(ctx -> perf(ctx, StringArgumentType.getString(ctx, "effect"),
+                        StringArgumentType.getString(ctx, "state"))))));
+
         // ========== TIMEOUT (WorldEdit's //timeout) ==========
         util.then(CommandManager.literal("timeout")
             .executes(ctx -> timeout(ctx, -1))
@@ -472,6 +491,94 @@ public final class UtilCommands {
             : !dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.isEnabled(id);
         dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.setEnabled(id, next);
         ctx.getSource().sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(next ? "msg.physics.on" : "msg.physics.off"), false);
+        return 1;
+    }
+
+    private static String effectName(SideEffects.Effect e) {
+        return dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getLocalizedString("msg.perf.effect." + e.id());
+    }
+
+    private static String stateName(SideEffects.State s) {
+        return dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getLocalizedString("msg.perf.state." + s.id());
+    }
+
+    /** {@code /bp util perf}: each side effect with its states, the current one lit, the others clickable. */
+    private static int perfBox(CommandContext<ServerCommandSource> ctx) {
+        var player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        SideEffects.Settings now = SideEffects.of(player.getUuidAsString());
+        net.minecraft.text.MutableText box = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.title")
+            .formatted(net.minecraft.util.Formatting.GOLD);
+        for (SideEffects.Effect e : SideEffects.Effect.values()) {
+            net.minecraft.text.MutableText line = net.minecraft.text.Text.literal("\n ");
+            SideEffects.State[] shown = e.canDelay ? SideEffects.State.values()
+                : new SideEffects.State[]{SideEffects.State.ON, SideEffects.State.OFF};
+            for (SideEffects.State s : shown) {
+                net.minecraft.text.MutableText opt = net.minecraft.text.Text.literal("[" + stateName(s) + "]");
+                if (now.get(e) == s) {
+                    opt.formatted(net.minecraft.util.Formatting.GREEN, net.minecraft.util.Formatting.BOLD)
+                        .styled(st -> st.withHoverEvent(new net.minecraft.text.HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT,
+                            dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.current"))));
+                } else {
+                    opt.formatted(net.minecraft.util.Formatting.GRAY)
+                        .styled(st -> st.withClickEvent(new net.minecraft.text.ClickEvent(net.minecraft.text.ClickEvent.Action.RUN_COMMAND,
+                                "/bp util perf " + e.id() + " " + s.id()))
+                            .withHoverEvent(new net.minecraft.text.HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT,
+                                dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.change_to", "state", stateName(s)))));
+                }
+                line.append(opt).append(" ");
+            }
+            line.append(net.minecraft.text.Text.literal(effectName(e)).formatted(net.minecraft.util.Formatting.WHITE))
+                .append(net.minecraft.text.Text.literal(" - ").formatted(net.minecraft.util.Formatting.DARK_GRAY))
+                .append(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.effect." + e.id() + ".desc")
+                    .formatted(net.minecraft.util.Formatting.GRAY));
+            box.append(line);
+        }
+        player.sendMessage(box, false);
+        return 1;
+    }
+
+    /** {@code /bp util perf <effect|all> [state]}: shows or sets one side effect, or sets them all. */
+    private static int perf(CommandContext<ServerCommandSource> ctx, String effectArg, String stateArg) {
+        var player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        String id = player.getUuidAsString();
+        boolean all = "all".equalsIgnoreCase(effectArg);
+        SideEffects.Effect effect = all ? null : SideEffects.Effect.parse(effectArg);
+        if (!all && effect == null) {
+            ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.unknown", "effect", effectArg));
+            return 0;
+        }
+        if (stateArg == null) {
+            if (all) return perfBox(ctx);
+            player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.get",
+                "effect", effectName(effect), "state", stateName(SideEffects.of(id).get(effect))), false);
+            return 1;
+        }
+        SideEffects.State state = SideEffects.State.parse(stateArg);
+        if (state == null) {
+            ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.bad_state", "state", stateArg));
+            return 0;
+        }
+        if (all) {
+            SideEffects.setAll(id, state);
+            ctx.getSource().sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.set_all",
+                "state", stateName(state)), false);
+            return 1;
+        }
+        if (state == SideEffects.State.DELAYED && !effect.canDelay) {
+            ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.no_delay",
+                "effect", effectName(effect)));
+            return 0;
+        }
+        if (SideEffects.of(id).get(effect) == state) {
+            player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.already",
+                "effect", effectName(effect), "state", stateName(state)), false);
+            return 1;
+        }
+        SideEffects.set(id, effect, state);
+        ctx.getSource().sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.set",
+            "effect", effectName(effect), "state", stateName(state)), false);
         return 1;
     }
 

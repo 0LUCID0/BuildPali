@@ -71,7 +71,8 @@ public final class SysReport {
             r.append("placement: ").append(Placement.describe(player)).append('\n');
             r.append("long-range clicks: range ").append(ToolTrace.range(player)).append(", trace mask ")
                 .append(ToolTrace.mask(player) == null ? "none" : ToolTrace.mask(player)).append('\n');
-            r.append("physics: ").append(dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.isEnabled(id) ? "on" : "off").append('\n');
+            r.append("physics: ").append(dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.isEnabled(id) ? "on" : "off")
+                .append(" (side effects: ").append(dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.of(id).describe()).append(")\n");
             var brushes = BuildPaliCoreFabricMod.getBrushManager();
             if (brushes != null) {
                 var held = net.minecraft.registry.Registries.ITEM.getId(player.getMainHandStack().getItem()).toString();

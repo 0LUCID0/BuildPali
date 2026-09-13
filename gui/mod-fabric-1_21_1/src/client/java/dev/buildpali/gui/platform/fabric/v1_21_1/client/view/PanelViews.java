@@ -407,6 +407,10 @@ public class PanelViews {
             GuiEditorPackets.op("physics", "", 1, es.physicsEnabled ? "on" : "off", "");
             if (onRebuild != null) onRebuild.run();
         }));
+        // The same, one side effect at a time (WorldEdit's //perf): the server answers in chat,
+        // each state there clickable, so this never shows a stale copy of the settings.
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.side_effects").getString(),
+            b -> GuiEditorPackets.bpCommand("util perf")));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
     }
 

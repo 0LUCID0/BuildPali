@@ -77,7 +77,7 @@ public final class BrushApplyExecutor {
             String playerId = player.getUuidAsString();
             ServerWorld world = (ServerWorld) player.getWorld();
             WorldAccess worldAccess = new FabricWorldAccess(world,
-                dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.isEnabled(playerId));
+                dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.of(playerId));
 
             String expr = (maskExpr != null && !maskExpr.isBlank()) ? maskExpr.trim() : brush.getMask();
             Mask mask = null;

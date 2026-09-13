@@ -134,7 +134,7 @@ public final class ShapeCommandExecutor {
             try {
                 Scheduler scheduler = new FabricScheduler(source.getServer());
                 WorldAccess worldAccess = new FabricWorldAccess(world,
-                    dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.isEnabled(player.getUuidAsString()));
+                    dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.of(player.getUuidAsString()));
 
                 HistoryService historyService = CommandServices.getHistoryService();
                 BatchQueue batchQueue = createBatchQueue(scheduler, worldAccess, historyService);

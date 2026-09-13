@@ -1,7 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.util;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * Whether a player's edits set off physics — gravity (sand, gravel, anvils), fluid flow,
@@ -11,11 +10,14 @@ import java.util.concurrent.ConcurrentHashMap;
  * pasted water stays put and floating sand stays floating. It also keeps edits
  * reversible — an update ripples into cells the edit never wrote, so history can't put
  * them back, and a popped block leaves its item on the ground. {@code /bp util physics on}
- * restores WorldEdit-style placement.</p>
+ * restores WorldEdit-style placement. "Physics" is three of the player's
+ * {@link SideEffects} at once (neighbors, update, validation); {@code /bp util perf} sets
+ * them one by one.</p>
  *
  * <p>Suppression is scoped to one placement call on the calling thread (see
- * {@code ScheduledTickSuppressionMixin} and {@code NeighborUpdateSuppressionMixin}),
- * never global across ticks, so other players' physics are unaffected.</p>
+ * {@code ScheduledTickSuppressionMixin}, {@code NeighborUpdateSuppressionMixin} and
+ * {@code LightingSideEffectMixin}), never global across ticks, so other players' physics
+ * are unaffected.</p>
  */
 public final class PlacementPhysics {
 
@@ -23,17 +25,26 @@ public final class PlacementPhysics {
     public static final int QUIET_FLAGS = net.minecraft.block.Block.NOTIFY_LISTENERS
             | net.minecraft.block.Block.FORCE_STATE;
 
-    private static final Map<String, Boolean> ENABLED = new ConcurrentHashMap<>();
     private static final ThreadLocal<int[]> DEPTH = ThreadLocal.withInitial(() -> new int[1]);
+
+    /**
+     * One placement under a side-effect set: the cell it writes, and what it drops — ticks the
+     * block schedules for its own cell (update off), ticks for other cells (neighbors and
+     * validation both off: no other cell may react), neighbor updates, and the light check.
+     */
+    private record Scope(Scope outer, BlockPos pos, boolean ownTicks, boolean otherTicks,
+                         boolean neighbors, boolean light) {}
+
+    private static final ThreadLocal<Scope> SCOPE = new ThreadLocal<>();
 
     private PlacementPhysics() {}
 
     public static boolean isEnabled(String playerId) {
-        return playerId != null && ENABLED.getOrDefault(playerId, false);
+        return playerId != null && SideEffects.of(playerId).physics();
     }
 
     public static void setEnabled(String playerId, boolean enabled) {
-        if (playerId != null) ENABLED.put(playerId, enabled);
+        SideEffects.setPhysics(playerId, enabled);
     }
 
     /** Runs {@code placement} with scheduled ticks and neighbor updates suppressed on this thread. */
@@ -44,6 +55,23 @@ public final class PlacementPhysics {
             placement.run();
         } finally {
             depth[0]--;
+        }
+    }
+
+    /** Runs the placement of {@code pos} with what {@code effects} turns off dropped, on this thread. */
+    public static void placing(BlockPos pos, SideEffects.Settings effects, Runnable placement) {
+        boolean neighbors = !effects.on(SideEffects.Effect.NEIGHBORS);
+        Scope s = new Scope(SCOPE.get(), pos.toImmutable(),
+            !effects.on(SideEffects.Effect.UPDATE),
+            neighbors && !effects.on(SideEffects.Effect.VALIDATION),
+            neighbors,
+            effects.get(SideEffects.Effect.LIGHTING) != SideEffects.State.ON);
+        SCOPE.set(s);
+        try {
+            placement.run();
+        } finally {
+            if (s.outer() == null) SCOPE.remove();
+            else SCOPE.set(s.outer());
         }
     }
 
@@ -65,5 +93,25 @@ public final class PlacementPhysics {
     /** True inside {@link #withoutPhysics} on the current thread. */
     public static boolean suppressing() {
         return DEPTH.get()[0] > 0;
+    }
+
+    /** A tick scheduled for {@code at} now is dropped. */
+    public static boolean dropTick(BlockPos at) {
+        if (suppressing()) return true;
+        Scope s = SCOPE.get();
+        return s != null && (at.equals(s.pos()) ? s.ownTicks() : s.otherTicks());
+    }
+
+    /** A neighbor update raised now is dropped. */
+    public static boolean dropNeighborUpdates() {
+        if (suppressing()) return true;
+        Scope s = SCOPE.get();
+        return s != null && s.neighbors();
+    }
+
+    /** A light check queued now is dropped (lighting off, or delayed to {@link DeferredLighting}). */
+    public static boolean dropLighting() {
+        Scope s = SCOPE.get();
+        return s != null && s.light();
     }
 }

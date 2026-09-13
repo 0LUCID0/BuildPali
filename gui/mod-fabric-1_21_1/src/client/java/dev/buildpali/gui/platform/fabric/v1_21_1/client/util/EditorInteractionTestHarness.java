@@ -135,6 +135,12 @@ public final class EditorInteractionTestHarness {
     /** brush.transform_and_smask, util.gsmask_gtransform: the stepper. */
     private static int extraStep = 0;
 
+    /** util.perf_side_effects: the stepper, ticks waited in a stage, and the two light readings. */
+    private static int perfStep = 0;
+    private static int perfWait = 0;
+    private static int perfLightOff = -1;
+    private static int perfLightDelayed = -1;
+
     /** brush.scroll_size: the stepper, and the hotbar slot after the two wheel-ups. */
     private static int scrollStep = 0;
     private static int scrollSlotAfter = -1;
@@ -723,6 +729,24 @@ public final class EditorInteractionTestHarness {
     private static boolean serverHas(BlockPos pos, String blockId) {
         return onServer(server -> net.minecraft.registry.Registries.BLOCK.getId(
                 server.getOverworld().getBlockState(pos).getBlock()).toString().equals(blockId), false);
+    }
+
+    /** One cell set through /bp, as its own edit (one history entry). */
+    private static void setOne(BlockPos p, String block) {
+        runCommand("sel pos1 " + p.getX() + " " + p.getY() + " " + p.getZ());
+        runCommand("sel pos2 " + p.getX() + " " + p.getY() + " " + p.getZ());
+        runCommand("edit set " + block);
+    }
+
+    /** This player's side effects on the integrated server (SideEffects.describe()), or "?". */
+    private static String serverSideEffects() {
+        try {
+            Object s = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects")
+                    .getMethod("of", String.class).invoke(null, MC.player.getUuidAsString());
+            return (String) s.getClass().getMethod("describe").invoke(s);
+        } catch (Throwable t) {
+            return "?";
+        }
     }
 
     /** The server-side physics setting for this player (PlacementPhysics, integrated server). */
@@ -5313,6 +5337,151 @@ public final class EditorInteractionTestHarness {
                     : "FAIL run " + run + ", again " + again;
             }, 2));
 
+        // WorldEdit 의 //perf — 부수 효과 하나씩. 각 효과를 켠 쪽과 기본값(대조) 쪽을 나란히 놓고 월드 상태로 본다:
+        //     lighting off 면 발광석 옆 블록광 0, delayed 면 편집 뒤 14. neighbors 켜면 레드스톤 블록 옆 램프가 켜지고,
+        //     validation 켜면 돌 옆 울타리가 이어지고, update 켜면 발판 위 비계가 거리를 다시 잰다(3 -> 0).
+        //     entity_ai off 여도 클라이언트는 블록을 받는다. 대조 쪽은 모두 그대로. 효과마다 편집이 따로라
+        //     (설정은 작업이 돌 때 읽힌다) 블록이 선 걸 보고 다음 설정으로 넘어간다. 바뀐 칸은 모두 편집이 쓴 칸이라
+        //     기본값으로 undo 해도 복원된다.
+        CASES.add(new Case("util.perf_side_effects", 175,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(175);
+                teleportLooking(r.add(6, 14, -3), 0f, 45f);
+                perfStep = 0;
+                perfWait = 0;
+                perfLightOff = -1;
+                perfLightDelayed = -1;
+                runCommand("util perf lighting off");
+                setOne(r.add(1, 2, 1), "glowstone");
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(175);
+                switch (perfStep) {
+                    case 0 -> {
+                        if (!serverHas(r.add(1, 2, 1), "minecraft:glowstone")) return false;
+                        perfWait = 0;
+                        perfStep = 1;
+                    }
+                    case 1 -> {
+                        // the light engine runs after the tick, on its own thread: give it time to (not) light
+                        if (++perfWait < 10) return false;
+                        perfLightOff = onServer(sv -> sv.getOverworld().getLightLevel(net.minecraft.world.LightType.BLOCK, r.add(1, 3, 1)), -1);
+                        runCommand("util perf lighting delayed");
+                        setOne(r.add(10, 2, 1), "glowstone");
+                        perfStep = 2;
+                    }
+                    case 2 -> {
+                        if (!serverHas(r.add(10, 2, 1), "minecraft:glowstone")) return false;
+                        perfWait = 0;
+                        perfStep = 3;
+                    }
+                    case 3 -> {
+                        // lit once the edit has stopped writing and the engine has run: poll for it
+                        if (++perfWait < 10) return false;
+                        perfLightDelayed = onServer(sv -> sv.getOverworld().getLightLevel(net.minecraft.world.LightType.BLOCK, r.add(10, 3, 1)), -1);
+                        if (perfLightDelayed <= 0 && perfWait < 60) return false;
+                        runCommand("util perf lighting on");
+                        // with the defaults: both lamps, the control's redstone block, both fences, the control's
+                        // stone, both scaffolding pads and the control's scaffolding
+                        setOne(r.add(1, 2, 5), "redstone_lamp");
+                        setOne(r.add(2, 2, 5), "redstone_block");
+                        setOne(r.add(5, 2, 5), "redstone_lamp");
+                        setOne(r.add(1, 2, 8), "oak_fence");
+                        setOne(r.add(2, 2, 8), "stone");
+                        setOne(r.add(5, 2, 8), "oak_fence");
+                        setOne(r.add(1, 1, 11), "stone");
+                        setOne(r.add(5, 1, 11), "stone");
+                        setOne(r.add(1, 2, 11), "scaffolding[distance=3,bottom=true]");
+                        perfStep = 4;
+                    }
+                    case 4 -> {
+                        if (!serverHas(r.add(1, 2, 11), "minecraft:scaffolding")) return false;
+                        runCommand("util perf neighbors on");
+                        setOne(r.add(6, 2, 5), "redstone_block");
+                        perfStep = 5;
+                    }
+                    case 5 -> {
+                        if (!serverHas(r.add(6, 2, 5), "minecraft:redstone_block")) return false;
+                        runCommand("util perf neighbors off");
+                        runCommand("util perf validation on");
+                        setOne(r.add(6, 2, 8), "stone");
+                        perfStep = 6;
+                    }
+                    case 6 -> {
+                        if (!serverHas(r.add(6, 2, 8), "minecraft:stone")) return false;
+                        runCommand("util perf validation off");
+                        runCommand("util perf update on");
+                        setOne(r.add(5, 2, 11), "scaffolding[distance=3,bottom=true]");
+                        perfStep = 7;
+                    }
+                    case 7 -> {
+                        if (!serverHas(r.add(5, 2, 11), "minecraft:scaffolding")) return false;
+                        runCommand("util perf update off");
+                        runCommand("util perf entity_ai off");
+                        setOne(r.add(9, 2, 8), "emerald_block");
+                        perfStep = 8;
+                    }
+                    case 8 -> {
+                        if (!serverHas(r.add(9, 2, 8), "minecraft:emerald_block")) return false;
+                        runCommand("util perf entity_ai on");
+                        chatMark = CHAT.size();
+                        runCommand("util perf");
+                        runCommand("util perf neighbors delayed");
+                        perfWait = 0;
+                        perfStep = 9;
+                    }
+                    default -> {
+                        return ++perfWait > 5;
+                    }
+                }
+                return false;
+            },
+            () -> {
+                BlockPos r = regionMin(175);
+                var lamp = net.minecraft.block.RedstoneLampBlock.LIT;
+                var east = net.minecraft.block.FenceBlock.EAST;
+                var dist = net.minecraft.block.ScaffoldingBlock.DISTANCE;
+                String lamps = onServer(sv -> {
+                    var w = sv.getOverworld();
+                    var a = w.getBlockState(r.add(1, 2, 5));
+                    var b = w.getBlockState(r.add(5, 2, 5));
+                    return (a.contains(lamp) ? a.get(lamp) : "?") + "/" + (b.contains(lamp) ? b.get(lamp) : "?");
+                }, "?");
+                String fences = onServer(sv -> {
+                    var w = sv.getOverworld();
+                    var a = w.getBlockState(r.add(1, 2, 8));
+                    var b = w.getBlockState(r.add(5, 2, 8));
+                    return (a.contains(east) ? a.get(east) : "?") + "/" + (b.contains(east) ? b.get(east) : "?");
+                }, "?");
+                String scaffolds = onServer(sv -> {
+                    var w = sv.getOverworld();
+                    var a = w.getBlockState(r.add(1, 2, 11));
+                    var b = w.getBlockState(r.add(5, 2, 11));
+                    return (a.contains(dist) ? a.get(dist) : "?") + "/" + (b.contains(dist) ? b.get(dist) : "?");
+                }, "?");
+                boolean clientGotIt = MC.world != null
+                    && MC.world.getBlockState(r.add(9, 2, 8)).isOf(net.minecraft.block.Blocks.EMERALD_BLOCK);
+                boolean box = chatSince(chatMark, "Entity AI") || chatSince(chatMark, "몹 AI");
+                boolean refused = chatSince(chatMark, "can't be delayed") || chatSince(chatMark, "미룰 수 없음");
+                String settings = serverSideEffects();
+                // back to the defaults whatever happened above
+                runCommand("util physics off");
+                runCommand("util perf lighting on");
+                runCommand("util perf entity_ai on");
+                perfStep = 0;
+                boolean ok = perfLightOff == 0 && perfLightDelayed >= 13
+                    && lamps.equals("false/true") && fences.equals("false/true") && scaffolds.equals("3/0")
+                    && clientGotIt && box && refused
+                    && settings.equals("lighting=on neighbors=off update=off validation=off entity_ai=on");
+                String what = "block light by the unlit glowstone " + perfLightOff + ", by the delayed one " + perfLightDelayed
+                    + "; lamps lit (defaults/neighbors on) " + lamps + ", fences joined east (defaults/validation on) " + fences
+                    + ", scaffolding distance (defaults/update on) " + scaffolds + "; client got the entity_ai-off block "
+                    + clientGotIt + "; perf box " + box + ", neighbors delayed refused " + refused + "; settings after " + settings;
+                return (ok ? "PASS " : "FAIL ") + what;
+            }, 15));
+
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
         //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clip list 는 (전엔 없는 엔진 명령으로
         //     갔다) 각자 답한다.
@@ -6632,6 +6801,7 @@ public final class EditorInteractionTestHarness {
         // were "requires 3DIO" stubs in dev runs; save/load are driven by schem.cli_roundtrip
         "schem list", "schem formats", "schem loadall bp_no_such_folder", "schem unload",
         "util physics off",
+        "util perf", "util perf lighting",
     };
 
     private static int auditIndex = 0;

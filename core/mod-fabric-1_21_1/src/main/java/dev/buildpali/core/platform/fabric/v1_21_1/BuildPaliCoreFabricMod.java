@@ -409,6 +409,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
 
         ServerLifecycleEvents.SERVER_STARTED.register(BuildPaliCoreFabricMod::onServerStarted);
         ServerLifecycleEvents.SERVER_STOPPING.register(BuildPaliCoreFabricMod::onServerStopping);
+        dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting.register();
 
         try {
             ServerTickEvents.END_SERVER_TICK.register(server -> {

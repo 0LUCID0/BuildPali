@@ -37,8 +37,8 @@ import dev.buildpali.api.world.BlockPos3i;
  */
 public class FabricWorldAccess implements WorldAccess {
     private final ServerWorld world;
-    /** false: placements schedule no ticks — see PlacementPhysics. Reads don't care. */
-    private final boolean physics;
+    /** What placements set off — see SideEffects. Reads don't care. */
+    private final dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.Settings effects;
     private static final Logger LOGGER = Logger.getLogger(FabricWorldAccess.class.getName());
 
     /** Physics on: for reading, and for writers with no player to ask. */
@@ -46,9 +46,16 @@ public class FabricWorldAccess implements WorldAccess {
         this(world, true);
     }
 
+    /** false: BuildPali's defaults, nothing around a placed block reacts (see PlacementPhysics). */
     public FabricWorldAccess(ServerWorld world, boolean physics) {
+        this(world, physics ? dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.ALL_ON
+            : dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.DEFAULTS);
+    }
+
+    /** A player's writer: {@code SideEffects.of(playerId)} as the edit starts. */
+    public FabricWorldAccess(ServerWorld world, dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.Settings effects) {
         this.world = world;
-        this.physics = physics;
+        this.effects = effects;
     }
 
     /** The biome at {@code pos}, for biome masks ($plains). */
@@ -137,12 +144,20 @@ public class FabricWorldAccess implements WorldAccess {
      * them (WorldEdit clears Clearable block entities the same way).
      */
     private void place(BlockPos bp, BlockState state, NbtCompound beData, String idStr) {
-        if (!physics) {
-            // exact state, nothing around it reacts (see PlacementPhysics)
-            dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.withoutPhysics(() -> placeNow(bp, state, beData, idStr,
-                    dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.QUIET_FLAGS));
-        } else {
-            placeNow(bp, state, beData, idStr, net.minecraft.block.Block.NOTIFY_ALL);
+        // Side effects as flags where vanilla has one (neighbors, validation, the listener
+        // call that re-paths mobs); the rest are dropped inside the placement's scope. With
+        // BuildPali's defaults: exact state, nothing around it reacts (see PlacementPhysics).
+        boolean ai = effects.on(dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.Effect.ENTITY_AI);
+        int flags = (effects.on(dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.Effect.NEIGHBORS) ? net.minecraft.block.Block.NOTIFY_NEIGHBORS : 0)
+            | (ai ? net.minecraft.block.Block.NOTIFY_LISTENERS : 0)
+            | (effects.on(dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.Effect.VALIDATION) ? 0 : net.minecraft.block.Block.FORCE_STATE);
+        dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.placing(bp, effects,
+            () -> placeNow(bp, state, beData, idStr, flags));
+        // entity AI off: no listener call, but clients still need the block
+        if (!ai) world.getChunkManager().markForUpdate(bp);
+        if (effects.get(dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.Effect.LIGHTING)
+                == dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.State.DELAYED) {
+            dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting.add(world, bp);
         }
     }
 

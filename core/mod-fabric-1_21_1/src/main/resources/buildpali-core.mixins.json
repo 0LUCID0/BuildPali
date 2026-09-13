@@ -8,6 +8,7 @@
     "DecoderHandlerMixin",
     "ScheduledTickSuppressionMixin",
     "NeighborUpdateSuppressionMixin",
+    "LightingSideEffectMixin",
     "HandSwingMixin",
     "BlockGravityRuleMixin",
     "TrampleFarmlandRuleMixin",

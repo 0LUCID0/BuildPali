@@ -225,6 +225,7 @@
   "gui.panel.edit.btn_air": "비우기 (Air)",
   "gui.panel.edit.physics_off": "물리: 끔 (모래 고정, 물 정지)",
   "gui.panel.edit.physics_on": "물리: 켬 (모래 낙하, 유체 흐름)",
+  "gui.panel.edit.side_effects": "부수 효과 하나씩 (/perf)...",
   "gui.panel.brush.type": "§7브러시 종류:",
   "gui.panel.badge.edit": "§b[편집] §7채우기/교체/기본조작",
   "gui.panel.badge.brush": "§b[브러시] §73D 조각 및 페인팅",
