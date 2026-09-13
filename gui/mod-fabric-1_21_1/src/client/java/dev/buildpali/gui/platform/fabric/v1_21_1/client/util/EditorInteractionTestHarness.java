@@ -376,6 +376,27 @@ public final class EditorInteractionTestHarness {
         return links;
     }
 
+    /** Core's rule for option words (clip paste -a, util fast on): an option of the command before it, so no page. */
+    private static boolean isOptionWord(int index, String word) {
+        try {
+            return (Boolean) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands")
+                .getMethod("isOptionWord", int.class, String.class).invoke(null, index, word);
+        } catch (ReflectiveOperationException e) {
+            return index >= 2 && (word.startsWith("-") || java.util.Set.of("on", "off", "all", "confirm", "reset", "unlimited").contains(word));
+        }
+    }
+
+    /** One of core's help reports (flowProblems, flowCoverage) for {@code source}; on the server thread. */
+    @SuppressWarnings("unchecked")
+    private static List<String> helpReport(net.minecraft.server.command.ServerCommandSource source, String method) {
+        try {
+            return (List<String>) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands")
+                .getMethod(method, net.minecraft.server.command.ServerCommandSource.class).invoke(null, source);
+        } catch (ReflectiveOperationException e) {
+            return List.of("? " + method + ": " + e);
+        }
+    }
+
     /** One help page as the player would get it: its lines and links. */
     private record HelpPage(List<String> lines, List<ChatLink> links) {}
 
@@ -6136,7 +6157,9 @@ public final class EditorInteractionTestHarness {
         //     500쪽이 단계 한도에 안 든다). 링크마다 없는 쪽이 아니고, 모든 쪽이 맨 위(BP)와 제 분류로 올라가는 링크를 갖고,
         //     등록된 이름 붙은 명령은 (예전엔 324개 중 198개가 빠졌고, "/bp limit" 처럼 없는 명령도 보여줬다) 빠짐없이 제
         //     쪽이 있고, 채팅창에 넣는 명령은 모두 트리를 따라간다. 명령 이름을 쓴 묶음이 그 명령을 가리지 않는지(가족만 된다),
-        //     mask/pattern 문법 쪽, edit set $<내 인자> 가 바이옴이 아니라 인자로 풀리는지도.
+        //     옵션 낱말(clip paste -a, util fast on)엔 쪽이 없는지, 이전/다음/관련은 모두 있는 쪽을 끝까지 쓴 주소이고 단일
+        //     명령마다 적어도 하나 있는지(묶음·분류를 가리키면 그 안의 아무 명령), mask/pattern 문법 쪽, edit set $<내 인자>
+        //     가 바이옴이 아니라 인자로 풀리는지도.
         CASES.add(new Case("help.covers_every_command", 184,
             () -> { },
             () -> {
@@ -6219,27 +6242,35 @@ public final class EditorInteractionTestHarness {
                     var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
                     java.util.Map<String, List<String>> m = new java.util.HashMap<>();
                     List<String> paths = new ArrayList<>();
-                    List<String> leaves = new ArrayList<>();
                     java.util.ArrayDeque<java.util.Map.Entry<String, com.mojang.brigadier.tree.CommandNode<net.minecraft.server.command.ServerCommandSource>>> todo = new java.util.ArrayDeque<>();
                     if (bp == null || sp == null) return m;
                     todo.add(java.util.Map.entry("", bp));
                     while (!todo.isEmpty()) {
                         var at = todo.poll();
-                        boolean hasNamed = false;
+                        int index = at.getKey().isEmpty() ? 0 : at.getKey().split(" ").length;
                         for (var c : at.getValue().getChildren()) {
                             if (!(c instanceof com.mojang.brigadier.tree.LiteralCommandNode) || !c.canUse(sp.getCommandSource())) continue;
-                            hasNamed = true;
+                            if (isOptionWord(index, c.getName())) continue;   // clip paste -a: an option of clip paste, not a command
                             String path = at.getKey().isEmpty() ? c.getName() : at.getKey() + " " + c.getName();
                             if (path.equals("help") || path.equals("tool brush")) continue;
                             paths.add(path);
                             todo.add(java.util.Map.entry(path, c));
                         }
-                        if (!hasNamed && !at.getKey().isEmpty()) leaves.add(at.getKey());
                     }
                     m.put("paths", paths);
-                    m.put("leaves", leaves);
+                    // the flows: every address a page, written in full; and how many single commands have a step
+                    m.put("flowProblems", helpReport(sp.getCommandSource(), "flowProblems"));
+                    m.put("flowCoverage", helpReport(sp.getCommandSource(), "flowCoverage"));
                     return m;
                 }, new java.util.HashMap<String, List<String>>());
+                // an option word has no page of its own
+                List<String> optionPages = new ArrayList<>();
+                for (String a : read) {
+                    String[] w = a.split(" ");
+                    for (int i = 0; i < w.length; i++) if (isOptionWord(i, w[i])) optionPages.add(a);
+                }
+                List<String> flowProblems = tree.getOrDefault("flowProblems", List.of("?"));
+                List<String> coverage = tree.getOrDefault("flowCoverage", List.of("?", "?"));
                 List<String> paths = tree.getOrDefault("paths", List.of());
                 List<String> unreached = new ArrayList<>();
                 for (String p : paths) if (!read.contains(p)) unreached.add(p);
@@ -6279,11 +6310,14 @@ public final class EditorInteractionTestHarness {
                 boolean arg = serverHas(r.add(2, 1, 2), "minecraft:gold_block");
                 extraStep = 0;
                 boolean ok = dead.isEmpty() && noWayUp.isEmpty() && unreached.isEmpty() && shadowing.isEmpty() && broken.isEmpty()
+                    && optionPages.isEmpty() && flowProblems.isEmpty() && coverage.size() == 2 && coverage.get(0).equals(coverage.get(1))
                     && syntax && arg && paths.size() > 300 && groupPages > 20;
                 return (ok ? "PASS " : "FAIL ") + helpPages.size() + " pages (" + groupPages + " groups, " + commandPages + " commands), "
                     + paths.size() + " named commands registered, " + suggested.size() + " commands to type;"
                     + " dead links " + dead + ", no way up " + noWayUp + ", commands without a page " + unreached
-                    + ", groups hiding a command " + shadowing + ", broken " + broken + "; syntax pages " + syntax
+                    + ", groups hiding a command " + shadowing + ", broken " + broken + ", option words with a page " + optionPages
+                    + "; flow problems " + flowProblems + "; single commands with a flow step " + coverage.get(0) + "/" + coverage.get(1)
+                    + " (without: " + coverage.subList(2, coverage.size()) + "); syntax pages " + syntax
                     + "; edit set $<arg> used the arg " + arg;
             }, 2));
 

@@ -88,11 +88,35 @@ public final class HelpCommands {
         return out;
     }
 
-    /** The named children of {@code node} the source may use, with their usage. */
-    private static Map<String, String> namedChildren(ServerCommandSource source, CommandNode<ServerCommandSource> node) {
+    /** Words that set an option of the command they follow rather than name a command: -a, on, off, all, confirm... */
+    private static final Set<String> SWITCHES = Set.of("on", "off", "all", "confirm", "reset", "unlimited");
+
+    /**
+     * Whether the word at {@code index} of a /bp path (0: the category) is an option of the command before it — a flag
+     * (clip paste -a) or a switch (util fast on, sys job pause all). A category's own commands never are (util confirm).
+     */
+    public static boolean isOptionWord(int index, String word) {
+        return index >= 2 && (word.startsWith("-") || SWITCHES.contains(word));
+    }
+
+    /** The commands under the tree node at {@code at} the source may use, with their usage — options aren't commands. */
+    private static Map<String, String> namedChildren(ServerCommandSource source, List<String> at) {
         Map<String, String> out = new TreeMap<>();
+        CommandNode<ServerCommandSource> node = treeNode(source, at);
+        if (node == null) return out;
         for (Map.Entry<String, String> u : usages(source, node).entrySet()) {
-            if (node.getChild(u.getKey()) instanceof LiteralCommandNode) out.put(u.getKey(), u.getValue());
+            if (node.getChild(u.getKey()) instanceof LiteralCommandNode && !isOptionWord(at.size(), u.getKey())) out.put(u.getKey(), u.getValue());
+        }
+        return out;
+    }
+
+    /** The options right under the command at {@code path}: -a -o -s -n under clip paste. */
+    private static List<String> optionChildren(ServerCommandSource source, List<String> path) {
+        List<String> out = new ArrayList<>();
+        CommandNode<ServerCommandSource> node = treeNode(source, path);
+        if (node == null) return out;
+        for (String name : usages(source, node).keySet()) {
+            if (node.getChild(name) instanceof LiteralCommandNode && isOptionWord(path.size(), name)) out.add(name);
         }
         return out;
     }
@@ -228,7 +252,45 @@ public final class HelpCommands {
             n = n == null ? null : n.getChild(s);
             if (!(n instanceof LiteralCommandNode) || !n.canUse(source)) return null;
         }
+        // an option has no page: clip paste -a is clip paste's
+        while (path.size() > 2 && isOptionWord(path.size() - 1, path.get(path.size() - 1))) path.remove(path.size() - 1);
         return new Target(Kind.COMMAND, cat, List.of(), CATEGORY_HELP.get(cat), path);
+    }
+
+    /** The address a target is shown at: what /bp help takes for it, in full ("sys macro" for "macro"). */
+    private static String address(Target t) {
+        return switch (t.kind()) {
+            case ROOT -> "";
+            case SYNTAX, CATEGORY -> t.category();
+            case GROUP -> t.category() + " " + String.join(" ", t.groups());
+            case COMMAND -> String.join(" ", t.path());
+        };
+    }
+
+    /** Whether the command at {@code path} is a single command: nothing but options under it. */
+    private static boolean isSingle(ServerCommandSource source, List<String> path) {
+        CommandNode<ServerCommandSource> node = treeNode(source, path);
+        if (node == null) return true;
+        for (CommandNode<ServerCommandSource> c : node.getChildren()) {
+            if (c instanceof LiteralCommandNode && c.canUse(source) && !isOptionWord(path.size(), c.getName())) return false;
+        }
+        return true;
+    }
+
+    /** What a page sits in, nearest first: the commands above it (util sp for util sp single), its groups, its category. */
+    private static Set<String> above(ServerCommandSource source, Target t) {
+        Set<String> out = new LinkedHashSet<>();
+        if (t.kind() == Kind.COMMAND) {
+            List<String> path = t.path();
+            for (int i = path.size() - 1; i >= 2; i--) out.add(String.join(" ", path.subList(0, i)));
+            Entry e = entryAt(source, t.category(), path);
+            List<String> groups = e != null ? e.groups() : familyGroups(source, t.category(), path);
+            for (int i = groups.size(); i >= 1; i--) out.add(t.category() + " " + String.join(" ", groups.subList(0, i)));
+        } else if (t.kind() == Kind.GROUP) {
+            for (int i = t.groups().size() - 1; i >= 1; i--) out.add(t.category() + " " + String.join(" ", t.groups().subList(0, i)));
+        }
+        if (t.kind() == Kind.COMMAND || t.kind() == Kind.GROUP) out.add(t.category());
+        return out;
     }
 
     /** The tree path a category and its groups stand for: the groups that are commands too (history sel, sys macro) are words of it. */
@@ -261,8 +323,7 @@ public final class HelpCommands {
             return new ArrayList<>(out);
         }
         if (t.kind() != Kind.COMMAND && t.help() != null && t.help().subCategories() != null) out.addAll(t.help().subCategories().keySet());
-        CommandNode<ServerCommandSource> node = treeNode(source, t.path());
-        if (node != null) out.addAll(namedChildren(source, node).keySet());
+        out.addAll(namedChildren(source, t.path()).keySet());
         return new ArrayList<>(out);
     }
 
@@ -305,12 +366,211 @@ public final class HelpCommands {
             if (p.size() > at.size() && p.subList(0, at.size()).equals(at)) written.add(p.get(at.size()));
         }
         Map<String, String> out = new TreeMap<>();
-        CommandNode<ServerCommandSource> node = treeNode(source, at);
-        if (node == null) return out;
-        for (Map.Entry<String, String> c : namedChildren(source, node).entrySet()) {
+        for (Map.Entry<String, String> c : namedChildren(source, at).entrySet()) {
             if (!written.contains(c.getKey())) out.put(c.getKey(), c.getValue());
         }
         return out;
+    }
+
+    /**
+     * The groups a command no entry describes sits in: the family groups its path runs through (history sel for
+     * history sel clear, sys macro for sys macro root).
+     */
+    private static List<String> familyGroups(ServerCommandSource source, String category, List<String> path) {
+        List<String> groups = new ArrayList<>();
+        CategoryHelp node = CATEGORY_HELP.get(category);
+        while (node != null && node.subCategories() != null) {
+            String found = null;
+            int walked = treePath(source, category, groups).size();
+            for (String g : node.subCategories().keySet()) {
+                List<String> chain = new ArrayList<>(groups);
+                chain.add(g);
+                List<String> tp = treePath(source, category, chain);
+                if (tp.size() > walked && tp.size() < path.size() && path.subList(0, tp.size()).equals(tp)) {
+                    found = g;
+                    break;
+                }
+            }
+            if (found == null) break;
+            groups.add(found);
+            node = node.subCategories().get(found);
+        }
+        return groups;
+    }
+
+    // ==================== Flows ====================
+
+    /** The flows a page shows: before it, after it, beside it — addresses, each once. */
+    private record Links(Set<String> prev, Set<String> next, Set<String> related) {
+        static Links empty() { return new Links(new LinkedHashSet<>(), new LinkedHashSet<>(), new LinkedHashSet<>()); }
+        void add(HelpRegistry.Flow f) {
+            if (f == null) return;
+            prev.addAll(f.prev());
+            next.addAll(f.next());
+            related.addAll(f.related());
+        }
+        boolean isEmpty() { return prev.isEmpty() && next.isEmpty() && related.isEmpty(); }
+    }
+
+    /**
+     * The other side of every single command's own links, by the address they point at: clip copy's after is clip
+     * paste's before. (A group's flows go down to its commands, not back.)
+     */
+    private static Map<String, Links> backLinks(ServerCommandSource source) {
+        Map<String, Links> out = new java.util.HashMap<>();
+        Map<String, HelpRegistry.Flow> flows;
+        synchronized (HelpRegistry.FLOWS) {
+            flows = new java.util.LinkedHashMap<>(HelpRegistry.FLOWS);
+        }
+        for (Map.Entry<String, HelpRegistry.Flow> e : flows.entrySet()) {
+            Target t = resolve(source, words(e.getKey()));
+            if (t == null || t.kind() != Kind.COMMAND || !isSingle(source, t.path())) continue;
+            for (String a : e.getValue().next()) out.computeIfAbsent(a, k -> Links.empty()).prev().add(e.getKey());
+            for (String a : e.getValue().prev()) out.computeIfAbsent(a, k -> Links.empty()).next().add(e.getKey());
+            for (String a : e.getValue().related()) out.computeIfAbsent(a, k -> Links.empty()).related().add(e.getKey());
+        }
+        return out;
+    }
+
+    /**
+     * A single command's flows: its own, then those of what it sits in — the commands above it, its groups, nearest
+     * first, and its category — then the other side of the single commands' links to it. The page itself and what it
+     * sits in are left out: the way up has them.
+     */
+    private static Links flowsOf(ServerCommandSource source, Target command, Map<String, Links> back) {
+        String self = address(command);
+        Set<String> above = above(source, command);
+        Links links = Links.empty();
+        links.add(HelpRegistry.FLOWS.get(self));
+        for (String a : above) links.add(HelpRegistry.FLOWS.get(a));
+        Links other = back.get(self);
+        if (other != null) {
+            links.prev().addAll(other.prev());
+            links.next().addAll(other.next());
+            links.related().addAll(other.related());
+        }
+        for (Set<String> s : List.of(links.prev(), links.next(), links.related())) {
+            s.remove(self);
+            s.removeAll(above);
+        }
+        links.related().removeAll(links.prev());
+        links.related().removeAll(links.next());
+        return links;
+    }
+
+    /** A page's flow lines: before, after, beside. */
+    private static void showFlows(ServerCommandSource source, Links links) {
+        if (links.isEmpty()) return;
+        blank(source);
+        say(source, BuildPaliCoreFabricMod.msg("help.single.workflow"));
+        if (!links.prev().isEmpty()) say(source, flowLine(source, "help.single.prev", links.prev()));
+        if (!links.next().isEmpty()) say(source, flowLine(source, "help.single.next", links.next()));
+        if (!links.related().isEmpty()) say(source, flowLine(source, "help.single.related", links.related()));
+    }
+
+    private static MutableText flowLine(ServerCommandSource source, String labelKey, Set<String> addresses) {
+        MutableText line = BuildPaliCoreFabricMod.msg(labelKey);
+        boolean first = true;
+        for (String a : addresses) {
+            if (!first) line.append(Text.literal("§8 · "));
+            first = false;
+            line.append(flowTarget(source, a));
+        }
+        return line;
+    }
+
+    /** One flow step: a command opens its page; a group or category ("any command in it") opens its page too, in gold. */
+    private static MutableText flowTarget(ServerCommandSource source, String address) {
+        Target t = resolve(source, words(address));
+        if (t == null) return Text.literal("§7" + address);   // help.covers_every_command reports it
+        boolean any = t.kind() != Kind.COMMAND || !isSingle(source, t.path());
+        String desc = describe(source, t);
+        MutableText hover = any
+            ? BuildPaliCoreFabricMod.msg("help.flow.any", "name", address).append(Text.literal(desc.isEmpty() ? "" : "\n§7" + desc))
+            : Text.literal("§f/bp " + address + (desc.isEmpty() ? "" : "\n§7" + desc));
+        hover.append(Text.literal("\n\n")).append(BuildPaliCoreFabricMod.msg("help.click.details"));
+        return Text.literal(address).setStyle(Style.EMPTY
+            .withColor(any ? 0xFFAA00 : 0x55FFFF)
+            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, helpCommand(address(t))))
+            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover)));
+    }
+
+    /** What a page is about, in a line: the written description of the command, group or category, or nothing. */
+    private static String describe(ServerCommandSource source, Target t) {
+        String key = switch (t.kind()) {
+            case ROOT -> null;
+            case SYNTAX -> "help.syntax." + t.category() + ".desc";
+            case CATEGORY -> t.help() != null ? t.help().description() : categoryDesc(t.category());
+            case GROUP -> t.help().description();
+            case COMMAND -> {
+                Entry e = entryAt(source, t.category(), t.path());
+                yield e == null ? null : e.cmd().description();
+            }
+        };
+        return key == null ? "" : BuildPaliCoreFabricMod.getLocalizedString(key);
+    }
+
+    /**
+     * What's wrong with the flows: an address that isn't a page or isn't written in full, a step to the command itself or
+     * to what it sits in (never shown). Empty when all is well; help.covers_every_command runs it.
+     */
+    public static List<String> flowProblems(ServerCommandSource source) {
+        List<String> out = new ArrayList<>();
+        Map<String, HelpRegistry.Flow> flows;
+        synchronized (HelpRegistry.FLOWS) {
+            flows = new java.util.LinkedHashMap<>(HelpRegistry.FLOWS);
+        }
+        for (Map.Entry<String, HelpRegistry.Flow> e : flows.entrySet()) {
+            String key = e.getKey();
+            Target k = resolve(source, words(key));
+            if (k == null || !address(k).equals(key)) {
+                out.add(key + ": no such page" + (k == null ? "" : " (it is " + address(k) + ")"));
+                continue;
+            }
+            Set<String> above = above(source, k);
+            List<String> all = new ArrayList<>(e.getValue().prev());
+            all.addAll(e.getValue().next());
+            all.addAll(e.getValue().related());
+            for (String a : all) {
+                Target t = resolve(source, words(a));
+                if (t == null || !address(t).equals(a)) out.add(key + " -> " + a + ": no such page" + (t == null ? "" : " (it is " + address(t) + ")"));
+                else if (a.equals(key) || above.contains(a)) out.add(key + " -> " + a + ": itself or what it sits in");
+            }
+        }
+        return out;
+    }
+
+    /**
+     * How many single commands (not options, not /bp tool brush, which is /bp brush again) have a flow step: {with, all},
+     * and the addresses of those without, after the counts.
+     */
+    public static List<String> flowCoverage(ServerCommandSource source) {
+        List<String> without = new ArrayList<>();
+        int[] count = {0};
+        Map<String, Links> back = backLinks(source);
+        for (String cat : categories(source)) countFlows(source, cat, new ArrayList<>(List.of(cat)), back, count, without);
+        List<String> out = new ArrayList<>();
+        out.add(String.valueOf(count[0] - without.size()));
+        out.add(String.valueOf(count[0]));
+        out.addAll(without);
+        return out;
+    }
+
+    private static void countFlows(ServerCommandSource source, String category, List<String> at, Map<String, Links> back,
+                                   int[] count, List<String> without) {
+        for (String child : namedChildren(source, at).keySet()) {
+            List<String> path = new ArrayList<>(at);
+            path.add(child);
+            if (String.join(" ", path).equals("tool brush")) continue;
+            if (!isSingle(source, path)) {
+                countFlows(source, category, path, back, count, without);
+                continue;
+            }
+            count[0]++;
+            if (flowsOf(source, new Target(Kind.COMMAND, category, List.of(), CATEGORY_HELP.get(category), path), back).isEmpty()) {
+                without.add(String.join(" ", path));
+            }
+        }
     }
 
     // ==================== Pieces of a page ====================
@@ -362,6 +622,10 @@ public final class HelpCommands {
      */
     private static MutableText commandItem(List<String> path, int from, String args, String desc) {
         String literal = "/bp " + String.join(" ", path);
+        // an option has no page: util sp off opens util sp
+        int page = path.size();
+        while (page > 2 && isOptionWord(page - 1, path.get(page - 1))) page--;
+        String opens = String.join(" ", path.subList(0, page));
         MutableText hover = Text.literal("§f" + literal + (args.isEmpty() ? "" : " " + args));
         if (desc != null && !desc.isEmpty()) hover.append(Text.literal("\n§7" + desc));
         hover.append(Text.literal("\n\n")).append(BuildPaliCoreFabricMod.msg("help.click.details"))
@@ -369,7 +633,7 @@ public final class HelpCommands {
         MutableText line = Text.literal(" §8▸ ").append(Text.literal(String.join(" ", path.subList(from, path.size())))
             .setStyle(Style.EMPTY
                 .withColor(0x55FFFF)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, helpCommand(String.join(" ", path))))
+                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, helpCommand(opens)))
                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover))
                 .withInsertion(literal + " ")));
         if (!args.isEmpty()) {
@@ -517,6 +781,7 @@ public final class HelpCommands {
         header(source, List.of(new Crumb(category, null)));
         description(source, ch != null ? ch.description() : categoryDesc(category));
         examples(source, ch);
+        showFlows(source, ownFlows(category));
         if (ch != null && ch.commands() != null && !ch.commands().isEmpty()) {
             blank(source);
             say(source, BuildPaliCoreFabricMod.msg("help.commands"));
@@ -545,18 +810,21 @@ public final class HelpCommands {
         header(source, crumbs);
         description(source, group.description());
         examples(source, group);
+        showFlows(source, ownFlows(category + " " + String.join(" ", groups)));
         blank(source);
         groupBody(source, category, groups, group);
         footer(source, crumbs.get(crumbs.size() - 2).address());
     }
 
     /**
-     * A command: the way up through the groups its entry sits in (and the commands above it: /bp help util sp
-     * for sp single), what it does, how to type it, the commands under it, and the ones before and after it.
+     * A command: the way up through the groups its entry sits in (and the commands above it: /bp help util sp for
+     * util sp single), what it does, how to type it and its options. A single command then shows what comes before
+     * it, after it and beside it; one with commands under it lists them — it's a group that may also run on its own
+     * (clip history: the list).
      */
     private static void showCommand(ServerCommandSource source, String category, List<String> path) {
         Entry entry = entryAt(source, category, path);
-        List<String> groups = entry != null ? entry.groups() : List.of();
+        List<String> groups = entry != null ? entry.groups() : familyGroups(source, category, path);
         List<Crumb> crumbs = new ArrayList<>();
         crumbs.add(new Crumb(category, category));
         for (int i = 0; i < groups.size(); i++) crumbs.add(new Crumb(groups.get(i), category + " " + String.join(" ", groups.subList(0, i + 1))));
@@ -566,67 +834,55 @@ public final class HelpCommands {
         crumbs.add(new Crumb(path.get(path.size() - 1), null));
         header(source, crumbs);
         if (entry != null) description(source, entry.cmd().description());
-        blank(source);
-        say(source, BuildPaliCoreFabricMod.msg("help.single.usage"));
-        if (entry != null) {
-            say(source, usageLine(fullCommand(source, entry.cmd().name(), category)));
-        } else {
-            List<String> parent = path.subList(0, path.size() - 1);
-            String own = usages(source, treeNode(source, parent)).get(path.get(path.size() - 1));
-            if (own != null) say(source, usageLine("/bp " + String.join(" ", parent) + " " + own));
+        CommandNode<ServerCommandSource> node = treeNode(source, path);
+        Map<String, String> under = namedChildren(source, path);
+        String address = String.join(" ", path);
+        if (under.isEmpty() || (node != null && node.getCommand() != null)) {
+            blank(source);
+            say(source, BuildPaliCoreFabricMod.msg(under.isEmpty() ? "help.single.usage" : "help.on_its_own"));
+            if (entry != null) {
+                say(source, usageLine(fullCommand(source, entry.cmd().name(), category)));
+            } else if (under.isEmpty()) {
+                List<String> parent = path.subList(0, path.size() - 1);
+                String own = usages(source, treeNode(source, parent)).get(path.get(path.size() - 1));
+                say(source, usageLine("/bp " + String.join(" ", parent) + " " + (own != null ? own : path.get(path.size() - 1))));
+            } else {
+                say(source, usageLine("/bp " + address));
+            }
         }
-        // what branches off it: /bp sp's single, area, off...
-        Map<String, String> branches = namedChildren(source, treeNode(source, path));
-        if (!branches.isEmpty()) {
+        List<String> options = optionChildren(source, path);
+        if (!options.isEmpty()) {
+            MutableText line = BuildPaliCoreFabricMod.msg("help.options");
+            for (String o : options) {
+                line.append(Text.literal(" ")).append(Text.literal(o).setStyle(Style.EMPTY
+                    .withColor(0xAAAAAA)
+                    .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/bp " + address + " " + o + " "))
+                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Text.literal("§f/bp " + address + " " + o + "\n")
+                        .append(BuildPaliCoreFabricMod.msg("help.click.input"))))));
+            }
+            say(source, line);
+        }
+        if (under.isEmpty()) {
+            showFlows(source, flowsOf(source, new Target(Kind.COMMAND, category, List.of(), CATEGORY_HELP.get(category), path), backLinks(source)));
+        } else {
+            showFlows(source, ownFlows(address));
             blank(source);
             say(source, BuildPaliCoreFabricMod.msg("help.branches"));
-            for (Map.Entry<String, String> b : branches.entrySet()) {
+            for (Map.Entry<String, String> b : under.entrySet()) {
                 List<String> at = new ArrayList<>(path);
                 at.add(b.getKey());
                 Entry written = entryAt(source, category, at);
                 say(source, written != null ? writtenItem(source, category, written.cmd()) : treeItem(path, b.getKey(), b.getValue()));
             }
         }
-        if (entry != null) workflow(source, category, entry.cmd());
         footer(source, crumbs.get(crumbs.size() - 2).address());
     }
 
-    private static void workflow(ServerCommandSource source, String category, CommandHelp cmd) {
-        boolean prev = cmd.workflowPrev() != null && !cmd.workflowPrev().isEmpty();
-        boolean next = cmd.workflowNext() != null && !cmd.workflowNext().isEmpty();
-        if (!prev && !next) return;
-        blank(source);
-        say(source, BuildPaliCoreFabricMod.msg("help.single.workflow"));
-        if (prev) say(source, steps(source, category, BuildPaliCoreFabricMod.msg("help.single.prev"), cmd.workflowPrev()));
-        if (next) say(source, steps(source, category, BuildPaliCoreFabricMod.msg("help.single.next"), cmd.workflowNext()));
-    }
-
-    /** Workflow steps after {@code line}: each one that is a command opens its page; the rest ("use item") are text. */
-    private static MutableText steps(ServerCommandSource source, String category, MutableText line, List<String> names) {
-        boolean first = true;
-        for (String name : names) {
-            if (!first) line.append(Text.literal("§7, "));
-            first = false;
-            List<String> path = stepCommand(source, category, name);
-            if (path == null) {
-                line.append(Text.literal("§7" + name));
-                continue;
-            }
-            String address = String.join(" ", path);
-            line.append(Text.literal(name).setStyle(Style.EMPTY
-                .withColor(0x55FFFF)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, helpCommand(address)))
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                    BuildPaliCoreFabricMod.msg("help.click.help", "name", "/bp " + address)))));
-        }
-        return line;
-    }
-
-    /** The command a workflow step names ("pos1" in sel, "history undo"), when every word of it is one; else null. */
-    private static List<String> stepCommand(ServerCommandSource source, String category, String name) {
-        String full = fullCommand(source, name, category);
-        List<String> path = literalPath(source, full);
-        return path.size() >= 2 && path.size() == full.substring(4).split(" ").length ? path : null;
+    /** A group's or category's own flows, as written: every command inside takes them too. */
+    private static Links ownFlows(String address) {
+        Links links = Links.empty();
+        links.add(HelpRegistry.FLOWS.get(address));
+        return links;
     }
 
     private static int notFound(ServerCommandSource source, List<String> address) {
