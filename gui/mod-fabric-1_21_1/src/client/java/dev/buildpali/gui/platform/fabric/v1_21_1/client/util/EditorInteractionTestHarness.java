@@ -5194,6 +5194,41 @@ public final class EditorInteractionTestHarness {
                     : "FAIL gsmask copy only gold " + onlyGold + ", gtransform lift " + lifted;
             }, 4));
 
+        // FastAsyncWorldEdit 의 //history rollback — 플레이어의 최근 편집을 되돌린다(반경 안만). 가까운 금 set 과 먼
+        //     다이아 set 을 한 뒤 반경 4 로 rollback 하면 금만 사라지고 다이아는 남는다.
+        CASES.add(new Case("history.rollback_radius", 172,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(172);
+                teleportLooking(r.add(2, 3, 2), 0f, 90f);
+                runCommand("sel pos1 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
+                runCommand("edit set gold_block");
+                runCommand("sel pos1 " + xyz(r.add(10, 1, 10)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(10, 1, 10)).replace(',', ' '));
+                runCommand("edit set diamond_block");
+                extraStep = 0;
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(172);
+                if (extraStep == 0) {
+                    if (!(serverHas(r.add(2, 1, 2), "minecraft:gold_block") && serverHas(r.add(10, 1, 10), "minecraft:diamond_block")
+                            && playerNear(r.add(2, 3, 2), 1.5))) return false;
+                    runCommand("history rollback " + MC.player.getGameProfile().getName() + " 10 4");
+                }
+                return ++extraStep > 25;
+            },
+            () -> {
+                BlockPos r = regionMin(172);
+                boolean near = serverHas(r.add(2, 1, 2), "minecraft:air");
+                boolean far = serverHas(r.add(10, 1, 10), "minecraft:diamond_block");
+                extraStep = 0;
+                return (near && far)
+                    ? "PASS the rollback within 4 blocks took back the gold and left the diamond 11 blocks away"
+                    : "FAIL near gold rolled back " + near + ", far diamond kept " + far;
+            }, 3));
+
         // 엔진이 거절한 명령 — 예전엔 "완료, 0 블록" 으로 끝나고 이유는 안 보였다. 선택 없이 edit green 이면 이유가
         //     채팅에 나오고, sys job status·job pause 1·sys config·sys info·history clip list 는 (전엔 없는 엔진 명령으로
         //     갔다) 각자 답한다.

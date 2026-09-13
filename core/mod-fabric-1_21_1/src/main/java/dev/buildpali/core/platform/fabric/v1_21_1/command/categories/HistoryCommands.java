@@ -38,6 +38,29 @@ public final class HistoryCommands {
             .map(e -> e.getKey() + " " + e.getValue()).collect(java.util.stream.Collectors.joining(", "));
     }
 
+    /** /bp history rollback: the named player (online, or known to the server) by UUID. */
+    private static int rollback(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int minutes, int radius) {
+        ServerPlayerEntity caller = ctx.getSource().getPlayer();
+        if (caller == null) return 0;
+        String name = StringArgumentType.getString(ctx, "player");
+        var server = ctx.getSource().getServer();
+        var online = server.getPlayerManager().getPlayer(name);
+        java.util.UUID id = online != null ? online.getUuid()
+            : server.getUserCache() == null ? null
+            : server.getUserCache().findByName(name).map(com.mojang.authlib.GameProfile::getId).orElse(null);
+        if (id == null) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.history.rollback.unknown", "player", name));
+            return 0;
+        }
+        // your own edits are yours to roll back; someone else's takes more than using history
+        if (!id.equals(caller.getUuid())
+                && !BuildPaliCoreFabricMod.hasPermission(ctx.getSource(), "buildpali.history.rollback.others", 3)) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("error.no_permission"));
+            return 0;
+        }
+        return dev.buildpali.core.platform.fabric.v1_21_1.service.HistoryRollback.rollback(caller, id.toString(), name, minutes, radius) > 0 ? 1 : 0;
+    }
+
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> history = CommandManager.literal("history")
             .requires(source -> BuildPaliCoreFabricMod.hasPermission(source, "buildpali.history", 2))
@@ -209,6 +232,20 @@ public final class HistoryCommands {
                     "placed", top(placed), "removed", top(removed)), false);
                 return 1;
             }));
+
+        // /bp history rollback <player> [minutes] [radius] — FastAsyncWorldEdit's //history rollback: that player's
+        //     edits from the last minutes (60), near you with a radius, put back as they were; yours to undo.
+        //     Another player's edits need buildpali.history.rollback.others (level 3)
+        history.then(CommandManager.literal("rollback")
+            .then(CommandManager.argument("player", StringArgumentType.word())
+                .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(
+                    ctx.getSource().getServer().getPlayerManager().getPlayerNames(), b))
+                .executes(ctx -> rollback(ctx, 60, -1))
+                .then(CommandManager.argument("minutes", IntegerArgumentType.integer(1, 60 * 24 * 7))
+                    .executes(ctx -> rollback(ctx, IntegerArgumentType.getInteger(ctx, "minutes"), -1))
+                    .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 1000))
+                        .executes(ctx -> rollback(ctx, IntegerArgumentType.getInteger(ctx, "minutes"),
+                            IntegerArgumentType.getInteger(ctx, "radius")))))));
 
         // /bp history snap list|use|sel|before|after — WorldEdit's /snap: which snapshot a restore uses
         history.then(CommandManager.literal("snap")

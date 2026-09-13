@@ -962,5 +962,8 @@
     "msg.util.gsmask.set": "{prefix} §aYour brushes see, and your copies take, only {value}",
     "msg.util.gsmask.cleared": "{prefix} §aGlobal source mask off",
     "msg.util.gtransform.set": "{prefix} §aYour brushes and selection edits write through: {value}",
-    "msg.util.gtransform.cleared": "{prefix} §aGlobal transform off"
+    "msg.util.gtransform.cleared": "{prefix} §aGlobal transform off",
+    "msg.history.rollback.done": "{prefix} §aRolled back {entries} of {player}'s edits: {blocks} blocks as they were (yours to undo)",
+    "msg.history.rollback.none": "{prefix} §7Nothing of {player}'s from the last {minutes} minutes to roll back here",
+    "msg.history.rollback.unknown": "{prefix} §cNo player called {player} known to this server"
 }

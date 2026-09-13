@@ -962,5 +962,8 @@
     "msg.util.gsmask.set": "{prefix} §a내 브러시가 보고 복사가 가져가는 블록: {value} 만",
     "msg.util.gsmask.cleared": "{prefix} §a전역 소스 마스크 해제",
     "msg.util.gtransform.set": "{prefix} §a내 브러시와 선택 편집의 쓰기 변환: {value}",
-    "msg.util.gtransform.cleared": "{prefix} §a전역 변환 해제"
+    "msg.util.gtransform.cleared": "{prefix} §a전역 변환 해제",
+    "msg.history.rollback.done": "{prefix} §a{player} 의 편집 {entries}개를 되돌렸습니다: {blocks} 블록을 원래대로 (내가 undo 가능)",
+    "msg.history.rollback.none": "{prefix} §7여기서 최근 {minutes}분간 되돌릴 {player} 의 편집이 없습니다",
+    "msg.history.rollback.unknown": "{prefix} §c이 서버가 아는 {player} 라는 플레이어가 없습니다"
 }
