@@ -82,7 +82,16 @@ public class BuildPaliCommandDropdownManager {
             DropdownItem.of(Text.translatable("gui.dropdown.tool.extrude").getString(), "tool:extrude", "extrude", "pull", "push", "face"),
             DropdownItem.of(Text.translatable("gui.dropdown.tool.smooth").getString(), "tool:smooth", "smooth", "flat", "even"),
             DropdownItem.of(Text.translatable("gui.dropdown.tool.raise").getString(), "tool:raise", "raise", "up", "hill", "mountain"),
-            DropdownItem.of(Text.translatable("gui.dropdown.tool.lower").getString(), "tool:lower", "lower", "down", "valley", "hole")
+            DropdownItem.of(Text.translatable("gui.dropdown.tool.lower").getString(), "tool:lower", "lower", "down", "valley", "hole"),
+            DropdownItem.of(Text.translatable("gui.dropdown.panel.jobs").getString(), "jump:jobs", "jobs", "task", "queue", "sys", "perf", "threads"),
+            DropdownItem.of(Text.translatable("gui.dropdown.nav.jumpto").getString(), "cmd:jumpto", "jumpto", "teleport", "tp", "jump"),
+            DropdownItem.of(Text.translatable("gui.dropdown.nav.thru").getString(), "cmd:thru", "thru", "through", "wall", "pass"),
+            DropdownItem.of(Text.translatable("gui.dropdown.nav.unstuck").getString(), "cmd:unstuck", "unstuck", "escape", "free"),
+            DropdownItem.of(Text.translatable("gui.dropdown.nav.up").getString(), "cmd:up 5", "up", "ascend", "glass"),
+            DropdownItem.of(Text.translatable("gui.dropdown.nav.ceil").getString(), "cmd:ceil", "ceil", "ceiling", "top"),
+            DropdownItem.of(Text.translatable("gui.dropdown.sys.perf").getString(), "cmd:sys perf", "perf", "fps", "tps", "memory"),
+            DropdownItem.of(Text.translatable("gui.dropdown.sys.threads").getString(), "cmd:sys threads", "threads", "cpu", "async"),
+            DropdownItem.of(Text.translatable("gui.dropdown.sys.reload").getString(), "cmd:sys reload", "reload", "refresh", "config")
         );
     }
 

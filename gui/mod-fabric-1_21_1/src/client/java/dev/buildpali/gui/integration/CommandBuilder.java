@@ -566,4 +566,86 @@ public class CommandBuilder {
     public static void sendObjectRecipeRepeatCommand(int count) {
         sendCommand("object recipe repeat " + count);
     }
+
+    // ═══════════════ NAVIGATION & TELEPORT ═══════════════
+
+    public static void sendJumpToCommand() {
+        sendCommand("jumpto");
+        EditorState.get().showToast(Text.translatable("gui.toast.nav_jumpto").getString(), false);
+    }
+
+    public static void sendThruCommand() {
+        sendCommand("thru");
+        EditorState.get().showToast(Text.translatable("gui.toast.nav_thru").getString(), false);
+    }
+
+    public static void sendUnstuckCommand() {
+        sendCommand("unstuck");
+        EditorState.get().showToast(Text.translatable("gui.toast.nav_unstuck").getString(), false);
+    }
+
+    public static void sendUpCommand(int height) {
+        sendCommand("up " + Math.max(1, height));
+        EditorState.get().showToast(Text.translatable("gui.toast.nav_up", Math.max(1, height)).getString(), false);
+    }
+
+    public static void sendCeilCommand() {
+        sendCommand("ceil");
+        EditorState.get().showToast(Text.translatable("gui.toast.nav_ceil").getString(), false);
+    }
+
+    // ═══════════════ JOB CONTROL & SYSTEM ═══════════════
+
+    public static void sendJobsListCommand() {
+        sendCommand("sys jobs list");
+    }
+
+    public static void sendJobCancelCommand(String id) {
+        if (id != null && !id.isBlank()) {
+            sendCommand("sys jobs cancel " + CommandContextHelper.sanitizeCommandToken(id));
+        }
+    }
+
+    public static void sendJobPauseCommand(String id) {
+        if (id != null && !id.isBlank()) {
+            sendCommand("sys jobs pause " + CommandContextHelper.sanitizeCommandToken(id));
+        }
+    }
+
+    public static void sendJobResumeCommand(String id) {
+        if (id != null && !id.isBlank()) {
+            sendCommand("sys jobs resume " + CommandContextHelper.sanitizeCommandToken(id));
+        }
+    }
+
+    public static void sendSysPerfCommand() {
+        sendCommand("sys perf");
+    }
+
+    public static void sendSysThreadsCommand() {
+        sendCommand("sys threads");
+    }
+
+    public static void sendSysReloadCommand() {
+        sendCommand("sys reload");
+        EditorState.get().showToast(Text.translatable("gui.toast.sys_reload").getString(), false);
+    }
+
+    // ═══════════════ ALIAS & ARGS ═══════════════
+
+    public static void sendAliasSetCommand(String aliasName, String commandString) {
+        if (aliasName != null && !aliasName.isBlank() && commandString != null && !commandString.isBlank()) {
+            sendCommand("sys alias " + CommandContextHelper.sanitizeCommandToken(aliasName) + " " + commandString);
+        }
+    }
+
+    public static void sendAliasListCommand() {
+        sendCommand("sys alias list");
+    }
+
+    public static void sendAliasDeleteCommand(String aliasName) {
+        if (aliasName != null && !aliasName.isBlank()) {
+            sendCommand("sys alias delete " + CommandContextHelper.sanitizeCommandToken(aliasName));
+        }
+    }
 }

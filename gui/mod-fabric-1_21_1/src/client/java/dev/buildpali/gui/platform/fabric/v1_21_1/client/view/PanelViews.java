@@ -75,6 +75,7 @@ public class PanelViews {
             case WORLD       -> PanelViews::buildWorldView;
             case BIOME       -> PanelViews::buildBiomeView;
             case CREATIVE, INVENTORY -> PanelViews::buildPaletteView;
+            case MONITORING  -> PanelViews::buildJobsAndSystemView;
             default          -> (c, m, r) -> c.child(infoLabel(Text.translatable("gui.panel.loaded", type.getDisplayName()).getString()));
         };
     }
@@ -134,6 +135,35 @@ public class PanelViews {
             CommandBuilder.sendClearSelectionCommand();
         })));
         content.child(aRow2);
+
+        // ══════════════════════════════════════════════════════
+        // [1-B] NAVIGATION & TELEPORT (빠른 이동 & 순간이동 바)
+        // ══════════════════════════════════════════════════════
+        content.child(sectionHeader(Text.translatable("gui.panel.nav.header").getString()));
+        FlowLayout navRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
+        navRow.gap(2);
+        navRow.padding(Insets.of(1, 0, 1, 0));
+        // 1. JumpTo (바라보는 곳으로 이동)
+        navRow.child(w(MicroIconButton.symbol("⤳", Text.translatable("gui.panel.nav.jumpto").getString(), Text.translatable("gui.panel.nav.jumpto.tip").getString(), false, b -> {
+            CommandBuilder.sendJumpToCommand();
+        })));
+        // 2. Thru (벽 관통)
+        navRow.child(w(MicroIconButton.symbol("⇥", Text.translatable("gui.panel.nav.thru").getString(), Text.translatable("gui.panel.nav.thru.tip").getString(), false, b -> {
+            CommandBuilder.sendThruCommand();
+        })));
+        // 3. Unstuck (끼임 탈출)
+        navRow.child(w(MicroIconButton.symbol("⚓", Text.translatable("gui.panel.nav.unstuck").getString(), Text.translatable("gui.panel.nav.unstuck.tip").getString(), false, b -> {
+            CommandBuilder.sendUnstuckCommand();
+        })));
+        // 4. Up (유리 발판 상승)
+        navRow.child(w(MicroIconButton.symbol("↥", Text.translatable("gui.panel.nav.up").getString(), Text.translatable("gui.panel.nav.up.tip").getString(), false, b -> {
+            CommandBuilder.sendUpCommand(5);
+        })));
+        // 5. Ceil (천장 순간이동)
+        navRow.child(w(MicroIconButton.symbol("⇪", Text.translatable("gui.panel.nav.ceil").getString(), Text.translatable("gui.panel.nav.ceil.tip").getString(), false, b -> {
+            CommandBuilder.sendCeilCommand();
+        })));
+        content.child(navRow);
 
         // ══════════════════════════════════════════════════════
         // [2] VIEWPORT TOOLS (3D 활성 도구 팔레트 - 4줄)
@@ -2328,5 +2358,113 @@ public class PanelViews {
     public static void buildCreativeView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.creative.header").getString()));
         content.child(infoLabel(Text.translatable("gui.panel.creative.desc").getString()));
+    }
+
+    /**
+     * 작업 관리자 및 시스템 진단 패널 (Jobs & System Monitoring View).
+     * 백그라운드 대규모 작업 제어, 서버 성능/스레드 진단, 핫 리로드, 별칭 관리를 통합 제공.
+     */
+    public static void buildJobsAndSystemView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        // [1] 백그라운드 작업 큐 (Background Job Queue)
+        content.child(sectionHeader(Text.translatable("gui.panel.jobs.header").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.jobs.desc").getString()));
+
+        // 작업 목록 갱신
+        content.child(fullWidthBtn(Text.translatable("gui.panel.jobs.list").getString(), b -> {
+            CommandBuilder.sendJobsListCommand();
+        }));
+
+        // 작업 제어 (ID 기반 일시정지, 재개, 취소)
+        content.child(separator());
+        content.child(sectionHeader(Text.translatable("gui.panel.jobs.control_header").getString()));
+
+        FlowLayout idRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        idRow.gap(4);
+        idRow.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+        idRow.child(Components.label(Text.translatable("gui.panel.jobs.id_label")).color(io.wispforest.owo.ui.core.Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))));
+        var jobIdBox = Components.textBox(Sizing.expand(), "");
+        jobIdBox.setPlaceholder(Text.translatable("gui.panel.jobs.id_placeholder"));
+        idRow.child(w(jobIdBox));
+        content.child(idRow);
+
+        FlowLayout ctrlRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
+        ctrlRow.gap(2);
+        var pauseBtn = Components.button(Text.translatable("gui.panel.jobs.pause"), b -> {
+            CommandBuilder.sendJobPauseCommand(jobIdBox.getText().trim());
+        });
+        size(pauseBtn, Sizing.expand(33), Sizing.fixed(20));
+        var resumeBtn = Components.button(Text.translatable("gui.panel.jobs.resume"), b -> {
+            CommandBuilder.sendJobResumeCommand(jobIdBox.getText().trim());
+        });
+        size(resumeBtn, Sizing.expand(33), Sizing.fixed(20));
+        var cancelBtn = Components.button(Text.translatable("gui.panel.jobs.cancel"), b -> {
+            CommandBuilder.sendJobCancelCommand(jobIdBox.getText().trim());
+        });
+        size(cancelBtn, Sizing.expand(34), Sizing.fixed(20));
+        ctrlRow.child(w(pauseBtn));
+        ctrlRow.child(w(resumeBtn));
+        ctrlRow.child(w(cancelBtn));
+        content.child(ctrlRow);
+
+        // [2] 서버 런타임 성능 및 진단 (System Diagnostics)
+        content.child(separator());
+        content.child(sectionHeader(Text.translatable("gui.panel.sys.header").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.sys.desc").getString()));
+
+        FlowLayout sysRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
+        sysRow.gap(2);
+        var perfBtn = Components.button(Text.translatable("gui.panel.sys.perf"), b -> {
+            CommandBuilder.sendSysPerfCommand();
+        });
+        size(perfBtn, Sizing.expand(33), Sizing.fixed(20));
+        var threadsBtn = Components.button(Text.translatable("gui.panel.sys.threads"), b -> {
+            CommandBuilder.sendSysThreadsCommand();
+        });
+        size(threadsBtn, Sizing.expand(33), Sizing.fixed(20));
+        var reloadBtn = Components.button(Text.translatable("gui.panel.sys.reload"), b -> {
+            CommandBuilder.sendSysReloadCommand();
+        });
+        size(reloadBtn, Sizing.expand(34), Sizing.fixed(20));
+        sysRow.child(w(perfBtn));
+        sysRow.child(w(threadsBtn));
+        sysRow.child(w(reloadBtn));
+        content.child(sysRow);
+
+        // [3] 명령어 별칭 & 매개변수 (Alias & Args)
+        content.child(separator());
+        content.child(sectionHeader(Text.translatable("gui.panel.alias.header").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.alias.desc").getString()));
+
+        FlowLayout nameRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        nameRow.gap(4);
+        nameRow.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+        nameRow.child(Components.label(Text.translatable("gui.panel.alias.name_label")).color(io.wispforest.owo.ui.core.Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))));
+        var aliasNameBox = Components.textBox(Sizing.expand(), "");
+        aliasNameBox.setPlaceholder(Text.translatable("gui.panel.alias.name_placeholder"));
+        nameRow.child(w(aliasNameBox));
+        content.child(nameRow);
+
+        FlowLayout cmdRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        cmdRow.gap(4);
+        cmdRow.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+        cmdRow.child(Components.label(Text.translatable("gui.panel.alias.cmd_label")).color(io.wispforest.owo.ui.core.Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))));
+        var aliasCmdBox = Components.textBox(Sizing.expand(), "");
+        aliasCmdBox.setPlaceholder(Text.translatable("gui.panel.alias.cmd_placeholder"));
+        cmdRow.child(w(aliasCmdBox));
+        content.child(cmdRow);
+
+        FlowLayout aliasBtnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
+        aliasBtnRow.gap(2);
+        var regBtn = Components.button(Text.translatable("gui.panel.alias.register"), b -> {
+            CommandBuilder.sendAliasSetCommand(aliasNameBox.getText().trim(), aliasCmdBox.getText().trim());
+        });
+        size(regBtn, Sizing.expand(50), Sizing.fixed(20));
+        var listBtn = Components.button(Text.translatable("gui.panel.alias.list"), b -> {
+            CommandBuilder.sendAliasListCommand();
+        });
+        size(listBtn, Sizing.expand(50), Sizing.fixed(20));
+        aliasBtnRow.child(w(regBtn));
+        aliasBtnRow.child(w(listBtn));
+        content.child(aliasBtnRow);
     }
 }

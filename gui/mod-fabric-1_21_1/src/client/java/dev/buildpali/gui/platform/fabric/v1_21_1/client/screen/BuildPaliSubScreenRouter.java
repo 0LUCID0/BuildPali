@@ -63,6 +63,7 @@ public class BuildPaliSubScreenRouter {
             case "region"                       -> parent.activateRightPanel(DockablePanel.PanelType.REGION_INFO);
             case "preset", "macro"              -> parent.activateRightPanel(DockablePanel.PanelType.SETTINGS);
             case "obj", "object"                -> parent.activateRightPanel(DockablePanel.PanelType.OBJECT);
+            case "jobs", "job", "task", "tasks", "monitoring", "sys", "system" -> parent.activateRightPanel(DockablePanel.PanelType.MONITORING);
 
             // ── 인스크린 모달 오버레이 ──
             case "set", "settings"              -> parent.openSettingsModal();

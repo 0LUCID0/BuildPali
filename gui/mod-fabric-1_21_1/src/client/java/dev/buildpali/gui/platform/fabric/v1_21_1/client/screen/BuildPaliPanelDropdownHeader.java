@@ -57,7 +57,8 @@ public final class BuildPaliPanelDropdownHeader {
         new PanelMenuItem(DockablePanel.PanelType.IO, "gui.dropdown_header.io.title", "gui.dropdown_header.io.desc", GuiIconResources.TOOLS),
         new PanelMenuItem(DockablePanel.PanelType.WORLD, "gui.dropdown_header.world.title", "gui.dropdown_header.world.desc", GuiIconResources.SETTINGS),
         new PanelMenuItem(DockablePanel.PanelType.BIOME, "gui.dropdown_header.biome.title", "gui.dropdown_header.biome.desc", GuiIconResources.WORLD),
-        new PanelMenuItem(DockablePanel.PanelType.INVENTORY, "gui.dropdown_header.palette.title", "gui.dropdown_header.palette.desc", GuiIconResources.TOOLS)
+        new PanelMenuItem(DockablePanel.PanelType.INVENTORY, "gui.dropdown_header.palette.title", "gui.dropdown_header.palette.desc", GuiIconResources.TOOLS),
+        new PanelMenuItem(DockablePanel.PanelType.MONITORING, "gui.dropdown_header.jobs.title", "gui.dropdown_header.jobs.desc", GuiIconResources.SETTINGS)
     };
 
     private BuildPaliPanelDropdownHeader() {}
