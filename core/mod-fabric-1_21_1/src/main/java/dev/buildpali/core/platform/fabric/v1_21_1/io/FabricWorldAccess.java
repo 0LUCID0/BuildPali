@@ -33,6 +33,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilPlayerConfigHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.LegacyNbtFixer;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
 import dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects;
 import net.minecraft.util.Clearable;
@@ -417,7 +418,8 @@ public class FabricWorldAccess implements WorldAccess {
             if (beData != null && !beData.isEmpty()) {
                 BlockEntity be = world.getBlockEntity(bp);
                 if (be != null) {
-                    be.read(beData, world.getRegistryManager());
+                    NbtCompound upgradedNbt = LegacyNbtFixer.fixBlockEntity(beData, idStr);
+                    be.read(upgradedNbt, world.getRegistryManager());
                     be.markDirty();
                     // clients render signs, banners, heads... from the synced block entity
                     world.updateListeners(bp, state, state, net.minecraft.block.Block.NOTIFY_LISTENERS);

@@ -14,6 +14,10 @@ import java.util.Collections;
 import java.util.List;
 import java.io.InputStream;
 import java.io.OutputStream;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.clipboard.ClipboardImpl;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
+import java.util.Map;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.SpongeSchematicReader;
 import dev.buildpali.core.platform.fabric.v1_21_1.io.SpongeSchematicWriter;
 
@@ -300,9 +304,31 @@ public final class SchematicManagerState {
                 throw new FileNotFoundException("Schematic not found: " + name);
             }
             String n = file.getFileName().toString();
-            if (n.endsWith(".schem") || n.endsWith(".schematic")) {
+            if (n.endsWith(".schem")) {
                 // WorldEdit / FAWE / Axiom interchange format.
                 return SpongeSchematicReader.read(file);
+            }
+            if (n.endsWith(".schematic")) {
+                try {
+                    return SpongeSchematicReader.read(file);
+                } catch (Exception e) {
+                    // Fall back to LegacySchematicFormat
+                    try {
+                        Class<?> legClass = Class.forName("dev.buildpali.io.logic.schematic.LegacySchematicFormat");
+                        java.lang.reflect.Method loadMethod = legClass.getMethod("load", Path.class);
+                        Object loadResult = loadMethod.invoke(null, file);
+                        java.lang.reflect.Field blocksField = loadResult.getClass().getField("blocks");
+                        @SuppressWarnings("unchecked")
+                        Map<BlockPos3i, String> blocks = (Map<BlockPos3i, String>) blocksField.get(loadResult);
+                        ClipboardImpl cb = new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
+                        for (Map.Entry<BlockPos3i, String> entry : blocks.entrySet()) {
+                            cb.set(entry.getKey(), new FabricBlockImpl(entry.getValue()), null);
+                        }
+                        return cb;
+                    } catch (Exception ignored) {
+                        throw e;
+                    }
+                }
             }
             try (InputStream in = Files.newInputStream(file)) {
                 return clipboardIO.read(in).getClipboard();

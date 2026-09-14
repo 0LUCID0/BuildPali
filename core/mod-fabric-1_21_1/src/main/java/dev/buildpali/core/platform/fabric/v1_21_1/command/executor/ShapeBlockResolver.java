@@ -16,12 +16,32 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import net.minecraft.state.property.Property;
 
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.StringNbtReader;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock;
+
 /**
  * Resolves block names and legacy ID:meta notations into Fabric Block implementations.
  */
 public final class ShapeBlockResolver {
     private static final Logger LOGGER = Logger.getLogger(ShapeBlockResolver.class.getName());
-    private static final java.util.regex.Pattern NUMERIC_LEGACY_PATTERN = java.util.regex.Pattern.compile("^\\d+:\\d+$");
+    private static final java.util.regex.Pattern NUMERIC_LEGACY_PATTERN = java.util.regex.Pattern.compile("^\\d+(?::\\d+)?$");
+
+    private static Boolean registryAvailableCache = null;
+
+    private static boolean isRegistryAvailable() {
+        if (registryAvailableCache != null) {
+            return registryAvailableCache;
+        }
+        try {
+            boolean available = Registries.BLOCK != null && !Registries.BLOCK.getIds().isEmpty();
+            registryAvailableCache = available;
+            return available;
+        } catch (Throwable t) {
+            registryAvailableCache = false;
+            return false;
+        }
+    }
 
     private ShapeBlockResolver() {}
 
@@ -30,6 +50,19 @@ public final class ShapeBlockResolver {
      * definition so a typo is an error (as in WorldEdit), not a silently ignored key.
      */
     private static Block withState(Block base, String body) {
+        if (!isRegistryAvailable()) {
+            java.util.Map<String, String> props = new java.util.HashMap<>(base.getProperties());
+            for (String kv : body.split(",")) {
+                String entry = kv.trim();
+                if (entry.isEmpty()) continue;
+                int eq = entry.indexOf('=');
+                if (eq > 0) {
+                    props.put(entry.substring(0, eq).trim().toLowerCase(java.util.Locale.ROOT),
+                              entry.substring(eq + 1).trim().toLowerCase(java.util.Locale.ROOT));
+                }
+            }
+            return new FabricBlockImpl(base.getId(), props);
+        }
         net.minecraft.block.Block mc = Registries.BLOCK.get(Identifier.of(base.getId()));
         java.util.Map<String, String> props = new java.util.HashMap<>(base.getProperties());
         for (String kv : body.split(",")) {
@@ -60,85 +93,119 @@ public final class ShapeBlockResolver {
     }
 
     public static Identifier tryParseIdentifier(String blockName) {
+        if (!isRegistryAvailable()) {
+            String s = blockName.contains(":") ? blockName : "minecraft:" + blockName;
+            return Identifier.tryParse(s);
+        }
         try {
             return BlockArgumentParser.parse(blockName);
-        } catch (IllegalArgumentException e) {
+        } catch (Throwable e) {
             return null;
         }
     }
 
     public static Block resolveBlock(String blockName) {
-        if (blockName == null || blockName.isEmpty()) {
+        if (blockName == null || blockName.trim().isEmpty()) {
             throw new IllegalArgumentException("Block name cannot be null or empty");
         }
 
-        // Block state, WorldEdit-style: oak_stairs[facing=east,half=bottom]
-        int open = blockName.indexOf('[');
-        if (open > 0 && blockName.endsWith("]")) {
-            Block base = resolveBlock(blockName.substring(0, open));
-            return withState(base, blockName.substring(open + 1, blockName.length() - 1));
-        }
+        String spec = blockName.trim();
+        NbtCompound beData = null;
 
-        Identifier id = tryParseIdentifier(blockName);
-        if (id != null) {
-            if (Registries.BLOCK.containsId(id)) {
-                return new FabricBlockImpl(id.toString());
-            } else {
-                throw new IllegalArgumentException("Block not found in registry: " + id);
-            }
-        }
-
-        if (!blockName.contains(":")) {
+        // Extract SNBT {...} if present (e.g. chest{Items:[...]} or oak_sign[facing=east]{Text1:"..."})
+        int braceStart = spec.indexOf('{');
+        if (braceStart >= 0 && spec.endsWith("}")) {
+            String snbt = spec.substring(braceStart);
+            spec = spec.substring(0, braceStart).trim();
             try {
-                Identifier minecraftId = Identifier.of("minecraft", blockName);
-                if (Registries.BLOCK.containsId(minecraftId)) {
-                    LOGGER.log(Level.FINE, "Resolved block: " + blockName + " -> " + minecraftId);
-                    return new FabricBlockImpl(minecraftId.toString());
-                } else {
-                    throw new IllegalArgumentException("Block not found: minecraft:" + blockName);
-                }
-            } catch (IllegalArgumentException e) {
-                throw e;
+                beData = StringNbtReader.parse(snbt);
             } catch (Exception e) {
-                throw new IllegalArgumentException("Invalid block name: " + blockName + " (" + e.getMessage() + ")");
+                throw new IllegalArgumentException("Invalid block NBT: " + e.getMessage());
             }
         }
 
-        try {
-            if (NUMERIC_LEGACY_PATTERN.matcher(blockName).matches()) {
-                UnknownMappingPolicy policy = UnknownMappingPolicy.WARN_AND_FALLBACK;
-                String fallback = "minecraft:air";
-                try {
-                    Supplier<BuildPaliConfig> cfgSup = CommandServices.getConfigSupplier();
-                    if (cfgSup != null) {
-                        BuildPaliConfig cfg = cfgSup.get();
-                        if (cfg != null) {
-                            policy = cfg.getUnknownMappingPolicy();
-                            fallback = cfg.getUnknownMappingFallback();
-                        }
-                    }
-                } catch (Throwable ignored) {}
+        // Extract user block state [...] if present (e.g. oak_stairs[facing=east] or 1[snowy=true])
+        String userStateBody = null;
+        int open = spec.indexOf('[');
+        if (open > 0 && spec.endsWith("]")) {
+            userStateBody = spec.substring(open + 1, spec.length() - 1);
+            spec = spec.substring(0, open).trim();
+        }
 
-                var mapper = LegacyIdMetaMapper.createFromConfig(policy, fallback);
-                try {
-                    String mapped = mapper.mapLegacyToCanonical(blockName);
-                    if (mapped != null) {
-                        LOGGER.log(Level.FINE, "Resolved legacy ID: " + blockName + " -> " + mapped);
-                        return new FabricBlockImpl(mapped);
-                    } else {
-                        throw new IllegalArgumentException("Cannot map legacy block ID: " + blockName);
+        // Check if spec is numeric legacy (e.g. "1" or "35:14")
+        if (NUMERIC_LEGACY_PATTERN.matcher(spec).matches()) {
+            UnknownMappingPolicy policy = UnknownMappingPolicy.WARN_AND_FALLBACK;
+            String fallback = "minecraft:air";
+            try {
+                Supplier<BuildPaliConfig> cfgSup = CommandServices.getConfigSupplier();
+                if (cfgSup != null) {
+                    BuildPaliConfig cfg = cfgSup.get();
+                    if (cfg != null) {
+                        policy = cfg.getUnknownMappingPolicy();
+                        fallback = cfg.getUnknownMappingFallback();
                     }
-                } catch (MappingException me) {
-                    throw new IllegalArgumentException("Failed to map legacy block ID: " + blockName + " (" + me.getMessage() + ")");
+                }
+            } catch (Throwable ignored) {}
+
+            var mapper = LegacyIdMetaMapper.createFromConfig(policy, fallback);
+            try {
+                String mapped = mapper.mapLegacyToCanonical(spec);
+                if (mapped != null) {
+                    LOGGER.log(Level.FINE, "Resolved legacy ID: " + spec + " -> " + mapped);
+                    spec = mapped;
+                } else {
+                    throw new IllegalArgumentException("Cannot map legacy block ID: " + spec);
+                }
+            } catch (MappingException me) {
+                throw new IllegalArgumentException("Failed to map legacy block ID: " + spec + " (" + me.getMessage() + ")");
+            }
+        }
+
+        // Extract any block state [...] that came from legacy mapping (e.g. grass_block[snowy=false])
+        String legacyStateBody = null;
+        open = spec.indexOf('[');
+        if (open > 0 && spec.endsWith("]")) {
+            legacyStateBody = spec.substring(open + 1, spec.length() - 1);
+            spec = spec.substring(0, open).trim();
+        }
+
+        // Resolve base block
+        Block resolved = null;
+        if (isRegistryAvailable()) {
+            Identifier id = tryParseIdentifier(spec);
+            if (id != null && Registries.BLOCK.containsId(id)) {
+                resolved = new FabricBlockImpl(id.toString());
+            } else if (!spec.contains(":")) {
+                Identifier mcId = Identifier.of("minecraft", spec);
+                if (Registries.BLOCK.containsId(mcId)) {
+                    resolved = new FabricBlockImpl(mcId.toString());
                 }
             }
-        } catch (IllegalArgumentException e) {
-            throw e;
-        } catch (Throwable e) {
-            throw new IllegalArgumentException("Error mapping legacy block: " + blockName);
+        } else {
+            Identifier id = tryParseIdentifier(spec);
+            if (id != null) {
+                resolved = new FabricBlockImpl(id.toString());
+            }
         }
 
-        throw new IllegalArgumentException("Unknown block type: " + blockName + ". " +
-            "Use format 'blockname' (will use minecraft:blockname) or 'namespace:blockname'");
+        if (resolved == null) {
+            throw new IllegalArgumentException("Unknown block type: " + spec + ". " +
+                "Use format 'blockname' (will use minecraft:blockname) or 'namespace:blockname'");
+        }
+
+        // Apply state properties if present (legacy defaults first, then user overrides)
+        if (legacyStateBody != null) {
+            resolved = withState(resolved, legacyStateBody);
+        }
+        if (userStateBody != null) {
+            resolved = withState(resolved, userStateBody);
+        }
+
+        // Attach BlockEntity NBT if present
+        if (beData != null) {
+            return new PlatformBlock(resolved.getId(), resolved.getProperties(), beData);
+        }
+
+        return resolved;
     }
 }
