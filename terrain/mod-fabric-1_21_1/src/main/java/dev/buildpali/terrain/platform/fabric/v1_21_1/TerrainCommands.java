@@ -21,6 +21,7 @@ import dev.buildpali.terrain.logic.noise.NoiseGenerator;
 import dev.buildpali.terrain.logic.noise.PerlinNoise;
 import dev.buildpali.terrain.logic.noise.SimplexNoise;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.Identifier;
 import net.minecraft.block.Blocks;
 
 import java.util.HashMap;
@@ -284,12 +285,15 @@ public class TerrainCommands {
     }
 
     private static BlockState parseBlockState(String blockId) {
-        return switch (blockId) {
-            case "minecraft:grass_block" -> Blocks.GRASS_BLOCK.getDefaultState();
-            case "minecraft:stone" -> Blocks.STONE.getDefaultState();
-            case "minecraft:air" -> Blocks.AIR.getDefaultState();
-            default -> Blocks.DIRT.getDefaultState();
-        };
+        if (blockId == null || blockId.trim().isEmpty()) {
+            return Blocks.DIRT.getDefaultState();
+        }
+        String idStr = blockId.trim();
+        Identifier id = Identifier.tryParse(idStr.contains(":") ? idStr : "minecraft:" + idStr);
+        if (id != null && net.minecraft.registry.Registries.BLOCK.containsId(id)) {
+            return net.minecraft.registry.Registries.BLOCK.get(id).getDefaultState();
+        }
+        return Blocks.DIRT.getDefaultState();
     }
 
     /**
