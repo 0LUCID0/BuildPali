@@ -98,13 +98,22 @@ public class FloraSelectionCommand implements SelectionCommand {
     static String plantFor(String groundId, double roll) {
         if (groundId == null) return null;
         String name = groundId.indexOf(':') >= 0 ? groundId.substring(groundId.indexOf(':') + 1) : groundId;
-        if (name.equals("grass_block")) {
+        if (name.equals("grass_block") || name.endsWith("grass_block") || name.equals("dirt") || name.equals("podzol") || name.equals("moss_block")) {
             double w = roll * 310;
             return w < 300 ? "minecraft:short_grass" : w < 305 ? "minecraft:poppy" : "minecraft:dandelion";
         }
-        if (name.equals("sand")) {
+        if (name.equals("sand") || name.equals("red_sand") || name.endsWith("sand")) {
             double w = roll * 350;
             return w < 30 ? "minecraft:dead_bush" : w < 50 ? "minecraft:cactus" : null;
+        }
+        if (name.equals("mycelium") || name.endsWith("mycelium")) {
+            return roll < 0.5 ? "minecraft:brown_mushroom" : "minecraft:red_mushroom";
+        }
+        if (name.equals("crimson_nylium") || name.endsWith("crimson_nylium")) {
+            return roll < 0.7 ? "minecraft:crimson_roots" : "minecraft:crimson_fungus";
+        }
+        if (name.equals("warped_nylium") || name.endsWith("warped_nylium")) {
+            return roll < 0.7 ? "minecraft:warped_roots" : "minecraft:warped_fungus";
         }
         return null;
     }

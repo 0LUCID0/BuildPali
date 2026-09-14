@@ -34,6 +34,11 @@ public interface PlatformBlockInfo {
     /** Whether {@code biomeId} ("minecraft:plains") is a registered biome. */
     boolean biomeExists(String biomeId);
 
+    /** Resolves the surface block ID for a biome dynamically, or returns null to use heuristic fallback. */
+    default String resolveBiomeSurface(String biomeId) {
+        return null;
+    }
+
     /** The installed implementation (never null). */
     /**
      * A block's colour (0xRRGGBB), as the game draws it on maps; -1 when it has none (air, glass).

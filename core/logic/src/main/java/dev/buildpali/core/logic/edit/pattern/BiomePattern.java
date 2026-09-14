@@ -4,6 +4,7 @@ import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.edit.pattern.PatternContext;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 
 import java.util.Collections;
 import java.util.Map;
@@ -70,7 +71,11 @@ public class BiomePattern implements Pattern {
         BiomeAccessor accessor = playerId != null ? BOUND.get(playerId) : null;
 
         String biomeId = accessor != null ? accessor.getBiomeAt(pos) : "minecraft:plains";
-        String blockId = biomeToBlock(biomeId != null ? biomeId : "minecraft:plains");
+        String effectiveBiome = biomeId != null ? biomeId : "minecraft:plains";
+        String blockId = PlatformBlockInfo.get().resolveBiomeSurface(effectiveBiome);
+        if (blockId == null) {
+            blockId = biomeToBlock(effectiveBiome);
+        }
 
         final String id = blockId;
         return new Block() {

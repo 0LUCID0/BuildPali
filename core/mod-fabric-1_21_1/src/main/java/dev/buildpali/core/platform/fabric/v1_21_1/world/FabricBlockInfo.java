@@ -147,4 +147,34 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
         if (s == null) return true;   // no server yet: can't tell, don't refuse
         return s.getRegistryManager().get(RegistryKeys.BIOME).containsId(id);
     }
+
+    @Override
+    public String resolveBiomeSurface(String biomeId) {
+        MinecraftServer s = server;
+        Identifier id = id(biomeId);
+        if (id == null || s == null) return null;
+        var reg = s.getRegistryManager().get(RegistryKeys.BIOME);
+        var entryOpt = reg.getEntry(id);
+        if (entryOpt.isPresent()) {
+            var entry = entryOpt.get();
+            if (entry.isIn(net.minecraft.registry.tag.BiomeTags.IS_NETHER)) {
+                String path = id.getPath();
+                if (path.contains("soul")) return "minecraft:soul_sand";
+                if (path.contains("warped")) return "minecraft:warped_nylium";
+                if (path.contains("crimson")) return "minecraft:crimson_nylium";
+                if (path.contains("basalt")) return "minecraft:basalt";
+                return "minecraft:netherrack";
+            }
+            if (entry.isIn(net.minecraft.registry.tag.BiomeTags.IS_END)) {
+                return "minecraft:end_stone";
+            }
+            if (entry.isIn(net.minecraft.registry.tag.BiomeTags.IS_OCEAN) || entry.isIn(net.minecraft.registry.tag.BiomeTags.IS_RIVER)) {
+                return "minecraft:gravel";
+            }
+            if (entry.isIn(net.minecraft.registry.tag.BiomeTags.IS_BEACH)) {
+                return "minecraft:sand";
+            }
+        }
+        return null;
+    }
 }

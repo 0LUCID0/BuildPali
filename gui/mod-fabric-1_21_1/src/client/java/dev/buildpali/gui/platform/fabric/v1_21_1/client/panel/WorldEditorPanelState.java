@@ -398,6 +398,14 @@ public class WorldEditorPanelState {
         "minecraft:cherry_grove","minecraft:mangrove_swamp"
     };
 
+    public static String[] getDynamicBiomeIds() {
+        String[] registered = dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete.BiomeAutocomplete.getAllBiomes();
+        if (registered != null && registered.length > 0) {
+            return registered;
+        }
+        return BIOME_IDS;
+    }
+
     public int     biomeSelectedIndex  = 0;
     public String  biomeSearchQuery    = "";
     public boolean biomeSearchFocused  = false;
@@ -406,15 +414,20 @@ public class WorldEditorPanelState {
 
     /** 검색 필터링 결과 */
     public int[] filteredBiomeIndices() {
+        String[] ids = getDynamicBiomeIds();
         if (biomeSearchQuery.isEmpty()) {
-            int[] all = new int[BIOME_LABELS.length];
+            int[] all = new int[ids.length];
             for (int i = 0; i < all.length; i++) all[i] = i;
             return all;
         }
         List<Integer> result = new ArrayList<Integer>();
         String q = biomeSearchQuery.toLowerCase();
-        for (int i = 0; i < BIOME_LABELS.length; i++) {
-            if (BIOME_LABELS[i].contains(q) || BIOME_IDS[i].contains(q)) result.add(i);
+        for (int i = 0; i < ids.length; i++) {
+            String id = ids[i];
+            String shortName = id.indexOf(':') >= 0 ? id.substring(id.indexOf(':') + 1) : id;
+            if (shortName.toLowerCase().contains(q) || id.toLowerCase().contains(q)) {
+                result.add(i);
+            }
         }
         int[] arr = new int[result.size()];
         for (int i = 0; i < arr.length; i++) arr[i] = result.get(i);

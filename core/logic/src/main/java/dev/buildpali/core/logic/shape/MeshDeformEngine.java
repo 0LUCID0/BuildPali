@@ -743,25 +743,45 @@ public final class MeshDeformEngine {
                 double dhZ = (hZp - hZm) * 0.5;
                 double tanSq = dhX * dhX + dhZ * dhZ;
 
+                String steepBlock = "minecraft:stone";
+                String midBlock = "minecraft:dirt";
+                String baseLower = baseMaterial.toLowerCase(java.util.Locale.ROOT);
+                if (baseLower.contains("sand") || baseLower.contains("desert")) {
+                    steepBlock = baseLower.contains("red") ? "minecraft:red_sandstone" : "minecraft:sandstone";
+                    midBlock = baseMaterial;
+                } else if (baseLower.contains("nether") || baseLower.contains("nylium") || baseLower.contains("crimson") || baseLower.contains("warped")) {
+                    steepBlock = "minecraft:blackstone";
+                    midBlock = "minecraft:netherrack";
+                } else if (baseLower.contains("end")) {
+                    steepBlock = "minecraft:end_stone";
+                    midBlock = "minecraft:end_stone";
+                } else if (baseLower.contains("snow") || baseLower.contains("ice")) {
+                    steepBlock = "minecraft:packed_ice";
+                    midBlock = "minecraft:snow_block";
+                } else if (baseLower.contains("terracotta") || baseLower.contains("badlands")) {
+                    steepBlock = "minecraft:terracotta";
+                    midBlock = baseMaterial;
+                }
+
                 // Determine layered block based on slope angle (tan(45 deg) = 1.0, tan(25 deg) ~ 0.466)
                 String surfaceBlock;
                 String subSurfaceBlock;
                 int subDepth;
 
                 if (tanSq >= 1.0) {
-                    // Steep cliff (>= 45 degrees) -> Stone cliff
-                    surfaceBlock = "minecraft:stone";
-                    subSurfaceBlock = "minecraft:stone";
+                    // Steep cliff (>= 45 degrees) -> cliff stone/rock
+                    surfaceBlock = steepBlock;
+                    subSurfaceBlock = steepBlock;
                     subDepth = 3;
                 } else if (tanSq >= 0.22) {
-                    // Moderate slope (~ 25 to 45 degrees) -> Dirt transition
-                    surfaceBlock = "minecraft:dirt";
-                    subSurfaceBlock = "minecraft:dirt";
+                    // Moderate slope (~ 25 to 45 degrees) -> intermediate transition
+                    surfaceBlock = midBlock;
+                    subSurfaceBlock = midBlock;
                     subDepth = 2;
                 } else {
-                    // Flat / Gentle slope (< 25 degrees) -> Grass / selected material
+                    // Flat / Gentle slope (< 25 degrees) -> selected surface material
                     surfaceBlock = baseMaterial;
-                    subSurfaceBlock = "minecraft:dirt";
+                    subSurfaceBlock = midBlock;
                     subDepth = 2;
                 }
 

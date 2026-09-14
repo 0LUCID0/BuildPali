@@ -154,15 +154,25 @@ public class PatternSuggestionProvider {
                 builder.suggest(finalPrefix + ns + ":");
             }
 
-            // Suggest a small curated list of common blocks (ordered)
-            String[] commonBlocks = {
-                "minecraft:stone", "minecraft:dirt", "minecraft:grass_block",
-                "minecraft:oak_log", "minecraft:oak_planks", "minecraft:glass",
-                "minecraft:sand", "minecraft:gravel", "minecraft:cobblestone",
-                "minecraft:obsidian", "minecraft:bedrock"
-            };
-            for (String blockId : commonBlocks) {
-                builder.suggest(finalPrefix + blockId);
+            // Suggest blocks from registry if populated
+            ensureCachePopulated();
+            if (!CACHED_BLOCK_IDS.isEmpty()) {
+                int count = 0;
+                for (String blockId : CACHED_BLOCK_IDS) {
+                    builder.suggest(finalPrefix + blockId);
+                    if (++count >= 15) break;
+                }
+            } else {
+                // Fallback curated list of common blocks (ordered)
+                String[] commonBlocks = {
+                    "minecraft:stone", "minecraft:dirt", "minecraft:grass_block",
+                    "minecraft:oak_log", "minecraft:oak_planks", "minecraft:glass",
+                    "minecraft:sand", "minecraft:gravel", "minecraft:cobblestone",
+                    "minecraft:obsidian", "minecraft:bedrock"
+                };
+                for (String blockId : commonBlocks) {
+                    builder.suggest(finalPrefix + blockId);
+                }
             }
             return builder.buildFuture();
         }

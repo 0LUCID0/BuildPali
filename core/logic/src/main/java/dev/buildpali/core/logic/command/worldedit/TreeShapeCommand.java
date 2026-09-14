@@ -21,7 +21,7 @@ public class TreeShapeCommand implements ShapeCommand {
 
     @Override
     public String getPatternString() {
-        return "^tree\\s+(\\w+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+)(?:\\s+(-?\\d+))?)?$";
+        return "^tree\\s+([a-zA-Z0-9_:]+)(?:\\s+(-?\\d+)\\s+(-?\\d+)\\s+(-?\\d+)(?:\\s+(-?\\d+))?)?$";
     }
 
     @Override
@@ -42,7 +42,7 @@ public class TreeShapeCommand implements ShapeCommand {
 
         BlockProvider bp = context.getBlockProvider();
 
-        if (treeType.equalsIgnoreCase("bamboo")) {
+        if (treeType.equalsIgnoreCase("bamboo") || treeType.equalsIgnoreCase("minecraft:bamboo")) {
             Block bamboo = WorldEditCommandsHelper.resolveBlock(bp, "minecraft:bamboo");
             if (bamboo == null) bamboo = WorldEditCommandsHelper.resolveBlock(bp, "bamboo");
             if (bamboo == null) {
@@ -57,33 +57,82 @@ public class TreeShapeCommand implements ShapeCommand {
             );
         }
 
-        String logId, leafId;
-        int height;
-        switch (treeType.toLowerCase(java.util.Locale.ROOT)) {
-            case "birch":
-                logId = "minecraft:birch_log"; leafId = "minecraft:birch_leaves"; height = 6; break;
-            case "spruce":
-                logId = "minecraft:spruce_log"; leafId = "minecraft:spruce_leaves"; height = 9; break;
-            case "jungle":
-                logId = "minecraft:jungle_log"; leafId = "minecraft:jungle_leaves"; height = 12; break;
-            case "acacia":
-                logId = "minecraft:acacia_log"; leafId = "minecraft:acacia_leaves"; height = 5; break;
-            case "dark_oak":
-                logId = "minecraft:dark_oak_log"; leafId = "minecraft:dark_oak_leaves"; height = 6; break;
-            case "cherry":
-                logId = "minecraft:cherry_log"; leafId = "minecraft:cherry_leaves"; height = 5; break;
-            default: // oak, generic
-                logId = "minecraft:oak_log"; leafId = "minecraft:oak_leaves"; height = 5; break;
+        String raw = treeType.toLowerCase(java.util.Locale.ROOT);
+        String ns = "minecraft";
+        String base = raw;
+        if (raw.contains(":")) {
+            String[] parts = raw.split(":", 2);
+            ns = parts[0];
+            base = parts[1];
+        }
+        if (base.endsWith("_leaves") || base.endsWith("_foliage")) {
+            base = base.substring(0, base.lastIndexOf('_'));
+        } else if (base.endsWith("_log") || base.endsWith("_stem") || base.endsWith("_wood") || base.endsWith("_hyphae")) {
+            base = base.substring(0, base.lastIndexOf('_'));
         }
 
-        Block log = WorldEditCommandsHelper.resolveBlock(bp, logId);
-        Block leaf = WorldEditCommandsHelper.resolveBlock(bp, leafId);
+        // Try dynamic resolution first
+        String[] logCandidates = {
+            ns + ":" + base + "_log",
+            ns + ":" + base + "_stem",
+            ns + ":" + base + "_wood",
+            ns + ":" + base + "_hyphae",
+            ns + ":" + base
+        };
+        String[] leafCandidates = {
+            ns + ":" + base + "_leaves",
+            ns + ":" + base + "_foliage",
+            ns + ":" + base + "_wart_block",
+            ns + ":" + base + "_leaf",
+            ns + ":" + base + "_shroomlight"
+        };
+
+        Block log = null;
+        for (String c : logCandidates) {
+            log = WorldEditCommandsHelper.resolveBlock(bp, c);
+            if (log != null) break;
+        }
+
+        Block leaf = null;
+        for (String c : leafCandidates) {
+            leaf = WorldEditCommandsHelper.resolveBlock(bp, c);
+            if (leaf != null) break;
+        }
+
+        if (log == null || leaf == null) {
+            String logId, leafId;
+            switch (base) {
+                case "birch":
+                    logId = "minecraft:birch_log"; leafId = "minecraft:birch_leaves"; break;
+                case "spruce":
+                    logId = "minecraft:spruce_log"; leafId = "minecraft:spruce_leaves"; break;
+                case "jungle":
+                    logId = "minecraft:jungle_log"; leafId = "minecraft:jungle_leaves"; break;
+                case "acacia":
+                    logId = "minecraft:acacia_log"; leafId = "minecraft:acacia_leaves"; break;
+                case "dark_oak":
+                case "darkoak":
+                    logId = "minecraft:dark_oak_log"; leafId = "minecraft:dark_oak_leaves"; break;
+                case "cherry":
+                    logId = "minecraft:cherry_log"; leafId = "minecraft:cherry_leaves"; break;
+                case "mangrove":
+                    logId = "minecraft:mangrove_log"; leafId = "minecraft:mangrove_leaves"; break;
+                case "crimson":
+                    logId = "minecraft:crimson_stem"; leafId = "minecraft:nether_wart_block"; break;
+                case "warped":
+                    logId = "minecraft:warped_stem"; leafId = "minecraft:warped_wart_block"; break;
+                default: // oak, generic
+                    logId = "minecraft:oak_log"; leafId = "minecraft:oak_leaves"; break;
+            }
+            if (log == null) log = WorldEditCommandsHelper.resolveBlock(bp, logId);
+            if (leaf == null) leaf = WorldEditCommandsHelper.resolveBlock(bp, leafId);
+        }
 
         if (log == null || leaf == null) {
             return CompletableFuture.completedFuture(new CommandResult(false, "Missing blocks for tree type: " + treeType));
         }
 
-        TreeShapeGenerator.Type t = TreeShapeGenerator.Type.from(treeType);
+        TreeShapeGenerator.Type t = TreeShapeGenerator.Type.from(base);
         TreeShapeGenerator.Shape shape = TreeShapeGenerator.generate(t, pos.getX(), pos.getY(), pos.getZ(), salt);
 
         int placed = 0;

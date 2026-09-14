@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.validation;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete.BiomeAutocomplete;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.util.Identifier;
 
 /**
@@ -75,6 +77,7 @@ public class BiomeValidator {
     /**
      * Biome ID 정규화.
      * "plains" -> "minecraft:plains"
+     * "origin_valley" -> "bop:origin_valley" (모드 바이옴 탐색)
      * "custom:forest" -> "custom:forest" (그대로 유지)
      */
     public static String normalize(String biomeId) {
@@ -89,7 +92,25 @@ public class BiomeValidator {
             return trimmed;
         }
 
-        // Shorthand -> minecraft 추가
+        // 1. 클라이언트 레지스트리 매니저에서 바닐라 / 모드 바이옴 확인
+        try {
+            MinecraftClient client = MinecraftClient.getInstance();
+            if (client != null && client.world != null) {
+                var registry = client.world.getRegistryManager().get(RegistryKeys.BIOME);
+                Identifier mcId = Identifier.tryParse("minecraft:" + trimmed);
+                if (mcId != null && registry.containsId(mcId)) {
+                    return mcId.toString();
+                }
+                for (Identifier id : registry.getIds()) {
+                    if (id.getPath().equalsIgnoreCase(trimmed)) {
+                        return id.toString();
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+
+        // 2. 레지스트리 조회가 불가능하거나 없으면 기본 minecraft: 접두사 부여
         return "minecraft:" + trimmed;
     }
 

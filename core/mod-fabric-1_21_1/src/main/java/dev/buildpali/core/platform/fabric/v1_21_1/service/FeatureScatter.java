@@ -203,9 +203,12 @@ public final class FeatureScatter {
 
     /** Where a feature can stand: fungi on nylium, chorus on end stone, pumpkins on grass, trees on dirt. */
     static Predicate<BlockState> groundFor(String featureId) {
-        if (featureId.contains("fungus")) return s -> s.isIn(BlockTags.NYLIUM);
-        if (featureId.contains("chorus")) return s -> s.isOf(Blocks.END_STONE);
-        if (featureId.equals(PUMPKIN_PATCH)) return s -> s.isOf(Blocks.GRASS_BLOCK);
-        return s -> s.isIn(BlockTags.DIRT);
+        String f = featureId.toLowerCase(Locale.ROOT);
+        if (f.contains("fungus") || f.contains("nylium")) return s -> s.isIn(BlockTags.NYLIUM) || s.isIn(BlockTags.DIRT);
+        if (f.contains("chorus")) return s -> s.isOf(Blocks.END_STONE);
+        if (f.contains("pumpkin") || f.contains("melon")) return s -> s.isOf(Blocks.GRASS_BLOCK) || s.isIn(BlockTags.DIRT);
+        if (f.contains("cactus") || f.contains("dead_bush")) return s -> s.isIn(BlockTags.SAND);
+        if (f.contains("mushroom")) return s -> s.isIn(BlockTags.DIRT) || s.isOf(Blocks.MYCELIUM) || s.isOf(Blocks.PODZOL);
+        return s -> s.isIn(BlockTags.DIRT) || s.isIn(BlockTags.SAND) || s.isIn(BlockTags.TERRACOTTA);
     }
 }
