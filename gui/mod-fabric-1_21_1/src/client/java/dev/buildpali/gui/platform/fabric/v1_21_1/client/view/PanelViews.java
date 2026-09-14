@@ -78,7 +78,7 @@ public class PanelViews {
             case MONITORING             -> PanelViews::buildJobsAndSystemView;
             case OBJECT                 -> PanelViews::buildObjectView;
             case GENERATE               -> PanelViews::buildGenerateView;
-            case SETTINGS               -> PanelViews::buildSettingsView;
+            case SETTINGS               -> (c, m, r) -> { if (m != null) m.openSettingsModal(); };
             case ENTITY_MANAGER         -> PanelViews::buildEntityManagerView;
             case GRADIENT_BUILDER       -> PanelViews::buildGradientView;
             case COLOR_FILTER           -> PanelViews::buildColorFilterView;
@@ -2704,69 +2704,6 @@ public class PanelViews {
         aliasBtnRow.child(w(regBtn));
         aliasBtnRow.child(w(listBtn));
         content.child(aliasBtnRow);
-    }
-
-    // ══════════════════════════════════════════════════════════════════════════
-    // [SETTINGS] Quick Settings Dock View
-    // ══════════════════════════════════════════════════════════════════════════
-    public static void buildSettingsView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        content.child(sectionHeader(Text.translatable("gui.panel.settings.header").getString()));
-        content.child(infoLabel(Text.translatable("gui.panel.settings.desc").getString()));
-
-        EditorState st = EditorState.get();
-
-        content.child(infoLabel(Text.translatable("gui.panel.settings.theme_label").getString()));
-        FlowLayout themeRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
-        themeRow.gap(2);
-        String[] themeNames = {
-            Text.translatable("gui.settings.theme.preset.dark").getString(),
-            Text.translatable("gui.settings.theme.preset.cyber").getString(),
-            Text.translatable("gui.settings.theme.preset.minimal").getString(),
-            Text.translatable("gui.settings.theme.preset.light").getString()
-        };
-        for (int i = 0; i < 4; i++) {
-            final int presetIdx = i;
-            var btn = Components.button(Text.literal(themeNames[i]), b -> {
-                EditorStyle.setPreset(presetIdx);
-                if (onRebuild != null) onRebuild.run();
-            });
-            size(btn, Sizing.expand(25), Sizing.fixed(20));
-            themeRow.child(w(btn));
-        }
-        content.child(themeRow);
-
-        content.child(buildSliderRow(
-            Text.translatable("gui.panel.settings.glass_opacity").getString(),
-            10, 100, st.panelGlassOpacity > 0 ? st.panelGlassOpacity : 85, "%",
-            v -> {
-                st.panelGlassOpacity = v;
-                EditorStyle.setOpacity(v);
-            }
-        ));
-
-        content.child(halfBtnRow(
-            st.previewEnabled ? Text.translatable("gui.panel.settings.preview_on").getString() : Text.translatable("gui.panel.settings.preview_off").getString(),
-            b -> {
-                st.previewEnabled = !st.previewEnabled;
-                if (onRebuild != null) onRebuild.run();
-            },
-            st.autoSave ? Text.translatable("gui.panel.settings.autosave_on").getString() : Text.translatable("gui.panel.settings.autosave_off").getString(),
-            b -> {
-                st.autoSave = !st.autoSave;
-                if (onRebuild != null) onRebuild.run();
-            }
-        ));
-
-        content.child(buildSliderRow(
-            Text.translatable("gui.panel.settings.speed").getString(),
-            1, 50, st.speedTenths,
-            v -> st.speedTenths = v
-        ));
-
-        content.child(separator());
-        content.child(fullWidthBtn(Text.translatable("gui.panel.settings.open_modal").getString(), b -> {
-            if (mainScreen != null) mainScreen.openSettingsModal();
-        }));
     }
 
     // ══════════════════════════════════════════════════════════════════════════

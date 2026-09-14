@@ -75,10 +75,8 @@ public class BuildPaliSubScreenRouter {
             case "inspect3d", "viewport3d", "block_viewport" -> parent.activateRightPanel(DockablePanel.PanelType.BLOCK_VIEWPORT_3D);
             case "recipe", "recipes"            -> parent.activateRightPanel(DockablePanel.PanelType.RECIPE_VIEWER);
             case "state", "blockstate"          -> parent.activateRightPanel(DockablePanel.PanelType.BLOCK_STATE_INSPECTOR);
-            case "set", "settings"              -> parent.activateRightPanel(DockablePanel.PanelType.SETTINGS);
-
             // ── 인스크린 모달 오버레이 ──
-            case "modal_settings", "settings_modal" -> parent.openSettingsModal();
+            case "set", "settings", "settings_modal" -> parent.openSettingsModal();
 
             default -> {
                 LOGGER.warn("Unknown integrated panel key: {}", panelKey);
