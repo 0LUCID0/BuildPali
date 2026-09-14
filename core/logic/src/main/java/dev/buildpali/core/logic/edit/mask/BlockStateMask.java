@@ -5,6 +5,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 
 /**
  * Masks that look at block states, WorldEdit's way:
@@ -24,7 +25,7 @@ public final class BlockStateMask implements WorldAwareMask {
     private WorldAccessor world;
 
     public BlockStateMask(String blockId, Map<String, String> wanted, boolean strict) {
-        this.blockId = blockId == null ? null : dev.buildpali.core.logic.edit.PlatformBlockInfo.namespaced(blockId);
+        this.blockId = blockId == null ? null : PlatformBlockInfo.namespaced(blockId);
         this.wanted = Collections.unmodifiableMap(new LinkedHashMap<>(wanted));
         this.strict = strict;
     }
@@ -46,7 +47,7 @@ public final class BlockStateMask implements WorldAwareMask {
 
     @Override
     public boolean test(BlockPos3i pos, String currentBlockId) {
-        if (blockId != null && !blockId.equals(dev.buildpali.core.logic.edit.PlatformBlockInfo.namespaced(currentBlockId))) {
+        if (blockId != null && !blockId.equals(PlatformBlockInfo.namespaced(currentBlockId))) {
             return false;
         }
         if (wanted.isEmpty()) return true;

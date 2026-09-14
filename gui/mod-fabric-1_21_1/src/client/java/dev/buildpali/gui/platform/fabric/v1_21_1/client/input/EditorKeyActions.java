@@ -5,6 +5,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybinding
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.Direction;
 import org.lwjgl.glfw.GLFW;
+import dev.buildpali.gui.integration.GuiEditorPackets;
 
 /**
  * Runs the editor keymap (Settings > Keybindings): Ctrl+Z / Ctrl+Y, R / Shift+R,
@@ -55,7 +56,7 @@ public final class EditorKeyActions {
                 CommandBuilder.sendCopyCommandWithTracking();
                 return true;
             case "cut":
-                dev.buildpali.gui.integration.GuiEditorPackets.op("cut");
+                GuiEditorPackets.op("cut");
                 return true;
             case "paste":
                 CommandBuilder.sendPasteCommand();          // at the preview, like the button

@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.util.Identifier;
+import net.minecraft.text.Text;
 
 /**
  * Biome 자동완성 및 제안 관리.
@@ -151,11 +152,11 @@ public class BiomeAutocomplete {
             }
         }
 
-        if (!temperate.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.biome.temperate").getString(), temperate.toArray(new String[0]));
-        if (!cold.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.biome.cold").getString(), cold.toArray(new String[0]));
-        if (!hot.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.biome.hot").getString(), hot.toArray(new String[0]));
-        if (!aquatic.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.biome.aquatic").getString(), aquatic.toArray(new String[0]));
-        if (!special.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.biome.special").getString(), special.toArray(new String[0]));
+        if (!temperate.isEmpty()) grouped.put(Text.translatable("gui.autocomplete.biome.temperate").getString(), temperate.toArray(new String[0]));
+        if (!cold.isEmpty()) grouped.put(Text.translatable("gui.autocomplete.biome.cold").getString(), cold.toArray(new String[0]));
+        if (!hot.isEmpty()) grouped.put(Text.translatable("gui.autocomplete.biome.hot").getString(), hot.toArray(new String[0]));
+        if (!aquatic.isEmpty()) grouped.put(Text.translatable("gui.autocomplete.biome.aquatic").getString(), aquatic.toArray(new String[0]));
+        if (!special.isEmpty()) grouped.put(Text.translatable("gui.autocomplete.biome.special").getString(), special.toArray(new String[0]));
 
         return grouped;
     }

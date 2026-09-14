@@ -12,6 +12,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 
 import java.util.List;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.LocalizationService;
 
 /**
  * 선택 영역 저장/조회/삭제 및 불리언(합집합, 교집합, 차집합) 연산 전담 핸들러.
@@ -124,7 +125,7 @@ public final class SelStorageHandler {
 
         sel.setActiveRegion(result);
 
-        String opName = dev.buildpali.core.platform.fabric.v1_21_1.service.LocalizationService.getLocalizedString(opKey);
+        String opName = LocalizationService.getLocalizedString(opKey);
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.boolean.done",
             "op", opName,
             "x1", String.valueOf(newMin.getX()),

@@ -57,7 +57,7 @@ public class ScreenDimRenderer {
         var window = mc.getWindow();
         int fbw = window.getFramebufferWidth();
         int fbh = window.getFramebufferHeight();
-        var overlay = modalCoordinator != null ? modalCoordinator.getSettingsOverlay() : null;
+        var overlay = modalCoordinator != null ? modalCoordinator.getActiveDimModalOverlay() : null;
 
         try {
             if (settingsBgFbo == null) {

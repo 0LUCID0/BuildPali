@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.minecraft.text.Text;
 
 /**
  * 통합 옴니채팅 세션 및 1:1 귓속말 / 그룹 단톡방(길드, 파티, 마을) / 칭호 관리자 (OmniChatManager)
@@ -514,7 +515,7 @@ public final class OmniChatManager {
                 } else {
                     // 대화 상대나 그룹이 선택되지 않은 로비 상태에서는 전체 채팅으로 잘못 유출되지 않도록 차단하고 액션바 안내 출력
                     if (client != null && client.player != null) {
-                        client.player.sendMessage(net.minecraft.text.Text.translatable("gui.omni_chat.whisper.select_target_first"), true);
+                        client.player.sendMessage(Text.translatable("gui.omni_chat.whisper.select_target_first"), true);
                     }
                 }
             }

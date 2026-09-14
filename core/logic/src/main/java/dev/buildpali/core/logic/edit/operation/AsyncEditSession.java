@@ -13,6 +13,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import dev.buildpali.api.edit.pattern.PatternContext;
 
 /**
  * Async edit session that buffers block changes and submits them
@@ -213,14 +214,14 @@ public class AsyncEditSession {
     /** Reads the block a pattern is about to replace; null = patterns see no current block. */
     private java.util.function.Function<BlockPos3i, Block> currentBlocks;
     /** Handed to every pattern (player, random); may be null. */
-    private dev.buildpali.api.edit.pattern.PatternContext patternContext;
+    private PatternContext patternContext;
 
     /**
      * What patterns see when applied through {@link #setBlockWithPattern}: the block being
      * replaced and a context with the player. The platform sets this when it makes the session.
      */
     public AsyncEditSession setPatternEnvironment(java.util.function.Function<BlockPos3i, Block> currentBlocks,
-                                                  dev.buildpali.api.edit.pattern.PatternContext context) {
+                                                  PatternContext context) {
         this.currentBlocks = currentBlocks;
         this.patternContext = context;
         return this;

@@ -17,6 +17,20 @@ import net.minecraft.server.world.ServerWorld;
 
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import dev.buildpali.api.clipboard.ClipboardBlockEntry;
+import dev.buildpali.api.clipboard.ClipboardBounds;
+import dev.buildpali.api.clipboard.ClipboardMetadata;
+import dev.buildpali.api.edit.pattern.Pattern;
+import dev.buildpali.api.region.Region;
+import dev.buildpali.core.logic.edit.mask.Mask;
+import dev.buildpali.core.logic.edit.mask.MaskBinding;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.MinecraftStateTransformer;
+import net.minecraft.nbt.NbtCompound;
 
 /**
  * Real clipboard copy / cut / paste.
@@ -70,8 +84,8 @@ public final class ClipboardEngine {
         BlockPos3i max = sel.getMax();
         if (volumeOf(min, max) > maxVolume()) return ERR_TOO_LARGE;
 
-        dev.buildpali.api.region.Region shape = sel.getActiveRegion();   // non-cuboid selection, or null
-        dev.buildpali.core.logic.edit.mask.Mask keep = globalSourceMask(player);
+        Region shape = sel.getActiveRegion();   // non-cuboid selection, or null
+        Mask keep = globalSourceMask(player);
         Clipboard clipboard = readRegion((ServerWorld) player.getWorld(), min, max, shape, keep);
         int captured = clipboard.getBlockCount();
 
@@ -115,7 +129,7 @@ public final class ClipboardEngine {
         long volume = volumeOf(min, max);
         if (volume > maxVolume()) return ERR_TOO_LARGE;
         ServerWorld world = (ServerWorld) player.getWorld();
-        dev.buildpali.api.region.Region shape = sel.getActiveRegion();
+        Region shape = sel.getActiveRegion();
         BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(),
             new LazyClipboard(() -> readRegion(world, min, max, shape)));
         return (int) volume;
@@ -129,11 +143,11 @@ public final class ClipboardEngine {
             this.read = read;
         }
 
-        @Override public dev.buildpali.api.clipboard.ClipboardBounds getBounds() { return read.get().getBounds(); }
+        @Override public ClipboardBounds getBounds() { return read.get().getBounds(); }
         @Override public BlockPos3i getOrigin() { return read.get().getOrigin(); }
         @Override public Clipboard withOrigin(BlockPos3i newOrigin) { return read.get().withOrigin(newOrigin); }
-        @Override public dev.buildpali.api.clipboard.ClipboardMetadata getMetadata() { return read.get().getMetadata(); }
-        @Override public java.util.stream.Stream<dev.buildpali.api.clipboard.ClipboardBlockEntry> streamBlocks() { return read.get().streamBlocks(); }
+        @Override public ClipboardMetadata getMetadata() { return read.get().getMetadata(); }
+        @Override public java.util.stream.Stream<ClipboardBlockEntry> streamBlocks() { return read.get().streamBlocks(); }
         @Override public int getBlockCount() { return read.get().getBlockCount(); }
     }
 
@@ -157,12 +171,12 @@ public final class ClipboardEngine {
      * doesn't overwrite what lay in the gaps.
      */
     private static Clipboard readRegion(ServerPlayerEntity player, BlockPos3i min, BlockPos3i max,
-                                        dev.buildpali.api.region.Region shape) {
+                                        Region shape) {
         return readRegion((ServerWorld) player.getWorld(), min, max, shape);
     }
 
     private static Clipboard readRegion(ServerWorld world, BlockPos3i min, BlockPos3i max,
-                                        dev.buildpali.api.region.Region shape) {
+                                        Region shape) {
         return readRegion(world, min, max, shape, null);
     }
 
@@ -170,20 +184,20 @@ public final class ClipboardEngine {
      * FastAsyncWorldEdit's //gsmask on a copy: only the blocks it matches are copied, so a paste
      * leaves the rest of its box alone. Null without one (or with one that won't parse).
      */
-    private static dev.buildpali.core.logic.edit.mask.Mask globalSourceMask(ServerPlayerEntity player) {
+    private static Mask globalSourceMask(ServerPlayerEntity player) {
         String expr = BrushExtras.globalSourceMask(player.getUuidAsString());
         if (expr == null) return null;
         try {
-            return dev.buildpali.core.logic.edit.mask.MaskParser.parse(expr);
+            return MaskParser.parse(expr);
         } catch (Exception e) {
             return null;
         }
     }
 
     private static Clipboard readRegion(ServerWorld world, BlockPos3i min, BlockPos3i max,
-                                        dev.buildpali.api.region.Region shape, dev.buildpali.core.logic.edit.mask.Mask keep) {
+                                        Region shape, Mask keep) {
         WorldAccess access = new FabricWorldAccess(world);
-        if (keep != null) dev.buildpali.core.logic.edit.mask.MaskBinding.bind(keep, access, min, max);
+        if (keep != null) MaskBinding.bind(keep, access, min, max);
         ClipboardImpl clipboard = new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
         for (int x = min.getX(); x <= max.getX(); x++) {
             for (int y = min.getY(); y <= max.getY(); y++) {
@@ -292,8 +306,8 @@ public final class ClipboardEngine {
                     BlockPos3i from = BlockPos3i.of(Math.min(w - 1, (int) (x / f)), Math.min(h - 1, (int) (y / f)), Math.min(l - 1, (int) (z / f)));
                     Block b = src.get(from);
                     if (b == null) continue;
-                    net.minecraft.nbt.NbtCompound nbt =
-                        dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates.blockEntityNbt(b);
+                    NbtCompound nbt =
+                        FabricBlockStates.blockEntityNbt(b);
                     if (nbt != null && !dataGiven.add(from)) {
                         b = new FabricBlockImpl(b.getId(), b.getProperties());   // a copy without the contents
                     }
@@ -329,20 +343,20 @@ public final class ClipboardEngine {
             ClipboardTransform.Rotation rotation = ClipboardTransform.Rotation.fromDegrees(degrees);
             if (axis != null) {
                 result = ClipboardTransform.flip(source, axis,
-                        dev.buildpali.core.platform.fabric.v1_21_1.world.MinecraftStateTransformer.INSTANCE);
+                        MinecraftStateTransformer.INSTANCE);
             } else {
                 result = ClipboardTransform.rotate(source, rotation,
-                        dev.buildpali.core.platform.fabric.v1_21_1.world.MinecraftStateTransformer.INSTANCE);
+                        MinecraftStateTransformer.INSTANCE);
             }
 
             // Block-entity data (chest contents, sign text) travels beside the states, so move
             // it to the cell its block lands in; rebuilding from state strings alone emptied it.
             BlockPos3i min = current.getBounds().getMin();
             int w = source.getWidth(), h = source.getHeight(), l = source.getLength();
-            java.util.Map<BlockPos3i, net.minecraft.nbt.NbtCompound> dataAt = new java.util.HashMap<>();
+            java.util.Map<BlockPos3i, NbtCompound> dataAt = new java.util.HashMap<>();
             current.streamBlocks().forEach(e -> {
-                net.minecraft.nbt.NbtCompound nbt =
-                    dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates.blockEntityNbt(e.block());
+                NbtCompound nbt =
+                    FabricBlockStates.blockEntityNbt(e.block());
                 if (nbt == null) return;
                 int x = e.position().getX() - min.getX();
                 int y = e.position().getY() - min.getY();
@@ -363,9 +377,9 @@ public final class ClipboardEngine {
                         ClipboardTransformAdapters.ParsedState parsed =
                             ClipboardTransformAdapters.parseBlockState(state);
                         BlockPos3i pos = BlockPos3i.of(x, y, z);
-                        net.minecraft.nbt.NbtCompound nbt = dataAt.get(pos);
+                        NbtCompound nbt = dataAt.get(pos);
                         Block b = nbt != null
-                            ? new dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock(parsed.id, parsed.properties, nbt)
+                            ? new PlatformBlock(parsed.id, parsed.properties, nbt)
                             : new FabricBlockImpl(parsed.id, parsed.properties);
                         out.set(pos, b, null);
                         n++;
@@ -639,11 +653,11 @@ public final class ClipboardEngine {
     public static int applyCenter(ServerPlayerEntity player, String patternExpr) {
         Clipboard cb = held(player);
         if (cb == null) return ERR_NO_SELECTION;
-        dev.buildpali.api.edit.pattern.Pattern pattern;
+        Pattern pattern;
         try {
-            pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(
+            pattern = PatternParser.parse(
                 patternExpr,
-                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock);
+                ShapeBlockResolver::resolveBlock);
         } catch (Exception e) {
             return ERR_NO_SELECTION;
         }
@@ -656,9 +670,9 @@ public final class ClipboardEngine {
         ClipboardImpl out = new ClipboardImpl(new ClipboardIOImpl.ClipboardMetadataImpl());
         java.util.Set<BlockPos3i> written = new java.util.HashSet<>();
         int set = 0;
-        for (java.util.Iterator<dev.buildpali.api.clipboard.ClipboardBlockEntry> it =
+        for (java.util.Iterator<ClipboardBlockEntry> it =
                 cb.streamBlocks().iterator(); it.hasNext(); ) {
-            dev.buildpali.api.clipboard.ClipboardBlockEntry e = it.next();
+            ClipboardBlockEntry e = it.next();
             BlockPos3i p = e.position();
             if (p == null) continue;
             written.add(p);

@@ -16,6 +16,7 @@ import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService;
 
 /**
  * 영역 선택(Selection) 관련 명령어 실행기.
@@ -229,7 +230,7 @@ public final class SelCommandExecutor {
         if (!setPosIfChanged(player, playerId, true, bp)) return 0;
         boolean changed = BuildPaliCoreFabricMod.setPlayerPos1(playerId, bp);
         if (changed) {
-            dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService.sendPosSet(player, true, pos.getX(), pos.getY(), pos.getZ(), true);
+            CompassService.sendPosSet(player, true, pos.getX(), pos.getY(), pos.getZ(), true);
         }
         return 1;
     }
@@ -247,7 +248,7 @@ public final class SelCommandExecutor {
         if (!setPosIfChanged(player, playerId, true, bp)) return 0;
         boolean changed = BuildPaliCoreFabricMod.setPlayerPos1(playerId, bp);
         if (changed) {
-            dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService.sendPosSet(player, true, x, y, z, true);
+            CompassService.sendPosSet(player, true, x, y, z, true);
         }
         return 1;
     }
@@ -263,7 +264,7 @@ public final class SelCommandExecutor {
         if (!setPosIfChanged(player, playerId, false, bp)) return 0;
         boolean changed = BuildPaliCoreFabricMod.setPlayerPos2(playerId, bp);
         if (changed) {
-            dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService.sendPosSet(player, false, pos.getX(), pos.getY(), pos.getZ(), true);
+            CompassService.sendPosSet(player, false, pos.getX(), pos.getY(), pos.getZ(), true);
         }
         return 1;
     }
@@ -281,7 +282,7 @@ public final class SelCommandExecutor {
         if (!setPosIfChanged(player, playerId, false, bp)) return 0;
         boolean changed = BuildPaliCoreFabricMod.setPlayerPos2(playerId, bp);
         if (changed) {
-            dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService.sendPosSet(player, false, x, y, z, true);
+            CompassService.sendPosSet(player, false, x, y, z, true);
         }
         return 1;
     }
@@ -303,7 +304,7 @@ public final class SelCommandExecutor {
         if (!setPosIfChanged(player, playerId, true, bp)) return 0;
         boolean changed = BuildPaliCoreFabricMod.setPlayerPos1(playerId, bp);
         if (changed) {
-            dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService.sendPosSet(player, true, pos.getX(), pos.getY(), pos.getZ(), true);
+            CompassService.sendPosSet(player, true, pos.getX(), pos.getY(), pos.getZ(), true);
         }
         return 1;
     }
@@ -325,7 +326,7 @@ public final class SelCommandExecutor {
         if (!setPosIfChanged(player, playerId, false, bp)) return 0;
         boolean changed = BuildPaliCoreFabricMod.setPlayerPos2(playerId, bp);
         if (changed) {
-            dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService.sendPosSet(player, false, pos.getX(), pos.getY(), pos.getZ(), true);
+            CompassService.sendPosSet(player, false, pos.getX(), pos.getY(), pos.getZ(), true);
         }
         return 1;
     }

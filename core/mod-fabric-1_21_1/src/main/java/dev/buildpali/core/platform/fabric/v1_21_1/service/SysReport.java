@@ -14,6 +14,10 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
+import dev.buildpali.core.logic.history.SnapshotManager;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects;
+import net.minecraft.registry.Registries;
 
 /**
  * {@code /bp sys report} — WorldEdit's /we report: what someone helping you needs, in one
@@ -71,15 +75,15 @@ public final class SysReport {
             r.append("placement: ").append(Placement.describe(player)).append('\n');
             r.append("long-range clicks: range ").append(ToolTrace.range(player)).append(", trace mask ")
                 .append(ToolTrace.mask(player) == null ? "none" : ToolTrace.mask(player)).append('\n');
-            r.append("physics: ").append(dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.isEnabled(id) ? "on" : "off")
-                .append(" (side effects: ").append(dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.of(id).describe()).append(")\n");
+            r.append("physics: ").append(PlacementPhysics.isEnabled(id) ? "on" : "off")
+                .append(" (side effects: ").append(SideEffects.of(id).describe()).append(")\n");
             var brushes = BuildPaliCoreFabricMod.getBrushManager();
             if (brushes != null) {
-                var held = net.minecraft.registry.Registries.ITEM.getId(player.getMainHandStack().getItem()).toString();
+                var held = Registries.ITEM.getId(player.getMainHandStack().getItem()).toString();
                 var brush = brushes.getPlayerBrush(id, held);
                 r.append("brush on ").append(held).append(": ").append(brush == null ? "none" : brush.getDisplayName()).append('\n');
             }
-            r.append("snapshots: ").append(dev.buildpali.core.logic.history.SnapshotManager.list(id).size()).append('\n');
+            r.append("snapshots: ").append(SnapshotManager.list(id).size()).append('\n');
         }
 
         try {

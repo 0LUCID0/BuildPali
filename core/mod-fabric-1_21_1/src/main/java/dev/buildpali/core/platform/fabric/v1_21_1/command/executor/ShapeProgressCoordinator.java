@@ -16,6 +16,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import dev.buildpali.core.logic.edit.operation.BatchQueueImpl;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService;
 
 /**
  * Coordinates asynchronous job progress, rate-limiting adaptation, actionbar updates, and completion/cancellation lifecycle.
@@ -112,7 +114,7 @@ public final class ShapeProgressCoordinator {
      */
     static long jobTotal(BatchQueue batchQueue, long estimate, long placed) {
         long total = estimate;
-        if (batchQueue instanceof dev.buildpali.core.logic.edit.operation.BatchQueueImpl q) {
+        if (batchQueue instanceof BatchQueueImpl q) {
             long submitted = q.getBlocksSubmitted();
             total = q.isSubmissionComplete() ? submitted : Math.max(estimate, submitted);
         }
@@ -190,7 +192,7 @@ public final class ShapeProgressCoordinator {
         LOGGER.log(Level.INFO, "[IDLE] Elapsed time: " + String.format("%.2f", elapsedSeconds) + "s");
 
         // every job said "set N": a replace, a walls, an undo (an undo's end read like a set)
-        dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService.flushHeld(player);   // a click made meanwhile first
+        CompassService.flushHeld(player);   // a click made meanwhile first
         source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.set.complete",
             "job", jobName,
             "count", String.valueOf(totalBlocks),
@@ -276,7 +278,7 @@ public final class ShapeProgressCoordinator {
         });
 
         if (!isCancelled.get()) {
-            dev.buildpali.core.platform.fabric.v1_21_1.service.CompassService.flushHeld(player);
+            CompassService.flushHeld(player);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", message));
         }
 

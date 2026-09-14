@@ -26,6 +26,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiFunction;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
+import net.minecraft.world.Heightmap;
 
 /**
  * Real-time sculpt/mesh-deform preview renderer.
@@ -174,11 +176,11 @@ public final class SculptPreviewRenderer {
             int cy = center.getY();
             int searchTop = Math.min(world.getTopY() - 1, cy + radius + 4);
             int searchBottom = Math.max(world.getBottomY(), cy - radius - 4);
-            net.minecraft.util.math.BlockPos.Mutable surfPos = new net.minecraft.util.math.BlockPos.Mutable();
+            BlockPos.Mutable surfPos = new BlockPos.Mutable();
 
             BiFunction<Integer, Integer, Integer> surfaceFinder =
                 (bx, bz) -> {
-                    int worldSurfaceY = world.getTopY(net.minecraft.world.Heightmap.Type.WORLD_SURFACE, bx, bz) - 1;
+                    int worldSurfaceY = world.getTopY(Heightmap.Type.WORLD_SURFACE, bx, bz) - 1;
                     if (cy >= worldSurfaceY - 4) {
                         return worldSurfaceY;
                     }
@@ -188,7 +190,7 @@ public final class SculptPreviewRenderer {
                     return worldSurfaceY >= 0 ? worldSurfaceY : -1;
                 };
 
-            net.minecraft.util.math.BlockPos.Mutable mutablePos = new net.minecraft.util.math.BlockPos.Mutable();
+            BlockPos.Mutable mutablePos = new BlockPos.Mutable();
             MeshDeformEngine.BlockAccessor3i accessor =
                 (x, y, z) -> Registries.BLOCK
                     .getId(world.getBlockState(mutablePos.set(x, y, z)).getBlock()).toString();
@@ -364,7 +366,7 @@ public final class SculptPreviewRenderer {
 
     private static BlockPos crosshairTarget(MinecraftClient mc) {
         // 에디터 GUI가 열려 있으면 마우스 커서 히트, 아니면 플레이어 크로스헤어.
-        BlockHitResult h = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.previewHit();
+        BlockHitResult h = ViewportRaycastManager.previewHit();
         if (h != null) return h.getBlockPos();
         if (mc.crosshairTarget instanceof BlockHitResult bhr
                 && bhr.getType() != HitResult.Type.MISS)

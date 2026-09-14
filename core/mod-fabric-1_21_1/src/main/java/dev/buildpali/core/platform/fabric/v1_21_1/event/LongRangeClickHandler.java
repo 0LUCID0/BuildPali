@@ -11,6 +11,13 @@ import net.minecraft.util.hit.HitResult;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.brush.BrushTool;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.BrushApplyExecutor;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace;
+import net.minecraft.registry.Registries;
 
 /**
  * Clicks into the air, which WorldEdit's long-range tools act on. The server only hears a
@@ -64,10 +71,10 @@ public final class LongRangeClickHandler {
         onAirClick(player, true);
     }
 
-    private static dev.buildpali.core.logic.brush.BrushTool boundBrush(ServerPlayerEntity player, ItemStack held) {
-        var manager = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getBrushManager();
+    private static BrushTool boundBrush(ServerPlayerEntity player, ItemStack held) {
+        var manager = BuildPaliCoreFabricMod.getBrushManager();
         return manager == null ? null : manager.getPlayerBrush(player.getUuidAsString(),
-            net.minecraft.registry.Registries.ITEM.getId(held.getItem()).toString());
+            Registries.ITEM.getId(held.getItem()).toString());
     }
 
     /** @return whether a long-range tool took the click */
@@ -76,7 +83,7 @@ public final class LongRangeClickHandler {
         if (held.isEmpty()) return false;
         boolean compass = held.isOf(Items.COMPASS);
         boolean farWand = held.isOf(Items.WOODEN_AXE) && player.isSneaking() && WandEventHandler.wandActive(player);
-        dev.buildpali.core.logic.brush.BrushTool brush = left || compass || held.isOf(Items.WOODEN_AXE) ? null : boundBrush(player, held);
+        BrushTool brush = left || compass || held.isOf(Items.WOODEN_AXE) ? null : boundBrush(player, held);
         if (!compass && !farWand && brush == null && !ToolEventHandler.hasLongRangeTool(player, left)) return false;
 
         String key = player.getUuidAsString() + (left ? "|L" : "|R");
@@ -85,17 +92,17 @@ public final class LongRangeClickHandler {
         if (last != null && now - last < COOLDOWN_MS) return true;
         LAST_CLICK.put(key, now);
 
-        BlockHitResult bhr = dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.trace(player);
-        dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace.note(player, left,
+        BlockHitResult bhr = ToolTrace.trace(player);
+        ActionTrace.note(player, left,
             "long-range " + (brush != null ? "brush " + brush.getBrushId() : compass ? "compass" : farWand ? "wand" : "tool"),
             bhr == null ? null : bhr.getBlockPos());
         if (bhr == null) return false;
         if (brush != null) {
-            var p = dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.brushTarget(player, bhr);
-            int placed = dev.buildpali.core.platform.fabric.v1_21_1.command.executor.BrushApplyExecutor.applyAt(
-                player, brush, dev.buildpali.api.world.BlockPos3i.of(p.getX(), p.getY(), p.getZ()));
+            var p = ToolTrace.brushTarget(player, bhr);
+            int placed = BrushApplyExecutor.applyAt(
+                player, brush, BlockPos3i.of(p.getX(), p.getY(), p.getZ()));
             if (placed > 0) {
-                player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.brush.applied",
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.brush.applied",
                     "count", String.valueOf(placed)), false);
             }
         } else if (compass) {

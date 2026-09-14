@@ -7,6 +7,7 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.registry.Registries;
 
 import java.util.concurrent.CompletableFuture;
+import net.minecraft.util.Identifier;
 
 /**
  * 명령어 자동완성 제공자 - 모든 블록 (vanilla & modded) 지원
@@ -37,17 +38,17 @@ public class BlockSuggestionProvider {
 
         // 모든 블록 레지스트리에서 블록 이름 가져오기 (전체 ID 포함)
         Registries.BLOCK.forEach(block -> {
-            net.minecraft.util.Identifier id = Registries.BLOCK.getId(block);
+            Identifier id = Registries.BLOCK.getId(block);
             String fullBlockId = id.toString();  // "minecraft:stone" 형식
 
             // 전체 ID로 시작하는 블록 제안
             if (fullBlockId.startsWith(remaining)) {
                 builder.suggest(fullBlockId);
             }
-            // 또는 경로(접두사 없음)로만 시작하는 경우도 제안
+            // 또는 경로(접두사 없음)로만 시작하는 경우도 제안 (바닐라 및 모드 블록 모두 지원)
             else if (!hasColon) {
-                String blockPath = id.getPath();     // "stone" 형식
-                if (blockPath.startsWith(remaining) && fullBlockId.startsWith("minecraft:")) {
+                String blockPath = id.getPath();     // "stone", "fir_log" 등
+                if (blockPath.startsWith(remaining)) {
                     builder.suggest(blockPath);
                 }
             }

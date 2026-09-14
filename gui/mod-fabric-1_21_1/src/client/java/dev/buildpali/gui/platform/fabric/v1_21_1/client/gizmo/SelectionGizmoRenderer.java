@@ -111,7 +111,15 @@ public final class SelectionGizmoRenderer {
             float axisLenX = (float) Math.max(1.2, ((maxX - minX) / 2.0) + 0.8);
             float axisLenY = (float) Math.max(1.2, ((maxY - minY) / 2.0) + 0.8);
             float axisLenZ = (float) Math.max(1.2, ((maxZ - minZ) / 2.0) + 0.8);
-            float axisHandleSize = 0.18f;
+            float axisHandleSize = 0.22f;
+
+            // ── Axis stems (connecting center to axis handles) ───────────
+            float stemThickness = 0.035f;
+            drawStemLine(bb2, m, (float)cx, (float)cy, (float)cz, (float)cx + axisLenX, (float)cy, (float)cz, stemThickness, 1.0f, 0.2f, 0.2f, 0.75f);
+            drawStemLine(bb2, m, (float)cx, (float)cy, (float)cz, (float)cx, (float)cy + axisLenY, (float)cz, stemThickness, 0.2f, 1.0f, 0.2f, 0.75f);
+            drawStemLine(bb2, m, (float)cx, (float)cy, (float)cz, (float)cx, (float)cy, (float)cz + axisLenZ, stemThickness, 0.2f, 0.2f, 1.0f, 0.75f);
+
+            // ── Axis handles ──────────────────────────────────────────────
             drawAxisHandle(
                     bb2, m,
                     (float) cx + axisLenX, (float) cy, (float) cz, axisHandleSize,
@@ -130,6 +138,23 @@ public final class SelectionGizmoRenderer {
                     0.2f, 0.2f, 1.0f,
                     hoveredAxis == SelectionGrabHandler.Axis.Z || grabbedAxis == SelectionGrabHandler.Axis.Z
             );
+
+            // ── Rotation Rings (회전 모드 시 3축 링 렌더링) ────────────────
+            String bt = f.builderTool;
+            boolean showRings = "rotate".equals(bt) || "flip".equals(bt);
+            if (showRings) {
+                float ringRadius = (float) Math.max(1.8, Math.max(axisLenX, Math.max(axisLenY, axisLenZ)) * 0.75);
+                float ringThickness = 0.04f;
+                // X축 회전 링 (YZ 평면 - 빨강)
+                drawRotationRing(bb2, m, (float)cx, (float)cy, (float)cz, ringRadius, ringThickness, 0,
+                        1.0f, 0.25f, 0.25f, (hoveredAxis == SelectionGrabHandler.Axis.X || grabbedAxis == SelectionGrabHandler.Axis.X) ? 1.0f : 0.65f);
+                // Y축 회전 링 (XZ 평면 - 초록)
+                drawRotationRing(bb2, m, (float)cx, (float)cy, (float)cz, ringRadius, ringThickness, 1,
+                        0.25f, 1.0f, 0.25f, (hoveredAxis == SelectionGrabHandler.Axis.Y || grabbedAxis == SelectionGrabHandler.Axis.Y) ? 1.0f : 0.65f);
+                // Z축 회전 링 (XY 평면 - 파랑)
+                drawRotationRing(bb2, m, (float)cx, (float)cy, (float)cz, ringRadius, ringThickness, 2,
+                        0.25f, 0.45f, 1.0f, (hoveredAxis == SelectionGrabHandler.Axis.Z || grabbedAxis == SelectionGrabHandler.Axis.Z) ? 1.0f : 0.65f);
+            }
             BufferRenderer.drawWithGlobalProgram(bb2.end());
 
             // ── Center marker (white) ─────────────────────────────────────
@@ -207,5 +232,92 @@ public final class SelectionGizmoRenderer {
         float alpha = active ? 1.0f : 0.75f;
         float boost = active ? 1.0f : 0.85f;
         drawCornerCube(bb, m, x, y, z, s, r * boost, g * boost, b * boost, alpha);
+    }
+
+    /** Draws a thick line stem between two points along an axis. */
+    private static void drawStemLine(BufferBuilder bb, Matrix4f m,
+                                     float x1, float y1, float z1,
+                                     float x2, float y2, float z2,
+                                     float th, float r, float g, float b, float a) {
+        float cx = (x1 + x2) / 2.0f;
+        float cy = (y1 + y2) / 2.0f;
+        float cz = (z1 + z2) / 2.0f;
+        float hx = Math.max(th, Math.abs(x2 - x1) / 2.0f);
+        float hy = Math.max(th, Math.abs(y2 - y1) / 2.0f);
+        float hz = Math.max(th, Math.abs(z2 - z1) / 2.0f);
+
+        float minX = cx - hx, maxX = cx + hx;
+        float minY = cy - hy, maxY = cy + hy;
+        float minZ = cz - hz, maxZ = cz + hz;
+
+        // Bottom
+        bb.vertex(m, minX, minY, minZ).color(r, g, b, a);
+        bb.vertex(m, minX, minY, maxZ).color(r, g, b, a);
+        bb.vertex(m, maxX, minY, maxZ).color(r, g, b, a);
+        bb.vertex(m, maxX, minY, minZ).color(r, g, b, a);
+        // Top
+        bb.vertex(m, minX, maxY, minZ).color(r, g, b, a);
+        bb.vertex(m, maxX, maxY, minZ).color(r, g, b, a);
+        bb.vertex(m, maxX, maxY, maxZ).color(r, g, b, a);
+        bb.vertex(m, minX, maxY, maxZ).color(r, g, b, a);
+        // Sides
+        bb.vertex(m, minX, minY, minZ).color(r, g, b, a * 0.9f);
+        bb.vertex(m, minX, maxY, minZ).color(r, g, b, a * 0.9f);
+        bb.vertex(m, maxX, maxY, minZ).color(r, g, b, a * 0.9f);
+        bb.vertex(m, maxX, minY, minZ).color(r, g, b, a * 0.9f);
+
+        bb.vertex(m, minX, minY, maxZ).color(r, g, b, a * 0.9f);
+        bb.vertex(m, maxX, minY, maxZ).color(r, g, b, a * 0.9f);
+        bb.vertex(m, maxX, maxY, maxZ).color(r, g, b, a * 0.9f);
+        bb.vertex(m, minX, maxY, maxZ).color(r, g, b, a * 0.9f);
+
+        bb.vertex(m, minX, minY, minZ).color(r, g, b, a * 0.85f);
+        bb.vertex(m, minX, minY, maxZ).color(r, g, b, a * 0.85f);
+        bb.vertex(m, minX, maxY, maxZ).color(r, g, b, a * 0.85f);
+        bb.vertex(m, minX, maxY, minZ).color(r, g, b, a * 0.85f);
+
+        bb.vertex(m, maxX, minY, minZ).color(r, g, b, a * 0.85f);
+        bb.vertex(m, maxX, maxY, minZ).color(r, g, b, a * 0.85f);
+        bb.vertex(m, maxX, maxY, maxZ).color(r, g, b, a * 0.85f);
+        bb.vertex(m, maxX, minY, maxZ).color(r, g, b, a * 0.85f);
+    }
+
+    /**
+     * Draws a 3D rotation ring around a given center.
+     * axis: 0=X (YZ plane), 1=Y (XZ plane), 2=Z (XY plane)
+     */
+    private static void drawRotationRing(BufferBuilder bb, Matrix4f m,
+                                         float cx, float cy, float cz,
+                                         float radius, float width, int axis,
+                                         float r, float g, float b, float a) {
+        int segments = 32;
+        double step = 2.0 * Math.PI / segments;
+        float rIn = radius - width;
+        float rOut = radius + width;
+
+        for (int i = 0; i < segments; i++) {
+            double a1 = i * step;
+            double a2 = (i + 1) * step;
+
+            float cos1 = (float) Math.cos(a1), sin1 = (float) Math.sin(a1);
+            float cos2 = (float) Math.cos(a2), sin2 = (float) Math.sin(a2);
+
+            if (axis == 1) { // Y axis rotation (XZ plane)
+                bb.vertex(m, cx + cos1 * rIn, cy, cz + sin1 * rIn).color(r, g, b, a);
+                bb.vertex(m, cx + cos1 * rOut, cy, cz + sin1 * rOut).color(r, g, b, a);
+                bb.vertex(m, cx + cos2 * rOut, cy, cz + sin2 * rOut).color(r, g, b, a);
+                bb.vertex(m, cx + cos2 * rIn, cy, cz + sin2 * rIn).color(r, g, b, a);
+            } else if (axis == 0) { // X axis rotation (YZ plane)
+                bb.vertex(m, cx, cy + cos1 * rIn, cz + sin1 * rIn).color(r, g, b, a);
+                bb.vertex(m, cx, cy + cos1 * rOut, cz + sin1 * rOut).color(r, g, b, a);
+                bb.vertex(m, cx, cy + cos2 * rOut, cz + sin2 * rOut).color(r, g, b, a);
+                bb.vertex(m, cx, cy + cos2 * rIn, cz + sin2 * rIn).color(r, g, b, a);
+            } else { // Z axis rotation (XY plane)
+                bb.vertex(m, cx + cos1 * rIn, cy + sin1 * rIn, cz).color(r, g, b, a);
+                bb.vertex(m, cx + cos1 * rOut, cy + sin1 * rOut, cz).color(r, g, b, a);
+                bb.vertex(m, cx + cos2 * rOut, cy + sin2 * rOut, cz).color(r, g, b, a);
+                bb.vertex(m, cx + cos2 * rIn, cy + sin2 * rIn, cz).color(r, g, b, a);
+            }
+        }
     }
 }

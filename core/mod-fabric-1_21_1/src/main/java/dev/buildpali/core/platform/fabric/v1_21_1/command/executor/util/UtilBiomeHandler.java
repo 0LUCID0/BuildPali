@@ -7,6 +7,7 @@ import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenExecutionHelper;
 
 /**
  * Handles biome related utility commands.
@@ -15,7 +16,7 @@ public final class UtilBiomeHandler {
     private UtilBiomeHandler() {}
 
     public static int executeSetBiome(CommandContext<ServerCommandSource> ctx) {
-        String biome = dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenExecutionHelper.biomeArg(ctx);
+        String biome = GenExecutionHelper.biomeArg(ctx);
         // "setbiome" had no selection-command backing it, so this answered
         // "Unknown command". The selection-based biome writer already exists
         // behind /bp gen generatebiome — delegate rather than duplicate it.

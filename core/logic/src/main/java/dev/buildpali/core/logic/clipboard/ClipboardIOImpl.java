@@ -13,6 +13,9 @@ import java.io.OutputStream;
 import java.util.Map;
 import java.util.Objects;
 import java.util.HashMap;
+import dev.buildpali.api.clipboard.ClipboardBlockEntry;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
 
 /**
  * Clipboard file I/O.
@@ -67,8 +70,8 @@ public class ClipboardIOImpl implements ClipboardIO {
         out.writeUTF(data.getMetadata() != null && data.getMetadata().getName() != null
                 ? data.getMetadata().getName() : "Unnamed");
 
-        dev.buildpali.api.world.BlockPos3i origin =
-                clipboard != null ? clipboard.getOrigin() : dev.buildpali.api.world.BlockPos3i.ORIGIN;
+        BlockPos3i origin =
+                clipboard != null ? clipboard.getOrigin() : BlockPos3i.ORIGIN;
         out.writeInt(origin.getX());
         out.writeInt(origin.getY());
         out.writeInt(origin.getZ());
@@ -78,16 +81,16 @@ public class ClipboardIOImpl implements ClipboardIO {
         if (clipboard != null) {
             // Collect first so a mismatch between getBlockCount() and the stream
             // can't desynchronise the reader.
-            java.util.List<dev.buildpali.api.clipboard.ClipboardBlockEntry> entries =
+            java.util.List<ClipboardBlockEntry> entries =
                     new java.util.ArrayList<>(count);
             clipboard.streamBlocks().forEach(entries::add);
             for (int i = 0; i < count && i < entries.size(); i++) {
-                dev.buildpali.api.clipboard.ClipboardBlockEntry e = entries.get(i);
-                dev.buildpali.api.world.BlockPos3i pos = e.position();
+                ClipboardBlockEntry e = entries.get(i);
+                BlockPos3i pos = e.position();
                 out.writeInt(pos.getX());
                 out.writeInt(pos.getY());
                 out.writeInt(pos.getZ());
-                dev.buildpali.api.world.Block b = e.block();
+                Block b = e.block();
                 String id = b != null && b.getId() != null ? b.getId() : "minecraft:air";
                 out.writeUTF(id);
                 // Properties matter: without them stairs, doors and logs come
@@ -167,13 +170,13 @@ public class ClipboardIOImpl implements ClipboardIO {
                     blockData = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
                 }
             }
-            clipboard.set(dev.buildpali.api.world.BlockPos3i.of(x, y, z),
+            clipboard.set(BlockPos3i.of(x, y, z),
                     new SimpleBlock(id, props, blockData), null);
         }
         meta.setBlockCount(count);
 
         Clipboard positioned = clipboard.withOrigin(
-                dev.buildpali.api.world.BlockPos3i.of(ox, oy, oz));
+                BlockPos3i.of(ox, oy, oz));
         return new SimpleClipboardData(name, positioned);
     }
 
@@ -181,7 +184,7 @@ public class ClipboardIOImpl implements ClipboardIO {
     private static final int MAX_BLOCKS = 50_000_000;
 
     /** Minimal {@link dev.buildpali.api.world.Block} holding an id, properties and optional data. */
-    private static final class SimpleBlock implements dev.buildpali.api.world.Block {
+    private static final class SimpleBlock implements Block {
         private final String id;
         private final Map<String, String> properties;
         private final String data;
@@ -197,7 +200,7 @@ public class ClipboardIOImpl implements ClipboardIO {
         @Override public String getDataKey() { return data; }
 
         @Override
-        public dev.buildpali.api.world.Block withProperty(String name, String value) {
+        public Block withProperty(String name, String value) {
             Map<String, String> next = new HashMap<>(properties);
             next.put(name, value);
             return new SimpleBlock(id, next, data);

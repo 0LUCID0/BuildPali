@@ -12,6 +12,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBiomes;
 
 /**
  * Manages work queue for a player's concurrent jobs.
@@ -71,7 +72,7 @@ public class PlayerWorkQueue {
             if (!released.compareAndSet(false, true)) return;
             running.remove(this);
             // biomes the job's $biome patterns noted are painted now, as their own undo step
-            dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBiomes.jobEnded(playerId);
+            PatternBiomes.jobEnded(playerId);
             finishJob();
         }
     }
@@ -250,7 +251,7 @@ public class PlayerWorkQueue {
             waitingQueue.offer(() -> {
                 Slot slot = new Slot();
                 running.add(slot);
-                dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBiomes.jobStarted(playerId);
+                PatternBiomes.jobStarted(playerId);
                 job.accept(slot);
             });
             // in case the server-wide limit is what holds it back

@@ -21,6 +21,7 @@ import net.minecraft.util.math.random.Random;
 
 import java.util.HashMap;
 import java.util.Map;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
 
 /**
  * WorldEdit's item brushes (//brush apply ... item, //brush paint ... item): an item used on
@@ -106,7 +107,7 @@ public final class ItemUseBrush implements BrushTool {
             if (now != e.getValue()) after.put(e.getKey(), now);
         }
         for (Map.Entry<BlockPos, BlockState> e : after.entrySet()) {
-            world.setBlockState(e.getKey(), before.get(e.getKey()), dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.QUIET_FLAGS);
+            world.setBlockState(e.getKey(), before.get(e.getKey()), PlacementPhysics.QUIET_FLAGS);
         }
         for (Map.Entry<BlockPos, BlockState> e : after.entrySet()) {
             BlockPos p = e.getKey();

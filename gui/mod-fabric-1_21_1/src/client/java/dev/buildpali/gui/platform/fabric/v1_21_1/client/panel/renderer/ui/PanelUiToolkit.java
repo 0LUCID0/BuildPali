@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.renderer.ui;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.Text;
 
 /**
  * 월드 에디터 패널 렌더링을 위한 UI 프리미티브 툴킷.
@@ -190,7 +191,7 @@ public final class PanelUiToolkit {
         }
 
         String display = withCaretPreview(safeText, focused, cursorPos, safeText.isEmpty(), (w / 6));
-        if (display.isEmpty()) display = net.minecraft.text.Text.translatable("gui.toolkit.empty").getString();
+        if (display.isEmpty()) display = Text.translatable("gui.toolkit.empty").getString();
         ctx.drawTextWithShadow(tr, display, padX, textY, safeText.isEmpty() ? colMuted() : colText());
     }
 

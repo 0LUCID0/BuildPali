@@ -25,6 +25,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import dev.buildpali.api.clipboard.Clipboard;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.BiomeEdits;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
+import net.minecraft.block.Block;
+import net.minecraft.registry.Registries;
+import net.minecraft.text.Text;
 
 /**
  * Handles Minecraft-specific biome generation operations and clipboard ghost-block network syncing.
@@ -73,7 +80,7 @@ public final class ShapeBiomeGhostHelper {
                         if (state.isAir()) continue;
                         BlockPos rel = new BlockPos(
                             x - originX, y - originY, z - originZ);
-                        int rawId = net.minecraft.block.Block.STATE_IDS.getRawId(state);
+                        int rawId = Block.STATE_IDS.getRawId(state);
                         ghostMap.put(rel, rawId);
                         if (ghostMap.size() >= MAX_GHOST_BLOCKS) break outer;
                     }
@@ -97,7 +104,7 @@ public final class ShapeBiomeGhostHelper {
      */
     public static void sendClipboardGhostMapFromClipboard(
             ServerPlayerEntity player,
-            dev.buildpali.api.clipboard.Clipboard clipboard) {
+            Clipboard clipboard) {
         try {
             if (player == null || clipboard == null) return;
 
@@ -122,11 +129,11 @@ public final class ShapeBiomeGhostHelper {
                 BlockState state = resolveState(id);
                 if (state == null) continue;
                 // the preview must show what the paste places: orientation included
-                state = dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates
+                state = FabricBlockStates
                     .withProperties(state, block.getProperties());
                 ghostMap.put(
                     new BlockPos(pos.getX() - min[0], pos.getY() - min[1], pos.getZ() - min[2]),
-                    net.minecraft.block.Block.STATE_IDS.getRawId(state));
+                    Block.STATE_IDS.getRawId(state));
             }
             VisualizerNetworkHandler.sendGhostBlockMap(player, ghostMap);
         } catch (Exception e) {
@@ -138,7 +145,7 @@ public final class ShapeBiomeGhostHelper {
     private static BlockState resolveState(String id) {
         try {
             Identifier ident = Identifier.of(id.contains(":") ? id : "minecraft:" + id);
-            var block = net.minecraft.registry.Registries.BLOCK.get(ident);
+            var block = Registries.BLOCK.get(ident);
             return block != null ? block.getDefaultState() : null;
         } catch (Exception e) {
             return null;
@@ -183,7 +190,7 @@ public final class ShapeBiomeGhostHelper {
         final boolean useExplicit = explicitMin != null && explicitMax != null;
         // Every way out ends the job: the early returns used to skip it, so each bad biome
         // name held one of the player's job slots (and the progress ticker) for good.
-        java.util.function.Consumer<net.minecraft.text.Text> end = message -> {
+        java.util.function.Consumer<Text> end = message -> {
             isRunning.set(false);
             ShapeProgressCoordinator.cancelSpeedFuture(speedFutureRef);
             workQueue.unregisterCancellationFlag(sessionId);
@@ -232,10 +239,10 @@ public final class ShapeBiomeGhostHelper {
                         Math.max(rawMin.getZ(), rawMax.getZ()));
                 // each cell's old biome goes to the player's history: undo puts it back
                 String sourceId = player != null ? player.getUuidAsString() : "server";
-                var change = dev.buildpali.core.platform.fabric.v1_21_1.service.BiomeEdits.paint(world, sourceId, min, max, biome);
+                var change = BiomeEdits.paint(world, sourceId, min, max, biome);
                 int modified = change == null ? 0 : change.size();
                 if (change != null) {
-                    var history = dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices.getHistoryService();
+                    var history = CommandServices.getHistoryService();
                     if (history != null) history.record(sourceId, change);
                 }
 

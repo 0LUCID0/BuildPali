@@ -15,6 +15,14 @@ import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.function.Function;
+import dev.buildpali.api.region.BlockSetRegion;
+import dev.buildpali.core.logic.edit.mask.Mask;
+import dev.buildpali.core.logic.edit.mask.MaskBinding;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.LocalizationService;
+import net.minecraft.block.Block;
+import net.minecraft.util.math.ChunkPos;
 
 /**
  * 선택 영역 변형(Expand, Contract, Shift, Inset, Outset, Grow, Fuzzy, Chunk) 전담 핸들러.
@@ -128,7 +136,7 @@ public final class SelTransformHandler {
     public static int executeChunkInfo(CommandContext<ServerCommandSource> ctx) {
         ServerPlayerEntity player = SelCommandExecutor.requirePlayer(ctx);
         if (player == null) return 0;
-        net.minecraft.util.math.ChunkPos c = player.getChunkPos();
+        ChunkPos c = player.getChunkPos();
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.chunk.info",
             "x", String.valueOf(c.x), "z", String.valueOf(c.z),
             "x1", String.valueOf(c.getStartX()), "z1", String.valueOf(c.getStartZ()),
@@ -173,9 +181,9 @@ public final class SelTransformHandler {
         if (selection == null) return 0;
         ServerPlayerEntity player = selection.player();
         String expr = maskExpr == null || maskExpr.isBlank() ? "#existing" : maskExpr.trim();
-        dev.buildpali.core.logic.edit.mask.Mask mask;
+        Mask mask;
         try {
-            mask = dev.buildpali.core.logic.edit.mask.MaskParser.parse(expr);
+            mask = MaskParser.parse(expr);
         } catch (RuntimeException e) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid mask: " + e.getMessage()), false);
             return 0;
@@ -190,11 +198,11 @@ public final class SelTransformHandler {
         }
         SessionEditRunner.inOrder(player, () -> {
             ServerWorld serverWorld = player.getServerWorld();
-            var bound = dev.buildpali.core.logic.edit.mask.MaskBinding.bind(mask,
-                new dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess(serverWorld, false), min, max, min,
+            var bound = MaskBinding.bind(mask,
+                new FabricWorldAccess(serverWorld, false), min, max, min,
                 player.getUuidAsString());
             // block id strings, one per block type (the scan may cover millions of blocks)
-            java.util.Map<net.minecraft.block.Block, String> ids = new java.util.IdentityHashMap<>();
+            java.util.Map<Block, String> ids = new java.util.IdentityHashMap<>();
             BlockPos.Mutable at = new BlockPos.Mutable();
             int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE;
             int x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
@@ -349,17 +357,17 @@ public final class SelTransformHandler {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "No selection! Set pos1/pos2 first."), false);
             return 0;
         }
-        dev.buildpali.core.logic.edit.mask.Mask mask;
+        Mask mask;
         try {
-            mask = dev.buildpali.core.logic.edit.mask.MaskParser.parse(maskExpr == null ? "" : maskExpr.trim());
+            mask = MaskParser.parse(maskExpr == null ? "" : maskExpr.trim());
         } catch (RuntimeException e) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid mask: " + e.getMessage()), false);
             return 0;
         }
         BlockPos3i min = selection.getMin(), max = selection.getMax();
         // >stone, #surface, $plains... read the world
-        dev.buildpali.core.logic.edit.mask.MaskBinding.bind(mask,
-            new dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess((net.minecraft.server.world.ServerWorld) player.getWorld(), false),
+        MaskBinding.bind(mask,
+            new FabricWorldAccess((ServerWorld) player.getWorld(), false),
             min, max, min, player.getUuidAsString());
         long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
         if (volume > 8_000_000L) {
@@ -391,8 +399,8 @@ public final class SelTransformHandler {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "No selected block matches " + maskExpr), false);
             return 0;
         }
-        SelLassoHandler.selectRegion(player, new dev.buildpali.api.region.BlockSetRegion(kept));
-        player.sendMessage(net.minecraft.text.Text.literal("§aSelection filtered: " + kept.size() + " blocks match " + maskExpr), true);
+        SelLassoHandler.selectRegion(player, new BlockSetRegion(kept));
+        player.sendMessage(Text.literal("§aSelection filtered: " + kept.size() + " blocks match " + maskExpr), true);
         return 1;
     }
 
@@ -409,7 +417,7 @@ public final class SelTransformHandler {
         var selection = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (selection == null) return;
         java.util.Set<BlockPos3i> blocks = new java.util.HashSet<>();
-        if (!fresh && selection.getActiveRegion() instanceof dev.buildpali.api.region.BlockSetRegion painted) {
+        if (!fresh && selection.getActiveRegion() instanceof BlockSetRegion painted) {
             for (BlockPos3i p : painted.positions()) blocks.add(p);
         }
         ServerWorld world = player.getServerWorld();
@@ -426,7 +434,7 @@ public final class SelTransformHandler {
             return;
         }
         if (fresh) SelCommandExecutor.recordSelectionHistory(playerId);   // one step per stroke
-        var region = new dev.buildpali.api.region.BlockSetRegion(blocks);
+        var region = new BlockSetRegion(blocks);
         BuildPaliCoreFabricMod.setPlayerPos1(playerId, region.getMinimumPoint());
         BuildPaliCoreFabricMod.setPlayerPos2(playerId, region.getMaximumPoint());
         selection.setActiveRegion(region);
@@ -458,10 +466,10 @@ public final class SelTransformHandler {
         // the blocks themselves, not just their box (setting pos1/pos2 clears the shape, so after)
         var selection = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
         if (selection != null) {
-            selection.setActiveRegion(new dev.buildpali.api.region.BlockSetRegion(result.positions));
+            selection.setActiveRegion(new BlockSetRegion(result.positions));
         }
 
-        String limitMsg = result.limitHit ? dev.buildpali.core.platform.fabric.v1_21_1.service.LocalizationService.getLocalizedString("msg.sel.fuzzy.limit_hit") : "";
+        String limitMsg = result.limitHit ? LocalizationService.getLocalizedString("msg.sel.fuzzy.limit_hit") : "";
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.sel.fuzzy.done",
             "block", result.targetBlockId,
             "count", String.valueOf(result.positions.size()),

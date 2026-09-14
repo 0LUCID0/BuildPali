@@ -16,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.nbt.NbtList;
 
 /**
  * Reads Sponge Schematic files ({@code .schem}, spec v1–v3) — the format WorldEdit,
@@ -61,7 +62,7 @@ public final class SpongeSchematicReader {
 
         NbtCompound paletteTag;
         byte[] data;
-        net.minecraft.nbt.NbtList blockEntities;
+        NbtList blockEntities;
         if (version >= 3) {
             NbtCompound blocks = schem.getCompound("Blocks");
             paletteTag = blocks.getCompound("Palette");
@@ -123,7 +124,7 @@ public final class SpongeSchematicReader {
      * Block-entity data by position. v3 nests it as {Pos, Id, Data}; v1/v2 put the
      * fields inline beside Pos and Id. Either way the result carries its "id".
      */
-    private static Map<BlockPos3i, NbtCompound> blockEntitiesByPos(net.minecraft.nbt.NbtList list) {
+    private static Map<BlockPos3i, NbtCompound> blockEntitiesByPos(NbtList list) {
         Map<BlockPos3i, NbtCompound> out = new HashMap<>();
         for (int i = 0; i < list.size(); i++) {
             NbtCompound entry = list.getCompound(i);

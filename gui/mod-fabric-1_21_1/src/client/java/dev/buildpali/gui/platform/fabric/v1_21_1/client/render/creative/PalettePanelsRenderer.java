@@ -7,6 +7,8 @@ import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CustomCollectionManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.PalettePresetManager;
 
 /**
  * Renders palette and collection management panels: Custom Collections, Gradient Builder, Share Codec, Palette Presets.
@@ -28,7 +30,7 @@ public final class PalettePanelsRenderer {
         int currentY = panelY + 35;
         int contentX = panelX + 10;
 
-        var collections = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CustomCollectionManager.getAllCollections();
+        var collections = CustomCollectionManager.getAllCollections();
 
         context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.my_collections").getString(), contentX, currentY, 0xFFFFFF);
         currentY += 15;
@@ -153,7 +155,7 @@ public final class PalettePanelsRenderer {
         int currentY = panelY + 35;
         int contentX = panelX + 10;
 
-        var presets = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.PalettePresetManager.getAllPresets();
+        var presets = PalettePresetManager.getAllPresets();
 
         context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.palette.saved_presets").getString(), contentX, currentY, 0xFFFFFF);
         currentY += 15;

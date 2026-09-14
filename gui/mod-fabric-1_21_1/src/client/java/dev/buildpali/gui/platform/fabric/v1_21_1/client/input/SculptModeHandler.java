@@ -6,6 +6,10 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
+import dev.buildpali.gui.integration.GuiEditorPackets;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
 
 /**
  * Client-side Sculpt Mode handler.
@@ -69,7 +73,7 @@ public final class SculptModeHandler {
 
     public static void toggle() {
         setActive(!active);
-        EditorState.get().showToast(active ? net.minecraft.text.Text.translatable("gui.sculpt.mode_on").getString() : net.minecraft.text.Text.translatable("gui.sculpt.mode_off").getString(), false);
+        EditorState.get().showToast(active ? Text.translatable("gui.sculpt.mode_on").getString() : Text.translatable("gui.sculpt.mode_off").getString(), false);
     }
 
     // ── Tick Handler ─────────────────────────────────────────────────────────
@@ -92,7 +96,7 @@ public final class SculptModeHandler {
             if (wasHoldingClick) {
                 wasHoldingClick = false;
                 if (mc.player != null) {
-                    mc.player.playSound(net.minecraft.sound.SoundEvents.BLOCK_STONE_HIT, 0.4f, 1.4f);
+                    mc.player.playSound(SoundEvents.BLOCK_STONE_HIT, 0.4f, 1.4f);
                 }
             }
             lastTarget = null;
@@ -120,7 +124,7 @@ public final class SculptModeHandler {
         fireSculptCommand(mc, target, radius, material, remove);
         if (mc.player != null) {
             mc.player.playSound(
-                remove ? net.minecraft.sound.SoundEvents.BLOCK_GRAVEL_BREAK : net.minecraft.sound.SoundEvents.BLOCK_STONE_PLACE,
+                remove ? SoundEvents.BLOCK_GRAVEL_BREAK : SoundEvents.BLOCK_STONE_PLACE,
                 0.25f, 1.2f);
         }
     }
@@ -182,8 +186,8 @@ public final class SculptModeHandler {
      */
     public static boolean handleMouseScroll(double vertical) {
         if (!active) return false;
-        boolean alt = net.minecraft.client.gui.screen.Screen.hasAltDown();
-        boolean shift = net.minecraft.client.gui.screen.Screen.hasShiftDown();
+        boolean alt = Screen.hasAltDown();
+        boolean shift = Screen.hasShiftDown();
         MinecraftClient mc = MinecraftClient.getInstance();
 
         if (alt) {
@@ -194,7 +198,7 @@ public final class SculptModeHandler {
             if (mc.player != null) {
                 String str = String.format(java.util.Locale.ROOT, "%.1f", sculptStrength);
                 mc.player.sendMessage(
-                    net.minecraft.text.Text.translatable("gui.sculpt.hud_status", newRadius, str),
+                    Text.translatable("gui.sculpt.hud_status", newRadius, str),
                     true
                 );
             }
@@ -206,7 +210,7 @@ public final class SculptModeHandler {
             if (mc.player != null) {
                 EditorState state = EditorState.get();
                 mc.player.sendMessage(
-                    net.minecraft.text.Text.translatable("gui.sculpt.hud_status", state.brushRadius, str),
+                    Text.translatable("gui.sculpt.hud_status", state.brushRadius, str),
                     true
                 );
             }
@@ -233,9 +237,9 @@ public final class SculptModeHandler {
     public static void cycleBrushMode() {
         currentBrushModeIndex = (currentBrushModeIndex + 1) % BRUSH_MODES.length;
         String mode = getBrushMode();
-        String label = net.minecraft.text.Text.translatable("gui.terrain.mesh." + mode).getString();
+        String label = Text.translatable("gui.terrain.mesh." + mode).getString();
         EditorState.get().showToast(
-            net.minecraft.text.Text.translatable("gui.sculpt.brush_switched", label).getString(), false);
+            Text.translatable("gui.sculpt.brush_switched", label).getString(), false);
     }
 
     private static void fireSculptCommand(MinecraftClient mc,
@@ -273,7 +277,7 @@ public final class SculptModeHandler {
                 try {
                     senderClass.getMethod("send",
                         String.class, String.class,
-                        net.minecraft.util.math.BlockPos.class,
+                        BlockPos.class,
                         int.class, float.class, String.class,
                         String.class, String.class)
                         .invoke(null, op, falloff, target, radius, sculptStrength, mat, brushShape, brushMask);
@@ -281,7 +285,7 @@ public final class SculptModeHandler {
                     // Fallback to 6-arg version if 8-arg not available
                     senderClass.getMethod("send",
                         String.class, String.class,
-                        net.minecraft.util.math.BlockPos.class,
+                        BlockPos.class,
                         int.class, float.class, String.class)
                         .invoke(null, op, falloff, target, radius, sculptStrength, mat);
                 }
@@ -309,14 +313,14 @@ public final class SculptModeHandler {
             cmd = String.format("/bp shape sphere %s %d %d %d %d",
                 material, radius, target.getX(), target.getY(), target.getZ());
         }
-        if (mc.getNetworkHandler() != null) dev.buildpali.gui.integration.GuiEditorPackets.bpCommand(cmd.substring(4));
+        if (mc.getNetworkHandler() != null) GuiEditorPackets.bpCommand(cmd.substring(4));
     }
 
     /** Toggles between smooth mesh-deform and hard sphere sculpt. */
     public static void toggleMeshDeform() {
         useMeshDeform = !useMeshDeform;
         EditorState.get().showToast(
-            useMeshDeform ? net.minecraft.text.Text.translatable("gui.sculpt.mesh_mode").getString() : net.minecraft.text.Text.translatable("gui.sculpt.sphere_mode").getString(), false);
+            useMeshDeform ? Text.translatable("gui.sculpt.mesh_mode").getString() : Text.translatable("gui.sculpt.sphere_mode").getString(), false);
     }
 
     public static boolean isUsingMeshDeform() { return useMeshDeform; }

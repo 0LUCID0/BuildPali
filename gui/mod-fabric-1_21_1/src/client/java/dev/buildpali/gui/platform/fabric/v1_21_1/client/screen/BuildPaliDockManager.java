@@ -36,11 +36,13 @@ public class BuildPaliDockManager {
 
         // left dock
         leftDockContainer.clearChildren();
-        FlowLayout leftContentArea = Containers.verticalFlow(Sizing.fill(), Sizing.fill());
+        FlowLayout leftContentArea = Containers.verticalFlow(Sizing.fill(), Sizing.content());
         leftContentArea.surface(Surface.BLANK);
         leftContentArea.padding(Insets.of(4));
         leftContentArea.gap(3);
-        leftDockContainer.child(leftContentArea);
+        var leftScroll = Containers.verticalScroll(Sizing.fill(), Sizing.fill(), leftContentArea);
+        leftScroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
+        leftDockContainer.child(leftScroll);
         embedDockContent("left", leftContentArea, left, tabStateManager, leftDockContainer, rightDockContainer);
 
         // right dock
@@ -68,11 +70,13 @@ public class BuildPaliDockManager {
         );
         rightDockContainer.child(dropdownHeader);
 
-        FlowLayout rightContentArea = Containers.verticalFlow(Sizing.fill(), Sizing.fill());
+        FlowLayout rightContentArea = Containers.verticalFlow(Sizing.fill(), Sizing.content());
         rightContentArea.surface(Surface.BLANK);
         rightContentArea.padding(Insets.of(4));
         rightContentArea.gap(3);
-        rightDockContainer.child(rightContentArea);
+        var rightScroll = Containers.verticalScroll(Sizing.fill(), Sizing.fill(), rightContentArea);
+        rightScroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
+        rightDockContainer.child(rightScroll);
         embedDockContent("right", rightContentArea, right, tabStateManager, leftDockContainer, rightDockContainer);
     }
 

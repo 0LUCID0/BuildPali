@@ -6,6 +6,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.text.Text;
 
 /**
  * Handles routing and rendering for World Editor tool panels and unavailable module lock-screens.
@@ -83,12 +84,12 @@ public final class PanelWorldEditorRenderer {
         int iconW = textRenderer.getWidth(icon) * 2;
         context.drawTextWithShadow(textRenderer, icon, cx - iconW / 2, cy - 28, 0xFFAAAAAA);
 
-        String modLine = requiredMod != null ? requiredMod : net.minecraft.text.Text.translatable("gui.module.unknown").getString();
+        String modLine = requiredMod != null ? requiredMod : Text.translatable("gui.module.unknown").getString();
         int modW = textRenderer.getWidth(modLine);
         context.drawTextWithShadow(textRenderer, "§c" + modLine, cx - modW / 2, cy - 6, 0xFFFFFFFF);
 
-        String desc1 = net.minecraft.text.Text.translatable("gui.module.required_desc1").getString();
-        String desc2 = net.minecraft.text.Text.translatable("gui.module.required_desc2").getString();
+        String desc1 = Text.translatable("gui.module.required_desc1").getString();
+        String desc2 = Text.translatable("gui.module.required_desc2").getString();
         int d1w = textRenderer.getWidth(desc1);
         int d2w = textRenderer.getWidth(desc2);
         context.drawTextWithShadow(textRenderer, "§7" + desc1, cx - d1w / 2, cy + 10, 0xFFAAAAAA);

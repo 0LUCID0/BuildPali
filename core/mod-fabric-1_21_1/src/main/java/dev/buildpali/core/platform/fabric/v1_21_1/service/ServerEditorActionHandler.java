@@ -44,6 +44,43 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import dev.buildpali.api.edit.pattern.Pattern;
+import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.core.logic.brush.BlendBrush;
+import dev.buildpali.core.logic.brush.CatenaryBrush;
+import dev.buildpali.core.logic.brush.DeformBrush;
+import dev.buildpali.core.logic.brush.DrawBrush;
+import dev.buildpali.core.logic.brush.FluidBrush;
+import dev.buildpali.core.logic.brush.HeightmapBrush;
+import dev.buildpali.core.logic.brush.ImageBrush;
+import dev.buildpali.core.logic.brush.MeltBrush;
+import dev.buildpali.core.logic.brush.MorphBrush;
+import dev.buildpali.core.logic.brush.RecursiveBrush;
+import dev.buildpali.core.logic.brush.RoughenBrush;
+import dev.buildpali.core.logic.brush.ScriptBrush;
+import dev.buildpali.core.logic.brush.ShatterBrush;
+import dev.buildpali.core.logic.brush.SnowSmoothBrush;
+import dev.buildpali.core.logic.brush.StencilBrush;
+import dev.buildpali.core.logic.brush.SurfaceBrush;
+import dev.buildpali.core.logic.brush.SurfaceSplineBrush;
+import dev.buildpali.core.logic.brush.WeldBrush;
+import dev.buildpali.core.logic.history.HistorySummary;
+import dev.buildpali.core.logic.shape.BlockText;
+import dev.buildpali.core.logic.shape.ConeShape;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.SchematicManagerState;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.CurveCommandHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.FeatureBrush;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.PullBrush;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelLassoHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.StructureBrush;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SweepBrush;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.BlueprintThumbnail;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.Direction;
 
 /**
  * Server-side handler for {@link EditorActionPayload} — the editor GUI's
@@ -181,9 +218,9 @@ public final class ServerEditorActionHandler {
                     if (p.center() == null) return;
                     if (!"cap_angel".equals(action) && !player.canInteractWithBlockAt(p.center(), 1.0)) return;   // within reach
                     switch (action) {
-                        case "cap_replace" -> Capabilities.replaceAt(player, p.center(), net.minecraft.util.math.Direction.byName(p.brushType()));
+                        case "cap_replace" -> Capabilities.replaceAt(player, p.center(), Direction.byName(p.brushType()));
                         case "cap_tinker" -> Capabilities.tinker(player, p.center(), "sneak".equals(p.brushType()));
-                        case "cap_force" -> Capabilities.forceAt(player, p.center(), net.minecraft.util.math.Direction.byName(p.brushType()));
+                        case "cap_force" -> Capabilities.forceAt(player, p.center(), Direction.byName(p.brushType()));
                         default -> Capabilities.angelAt(player, p.center());
                     }
                     return;
@@ -232,21 +269,21 @@ public final class ServerEditorActionHandler {
                 // Freehand Select: a dab of the selection brush (amount 1 = a stroke's first)
                 if ("sel_paint".equals(action)) {
                     if (p.center() != null) {
-                        dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler.paintSelection(player,
+                        SelTransformHandler.paintSelection(player,
                             BlockPos3i.of(p.center().getX(), p.center().getY(), p.center().getZ()), p.radius(), p.amount() == 1);
                     }
                     return;
                 }
                 // Filter Selection: keep only the selected blocks matching a mask
                 if ("sel_filter".equals(action)) {
-                    dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler
+                    SelTransformHandler
                         .filterSelection(player, p.block(), 500_000);
                     return;
                 }
                 // Lasso: the clicked columns as a polygon, extruded over a Y range, as the selection
                 if ("lasso".equals(action)) {
                     String pts = (p.block() == null ? "" : p.block()) + (p.mask() == null ? "" : p.mask());
-                    dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelLassoHandler
+                    SelLassoHandler
                         .lassoFromEditor(player, pts, p.amount(), p.radius());
                     return;
                 }
@@ -262,7 +299,7 @@ public final class ServerEditorActionHandler {
                         } catch (NumberFormatException ignored) { }
                     }
                     if (pts.size() >= 2 && pts.size() <= 32) {
-                        dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.CurveCommandHandler.buildPath(player, pts,
+                        CurveCommandHandler.buildPath(player, pts,
                             p.mask() == null || p.mask().isBlank() ? "stone" : p.mask().trim(),
                             Math.clamp(p.amount(), 0, 100) / 100.0, Math.clamp(p.radius(), 0, 8));
                     }
@@ -280,7 +317,7 @@ public final class ServerEditorActionHandler {
                         } catch (NumberFormatException ignored) { }
                     }
                     if (pts.size() >= 3 && pts.size() <= 32) {
-                        dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.CurveCommandHandler.buildSurface(player, pts,
+                        CurveCommandHandler.buildSurface(player, pts,
                             p.brushType() == null || p.brushType().isBlank() ? "smart" : p.brushType().trim(),
                             p.mask() == null || p.mask().isBlank() ? "stone" : p.mask().trim(), Math.clamp(p.radius(), 1, 8));
                     }
@@ -312,7 +349,7 @@ public final class ServerEditorActionHandler {
                 if ("magic_select".equals(action)) {
                     if (p.center() == null) return;
                     int max = p.amount() > 0 ? Math.min(p.amount(), 500_000) : 50_000;
-                    dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler.fuzzySelectAt(
+                    SelTransformHandler.fuzzySelectAt(
                         player, BlockPos3i.of(p.center().getX(), p.center().getY(), p.center().getZ()), max);
                     return;
                 }
@@ -326,7 +363,7 @@ public final class ServerEditorActionHandler {
             if ("builder".equals(p.tool()) && "snapshot".equals(action)) {
                 if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.edit", 2)) return;
                 try {
-                    var sel = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod
+                    var sel = BuildPaliCoreFabricMod
                         .getPlayerSelection(player.getUuidAsString());
                     if (sel != null && sel.isComplete()) {
                         ShapeBiomeGhostHelper.sendSelectionGhostMap(player, (ServerWorld) player.getWorld(), sel, false);
@@ -396,7 +433,7 @@ public final class ServerEditorActionHandler {
      * the clipboard with a live paste preview.
      */
     private static void handleSchem(ServerPlayerEntity player, String action, EditorActionPayload p) {
-        var mgr = dev.buildpali.core.platform.fabric.v1_21_1.command.SchematicManagerState.getSchematicManager();
+        var mgr = SchematicManagerState.getSchematicManager();
         if (mgr == null) return;
 
         switch (action) {
@@ -413,7 +450,7 @@ public final class ServerEditorActionHandler {
                 }
                 try {
                     net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
-                        new dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads
+                        new SelectionCustomPayloads
                             .SchemListPayload(entries));
                 } catch (Exception e) {
                     LOGGER.log(Level.WARNING, "schem list send failed", e);
@@ -430,13 +467,13 @@ public final class ServerEditorActionHandler {
                 try {
                     var clipboard = mgr.load(name);
                     if (clipboard == null) return;
-                    dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod
+                    BuildPaliCoreFabricMod
                         .setPlayerClipboard(player.getUuidAsString(), clipboard);
                     ShapeBiomeGhostHelper.sendClipboardGhostMapFromClipboard(player, clipboard);
                     // the browser shows the picked blueprint as an isometric picture
                     net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
-                        new dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads.SchemThumbPayload(
-                            name, 64, dev.buildpali.core.platform.fabric.v1_21_1.io.BlueprintThumbnail.render(clipboard, 64),
+                        new SelectionCustomPayloads.SchemThumbPayload(
+                            name, 64, BlueprintThumbnail.render(clipboard, 64),
                             clipboard.getBlockCount() <= ShapeBiomeGhostHelper.MAX_GHOST_BLOCKS));
                 } catch (Exception e) {
                     LOGGER.log(Level.WARNING, "schem load failed: " + name, e);
@@ -446,7 +483,7 @@ public final class ServerEditorActionHandler {
                 String name = p.block() == null ? "" : p.block().trim();
                 if (name.isEmpty()) return;
                 try {
-                    var clipboard = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod
+                    var clipboard = BuildPaliCoreFabricMod
                         .getPlayerClipboard(player.getUuidAsString());
                     if (clipboard == null) return;   // nothing copied yet
                     mgr.save(clipboard, name);
@@ -563,9 +600,9 @@ public final class ServerEditorActionHandler {
         BlockPos c = p.center() != null ? p.center() : BlockPos.ORIGIN;
         BlockPos3i pos = BlockPos3i.of(c.getX(), c.getY(), c.getZ());
         if (which == 1) {
-            dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.setPlayerPos1(player.getUuidAsString(), pos);
+            BuildPaliCoreFabricMod.setPlayerPos1(player.getUuidAsString(), pos);
         } else {
-            dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.setPlayerPos2(player.getUuidAsString(), pos);
+            BuildPaliCoreFabricMod.setPlayerPos2(player.getUuidAsString(), pos);
         }
     }
 
@@ -585,18 +622,18 @@ public final class ServerEditorActionHandler {
         BrushTool brush = makeBrush(p);
         if (brush == null && "script".equals(p.brushType())) {
             String b = p.block() == null ? "" : p.block();
-            String why = dev.buildpali.core.logic.brush.ScriptBrush.check(b.indexOf('|') < 0 ? b : b.substring(b.indexOf('|') + 1));
-            player.sendMessage(net.minecraft.text.Text.literal("§cScript brush: " + (why != null ? why : "bad pattern")), true);
+            String why = ScriptBrush.check(b.indexOf('|') < 0 ? b : b.substring(b.indexOf('|') + 1));
+            player.sendMessage(Text.literal("§cScript brush: " + (why != null ? why : "bad pattern")), true);
         }
         if (brush == null && "heightmap".equals(p.brushType())) {
-            player.sendMessage(net.minecraft.text.Text.literal("§cHeightmap brush: no image " + p.block().split("\\|")[0]
+            player.sendMessage(Text.literal("§cHeightmap brush: no image " + p.block().split("\\|")[0]
                 + " in buildpali/heightmaps (png, jpg, bmp, gif)"), true);
         }
         if (brush == null && "deform".equals(p.brushType())) {
-            player.sendMessage(net.minecraft.text.Text.literal("§cDeform brush: not a deform (assign to x, y or z, e.g. y-=0.2): " + p.block()), true);
+            player.sendMessage(Text.literal("§cDeform brush: not a deform (assign to x, y or z, e.g. y-=0.2): " + p.block()), true);
         }
         if (brush == null && "draw".equals(p.brushType())) {
-            player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(
+            player.sendMessage(BuildPaliCoreFabricMod.msg(
                 "msg.error", "message", "Draw brush: bad pattern " + p.block()), true);
         }
         if (brush != null) {
@@ -627,21 +664,21 @@ public final class ServerEditorActionHandler {
             case "noise"    -> new NoiseBrush(r);
             case "layer"    -> new LayerBrush(r, new FabricBlockImpl(block));
             // frays the seam between materials; takes its blocks from the world
-            case "blend" -> new dev.buildpali.core.logic.brush.BlendBrush(r);
+            case "blend" -> new BlendBrush(r);
             // closes cracks and pits with the block around them
-            case "weld" -> new dev.buildpali.core.logic.brush.WeldBrush(r);
+            case "weld" -> new WeldBrush(r);
             // Axiom's melt / roughen (block = "add:3:50": mode, min faces, ratio %) / fluid ball
             // (block = water, lava or drain) / freehand draw (block = the pattern)
-            case "melt" -> new dev.buildpali.core.logic.brush.MeltBrush(r);
-            case "roughen" -> dev.buildpali.core.logic.brush.RoughenBrush.fromSpec(r, block);
-            case "fluid" -> dev.buildpali.core.logic.brush.FluidBrush.fromSpec(r, block);
+            case "melt" -> new MeltBrush(r);
+            case "roughen" -> RoughenBrush.fromSpec(r, block);
+            case "fluid" -> FluidBrush.fromSpec(r, block);
             // FastAsyncWorldEdit's pull brush, and stencil (block = "pattern|image[|white]")
-            case "pull" -> new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.PullBrush(r);
+            case "pull" -> new PullBrush(r);
             case "stencil" -> {
                 String[] sp = block.split("\\|");
                 try {
-                    yield new dev.buildpali.core.logic.brush.StencilBrush(r, PatternParser.parse(sp[0].trim(), ShapeBlockResolver::resolveBlock),
-                        sp.length > 1 ? sp[1].trim() : "", dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.load(sp.length > 1 ? sp[1].trim() : ""),
+                    yield new StencilBrush(r, PatternParser.parse(sp[0].trim(), ShapeBlockResolver::resolveBlock),
+                        sp.length > 1 ? sp[1].trim() : "", Heightmaps.load(sp.length > 1 ? sp[1].trim() : ""),
                         sp.length > 2 && "white".equalsIgnoreCase(sp[2].trim()));
                 } catch (Exception e) {
                     yield null;
@@ -650,7 +687,7 @@ public final class ServerEditorActionHandler {
             // FastAsyncWorldEdit's surface brush: block = the pattern
             case "surface" -> {
                 try {
-                    yield new dev.buildpali.core.logic.brush.SurfaceBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock));
+                    yield new SurfaceBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock));
                 } catch (Exception e) {
                     yield null;
                 }
@@ -659,7 +696,7 @@ public final class ServerEditorActionHandler {
             // the distance), radius 1 = a one-block rope
             case "catenary" -> {
                 try {
-                    yield new dev.buildpali.core.logic.brush.CatenaryBrush(PatternParser.parse(block, ShapeBlockResolver::resolveBlock),
+                    yield new CatenaryBrush(PatternParser.parse(block, ShapeBlockResolver::resolveBlock),
                         Math.clamp(p.amount(), 100, 1000) / 100.0, r - 1, false, false);
                 } catch (Exception e) {
                     yield null;
@@ -668,7 +705,7 @@ public final class ServerEditorActionHandler {
             // FastAsyncWorldEdit's shatter brush: block = the crack pattern, amount = pieces
             case "shatter" -> {
                 try {
-                    yield new dev.buildpali.core.logic.brush.ShatterBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock),
+                    yield new ShatterBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock),
                         Math.clamp(p.amount(), 2, 64));
                 } catch (Exception e) {
                     yield null;
@@ -677,28 +714,28 @@ public final class ServerEditorActionHandler {
             // FastAsyncWorldEdit's image brush: block = the picture's file name
             case "image" -> {
                 try {
-                    yield new dev.buildpali.core.logic.brush.ImageBrush(r, p.block(),
-                        dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.loadArgb(p.block()));
+                    yield new ImageBrush(r, p.block(),
+                        Heightmaps.loadArgb(p.block()));
                 } catch (Exception e) {
                     yield null;
                 }
             }
             // FastAsyncWorldEdit's sweep brush: the clipboard along the clicked curve
-            case "sweep" -> new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SweepBrush(-1);
+            case "sweep" -> new SweepBrush(-1);
             // FastAsyncWorldEdit's surfacespline brush: block = the pattern, radius 1 = a one-block path
             case "surfacespline" -> {
                 try {
-                    yield new dev.buildpali.core.logic.brush.SurfaceSplineBrush(PatternParser.parse(block, ShapeBlockResolver::resolveBlock),
+                    yield new SurfaceSplineBrush(PatternParser.parse(block, ShapeBlockResolver::resolveBlock),
                         r - 1, 0.5);
                 } catch (Exception e) {
                     yield null;
                 }
             }
             // FastAsyncWorldEdit's structure brush (block = the structure id) and recursive brush (block = the pattern)
-            case "structure" -> new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.StructureBrush(r, p.block());
+            case "structure" -> new StructureBrush(r, p.block());
             case "recursive" -> {
                 try {
-                    yield new dev.buildpali.core.logic.brush.RecursiveBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock));
+                    yield new RecursiveBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock));
                 } catch (Exception e) {
                     yield null;
                 }
@@ -707,10 +744,10 @@ public final class ServerEditorActionHandler {
             case "heightmap" -> {
                 String[] hp = block.split("\\|");
                 try {
-                    var mode = hp.length > 1 ? dev.buildpali.core.logic.brush.HeightmapBrush.Mode.valueOf(hp[1].trim().toUpperCase(java.util.Locale.ROOT))
-                        : dev.buildpali.core.logic.brush.HeightmapBrush.Mode.RAISE;
-                    yield new dev.buildpali.core.logic.brush.HeightmapBrush(r, hp[0].trim(),
-                        dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.load(hp[0].trim()), Math.clamp(p.amount(), 1, 64),
+                    var mode = hp.length > 1 ? HeightmapBrush.Mode.valueOf(hp[1].trim().toUpperCase(java.util.Locale.ROOT))
+                        : HeightmapBrush.Mode.RAISE;
+                    yield new HeightmapBrush(r, hp[0].trim(),
+                        Heightmaps.load(hp[0].trim()), Math.clamp(p.amount(), 1, 64),
                         mode, hp.length > 2 && "rotate".equalsIgnoreCase(hp[2].trim()));
                 } catch (Exception e) {
                     yield null;
@@ -719,29 +756,29 @@ public final class ServerEditorActionHandler {
             // WorldEdit's deform brush: block = the x/y/z assignments ("y-=0.2")
             case "deform" -> {
                 try {
-                    yield new dev.buildpali.core.logic.brush.DeformBrush(r, p.block());
+                    yield new DeformBrush(r, p.block());
                 } catch (IllegalArgumentException e) {
                     yield null;
                 }
             }
             // WorldEdit's dilate brush, and morph (block = "erodeFaces:erodePasses:dilateFaces:dilatePasses")
-            case "dilate" -> dev.buildpali.core.logic.brush.MorphBrush.dilate(r);
+            case "dilate" -> MorphBrush.dilate(r);
             case "morph" -> {
                 int[] m = {2, 1, 5, 1};
                 String[] parts = block.split(":");
                 for (int i = 0; i < Math.min(4, parts.length); i++) {
                     try { m[i] = Integer.parseInt(parts[i].trim()); } catch (NumberFormatException ignored) {}
                 }
-                yield new dev.buildpali.core.logic.brush.MorphBrush(r, m[0], m[1], m[2], m[3]);
+                yield new MorphBrush(r, m[0], m[1], m[2], m[3]);
             }
             // WorldEdit's snowsmooth brush: amount = smoothing passes
-            case "snowsmooth" -> new dev.buildpali.core.logic.brush.SnowSmoothBrush(r, Math.clamp(p.amount(), 1, 10), 1);
+            case "snowsmooth" -> new SnowSmoothBrush(r, Math.clamp(p.amount(), 1, 10), 1);
             // WorldEdit's feature / forest brush: block = the feature id, amount = density %
-            case "feature" -> new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.FeatureBrush(
+            case "feature" -> new FeatureBrush(
                 r, p.block() == null || p.block().isBlank() ? "minecraft:oak" : p.block(), Math.clamp(p.amount(), 1, 100));
             case "draw" -> {
                 try {
-                    yield new dev.buildpali.core.logic.brush.DrawBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock));
+                    yield new DrawBrush(r, PatternParser.parse(block, ShapeBlockResolver::resolveBlock));
                 } catch (Exception e) {
                     yield null;
                 }
@@ -751,9 +788,9 @@ public final class ServerEditorActionHandler {
                 int bar = block.indexOf('|');
                 String pat = bar < 0 ? "stone" : block.substring(0, bar).trim();
                 String expr = bar < 0 ? block : block.substring(bar + 1).trim();
-                if (dev.buildpali.core.logic.brush.ScriptBrush.check(expr) != null) yield null;
+                if (ScriptBrush.check(expr) != null) yield null;
                 try {
-                    yield new dev.buildpali.core.logic.brush.ScriptBrush(r,
+                    yield new ScriptBrush(r,
                         PatternParser.parse(pat.isEmpty() ? "stone" : pat, ShapeBlockResolver::resolveBlock), expr);
                 } catch (Exception e) {
                     yield null;
@@ -806,37 +843,37 @@ public final class ServerEditorActionHandler {
             shapes.add(shapeAt(base, r, h, hollow, at.pos(), at.flippedY()));
         }
 
-        dev.buildpali.api.edit.pattern.Pattern pattern;
+        Pattern pattern;
         try {
             pattern = PatternParser.parse(block, ShapeBlockResolver::resolveBlock);
         } catch (IllegalArgumentException e) {
             return;
         }
-        final dev.buildpali.api.edit.pattern.Pattern fp = pattern;
+        final Pattern fp = pattern;
         SessionEditRunner.apply(player, session -> {   // all images in one session: one undo
             for (Shape shape : shapes) shape.generatePositions().forEach(sp -> session.setBlockWithPattern(sp, fp));
         });
     }
 
     private static void sendHistoryList(ServerPlayerEntity player) {
-        var history = dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices.getHistoryService();
+        var history = CommandServices.getHistoryService();
         if (history == null) return;
         String id = player.getUuidAsString();
-        java.util.List<dev.buildpali.api.history.ChangeSet> undo = history.undoList(id, 60);
-        java.util.List<dev.buildpali.api.history.ChangeSet> redo = history.redoList(id, 60);
+        java.util.List<ChangeSet> undo = history.undoList(id, 60);
+        java.util.List<ChangeSet> redo = history.redoList(id, 60);
         java.time.format.DateTimeFormatter hms = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss");
         java.util.List<String> rows = new java.util.ArrayList<>();
         for (var list : java.util.List.of(undo, redo)) {
             for (var cs : list) {
                 String when = java.time.LocalTime.ofInstant(java.time.Instant.ofEpochMilli(cs.getTimestampMillis()),
                     java.time.ZoneId.systemDefault()).format(hms);
-                String what = dev.buildpali.core.logic.history.HistorySummary.describe(cs);
+                String what = HistorySummary.describe(cs);
                 rows.add(when + "\t" + (what.length() > 200 ? what.substring(0, 200) : what));
             }
         }
         try {
             net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
-                new dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads.HistoryListPayload(rows, undo.size()));
+                new SelectionCustomPayloads.HistoryListPayload(rows, undo.size()));
         } catch (Exception e) {
             LOGGER.log(Level.WARNING, "history list send failed", e);
         }
@@ -858,24 +895,24 @@ public final class ServerEditorActionHandler {
         int depth = Math.clamp(p.radius(), 1, 8);
         String[] how = (p.brushType() == null ? "" : p.brushType()).split(":");
         boolean floor = "floor".equals(how[0]);
-        net.minecraft.util.math.Direction away = how.length > 1 ? net.minecraft.util.math.Direction.byName(how[1]) : null;
+        Direction away = how.length > 1 ? Direction.byName(how[1]) : null;
         if (away == null || !away.getAxis().isHorizontal()) away = player.getHorizontalFacing();
-        net.minecraft.util.math.Direction right = away.rotateYClockwise();
+        Direction right = away.rotateYClockwise();
         int widest = 0;
-        for (String line : dev.buildpali.core.logic.shape.BlockText.lines(text)) {
-            widest = Math.max(widest, dev.buildpali.core.logic.shape.BlockText.width(line));
+        for (String line : BlockText.lines(text)) {
+            widest = Math.max(widest, BlockText.width(line));
         }
         int half = widest * scale / 2;
         BlockPos c = p.center();
         BlockPos3i origin = BlockPos3i.of(c.getX() - right.getOffsetX() * half, c.getY(), c.getZ() - right.getOffsetZ() * half);
-        java.util.List<BlockPos3i> at = dev.buildpali.core.logic.shape.BlockText.positions(text, scale, depth, origin,
+        java.util.List<BlockPos3i> at = BlockText.positions(text, scale, depth, origin,
             right.getOffsetX(), right.getOffsetZ(), away.getOffsetX(), away.getOffsetZ(), floor);
         if (at.size() > MAX_TEXT_BLOCKS) {
-            player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.text.too_big",
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.text.too_big",
                 "count", String.valueOf(at.size()), "max", String.valueOf(MAX_TEXT_BLOCKS)), false);
             return;
         }
-        final dev.buildpali.api.edit.pattern.Pattern pattern;
+        final Pattern pattern;
         try {
             pattern = PatternParser.parse(pat, ShapeBlockResolver::resolveBlock);
         } catch (IllegalArgumentException e) {
@@ -888,7 +925,7 @@ public final class ServerEditorActionHandler {
         return switch (base) {
             case "dome"      -> new DomeShape(r, hollow, flippedY ? "down" : "up", pos);
             case "cylinder"  -> new CylinderShape(r, h, hollow, pos);
-            case "cone"      -> new dev.buildpali.core.logic.shape.ConeShape(r, h, hollow, pos);
+            case "cone"      -> new ConeShape(r, h, hollow, pos);
             case "pyramid"   -> new PyramidShape(r, r, hollow, pos);
             case "ellipsoid" -> new EllipsoidShape(r, r, r, hollow, pos);
             case "torus"     -> new TorusShape(r, Math.max(1, r / 3.0), hollow, pos);

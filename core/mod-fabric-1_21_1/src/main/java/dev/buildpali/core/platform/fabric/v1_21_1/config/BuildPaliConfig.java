@@ -38,6 +38,9 @@ public class BuildPaliConfig {
 
     // Performance settings - Time budget based (no more blocksPerTick)
     private int tickTimeBudgetMs = 40;  // 🆕 Time budget per tick in milliseconds - 기본값 25ms → 40ms로 증가 (더 많은 시간 = 더 빠른 배치)
+    // FastAsyncWorldEdit's way of writing: a block goes straight into its chunk section (see FabricWorldAccess).
+    // Everyone's default; /bp util fast on|off sets it per player.
+    private boolean fastEdits = true;
 
     // Selection settings
     private int maxSelectionVolume = 10_000_000;  // 1000만 블록
@@ -167,6 +170,15 @@ public class BuildPaliConfig {
      */
     public void setTickTimeBudgetMs(int ms) {
         this.tickTimeBudgetMs = Math.clamp(ms, 5, 45);  // max 45ms (한 틱의 90%)
+    }
+
+    /** Whether edits write straight into chunk sections, for players who haven't chosen (/bp util fast). */
+    public boolean isFastEdits() {
+        return fastEdits;
+    }
+
+    public void setFastEdits(boolean fastEdits) {
+        this.fastEdits = fastEdits;
     }
 
     public int getClipboardMaxBlocks() {

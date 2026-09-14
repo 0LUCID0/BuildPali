@@ -14,6 +14,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * Biome painting that undoes. Biomes are stored per 4x4x4 cell; each painted cell's old
@@ -61,26 +64,26 @@ public final class BiomeEdits {
      *
      * @return the change (null when no cell changed); the caller records it
      */
-    public static ChangeSet paintAt(ServerWorld world, String sourceId, Map<dev.buildpali.api.world.BlockPos3i, String> biomes) {
-        var registry = world.getRegistryManager().get(net.minecraft.registry.RegistryKeys.BIOME);
+    public static ChangeSet paintAt(ServerWorld world, String sourceId, Map<BlockPos3i, String> biomes) {
+        var registry = world.getRegistryManager().get(RegistryKeys.BIOME);
         int bottom = world.getBottomY() >> 2, top = (world.getTopY() - 1) >> 2;
         Map<Long, RegistryEntry<Biome>> byCell = new LinkedHashMap<>();
         Map<String, RegistryEntry<Biome>> entries = new java.util.HashMap<>();
-        for (Map.Entry<dev.buildpali.api.world.BlockPos3i, String> e : biomes.entrySet()) {
+        for (Map.Entry<BlockPos3i, String> e : biomes.entrySet()) {
             RegistryEntry<Biome> biome = entries.computeIfAbsent(e.getValue(), id -> {
-                net.minecraft.util.Identifier ident = net.minecraft.util.Identifier.tryParse(id);
+                Identifier ident = Identifier.tryParse(id);
                 return ident == null ? null : registry.getEntry(ident).map(x -> (RegistryEntry<Biome>) x).orElse(null);
             });
             int qy = e.getKey().getY() >> 2;
             if (biome == null || qy < bottom || qy > top) continue;
-            byCell.put(net.minecraft.util.math.BlockPos.asLong(e.getKey().getX() >> 2, qy, e.getKey().getZ() >> 2), biome);
+            byCell.put(BlockPos.asLong(e.getKey().getX() >> 2, qy, e.getKey().getZ() >> 2), biome);
         }
         List<Cell> cells = new ArrayList<>();
         Map<Long, Chunk> touched = new LinkedHashMap<>();
         for (Map.Entry<Long, RegistryEntry<Biome>> c : byCell.entrySet()) {
-            int qx = net.minecraft.util.math.BlockPos.unpackLongX(c.getKey());
-            int qy = net.minecraft.util.math.BlockPos.unpackLongY(c.getKey());
-            int qz = net.minecraft.util.math.BlockPos.unpackLongZ(c.getKey());
+            int qx = BlockPos.unpackLongX(c.getKey());
+            int qy = BlockPos.unpackLongY(c.getKey());
+            int qz = BlockPos.unpackLongZ(c.getKey());
             WorldChunk chunk = world.getChunk(qx >> 2, qz >> 2);
             RegistryEntry<Biome> before = set(chunk, qx, qy, qz, c.getValue());
             if (before != null && !before.equals(c.getValue())) {

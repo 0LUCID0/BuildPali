@@ -13,6 +13,8 @@ import net.minecraft.server.command.ServerCommandSource;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.PatternSuggestionProvider;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter;
+import net.minecraft.command.CommandSource;
 
 /**
  * Shape commands with full argument support for tab-completion.
@@ -273,8 +275,8 @@ public final class ShapeCommands {
         shape.then(CommandManager.literal("forest")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "shape", "forest"))
             .then(CommandManager.argument("type", StringArgumentType.word())
-                .suggests((ctx, builder) -> net.minecraft.command.CommandSource.suggestMatching(
-                    dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter.treeTypes(), builder))
+                .suggests((ctx, builder) -> CommandSource.suggestMatching(
+                    FeatureScatter.treeTypes(), builder))
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 100))
                     .executes(ctx -> executeForest(ctx, 5))
                     .then(CommandManager.argument("density", DoubleArgumentType.doubleArg(0, 100))
@@ -413,15 +415,15 @@ public final class ShapeCommands {
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
-        return dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter.report(ctx.getSource(),
-            dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter.forestGen(player, radius, type, density), type);
+        return FeatureScatter.report(ctx.getSource(),
+            FeatureScatter.forestGen(player, radius, type, density), type);
     }
 
     private static int executePumpkins(CommandContext<ServerCommandSource> ctx, int radius, double density) {
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
-        return dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter.report(ctx.getSource(),
-            dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter.pumpkins(player, radius, density), "pumpkins");
+        return FeatureScatter.report(ctx.getSource(),
+            FeatureScatter.pumpkins(player, radius, density), "pumpkins");
     }
 
     private static int executeShapeFlora(CommandContext<ServerCommandSource> ctx, int radius, int density) {

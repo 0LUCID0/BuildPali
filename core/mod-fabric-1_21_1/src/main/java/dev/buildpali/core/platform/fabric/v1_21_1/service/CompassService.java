@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import net.minecraft.text.Text;
 
 public final class CompassService {
 
@@ -140,7 +141,7 @@ public final class CompassService {
     }
 
     /** The lines on one action-bar line, without the chat prefix. */
-    private static net.minecraft.text.Text barText(List<Line> lines) {
+    private static Text barText(List<Line> lines) {
         StringBuilder sb = new StringBuilder();
         for (Line l : lines) {
             Object[] args = java.util.Arrays.copyOf(l.args(), l.args().length + 2);
@@ -149,7 +150,7 @@ public final class CompassService {
             if (sb.length() > 0) sb.append(" §7| ");
             sb.append(LocalizationService.getLocalizedString(l.key(), args).trim());
         }
-        return net.minecraft.text.Text.literal(sb.toString());
+        return Text.literal(sb.toString());
     }
 
     private static String signature(List<Line> lines) {

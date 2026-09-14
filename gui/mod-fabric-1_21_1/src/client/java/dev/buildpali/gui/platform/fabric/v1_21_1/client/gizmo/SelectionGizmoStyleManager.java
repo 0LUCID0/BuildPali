@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelConfig;
+import net.minecraft.text.Text;
 
 public final class SelectionGizmoStyleManager {
 
@@ -20,8 +21,8 @@ public final class SelectionGizmoStyleManager {
 
     public static String label(EditorState.GizmoRenderStyle style) {
         return switch (style) {
-            case VOXEL -> net.minecraft.text.Text.translatable("gui.gizmo.style.voxel").getString();
-            case ARROW -> net.minecraft.text.Text.translatable("gui.gizmo.style.arrow").getString();
+            case VOXEL -> Text.translatable("gui.gizmo.style.voxel").getString();
+            case ARROW -> Text.translatable("gui.gizmo.style.arrow").getString();
         };
     }
 

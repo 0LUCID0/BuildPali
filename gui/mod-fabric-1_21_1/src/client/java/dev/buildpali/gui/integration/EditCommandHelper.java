@@ -122,4 +122,104 @@ public final class EditCommandHelper {
             EditorState.get().showToast(Text.translatable("gui.toast.edit.no_target_sign").getString(), true);
         }
     }
+
+    public static void sendOutlineCommand(String block) {
+        GuiEditorPackets.bpCommand("edit outline " + CommandContextHelper.sanitizeCommandToken(block));
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.outline", block).getString(), false);
+    }
+
+    public static void sendCenterCommand(String block) {
+        GuiEditorPackets.bpCommand("edit center " + CommandContextHelper.sanitizeCommandToken(block));
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.center", block).getString(), false);
+    }
+
+    public static void sendSwapCommand(String b1, String b2) {
+        GuiEditorPackets.bpCommand("edit swap " + CommandContextHelper.sanitizeCommandToken(b1) + " " + CommandContextHelper.sanitizeCommandToken(b2));
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.swap", b1, b2).getString(), false);
+    }
+
+    public static void sendRemapCommand(String from, String to) {
+        if (from != null && from.contains(">")) {
+            GuiEditorPackets.bpCommand("edit remap " + CommandContextHelper.sanitizeCommandToken(from));
+            EditorState.get().showToast(Text.translatable("gui.toast.edit.remap", from.trim(), "").getString(), false);
+            return;
+        }
+        GuiEditorPackets.bpCommand("edit remap " + CommandContextHelper.sanitizeCommandToken(from) + " " + CommandContextHelper.sanitizeCommandToken(to));
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.remap", from, to).getString(), false);
+    }
+
+    public static void sendFloraCommand(double density) {
+        GuiEditorPackets.bpCommand("edit flora " + density);
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.flora", density).getString(), false);
+    }
+
+    public static void sendForestCommand(String treeType, double density) {
+        GuiEditorPackets.bpCommand("edit forest " + CommandContextHelper.sanitizeCommandToken(treeType) + " " + density);
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.forest", treeType).getString(), false);
+    }
+
+    public static void sendGreenCommand() {
+        GuiEditorPackets.bpCommand("edit green");
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.green").getString(), false);
+    }
+
+    public static void sendSnowCommand() {
+        GuiEditorPackets.bpCommand("edit snow");
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.snow").getString(), false);
+    }
+
+    public static void sendThawCommand() {
+        GuiEditorPackets.bpCommand("edit thaw");
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.thaw").getString(), false);
+    }
+
+    public static void sendLayCommand(String pattern) {
+        GuiEditorPackets.bpCommand("edit lay " + CommandContextHelper.sanitizeCommandToken(pattern));
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.lay", pattern).getString(), false);
+    }
+
+    public static void sendFallCommand() {
+        GuiEditorPackets.bpCommand("edit fall");
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.fall").getString(), false);
+    }
+
+    public static void sendRegenCommand() {
+        GuiEditorPackets.bpCommand("edit regen");
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.regen").getString(), false);
+    }
+
+    public static void sendFixBlocksCommand() {
+        GuiEditorPackets.bpCommand("edit fixblocks");
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.fixblocks").getString(), false);
+    }
+
+    public static void sendRelightCommand() {
+        GuiEditorPackets.bpCommand("edit light");
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.light").getString(), false);
+    }
+
+    public static void sendSetLightCommand(String type, int level) {
+        GuiEditorPackets.bpCommand("util set" + type + "light " + Math.clamp(level, 0, 15));
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.setlight", type, level).getString(), false);
+    }
+
+    public static void sendRemoveLightingCommand() {
+        GuiEditorPackets.bpCommand("util removelighting");
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.removelight").getString(), false);
+    }
+
+    public static void sendButcherCommand(int radius) {
+        GuiEditorPackets.bpCommand("util butcher " + radius);
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.butcher", radius).getString(), false);
+    }
+
+    public static void sendRemoveNearCommand(String block, int radius) {
+        GuiEditorPackets.bpCommand("util removenear " + CommandContextHelper.sanitizeCommandToken(block) + " " + radius);
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.removenear", block, radius).getString(), false);
+    }
+
+    public static void sendReplaceNearCommand(int radius, String from, String to) {
+        GuiEditorPackets.bpCommand("util replacenear " + radius + " " + CommandContextHelper.sanitizeCommandToken(from) + " " + CommandContextHelper.sanitizeCommandToken(to));
+        EditorState.get().showToast(Text.translatable("gui.toast.edit.replacenear", from, to, radius).getString(), false);
+    }
 }

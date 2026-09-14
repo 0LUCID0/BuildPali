@@ -11,6 +11,11 @@ import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.List;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
 
 /**
  * 도형 고스트 프리뷰 렌더러.
@@ -55,20 +60,20 @@ public final class GhostPreviewRenderer {
     }
 
     public static void render(MatrixStack matrices,
-                               net.minecraft.client.render.VertexConsumerProvider consumers,
+                               VertexConsumerProvider consumers,
                                Vec3d camPos) {
         EditorState f = EditorState.get();
         boolean shapeMode = f.shapePreviewActive;
         boolean brushMode = isSphereBrushTool(f);
         if (!shapeMode && !brushMode) return;
 
-        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null) return;
-        net.minecraft.util.hit.BlockHitResult hit = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.getCurrentHit();
-        if (hit == null || hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS) {
-            if (mc.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult fallback) hit = fallback;
+        BlockHitResult hit = ViewportRaycastManager.getCurrentHit();
+        if (hit == null || hit.getType() == HitResult.Type.MISS) {
+            if (mc.crosshairTarget instanceof BlockHitResult fallback) hit = fallback;
         }
-        if (hit == null || hit.getType() == net.minecraft.util.hit.HitResult.Type.MISS) return;
+        if (hit == null || hit.getType() == HitResult.Type.MISS) return;
 
         // 도형: 맞닿은 면 방향으로 배치. 브러시: 히트 블록이 곧 중심 (WE 방식).
         BlockPos center = brushMode ? hit.getBlockPos() : hit.getBlockPos().offset(hit.getSide());

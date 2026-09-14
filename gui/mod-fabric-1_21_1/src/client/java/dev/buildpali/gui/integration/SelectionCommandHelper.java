@@ -97,4 +97,30 @@ public final class SelectionCommandHelper {
         CommandContextHelper.sendCommand("sel chunk -s");
         EditorState.get().showToast(Text.translatable("gui.toast.sel.chunk").getString(), false);
     }
+
+    public static void sendSelExpandVertCommand() {
+        GuiEditorPackets.bpCommand("sel expandvert");
+        EditorState.get().showToast(Text.translatable("gui.toast.sel.expandvert").getString(), false);
+    }
+
+    public static void sendSelInsetCommand(int amount) {
+        GuiEditorPackets.bpCommand("sel inset " + Math.max(1, amount));
+        EditorState.get().showToast(Text.translatable("gui.toast.sel.inset", amount).getString(), false);
+    }
+
+    public static void sendSelOutsetCommand(int amount) {
+        GuiEditorPackets.bpCommand("sel outset " + Math.max(1, amount));
+        EditorState.get().showToast(Text.translatable("gui.toast.sel.outset", amount).getString(), false);
+    }
+
+    public static void sendSelShiftCommand(int amount, String direction) {
+        GuiEditorPackets.op("sel_shift", "", amount, direction, "");
+        EditorState.get().showToast(Text.translatable("gui.toast.sel.shift", amount, direction).getString(), false);
+    }
+
+    public static void sendSelTrimCommand(String mask) {
+        String m = mask == null || mask.isBlank() ? "#existing" : mask.trim();
+        GuiEditorPackets.bpCommand("sel trim " + m);
+        EditorState.get().showToast(Text.translatable("gui.toast.sel.trim").getString(), false);
+    }
 }

@@ -16,6 +16,9 @@ import dev.buildpali.core.logic.command.alias.CommandAliasRegistry;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import dev.buildpali.core.logic.command.alias.AliasParameterParser;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes;
 
 /**
  * Alias command registration - /bp alias add/list/remove/share/unshare
@@ -178,10 +181,10 @@ public final class AliasCommands {
                 String playerId = ctx.getSource().getPlayerOrThrow().getUuidAsString();
                 if (registry != null) {
                     registry.getAliasesForOwner(playerId).keySet().stream()
-                        .filter(name -> !dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils.isReservedCommandName(name))
+                        .filter(name -> !CommandUtils.isReservedCommandName(name))
                         .forEach(builder::suggest);
                     registry.getGlobalAliases().keySet().stream()
-                        .filter(name -> !dev.buildpali.core.platform.fabric.v1_21_1.command.CommandUtils.isReservedCommandName(name))
+                        .filter(name -> !CommandUtils.isReservedCommandName(name))
                         .forEach(builder::suggest);
                 }
             } catch (Exception ignored) {}
@@ -210,7 +213,7 @@ public final class AliasCommands {
                     if (bpIdx >= 0) {
                         String userTypedArgs = input.substring(bpIdx + ("bp " + aliasName + " ").length());
                         String[] argTokens = WHITESPACE_PATTERN.split(userTypedArgs, -1);
-                        String partial = dev.buildpali.core.logic.command.alias.AliasParameterParser.substituteParameters(target, argTokens);
+                        String partial = AliasParameterParser.substituteParameters(target, argTokens);
                         if (partial != null) {
                             String normalized = partial.startsWith("/") ? partial.substring(1) : (partial.startsWith("bp ") ? partial : "bp " + partial);
                             var parseResults = dispatcher.parse(normalized, ctx.getSource());
@@ -294,7 +297,7 @@ public final class AliasCommands {
             }
 
             try {
-                return dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes.dispatch(ctx.getSource(), full);
+                return BrushRecipes.dispatch(ctx.getSource(), full);
             } catch (Exception e) {
                 LOGGER.log(Level.SEVERE, "Failed to execute alias '" + aliasName + "'", e);
                 ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));

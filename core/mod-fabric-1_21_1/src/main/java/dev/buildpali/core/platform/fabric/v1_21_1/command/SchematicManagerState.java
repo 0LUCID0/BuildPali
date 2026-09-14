@@ -14,6 +14,8 @@ import java.util.Collections;
 import java.util.List;
 import java.io.InputStream;
 import java.io.OutputStream;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.SpongeSchematicReader;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.SpongeSchematicWriter;
 
 /**
  * Manages schematic storage state.
@@ -300,7 +302,7 @@ public final class SchematicManagerState {
             String n = file.getFileName().toString();
             if (n.endsWith(".schem") || n.endsWith(".schematic")) {
                 // WorldEdit / FAWE / Axiom interchange format.
-                return dev.buildpali.core.platform.fabric.v1_21_1.io.SpongeSchematicReader.read(file);
+                return SpongeSchematicReader.read(file);
             }
             try (InputStream in = Files.newInputStream(file)) {
                 return clipboardIO.read(in).getClipboard();
@@ -362,7 +364,7 @@ public final class SchematicManagerState {
             if (!overwrite && Files.exists(file)) {
                 throw new java.nio.file.FileAlreadyExistsException(n + ".schem (add -f to replace it)");
             }
-            dev.buildpali.core.platform.fabric.v1_21_1.io.SpongeSchematicWriter.write(clipboard, file);
+            SpongeSchematicWriter.write(clipboard, file);
             return file;
         }
 

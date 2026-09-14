@@ -7,6 +7,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.ItemStack;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.item.ArmorItem;
 
 /**
  * 인벤토리 패널 클릭 핸들러
@@ -44,7 +46,7 @@ public class InventoryPanelClickHandler {
                         manager.setFocused(true);
 
                         // Ctrl+클릭: 포커싱 + 속성 패널 열기/업데이트
-                        if (net.minecraft.client.gui.screen.Screen.hasControlDown()) {
+                        if (Screen.hasControlDown()) {
                             InventoryClickHandler.setFocusedSlot(clickedSlot);
 
                             // ========== ItemPropertiesPanel 열기 (도구 방식: 도킹 패널에 맞춤) ==========
@@ -70,7 +72,7 @@ public class InventoryPanelClickHandler {
                         }
 
                         // Shift 클릭 시 빠른 이동 (마인크래프트 표준)
-                        if (net.minecraft.client.gui.screen.Screen.hasShiftDown()) {
+                        if (Screen.hasShiftDown()) {
                             return handleShiftClick(clickedSlot, client, stateManager);
                         }
 
@@ -113,7 +115,7 @@ public class InventoryPanelClickHandler {
         // 핫바(0-8) 또는 인벤토리(9-35) → 방어구면 장착 시도
         if (clickedSlot >= 0 && clickedSlot < 36) {
             // 방어구 아이템인지 확인하고 장착 시도
-            if (clickedStack.getItem() instanceof net.minecraft.item.ArmorItem) {
+            if (clickedStack.getItem() instanceof ArmorItem) {
                 if (equipArmor(clickedSlot, clickedStack, client)) {
                     return true;
                 }
@@ -136,7 +138,7 @@ public class InventoryPanelClickHandler {
      * 방어구 빠른 장착
      */
     private static boolean equipArmor(int sourceSlot, ItemStack armorStack, MinecraftClient client) {
-        if (!(armorStack.getItem() instanceof net.minecraft.item.ArmorItem armorItem)) {
+        if (!(armorStack.getItem() instanceof ArmorItem armorItem)) {
             return false;
         }
 

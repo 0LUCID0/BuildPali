@@ -3,6 +3,7 @@ package dev.buildpali.core.logic.edit.mask;
 import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -460,13 +461,15 @@ public final class MaskParser {
             case "underground": // not exposed
                 return new SurfaceMask(false).negate();
             case "natural":
-                return new BlockMask(
+                return new DynamicTagMask(
+                    Arrays.asList("c:natural_stones", "minecraft:base_stone_overworld", "minecraft:dirt", "minecraft:sand"),
                     "stone", "dirt", "grass_block", "sand", "gravel",
                     "granite", "diorite", "andesite", "deepslate"
                 );
             case "ore":
             case "ores":
-                return new BlockMask(
+                return new DynamicTagMask(
+                    Arrays.asList("c:ores", "c:ores_in_ground", "minecraft:ores"),
                     "coal_ore", "iron_ore", "gold_ore", "diamond_ore",
                     "emerald_ore", "lapis_ore", "redstone_ore", "copper_ore",
                     "deepslate_coal_ore", "deepslate_iron_ore", "deepslate_gold_ore",
@@ -479,13 +482,15 @@ public final class MaskParser {
                 return new BlockMask("water", "lava", "flowing_water", "flowing_lava");
             case "wood":
             case "logs":
-                return new BlockMask(
+                return new DynamicTagMask(
+                    Arrays.asList("minecraft:logs", "c:logs", "minecraft:logs_that_burn"),
                     "oak_log", "spruce_log", "birch_log", "jungle_log",
                     "acacia_log", "dark_oak_log", "mangrove_log", "cherry_log",
                     "crimson_stem", "warped_stem"
                 );
             case "leaves":
-                return new BlockMask(
+                return new DynamicTagMask(
+                    Arrays.asList("minecraft:leaves", "c:leaves"),
                     "oak_leaves", "spruce_leaves", "birch_leaves", "jungle_leaves",
                     "acacia_leaves", "dark_oak_leaves", "mangrove_leaves",
                     "cherry_leaves", "azalea_leaves", "flowering_azalea_leaves"

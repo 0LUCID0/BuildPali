@@ -4,6 +4,7 @@ import net.minecraft.text.Text;import dev.buildpali.gui.platform.fabric.v1_21_1.
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.BlockPos;
+import dev.buildpali.gui.integration.GuiEditorPackets;
 
 /**
  * X/Y/Z 미러(대칭) 빌딩 모드 관리자.
@@ -40,7 +41,7 @@ public final class MirrorModeManager {
         if (client == null || client.player == null || client.getNetworkHandler() == null) return;
         if (!f.anyMirror()) origin = null;
         else if (origin == null) origin = defaultOrigin(f, client);
-        dev.buildpali.gui.integration.GuiEditorPackets.symmetry(f.mirrorX, f.mirrorY, f.mirrorZ, f.symmetryRotation, origin);
+        GuiEditorPackets.symmetry(f.mirrorX, f.mirrorY, f.mirrorZ, f.symmetryRotation, origin);
     }
 
     /** Moves the mirror planes to cross at {@code pos} (turns nothing on). */

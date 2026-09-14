@@ -8,6 +8,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.SelectionCommandContext.SelectionBounds;
 
 import java.util.concurrent.CompletableFuture;
+import dev.buildpali.core.logic.expression.ExpressionBudget;
 
 /**
  * Deform selection command.
@@ -113,7 +114,7 @@ public class DeformSelectionCommand implements SelectionCommand {
         try {
             for (int x = b.minX(); x <= b.maxX(); x++) {
                 for (int y = b.minY(); y <= b.maxY(); y++) {
-                    dev.buildpali.core.logic.expression.ExpressionBudget.check();   // the player's //timeout
+                    ExpressionBudget.check();   // the player's //timeout
                     for (int z = b.minZ(); z <= b.maxZ(); z++) {
                     p[0] = (x - zx) / ux; p[1] = (y - zy) / uy; p[2] = (z - zz) / uz;
                     try {
@@ -130,7 +131,7 @@ public class DeformSelectionCommand implements SelectionCommand {
                     }
                 }
             }
-        } catch (dev.buildpali.core.logic.expression.ExpressionBudget.TimeoutException e) {
+        } catch (ExpressionBudget.TimeoutException e) {
             return CompletableFuture.completedFuture(new CommandResult(false,
                 "Deform stopped: " + e.getMessage() + " (/bp util timeout); nothing was moved"));
         }

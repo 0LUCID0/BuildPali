@@ -55,6 +55,19 @@ import java.nio.file.Paths;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
+import com.mojang.brigadier.Command;
+import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.core.logic.edit.PlatformBlockInfo;
+import dev.buildpali.core.platform.fabric.v1_21_1.event.LongRangeClickHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.BlueprintInstallPayload;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.BlueprintInstall;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.BuildRules;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.Capabilities;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.ServerEditorActionHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.UnifiedHistoryService;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockInfo;
 
 /**
  * BuildPali Core Fabric Mod Initializer
@@ -267,7 +280,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         final String command = prepareCommand(ctx.getSource(), commandArgs);
         // over the player's /bp util limit: held for /bp util confirm (it used to warn and run anyway)
         if (ServerPreflightManager.holdOverLimit(ctx.getSource(), command, () -> ShapeCommandExecutor.execute(ctx, command))) {
-            return com.mojang.brigadier.Command.SINGLE_SUCCESS;
+            return Command.SINGLE_SUCCESS;
         }
         return ShapeCommandExecutor.execute(ctx, command);
     }
@@ -353,12 +366,12 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
 
         this.historyService = new HistoryServiceImpl(config.getHistoryMaxUndoCount()) {
             @Override
-            public void record(String sourceId, dev.buildpali.api.history.ChangeSet changeSet) {
+            public void record(String sourceId, ChangeSet changeSet) {
                 super.record(sourceId, changeSet);
                 // Ctrl+Z ("history undo" = auto) undoes whichever came last: a selection
                 // change or a block edit. Only sculpt ever reported its edits, so after
                 // any set/shape/brush/paste, Ctrl+Z undid the selection instead.
-                dev.buildpali.core.platform.fabric.v1_21_1.service.UnifiedHistoryService.recordBlockEdit(sourceId);
+                UnifiedHistoryService.recordBlockEdit(sourceId);
             }
         };
 
@@ -369,11 +382,11 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         brushManager = new BrushManager();
 
         ArgumentTypeRegistration.register();
-        dev.buildpali.core.platform.fabric.v1_21_1.service.BuildRules.register();
+        BuildRules.register();
         // blocks, tags, states and biomes for mask/pattern syntax (##wool, *oak_log, #solid, $plains)
-        dev.buildpali.core.logic.edit.PlatformBlockInfo.install(
-            new dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockInfo());
-        dev.buildpali.core.platform.fabric.v1_21_1.service.Capabilities.register();
+        PlatformBlockInfo.install(
+            new FabricBlockInfo());
+        Capabilities.register();
 
         try {
             TransformRegistryBootstrap.init();
@@ -404,12 +417,12 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         LOGGER.info("Wand event handlers registered");
 
         ToolEventHandler.register();
-        dev.buildpali.core.platform.fabric.v1_21_1.event.LongRangeClickHandler.register();
+        LongRangeClickHandler.register();
         LOGGER.info("Tool event handlers registered");
 
         ServerLifecycleEvents.SERVER_STARTED.register(BuildPaliCoreFabricMod::onServerStarted);
         ServerLifecycleEvents.SERVER_STOPPING.register(BuildPaliCoreFabricMod::onServerStopping);
-        dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting.register();
+        DeferredLighting.register();
 
         try {
             ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -483,28 +496,28 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
 
             // C2S Editor Action (GUI interactive brush/shape/stroke) -> ServerEditorActionHandler 위임
             PayloadTypeRegistry.playC2S().register(
-                dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload.ID,
-                dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload.CODEC);
+                EditorActionPayload.ID,
+                EditorActionPayload.CODEC);
             ServerPlayNetworking.registerGlobalReceiver(
-                dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload.ID, (payload, context) -> {
+                EditorActionPayload.ID, (payload, context) -> {
                 var player = context.player();
                 if (player == null) return;
                 var server = player.getServer();
                 if (server == null) return;
                 server.execute(() ->
-                    dev.buildpali.core.platform.fabric.v1_21_1.service.ServerEditorActionHandler.handle(player, payload));
+                    ServerEditorActionHandler.handle(player, payload));
             });
 
             // C2S Blueprint install (Axiom's Clipboard Installation): a share code from the OS clipboard
             PayloadTypeRegistry.playC2S().register(
-                dev.buildpali.core.platform.fabric.v1_21_1.network.BlueprintInstallPayload.ID,
-                dev.buildpali.core.platform.fabric.v1_21_1.network.BlueprintInstallPayload.CODEC);
+                BlueprintInstallPayload.ID,
+                BlueprintInstallPayload.CODEC);
             ServerPlayNetworking.registerGlobalReceiver(
-                dev.buildpali.core.platform.fabric.v1_21_1.network.BlueprintInstallPayload.ID, (payload, context) -> {
+                BlueprintInstallPayload.ID, (payload, context) -> {
                 var player = context.player();
                 if (player == null || player.getServer() == null) return;
                 player.getServer().execute(() ->
-                    dev.buildpali.core.platform.fabric.v1_21_1.service.BlueprintInstall.install(player, payload.code()));
+                    BlueprintInstall.install(player, payload.code()));
             });
 
             // C2S Wand Action -> ServerWandActionHandler 위임
@@ -525,7 +538,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
     private static void onServerStarted(MinecraftServer server) {
         try {
             serverInstance = server;
-            dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockInfo.setServer(server);   // $biome masks
+            FabricBlockInfo.setServer(server);   // $biome masks
             LOGGER.debug("Server started - persistence hooks placeholder");
             try {
                 bridge = new BuildPaliBridge(server);
@@ -545,7 +558,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
     }
 
     private static void onServerStopping(MinecraftServer server) {
-        dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockInfo.setServer(null);
+        FabricBlockInfo.setServer(null);
         try {
             LOGGER.debug("Server stopping - persistence hooks placeholder");
             if (bridge != null) {

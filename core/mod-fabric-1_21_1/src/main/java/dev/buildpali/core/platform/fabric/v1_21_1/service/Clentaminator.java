@@ -20,6 +20,8 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.property.Properties;
 import net.minecraft.util.math.BlockPos;
 
+import dev.buildpali.core.platform.fabric.v1_21_1.command.parser.BlockArgumentParser;
+import net.minecraft.util.Identifier;
 import java.util.Locale;
 import java.util.Random;
 import java.util.Set;
@@ -46,6 +48,15 @@ public final class Clentaminator {
 
     private Clentaminator() {}
 
+    private static Block getFlower(Random rnd) {
+        var entryList = Registries.BLOCK.getEntryList(BlockTags.SMALL_FLOWERS);
+        if (entryList.isPresent() && entryList.get().size() > 0) {
+            var list = entryList.get();
+            return list.get(rnd.nextInt(list.size())).value();
+        }
+        return FLOWERS[rnd.nextInt(FLOWERS.length)];
+    }
+
     /**
      * @param mode    terrain, decorations, crops or clear
      * @param option  terrain: the ground; decorations: "tall" to allow tall grass;
@@ -64,7 +75,7 @@ public final class Clentaminator {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.clent.unknown_crop", "crop", opt), false);
             return;
         }
-        String ground = GROUNDS.contains(opt) ? opt : "grass_block";
+        String ground = (opt.isEmpty() || opt.contains("tall") || opt.contains(":grown")) ? "grass_block" : opt;
         boolean tall = opt.contains("tall");
         boolean grown = opt.endsWith(":grown");
         int r = Math.max(1, Math.min(MAX_RADIUS, radius));
@@ -93,7 +104,7 @@ public final class Clentaminator {
                                 int roll = rnd.nextInt(100);
                                 BlockPos up = bp.up();
                                 if (roll < 12) {
-                                    put(out, up, FLOWERS[rnd.nextInt(FLOWERS.length)].getDefaultState());
+                                    put(out, up, getFlower(rnd).getDefaultState());
                                 } else if (tall && roll < 32 && world.getBlockState(up.up()).isAir()) {
                                     put(out, up, Blocks.TALL_GRASS.getDefaultState().with(Properties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER));
                                     put(out, up.up(), Blocks.TALL_GRASS.getDefaultState().with(Properties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
@@ -127,7 +138,9 @@ public final class Clentaminator {
     /** Natural ground: what the spray may re-skin or plant on. */
     static boolean isGround(BlockState st) {
         return st.isIn(BlockTags.DIRT) || st.isIn(BlockTags.SAND) || st.isIn(BlockTags.BASE_STONE_OVERWORLD)
-            || st.isOf(Blocks.GRAVEL) || st.isOf(Blocks.CLAY) || st.isOf(Blocks.FARMLAND) || st.isOf(Blocks.DIRT_PATH);
+            || st.isIn(BlockTags.BASE_STONE_NETHER) || st.isIn(BlockTags.NYLIUM) || st.isIn(BlockTags.TERRACOTTA)
+            || st.isOf(Blocks.GRAVEL) || st.isOf(Blocks.CLAY) || st.isOf(Blocks.FARMLAND) || st.isOf(Blocks.DIRT_PATH)
+            || st.isOf(Blocks.MUD) || st.isOf(Blocks.SOUL_SAND) || st.isOf(Blocks.SOUL_SOIL);
     }
 
     /** Plants, flowers, crops and saplings — not water plants (they hold water). */
@@ -153,7 +166,14 @@ public final class Clentaminator {
                 int roll = rnd.nextInt(100);
                 yield (roll < 50 ? Blocks.SAND : roll < 75 ? Blocks.GRAVEL : roll < 90 ? Blocks.CLAY : Blocks.DIRT).getDefaultState();
             }
-            default -> Blocks.GRASS_BLOCK.getDefaultState();
+            default -> {
+                try {
+                    Identifier id = BlockArgumentParser.parse(ground);
+                    yield Registries.BLOCK.get(id).getDefaultState();
+                } catch (Exception e) {
+                    yield Blocks.GRASS_BLOCK.getDefaultState();
+                }
+            }
         };
     }
 
@@ -167,6 +187,15 @@ public final class Clentaminator {
             case "beetroots", "beetroot" -> Blocks.BEETROOTS;
             default -> null;
         };
+        if (b == null) {
+            try {
+                Identifier parsedId = BlockArgumentParser.parse(id);
+                Block candidate = Registries.BLOCK.get(parsedId);
+                if (candidate instanceof CropBlock) {
+                    b = candidate;
+                }
+            } catch (Exception ignored) {}
+        }
         return b instanceof CropBlock ? b : null;
     }
 

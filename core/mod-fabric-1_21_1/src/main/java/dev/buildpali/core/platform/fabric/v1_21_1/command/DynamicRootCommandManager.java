@@ -18,6 +18,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import dev.buildpali.core.logic.command.alias.AliasParameterParser;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes;
 
 /**
  * Manages runtime dynamic root slash commands (/name and //name) on the Brigadier dispatcher.
@@ -193,7 +196,7 @@ public final class DynamicRootCommandManager {
                 String[] args = (extraArgs != null && !extraArgs.trim().isEmpty())
                     ? WHITESPACE_PATTERN.split(extraArgs.trim())
                     : new String[0];
-                fullCommand = dev.buildpali.core.logic.command.alias.AliasParameterParser.substituteParameters(fullCommand, args);
+                fullCommand = AliasParameterParser.substituteParameters(fullCommand, args);
             } else if (extraArgs != null && !extraArgs.trim().isEmpty()) {
                 fullCommand = fullCommand + " " + extraArgs.trim();
             }
@@ -206,7 +209,7 @@ public final class DynamicRootCommandManager {
 
             var server = source.getServer();
             if (server != null) {
-                return dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes.dispatch(source, exec);
+                return BrushRecipes.dispatch(source, exec);
             }
             return 0;
         } catch (Exception e) {
@@ -221,7 +224,7 @@ public final class DynamicRootCommandManager {
             CommandDispatcher<ServerCommandSource> dispatcher,
             CommandContext<ServerCommandSource> ctx,
             RootCommandEntry entry,
-            com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+            SuggestionsBuilder builder) {
 
         String remaining = builder.getRemaining();
         String target = entry.targetCommand();

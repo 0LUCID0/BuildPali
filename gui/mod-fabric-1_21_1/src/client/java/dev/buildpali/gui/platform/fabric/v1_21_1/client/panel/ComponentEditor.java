@@ -13,6 +13,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.component.type.UnbreakableComponent;
 
 /**
  * 컴포넌트 편집기 - 아이템의 컴포넌트 데이터를 편집합니다
@@ -520,7 +521,7 @@ public class ComponentEditor {
             } catch (NumberFormatException ignored) {}
         } else if (field.componentType == DataComponentTypes.UNBREAKABLE) {
             if ("true".equalsIgnoreCase(field.value)) {
-                itemStack.set(DataComponentTypes.UNBREAKABLE, new net.minecraft.component.type.UnbreakableComponent(false));
+                itemStack.set(DataComponentTypes.UNBREAKABLE, new UnbreakableComponent(false));
             } else {
                 itemStack.remove(DataComponentTypes.UNBREAKABLE);
             }

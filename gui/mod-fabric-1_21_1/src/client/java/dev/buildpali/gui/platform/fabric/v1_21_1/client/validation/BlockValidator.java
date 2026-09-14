@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.validation;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete.BlockAutocomplete;
+import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 
 /**
@@ -75,6 +76,7 @@ public class BlockValidator {
     /**
      * Block ID 정규화.
      * "stone" -> "minecraft:stone"
+     * "andesite_casing" -> "create:andesite_casing" (모드 블록 탐색)
      * "custom:oak_log" -> "custom:oak_log" (그대로 유지)
      */
     public static String normalize(String blockId) {
@@ -89,7 +91,20 @@ public class BlockValidator {
             return trimmed;
         }
 
-        // Shorthand -> minecraft 추가
+        // 1. 바닐라 레지스트리 확인 (minecraft:name)
+        Identifier mcId = Identifier.tryParse("minecraft:" + trimmed);
+        if (mcId != null && Registries.BLOCK.containsId(mcId)) {
+            return mcId.toString();
+        }
+
+        // 2. 모드 블록 탐색 (경로 일치하는 첫 번째 모드 블록)
+        for (Identifier id : Registries.BLOCK.getIds()) {
+            if (id.getPath().equalsIgnoreCase(trimmed)) {
+                return id.toString();
+            }
+        }
+
+        // 3. 레지스트리에 없으면 기본 minecraft: 접두사 부여
         return "minecraft:" + trimmed;
     }
 

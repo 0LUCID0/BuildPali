@@ -8,6 +8,7 @@ import dev.buildpali.api.world.Block;
 
 import java.util.ArrayList;
 import java.util.List;
+import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 
 /**
  * Parser for WorldEdit-style pattern strings.
@@ -119,8 +120,8 @@ public class PatternParser {
             String id = trimmed.startsWith("$") ? trimmed.substring(1).trim()
                 : trimmed.substring("#biome[".length(), trimmed.length() - 1).trim();
             if (id.isEmpty()) throw new IllegalArgumentException("A biome pattern needs a biome: $plains");
-            String ns = dev.buildpali.core.logic.edit.PlatformBlockInfo.namespaced(id);
-            if (!dev.buildpali.core.logic.edit.PlatformBlockInfo.get().biomeExists(ns)) {
+            String ns = PlatformBlockInfo.namespaced(id);
+            if (!PlatformBlockInfo.get().biomeExists(ns)) {
                 throw new IllegalArgumentException("Unknown biome: " + id);
             }
             return new BiomeApplyPattern(ns);
@@ -244,8 +245,8 @@ public class PatternParser {
     /** {@code wool} → a random block of #wool; {@code *wool} → a random state of any of them. */
     private static Pattern parseTagPattern(String spec, BlockResolver blockResolver) {
         boolean anyState = spec.startsWith("*");
-        String tag = dev.buildpali.core.logic.edit.PlatformBlockInfo.namespaced(anyState ? spec.substring(1) : spec);
-        dev.buildpali.core.logic.edit.PlatformBlockInfo info = dev.buildpali.core.logic.edit.PlatformBlockInfo.get();
+        String tag = PlatformBlockInfo.namespaced(anyState ? spec.substring(1) : spec);
+        PlatformBlockInfo info = PlatformBlockInfo.get();
         if (spec.isEmpty() || !info.tagExists(tag)) {
             throw new IllegalArgumentException("Unknown block tag: ##" + spec);
         }
@@ -287,8 +288,8 @@ public class PatternParser {
         if (id == null || id.isEmpty()) throw new IllegalArgumentException("* needs a block: *oak_log");
         Block base = blockResolver.resolve(id);
         if (base == null) throw new IllegalArgumentException("Unknown block: " + id);
-        List<java.util.Map<String, String>> states = dev.buildpali.core.logic.edit.PlatformBlockInfo.get()
-            .allStates(dev.buildpali.core.logic.edit.PlatformBlockInfo.namespaced(id));
+        List<java.util.Map<String, String>> states = PlatformBlockInfo.get()
+            .allStates(PlatformBlockInfo.namespaced(id));
         List<Block> out = new ArrayList<>();
         for (java.util.Map<String, String> state : states) {
             Block b = base;

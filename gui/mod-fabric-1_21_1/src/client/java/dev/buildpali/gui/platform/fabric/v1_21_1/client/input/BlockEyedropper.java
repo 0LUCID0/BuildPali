@@ -7,6 +7,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.integration.GuiEditorPackets;
 
 /**
  * 블록 스포이드 — 게임 세계에서 블록을 선택해 패턴/마스크에 추가.
@@ -66,7 +67,7 @@ public final class BlockEyedropper {
         if (client == null || client.player == null
                 || client.player.networkHandler == null) return;
 
-        dev.buildpali.gui.integration.GuiEditorPackets.bpCommand("edit set " + blockId);   // there is no edit fill
+        GuiEditorPackets.bpCommand("edit set " + blockId);   // there is no edit fill
     }
 
     /**
@@ -82,7 +83,7 @@ public final class BlockEyedropper {
                 || client.player.networkHandler == null) return;
 
         String cmd = command.replace("{block}", blockId);
-        dev.buildpali.gui.integration.GuiEditorPackets.bpCommand(cmd.startsWith("bp ") ? cmd.substring(3) : cmd);
+        GuiEditorPackets.bpCommand(cmd.startsWith("bp ") ? cmd.substring(3) : cmd);
     }
 
     /** 스포이드 모드 토글 */

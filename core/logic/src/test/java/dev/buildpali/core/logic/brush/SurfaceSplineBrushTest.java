@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
 
 /** FastAsyncWorldEdit's surfacespline brush: a path that lies on the ground. */
 class SurfaceSplineBrushTest {
@@ -63,7 +64,7 @@ class SurfaceSplineBrushTest {
             @Override public void sendMessage(String message) { }
         };
         SurfaceSplineBrush brush = new SurfaceSplineBrush(
-            dev.buildpali.core.logic.edit.pattern.PatternParser.parse("dirt_path", n -> new SimpleBlock("minecraft:" + n)), 0, 0.5);
+            PatternParser.parse("dirt_path", n -> new SimpleBlock("minecraft:" + n)), 0, 0.5);
         target[0] = BlockPos3i.of(0, 5, 0);
         brush.apply(ctx);
         target[0] = BlockPos3i.of(10, 8, 0);

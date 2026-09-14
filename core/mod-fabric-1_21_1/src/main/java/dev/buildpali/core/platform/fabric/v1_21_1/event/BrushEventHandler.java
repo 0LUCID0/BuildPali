@@ -16,6 +16,9 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace;
+import net.minecraft.util.math.Direction;
 
 /**
  * Handles brush tool interactions.
@@ -39,7 +42,7 @@ public class BrushEventHandler {
     }
 
     /** A left click with an item that has a left-click brush: the brush, instead of breaking the block. */
-    private static ActionResult onAttackBlock(PlayerEntity player, World world, Hand hand, BlockPos pos, net.minecraft.util.math.Direction direction) {
+    private static ActionResult onAttackBlock(PlayerEntity player, World world, Hand hand, BlockPos pos, Direction direction) {
         if (world.isClient() || !(player instanceof ServerPlayerEntity serverPlayer) || hand != Hand.MAIN_HAND) {
             return ActionResult.PASS;
         }
@@ -49,7 +52,7 @@ public class BrushEventHandler {
         String itemId = Registries.ITEM.getId(heldItem.getItem()).toString();
         BrushTool brush = brushManager.getPlayerBrush(serverPlayer.getUuidAsString(), itemId + SECONDARY);
         if (brush == null) return ActionResult.PASS;
-        dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace.note(serverPlayer, true, "left brush " + brush.getBrushId(), pos);
+        ActionTrace.note(serverPlayer, true, "left brush " + brush.getBrushId(), pos);
         BrushApplyExecutor.applyAt(serverPlayer, brush, BlockPos3i.of(pos.getX(), pos.getY(), pos.getZ()));
         return ActionResult.SUCCESS;   // the block isn't broken
     }
@@ -85,9 +88,9 @@ public class BrushEventHandler {
         }
 
         // the player's /bp tool target and targetoffset (FastAsyncWorldEdit's //target, //targetoffset)
-        BlockPos hitPos = dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.brushTarget(serverPlayer, hitResult);
+        BlockPos hitPos = ToolTrace.brushTarget(serverPlayer, hitResult);
         if (hitPos == null) hitPos = hitResult.getBlockPos();
-        dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace.note(serverPlayer, false, "brush " + brush.getBrushId(), hitPos);
+        ActionTrace.note(serverPlayer, false, "brush " + brush.getBrushId(), hitPos);
         int placed = BrushApplyExecutor.applyAt(
             serverPlayer, brush, BlockPos3i.of(hitPos.getX(), hitPos.getY(), hitPos.getZ()));
         if (placed > 0) {   // 0: queued behind the player's running edit, or nothing to place

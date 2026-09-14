@@ -16,6 +16,30 @@ import net.minecraft.server.command.ServerCommandSource;
 
 import java.util.Objects;
 import java.util.function.Function;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.brush.BrushTransform;
+import dev.buildpali.core.logic.edit.ImagePalette;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilAnalysisHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushExtras;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.LightEdits;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.ServerPreflightManager;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
+import net.minecraft.command.CommandSource;
+import net.minecraft.command.argument.IdentifierArgumentType;
+import net.minecraft.registry.tag.BlockTags;
+import net.minecraft.text.ClickEvent;
+import net.minecraft.text.HoverEvent;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.LightType;
 
 public final class UtilCommands {
 
@@ -29,32 +53,32 @@ public final class UtilCommands {
         String v = value.trim();
         java.util.function.Predicate<String> allowed;
         if (v.equalsIgnoreCase("none")) {
-            dev.buildpali.core.logic.edit.ImagePalette.restrict(id, null);
-            ctx.getSource().sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.util.gtexture.cleared"), false);
+            ImagePalette.restrict(id, null);
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.util.gtexture.cleared"), false);
             return 1;
         }
         if (v.equalsIgnoreCase("#clipboard") || v.equalsIgnoreCase("#copy")) {
-            var clipboard = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getPlayerClipboard(id);
+            var clipboard = BuildPaliCoreFabricMod.getPlayerClipboard(id);
             java.util.Set<String> ids = new java.util.HashSet<>();
             if (clipboard != null) clipboard.streamBlocks().forEach(e -> { if (e.block() != null) ids.add(e.block().getId()); });
             allowed = ids::contains;
         } else {
             try {
-                var mask = dev.buildpali.core.logic.edit.mask.MaskParser.parse(v);
-                allowed = blockId -> mask.test(dev.buildpali.api.world.BlockPos3i.ZERO, blockId);
+                var mask = MaskParser.parse(v);
+                allowed = blockId -> mask.test(BlockPos3i.ZERO, blockId);
             } catch (Exception e) {
-                ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(
+                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg(
                     "msg.error", "message", String.valueOf(e.getMessage())));
                 return 0;
             }
         }
-        int count = dev.buildpali.core.logic.edit.ImagePalette.count(allowed);
+        int count = ImagePalette.count(allowed);
         if (count == 0) {
-            ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.util.gtexture.none", "value", v));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.util.gtexture.none", "value", v));
             return 0;
         }
-        dev.buildpali.core.logic.edit.ImagePalette.restrict(id, allowed);
-        ctx.getSource().sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.util.gtexture.set",
+        ImagePalette.restrict(id, allowed);
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.util.gtexture.set",
             "count", String.valueOf(count), "value", v), false);
         return 1;
     }
@@ -68,19 +92,19 @@ public final class UtilCommands {
         boolean off = v.equalsIgnoreCase("none");
         try {
             if (source) {
-                if (!off) dev.buildpali.core.logic.edit.mask.MaskParser.parse(v);
-                dev.buildpali.core.platform.fabric.v1_21_1.service.BrushExtras.setGlobalSourceMask(id, off ? null : v);
+                if (!off) MaskParser.parse(v);
+                BrushExtras.setGlobalSourceMask(id, off ? null : v);
             } else {
-                dev.buildpali.core.platform.fabric.v1_21_1.service.BrushExtras.setGlobalTransform(id,
-                    off ? null : dev.buildpali.core.logic.brush.BrushTransform.parse(v));
+                BrushExtras.setGlobalTransform(id,
+                    off ? null : BrushTransform.parse(v));
             }
         } catch (Exception e) {
-            ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg(
                 "msg.error", "message", String.valueOf(e.getMessage())));
             return 0;
         }
         String key = (source ? "msg.util.gsmask" : "msg.util.gtransform") + (off ? ".cleared" : ".set");
-        ctx.getSource().sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(key, "value", v), false);
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(key, "value", v), false);
         return 1;
     }
 
@@ -120,7 +144,7 @@ public final class UtilCommands {
                 .executes(ctx -> UtilCommandExecutor.executeDistr(ctx, true)))
             // -d: one line per block state (WorldEdit's //distr -d), e.g. each stair facing
             .then(CommandManager.literal("-d")
-                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilAnalysisHandler
+                .executes(ctx -> UtilAnalysisHandler
                     .executeDistr(ctx, false, true))));
 
         // ========== WATER/LAVA COMMANDS (player position or specified coords) ==========
@@ -232,7 +256,7 @@ public final class UtilCommands {
         // ========== BIOME COMMANDS ==========
         util.then(CommandManager.literal("setbiome")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "util", "setbiome"))
-            .then(CommandManager.argument("biome", net.minecraft.command.argument.IdentifierArgumentType.identifier())
+            .then(CommandManager.argument("biome", IdentifierArgumentType.identifier())
                 .suggests((ctx, builder) -> {
                     try {
                         var world = ctx.getSource().getWorld();
@@ -315,7 +339,7 @@ public final class UtilCommands {
         //     in your clipboard
         util.then(CommandManager.literal("gtexture")
             .then(CommandManager.argument("blocks", StringArgumentType.greedyString())
-                .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(
+                .suggests((ctx, b) -> CommandSource.suggestMatching(
                     java.util.List.of("none", "#clipboard", "##wool", "##terracotta"), b))
                 .executes(ctx -> setGtexture(ctx, StringArgumentType.getString(ctx, "blocks")))));
 
@@ -330,7 +354,7 @@ public final class UtilCommands {
             .executes(ctx -> {
                 var player = ctx.getSource().getPlayer();
                 if (player == null) return 0;
-                return dev.buildpali.core.platform.fabric.v1_21_1.service.ServerPreflightManager.confirmPendingAction(player) ? 1 : 0;
+                return ServerPreflightManager.confirmPendingAction(player) ? 1 : 0;
             }));
 
         util.then(CommandManager.literal("limit")
@@ -412,7 +436,7 @@ public final class UtilCommands {
             .executes(ctx -> {
                 var player = ctx.getSource().getPlayer();
                 if (player == null) return 0;
-                dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.toggle(player);
+                Placement.toggle(player);
                 return showPlacement(ctx);
             }));
 
@@ -443,9 +467,9 @@ public final class UtilCommands {
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
         String id = player.getUuidAsString();
-        if (ms >= 0) dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.setTimeout(id, ms);
-        long now = dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.timeout(id);
-        player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(now <= 0 ? "msg.util.timeout.none" : "msg.util.timeout",
+        if (ms >= 0) Placement.setTimeout(id, ms);
+        long now = Placement.timeout(id);
+        player.sendMessage(BuildPaliCoreFabricMod.msg(now <= 0 ? "msg.util.timeout.none" : "msg.util.timeout",
             "ms", String.valueOf(now)), false);
         return 1;
     }
@@ -456,18 +480,18 @@ public final class UtilCommands {
         if (player == null) return 0;
         var world = player.getServerWorld();
         var centre = player.getBlockPos();
-        dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.apply(player, session -> {
-            var air = new dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl("minecraft:air");
+        SessionEditRunner.apply(player, session -> {
+            var air = new FabricBlockImpl("minecraft:air");
             long r2 = (long) radius * radius;
             int n = 0;
-            for (net.minecraft.util.math.BlockPos p : net.minecraft.util.math.BlockPos.iterate(
+            for (BlockPos p : BlockPos.iterate(
                     centre.add(-radius, -radius, -radius), centre.add(radius, radius, radius))) {
                 if (p.getSquaredDistance(centre) > r2 || world.isOutOfHeightLimit(p)) continue;
-                if (!world.getBlockState(p).isIn(net.minecraft.registry.tag.BlockTags.FIRE)) continue;
-                session.setBlock(dev.buildpali.api.world.BlockPos3i.of(p.getX(), p.getY(), p.getZ()), air);
+                if (!world.getBlockState(p).isIn(BlockTags.FIRE)) continue;
+                session.setBlock(BlockPos3i.of(p.getX(), p.getY(), p.getZ()), air);
                 n++;
             }
-            player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.util.extinguished",
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.extinguished",
                 "count", String.valueOf(n), "radius", String.valueOf(radius)), false);
         });
         return 1;
@@ -476,8 +500,8 @@ public final class UtilCommands {
     private static int showPlacement(CommandContext<ServerCommandSource> ctx) {
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
-        player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.util.placement",
-            "placement", dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.describe(player)), false);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.placement",
+            "placement", Placement.describe(player)), false);
         return 1;
     }
 
@@ -485,24 +509,24 @@ public final class UtilCommands {
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
         String name = StringArgumentType.getString(ctx, "type");
-        var type = dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.parse(name);
+        var type = Placement.parse(name);
         if (type == null) {
-            ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.util.placement.unknown", "type", name));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.util.placement.unknown", "type", name));
             return 0;
         }
-        dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.set(player, type, dx, dy, dz);
+        Placement.set(player, type, dx, dy, dz);
         return showPlacement(ctx);
     }
 
-    private static int executePhysics(com.mojang.brigadier.context.CommandContext<net.minecraft.server.command.ServerCommandSource> ctx,
+    private static int executePhysics(CommandContext<ServerCommandSource> ctx,
                                       Boolean on) {
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
         String id = player.getUuidAsString();
         boolean next = on != null ? on
-            : !dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.isEnabled(id);
-        dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.setEnabled(id, next);
-        ctx.getSource().sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(next ? "msg.physics.on" : "msg.physics.off"), false);
+            : !PlacementPhysics.isEnabled(id);
+        PlacementPhysics.setEnabled(id, next);
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(next ? "msg.physics.on" : "msg.physics.off"), false);
         return 1;
     }
 
@@ -514,9 +538,9 @@ public final class UtilCommands {
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
         String id = player.getUuidAsString();
-        var sel = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getPlayerSelection(id);
+        var sel = BuildPaliCoreFabricMod.getPlayerSelection(id);
         if (sel == null || !sel.isComplete()) {
-            ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.error", "message",
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message",
                 "No selection! Set pos1/pos2 first."));
             return 0;
         }
@@ -524,23 +548,23 @@ public final class UtilCommands {
         var max = sel.getMax();
         long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
         if (volume > LIGHT_MAX_VOLUME) {
-            ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.light.too_big",
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.light.too_big",
                 "count", String.valueOf(volume), "max", String.valueOf(LIGHT_MAX_VOLUME)));
             return 0;
         }
-        net.minecraft.world.LightType[] types = sky == null
-            ? new net.minecraft.world.LightType[]{net.minecraft.world.LightType.BLOCK, net.minecraft.world.LightType.SKY}
-            : new net.minecraft.world.LightType[]{sky ? net.minecraft.world.LightType.SKY : net.minecraft.world.LightType.BLOCK};
-        String what = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getLocalizedString(
+        LightType[] types = sky == null
+            ? new LightType[]{LightType.BLOCK, LightType.SKY}
+            : new LightType[]{sky ? LightType.SKY : LightType.BLOCK};
+        String what = BuildPaliCoreFabricMod.getLocalizedString(
             sky == null ? "msg.light.type.both" : sky ? "msg.light.type.sky" : "msg.light.type.block");
         // in the player's queue with their other edits, on the server thread
-        dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.inOrder(player, () -> {
-            var history = dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices.getHistoryService();
+        SessionEditRunner.inOrder(player, () -> {
+            var history = CommandServices.getHistoryService();
             if (history != null && types.length > 1) history.startCompound(id, "Remove lighting");
             int changed = 0, skipped = 0;
             try {
-                for (net.minecraft.world.LightType t : types) {
-                    var r = dev.buildpali.core.platform.fabric.v1_21_1.service.LightEdits.set(player.getServerWorld(), id, min, max, t, level);
+                for (LightType t : types) {
+                    var r = LightEdits.set(player.getServerWorld(), id, min, max, t, level);
                     if (r.change() != null && history != null) history.record(id, r.change());
                     changed += r.changed();
                     skipped += r.skipped();
@@ -548,7 +572,7 @@ public final class UtilCommands {
             } finally {
                 if (history != null && types.length > 1) history.endCompound(id);
             }
-            player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.light.set",
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.light.set",
                 "type", what, "level", String.valueOf(level), "count", String.valueOf(changed),
                 "skipped", String.valueOf(skipped)), false);
             return java.util.concurrent.CompletableFuture.completedFuture(null);
@@ -557,11 +581,11 @@ public final class UtilCommands {
     }
 
     private static String effectName(SideEffects.Effect e) {
-        return dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getLocalizedString("msg.perf.effect." + e.id());
+        return BuildPaliCoreFabricMod.getLocalizedString("msg.perf.effect." + e.id());
     }
 
     private static String stateName(SideEffects.State s) {
-        return dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getLocalizedString("msg.perf.state." + s.id());
+        return BuildPaliCoreFabricMod.getLocalizedString("msg.perf.state." + s.id());
     }
 
     /** {@code /bp util perf}: each side effect with its states, the current one lit, the others clickable. */
@@ -569,31 +593,31 @@ public final class UtilCommands {
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
         SideEffects.Settings now = SideEffects.of(player.getUuidAsString());
-        net.minecraft.text.MutableText box = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.title")
-            .formatted(net.minecraft.util.Formatting.GOLD);
+        MutableText box = BuildPaliCoreFabricMod.msg("msg.perf.title")
+            .formatted(Formatting.GOLD);
         for (SideEffects.Effect e : SideEffects.Effect.values()) {
-            net.minecraft.text.MutableText line = net.minecraft.text.Text.literal("\n ");
+            MutableText line = Text.literal("\n ");
             SideEffects.State[] shown = e.canDelay ? SideEffects.State.values()
                 : new SideEffects.State[]{SideEffects.State.ON, SideEffects.State.OFF};
             for (SideEffects.State s : shown) {
-                net.minecraft.text.MutableText opt = net.minecraft.text.Text.literal("[" + stateName(s) + "]");
+                MutableText opt = Text.literal("[" + stateName(s) + "]");
                 if (now.get(e) == s) {
-                    opt.formatted(net.minecraft.util.Formatting.GREEN, net.minecraft.util.Formatting.BOLD)
-                        .styled(st -> st.withHoverEvent(new net.minecraft.text.HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT,
-                            dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.current"))));
+                    opt.formatted(Formatting.GREEN, Formatting.BOLD)
+                        .styled(st -> st.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                            BuildPaliCoreFabricMod.msg("msg.perf.current"))));
                 } else {
-                    opt.formatted(net.minecraft.util.Formatting.GRAY)
-                        .styled(st -> st.withClickEvent(new net.minecraft.text.ClickEvent(net.minecraft.text.ClickEvent.Action.RUN_COMMAND,
+                    opt.formatted(Formatting.GRAY)
+                        .styled(st -> st.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
                                 "/bp util perf " + e.id() + " " + s.id()))
-                            .withHoverEvent(new net.minecraft.text.HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT,
-                                dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.change_to", "state", stateName(s)))));
+                            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                                BuildPaliCoreFabricMod.msg("msg.perf.change_to", "state", stateName(s)))));
                 }
                 line.append(opt).append(" ");
             }
-            line.append(net.minecraft.text.Text.literal(effectName(e)).formatted(net.minecraft.util.Formatting.WHITE))
-                .append(net.minecraft.text.Text.literal(" - ").formatted(net.minecraft.util.Formatting.DARK_GRAY))
-                .append(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.effect." + e.id() + ".desc")
-                    .formatted(net.minecraft.util.Formatting.GRAY));
+            line.append(Text.literal(effectName(e)).formatted(Formatting.WHITE))
+                .append(Text.literal(" - ").formatted(Formatting.DARK_GRAY))
+                .append(BuildPaliCoreFabricMod.msg("msg.perf.effect." + e.id() + ".desc")
+                    .formatted(Formatting.GRAY));
             box.append(line);
         }
         player.sendMessage(box, false);
@@ -608,38 +632,38 @@ public final class UtilCommands {
         boolean all = "all".equalsIgnoreCase(effectArg);
         SideEffects.Effect effect = all ? null : SideEffects.Effect.parse(effectArg);
         if (!all && effect == null) {
-            ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.unknown", "effect", effectArg));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.perf.unknown", "effect", effectArg));
             return 0;
         }
         if (stateArg == null) {
             if (all) return perfBox(ctx);
-            player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.get",
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.perf.get",
                 "effect", effectName(effect), "state", stateName(SideEffects.of(id).get(effect))), false);
             return 1;
         }
         SideEffects.State state = SideEffects.State.parse(stateArg);
         if (state == null) {
-            ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.bad_state", "state", stateArg));
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.perf.bad_state", "state", stateArg));
             return 0;
         }
         if (all) {
             SideEffects.setAll(id, state);
-            ctx.getSource().sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.set_all",
+            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.perf.set_all",
                 "state", stateName(state)), false);
             return 1;
         }
         if (state == SideEffects.State.DELAYED && !effect.canDelay) {
-            ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.no_delay",
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.perf.no_delay",
                 "effect", effectName(effect)));
             return 0;
         }
         if (SideEffects.of(id).get(effect) == state) {
-            player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.already",
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.perf.already",
                 "effect", effectName(effect), "state", stateName(state)), false);
             return 1;
         }
         SideEffects.set(id, effect, state);
-        ctx.getSource().sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.perf.set",
+        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.perf.set",
             "effect", effectName(effect), "state", stateName(state)), false);
         return 1;
     }

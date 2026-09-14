@@ -10,6 +10,8 @@ import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
+import net.minecraft.util.Hand;
 
 /**
  * 플레이어 인벤토리 렌더링 전담 클래스
@@ -25,12 +27,12 @@ public class PlayerInventoryRenderer {
 
     private static final int SLOT_SIZE = 18;
 
-    private dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager stateManager = null;
+    private GuiStateManager stateManager = null;
 
     /**
      * GuiStateManager 설정
      */
-    public void setStateManager(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager stateManager) {
+    public void setStateManager(GuiStateManager stateManager) {
         this.stateManager = stateManager;
     }
 
@@ -155,8 +157,8 @@ public class PlayerInventoryRenderer {
                 ItemStack mainHand = client.player.getMainHandStack();
                 ItemStack offHand = client.player.getOffHandStack();
 
-                client.player.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, offHand.copy());
-                client.player.setStackInHand(net.minecraft.util.Hand.OFF_HAND, mainHand.copy());
+                client.player.setStackInHand(Hand.MAIN_HAND, offHand.copy());
+                client.player.setStackInHand(Hand.OFF_HAND, mainHand.copy());
 
                 return true;
             }

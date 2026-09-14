@@ -24,6 +24,8 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.*;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
 
 /**
  * World Objectification commands (/bp object scan, select, target, move, rotate, flip, clone, delete, replace, recipe, info).
@@ -133,7 +135,7 @@ public final class ObjectCommands {
 
     /** Sends {@code key} (from the lang files) with its named values. */
     private static void say(ServerCommandSource source, String key, Object... kv) {
-        source.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(key, kv));
+        source.sendMessage(BuildPaliCoreFabricMod.msg(key, kv));
     }
 
     /** 1,234-style counts. */
@@ -157,7 +159,7 @@ public final class ObjectCommands {
         Map<BlockPos3i, ClipboardBlockEntry> blocks = new HashMap<>();
         // the whole block — states and contents — so a moved object keeps its stairs' facing
         // (a bare id reset every block to its default state)
-        var access = new dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess(world);
+        var access = new FabricWorldAccess(world);
 
         for (int x = -radius; x <= radius; x++) {
             for (int y = -radius; y <= radius; y++) {
@@ -444,7 +446,7 @@ public final class ObjectCommands {
             return 0;
         }
 
-        SelectionService sel = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
         BlockPos3i p1 = sel != null ? sel.getPos1() : null;
         BlockPos3i p2 = sel != null ? sel.getPos2() : null;
 

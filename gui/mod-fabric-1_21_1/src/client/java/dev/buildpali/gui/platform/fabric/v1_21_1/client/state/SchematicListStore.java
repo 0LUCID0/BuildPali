@@ -4,6 +4,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintTextureRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture;
+import net.minecraft.client.MinecraftClient;
 
 /**
  * Thread-safe store for the schematic (blueprint) list the server pushes.
@@ -80,18 +83,18 @@ public final class SchematicListStore {
      */
     public static void setThumbnail(String name, int size, int[] pixels, boolean previewComplete) {
         THUMBNAIL.set(new Thumbnail(name, size, pixels));
-        net.minecraft.client.MinecraftClient mc = net.minecraft.client.MinecraftClient.getInstance();
+        MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null) return;
         mc.execute(() -> {
             int[] textured = previewComplete
-                ? dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintTextureRenderer
+                ? BlueprintTextureRenderer
                     .render(ClipboardGhostStore.getBlocks(), TEXTURED_SIZE)
                 : null;
             TEXTURED.set(textured != null);
             if (textured != null) {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.upload(TEXTURED_SIZE, textured);
+                BlueprintThumbnailTexture.upload(TEXTURED_SIZE, textured);
             } else {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.upload(size, pixels);
+                BlueprintThumbnailTexture.upload(size, pixels);
             }
         });
     }

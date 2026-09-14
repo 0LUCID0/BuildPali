@@ -13,6 +13,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import dev.buildpali.core.logic.edit.BlockColors;
+import dev.buildpali.core.logic.edit.PlatformBlockInfo;
+import dev.buildpali.core.logic.edit.PlayerEditState;
 
 /** FastAsyncWorldEdit's extra patterns, on a small made-up world. */
 class FawePatternSyntaxTest {
@@ -188,7 +191,7 @@ class FawePatternSyntaxTest {
         assertTrue(at(parse("#saturate[red]"), c, 0, 0, 0).contains("red") || at(parse("#saturate[red]"), c, 0, 0, 0).contains("brown"),
             "a colour name works too");
         String bluer = at(parse("#averagecolor[0][0][255][255]"), c, 0, 0, 0);
-        int col = dev.buildpali.core.logic.edit.PlatformBlockInfo.get().colorOf(bluer);
+        int col = PlatformBlockInfo.get().colorOf(bluer);
         assertTrue((col & 0xFF) > ((col >> 16) & 0xFF), "halfway to blue is bluer than it is red: " + bluer);
         assertNull(at(parse("#darken"), c, 3, 0, 0), "a block with no known colour stays");
         MapWorld floor = new MapWorld();
@@ -202,8 +205,8 @@ class FawePatternSyntaxTest {
         assertNull(at(parse("#anglecolor"), ctx(floor), 0, 0, 0), "flat ground: its own colour, so it stays");
         String steep = at(parse("#anglecolor"), ctx(ramp), 0, 3, 0);
         assertNotNull(steep, "a 45-degree slope is shaded");
-        assertTrue(dev.buildpali.core.logic.edit.BlockColors.luminance(dev.buildpali.core.logic.edit.PlatformBlockInfo.get().colorOf(steep))
-            < dev.buildpali.core.logic.edit.BlockColors.luminance(dev.buildpali.core.logic.edit.PlatformBlockInfo.get().colorOf("white_wool")),
+        assertTrue(BlockColors.luminance(PlatformBlockInfo.get().colorOf(steep))
+            < BlockColors.luminance(PlatformBlockInfo.get().colorOf("white_wool")),
             "darker: " + steep);
         assertThrows(IllegalArgumentException.class, () -> parse("#averagecolor[1][2]"));
     }
@@ -212,13 +215,13 @@ class FawePatternSyntaxTest {
     void biomePatternLeavesTheBlockAndNotesTheBiomeForThePlatform() {
         PatternContext c = ctx(new MapWorld().put(0, 0, 0, "stone"));
         String player = "11111111-2222-3333-4444-555555555555";
-        dev.buildpali.core.logic.edit.PlayerEditState.takeBiomes(player);
+        PlayerEditState.takeBiomes(player);
         assertNull(at(parse("$desert"), c, 0, 0, 0), "the block stays");
         assertNull(at(parse("#biome[minecraft:jungle]"), c, 5, 0, 0));
-        java.util.Map<BlockPos3i, String> noted = dev.buildpali.core.logic.edit.PlayerEditState.takeBiomes(player);
+        java.util.Map<BlockPos3i, String> noted = PlayerEditState.takeBiomes(player);
         assertEquals("minecraft:desert", noted.get(BlockPos3i.of(0, 0, 0)));
         assertEquals("minecraft:jungle", noted.get(BlockPos3i.of(5, 0, 0)));
-        assertTrue(dev.buildpali.core.logic.edit.PlayerEditState.takeBiomes(player).isEmpty(), "taken once");
+        assertTrue(PlayerEditState.takeBiomes(player).isEmpty(), "taken once");
         assertTrue(parse("#biome") instanceof BiomePattern, "BP's own bare #biome is still BP's");
     }
 

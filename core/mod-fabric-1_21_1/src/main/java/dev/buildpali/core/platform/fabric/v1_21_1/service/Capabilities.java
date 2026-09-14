@@ -21,6 +21,10 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
 
 /**
  * Axiom's building capabilities that need the server: Infinite Reach (a reach attribute),
@@ -58,7 +62,7 @@ public final class Capabilities {
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.START_SERVER_TICK.register(server -> {
             if (QUIET.get()[0] != 0) {
                 QUIET.get()[0] = 0;
-                dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.resetThread();
+                PlacementPhysics.resetThread();
             }
         });
     }
@@ -76,29 +80,29 @@ public final class Capabilities {
         else set.remove(player.getUuid());
     }
 
-    public static boolean noClip(net.minecraft.entity.Entity e) {
-        return e instanceof net.minecraft.entity.player.PlayerEntity && NO_CLIP.contains(e.getUuid());
+    public static boolean noClip(Entity e) {
+        return e instanceof PlayerEntity && NO_CLIP.contains(e.getUuid());
     }
 
-    public static boolean phantom(net.minecraft.entity.Entity e) {
-        return e instanceof net.minecraft.entity.player.PlayerEntity && PHANTOM.contains(e.getUuid());
+    public static boolean phantom(Entity e) {
+        return e instanceof PlayerEntity && PHANTOM.contains(e.getUuid());
     }
 
-    public static boolean noUpdates(net.minecraft.entity.Entity e) {
+    public static boolean noUpdates(Entity e) {
         return e instanceof ServerPlayerEntity && NO_UPDATES.contains(e.getUuid());
     }
 
     /** Opens a No Updates scope: no neighbour updates, shape updates or scheduled ticks until {@link #endQuiet()}. */
     public static void beginQuiet() {
         QUIET.get()[0]++;
-        dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.enter();
+        PlacementPhysics.enter();
     }
 
     public static void endQuiet() {
         int[] d = QUIET.get();
         if (d[0] <= 0) return;
         d[0]--;
-        dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.exit();
+        PlacementPhysics.exit();
     }
 
     /** Inside a player's No Updates placement or break, on this thread. */
@@ -161,13 +165,13 @@ public final class Capabilities {
                 return;
             }
         }
-        player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.cap.tinker.nothing"), true);
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.cap.tinker.nothing"), true);
     }
 
     /** What the held block would place as against {@code side} of {@code pos}; null (and a message) if nothing can. */
     private static BlockState heldPlacement(ServerPlayerEntity player, BlockPos pos, Direction side) {
         if (!player.isCreative()) {
-            player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.cap.creative_only"), true);
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.cap.creative_only"), true);
             return null;
         }
         ItemStack stack = player.getStackInHand(Hand.MAIN_HAND);

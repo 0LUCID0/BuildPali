@@ -10,38 +10,48 @@ import net.minecraft.server.command.ServerCommandSource;
 
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandCategoryUtils;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.context.StringRange;
+import com.mojang.brigadier.suggestion.Suggestion;
+import com.mojang.brigadier.suggestion.Suggestions;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.CommandScripts;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.SysConfig;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.SysReport;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace;
+import net.minecraft.command.CommandSource;
 
 public final class SysCommands {
     private SysCommands() {}
 
     /** /bp sys cs run (name given) or again (name null). */
-    private static int runScript(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx,
+    private static int runScript(CommandContext<ServerCommandSource> ctx,
                                  CommandDispatcher<ServerCommandSource> dispatcher, String name, String args) {
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
         String[] a = args == null || args.isBlank() ? new String[0] : args.trim().split("\\s+");
         int ran = name == null
-            ? dev.buildpali.core.platform.fabric.v1_21_1.service.CommandScripts.again(player, dispatcher, a)
-            : dev.buildpali.core.platform.fabric.v1_21_1.service.CommandScripts.run(player, dispatcher, name, a);
+            ? CommandScripts.again(player, dispatcher, a)
+            : CommandScripts.run(player, dispatcher, name, a);
         return ran >= 0 ? 1 : 0;
     }
 
     /** msg.sys.tip.1 .. msg.sys.tip.TIPS in the lang files. */
     private static final int TIPS = 10;
 
-    private static int trace(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, Boolean on) {
+    private static int trace(CommandContext<ServerCommandSource> ctx, Boolean on) {
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
-        boolean now = dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace.set(player, on);
-        player.sendMessage(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(now ? "msg.sys.trace.on" : "msg.sys.trace.off"), false);
+        boolean now = ActionTrace.set(player, on);
+        player.sendMessage(BuildPaliCoreFabricMod.msg(now ? "msg.sys.trace.on" : "msg.sys.trace.off"), false);
         return 1;
     }
 
     /** {@code s}, made for another command line, moved {@code shift} characters to fit {@code input}. */
-    private static com.mojang.brigadier.suggestion.Suggestions shifted(com.mojang.brigadier.suggestion.Suggestions s, String input, int shift) {
+    private static Suggestions shifted(Suggestions s, String input, int shift) {
         if (s.isEmpty()) return s;
-        return com.mojang.brigadier.suggestion.Suggestions.create(input, s.getList().stream()
-            .map(x -> new com.mojang.brigadier.suggestion.Suggestion(com.mojang.brigadier.context.StringRange.between(
+        return Suggestions.create(input, s.getList().stream()
+            .map(x -> new Suggestion(StringRange.between(
                 x.getRange().getStart() + shift, x.getRange().getEnd() + shift), x.getText(), x.getTooltip()))
             .toList());
     }
@@ -73,14 +83,14 @@ public final class SysCommands {
 
         // /bp sys config [key] [value] — the settings in config/buildpali-core.json: all, one, or one set
         sys.then(CommandManager.literal("config")
-            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.service.SysConfig.run(ctx.getSource(), null, null))
+            .executes(ctx -> SysConfig.run(ctx.getSource(), null, null))
             .then(CommandManager.argument("key", StringArgumentType.word())
-                .suggests((ctx, builder) -> net.minecraft.command.CommandSource.suggestMatching(
-                    dev.buildpali.core.platform.fabric.v1_21_1.service.SysConfig.keys(), builder))
-                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.service.SysConfig.run(ctx.getSource(),
+                .suggests((ctx, builder) -> CommandSource.suggestMatching(
+                    SysConfig.keys(), builder))
+                .executes(ctx -> SysConfig.run(ctx.getSource(),
                     StringArgumentType.getString(ctx, "key"), null))
                 .then(CommandManager.argument("value", StringArgumentType.greedyString())
-                    .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.service.SysConfig.run(ctx.getSource(),
+                    .executes(ctx -> SysConfig.run(ctx.getSource(),
                         StringArgumentType.getString(ctx, "key"), StringArgumentType.getString(ctx, "value"))))));
 
         // /bp sys cs run <name> [args] | again [args] | list — WorldEdit's /cs and /.s, as scripts of /bp commands
@@ -88,15 +98,15 @@ public final class SysCommands {
         sys.then(CommandManager.literal("cs")
             .then(CommandManager.literal("list")
                 .executes(ctx -> {
-                    var names = dev.buildpali.core.platform.fabric.v1_21_1.service.CommandScripts.list();
+                    var names = CommandScripts.list();
                     ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(names.isEmpty() ? "msg.script.list.empty" : "msg.script.list",
                         "names", String.join(", ", names)), false);
                     return 1;
                 }))
             .then(CommandManager.literal("run")
                 .then(CommandManager.argument("name", StringArgumentType.word())
-                    .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(
-                        dev.buildpali.core.platform.fabric.v1_21_1.service.CommandScripts.list(), b))
+                    .suggests((ctx, b) -> CommandSource.suggestMatching(
+                        CommandScripts.list(), b))
                     .executes(ctx -> runScript(ctx, dispatcher, StringArgumentType.getString(ctx, "name"), ""))
                     .then(CommandManager.argument("args", StringArgumentType.greedyString())
                         .executes(ctx -> runScript(ctx, dispatcher, StringArgumentType.getString(ctx, "name"),
@@ -116,7 +126,7 @@ public final class SysCommands {
 
         // /bp sys info — WorldEdit's /we version: versions, memory and the edits running
         sys.then(CommandManager.literal("info")
-            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.service.SysConfig.info(ctx.getSource())));
+            .executes(ctx -> SysConfig.info(ctx.getSource())));
 
         // /bp sys gui - Open GUI (placeholder)
         // /bp sys trace [on|off] — WorldEdit's /we trace: which handler took each click, and where
@@ -134,8 +144,8 @@ public final class SysCommands {
                 long running = threads.stream().filter(t -> t.getState() == Thread.State.RUNNABLE).count();
                 var player = ctx.getSource().getPlayer();
                 String queue = player == null ? "-" : String.valueOf(
-                    dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.getOrCreate(player.getUuidAsString()).getQueuedCount());
-                ctx.getSource().sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg("msg.sys.threads",
+                    PlayerWorkQueue.getOrCreate(player.getUuidAsString()).getQueuedCount());
+                ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.sys.threads",
                     "total", String.valueOf(threads.size()), "running", String.valueOf(running), "workers", String.valueOf(bp),
                     "queue", queue), false);
                 return 1;
@@ -145,13 +155,13 @@ public final class SysCommands {
         sys.then(CommandManager.literal("reload")
             .executes(ctx -> {
                 try {
-                    var c = dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.reloadConfig();
-                    ctx.getSource().sendFeedback(() -> dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(
+                    var c = BuildPaliCoreFabricMod.reloadConfig();
+                    ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(
                         "msg.sys.reloaded", "distance", String.valueOf(c.getRayTraceDistance()),
                         "volume", String.valueOf(c.getMaxSelectionVolume())), false);
                     return 1;
                 } catch (RuntimeException e) {
-                    ctx.getSource().sendError(dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod.msg(
+                    ctx.getSource().sendError(BuildPaliCoreFabricMod.msg(
                         "msg.error", "message", "Config reload failed: " + e.getMessage()));
                     return 0;
                 }
@@ -159,7 +169,7 @@ public final class SysCommands {
 
         // /bp sys report — WorldEdit's /we report: versions, mods and your editing state, to a file
         sys.then(CommandManager.literal("report")
-            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.service.SysReport.write(ctx.getSource())));
+            .executes(ctx -> SysReport.write(ctx.getSource())));
 
         sys.then(CommandManager.literal("gui")
             .executes(ctx -> {

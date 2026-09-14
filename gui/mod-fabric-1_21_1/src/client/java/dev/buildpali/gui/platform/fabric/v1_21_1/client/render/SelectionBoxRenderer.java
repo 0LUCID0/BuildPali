@@ -15,6 +15,10 @@ import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager;
 
 /**
  * 3D 오버레이 렌더러.
@@ -72,7 +76,7 @@ public final class SelectionBoxRenderer {
 
         // A selection that is not a plain box (magic select, union, sphere): tint the faces of
         // exactly the selected blocks, as the box alone would show cells that aren't selected
-        var shapeFaces = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.faces();
+        var shapeFaces = SelectionShapeStore.faces();
         if (f.showGizmo && f.hasSelection && !shapeFaces.isEmpty()) {
             matrices.push();
             matrices.translate(-camPos.x, -camPos.y, -camPos.z);
@@ -127,8 +131,51 @@ public final class SelectionBoxRenderer {
             matrices.pop();
         }
 
+        // 3D 직선 (Line): 시작점 박스 + 마우스 호버 지점까지 실시간 직선 연결
+        if ("line".equals(f.activeTool) && f.lineStart != null) {
+            matrices.push();
+            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+            renderBox(matrices, lines, f.lineStart, f.lineStart, 0.2f, 0.9f, 1f, 1f);
+            BlockHitResult h = ViewportRaycastManager.getCurrentHit();
+            if ((h == null || h.getType() == HitResult.Type.MISS)
+                    && MinecraftClient.getInstance() != null
+                    && MinecraftClient.getInstance().crosshairTarget instanceof BlockHitResult cf) {
+                h = cf;
+            }
+            if (h != null && h.getType() != HitResult.Type.MISS) {
+                BlockPos target = h.getBlockPos();
+                renderBox(matrices, lines, target, target, 0.2f, 0.9f, 1f, 0.6f);
+                segment(matrices, lines,
+                        f.lineStart.getX() + 0.5, f.lineStart.getY() + 0.5, f.lineStart.getZ() + 0.5,
+                        target.getX() + 0.5, target.getY() + 0.5, target.getZ() + 0.5,
+                        0.2f, 0.9f, 1f, 1f);
+            }
+            matrices.pop();
+        }
+
+        // 3D 현수선 (Catenary): 시작점 박스 + 마우스 호버 지점까지 실시간 늘어진 곡선 연결
+        if ("catenary".equals(f.activeTool) && f.catenaryStart != null) {
+            matrices.push();
+            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+            renderBox(matrices, lines, f.catenaryStart, f.catenaryStart, 1f, 0.8f, 0.2f, 1f);
+            BlockHitResult h = ViewportRaycastManager.getCurrentHit();
+            if ((h == null || h.getType() == HitResult.Type.MISS)
+                    && MinecraftClient.getInstance() != null
+                    && MinecraftClient.getInstance().crosshairTarget instanceof BlockHitResult cf) {
+                h = cf;
+            }
+            if (h != null && h.getType() != HitResult.Type.MISS) {
+                BlockPos target = h.getBlockPos();
+                renderBox(matrices, lines, target, target, 1f, 0.8f, 0.2f, 0.6f);
+                renderCatenaryCurve(matrices, lines, f.catenaryStart, target, f.catenarySlack, 1f, 0.8f, 0.2f, 1f);
+            }
+            matrices.pop();
+        }
+
         // Angel Placement: where a right-click in the air would put the held block
-        BlockPos angel = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.angelTarget();
+        BlockPos angel = CapabilityState.angelTarget();
         if (angel != null) {
             matrices.push();
             matrices.translate(-camPos.x, -camPos.y, -camPos.z);
@@ -138,7 +185,7 @@ public final class SelectionBoxRenderer {
 
         // Symmetry: the mirror planes through the origin block's centre (x red, y green, z blue),
         // so it's clear where brush and shape strokes will be repeated
-        BlockPos mo = dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager.origin();
+        BlockPos mo = MirrorModeManager.origin();
         if (mo != null && f.anyMirror()) {
             matrices.push();
             matrices.translate(-camPos.x, -camPos.y, -camPos.z);
@@ -172,7 +219,7 @@ public final class SelectionBoxRenderer {
             GhostPreviewRenderer.render(matrices, consumers, camPos);
 
             // (B) 바운딩 박스 + 중심 마커
-            BlockHitResult h = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.getCurrentHit();
+            BlockHitResult h = ViewportRaycastManager.getCurrentHit();
             if ((h == null || h.getType() == HitResult.Type.MISS)
                     && MinecraftClient.getInstance() != null
                     && MinecraftClient.getInstance().crosshairTarget instanceof BlockHitResult cf) {
@@ -245,7 +292,7 @@ public final class SelectionBoxRenderer {
 
         // 박스 선택 드래그 프리뷰: pos1 → 현재 커서 히트 (라이브)
         if ("box_select".equals(f.activeTool) && f.selectionPos1 != null) {
-            BlockHitResult h = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.getCurrentHit();
+            BlockHitResult h = ViewportRaycastManager.getCurrentHit();
             if (h != null && h.getType() != HitResult.Type.MISS) {
                 matrices.push();
                 matrices.translate(-camPos.x, -camPos.y, -camPos.z);
@@ -325,7 +372,7 @@ public final class SelectionBoxRenderer {
 
     /** One face of a selected block, pushed out a hair so it doesn't fight the block's own face. */
     private static void shapeFace(VertexConsumer q, org.joml.Matrix4f m,
-                                  dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.Face face,
+                                  SelectionShapeStore.Face face,
                                   float r, float g, float b, float a) {
         final float e = 0.003f;
         float x0 = face.x() - e, y0 = face.y() - e, z0 = face.z() - e;
@@ -360,6 +407,61 @@ public final class SelectionBoxRenderer {
         var pos = m.peek().getPositionMatrix();
         lines.vertex(pos, (float) ax, (float) ay, (float) az).color(r, g, b, a).normal(m.peek(), nx, ny, nz);
         lines.vertex(pos, (float) bx, (float) by, (float) bz).color(r, g, b, a).normal(m.peek(), nx, ny, nz);
+    }
+
+    /** 3D 현수선 곡선 실시간 렌더링 (Catenary Brush 수학 기반) */
+    private static void renderCatenaryCurve(MatrixStack matrices, VertexConsumer lines,
+                                            BlockPos a, BlockPos b, double slack,
+                                            float r, float g, float bl, float al) {
+        double ax = a.getX() + 0.5, ay = a.getY() + 0.5, az = a.getZ() + 0.5;
+        double bx = b.getX() + 0.5, by = b.getY() + 0.5, bz = b.getZ() + 0.5;
+        double dx = bx - ax, dy = by - ay, dz = bz - az;
+        double dh = Math.sqrt(dx * dx + dz * dz);
+        double chord = Math.sqrt(dh * dh + dy * dy);
+        double length = chord * slack;
+
+        if (slack <= 1.001 || dh < 1e-4 || length - chord < 1e-4) {
+            segment(matrices, lines, ax, ay, az, bx, by, bz, r, g, bl, al);
+            return;
+        }
+
+        double want = Math.sqrt(Math.max(0.001, length * length - dy * dy));
+        double lo = dh, hi = dh;
+        while (catenarySpan(lo, dh) <= want && lo > 1e-6) lo /= 2;
+        while (catenarySpan(hi, dh) > want && hi < 1e6) hi *= 2;
+        for (int i = 0; i < 40; i++) {
+            double mid = (lo + hi) / 2;
+            if (catenarySpan(mid, dh) > want) lo = mid; else hi = mid;
+        }
+        double c = (lo + hi) / 2;
+        double dyLen = Math.clamp(dy / length, -0.999, 0.999);
+        double t0 = dh / 2 - c * 0.5 * Math.log((1 + dyLen) / (1 - dyLen));
+        double s0 = c * Math.sinh(Math.clamp(-t0 / c, -50.0, 50.0));
+        double k = -c * Math.cosh(Math.clamp(-t0 / c, -50.0, 50.0));
+
+        int n = Math.max(12, Math.min(64, (int) Math.ceil(length * 2)));
+        double prevX = ax, prevY = ay, prevZ = az;
+        for (int i = 1; i <= n; i++) {
+            double s = length * i / n;
+            double asinhArg = (s + s0) / c;
+            double asinhVal = Math.log(asinhArg + Math.sqrt(asinhArg * asinhArg + 1.0));
+            double t = (i == n) ? dh : t0 + c * asinhVal;
+            double coshArg = Math.clamp((t - t0) / c, -50.0, 50.0);
+            double yVal = (i == n) ? dy : c * Math.cosh(coshArg) + k;
+            double curX = ax + dx * t / dh;
+            double curY = ay + yVal;
+            double curZ = az + dz * t / dh;
+            segment(matrices, lines, prevX, prevY, prevZ, curX, curY, curZ, r, g, bl, al);
+            prevX = curX;
+            prevY = curY;
+            prevZ = curZ;
+        }
+    }
+
+    private static double catenarySpan(double c, double dh) {
+        if (c <= 1e-9) return 0;
+        double arg = Math.min(50.0, dh / (2 * c));
+        return 2 * c * Math.sinh(arg);
     }
 
     /** Half the side of a drawn mirror plane, in blocks. */

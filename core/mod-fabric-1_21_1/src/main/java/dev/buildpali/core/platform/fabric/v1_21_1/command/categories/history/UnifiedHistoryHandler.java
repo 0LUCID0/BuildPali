@@ -8,6 +8,9 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.UnifiedHistoryService;
 import java.util.Locale;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory;
 
 /**
  * Handles unified undo, redo, clear all, and summary status.
@@ -34,7 +37,7 @@ public final class UnifiedHistoryHandler {
                 // an edit still running or waiting is the latest thing done, though its history isn't written until it
                 // ends: "edit set" then "history undo" at once undid the selection before it, and left the edit. The
                 // block undo waits in the job queue behind it.
-                var queue = dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.get(playerId);
+                var queue = PlayerWorkQueue.get(playerId);
                 if (queue != null && (queue.getActiveCount() > 0 || queue.getQueuedCount() > 0)) return undoBlock(ctx, times);
                 // Smart detection: try in order: sel, block
                 UnifiedHistoryService.HistoryEntry.Type lastType = UnifiedHistoryService.getUndoType(playerId);
@@ -87,7 +90,7 @@ public final class UnifiedHistoryHandler {
         switch (type.toLowerCase(Locale.ROOT)) {
             case "auto": {
                 // a block undo still running or waiting is what was undone last (see executeUnified)
-                var queue = dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.get(playerId);
+                var queue = PlayerWorkQueue.get(playerId);
                 if (queue != null && (queue.getActiveCount() > 0 || queue.getQueuedCount() > 0)) return redoBlock(ctx, times);
                 // Redo what was undone last — the top of the *redo* stack.
                 UnifiedHistoryService.HistoryEntry.Type lastType = UnifiedHistoryService.getRedoType(playerId);
@@ -152,7 +155,7 @@ public final class UnifiedHistoryHandler {
         int brushRedo = BrushHistoryService.getRedoCount(playerId);
 
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.info.header"), false);
-        int edits = dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices.getHistoryService().undoList(playerId, 10_000).size();
+        int edits = CommandServices.getHistoryService().undoList(playerId, 10_000).size();
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.info.edit", "count", String.valueOf(edits)), false);
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.info.sel",
             "undo", String.valueOf(selUndo), "redo", String.valueOf(selRedo)), false);
@@ -173,7 +176,7 @@ public final class UnifiedHistoryHandler {
         SelectionHistoryService.clearHistory(playerId);
         BrushHistoryService.clearHistory(playerId);
         BuildPaliCoreFabricMod.executeShapeCommand(ctx, "clearhistory");
-        dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory.clear(playerId);
+        ClipboardHistory.clear(playerId);
 
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.clearall.success"), false);
         return 1;

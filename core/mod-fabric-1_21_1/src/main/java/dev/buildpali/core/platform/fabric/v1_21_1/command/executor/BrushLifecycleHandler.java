@@ -14,6 +14,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import dev.buildpali.core.platform.fabric.v1_21_1.event.BrushEventHandler;
 
 /**
  * Handles brush lifecycle: binding inspection, listing, parameter tuning (size/mask), unbinding, undo/redo history, and direct application.
@@ -33,7 +34,7 @@ public final class BrushLifecycleHandler {
             var removed = manager.unbindBrush(binding.playerId(), binding.itemId());
             // and the item's left-click brush (/bp brush secondary)
             var removedLeft = manager.unbindBrush(binding.playerId(),
-                binding.itemId() + dev.buildpali.core.platform.fabric.v1_21_1.event.BrushEventHandler.SECONDARY);
+                binding.itemId() + BrushEventHandler.SECONDARY);
             if (removed == null) removed = removedLeft;
 
             if (removed != null) {

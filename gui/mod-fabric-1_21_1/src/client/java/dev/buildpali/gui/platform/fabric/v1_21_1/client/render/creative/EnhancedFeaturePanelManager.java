@@ -8,6 +8,10 @@ import net.minecraft.item.BlockItem;
 import java.util.Base64;
 import java.util.List;
 import java.util.ArrayList;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.ColorFilterSystem;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CustomCollectionManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.GradientBuilder;
+import net.minecraft.registry.Registries;
 
 /**
  * 향상된 기능 패널 관리 클래스
@@ -216,15 +220,15 @@ public class EnhancedFeaturePanelManager {
                 System.out.println("[BuildPali] Apply color filter: R=" + r + ", G=" + g + ", B=" + b);
 
                 try {
-                    var filteredBlocks = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.ColorFilterSystem
+                    var filteredBlocks = ColorFilterSystem
                         .getSortedBlocksByColor(r, g, b, null);
 
                     System.out.println("[BuildPali] Found similar color blocks: " + filteredBlocks.size());
 
                     for (int j = 0; j < Math.min(10, filteredBlocks.size()); j++) {
                         var block = filteredBlocks.get(j);
-                        var colorData = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.ColorFilterSystem.getBlockColor(block);
-                        var targetData = new dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.ColorFilterSystem.BlockColorData(r, g, b, null);
+                        var colorData = ColorFilterSystem.getBlockColor(block);
+                        var targetData = new ColorFilterSystem.BlockColorData(r, g, b, null);
                         double similarity = targetData.getSimilarity(colorData);
 
                         System.out.println("[BuildPali]   " + (j+1) + ". " +
@@ -260,7 +264,7 @@ public class EnhancedFeaturePanelManager {
         if (mouseX >= buttonX && mouseX < buttonX + buttonWidth &&
             mouseY >= buttonY && mouseY < buttonY + buttonHeight) {
             String collectionName = "Collection_" + System.currentTimeMillis();
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CustomCollectionManager
+            CustomCollectionManager
                 .createCollection(collectionName, "New Collection", "#808080");
             System.out.println("[BuildPali] Created collection: " + collectionName);
             return true;
@@ -336,8 +340,8 @@ public class EnhancedFeaturePanelManager {
             System.out.println("[BuildPali] End: " + gradientEndBlock.getName().getString());
 
             try {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.GradientBuilder.GradientResult result =
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.GradientBuilder.buildGradient(
+                GradientBuilder.GradientResult result =
+                    GradientBuilder.buildGradient(
                         gradientStartBlock, gradientEndBlock, 9, null);
 
                 System.out.println("[BuildPali] Gradient generation complete! Block count: " + result.blocks.size());
@@ -389,7 +393,7 @@ public class EnhancedFeaturePanelManager {
                     ItemStack stack = client.player.getInventory().getStack(i);
                     if (!stack.isEmpty() && stack.getItem() instanceof BlockItem) {
                         Block block = ((BlockItem)stack.getItem()).getBlock();
-                        String id = net.minecraft.registry.Registries.BLOCK.getId(block).toString();
+                        String id = Registries.BLOCK.getId(block).toString();
                         blockIds.add(id);
                     }
                 }

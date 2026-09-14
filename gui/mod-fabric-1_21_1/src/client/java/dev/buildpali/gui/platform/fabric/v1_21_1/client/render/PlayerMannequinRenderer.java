@@ -10,6 +10,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InventoryClickHandler;
 
 /**
  * 플레이어 마네킹 렌더러 - 인벤토리 시스템의 3D 시각화
@@ -114,7 +115,7 @@ public class PlayerMannequinRenderer {
         // 오른쪽 방어구 4개 (세로 배치)
         int rightArmorX = x + 45;
         int armorStartY = y - 55;
-        int focusedSlot = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InventoryClickHandler.getFocusedSlot();
+        int focusedSlot = InventoryClickHandler.getFocusedSlot();
 
         for (int i = 0; i < 4; i++) {
             int slotIndex = 39 - i; // 39=헬멧, 38=가슴, 37=다리, 36=부츠

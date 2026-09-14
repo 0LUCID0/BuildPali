@@ -18,6 +18,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.item.ItemStack;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.menu.MenuHandler;
 
 /**
  * GUI 렌더링 디스패처
@@ -29,7 +30,7 @@ public class GuiRenderDispatcher {
     private final int screenWidth;
     private final int screenHeight;
     private final MinecraftClient client;
-    private dev.buildpali.gui.platform.fabric.v1_21_1.client.menu.MenuHandler menuHandler;
+    private MenuHandler menuHandler;
 
     /**
      * owo-lib 메인 화면과 함께 사용할 때
@@ -439,7 +440,7 @@ public class GuiRenderDispatcher {
         }
 
         if (menuHandler == null) {
-            menuHandler = new dev.buildpali.gui.platform.fabric.v1_21_1.client.menu.MenuHandler(stateManager);
+            menuHandler = new MenuHandler(stateManager);
         }
         menuHandler.renderMenuBar(context, mouseX, mouseY, textRenderer, screenWidth);
     }

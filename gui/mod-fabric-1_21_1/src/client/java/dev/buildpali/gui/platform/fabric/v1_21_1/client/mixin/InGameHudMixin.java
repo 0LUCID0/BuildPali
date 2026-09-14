@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 
 @Mixin(InGameHud.class)
 public class InGameHudMixin {
@@ -40,7 +41,7 @@ public class InGameHudMixin {
         if (client.player == null) return;
         // only while editing in the world with the free camera (F4): the shortcut panel and the
         // selection readout would otherwise sit on every player's screen in normal play
-        if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.isActive()) return;
+        if (!EditorCameraManager.isActive()) return;
 
         // 오버레이 메시지 파싱 (ActionBar) — getOverlayRemaining() API removed in 1.21.1
         // Parsing is now handled via ALLOW_GAME_MESSAGE event elsewhere

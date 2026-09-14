@@ -16,6 +16,9 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.util.Identifier;
 
 /**
  * -PeditorTest -PeditorTestFlag=bench: the same big edits by WorldEdit (the Fabric one in the dev mods) and by
@@ -53,8 +56,12 @@ public final class EditSpeedBenchmark {
         String bpTo() { return x2 + " " + y2 + " " + z2; }
     }
 
-    /** One timed command: {@code expect} is a block id, or null for what was there before the first edit. */
-    private record Step(String engine, String name, Box box, boolean select, String command, String expect, boolean warmup) {}
+    /**
+     * One timed command: {@code expect} is a block id, or null for what was there before the first edit;
+     * {@code setup}, run before it (untimed): the engine's first step switches BuildPali's fast edits on or off.
+     */
+    private record Step(String engine, String name, Box box, boolean select, String command, String expect, boolean warmup,
+                        String setup) {}
 
     /** {@code wrong}: blocks in the box that aren't what the step should have left, counted after it (-1: not counted). */
     private record Timing(String engine, String name, long blocks, double ms, double longestGapMs, int ticks, boolean ok, long wrong) {}
@@ -122,6 +129,7 @@ public final class EditSpeedBenchmark {
             case 1 -> {   // next step: its selection
                 if (stepIdx >= STEPS.size()) return report(client);
                 Step s = STEPS.get(stepIdx);
+                if (s.setup() != null) run(server, s.setup());
                 if (s.select()) {
                     if (s.engine().equals("WorldEdit")) {
                         run(server, "//pos1 " + s.box().weFrom());
@@ -168,7 +176,7 @@ public final class EditSpeedBenchmark {
                 onServer(server, () -> wrong[0] = wrongBlocks(server.getOverworld(), s));
                 Timing t = new Timing(s.engine(), s.name(), s.box().volume(), ms, longestGap / 1e6, ticks, finished, wrong[0]);
                 if (!s.warmup()) RESULTS.add(t);
-                if (!s.warmup() && s.engine().equals("BuildPali")) ETA_ROWS.add(etaRow(s, ms));
+                if (!s.warmup() && !s.engine().equals("WorldEdit")) ETA_ROWS.add(etaRow(s, ms));
                 LOGGER.info("[Bench] {} {} ({} blocks): {} ms, longest tick gap {} ms over {} ticks, {} wrong{}", s.engine(), s.name(),
                     s.box().volume(), String.format("%.0f", ms), String.format("%.0f", longestGap / 1e6), ticks, wrong[0],
                     finished ? "" : " — TIMED OUT");
@@ -186,7 +194,7 @@ public final class EditSpeedBenchmark {
         ServerTickEvents.END_SERVER_TICK.register(EditSpeedBenchmark::onTickEnd);
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
             Step s = current;
-            if (!overlay || !running || finished || s == null || !s.engine().equals("BuildPali")) return;
+            if (!overlay || !running || finished || s == null || s.engine().equals("WorldEdit")) return;
             var m = BAR.matcher(message.getString().replaceAll("§.", ""));
             if (!m.find()) return;
             double eta = m.group(2).equals("--:--") ? -1
@@ -199,9 +207,11 @@ public final class EditSpeedBenchmark {
         int strip = (int) ((System.currentTimeMillis() / 1000) % 64);
         int bx = ((p.getX() + 640) >> 4) << 4;
         int bz = ((p.getZ() + 640 + strip * 256) >> 4) << 4;
+        // BuildPali: fast edits (straight into chunk sections, the default); BPvanilla: /bp util fast off
         String[][] engines = {
-            {"WorldEdit", "//set stone", "//replace stone dirt", "//undo"},
-            {"BuildPali", "/bp edit set stone", "/bp edit replace stone dirt", "/bp history undo"},
+            {"WorldEdit", "//set stone", "//replace stone dirt", "//undo", null},
+            {"BuildPali", "/bp edit set stone", "/bp edit replace stone dirt", "/bp history undo", "/bp util fast on"},
+            {"BPvanilla", "/bp edit set stone", "/bp edit replace stone dirt", "/bp history undo", "/bp util fast off"},
         };
         // -Dbuildpali.bench.engines=BuildPali: just those (a profiling run needn't wait on WorldEdit too)
         String only = System.getProperty("buildpali.bench.engines", "");
@@ -212,14 +222,14 @@ public final class EditSpeedBenchmark {
             Box warm = new Box(x0, 211, bz, x0 + 9, 220, bz + 9);
             Box a = new Box(x0 + 32, 211, bz, x0 + 131, 310, bz + 99);
             Box b = new Box(x0 + 160, 211, bz, x0 + 359, 310, bz + 199);
-            STEPS.add(new Step(name, "warm-up set 1k", warm, true, engines[e][1], "minecraft:stone", true));
-            STEPS.add(new Step(name, "warm-up undo", warm, false, engines[e][3], null, true));
-            STEPS.add(new Step(name, "set 1M", a, true, engines[e][1], "minecraft:stone", false));
-            STEPS.add(new Step(name, "replace 1M", a, false, engines[e][2], "minecraft:dirt", false));
-            STEPS.add(new Step(name, "undo replace 1M", a, false, engines[e][3], "minecraft:stone", false));
-            STEPS.add(new Step(name, "undo set 1M", a, false, engines[e][3], null, false));
-            STEPS.add(new Step(name, "set 4M", b, true, engines[e][1], "minecraft:stone", false));
-            STEPS.add(new Step(name, "undo set 4M", b, false, engines[e][3], null, false));
+            STEPS.add(new Step(name, "warm-up set 1k", warm, true, engines[e][1], "minecraft:stone", true, engines[e][4]));
+            STEPS.add(new Step(name, "warm-up undo", warm, false, engines[e][3], null, true, null));
+            STEPS.add(new Step(name, "set 1M", a, true, engines[e][1], "minecraft:stone", false, null));
+            STEPS.add(new Step(name, "replace 1M", a, false, engines[e][2], "minecraft:dirt", false, null));
+            STEPS.add(new Step(name, "undo replace 1M", a, false, engines[e][3], "minecraft:stone", false, null));
+            STEPS.add(new Step(name, "undo set 1M", a, false, engines[e][3], null, false, null));
+            STEPS.add(new Step(name, "set 4M", b, true, engines[e][1], "minecraft:stone", false, null));
+            STEPS.add(new Step(name, "undo set 4M", b, false, engines[e][3], null, false, null));
             // kept loaded: vanilla takes 256 chunks per forceload, so two strips
             FORCELOAD.add(new int[]{x0, bz, x0 + 175, bz + 199});
             FORCELOAD.add(new int[]{x0 + 176, bz, x0 + 359, bz + 199});
@@ -235,7 +245,8 @@ public final class EditSpeedBenchmark {
                 NOTES.add("/" + c + " is handled by " + owner);
             }
         });
-        NOTES.add("seed " + seed + "; boxes start at x=" + bx + " z=" + bz + " (WorldEdit), x=" + (bx + 512) + " (BuildPali)");
+        NOTES.add("seed " + seed + "; boxes start at x=" + bx + " z=" + bz + " (WorldEdit), x=" + (bx + 512) + " (BuildPali), x="
+            + (bx + 1024) + " (BPvanilla: BuildPali with /bp util fast off)");
         NOTES.add("max heap " + Runtime.getRuntime().maxMemory() / (1024 * 1024) + " MB, " + Runtime.getRuntime().availableProcessors() + " threads");
         LOGGER.info("[Bench] {} steps; {}", STEPS.size(), NOTES);
     }
@@ -289,7 +300,7 @@ public final class EditSpeedBenchmark {
      * very state each block had before (not air: a box that cut into a hill counted the hill as wrong).
      */
     private static long wrongBlocks(ServerWorld w, Step s) {
-        net.minecraft.block.Block want = s.expect() != null ? Registries.BLOCK.get(net.minecraft.util.Identifier.of(s.expect())) : null;
+        Block want = s.expect() != null ? Registries.BLOCK.get(Identifier.of(s.expect())) : null;
         int[] before = BEFORE.get(s.box());
         Box b = s.box();
         BlockPos.Mutable p = new BlockPos.Mutable();
@@ -298,8 +309,8 @@ public final class EditSpeedBenchmark {
         for (int x = b.x1(); x <= b.x2(); x++) {
             for (int y = b.y1(); y <= b.y2(); y++) {
                 for (int z = b.z1(); z <= b.z2(); z++, i++) {
-                    net.minecraft.block.BlockState st = w.getBlockState(p.set(x, y, z));
-                    if (want != null ? st.getBlock() != want : net.minecraft.block.Block.getRawIdFromState(st) != before[i]) wrong++;
+                    BlockState st = w.getBlockState(p.set(x, y, z));
+                    if (want != null ? st.getBlock() != want : Block.getRawIdFromState(st) != before[i]) wrong++;
                 }
             }
         }
@@ -313,7 +324,7 @@ public final class EditSpeedBenchmark {
         int i = 0;
         for (int x = b.x1(); x <= b.x2(); x++) {
             for (int y = b.y1(); y <= b.y2(); y++) {
-                for (int z = b.z1(); z <= b.z2(); z++) out[i++] = net.minecraft.block.Block.getRawIdFromState(w.getBlockState(p.set(x, y, z)));
+                for (int z = b.z1(); z <= b.z2(); z++) out[i++] = Block.getRawIdFromState(w.getBlockState(p.set(x, y, z)));
             }
         }
         return out;
@@ -339,7 +350,7 @@ public final class EditSpeedBenchmark {
             curve.append(String.format(" %.1fs %.0f%% eta %.0f;", b[0] / 1000, b[1], b[2]));
             nextAt = b[0] + 1000;
         }
-        LOGGER.info("[Bench] {} bars over {} ms:{}", s.name(), String.format("%.0f", ms), curve);
+        LOGGER.info("[Bench] {} {} bars over {} ms:{}", s.engine(), s.name(), String.format("%.0f", ms), curve);
         for (double[] b : bars) {
             if (firstEta < 0 && b[2] >= 0) firstEta = b[0];
             if (b[1] < lastPct) back++;
@@ -352,7 +363,7 @@ public final class EditSpeedBenchmark {
             for (double[] b : bars) if (b[0] <= ms * f && b[2] >= 0) shown = b;
             errs.append(String.format(" %8s", shown == null ? "-" : String.format("%+.1f s", shown[2] - (ms - shown[0]) / 1000.0)));
         }
-        return String.format("  %-16s %5d %12s%s %6.0f%% %5d", s.name(), bars.size(),
+        return String.format("  %-10s %-16s %5d %12s%s %6.0f%% %5d", s.engine(), s.name(), bars.size(),
             firstEta < 0 ? "never" : String.format("%.1f s", firstEta / 1000.0), errs, topPct, back);
     }
 
@@ -403,7 +414,7 @@ public final class EditSpeedBenchmark {
         }
         if (!ETA_ROWS.isEmpty()) {
             sb.append("  BuildPali's action bar: its ETA against what was really left, a quarter / half / three quarters in\n");
-            sb.append(String.format("  %-16s %5s %12s %8s %8s %8s %7s %5s%n", "step", "bars", "first ETA at", "25%", "50%", "75%", "top", "back"));
+            sb.append(String.format("  %-10s %-16s %5s %12s %8s %8s %8s %7s %5s%n", "engine", "step", "bars", "first ETA at", "25%", "50%", "75%", "top", "back"));
             for (String row : ETA_ROWS) sb.append(row).append('\n');
         }
         // nothing of ours stays loaded: forceloaded chunks outlive the run, and the next one ticked both

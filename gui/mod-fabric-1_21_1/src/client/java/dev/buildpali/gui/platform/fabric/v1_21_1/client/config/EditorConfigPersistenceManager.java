@@ -17,6 +17,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 
 /**
  * 에디터 환경 설정 및 단축키 디스크 영속성 매니저 (JSON 기반).
@@ -167,7 +168,7 @@ public final class EditorConfigPersistenceManager {
 
     public static void syncStyle(EditorSettingsState s) {
         if (s == null) return;
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.load(
+        EditorStyle.load(
             s.selectedThemePreset, s.styleOverrides, s.uiAccentColor, s.panelGlassOpacity, s.styleName);
     }
 

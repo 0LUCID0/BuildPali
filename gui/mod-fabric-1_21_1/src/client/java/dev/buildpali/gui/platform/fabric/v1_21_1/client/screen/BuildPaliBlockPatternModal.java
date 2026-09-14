@@ -2,6 +2,8 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.block.Blocks;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.util.Identifier;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockCatalogRegistry;
@@ -11,6 +13,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.BPUI;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -52,8 +55,9 @@ public final class BuildPaliBlockPatternModal {
     private TextBoxComponent searchBox;
     private boolean ignoreFirstBackdropClick = true;
 
-    private BlockCatalogRegistry.Category selectedCategory = BlockCatalogRegistry.Category.BUILDING;
+    private BlockCatalogRegistry.Category selectedCategory = BlockCatalogRegistry.Category.ALL;
     private String searchQuery = "";
+    private static final String[] USER_PRESETS = new String[4];
 
     public BuildPaliBlockPatternModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
         this.mainScreen = mainScreen;
@@ -70,8 +74,12 @@ public final class BuildPaliBlockPatternModal {
     }
 
     public FlowLayout buildModal() {
-        overlay = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
-        overlay.surface(Surface.flat(0x88000000)); // 반투명 딤 백드롭
+        int sw = 854, sh = 480;
+        var win = MinecraftClient.getInstance().getWindow();
+        if (win != null) { sw = win.getScaledWidth(); sh = win.getScaledHeight(); }
+        overlay = Containers.verticalFlow(Sizing.fixed(sw), Sizing.fixed(sh));
+        overlay.positioning(Positioning.absolute(0, 0));
+        overlay.surface(Surface.BLANK); // ScreenDimRenderer가 에디터 FBO 딤 베이킹 합성 전담
         overlay.horizontalAlignment(HorizontalAlignment.CENTER);
         overlay.verticalAlignment(VerticalAlignment.CENTER);
         ignoreFirstBackdropClick = true;
@@ -87,7 +95,7 @@ public final class BuildPaliBlockPatternModal {
 
         // 반응형 와이드 모달 카드 (화면 해상도 대응: 680~860px 너비, 440~620px 높이)
         FlowLayout card = AdaptiveContainer.autoCard(0.85, 0.85, 680, 860, 440, 620);
-        card.surface(Surface.flat(0xFA19191D));
+        card.surface(Surface.flat(0xFF19191D));
         card.padding(Insets.of(10));
         card.gap(6);
         card.mouseDown().subscribe((x, y, btn) -> true);
@@ -173,6 +181,7 @@ public final class BuildPaliBlockPatternModal {
         rebuildCatalogGrid();
 
         var catalogScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.expand(), catalogGridContainer);
+        catalogScroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
         catalogScroll.padding(Insets.of(2));
         leftCol.child(catalogScroll);
 
@@ -257,6 +266,67 @@ public final class BuildPaliBlockPatternModal {
 
         rightCol.child(toolRow);
 
+        // 4.5. 나만의 커스텀 프리셋 보관함 (0에서 시작하여 내가 직접 저장)
+        FlowLayout myPresetsRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        myPresetsRow.verticalAlignment(VerticalAlignment.CENTER);
+        myPresetsRow.gap(3);
+        myPresetsRow.child(w(Components.label(Text.translatable("gui.pattern.storage.header"))));
+
+        for (int slot = 0; slot < 4; slot++) {
+            final int slotIdx = slot;
+            String saved = USER_PRESETS[slotIdx];
+            boolean hasData = saved != null && !saved.isBlank();
+            String label = hasData ? ("★#" + (slotIdx + 1)) : ("＋#" + (slotIdx + 1));
+
+            var slotBtn = Components.button(Text.literal(label), b -> {
+                if (USER_PRESETS[slotIdx] != null && !USER_PRESETS[slotIdx].isBlank()) {
+                    model.loadFromPatternString(USER_PRESETS[slotIdx]);
+                    playClickSound();
+                    rebuildEntriesList();
+                    EditorState.get().showToast(Text.translatable("gui.pattern.storage.loaded", slotIdx + 1).getString(), false);
+                } else {
+                    USER_PRESETS[slotIdx] = model.toPatternString();
+                    playClickSound();
+                    b.setMessage(Text.literal("★#" + (slotIdx + 1)));
+                    tooltip(b, Text.translatable("gui.pattern.storage.tip_saved", slotIdx + 1, USER_PRESETS[slotIdx].replace(",", "\n• ")));
+                    EditorState.get().showToast(Text.translatable("gui.pattern.storage.saved", slotIdx + 1).getString(), false);
+                }
+            });
+            size(slotBtn, Sizing.content(), Sizing.fixed(18));
+            slotBtn.renderer(ButtonComponent.Renderer.flat(
+                hasData ? 0xFF2A3A4A : 0xFF222228,
+                hasData ? 0xFF3D566E : 0xFF33333E,
+                0xFF141418
+            ));
+
+            Text tip = hasData
+                ? Text.translatable("gui.pattern.storage.tip_saved", slotIdx + 1, saved.replace(",", "\n• "))
+                : Text.translatable("gui.pattern.storage.tip_empty", slotIdx + 1);
+            tooltip(slotBtn, tip);
+            myPresetsRow.child(w(slotBtn));
+        }
+
+        // 현재 조합 즉시 저장 버튼
+        var saveBtn = Components.button(Text.literal("💾"), b -> {
+            int target = 0;
+            for (int i = 0; i < 4; i++) {
+                if (USER_PRESETS[i] == null || USER_PRESETS[i].isBlank()) {
+                    target = i;
+                    break;
+                }
+            }
+            USER_PRESETS[target] = model.toPatternString();
+            playClickSound();
+            EditorState.get().showToast(Text.translatable("gui.pattern.storage.saved_auto", target + 1).getString(), false);
+            rebuildEntriesList();
+        });
+        size(saveBtn, Sizing.fixed(18), Sizing.fixed(18));
+        saveBtn.renderer(ButtonComponent.Renderer.flat(0xFF283828, 0xFF3D563D, 0xFF141C14));
+        tooltip(saveBtn, Text.translatable("gui.pattern.storage.btn_save"));
+        myPresetsRow.child(w(saveBtn));
+
+        rightCol.child(myPresetsRow);
+
         // 5. 수식 텍스트 필드
         FlowLayout exprRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         exprRow.verticalAlignment(VerticalAlignment.CENTER);
@@ -301,6 +371,7 @@ public final class BuildPaliBlockPatternModal {
         actions.child(w(applyBtn));
 
         card.child(actions);
+        overlay.child(card);
 
         // 모델 변경 시 수식 상자 자동 동기화
         model.addListener(() -> {
@@ -335,19 +406,15 @@ public final class BuildPaliBlockPatternModal {
             return;
         }
 
-        // 5열씩 배치하여 깔끔한 크리에이티브 인벤토리 그리드 구성
-        final int COLUMNS = 5;
-        FlowLayout currentRow = null;
+        // 반응형으로 자연스럽게 정렬되는 크리에이티브 슬롯 그리드
+        FlowLayout flowGrid = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+        flowGrid.gap(2);
 
         for (int i = 0; i < entries.size(); i++) {
-            if (i % COLUMNS == 0) {
-                currentRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-                currentRow.gap(3);
-                catalogGridContainer.child(currentRow);
-            }
-
             final BlockCatalogRegistry.BlockCatalogEntry entry = entries.get(i);
-            var itemBtn = Components.button(Text.literal("■"), b -> {
+            final ItemStack itemStack = entry.displayStack();
+
+            var itemBtn = Components.button(Text.empty(), b -> {
                 // 클릭 시 우측 패턴 리스트에 추가
                 model.addEntry(entry.id(), 20.0);
                 model.normalize();
@@ -355,15 +422,29 @@ public final class BuildPaliBlockPatternModal {
                 rebuildEntriesList();
                 EditorState.get().showToast(Text.translatable("gui.pattern.toast.added", entry.displayName()).getString(), false);
             });
-            int blockColor = entry.color();
-            size(itemBtn, Sizing.fill(18), Sizing.fixed(20));
-            itemBtn.renderer(ButtonComponent.Renderer.flat(blockColor, 0xFF4A9EFF, 0xFF16161A));
-            tooltip(itemBtn, Text.empty().append("§e").append(entry.displayName()).append("§r\n§7minecraft:").append(entry.id()).append("\n").append(Text.translatable("gui.pattern.tip.click_to_add")));
+            size(itemBtn, Sizing.fixed(22), Sizing.fixed(22));
 
-            if (currentRow != null) {
-                currentRow.child(w(itemBtn));
-            }
+            itemBtn.renderer((context, button, delta) -> {
+                int x = button.getX();
+                int y = button.getY();
+                int w = button.getWidth();
+                int h = button.getHeight();
+
+                // 슬롯 배경 & 테두리
+                int bg = button.isHovered() ? 0xFF383845 : 0xFF202026;
+                int border = button.isHovered() ? 0xFF60A5FA : 0xFF32323D;
+                context.fill(x, y, x + w, y + h, border);
+                context.fill(x + 1, y + 1, x + w - 1, y + h - 1, bg);
+
+                int itemX = x + (w - 16) / 2;
+                int itemY = y + (h - 16) / 2;
+                context.drawItem(itemStack, itemX, itemY);
+            });
+            UIButtonStyler.markCustomRenderer(itemBtn);
+            tooltip(itemBtn, Text.translatable("gui.pattern.catalog.tip", entry.displayName(), entry.id()));
+            flowGrid.child(w(itemBtn));
         }
+        catalogGridContainer.child(flowGrid);
     }
 
     /**
@@ -384,20 +465,43 @@ public final class BuildPaliBlockPatternModal {
             row.verticalAlignment(VerticalAlignment.CENTER);
             row.gap(4);
 
-            // 색상 인디케이터
-            FlowLayout colorDot = Containers.horizontalFlow(Sizing.fixed(12), Sizing.fixed(12));
-            colorDot.surface(Surface.flat(BlockColorHelper.getColor(entry.getBlockId())));
-            row.child(colorDot);
-
-            // 블록 이름 라벨
             String cleanId = entry.getBlockId();
             String displayName = cleanId;
+            Block blockObj = Blocks.STONE;
             try {
-                Block block = Registries.BLOCK.get(Identifier.of("minecraft", cleanId));
-                if (block != null && block != Blocks.AIR) {
-                    displayName = block.getName().getString();
+                Block b = Registries.BLOCK.get(Identifier.of("minecraft", cleanId));
+                if (b != null && b != Blocks.AIR) {
+                    blockObj = b;
+                    displayName = b.getName().getString();
                 }
             } catch (Exception ignored) {}
+
+            ItemStack entryStack = new ItemStack(blockObj.asItem());
+            if (entryStack.isEmpty()) {
+                if (blockObj == Blocks.WATER) entryStack = new ItemStack(Items.WATER_BUCKET);
+                else if (blockObj == Blocks.LAVA) entryStack = new ItemStack(Items.LAVA_BUCKET);
+                else if (blockObj == Blocks.POWDER_SNOW) entryStack = new ItemStack(Items.POWDER_SNOW_BUCKET);
+                else entryStack = new ItemStack(blockObj);
+            }
+            final ItemStack finalStack = entryStack;
+            final int blkCol = BlockColorHelper.getColor(entry.getBlockId());
+
+            // 3D 실물 블록 아이콘 슬롯
+            var slotIcon = Containers.horizontalFlow(Sizing.fixed(20), Sizing.fixed(20));
+            slotIcon.surface((context, component) -> {
+                int x = component.x();
+                int y = component.y();
+                int w = component.width();
+                int h = component.height();
+                context.fill(x, y, x + w, y + h, 0xFF353540);
+                context.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF1C1C22);
+                if (!finalStack.isEmpty()) {
+                    context.drawItem(finalStack, x + 2, y + 2);
+                } else {
+                    context.fill(x + 3, y + 3, x + w - 3, y + h - 3, blkCol);
+                }
+            });
+            row.child(slotIcon);
 
             var nameLabel = Components.label(Text.literal(displayName));
             tooltip(nameLabel, Text.literal("§7ID: " + cleanId));
@@ -492,8 +596,16 @@ public final class BuildPaliBlockPatternModal {
             }
         }
 
-        // 2. 토스트 피드백 표시
-        EditorState.get().showToast(Text.translatable("gui.pattern.toast.applied", patternStr).getString(), false);
+        // 2. 도구별 패턴 동기화 (Line, Catenary 등)
+        EditorState est = EditorState.get();
+        if ("line".equals(est.activeTool)) {
+            est.linePattern = patternStr;
+        } else if ("catenary".equals(est.activeTool)) {
+            est.catenaryPattern = patternStr;
+        }
+
+        // 3. 토스트 피드백 표시
+        est.showToast(Text.translatable("gui.pattern.toast.applied", patternStr).getString(), false);
 
         // 3. 모달 닫기
         closeModal();

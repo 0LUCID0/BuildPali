@@ -350,8 +350,8 @@ public class EnvironmentCommandHandler extends BaseCommandHandler {
     }
 
     private boolean isAir(Object block) {
-        return block == null || Block.isAirId(block instanceof dev.buildpali.api.world.Block
-            ? ((dev.buildpali.api.world.Block) block).getId() : block.toString());
+        return block == null || Block.isAirId(block instanceof Block
+            ? ((Block) block).getId() : block.toString());
     }
 
     private boolean isIceOrSnow(Object block) {

@@ -7,6 +7,11 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.StringNbtReader;
+import net.minecraft.registry.Registries;
 
 /**
  * Converts between Minecraft block states and the API's {@code id + name→value}
@@ -52,14 +57,14 @@ public final class FabricBlockStates {
      * The block-entity data a block carries: exact from a world capture, else parsed
      * from its SNBT data key (blocks read back from a file); null when it has none.
      */
-    public static net.minecraft.nbt.NbtCompound blockEntityNbt(dev.buildpali.api.world.Block block) {
-        if (block instanceof dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock pb) {
+    public static NbtCompound blockEntityNbt(Block block) {
+        if (block instanceof PlatformBlock pb) {
             return pb.getBlockEntityNbt();
         }
         String snbt = block == null ? null : block.getDataKey();
         if (snbt == null || snbt.isEmpty()) return null;
         try {
-            return net.minecraft.nbt.StringNbtReader.parse(snbt);
+            return StringNbtReader.parse(snbt);
         } catch (Exception e) {
             return null;
         }
@@ -67,7 +72,7 @@ public final class FabricBlockStates {
 
     /** "minecraft:oak_stairs[facing=east,half=top,...]" — properties sorted by name. */
     public static String toStateString(BlockState state) {
-        String id = net.minecraft.registry.Registries.BLOCK.getId(state.getBlock()).toString();
+        String id = Registries.BLOCK.getId(state.getBlock()).toString();
         Map<String, String> props = propertiesOf(state);
         if (props.isEmpty()) return id;
         StringBuilder sb = new StringBuilder(id).append('[');

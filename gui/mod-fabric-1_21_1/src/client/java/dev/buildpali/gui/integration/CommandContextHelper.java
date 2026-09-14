@@ -41,7 +41,7 @@ public final class CommandContextHelper {
     }
 
     private static final java.util.regex.Pattern SAFE_TOKEN_PATTERN =
-            java.util.regex.Pattern.compile("[^a-zA-Z0-9_\\-.:/%]");
+            java.util.regex.Pattern.compile("[^a-zA-Z0-9_\\-.:/%>]");
 
     /**
      * Sanitizes input token to prevent command injection or malformed parameters.

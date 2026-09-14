@@ -12,6 +12,9 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
 
 import java.util.List;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CustomCollectionManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.PalettePresetManager;
+import net.minecraft.block.Block;
 
 /**
  * 크리에이티브 인벤토리 렌더링 전담 클래스
@@ -235,7 +238,7 @@ public class CreativeInventoryRenderer {
         var status = enhancedTab.getFeatureStatus();
 
         // 히스토리 정보
-        java.util.List<net.minecraft.block.Block> history = enhancedTab.getHistoryManager().getRecentBlocks(5);
+        java.util.List<Block> history = enhancedTab.getHistoryManager().getRecentBlocks(5);
         if (!history.isEmpty()) {
             context.drawTextWithShadow(textRenderer, Text.translatable("gui.creative.inv.recent_used").getString(), startX, enhancedY, 0xFFFFFF);
             int histX = startX + 5;
@@ -248,7 +251,7 @@ public class CreativeInventoryRenderer {
         }
 
         // 팔레트 프리셋 정보
-        var presets = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.PalettePresetManager.getAllPresets();
+        var presets = PalettePresetManager.getAllPresets();
         if (!presets.isEmpty()) {
             context.drawTextWithShadow(textRenderer,
                 Text.translatable("gui.creative.inv.presets_count", presets.size()).getString(), startX, enhancedY, 0xFFFFFF);
@@ -256,7 +259,7 @@ public class CreativeInventoryRenderer {
         }
 
         // 커스텀 컬렉션 정보
-        var collections = dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CustomCollectionManager.getAllCollections();
+        var collections = CustomCollectionManager.getAllCollections();
         if (!collections.isEmpty()) {
             context.drawTextWithShadow(textRenderer,
                 Text.translatable("gui.creative.inv.collections_count", collections.size()).getString(), startX, enhancedY, 0xFFFFFF);

@@ -9,6 +9,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.SelectionCommandContext.SelectionBounds;
 
 import java.util.concurrent.CompletableFuture;
+import dev.buildpali.core.logic.expression.ExpressionBudget;
 
 /**
  * Generate selection command.
@@ -59,7 +60,7 @@ public class GenerateSelectionCommand implements SelectionCommand {
         try {
         for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
             for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
-                dev.buildpali.core.logic.expression.ExpressionBudget.check();   // the player's //timeout
+                ExpressionBudget.check();   // the player's //timeout
                 for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
                     try {
                         if (parser.evaluateBoolean(x - cx, y - cy, z - cz)) {
@@ -80,7 +81,7 @@ public class GenerateSelectionCommand implements SelectionCommand {
                 }
             }
         }
-        } catch (dev.buildpali.core.logic.expression.ExpressionBudget.TimeoutException e) {
+        } catch (ExpressionBudget.TimeoutException e) {
             context.getSession().cancel();
             return CompletableFuture.completedFuture(new CommandResult(false,
                 "Generate stopped: " + e.getMessage() + " (/bp util timeout); nothing was placed"));

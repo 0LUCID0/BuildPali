@@ -3,6 +3,7 @@ package dev.buildpali.core.logic.edit;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import dev.buildpali.core.logic.edit.mask.Mask;
 
 /**
  * What only the game knows about blocks, for mask and pattern syntax: which block ids and
@@ -77,7 +78,7 @@ public interface PlatformBlockInfo {
             @Override public boolean tagExists(String tagId) { return false; }
             @Override public boolean inTag(String blockId, String tagId) { return false; }
             @Override public List<String> tagBlocks(String tagId) { return Collections.emptyList(); }
-            @Override public boolean isSolid(String blockId) { return !dev.buildpali.core.logic.edit.mask.Mask.isAir(blockId); }
+            @Override public boolean isSolid(String blockId) { return !Mask.isAir(blockId); }
             @Override public List<Map<String, String>> allStates(String blockId) { return Collections.emptyList(); }
             @Override public boolean biomeExists(String biomeId) { return true; }
         };

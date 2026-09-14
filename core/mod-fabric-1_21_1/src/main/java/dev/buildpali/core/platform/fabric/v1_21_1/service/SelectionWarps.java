@@ -19,6 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
+import dev.buildpali.api.edit.pattern.Pattern;
+import dev.buildpali.core.logic.edit.mask.MaskBinding;
 
 /**
  * Whole-selection edits from Axiom's windows that read the world as they go: Palette
@@ -32,7 +34,7 @@ public final class SelectionWarps {
 
     private SelectionWarps() {}
 
-    private record Mapping(Mask from, dev.buildpali.api.edit.pattern.Pattern to) {}
+    private record Mapping(Mask from, Pattern to) {}
 
     /**
      * Palette Replace: {@code mapping} is "from>to; from>to; ..." — each block takes the first
@@ -62,7 +64,7 @@ public final class SelectionWarps {
         run(player, (session, world, sel, pos) -> {
             if (!bound[0]) {   // masks like >stone or #surface read the world
                 for (Mapping m : maps) {
-                    dev.buildpali.core.logic.edit.mask.MaskBinding.bind(m.from(), world, sel.getMin(), sel.getMax(), sel.getMin(),
+                    MaskBinding.bind(m.from(), world, sel.getMin(), sel.getMax(), sel.getMin(),
                         player.getUuidAsString());
                 }
                 bound[0] = true;

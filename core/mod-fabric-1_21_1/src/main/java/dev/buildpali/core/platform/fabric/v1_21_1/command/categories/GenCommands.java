@@ -14,6 +14,14 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.MeshDef
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
+import com.mojang.brigadier.context.CommandContext;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.ImageBlocks;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.VanillaGeneration;
+import net.minecraft.command.CommandSource;
+import net.minecraft.command.argument.IdentifierArgumentType;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * Advanced generation commands grouped under /bp gen (maze, heightmap, layers, generate, generatebiome).
@@ -24,36 +32,36 @@ public final class GenCommands {
 
     @SuppressWarnings("unused")
     /** Decimals on purpose: three trailing integers would be read as coordinates. */
-    private static int blob(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, double frequency, double amplitude, int[] coords) {
+    private static int blob(CommandContext<ServerCommandSource> ctx, double frequency, double amplitude, int[] coords) {
         String cmd = String.format(java.util.Locale.ROOT, "blob %s %.2f %.2f %.2f", PatternArgumentType.getPattern(ctx, "pattern"),
             DoubleArgumentType.getDouble(ctx, "radius"), frequency, amplitude);
         if (coords != null) cmd += " " + coords[0] + " " + coords[1] + " " + coords[2];
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
     }
 
-    private static int placeImage(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int width, boolean wall) {
+    private static int placeImage(CommandContext<ServerCommandSource> ctx, int width, boolean wall) {
         var player = ctx.getSource().getPlayer();
         if (player == null) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
             return 0;
         }
-        return dev.buildpali.core.platform.fabric.v1_21_1.service.ImageBlocks.place(player,
+        return ImageBlocks.place(player,
             StringArgumentType.getString(ctx, "file"), width, wall) > 0 ? 1 : 0;
     }
 
-    private static int placeVanilla(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, boolean feature, int[] coords) {
+    private static int placeVanilla(CommandContext<ServerCommandSource> ctx, boolean feature, int[] coords) {
         var player = ctx.getSource().getPlayer();
         if (player == null) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
             return 0;
         }
-        var id = net.minecraft.command.argument.IdentifierArgumentType.getIdentifier(ctx, "id");
-        var placed = dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.resolve(player);
-        var at = coords != null ? new net.minecraft.util.math.BlockPos(coords[0], coords[1], coords[2])
-            : new net.minecraft.util.math.BlockPos(placed.getX(), placed.getY(), placed.getZ());
+        var id = IdentifierArgumentType.getIdentifier(ctx, "id");
+        var placed = Placement.resolve(player);
+        var at = coords != null ? new BlockPos(coords[0], coords[1], coords[2])
+            : new BlockPos(placed.getX(), placed.getY(), placed.getZ());
         return feature
-            ? dev.buildpali.core.platform.fabric.v1_21_1.service.VanillaGeneration.placeFeature(player, id, at)
-            : dev.buildpali.core.platform.fabric.v1_21_1.service.VanillaGeneration.placeStructure(player, id, at);
+            ? VanillaGeneration.placeFeature(player, id, at)
+            : VanillaGeneration.placeStructure(player, id, at);
     }
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> bp, CommandDispatcher<ServerCommandSource> dispatcher) {
@@ -103,7 +111,7 @@ public final class GenCommands {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "image"))
             .then(CommandManager.argument("file", StringArgumentType.word())
                 .suggests((ctx, builder) -> {
-                    dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.list().forEach(builder::suggest);
+                    Heightmaps.list().forEach(builder::suggest);
                     return builder.buildFuture();
                 })
                 .executes(ctx -> placeImage(ctx, 0, false))
@@ -119,7 +127,7 @@ public final class GenCommands {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "heightmap"))
             .then(CommandManager.argument("file", StringArgumentType.word())
                 .suggests((ctx, builder) -> {
-                    dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.list().forEach(builder::suggest);
+                    Heightmaps.list().forEach(builder::suggest);
                     return builder.buildFuture();
                 })
                 .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
@@ -151,7 +159,7 @@ public final class GenCommands {
         // /bp gen generatebiome <biome> [x y z]
         gen.then(CommandManager.literal("generatebiome")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "generatebiome"))
-            .then(CommandManager.argument("biome", net.minecraft.command.argument.IdentifierArgumentType.identifier())
+            .then(CommandManager.argument("biome", IdentifierArgumentType.identifier())
                 .suggests((ctx, builder) -> {
                     try {
                         var world = ctx.getSource().getWorld();
@@ -175,11 +183,11 @@ public final class GenCommands {
             boolean isFeature = kind.equals("feature");
             gen.then(CommandManager.literal(kind)
                 .executes(ctx -> { ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.gen." + kind + ".usage"), false); return 0; })
-                .then(CommandManager.argument("id", net.minecraft.command.argument.IdentifierArgumentType.identifier())
+                .then(CommandManager.argument("id", IdentifierArgumentType.identifier())
                     .suggests((ctx, builder) -> {
                         try {
                             var registry = ctx.getSource().getRegistryManager().get(isFeature ? RegistryKeys.CONFIGURED_FEATURE : RegistryKeys.STRUCTURE);
-                            return net.minecraft.command.CommandSource.suggestIdentifiers(registry.getIds(), builder);
+                            return CommandSource.suggestIdentifiers(registry.getIds(), builder);
                         } catch (Exception ignored) {
                             return builder.buildFuture();
                         }

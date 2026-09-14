@@ -14,6 +14,7 @@ import net.minecraft.util.Identifier;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import net.minecraft.state.property.Property;
 
 /**
  * Resolves block names and legacy ID:meta notations into Fabric Block implementations.
@@ -40,7 +41,7 @@ public final class ShapeBlockResolver {
             }
             String name = entry.substring(0, eq).trim().toLowerCase(java.util.Locale.ROOT);
             String value = entry.substring(eq + 1).trim().toLowerCase(java.util.Locale.ROOT);
-            net.minecraft.state.property.Property<?> prop = mc.getStateManager().getProperty(name);
+            Property<?> prop = mc.getStateManager().getProperty(name);
             if (prop == null) {
                 throw new IllegalArgumentException(base.getId() + " has no property '" + name + "'");
             }
@@ -54,7 +55,7 @@ public final class ShapeBlockResolver {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static String nameOf(net.minecraft.state.property.Property prop, Object value) {
+    private static String nameOf(Property prop, Object value) {
         return prop.name((Comparable) value);
     }
 

@@ -9,6 +9,9 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
+import dev.buildpali.api.region.BlockSetRegion;
+import dev.buildpali.api.region.PolygonRegion;
+import dev.buildpali.api.region.Region;
 
 /**
  * 2D 다각형 올가미(Lasso), 3D 볼록 껍질(Convex-Hull) 올가미 및 스마트 페이스 탐지 전담 핸들러.
@@ -58,7 +61,7 @@ public final class SelLassoHandler {
         sel.setLassoYRange(Math.min(minY, maxY), Math.max(minY, maxY));
         // the polygon becomes the selection: every edit keeps to it (before, the points were
         // stored and "operations will apply inside the polygon" was said, but no edit read them)
-        selectRegion(player, new dev.buildpali.api.region.PolygonRegion(sel.getLassoPoints(), minY, maxY));
+        selectRegion(player, new PolygonRegion(sel.getLassoPoints(), minY, maxY));
         int pts = sel.getLassoPoints().size();
         player.sendMessage(Text.literal(
             "§aLasso selection finished! " + pts + " points, Y=" + minY + "~" + maxY +
@@ -70,7 +73,7 @@ public final class SelLassoHandler {
      * Makes {@code region} the player's selection: its box as pos1/pos2 and the region itself
      * as the shape edits keep to (set after the corners, which clear any shape).
      */
-    public static void selectRegion(ServerPlayerEntity player, dev.buildpali.api.region.Region region) {
+    public static void selectRegion(ServerPlayerEntity player, Region region) {
         String playerId = player.getUuidAsString();
         SelCommandExecutor.recordSelectionHistory(playerId);
         BuildPaliCoreFabricMod.setPlayerPos1(playerId, region.getMinimumPoint());
@@ -98,7 +101,7 @@ public final class SelLassoHandler {
         }
         int lo = Math.max(player.getServerWorld().getBottomY(), Math.min(minY, maxY));
         int hi = Math.min(player.getServerWorld().getTopY() - 1, Math.max(minY, maxY));
-        selectRegion(player, new dev.buildpali.api.region.PolygonRegion(pts, lo, hi));
+        selectRegion(player, new PolygonRegion(pts, lo, hi));
         player.sendMessage(Text.literal("§aLasso: " + pts.size() + " points, Y " + lo + "~" + hi), true);
     }
 
@@ -175,7 +178,7 @@ public final class SelLassoHandler {
             player.sendMessage(Text.literal("§cThe 3D lasso holds no blocks"), false);
             return 0;
         }
-        selectRegion(player, new dev.buildpali.api.region.BlockSetRegion(inside));
+        selectRegion(player, new BlockSetRegion(inside));
         player.sendMessage(Text.literal(
             "§a3D Convex-Hull lasso activated! " + pts + " hull vertices. " +
             "Operations will apply inside the 3D convex hull."), false);

@@ -3,6 +3,7 @@ package dev.buildpali.gui.integration;
 import net.minecraft.util.math.BlockPos;
 
 import java.lang.reflect.Method;
+import net.minecraft.util.math.Direction;
 
 /**
  * Reflection bridge from the GUI module to the core client's
@@ -275,7 +276,7 @@ public final class GuiEditorPackets {
     }
 
     /** Replace Mode: the block at {@code pos} (clicked on {@code side}) becomes the held block. */
-    public static void capReplace(BlockPos pos, net.minecraft.util.math.Direction side) {
+    public static void capReplace(BlockPos pos, Direction side) {
         send("op", "cap_replace", side == null ? "up" : side.asString(), "", 1, 1, pos, "");
     }
 
@@ -288,7 +289,7 @@ public final class GuiEditorPackets {
     }
 
     /** Force Place: the held block against {@code side} of {@code pos}, ignoring placement rules. */
-    public static void capForce(BlockPos pos, net.minecraft.util.math.Direction side) {
+    public static void capForce(BlockPos pos, Direction side) {
         send("op", "cap_force", side == null ? "up" : side.asString(), "", 1, 1, pos, "");
     }
 

@@ -13,6 +13,9 @@ import dev.buildpali.api.io.WorldAccess;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.core.logic.edit.mask.MaskBinding;
+import dev.buildpali.core.logic.edit.pattern.SessionPatternContext;
 
 /**
  * BuildPali command parser and executor.
@@ -65,7 +68,7 @@ public class WorldEditCommands {
         // patterns applied through the session see the block they replace and the player
         if (session != null && worldAccess != null) {
             session.setPatternEnvironment(worldAccess::getBlock,
-                dev.buildpali.core.logic.edit.pattern.SessionPatternContext.of(worldAccess, sourceId));
+                SessionPatternContext.of(worldAccess, sourceId));
         }
 
         // Initialize command registries
@@ -204,9 +207,9 @@ public class WorldEditCommands {
 
         // Masks that read the world (#surface, >stone, $plains, #region...) see it through the
         // binding; unbound they fell back to passing everything.
-        dev.buildpali.core.logic.edit.mask.MaskBinding.bind(activeMask, worldAccess, selectionPos1, selectionPos2, selectionPos1,
+        MaskBinding.bind(activeMask, worldAccess, selectionPos1, selectionPos2, selectionPos1,
             session != null ? session.getSourceId() : null);
-        dev.buildpali.core.logic.edit.mask.MaskBinding.bind(globalMask, worldAccess, selectionPos1, selectionPos2, selectionPos1,
+        MaskBinding.bind(globalMask, worldAccess, selectionPos1, selectionPos2, selectionPos1,
             session != null ? session.getSourceId() : null);
 
         // Try Command Pattern registries first (Shape + Selection commands)
@@ -227,7 +230,7 @@ public class WorldEditCommands {
             if (globalMask != null) {
                 final Mask gm = globalMask;
                 java.util.function.Predicate<BlockPos3i> inMask = pos -> {
-                    dev.buildpali.api.world.Block cur = worldAccess.getBlock(pos);
+                    Block cur = worldAccess.getBlock(pos);
                     return gm.test(pos, cur != null ? cur.getId() : "minecraft:air");
                 };
                 filter = filter == null ? inMask : filter.and(inMask);

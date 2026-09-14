@@ -11,6 +11,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
+import dev.buildpali.core.logic.brush.BrushTransform;
 
 /**
  * {@link BrushTool.BrushContext} that routes writes through an
@@ -34,12 +35,12 @@ final class SessionBrushContext implements BrushTool.BrushContext {
     /** FastAsyncWorldEdit's source mask: blocks it doesn't match read as air. Null = sees everything. */
     private Mask sourceMask;
     /** FastAsyncWorldEdit's transform: where each write really goes. Null = where it's asked. */
-    private dev.buildpali.core.logic.brush.BrushTransform transform;
+    private BrushTransform transform;
     private final java.util.Random random = new java.util.Random();
     private int placed = 0;
 
     /** Terrain brushes (lower/erosion) pass {@code null} to mean "clear to air". */
-    private static final dev.buildpali.api.world.Block AIR = new FabricBlockImpl("minecraft:air");
+    private static final Block AIR = new FabricBlockImpl("minecraft:air");
 
     SessionBrushContext(String playerId, AsyncEditSession session, WorldAccess world,
                         ServerWorld mcWorld, BrushTool brush, BlockPos3i target,
@@ -76,7 +77,7 @@ final class SessionBrushContext implements BrushTool.BrushContext {
     }
 
     /** The brush's source mask and transform (/smask, /transform, or the player's global ones). */
-    SessionBrushContext withExtras(Mask sourceMask, dev.buildpali.core.logic.brush.BrushTransform transform) {
+    SessionBrushContext withExtras(Mask sourceMask, BrushTransform transform) {
         this.sourceMask = sourceMask;
         this.transform = transform;
         return this;

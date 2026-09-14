@@ -3,6 +3,7 @@ package dev.buildpali.gui.integration;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.MinecraftClient;
 
 /**
  * Handles generation and dispatching of 3D geometric shape commands.
@@ -47,7 +48,7 @@ public final class ShapeCommandHelper {
     }
 
     private static BlockPos playerPos() {
-        var mc = net.minecraft.client.MinecraftClient.getInstance();
+        var mc = MinecraftClient.getInstance();
         return mc == null || mc.player == null ? null : mc.player.getBlockPos();
     }
 

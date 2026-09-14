@@ -10,6 +10,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.command.worldedit.SelectionCommandContext.SelectionBounds;
 
 import java.util.concurrent.CompletableFuture;
+import dev.buildpali.api.edit.pattern.Pattern;
 
 /**
  * Layers selection command.
@@ -41,7 +42,7 @@ public class LayersSelectionCommand implements SelectionCommand {
 
         String spec = context.getGroup(1).trim();
         List<int[]> ranges = new ArrayList<>();
-        List<dev.buildpali.api.edit.pattern.Pattern> patterns = new ArrayList<>();
+        List<Pattern> patterns = new ArrayList<>();
 
         for (String part : COMMA_PATTERN.split(spec)) {
             part = part.trim();
@@ -55,7 +56,7 @@ public class LayersSelectionCommand implements SelectionCommand {
             int hi = Integer.parseInt(m.group(2));
             String blockStr = m.group(3).trim();
             try {
-                dev.buildpali.api.edit.pattern.Pattern p =
+                Pattern p =
                         PatternParser.parse(blockStr, context.getBlockProvider()::getBlock);
                 ranges.add(new int[]{lo, hi});
                 patterns.add(p);

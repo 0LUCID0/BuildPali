@@ -7,6 +7,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants;
 
 /**
  * 도킹 패널 콘텐츠 렌더러
@@ -38,7 +39,7 @@ public class DockablePanelContentRenderer {
                 int viewportY = panel.y;
                 int viewportHeight = panel.height;
 
-                int scissorTop = Math.max(viewportY, dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants.TOOLBAR_HEIGHT);
+                int scissorTop = Math.max(viewportY, GuiLayoutConstants.TOOLBAR_HEIGHT);
                 int scissorBottom = viewportY + viewportHeight;
 
                 context.enableScissor(panel.x, scissorTop, panel.x + panel.width, scissorBottom);
@@ -61,7 +62,7 @@ public class DockablePanelContentRenderer {
             int viewportY = panel.y;
             int viewportHeight = panel.height;
 
-            int scissorTop = Math.max(viewportY, dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants.TOOLBAR_HEIGHT);
+            int scissorTop = Math.max(viewportY, GuiLayoutConstants.TOOLBAR_HEIGHT);
             int scissorBottom = viewportY + viewportHeight;
 
             context.enableScissor(panel.x, scissorTop, panel.x + panel.width, scissorBottom);

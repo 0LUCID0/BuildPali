@@ -10,6 +10,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InventoryClickHandler;
+import net.minecraft.text.Text;
 
 /**
  * 도킹 가능한 패널 - 탭에 부착되는 콘텐츠 컨테이너
@@ -81,11 +83,11 @@ public class DockablePanel {
         }
 
         public String getDisplayName() {
-            return net.minecraft.text.Text.translatable(translationKey).getString();
+            return Text.translatable(translationKey).getString();
         }
 
-        public net.minecraft.text.Text getDisplayNameText() {
-            return net.minecraft.text.Text.translatable(translationKey);
+        public Text getDisplayNameText() {
+            return Text.translatable(translationKey);
         }
     }
 
@@ -200,7 +202,7 @@ public class DockablePanel {
             return;
         }
 
-        int focusedSlot = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InventoryClickHandler.getFocusedSlot();
+        int focusedSlot = InventoryClickHandler.getFocusedSlot();
 
         if (focusedSlot >= 0 && focusedSlot < 41) {
             ItemStack focusedItem = client.player.getInventory().getStack(focusedSlot);

@@ -34,6 +34,9 @@ import net.minecraft.text.Text;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 
 /**
  * BuildPali 메인 화면 — BaseOwoScreen 기반.
@@ -192,8 +195,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         if (statusBarManager != null) statusBarManager.tick();
 
-        boolean settingsOpen = modalCoordinator.isSettingsOpen();
-        if (!settingsOpen) {
+        boolean modalDimActive = modalCoordinator.isModalDimActive();
+        if (!modalDimActive) {
             ViewportRaycastManager.update(
                 this.client, mouseX, mouseY, this.width, this.height, getViewportBounds());
 
@@ -235,7 +238,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
                 }
             }
         }
-        if (renderDispatcher != null && !settingsOpen) {
+        if (renderDispatcher != null && !modalDimActive) {
             if (this.client != null && this.client.player != null) InventorySyncManager.checkForExternalChanges(this.client.player);
             renderDispatcher.dispatch(context, mouseX, mouseY, delta,
                     guiStateManager, allTabManagers, inventoryPanel,
@@ -249,7 +252,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             context.disableScissor();
         } catch (Exception ignored) {}
 
-        if (settingsOpen) {
+        if (modalDimActive) {
             screenDimRenderer.renderEditorDimmedThenModal(
                     this, context, mouseX, mouseY, delta,
                     modalCoordinator, renderDispatcher, guiStateManager,
@@ -284,7 +287,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         super.init();
         // a style change is saved with the settings and repaints the labels (surfaces and
         // buttons read the palette as they draw)
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.setOnChange(this::onStyleChanged);
+        EditorStyle.setOnChange(this::onStyleChanged);
 
         lifecycleManager = new GuiLifecycleManager(this.client);
         lifecycleManager.initialize(this.width, this.height);
@@ -434,6 +437,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     public void openPatternModal() {
         dropdownManager.closeDropdown();
         modalCoordinator.openPatternModal(this, uiAdapter != null ? uiAdapter.rootComponent : null);
+        if (uiAdapter != null) uiAdapter.inflateAndMount();
     }
 
     public void closePatternModal() {
@@ -545,13 +549,13 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     /** The style editor changed a colour: remember it and rebuild what caches colours. */
     public void onStyleChanged() {
-        var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
-        st.selectedThemePreset = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.preset();
-        st.styleOverrides = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.export();
-        st.styleName = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.name();
-        st.uiAccentColor = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.ACCENT);
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.autoSaveSettings();
+        var st = EditorState.get();
+        st.selectedThemePreset = EditorStyle.preset();
+        st.styleOverrides = EditorStyle.export();
+        st.styleName = EditorStyle.name();
+        st.uiAccentColor = EditorStyle.get(
+            EditorStyle.Token.ACCENT);
+        EditorConfigPersistenceManager.autoSaveSettings();
         rebuildAllDockTabs();
         if (headerBarManager != null) headerBarManager.rebuild();
     }
@@ -579,7 +583,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     public void removed() {
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.setOnChange(null);
+        EditorStyle.setOnChange(null);
         cleanupAndRestore();
         super.removed();
     }

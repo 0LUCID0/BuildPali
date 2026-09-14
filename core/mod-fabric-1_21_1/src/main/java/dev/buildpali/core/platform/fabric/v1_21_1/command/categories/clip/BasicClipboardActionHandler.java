@@ -8,6 +8,11 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine;
 import dev.buildpali.api.world.BlockPos3i;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import dev.buildpali.api.clipboard.Clipboard;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBiomeGhostHelper;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory;
 
 /**
  * Handles basic clipboard manipulation and delegations to ShapeCommands.
@@ -53,10 +58,10 @@ public final class BasicClipboardActionHandler {
         try {
             var cb = BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString());
             if (cb != null && cb.getBlockCount() > 0) {
-                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBiomeGhostHelper
+                ShapeBiomeGhostHelper
                     .sendClipboardGhostMapFromClipboard(player, cb);
             } else {
-                dev.buildpali.core.platform.fabric.v1_21_1.network.VisualizerNetworkHandler
+                VisualizerNetworkHandler
                     .sendGhostBlockMap(player, java.util.Map.of(), true);
             }
         } catch (Exception ignored) { }
@@ -131,7 +136,7 @@ public final class BasicClipboardActionHandler {
     }
 
     public static int executeScale(CommandContext<ServerCommandSource> ctx) {
-        double factor = com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "factor");
+        double factor = DoubleArgumentType.getDouble(ctx, "factor");
         ServerCommandSource source = ctx.getSource();
         try {
             int n = ClipboardEngine.scale(source.getPlayerOrThrow(), factor);
@@ -208,12 +213,12 @@ public final class BasicClipboardActionHandler {
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
             String id = player.getUuidAsString();
-            var slots = dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory.list(id);
+            var slots = ClipboardHistory.list(id);
             if (slots.isEmpty()) {
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.cliphistory.empty"), false);
                 return 1;
             }
-            int cur = dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory.cursor(id);
+            int cur = ClipboardHistory.cursor(id);
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
                 "msg.cliphistory.header", "count", String.valueOf(slots.size())), false);
             for (int i = 0; i < slots.size(); i++) {
@@ -231,22 +236,22 @@ public final class BasicClipboardActionHandler {
     }
 
     public static int executeHistoryUndo(CommandContext<ServerCommandSource> ctx) {
-        return historyMove(ctx, id -> dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory.undo(id));
+        return historyMove(ctx, id -> ClipboardHistory.undo(id));
     }
 
     public static int executeHistoryRedo(CommandContext<ServerCommandSource> ctx) {
-        return historyMove(ctx, id -> dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory.redo(id));
+        return historyMove(ctx, id -> ClipboardHistory.redo(id));
     }
 
     public static int executeHistorySlot(CommandContext<ServerCommandSource> ctx) {
         int slot = IntegerArgumentType.getInteger(ctx, "index");
-        return historyMove(ctx, id -> dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory.select(id, slot));
+        return historyMove(ctx, id -> ClipboardHistory.select(id, slot));
     }
 
     public static int executeHistoryClear(CommandContext<ServerCommandSource> ctx) {
         ServerCommandSource source = ctx.getSource();
         try {
-            dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory.clear(
+            ClipboardHistory.clear(
                 source.getPlayerOrThrow().getUuidAsString());
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.cliphistory.cleared"), false);
             return 1;
@@ -258,7 +263,7 @@ public final class BasicClipboardActionHandler {
 
     /** Moves the history cursor and makes the resulting clipboard current. */
     private static int historyMove(CommandContext<ServerCommandSource> ctx,
-                                   java.util.function.Function<String, dev.buildpali.api.clipboard.Clipboard> move) {
+                                   java.util.function.Function<String, Clipboard> move) {
         ServerCommandSource source = ctx.getSource();
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
@@ -271,7 +276,7 @@ public final class BasicClipboardActionHandler {
             BuildPaliCoreFabricMod.setPlayerClipboard(id, cb);
             syncGhost(player);
             final String slot = String.valueOf(
-                dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardHistory.cursor(id));
+                ClipboardHistory.cursor(id));
             final String blocks = String.valueOf(cb.getBlockCount());
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg(
                 "msg.cliphistory.selected", "slot", slot, "count", blocks), false);

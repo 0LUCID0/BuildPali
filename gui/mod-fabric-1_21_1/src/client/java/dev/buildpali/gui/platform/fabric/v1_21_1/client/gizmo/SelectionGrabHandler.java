@@ -9,6 +9,7 @@ import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.text.Text;
 
 /**
  * 선택 박스 Grab 시스템.
@@ -255,7 +256,7 @@ public final class SelectionGrabHandler {
             }
         }
         if (wasGrabbing) {
-            EditorState.get().showToast(net.minecraft.text.Text.translatable("gui.grab.release_toast").getString(), false);
+            EditorState.get().showToast(Text.translatable("gui.grab.release_toast").getString(), false);
         }
         grabbedFace = Face.NONE;
         grabbedAxis = Axis.NONE;
@@ -603,7 +604,7 @@ public final class SelectionGrabHandler {
         CollisionCheckResult collision = checkCollisionForShift(amount);
         if (collision.hasCollision()) {
             if (policy == EditorState.OverlapResolutionPolicy.ALWAYS_CANCEL) {
-                EditorState.get().showToast(net.minecraft.text.Text.translatable("gui.grab.policy_cancel_toast").getString(), true);
+                EditorState.get().showToast(Text.translatable("gui.grab.policy_cancel_toast").getString(), true);
                 return;
             }
             if (policy == EditorState.OverlapResolutionPolicy.ASK) {
@@ -713,17 +714,17 @@ public final class SelectionGrabHandler {
         overlapModalOpen = true;
         pendingShiftAmount = amount;
         String line1 = result.skippedCheck
-                ? net.minecraft.text.Text.translatable("gui.grab.modal.skipped").getString()
-                : net.minecraft.text.Text.translatable("gui.grab.modal.collision", result.collisionCount).getString();
+                ? Text.translatable("gui.grab.modal.skipped").getString()
+                : Text.translatable("gui.grab.modal.collision", result.collisionCount).getString();
         final DecisionModalScreen[] ref = new DecisionModalScreen[1];
         DecisionModalScreen screen = new DecisionModalScreen(
-                net.minecraft.text.Text.translatable("gui.grab.modal.title").getString(),
-                net.minecraft.text.Text.translatable("gui.grab.modal.header").getString(),
+                Text.translatable("gui.grab.modal.title").getString(),
+                Text.translatable("gui.grab.modal.header").getString(),
                 line1,
-                net.minecraft.text.Text.translatable("gui.grab.modal.warning").getString(),
-                net.minecraft.text.Text.translatable("gui.grab.modal.remember").getString(),
-                net.minecraft.text.Text.translatable("gui.grab.modal.allow").getString(),
-                net.minecraft.text.Text.translatable("gui.grab.modal.cancel").getString(),
+                Text.translatable("gui.grab.modal.warning").getString(),
+                Text.translatable("gui.grab.modal.remember").getString(),
+                Text.translatable("gui.grab.modal.allow").getString(),
+                Text.translatable("gui.grab.modal.cancel").getString(),
                 0xFFEFB06B,
                 () -> {
                     if (ref[0] != null && ref[0].rememberChoice()) {
@@ -761,22 +762,22 @@ public final class SelectionGrabHandler {
 
     private static String faceLabel(Face face) {
         return switch (face) {
-            case X_MIN -> net.minecraft.text.Text.translatable("gui.grab.face.x_min").getString();
-            case X_MAX -> net.minecraft.text.Text.translatable("gui.grab.face.x_max").getString();
-            case Y_MIN -> net.minecraft.text.Text.translatable("gui.grab.face.y_min").getString();
-            case Y_MAX -> net.minecraft.text.Text.translatable("gui.grab.face.y_max").getString();
-            case Z_MIN -> net.minecraft.text.Text.translatable("gui.grab.face.z_min").getString();
-            case Z_MAX -> net.minecraft.text.Text.translatable("gui.grab.face.z_max").getString();
-            default -> net.minecraft.text.Text.translatable("gui.grab.face.none").getString();
+            case X_MIN -> Text.translatable("gui.grab.face.x_min").getString();
+            case X_MAX -> Text.translatable("gui.grab.face.x_max").getString();
+            case Y_MIN -> Text.translatable("gui.grab.face.y_min").getString();
+            case Y_MAX -> Text.translatable("gui.grab.face.y_max").getString();
+            case Z_MIN -> Text.translatable("gui.grab.face.z_min").getString();
+            case Z_MAX -> Text.translatable("gui.grab.face.z_max").getString();
+            default -> Text.translatable("gui.grab.face.none").getString();
         };
     }
 
     private static String axisLabel(Axis axis) {
         return switch (axis) {
-            case X -> net.minecraft.text.Text.translatable("gui.grab.axis.x").getString();
-            case Y -> net.minecraft.text.Text.translatable("gui.grab.axis.y").getString();
-            case Z -> net.minecraft.text.Text.translatable("gui.grab.axis.z").getString();
-            default -> net.minecraft.text.Text.translatable("gui.grab.axis.none").getString();
+            case X -> Text.translatable("gui.grab.axis.x").getString();
+            case Y -> Text.translatable("gui.grab.axis.y").getString();
+            case Z -> Text.translatable("gui.grab.axis.z").getString();
+            default -> Text.translatable("gui.grab.axis.none").getString();
         };
     }
 }

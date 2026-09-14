@@ -12,6 +12,13 @@ import net.minecraft.util.Identifier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.block.ExperienceDroppingBlock;
+import net.minecraft.block.FallingBlock;
+import net.minecraft.block.InfestedBlock;
+import net.minecraft.block.MapColor;
+import net.minecraft.block.RedstoneOreBlock;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.EmptyBlockView;
 
 /**
  * The game's answers for mask and pattern syntax: registered blocks and block tags
@@ -98,8 +105,8 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
     public int colorOf(String blockId) {
         Block b = block(blockId);
         if (b == null) return -1;
-        net.minecraft.block.MapColor mc = b.getDefaultMapColor();
-        return mc == null || mc == net.minecraft.block.MapColor.CLEAR ? -1 : mc.color;
+        MapColor mc = b.getDefaultMapColor();
+        return mc == null || mc == MapColor.CLEAR ? -1 : mc.color;
     }
 
     /**
@@ -115,17 +122,17 @@ public final class FabricBlockInfo implements PlatformBlockInfo {
             BlockState st = b.getDefaultState();
             String id = Registries.BLOCK.getId(b).toString();
             if (NOT_FOR_BUILDING.contains(id) || st.hasBlockEntity()
-                    || b instanceof net.minecraft.block.FallingBlock || b instanceof net.minecraft.block.ExperienceDroppingBlock
-                    || b instanceof net.minecraft.block.RedstoneOreBlock || b instanceof net.minecraft.block.InfestedBlock) {
+                    || b instanceof FallingBlock || b instanceof ExperienceDroppingBlock
+                    || b instanceof RedstoneOreBlock || b instanceof InfestedBlock) {
                 continue;
             }
             try {
-                if (!st.isOpaqueFullCube(net.minecraft.world.EmptyBlockView.INSTANCE, net.minecraft.util.math.BlockPos.ORIGIN)) continue;
+                if (!st.isOpaqueFullCube(EmptyBlockView.INSTANCE, BlockPos.ORIGIN)) continue;
             } catch (RuntimeException e) {
                 continue;   // a block that needs a real world to answer isn't a plain building block
             }
-            net.minecraft.block.MapColor mc = b.getDefaultMapColor();
-            if (mc == null || mc == net.minecraft.block.MapColor.CLEAR) continue;
+            MapColor mc = b.getDefaultMapColor();
+            if (mc == null || mc == MapColor.CLEAR) continue;
             out.put(id, mc.color);
         }
         building = java.util.Collections.unmodifiableMap(out);

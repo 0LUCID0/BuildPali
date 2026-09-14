@@ -12,6 +12,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.gen.feature.ConfiguredFeature;
+import net.minecraft.registry.tag.BlockTags;
 
 /**
  * WorldEdit's feature brush — and, given a tree, its forest brush: a vanilla configured
@@ -92,7 +93,7 @@ public final class FeatureBrush implements BrushTool {
     /** Ground a feature can stand on; leaves aren't (no tree on another tree's canopy). */
     private static boolean solid(BlockState state) {
         return !state.isAir() && !state.isReplaceable() && state.getFluidState().isEmpty()
-            && !state.isIn(net.minecraft.registry.tag.BlockTags.LEAVES);
+            && !state.isIn(BlockTags.LEAVES);
     }
 
     @Override

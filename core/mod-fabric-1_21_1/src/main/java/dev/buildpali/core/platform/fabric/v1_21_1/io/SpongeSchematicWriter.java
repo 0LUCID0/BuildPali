@@ -21,6 +21,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import net.minecraft.block.BlockEntityProvider;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * Writes a clipboard as a Sponge Schematic v3 {@code .schem} — the format current
@@ -141,9 +145,9 @@ public final class SpongeSchematicWriter {
     private static String blockEntityTypeId(Block block) {
         Identifier ident = Identifier.tryParse(block.getId());
         if (ident == null || !Registries.BLOCK.containsId(ident)) return null;
-        net.minecraft.block.BlockState st = Registries.BLOCK.get(ident).getDefaultState();
-        if (!(st.getBlock() instanceof net.minecraft.block.BlockEntityProvider provider)) return null;
-        net.minecraft.block.entity.BlockEntity probe = provider.createBlockEntity(net.minecraft.util.math.BlockPos.ORIGIN, st);
+        BlockState st = Registries.BLOCK.get(ident).getDefaultState();
+        if (!(st.getBlock() instanceof BlockEntityProvider provider)) return null;
+        BlockEntity probe = provider.createBlockEntity(BlockPos.ORIGIN, st);
         return probe == null ? null : Registries.BLOCK_ENTITY_TYPE.getId(probe.getType()).toString();
     }
 

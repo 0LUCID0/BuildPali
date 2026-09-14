@@ -14,6 +14,8 @@ import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 
 /**
  * 하단 전용 상태 표시줄 관리자 (Bottom Status Bar Manager).
@@ -38,9 +40,9 @@ public class BuildPaliStatusBar {
             int w = component.width();
             int h = component.height();
             // 1px 상단 경계선
-            context.fill(x, y, x + w, y + 1, dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.SEPARATOR));
+            context.fill(x, y, x + w, y + 1, EditorStyle.get(EditorStyle.Token.SEPARATOR));
             // 메인 배경 (#141416)
-            context.fill(x, y + 1, x + w, y + h, dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.STATUS_BAR_BG));
+            context.fill(x, y + 1, x + w, y + h, EditorStyle.get(EditorStyle.Token.STATUS_BAR_BG));
         });
         statusBar.padding(Insets.of(1, 1, 6, 6));
         statusBar.verticalAlignment(VerticalAlignment.CENTER);
@@ -67,7 +69,7 @@ public class BuildPaliStatusBar {
         leftGroup.gap(8);
 
         String volumeText = state.hasSelection && !state.selectionSize.isBlank() ? state.selectionSize : "-";
-        int shaped = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.size();
+        int shaped = SelectionShapeStore.size();
         if (state.hasSelection && shaped > 0) {
             // a magic / union / sphere selection: count its blocks, not its box's
             int cut = volumeText.indexOf(" (");

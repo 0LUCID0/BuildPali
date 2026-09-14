@@ -13,6 +13,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine;
 
 /**
  * Clipboard commands with full argument support.
@@ -53,8 +55,8 @@ public final class ClipCommands {
             .executes(ctx -> {
                 var player = ctx.getSource().getPlayer();
                 if (player == null) return 0;
-                int n = dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine.lazyCopy(player);
-                if (n == dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine.ERR_TOO_LARGE) {
+                int n = ClipboardEngine.lazyCopy(player);
+                if (n == ClipboardEngine.ERR_TOO_LARGE) {
                     ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
                     return 0;
                 }
@@ -119,7 +121,7 @@ public final class ClipCommands {
         // /bp clip scale <factor> — 0.25..4, nearest block (Axiom's Rotate/Scale Placement)
         clip.then(CommandManager.literal("scale")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "clip", "scale"))
-            .then(CommandManager.argument("factor", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0.25, 4.0))
+            .then(CommandManager.argument("factor", DoubleArgumentType.doubleArg(0.25, 4.0))
                 .suggests((ctx, builder) -> {
                     builder.suggest("0.5").suggest("2").suggest("3");
                     return builder.buildFuture();

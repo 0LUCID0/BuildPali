@@ -5,6 +5,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InventoryClickHand
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.contextmenu.ContextMenuRenderer;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.ItemStack;
+import dev.buildpali.api.object.VoxelObject;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.object.VoxelObjectExtractor;
 
 /**
  * GUI 컨텍스트 메뉴 클릭 핸들러
@@ -62,9 +65,9 @@ public class ContextMenuClickHandler {
                     // VoxelObject로 추출 (선택 영역이 있을 때)
                     EditorState f = EditorState.get();
                     if (f.hasSelection && f.selectionPos1 != null && f.selectionPos2 != null) {
-                        dev.buildpali.api.world.BlockPos3i p1 = new dev.buildpali.api.world.BlockPos3i(f.selectionPos1.getX(), f.selectionPos1.getY(), f.selectionPos1.getZ());
-                        dev.buildpali.api.world.BlockPos3i p2 = new dev.buildpali.api.world.BlockPos3i(f.selectionPos2.getX(), f.selectionPos2.getY(), f.selectionPos2.getZ());
-                        dev.buildpali.api.object.VoxelObject obj = dev.buildpali.core.logic.object.VoxelObjectExtractor.extract("SelectionObject", java.util.Collections.emptyMap(), p1, p2);
+                        BlockPos3i p1 = new BlockPos3i(f.selectionPos1.getX(), f.selectionPos1.getY(), f.selectionPos1.getZ());
+                        BlockPos3i p2 = new BlockPos3i(f.selectionPos2.getX(), f.selectionPos2.getY(), f.selectionPos2.getZ());
+                        VoxelObject obj = VoxelObjectExtractor.extract("SelectionObject", java.util.Collections.emptyMap(), p1, p2);
                         f.setActiveVoxelObject(obj);
                     }
                     break;

@@ -1,5 +1,6 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.service;
 
+import dev.buildpali.core.logic.edit.PlatformBlockInfo;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -72,15 +73,32 @@ public class ArgsService {
     public String getArg(String playerId, String name) {
         String nameLower = name.toLowerCase(Locale.ROOT);
 
-        // 플레이어 인자 먼저 확인
+        // 1. 플레이어 인자 먼저 확인
         Map<String, String> playerArg = playerArgs.get(playerId);
         if (playerArg != null) {
             String val = playerArg.get(nameLower);
             if (val != null) return val;
         }
 
-        // 전역 인자 확인
-        return globalArgs.get(nameLower);
+        // 2. 전역 인자 확인
+        String globalVal = globalArgs.get(nameLower);
+        if (globalVal != null) return globalVal;
+
+        // 3. 동적 태그 바인딩 (e.g. $c:ores, $minecraft:logs, $small_flowers)
+        try {
+            PlatformBlockInfo info = PlatformBlockInfo.get();
+            String tagId = PlatformBlockInfo.namespaced(nameLower);
+            if (info.tagExists(tagId)) {
+                List<String> blocks = info.tagBlocks(tagId);
+                if (!blocks.isEmpty()) return String.join(",", blocks);
+            }
+            if (info.tagExists("c:" + nameLower)) {
+                List<String> blocks = info.tagBlocks("c:" + nameLower);
+                if (!blocks.isEmpty()) return String.join(",", blocks);
+            }
+        } catch (Exception ignored) {}
+
+        return null;
     }
 
     /**

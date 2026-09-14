@@ -9,6 +9,9 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
+import net.minecraft.client.MinecraftClient;
 
 /**
  * Intercepts mouse cursor position updates to drive the selection-gizmo drag.
@@ -33,7 +36,7 @@ public class MouseGizmoMixin {
      */
     @Shadow private double cursorDeltaY;
 
-    @Shadow @org.spongepowered.asm.mixin.Final private net.minecraft.client.MinecraftClient client;
+    @Shadow @org.spongepowered.asm.mixin.Final private MinecraftClient client;
 
     /**
      * Called by GLFW after {@link Mouse} has updated its internal position.
@@ -51,11 +54,11 @@ public class MouseGizmoMixin {
      */
     @Inject(method = "updateMouse", at = @At("HEAD"), cancellable = true)
     private void bp$onUpdateMouse(CallbackInfo ci) {
-        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.isActive()) {
+        if (EditorCameraManager.isActive()) {
             ci.cancel();
             double sens = this.client.options.getMouseSensitivity().getValue() * 0.6 + 0.2;
             double mult = sens * sens * sens * 8.0;
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.handleLook(this.cursorDeltaX * mult, this.cursorDeltaY * mult);
+            EditorCameraManager.handleLook(this.cursorDeltaX * mult, this.cursorDeltaY * mult);
         }
     }
 
@@ -64,14 +67,14 @@ public class MouseGizmoMixin {
      */
     @Inject(method = "onMouseScroll", at = @At("HEAD"), cancellable = true)
     private void bp$onMouseScroll(long window, double horizontal, double vertical, CallbackInfo ci) {
-        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.isActive() && this.client.currentScreen == null) {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.handleScrollSpeed(vertical, this.client);
+        if (EditorCameraManager.isActive() && this.client.currentScreen == null) {
+            EditorCameraManager.handleScrollSpeed(vertical, this.client);
             ci.cancel();
             return;
         }
 
-        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler.isActive() && this.client.currentScreen == null) {
-            if (dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler.handleMouseScroll(vertical)) {
+        if (SculptModeHandler.isActive() && this.client.currentScreen == null) {
+            if (SculptModeHandler.handleMouseScroll(vertical)) {
                 ci.cancel();
             }
         }

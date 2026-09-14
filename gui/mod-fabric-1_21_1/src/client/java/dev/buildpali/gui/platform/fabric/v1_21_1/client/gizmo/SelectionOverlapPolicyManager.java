@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelConfig;
+import net.minecraft.text.Text;
 
 public final class SelectionOverlapPolicyManager {
 
@@ -20,9 +21,9 @@ public final class SelectionOverlapPolicyManager {
 
     public static String label(EditorState.OverlapResolutionPolicy policy) {
         return switch (policy) {
-            case ALWAYS_ALLOW -> net.minecraft.text.Text.translatable("gui.gizmo.overlap.always_allow").getString();
-            case ALWAYS_CANCEL -> net.minecraft.text.Text.translatable("gui.gizmo.overlap.always_cancel").getString();
-            case ASK -> net.minecraft.text.Text.translatable("gui.gizmo.overlap.ask").getString();
+            case ALWAYS_ALLOW -> Text.translatable("gui.gizmo.overlap.always_allow").getString();
+            case ALWAYS_CANCEL -> Text.translatable("gui.gizmo.overlap.always_cancel").getString();
+            case ASK -> Text.translatable("gui.gizmo.overlap.ask").getString();
         };
     }
 

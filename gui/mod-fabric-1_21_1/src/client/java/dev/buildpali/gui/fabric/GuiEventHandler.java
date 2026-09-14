@@ -18,6 +18,8 @@ import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 import dev.buildpali.gui.GuiManager;
 import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AsyncUIDispatcher;
 
 /**
  * Fabric 이벤트 핸들러 — 키 바인딩 및 틱 이벤트.
@@ -149,13 +151,13 @@ public class GuiEventHandler {
 
     private static void handleClientTick(MinecraftClient client) {
         // 비동기 UI 작업 큐 안전 처리 (Thread Safety)
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AsyncUIDispatcher.drainQueue();
+        AsyncUIDispatcher.drainQueue();
 
         // 에디터 카메라 물리 틱
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.tick();
+        EditorCameraManager.tick();
 
         if (editorCameraBinding.wasPressed()) {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.toggle(client);
+            EditorCameraManager.toggle(client);
         }
 
         // 기존: GUI 토글
@@ -166,7 +168,7 @@ public class GuiEventHandler {
         // 게임 화면(GUI 닫힌 상태)에서만 작동하는 키들
         if (client.currentScreen == null) {
             // 에디터 카메라 활성화 상태 시 비행 이동 제어
-            if (dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.isActive()) {
+            if (EditorCameraManager.isActive()) {
                 long window = client.getWindow().getHandle();
                 boolean fwd = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_W);
                 boolean bwd = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_S);
@@ -177,14 +179,14 @@ public class GuiEventHandler {
                 boolean boost = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_CONTROL);
 
                 if (fwd || bwd || left || right || up || down) {
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.moveFlight(fwd, bwd, left, right, up, down, boost, 0.05f);
+                    EditorCameraManager.moveFlight(fwd, bwd, left, right, up, down, boost, 0.05f);
                 }
 
                 if (InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_T)) {
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.teleportPlayerToCamera(client);
+                    EditorCameraManager.teleportPlayerToCamera(client);
                 }
                 if (InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_BACKSPACE)) {
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.returnCameraToPlayer(client);
+                    EditorCameraManager.returnCameraToPlayer(client);
                 }
 
                 if (client.player != null) {

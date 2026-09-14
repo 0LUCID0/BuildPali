@@ -17,6 +17,8 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine;
 
 public final class UtilCommandExecutor {
     private UtilCommandExecutor() {}
@@ -72,7 +74,7 @@ public final class UtilCommandExecutor {
         if (playerId == null) return 0;
         if (mask != null) {
             try {
-                dev.buildpali.core.logic.edit.mask.MaskParser.parse(mask);   // reject typos up front
+                MaskParser.parse(mask);   // reject typos up front
             } catch (Exception e) {
                 ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
                 return 0;
@@ -101,7 +103,7 @@ public final class UtilCommandExecutor {
      * {@code executeShapeCommand("<name>")} with no matching selection command,
      * so each answered "Unknown command or invalid syntax".
      */
-    private interface UtilOp { int run(net.minecraft.server.network.ServerPlayerEntity player); }
+    private interface UtilOp { int run(ServerPlayerEntity player); }
 
     private static int runUtil(CommandContext<ServerCommandSource> ctx, String msgKey, UtilOp op) {
         return runUtil(ctx, msgKey, op, new String[0]);
@@ -127,39 +129,39 @@ public final class UtilCommandExecutor {
     public static int executeDrain(CommandContext<ServerCommandSource> ctx) {
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
         return runUtil(ctx, "msg.drain.success",
-            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.drain(p, radius));
+            p -> UtilEditEngine.drain(p, radius));
     }
 
     public static int executeFixWater(CommandContext<ServerCommandSource> ctx) {
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
         // the text names the fluid: without it chat read "Fixed 0 {fluid}"
         return runUtil(ctx, "msg.fixfluid.success",
-            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.fixWater(p, radius),
+            p -> UtilEditEngine.fixWater(p, radius),
             "fluid", BuildPaliCoreFabricMod.getLocalizedString("msg.fixfluid.water"));
     }
 
     public static int executeFixLava(CommandContext<ServerCommandSource> ctx) {
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
         return runUtil(ctx, "msg.fixfluid.success",
-            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.fixLava(p, radius),
+            p -> UtilEditEngine.fixLava(p, radius),
             "fluid", BuildPaliCoreFabricMod.getLocalizedString("msg.fixfluid.lava"));
     }
 
     public static int executeRemoveAbove(CommandContext<ServerCommandSource> ctx, int size, int height) {
         return runUtil(ctx, "msg.count.result",
-            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.removeAbove(p, size, height));
+            p -> UtilEditEngine.removeAbove(p, size, height));
     }
 
     public static int executeRemoveBelow(CommandContext<ServerCommandSource> ctx, int size, int depth) {
         return runUtil(ctx, "msg.count.result",
-            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.removeBelow(p, size, depth));
+            p -> UtilEditEngine.removeBelow(p, size, depth));
     }
 
     public static int executeRemoveNear(CommandContext<ServerCommandSource> ctx) {
         String block = PatternArgumentType.getPattern(ctx, "block");
         int size = IntegerArgumentType.getInteger(ctx, "size");
         return runUtil(ctx, "msg.count.result",
-            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.removeNear(p, block, size));
+            p -> UtilEditEngine.removeNear(p, block, size));
     }
 
     public static int executeReplaceNear(CommandContext<ServerCommandSource> ctx) {
@@ -167,7 +169,7 @@ public final class UtilCommandExecutor {
         String from = PatternArgumentType.getPattern(ctx, "from");
         String to = PatternArgumentType.getPattern(ctx, "to");
         return runUtil(ctx, "msg.count.result",
-            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.replaceNear(p, from, to, size));
+            p -> UtilEditEngine.replaceNear(p, from, to, size));
     }
 
     public static int executeFill(CommandContext<ServerCommandSource> ctx, int radius, int depth) {
@@ -179,7 +181,7 @@ public final class UtilCommandExecutor {
         String pattern = PatternArgumentType.getPattern(ctx, "pattern");
         int radius = IntegerArgumentType.getInteger(ctx, "radius");
         return runUtil(ctx, "msg.count.result",
-            p -> dev.buildpali.core.platform.fabric.v1_21_1.service.UtilEditEngine.fillRecursive(p, pattern, radius));
+            p -> UtilEditEngine.fillRecursive(p, pattern, radius));
     }
 
     public static int executeSpeedInfo(CommandContext<ServerCommandSource> ctx) {

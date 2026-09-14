@@ -16,6 +16,10 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
+import dev.buildpali.core.logic.generator.tree.TreeShapeGenerator;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
+import net.minecraft.util.hit.HitResult;
 
 /**
  * : 반투명 고스트 블록 렌더러.
@@ -42,7 +46,7 @@ public final class GhostBlockRenderer {
      * @return the anchor, or null when the cursor isn't over a block
      */
     public static BlockPos pasteAnchor() {
-        BlockHitResult bhr = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.previewHit();
+        BlockHitResult bhr = ViewportRaycastManager.previewHit();
         return bhr == null ? null : bhr.getBlockPos().offset(bhr.getSide());
     }
 
@@ -91,7 +95,7 @@ public final class GhostBlockRenderer {
         // ── 빌더 Move/Clone 실블록 드래그 프리뷰 (AXIOM 스타일) ──
         // 와이어프레임 박스 대신, 선택 영역의 실제 블록 텍스처를 드래그 오프셋 위치에
         // 반투명하게 렌더한다. 서버가 그랩 시작 시 보내준 스냅샷(ClipboardGhostStore)을 사용.
-        int[] builderOffset = dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.builderGhostOffset();
+        int[] builderOffset = SelectionGrabHandler.builderGhostOffset();
         if (builderOffset != null && f.selectionPos1 != null && f.selectionPos2 != null) {
             renderBuilderDragGhost(context, f, builderOffset);
         }
@@ -104,7 +108,7 @@ public final class GhostBlockRenderer {
 
         java.util.Map<BlockPos, Integer> blocks;
         try {
-            blocks = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getDragBlocks();
+            blocks = ClipboardGhostStore.getDragBlocks();
         } catch (Exception e) {
             return;
         }
@@ -135,7 +139,7 @@ public final class GhostBlockRenderer {
             matrices.translate(-cam.x, -cam.y, -cam.z);
 
             for (java.util.Map.Entry<BlockPos, Integer> e : blocks.entrySet()) {
-                BlockState state = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.resolveState(e.getValue());
+                BlockState state = ClipboardGhostStore.resolveState(e.getValue());
                 if (state == null) continue;
                 BlockPos abs = dest.add(e.getKey());
                 matrices.push();
@@ -155,7 +159,7 @@ public final class GhostBlockRenderer {
     /** 도형/브러시 표면 반투명 고스트 렌더링. brushCentered=true면 히트 블록 자체가 중심. */
     private static void renderShapePreview(WorldRenderContext context, BlockPos[] positions, EditorState f, boolean brushCentered) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        BlockHitResult blockHit = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.previewHit();
+        BlockHitResult blockHit = ViewportRaycastManager.previewHit();
         if (mc == null || blockHit == null) return;
         BlockPos center = brushCentered ? blockHit.getBlockPos() : blockHit.getBlockPos().offset(blockHit.getSide());
 
@@ -186,7 +190,7 @@ public final class GhostBlockRenderer {
         Vec3d cam = context.camera().getPos();
 
         try {
-            net.minecraft.client.render.block.BlockRenderManager brm = mc.getBlockRenderManager();
+            BlockRenderManager brm = mc.getBlockRenderManager();
             if (brm == null) return false;
 
             VertexConsumerProvider.Immediate immediate = mc.getBufferBuilders().getEntityVertexConsumers();
@@ -202,7 +206,7 @@ public final class GhostBlockRenderer {
             int rendered = 0;
             for (java.util.Map.Entry<BlockPos, Integer> e : blocks.entrySet()) {
                 BlockPos rel = e.getKey();
-                net.minecraft.block.BlockState state =
+                BlockState state =
                         ClipboardGhostStore.resolveState(e.getValue());
                 if (state == null) continue;
                 BlockPos abs = paste.add(rel);
@@ -461,9 +465,9 @@ public final class GhostBlockRenderer {
      */
     private static void renderSelectionPosPreview(WorldRenderContext context, EditorState f) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        BlockHitResult bhr = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.previewHit();
+        BlockHitResult bhr = ViewportRaycastManager.previewHit();
         if (mc == null || bhr == null) return;
-        if (bhr.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return;
+        if (bhr.getType() != HitResult.Type.BLOCK) return;
         BlockPos target = bhr.getBlockPos();
 
         MatrixStack matrices = context.matrixStack();
@@ -516,17 +520,17 @@ public final class GhostBlockRenderer {
      */
     private static void renderTreePreview(WorldRenderContext context, EditorState f) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        BlockHitResult bhr = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.previewHit();
+        BlockHitResult bhr = ViewportRaycastManager.previewHit();
         if (mc == null || bhr == null) return;
-        if (bhr.getType() != net.minecraft.util.hit.HitResult.Type.BLOCK) return;
+        if (bhr.getType() != HitResult.Type.BLOCK) return;
 
         // 트리 밑동 = 크로스헤어 블록 바로 위 (서버가 base 로 사용하는 좌표)
         BlockPos base = bhr.getBlockPos().up();
         // 서버와 동일한 공유 알고리즘 호출 → 결과 100% 일치 보장 (salt 포함)
-        dev.buildpali.core.logic.generator.tree.TreeShapeGenerator.Type type =
-                dev.buildpali.core.logic.generator.tree.TreeShapeGenerator.Type.from(f.treePlantType);
-        dev.buildpali.core.logic.generator.tree.TreeShapeGenerator.Shape shape =
-                dev.buildpali.core.logic.generator.tree.TreeShapeGenerator.generate(
+        TreeShapeGenerator.Type type =
+                TreeShapeGenerator.Type.from(f.treePlantType);
+        TreeShapeGenerator.Shape shape =
+                TreeShapeGenerator.generate(
                         type, base.getX(), base.getY(), base.getZ(), f.treePlantSalt);
 
         MatrixStack matrices = context.matrixStack();

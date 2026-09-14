@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes;
 
 /**
  * Executor for alias commands.
@@ -452,7 +453,7 @@ public final class AliasCommandExecutor {
 
             final String finalCommand = resolved;
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("alias.executing", "alias", aliasName, "command", "/bp " + finalCommand), false);
-            return dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes.dispatch(source, "bp " + finalCommand);
+            return BrushRecipes.dispatch(source, "bp " + finalCommand);
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, "Error in executeRunAlias", e);
             source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));

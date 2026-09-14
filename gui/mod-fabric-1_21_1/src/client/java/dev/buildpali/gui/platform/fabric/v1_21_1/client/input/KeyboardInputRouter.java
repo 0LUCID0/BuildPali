@@ -7,6 +7,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.TabStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
+import dev.buildpali.gui.integration.GuiEditorPackets;
 
 /**
  * Handles keyboard and character typing input routing.
@@ -51,7 +52,7 @@ public final class KeyboardInputRouter {
             if (state.shapePreviewActive || !"".equals(state.activeTool)) {
                 if (state.strokePaintActive) {
                     state.strokePaintActive = false;
-                    dev.buildpali.gui.integration.GuiEditorPackets.strokeEnd();
+                    GuiEditorPackets.strokeEnd();
                 }
                 state.deactivateActiveTool();
                 return true;

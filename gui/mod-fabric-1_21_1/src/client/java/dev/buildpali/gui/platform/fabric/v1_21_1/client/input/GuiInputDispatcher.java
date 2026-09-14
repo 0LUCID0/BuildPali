@@ -9,6 +9,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.item.ItemStack;
 
 import java.util.List;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.PanelLayoutManager;
 
 /**
  * GUI 입력 디스패처 (GuiInputDispatcher)
@@ -22,7 +23,7 @@ public class GuiInputDispatcher {
 
     public GuiInputDispatcher(MinecraftClient client, GuiStateManager stateManager,
                               TabStateManager tabStateManager,
-                              dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.PanelLayoutManager panelLayoutManager) {
+                              PanelLayoutManager panelLayoutManager) {
         this.cameraController = new CameraController(stateManager);
 
         CountSelectionHandler countSelectionHandler = new CountSelectionHandler(client, stateManager);

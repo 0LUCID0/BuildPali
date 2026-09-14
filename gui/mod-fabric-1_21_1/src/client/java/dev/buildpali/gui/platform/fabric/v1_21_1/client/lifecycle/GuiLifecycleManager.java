@@ -7,6 +7,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelConfig;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import net.minecraft.client.MinecraftClient;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager;
 
 /**
  * GUI 생명주기 관리자
@@ -64,14 +66,14 @@ public class GuiLifecycleManager {
                 editorState.mirrorY = config.settings.mirrorY;
                 editorState.mirrorZ = config.settings.mirrorZ;
                 // restored axes mean nothing until the server hears them
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager.sync();
+                MirrorModeManager.sync();
                 editorState.overlapResolutionPolicy =
                         SelectionOverlapPolicyManager.normalize(config.settings.overlapResolutionPolicy);
                 leftSidebarCollapsed = config.settings.leftSidebarCollapsed;
                 rightSidebarCollapsed = config.settings.rightSidebarCollapsed;
                 float savedScale = config.settings.uiScale;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.setUser(
-                        savedScale > 0 ? savedScale : dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.DEFAULT);
+                UiScale.setUser(
+                        savedScale > 0 ? savedScale : UiScale.DEFAULT);
             }
         }
     }
@@ -130,7 +132,7 @@ public class GuiLifecycleManager {
             config.settings.overlapResolutionPolicy = editorState.overlapResolutionPolicy.name();
             config.settings.leftSidebarCollapsed = leftSidebarCollapsed;
             config.settings.rightSidebarCollapsed = rightSidebarCollapsed;
-            config.settings.uiScale = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale.user();
+            config.settings.uiScale = UiScale.user();
             PanelConfig.save(config);
         }
     }

@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import dev.buildpali.gui.integration.GuiEditorPackets;
 
 /**
  * 명령 매크로 시스템.
@@ -91,7 +92,7 @@ public final class MacroManager {
             // straight to the packet, not CommandContextHelper.sendCommand: a replay mustn't record itself
             String bare = cmd.startsWith("bp ") ? cmd.substring(3) : cmd;
             try {
-                dev.buildpali.gui.integration.GuiEditorPackets.bpCommand(bare);
+                GuiEditorPackets.bpCommand(bare);
                 EditorState.get().pushJob(Text.translatable("gui.macro.job_prefix", cmd).getString());
             } catch (Exception e) {
                 notify(Text.translatable("gui.macro.failed", cmd).getString());

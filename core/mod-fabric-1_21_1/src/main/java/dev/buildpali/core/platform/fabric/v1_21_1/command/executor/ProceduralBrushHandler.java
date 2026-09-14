@@ -9,6 +9,9 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 import net.minecraft.server.command.ServerCommandSource;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.VanillaGeneration;
+import net.minecraft.command.argument.IdentifierArgumentType;
+import net.minecraft.registry.RegistryKeys;
 
 /**
  * Handles creation and binding of advanced/procedural terrain brushes (erosion, gravity, gradient, noise, layer, texture, scatter, etc.).
@@ -37,13 +40,13 @@ public final class ProceduralBrushHandler {
     public static int executeBrushFeature(CommandContext<ServerCommandSource> ctx, int radius, int density) {
         ServerCommandSource source = ctx.getSource();
         try {
-            var id = net.minecraft.command.argument.IdentifierArgumentType.getIdentifier(ctx, "id");
-            var feature = source.getRegistryManager().get(net.minecraft.registry.RegistryKeys.CONFIGURED_FEATURE).get(id);
+            var id = IdentifierArgumentType.getIdentifier(ctx, "id");
+            var feature = source.getRegistryManager().get(RegistryKeys.CONFIGURED_FEATURE).get(id);
             if (feature == null) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.gen.feature.unknown", "id", id.toString()));
                 return 0;
             }
-            if (dev.buildpali.core.platform.fabric.v1_21_1.service.VanillaGeneration.writesChunksDirectly(feature)) {
+            if (VanillaGeneration.writesChunksDirectly(feature)) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.gen.feature.ore", "id", id.toString()));
                 return 0;
             }

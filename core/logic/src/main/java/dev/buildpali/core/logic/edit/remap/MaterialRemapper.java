@@ -157,11 +157,33 @@ public class MaterialRemapper {
     private final boolean caseSensitive;
     private final RemapStats stats;
 
+    public static String normalizeToken(String token) {
+        if (token == null || token.trim().isEmpty()) return "";
+        String t = token.trim().toLowerCase(Locale.ROOT);
+        t = t.replaceAll("^[>\\-\\s]+|[>\\-\\s]+$", "");
+        if (t.endsWith("es") && (t.endsWith("ches") || t.endsWith("shes") || t.endsWith("xes"))) {
+            return t.substring(0, t.length() - 2); // birches -> birch
+        }
+        if (t.endsWith("chs")) {
+            return t.substring(0, t.length() - 1); // birchs -> birch
+        }
+        if (t.endsWith("ies")) {
+            return t.substring(0, t.length() - 3) + "y"; // cherries -> cherry
+        }
+        if (t.equals("glasses")) return "glass";
+        if (t.equals("greys") || t.equals("grey")) return "gray";
+        if (t.equals("light_greys") || t.equals("light_grey")) return "light_gray";
+        if (t.endsWith("s") && !t.endsWith("ss") && !t.equals("grass")) {
+            return t.substring(0, t.length() - 1); // oaks -> oak, spruces -> spruce, reds -> red, blues -> blue
+        }
+        return t;
+    }
+
     /**
      * Creates a new MaterialRemapper.
      *
-     * @param fromToken the token to replace (e.g., "oak")
-     * @param toToken the replacement token (e.g., "spruce")
+     * @param fromToken the token to replace (e.g., "oak" or "oaks")
+     * @param toToken the replacement token (e.g., "spruce" or "birches")
      * @param registryChecker predicate to check if a block ID exists in the registry
      */
     public MaterialRemapper(String fromToken, String toToken, Predicate<String> registryChecker) {
@@ -183,9 +205,16 @@ public class MaterialRemapper {
                            Function<String, Set<String>> propertyGetter,
                            Set<String> excludedBlocks,
                            boolean caseSensitive) {
-        this.fromToken = fromToken;
-        this.toToken = toToken;
-        this.searchToken = caseSensitive ? fromToken : (fromToken != null ? fromToken.toLowerCase(Locale.ROOT) : "");
+        if (!caseSensitive) {
+            String normFrom = normalizeToken(fromToken);
+            String normTo = normalizeToken(toToken);
+            this.fromToken = normFrom.isEmpty() ? fromToken : normFrom;
+            this.toToken = normTo.isEmpty() ? toToken : normTo;
+        } else {
+            this.fromToken = fromToken;
+            this.toToken = toToken;
+        }
+        this.searchToken = caseSensitive ? this.fromToken : (this.fromToken != null ? this.fromToken.toLowerCase(Locale.ROOT) : "");
         this.registryChecker = registryChecker;
         this.propertyGetter = propertyGetter;
         this.excludedBlocks = excludedBlocks != null ? excludedBlocks : Collections.emptySet();
@@ -211,40 +240,82 @@ public class MaterialRemapper {
             return RemapResult.skipped(blockId, SkipReason.EXCLUDED);
         }
 
-        // Check if block ID contains the from_token
-        String idToCheck = caseSensitive ? blockId : blockId.toLowerCase(Locale.ROOT);
-
-        if (!idToCheck.contains(searchToken)) {
+        // Perform dynamic string substitution
+        String targetId = performSubstitution(blockId);
+        if (targetId == null) {
             stats.recordSkip(SkipReason.NO_MATCH, null);
             return RemapResult.skipped(blockId, SkipReason.NO_MATCH);
         }
 
-        // Perform string substitution
-        String targetId = performSubstitution(blockId);
-
         // Validate target exists in registry
-        if (!registryChecker.test(targetId)) {
+        String validTargetId = null;
+        if (registryChecker.test(targetId)) {
+            validTargetId = targetId;
+        } else if (targetId.startsWith("minecraft:") && registryChecker.test(targetId.substring("minecraft:".length()))) {
+            validTargetId = targetId.substring("minecraft:".length());
+        } else if (!targetId.contains(":") && registryChecker.test("minecraft:" + targetId)) {
+            validTargetId = "minecraft:" + targetId;
+        }
+
+        if (validTargetId == null) {
             stats.recordSkip(SkipReason.TARGET_NOT_FOUND, targetId);
             return RemapResult.skipped(blockId, SkipReason.TARGET_NOT_FOUND);
         }
 
         // Preserve properties
-        Map<String, String> newProperties = preserveProperties(blockId, targetId, properties);
+        Map<String, String> newProperties = preserveProperties(blockId, validTargetId, properties);
 
-        stats.recordSuccess(blockId, targetId);
-        return RemapResult.success(blockId, targetId, newProperties);
+        stats.recordSuccess(blockId, validTargetId);
+        return RemapResult.success(blockId, validTargetId, newProperties);
     }
 
     /**
-     * Performs token substitution in the block ID.
+     * Performs token substitution in the block ID, with namespace awareness.
      */
     private String performSubstitution(String blockId) {
-        if (caseSensitive) {
-            return blockId.replace(fromToken, toToken);
-        } else {
-            // Case-insensitive replacement while preserving namespace case
-            return replaceIgnoreCase(blockId, fromToken, toToken);
+        if (blockId == null) return null;
+
+        int colon = blockId.indexOf(':');
+        String blockNs = colon >= 0 ? blockId.substring(0, colon) : null;
+        String blockPath = colon >= 0 ? blockId.substring(colon + 1) : blockId;
+
+        String fNs = null;
+        String fPath = fromToken;
+        int fColon = fromToken.indexOf(':');
+        if (fColon >= 0) {
+            fNs = fromToken.substring(0, fColon);
+            fPath = fromToken.substring(fColon + 1);
         }
+
+        String tNs = null;
+        String tPath = toToken;
+        int tColon = toToken.indexOf(':');
+        if (tColon >= 0) {
+            tNs = toToken.substring(0, tColon);
+            tPath = toToken.substring(tColon + 1);
+        }
+
+        if (fNs != null && blockNs != null && !blockNs.equalsIgnoreCase(fNs)) {
+            return null;
+        }
+
+        String targetPath;
+        if (caseSensitive) {
+            if (!blockPath.contains(fPath)) return null;
+            targetPath = blockPath.replace(fPath, tPath);
+        } else {
+            String lowerBlockPath = blockPath.toLowerCase(Locale.ROOT);
+            String lowerFPath = fPath.toLowerCase(Locale.ROOT);
+            if (!lowerBlockPath.contains(lowerFPath)) return null;
+            targetPath = replaceIgnoreCase(blockPath, fPath, tPath);
+        }
+
+        if (colon < 0 && tNs == null && fNs == null) {
+            return targetPath;
+        }
+
+        String targetNs = tNs != null ? tNs : (fNs != null && !fNs.equals("minecraft") && tNs == null ? "minecraft" : (blockNs != null ? blockNs : "minecraft"));
+        return targetNs + ":" + targetPath;
     }
 
     /**
@@ -469,11 +540,26 @@ public class MaterialRemapper {
         "blackstone", "polished_blackstone"
     };
 
+    /** All 16 Minecraft dye colors */
+    public static final String[] COLOR_TYPES = {
+        "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
+        "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"
+    };
+
+    /** Common color block suffixes */
+    public static final String[] COLOR_SUFFIXES = {
+        "_wool", "_carpet", "_concrete", "_concrete_powder", "_terracotta",
+        "_glazed_terracotta", "_stained_glass", "_stained_glass_pane",
+        "_bed", "_candle", "_candle_cake", "_banner", "_wall_banner", "_shulker_box"
+    };
+
     /** Common block suffixes that should have properties preserved */
     public static final String[] STATEFUL_SUFFIXES = {
         "_stairs", "_slab", "_door", "_trapdoor", "_fence_gate",
         "_button", "_pressure_plate", "_sign", "_wall_sign",
-        "_fence", "_wall", "_log", "_wood"
+        "_hanging_sign", "_wall_hanging_sign",
+        "_fence", "_wall", "_log", "_wood",
+        "_bed", "_candle", "_banner", "_wall_banner", "_glazed_terracotta", "_shulker_box"
     };
 
     /**

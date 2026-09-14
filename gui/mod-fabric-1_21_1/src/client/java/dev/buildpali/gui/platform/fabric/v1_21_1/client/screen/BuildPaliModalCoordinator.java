@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.container.FlowLayout;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 /**
  * 모달 오버레이 생명주기 관리자 (BuildPaliModalCoordinator)
@@ -42,9 +43,9 @@ public class BuildPaliModalCoordinator {
         settingsModalOverlay = null;
 
         // 모달 닫힘 시 OpenGL 상태 확실히 복원
-        com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
     }
 
     public void openCommandPaletteModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent, String initialQuery) {
@@ -79,6 +80,18 @@ public class BuildPaliModalCoordinator {
 
     public FlowLayout getSettingsOverlay() { return settingsModalOverlay; }
 
+    public FlowLayout getPatternOverlay() { return patternModalOverlay; }
+
+    public FlowLayout getActiveDimModalOverlay() {
+        if (settingsModalOverlay != null) return settingsModalOverlay;
+        if (patternModalOverlay != null) return patternModalOverlay;
+        return null;
+    }
+
+    public boolean isModalDimActive() {
+        return isSettingsOpen() || isPatternModalOpen();
+    }
+
     public void rebuildSettingsDetail() { if (settingsModal != null) settingsModal.rebuildDetail(); }
 
     public boolean isSettingsOpen() {
@@ -104,15 +117,16 @@ public class BuildPaliModalCoordinator {
     }
 
     public void closePatternModal() {
-        BuildPaliBlockPatternModal modal = patternModal;
         patternModal = null;
-        if (modal != null) {
-            modal.closeModal();
-        }
         if (patternModalOverlay != null && patternModalOverlay.parent() != null) {
             patternModalOverlay.parent().removeChild(patternModalOverlay);
         }
         patternModalOverlay = null;
+
+        // 모달 닫힘 시 OpenGL 상태 확실히 복원
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
     }
 
     public boolean isPatternModalOpen() {

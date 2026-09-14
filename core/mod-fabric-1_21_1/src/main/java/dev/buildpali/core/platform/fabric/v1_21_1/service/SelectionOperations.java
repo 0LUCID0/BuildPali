@@ -13,6 +13,7 @@ import java.util.Locale;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.block.Block;
 
 /**
  * SelectionOperations contains the mathematical and algorithmic logic
@@ -161,7 +162,7 @@ public final class SelectionOperations {
         Set<BlockPos> visited = new HashSet<>();
         Queue<BlockPos> queue = new LinkedList<>();
         queue.add(tpos); visited.add(tpos);
-        net.minecraft.block.Block targetBlock = targetState.getBlock();
+        Block targetBlock = targetState.getBlock();
         int minX = tpos.getX(), minY = tpos.getY(), minZ = tpos.getZ();
         int maxX = minX, maxY = minY, maxZ = minZ;
 

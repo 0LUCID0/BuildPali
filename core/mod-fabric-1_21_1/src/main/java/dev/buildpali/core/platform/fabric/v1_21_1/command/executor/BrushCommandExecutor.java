@@ -17,6 +17,8 @@ import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.brush.PaintBrush;
 
 /**
  * Executes brush commands and coordinates player tool bindings.
@@ -226,8 +228,8 @@ public final class BrushCommandExecutor {
 
             BrushManager manager = binding.manager();
             Block material = new FabricBlockImpl(blockName);
-            dev.buildpali.core.logic.brush.PaintBrush brush =
-                new dev.buildpali.core.logic.brush.PaintBrush(radius, material);
+            PaintBrush brush =
+                new PaintBrush(radius, material);
 
             if (manager.bindBrush(binding.playerId(), binding.itemId(), brush)) {
                 source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.paint_bound",
@@ -307,7 +309,7 @@ public final class BrushCommandExecutor {
             if (brush == null) {
                 return BrushLifecycleHandler.executeBrushApply(ctx);
             }
-            dev.buildpali.api.world.BlockPos3i target = BuildPaliCoreFabricMod.getHPosTarget(player);
+            BlockPos3i target = BuildPaliCoreFabricMod.getHPosTarget(player);
             if (target == null) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.brush.no_target"));
                 return 0;

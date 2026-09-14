@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliPanelDropdownHeader;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.texture.NativeImage;
@@ -11,6 +12,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
+import com.mojang.blaze3d.platform.GlStateManager;
 
 /**
  * 자동화 인게임 마인크래프트 테스트 하네스 러너.
@@ -85,9 +87,149 @@ public final class MinecraftTestHarnessRunner {
                     captureFrame(client, "buildpali_dropdown_large_live.png");
                 }
 
-                if (tickCount >= 110) {
+                if (tickCount == 98) {
+                    LOGGER.info("[TestHarness] Step 7: Opening Pattern Modal...");
+                    BuildPaliPanelDropdownHeader.setDropdownOpen(false);
+                    if (client.currentScreen instanceof BuildPaliOwoMainScreen bpScreen) {
+                        bpScreen.openPatternModal();
+                    }
+                }
+
+                if (tickCount == 115) {
+                    LOGGER.info("[TestHarness] Step 8: Capturing BuildPali Pattern Modal at large screen...");
+                    captureFrame(client, "buildpali_pattern_modal_live.png");
+                }
+
+                if (tickCount == 118) {
+                    if (client.currentScreen instanceof BuildPaliOwoMainScreen bpScreen) {
+                        bpScreen.closePatternModal();
+                    }
+                }
+
+                // Step 9: Selection Tool Options
+                if (tickCount == 125) {
+                    LOGGER.info("[TestHarness] Step 9: Activating Selection Tool...");
+                    EditorState st = EditorState.get();
+                    st.activateBoxSelectTool();
+                    if (client.currentScreen instanceof BuildPaliOwoMainScreen bpScreen) {
+                        bpScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
+                        bpScreen.rebuildAllDockTabs();
+                    }
+                }
+                if (tickCount == 135) {
+                    LOGGER.info("[TestHarness] Capturing Selection Tool Options...");
+                    captureFrame(client, "tool_options_selection.png");
+                }
+
+                // Step 10: Brush Sculpt Options
+                if (tickCount == 145) {
+                    LOGGER.info("[TestHarness] Step 10: Activating Brush Tool...");
+                    EditorState st = EditorState.get();
+                    st.brushType = "sphere";
+                    st.activateBrushPaintTool("sphere", "stone", 5);
+                    if (client.currentScreen instanceof BuildPaliOwoMainScreen bpScreen) {
+                        bpScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT);
+                        bpScreen.rebuildAllDockTabs();
+                    }
+                }
+                if (tickCount == 155) {
+                    LOGGER.info("[TestHarness] Capturing Brush Tool Options...");
+                    captureFrame(client, "tool_options_brush.png");
+                }
+
+                // Step 11: Shape Stamp Options
+                if (tickCount == 165) {
+                    LOGGER.info("[TestHarness] Step 11: Activating Shape Tool...");
+                    EditorState st = EditorState.get();
+                    st.activateShapeTool("cube", "stone", 5, 5);
+                    if (client.currentScreen instanceof BuildPaliOwoMainScreen bpScreen) {
+                        bpScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP);
+                        bpScreen.rebuildAllDockTabs();
+                    }
+                }
+                if (tickCount == 175) {
+                    LOGGER.info("[TestHarness] Capturing Shape Tool Options...");
+                    captureFrame(client, "tool_options_shape.png");
+                }
+
+                // Step 12: Terrain Options
+                if (tickCount == 185) {
+                    LOGGER.info("[TestHarness] Step 12: Activating Terrain Tool...");
+                    EditorState st = EditorState.get();
+                    st.brushType = "erosion";
+                    if (client.currentScreen instanceof BuildPaliOwoMainScreen bpScreen) {
+                        bpScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.TERRAIN);
+                        bpScreen.rebuildAllDockTabs();
+                    }
+                }
+                if (tickCount == 195) {
+                    LOGGER.info("[TestHarness] Capturing Terrain Tool Options...");
+                    captureFrame(client, "tool_options_terrain.png");
+                }
+
+                // Step 13: Edit Core / Operations Options
+                if (tickCount == 205) {
+                    LOGGER.info("[TestHarness] Step 13: Activating Edit Core Operations...");
+                    EditorState st = EditorState.get();
+                    st.activeTool = "operations";
+                    if (client.currentScreen instanceof BuildPaliOwoMainScreen bpScreen) {
+                        bpScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE);
+                        bpScreen.rebuildAllDockTabs();
+                    }
+                }
+                if (tickCount == 215) {
+                    LOGGER.info("[TestHarness] Capturing Edit Core Options...");
+                    captureFrame(client, "tool_options_edit.png");
+                }
+
+                // Step 14: Material Paint Options
+                if (tickCount == 225) {
+                    LOGGER.info("[TestHarness] Step 14: Activating Material Paint...");
+                    EditorState st = EditorState.get();
+                    st.activeTool = "pattern";
+                    if (client.currentScreen instanceof BuildPaliOwoMainScreen bpScreen) {
+                        bpScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.MATERIAL_PAINT);
+                        bpScreen.rebuildAllDockTabs();
+                    }
+                }
+                if (tickCount == 235) {
+                    LOGGER.info("[TestHarness] Capturing Material Paint Options...");
+                    captureFrame(client, "tool_options_pattern.png");
+                }
+
+                // Step 15: Mask Options
+                if (tickCount == 245) {
+                    LOGGER.info("[TestHarness] Step 15: Activating Mask...");
+                    EditorState st = EditorState.get();
+                    st.activeTool = "mask";
+                    if (client.currentScreen instanceof BuildPaliOwoMainScreen bpScreen) {
+                        bpScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.MASK);
+                        bpScreen.rebuildAllDockTabs();
+                    }
+                }
+                if (tickCount == 255) {
+                    LOGGER.info("[TestHarness] Capturing Mask Options...");
+                    captureFrame(client, "tool_options_mask.png");
+                }
+
+                // Step 16: Generate Options
+                if (tickCount == 265) {
+                    LOGGER.info("[TestHarness] Step 16: Activating Generate...");
+                    EditorState st = EditorState.get();
+                    st.activateTreePlantTool("oak");
+                    if (client.currentScreen instanceof BuildPaliOwoMainScreen bpScreen) {
+                        bpScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.GENERATE);
+                        bpScreen.rebuildAllDockTabs();
+                    }
+                }
+                if (tickCount == 275) {
+                    LOGGER.info("[TestHarness] Capturing Generate Options...");
+                    captureFrame(client, "tool_options_generate.png");
+                }
+
+                if (tickCount >= 290) {
                     captureDone = true;
-                    LOGGER.info("[TestHarness] All large screen captures completed! Shutting down...");
+                    LOGGER.info("[TestHarness] All large screen and tool option captures completed! Shutting down...");
                     client.scheduleStop();
                 }
             }
@@ -158,7 +300,7 @@ public final class MinecraftTestHarnessRunner {
 
     private static void captureFrame(MinecraftClient client, String fileName) {
         try {
-            File outDir = new File("C:/Users/kjm28/.gemini/antigravity/brain/475fc74b-30a5-4409-93cb-9c7bfceb683b");
+            File outDir = new File("C:/Users/kjm28/.gemini/antigravity/brain/66f18eb3-cb76-4c27-b4b3-561c09c65b3d");
             if (!outDir.exists()) {
                 outDir.mkdirs();
             }
@@ -175,7 +317,7 @@ public final class MinecraftTestHarnessRunner {
 
     private static void captureGlScreen(MinecraftClient client, String fileName) {
         try {
-            File outDir = new File("C:/Users/kjm28/.gemini/antigravity/brain/475fc74b-30a5-4409-93cb-9c7bfceb683b");
+            File outDir = new File("C:/Users/kjm28/.gemini/antigravity/brain/66f18eb3-cb76-4c27-b4b3-561c09c65b3d");
             if (!outDir.exists()) {
                 outDir.mkdirs();
             }
@@ -200,7 +342,7 @@ public final class MinecraftTestHarnessRunner {
             pointerField.setAccessible(true);
             long pointer = pointerField.getLong(image);
 
-            com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(org.lwjgl.opengl.GL30C.GL_FRAMEBUFFER, 0);
+            GlStateManager._glBindFramebuffer(org.lwjgl.opengl.GL30C.GL_FRAMEBUFFER, 0);
             org.lwjgl.opengl.GL11C.glReadBuffer(org.lwjgl.opengl.GL11C.GL_BACK);
             org.lwjgl.opengl.GL11C.glReadPixels(0, 0, w, h, org.lwjgl.opengl.GL11C.GL_RGBA, org.lwjgl.opengl.GL11C.GL_UNSIGNED_BYTE, pointer);
 

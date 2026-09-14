@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.minecraft.text.Text;
 
 /**
  * 🧱 BE(베드락 에디터) 스타일 블록 패턴 데이터 모델.
@@ -30,12 +31,12 @@ public class BlockPatternModel {
             this.descKey = descKey;
         }
 
-        public net.minecraft.text.Text getLabel() {
-            return net.minecraft.text.Text.translatable(labelKey);
+        public Text getLabel() {
+            return Text.translatable(labelKey);
         }
 
-        public net.minecraft.text.Text getDescription() {
-            return net.minecraft.text.Text.translatable(descKey);
+        public Text getDescription() {
+            return Text.translatable(descKey);
         }
     }
 
@@ -87,9 +88,8 @@ public class BlockPatternModel {
     private final List<Runnable> listeners = new ArrayList<>();
 
     public BlockPatternModel() {
-        // 기본 2개 블록
-        entries.add(new PatternEntry("stone", 70.0));
-        entries.add(new PatternEntry("cobblestone", 30.0));
+        // 0(단일 블록)에서부터 시작
+        entries.add(new PatternEntry("stone", 100.0));
     }
 
     public List<PatternEntry> getEntries() {

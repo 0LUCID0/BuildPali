@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 
 import java.util.Random;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * 에디터 뷰포트 도구 및 브러시/도형/클립보드 상태.
@@ -69,13 +71,13 @@ public class EditorToolState extends EditorSelectionState {
         this.shapePreviewHeight   = height;
         this.shapePreviewActive   = true;
         this.activeTool           = "shape";
-        showToast(net.minecraft.text.Text.translatable("gui.tool_state.shape_active").getString(), false);
+        showToast(Text.translatable("gui.tool_state.shape_active").getString(), false);
     }
 
     public void deactivateShapeTool() {
         this.shapePreviewActive = false;
         if ("shape".equals(this.activeTool)) this.activeTool = "";
-        showToast(net.minecraft.text.Text.translatable("gui.tool_state.shape_inactive").getString(), false);
+        showToast(Text.translatable("gui.tool_state.shape_inactive").getString(), false);
     }
 
     // ── Selection Pos 지정 도구 ──────────────────────────
@@ -86,7 +88,7 @@ public class EditorToolState extends EditorSelectionState {
         this.selectionPosToolActive = true;
         this.selectionPosToolIndex  = (posIndex == 2) ? 2 : 1;
         this.activeTool             = "sel_pos" + this.selectionPosToolIndex;
-        showToast(net.minecraft.text.Text.translatable("gui.tool_state.pos_active", this.selectionPosToolIndex).getString(), false);
+        showToast(Text.translatable("gui.tool_state.pos_active", this.selectionPosToolIndex).getString(), false);
     }
 
     public void deactivateSelectionPosTool() {
@@ -116,7 +118,7 @@ public class EditorToolState extends EditorSelectionState {
         this.brushRadius = this.meshDeformRadius;
         this.brushType   = this.meshDeformOp;
         this.activeTool  = "mesh_deform";
-        showToast(net.minecraft.text.Text.translatable("gui.tool_state.mesh_deform", this.meshDeformOp, this.meshDeformRadius).getString(), false);
+        showToast(Text.translatable("gui.tool_state.mesh_deform", this.meshDeformOp, this.meshDeformRadius).getString(), false);
     }
 
     public void deactivateMeshDeformTool() {
@@ -147,7 +149,7 @@ public class EditorToolState extends EditorSelectionState {
         this.brushRadius       = 4;
         this.brushType         = "biome";
         this.activeTool        = "biome_paint";
-        showToast(net.minecraft.text.Text.translatable("gui.tool_state.biome", this.biomeToolId.replace("minecraft:", ""), (fillMode ? " §7[Fill]" : " §7[Set]")).getString(), false);
+        showToast(Text.translatable("gui.tool_state.biome", this.biomeToolId.replace("minecraft:", ""), (fillMode ? " §7[Fill]" : " §7[Set]")).getString(), false);
     }
 
     public void deactivateBiomeTool() {
@@ -171,8 +173,8 @@ public class EditorToolState extends EditorSelectionState {
         if (mode != null) this.clentMode = mode;
         this.clentToolActive = true;
         this.activeTool      = "clentaminator";
-        showToast(net.minecraft.text.Text.translatable("gui.tool_state.clent",
-            net.minecraft.text.Text.translatable("gui.panel.clent.mode." + this.clentMode).getString()).getString(), false);
+        showToast(Text.translatable("gui.tool_state.clent",
+            Text.translatable("gui.panel.clent.mode." + this.clentMode).getString()).getString(), false);
     }
 
     public void deactivateClentaminator() {
@@ -199,7 +201,7 @@ public class EditorToolState extends EditorSelectionState {
         this.treePlantType       = type == null ? "oak" : type;
         this.treePlantToolActive = true;
         this.activeTool          = "tree_plant";
-        showToast(net.minecraft.text.Text.translatable("gui.tool_state.tree_plant", this.treePlantType).getString(), false);
+        showToast(Text.translatable("gui.tool_state.tree_plant", this.treePlantType).getString(), false);
     }
 
     public void deactivateTreePlantTool() {
@@ -210,7 +212,7 @@ public class EditorToolState extends EditorSelectionState {
     public void rerollTreeSalt() {
         long s = System.nanoTime() ^ java.util.concurrent.ThreadLocalRandom.current().nextLong();
         this.treePlantSalt = (s == 0L) ? 1L : s;
-        showToast(net.minecraft.text.Text.translatable("gui.tool_state.tree_reroll").getString(), false);
+        showToast(Text.translatable("gui.tool_state.tree_reroll").getString(), false);
     }
 
     // ── 브러시 상태 ─────────────────────────────────────
@@ -297,7 +299,7 @@ public class EditorToolState extends EditorSelectionState {
     /** 뷰포트 드래그로 선택 상자(pos1→pos2)를 잡는 도구 arm. */
     public void activateBoxSelectTool() {
         this.activeTool = "box_select";
-        showToast(net.minecraft.text.Text.translatable("gui.tool_state.box_select").getString(), false);
+        showToast(Text.translatable("gui.tool_state.box_select").getString(), false);
     }
 
     /** 뷰포트 드래그 페인트용 브러시 arm — 실제 바인딩(editor_action configure 패킷)은 뷰 레이어에서. */
@@ -307,7 +309,7 @@ public class EditorToolState extends EditorSelectionState {
         this.brushRadius = Math.max(1, radius);
         this.brushActive = true;
         this.activeTool  = "left_brush";
-        showToast(net.minecraft.text.Text.translatable("gui.tool_state.brush_paint", this.brushType, this.brushRadius).getString(), false);
+        showToast(Text.translatable("gui.tool_state.brush_paint", this.brushType, this.brushRadius).getString(), false);
     }
 
     /**
@@ -318,21 +320,21 @@ public class EditorToolState extends EditorSelectionState {
     public void armPastePlacement() {
         deactivateActiveTool();   // one tool at a time (clears the flag-based tools too)
         this.activeTool = "paste_place";
-        showToast(net.minecraft.text.Text.translatable("gui.tool_state.paste_place").getString(), false);
+        showToast(Text.translatable("gui.tool_state.paste_place").getString(), false);
     }
 
     /** Magic Select: each click in the viewport selects the clicked block and the same blocks touching it. */
     /** Lasso select: the clicked blocks, in order; "finish" makes their polygon the selection. */
-    public final java.util.List<net.minecraft.util.math.BlockPos> lassoPoints = new java.util.ArrayList<>();
+    public final java.util.List<BlockPos> lassoPoints = new java.util.ArrayList<>();
     /** How many blocks up from the lowest clicked point the lasso selection reaches. */
     public int lassoHeight = 8;
     /** Ruler: its two ends (B null while the second click is awaited). */
-    public net.minecraft.util.math.BlockPos rulerA, rulerB;
+    public BlockPos rulerA, rulerB;
 
     /** Stamping blueprints: turn the clipboard a random quarter after each placement. */
     public boolean stampRandomRotate = false;
     /** Path tool: its points in click order, how thick the path is, and how tight it curves. */
-    public final java.util.List<net.minecraft.util.math.BlockPos> pathPoints = new java.util.ArrayList<>();
+    public final java.util.List<BlockPos> pathPoints = new java.util.ArrayList<>();
     public int pathThickness = 0;
     public double pathTension = 0.5;
 
@@ -340,7 +342,7 @@ public class EditorToolState extends EditorSelectionState {
         deactivateActiveTool();
         pathPoints.clear();
         this.activeTool = "path";
-        showToast(net.minecraft.text.Text.translatable("gui.tool_state.path").getString(), false);
+        showToast(Text.translatable("gui.tool_state.path").getString(), false);
     }
 
     /** Display entities (the block panel): what the next one is, and which one is picked. */
@@ -356,14 +358,14 @@ public class EditorToolState extends EditorSelectionState {
     public void activateFreehandSelectTool() {
         deactivateActiveTool();
         this.activeTool = "freehand_select";
-        showToast(net.minecraft.text.Text.translatable("gui.tool_state.freehand").getString(), false);
+        showToast(Text.translatable("gui.tool_state.freehand").getString(), false);
     }
 
     public void activateLassoTool() {
         deactivateActiveTool();
         lassoPoints.clear();
         this.activeTool = "lasso_select";
-        showToast(net.minecraft.text.Text.translatable("gui.tool_state.lasso").getString(), false);
+        showToast(Text.translatable("gui.tool_state.lasso").getString(), false);
     }
 
     public void activateRulerTool() {
@@ -371,7 +373,30 @@ public class EditorToolState extends EditorSelectionState {
         rulerA = null;
         rulerB = null;
         this.activeTool = "ruler";
-        showToast(net.minecraft.text.Text.translatable("gui.tool_state.ruler").getString(), false);
+        showToast(Text.translatable("gui.tool_state.ruler").getString(), false);
+    }
+
+    // ── 3D 직선 (Line) & 현수선 (Catenary) 뷰포트 도구 ───
+    public BlockPos lineStart = null;
+    public String linePattern = "stone";
+
+    public BlockPos catenaryStart = null;
+    public double catenarySlack = 1.2;
+    public int catenaryThickness = 0;
+    public String catenaryPattern = "chain";
+
+    public void activateLineTool() {
+        deactivateActiveTool();
+        lineStart = null;
+        this.activeTool = "line";
+        showToast(Text.translatable("gui.toast.line_active").getString(), false);
+    }
+
+    public void activateCatenaryTool() {
+        deactivateActiveTool();
+        catenaryStart = null;
+        this.activeTool = "catenary";
+        showToast(Text.translatable("gui.toast.catenary_active").getString(), false);
     }
 
     /** "dx 3  dy 0  dz 4  = 5.0 blocks" for the ruler's two ends (inclusive block counts too). */
@@ -379,14 +404,14 @@ public class EditorToolState extends EditorSelectionState {
         if (rulerA == null || rulerB == null) return "";
         int dx = Math.abs(rulerB.getX() - rulerA.getX()), dy = Math.abs(rulerB.getY() - rulerA.getY()), dz = Math.abs(rulerB.getZ() - rulerA.getZ());
         double len = Math.sqrt((double) dx * dx + (double) dy * dy + (double) dz * dz);
-        return net.minecraft.text.Text.translatable("gui.tool_state.ruler_readout", dx, dy, dz,
+        return Text.translatable("gui.tool_state.ruler_readout", dx, dy, dz,
             String.format(java.util.Locale.ROOT, "%.1f", len), dx + 1, dy + 1, dz + 1).getString();
     }
 
     public void activateMagicSelectTool() {
         deactivateActiveTool();
         this.activeTool = "magic_select";
-        showToast(net.minecraft.text.Text.translatable("gui.tool_state.magic_select").getString(), false);
+        showToast(Text.translatable("gui.tool_state.magic_select").getString(), false);
     }
 
     public void deactivateActiveTool() {

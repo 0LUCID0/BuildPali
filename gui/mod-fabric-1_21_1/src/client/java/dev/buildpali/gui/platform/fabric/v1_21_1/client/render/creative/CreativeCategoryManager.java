@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
+import net.minecraft.text.Text;
 
 /**
  * 크리에이티브 카테고리 관리 클래스
@@ -88,7 +89,7 @@ public class CreativeCategoryManager {
         private final String translationKey;
         CreativeCategory(String translationKey) { this.translationKey = translationKey; }
         abstract boolean matches(Item item);
-        public String getLabel() { return net.minecraft.text.Text.translatable(translationKey).getString(); }
+        public String getLabel() { return Text.translatable(translationKey).getString(); }
     }
 
     private static final CreativeCategory[] CATEGORY_ORDER = CreativeCategory.values();

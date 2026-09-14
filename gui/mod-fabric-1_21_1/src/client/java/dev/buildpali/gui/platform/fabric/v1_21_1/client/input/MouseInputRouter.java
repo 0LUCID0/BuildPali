@@ -20,6 +20,9 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.item.ItemStack;
 
 import java.util.List;
+import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.SlotPositionCalculator;
+import net.minecraft.text.Text;
 
 /**
  * Handles mouse click, drag, scroll, and release routing.
@@ -299,8 +302,8 @@ public final class MouseInputRouter {
                 if (manager != null) {
                     DockablePanel panel = manager.getActivePanel();
                     if (panel != null && panel.panelType == DockablePanel.PanelType.INVENTORY) {
-                        int[] firstSlotPos = dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.SlotPositionCalculator.getSlotScreenPosition(0, panel);
-                        int[] lastSlotPos = dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.SlotPositionCalculator.getSlotScreenPosition(8, panel);
+                        int[] firstSlotPos = SlotPositionCalculator.getSlotScreenPosition(0, panel);
+                        int[] lastSlotPos = SlotPositionCalculator.getSlotScreenPosition(8, panel);
 
                         if (firstSlotPos != null && lastSlotPos != null) {
                             int SLOT_SIZE = 18;
@@ -324,6 +327,12 @@ public final class MouseInputRouter {
         }
 
         if (isInCenterArea(mouseX, mouseY, viewport.x, viewport.y, viewport.width, viewport.height)) {
+            EditorState est = EditorState.get();
+            if ("catenary".equals(est.activeTool) && est.catenaryStart != null) {
+                est.catenarySlack = Math.clamp(est.catenarySlack + (vertical > 0 ? 0.05 : -0.05), 1.0, 5.0);
+                est.showToast(Text.translatable("gui.toast.catenary_wheel", est.catenarySlack).getString(), false);
+                return true;
+            }
             cameraController.handleDolly(client, -vertical);
             return true;
         }
@@ -417,7 +426,7 @@ public final class MouseInputRouter {
         ViewportBounds vp = getViewportBounds();
         if (!isInCenterArea(mouseX, mouseY, vp.x, vp.y, vp.width, vp.height)) return;
         st.strokePaintActive = true;
-        dev.buildpali.gui.integration.GuiEditorPackets.strokeBegin();
+        GuiEditorPackets.strokeBegin();
     }
 
     /** 스트로크를 닫아 이번 드래그의 모든 편집을 하나의 undo 로 합친다. */
@@ -425,7 +434,7 @@ public final class MouseInputRouter {
         EditorState st = EditorState.get();
         if (!st.strokePaintActive) return;
         st.strokePaintActive = false;
-        dev.buildpali.gui.integration.GuiEditorPackets.strokeEnd();
+        GuiEditorPackets.strokeEnd();
     }
 
     private boolean handlePropertiesPanelClick(double mouseX, double mouseY, List<TabManager> tabManagers) {

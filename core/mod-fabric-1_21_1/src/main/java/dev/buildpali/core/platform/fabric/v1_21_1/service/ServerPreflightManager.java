@@ -9,6 +9,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.BlockCountEstimator;
 
 /**
  * 대용량 블록 작업 사전 확인(Preflight) 및 제한 경고 전담 매니저.
@@ -57,7 +58,7 @@ public final class ServerPreflightManager {
             String id = player.getUuidAsString();
             int limit = UtilCommands.getPlayerLimit(id);
             if (limit < 0) return false;   // unlimited
-            int blocks = dev.buildpali.core.platform.fabric.v1_21_1.command.BlockCountEstimator.estimate(
+            int blocks = BlockCountEstimator.estimate(
                 command, ServerSelectionCoordinator.getPlayerSelection(id));
             if (blocks <= limit) return false;
             PENDING_ACTIONS.put(id, new PendingAction(action, command, blocks, 60_000L));

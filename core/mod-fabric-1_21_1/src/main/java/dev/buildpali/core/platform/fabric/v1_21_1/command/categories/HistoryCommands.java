@@ -15,6 +15,15 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.history.Uni
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
+import com.mojang.authlib.GameProfile;
+import com.mojang.brigadier.context.CommandContext;
+import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.core.logic.history.ChangeSetImpl;
+import dev.buildpali.core.logic.history.CompoundChangeSet;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.HistoryBrowse;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.HistoryRollback;
+import net.minecraft.command.CommandSource;
 
 /**
  * History commands - unified history management for all operations.
@@ -39,7 +48,7 @@ public final class HistoryCommands {
     }
 
     /** /bp history rollback: the named player (online, or known to the server) by UUID. */
-    private static int rollback(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int minutes, int radius) {
+    private static int rollback(CommandContext<ServerCommandSource> ctx, int minutes, int radius) {
         ServerPlayerEntity caller = ctx.getSource().getPlayer();
         if (caller == null) return 0;
         String name = StringArgumentType.getString(ctx, "player");
@@ -47,7 +56,7 @@ public final class HistoryCommands {
         var online = server.getPlayerManager().getPlayer(name);
         java.util.UUID id = online != null ? online.getUuid()
             : server.getUserCache() == null ? null
-            : server.getUserCache().findByName(name).map(com.mojang.authlib.GameProfile::getId).orElse(null);
+            : server.getUserCache().findByName(name).map(GameProfile::getId).orElse(null);
         if (id == null) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.history.rollback.unknown", "player", name));
             return 0;
@@ -58,22 +67,22 @@ public final class HistoryCommands {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("error.no_permission"));
             return 0;
         }
-        return dev.buildpali.core.platform.fabric.v1_21_1.service.HistoryRollback.rollback(caller, id.toString(), name, minutes, radius) > 0 ? 1 : 0;
+        return HistoryRollback.rollback(caller, id.toString(), name, minutes, radius) > 0 ? 1 : 0;
     }
 
     /** /bp history list: yours, or (with the permission) a named player's. */
-    private static int listHistory(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, String name, int page) {
+    private static int listHistory(CommandContext<ServerCommandSource> ctx, String name, int page) {
         ServerPlayerEntity caller = ctx.getSource().getPlayer();
         if (caller == null) return 0;
         if (name == null) {
-            return dev.buildpali.core.platform.fabric.v1_21_1.service.HistoryBrowse.list(caller, caller.getUuidAsString(),
+            return HistoryBrowse.list(caller, caller.getUuidAsString(),
                 caller.getGameProfile().getName(), true, page) > 0 ? 1 : 0;
         }
         var server = ctx.getSource().getServer();
         var online = server.getPlayerManager().getPlayer(name);
         java.util.UUID id = online != null ? online.getUuid()
             : server.getUserCache() == null ? null
-            : server.getUserCache().findByName(name).map(com.mojang.authlib.GameProfile::getId).orElse(null);
+            : server.getUserCache().findByName(name).map(GameProfile::getId).orElse(null);
         if (id == null) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.history.rollback.unknown", "player", name));
             return 0;
@@ -83,15 +92,15 @@ public final class HistoryCommands {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("error.no_permission"));
             return 0;
         }
-        return dev.buildpali.core.platform.fabric.v1_21_1.service.HistoryBrowse.list(caller, id.toString(), name, own, page) > 0 ? 1 : 0;
+        return HistoryBrowse.list(caller, id.toString(), name, own, page) > 0 ? 1 : 0;
     }
 
     /** /bp history find: everyone's edits with the permission, your own without. */
-    private static int findHistory(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int radius, int minutes) {
+    private static int findHistory(CommandContext<ServerCommandSource> ctx, int radius, int minutes) {
         ServerPlayerEntity caller = ctx.getSource().getPlayer();
         if (caller == null) return 0;
         boolean everyone = BuildPaliCoreFabricMod.hasPermission(ctx.getSource(), "buildpali.history.find.others", 3);
-        return dev.buildpali.core.platform.fabric.v1_21_1.service.HistoryBrowse.showFind(caller, radius, minutes, everyone) > 0 ? 1 : 0;
+        return HistoryBrowse.showFind(caller, radius, minutes, everyone) > 0 ? 1 : 0;
     }
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
@@ -242,17 +251,17 @@ public final class HistoryCommands {
             .executes(ctx -> {
                 ServerPlayerEntity p = ctx.getSource().getPlayer();
                 if (p == null) return 0;
-                var list = dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices.getHistoryService().undoList(p.getUuidAsString(), 1);
+                var list = CommandServices.getHistoryService().undoList(p.getUuidAsString(), 1);
                 if (list.isEmpty()) {
                     p.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.distr.none"), false);
                     return 0;
                 }
                 java.util.Map<String, Integer> placed = new java.util.TreeMap<>(), removed = new java.util.TreeMap<>();
-                java.util.ArrayDeque<dev.buildpali.api.history.ChangeSet> todo = new java.util.ArrayDeque<>(list);
+                java.util.ArrayDeque<ChangeSet> todo = new java.util.ArrayDeque<>(list);
                 while (!todo.isEmpty()) {
                     var cs = todo.poll();
-                    if (cs instanceof dev.buildpali.core.logic.history.CompoundChangeSet compound) todo.addAll(compound.getChildren());
-                    if (!(cs instanceof dev.buildpali.core.logic.history.ChangeSetImpl impl)) continue;
+                    if (cs instanceof CompoundChangeSet compound) todo.addAll(compound.getChildren());
+                    if (!(cs instanceof ChangeSetImpl impl)) continue;
                     for (var change : impl.getBlockChangesInternal().values()) {
                         String after = change.getAfter() == null ? "minecraft:air" : change.getAfter().getId();
                         String before = change.getBefore() == null ? "minecraft:air" : change.getBefore().getId();
@@ -271,7 +280,7 @@ public final class HistoryCommands {
         //     Another player's edits need buildpali.history.rollback.others (level 3)
         history.then(CommandManager.literal("rollback")
             .then(CommandManager.argument("player", StringArgumentType.word())
-                .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(
+                .suggests((ctx, b) -> CommandSource.suggestMatching(
                     ctx.getSource().getServer().getPlayerManager().getPlayerNames(), b))
                 .executes(ctx -> rollback(ctx, 60, -1))
                 .then(CommandManager.argument("minutes", IntegerArgumentType.integer(1, 60 * 24 * 7))
@@ -287,7 +296,7 @@ public final class HistoryCommands {
             .then(CommandManager.argument("page", IntegerArgumentType.integer(1))
                 .executes(ctx -> listHistory(ctx, null, IntegerArgumentType.getInteger(ctx, "page"))))
             .then(CommandManager.argument("player", StringArgumentType.word())
-                .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(
+                .suggests((ctx, b) -> CommandSource.suggestMatching(
                     ctx.getSource().getServer().getPlayerManager().getPlayerNames(), b))
                 .executes(ctx -> listHistory(ctx, StringArgumentType.getString(ctx, "player"), 1))
                 .then(CommandManager.argument("page", IntegerArgumentType.integer(1))
@@ -318,9 +327,9 @@ public final class HistoryCommands {
                     })
                     .executes(ctx -> HistorySnapshotHandler.executeSnapUse(ctx, StringArgumentType.getString(ctx, "name")))))
             .then(CommandManager.literal("sel")
-                .then(CommandManager.argument("index", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
+                .then(CommandManager.argument("index", IntegerArgumentType.integer(1))
                     .executes(ctx -> HistorySnapshotHandler.executeSnapSel(ctx,
-                        com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(ctx, "index")))))
+                        IntegerArgumentType.getInteger(ctx, "index")))))
             .then(CommandManager.literal("before")
                 .then(CommandManager.argument("time", StringArgumentType.greedyString())
                     .executes(ctx -> HistorySnapshotHandler.executeSnapTime(ctx, true, StringArgumentType.getString(ctx, "time")))))

@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
+import dev.buildpali.api.world.Vector3f;
 
 /**
  * The context an edit session hands its patterns: the world (for patterns that look
@@ -56,7 +57,7 @@ public final class SessionPatternContext implements PatternContext {
 
         @Override public UUID getUniqueId() { return id; }
         @Override public String getName() { return name; }
-        @Override public dev.buildpali.api.world.Vector3f getPosition() { return null; }
+        @Override public Vector3f getPosition() { return null; }
         @Override public BlockPos3i getBlockPosition() { return null; }
         @Override public void sendMessage(String message) { }
         @Override public boolean hasPermission(String permission) { return false; }

@@ -13,17 +13,59 @@ import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 
 import java.util.function.BiFunction;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.buildpali.api.edit.pattern.Pattern;
+import dev.buildpali.core.logic.brush.BrushTransform;
+import dev.buildpali.core.logic.brush.CatenaryBrush;
+import dev.buildpali.core.logic.brush.DeformBrush;
+import dev.buildpali.core.logic.brush.HeightmapBrush;
+import dev.buildpali.core.logic.brush.ImageBrush;
+import dev.buildpali.core.logic.brush.MorphBrush;
+import dev.buildpali.core.logic.brush.RecursiveBrush;
+import dev.buildpali.core.logic.brush.ShatterBrush;
+import dev.buildpali.core.logic.brush.SnowSmoothBrush;
+import dev.buildpali.core.logic.brush.SplineBrush;
+import dev.buildpali.core.logic.brush.StencilBrush;
+import dev.buildpali.core.logic.brush.SurfaceBrush;
+import dev.buildpali.core.logic.brush.SurfaceSplineBrush;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.CircleBrush;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.CommandBrush;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ItemUseBrush;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.PopulateBrush;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.PullBrush;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.StructureBrush;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SweepBrush;
+import dev.buildpali.core.platform.fabric.v1_21_1.event.BrushEventHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushExtras;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.ScrollActions;
+import net.minecraft.command.CommandSource;
+import net.minecraft.command.argument.IdentifierArgumentType;
+import net.minecraft.item.Items;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.text.ClickEvent;
+import net.minecraft.text.HoverEvent;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.math.Direction;
 
 public final class BrushCommands {
 
     private BrushCommands() {}
 
-    private static int bindCircle(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int radius, boolean filled) {
+    private static int bindCircle(CommandContext<ServerCommandSource> ctx, int radius, boolean filled) {
         try {
-            var pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
-                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock);
-            return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.CircleBrush(radius, pattern, filled));
+            var pattern = PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
+                ShapeBlockResolver::resolveBlock);
+            return ProceduralBrushHandler.bindSimple(ctx,
+                new CircleBrush(radius, pattern, filled));
         } catch (Exception e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
             return 0;
@@ -35,23 +77,23 @@ public final class BrushCommands {
         var player = ctx.getSource().getPlayer();
         var manager = BrushCommandExecutor.getBrushManager();
         if (player == null || manager == null) return 0;
-        if (!dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes.validName(name)) {
+        if (!BrushRecipes.validName(name)) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.brush.saved.bad_name", "name", name));
             return 0;
         }
-        String item = net.minecraft.registry.Registries.ITEM.getId(player.getMainHandStack().getItem()).toString();
+        String item = Registries.ITEM.getId(player.getMainHandStack().getItem()).toString();
         var brush = manager.getPlayerBrush(player.getUuidAsString(), item);
         if (brush == null) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.brush.not_bound", "item", item));
             return 0;
         }
-        var lines = dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes.recipe(player, item, brush);
+        var lines = BrushRecipes.recipe(player, item, brush);
         if (lines == null) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.brush.saved.no_recipe", "item", item));
             return 0;
         }
         try {
-            dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes.save(name, brush.getDisplayName(), lines);
+            BrushRecipes.save(name, brush.getDisplayName(), lines);
         } catch (java.io.IOException e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
@@ -66,7 +108,7 @@ public final class BrushCommands {
         if (ctx.getSource().getPlayer() == null) return 0;
         int ran;
         try {
-            ran = dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes.load(ctx.getSource(), name);
+            ran = BrushRecipes.load(ctx.getSource(), name);
         } catch (java.io.IOException e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", e.getMessage()));
             return 0;
@@ -82,20 +124,20 @@ public final class BrushCommands {
 
     /** /bp brush saved: the saved brushes, each with a load to click. */
     private static int listSavedBrushes(CommandContext<ServerCommandSource> ctx) {
-        var saved = dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes.saved();
+        var saved = BrushRecipes.saved();
         if (saved.isEmpty()) {
             ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.saved.none"), false);
             return 0;
         }
-        net.minecraft.text.MutableText out = BuildPaliCoreFabricMod.msg("msg.brush.saved.title", "count", String.valueOf(saved.size()));
+        MutableText out = BuildPaliCoreFabricMod.msg("msg.brush.saved.title", "count", String.valueOf(saved.size()));
         saved.forEach((name, desc) -> {
             String cmd = "/bp brush load " + name;
-            out.append(net.minecraft.text.Text.literal("\n "))
-                .append(net.minecraft.text.Text.literal("[" + name + "]").formatted(net.minecraft.util.Formatting.AQUA)
-                    .styled(st -> st.withClickEvent(new net.minecraft.text.ClickEvent(net.minecraft.text.ClickEvent.Action.RUN_COMMAND, cmd))
-                        .withHoverEvent(new net.minecraft.text.HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT,
-                            net.minecraft.text.Text.literal(cmd)))))
-                .append(net.minecraft.text.Text.literal(" " + desc).formatted(net.minecraft.util.Formatting.GRAY));
+            out.append(Text.literal("\n "))
+                .append(Text.literal("[" + name + "]").formatted(Formatting.AQUA)
+                    .styled(st -> st.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, cmd))
+                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                            Text.literal(cmd)))))
+                .append(Text.literal(" " + desc).formatted(Formatting.GRAY));
         });
         ctx.getSource().sendFeedback(() -> out, false);
         return saved.size();
@@ -106,7 +148,7 @@ public final class BrushCommands {
         var player = ctx.getSource().getPlayer();
         var manager = BrushCommandExecutor.getBrushManager();
         if (player == null || manager == null) return 0;
-        String item = net.minecraft.registry.Registries.ITEM.getId(player.getMainHandStack().getItem()).toString();
+        String item = Registries.ITEM.getId(player.getMainHandStack().getItem()).toString();
         var brush = manager.getPlayerBrush(player.getUuidAsString(), item);
         if (brush == null) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.brush.not_bound", "item", item));
@@ -116,11 +158,11 @@ public final class BrushCommands {
         boolean off = v.equalsIgnoreCase("none");
         try {
             if (source) {
-                if (!off) dev.buildpali.core.logic.edit.mask.MaskParser.parse(v);   // refused now, not at the dab
-                dev.buildpali.core.platform.fabric.v1_21_1.service.BrushExtras.setSourceMask(brush, off ? null : v);
+                if (!off) MaskParser.parse(v);   // refused now, not at the dab
+                BrushExtras.setSourceMask(brush, off ? null : v);
             } else {
-                dev.buildpali.core.platform.fabric.v1_21_1.service.BrushExtras.setTransform(brush,
-                    off ? null : dev.buildpali.core.logic.brush.BrushTransform.parse(v));
+                BrushExtras.setTransform(brush,
+                    off ? null : BrushTransform.parse(v));
             }
         } catch (Exception e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
@@ -133,7 +175,7 @@ public final class BrushCommands {
 
     /** Runs the brush line, then moves what it bound to the held item's left click; the right-click brush stays. */
     private static int bindSecondary(CommandContext<ServerCommandSource> ctx, CommandDispatcher<ServerCommandSource> dispatcher,
-                                     String line) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+                                     String line) throws CommandSyntaxException {
         var player = ctx.getSource().getPlayer();
         var manager = BrushCommandExecutor.getBrushManager();
         if (player == null || manager == null) return 0;
@@ -143,12 +185,12 @@ public final class BrushCommands {
             return 0;
         }
         String id = player.getUuidAsString();
-        String item = net.minecraft.registry.Registries.ITEM.getId(held.getItem()).toString();
+        String item = Registries.ITEM.getId(held.getItem()).toString();
         var right = manager.getPlayerBrush(id, item);
         dispatcher.execute("bp brush " + line, ctx.getSource());
         var made = manager.getPlayerBrush(id, item);
         if (made == null || made == right) return 0;   // the brush line failed and said why
-        manager.bindBrush(id, item + dev.buildpali.core.platform.fabric.v1_21_1.event.BrushEventHandler.SECONDARY, made);
+        manager.bindBrush(id, item + BrushEventHandler.SECONDARY, made);
         if (right != null) manager.bindBrush(id, item, right);
         else manager.unbindBrush(id, item);
         ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.secondary", "brush", made.getDisplayName(), "item", item), false);
@@ -156,24 +198,24 @@ public final class BrushCommands {
     }
 
     private static int bindItem(CommandContext<ServerCommandSource> ctx, int radius, int density, String faceName) {
-        var id = net.minecraft.command.argument.IdentifierArgumentType.getIdentifier(ctx, "item");
-        var item = net.minecraft.registry.Registries.ITEM.getOrEmpty(id).orElse(null);
-        net.minecraft.util.math.Direction face = net.minecraft.util.math.Direction.byName(faceName);
-        if (item == null || item == net.minecraft.item.Items.AIR || face == null) {
+        var id = IdentifierArgumentType.getIdentifier(ctx, "item");
+        var item = Registries.ITEM.getOrEmpty(id).orElse(null);
+        Direction face = Direction.byName(faceName);
+        if (item == null || item == Items.AIR || face == null) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message",
-                item == null || item == net.minecraft.item.Items.AIR ? "No item called " + id : "A face is up, down, north, south, east or west: " + faceName));
+                item == null || item == Items.AIR ? "No item called " + id : "A face is up, down, north, south, east or west: " + faceName));
             return 0;
         }
-        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-            new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ItemUseBrush(radius, item, density, face));
+        return ProceduralBrushHandler.bindSimple(ctx,
+            new ItemUseBrush(radius, item, density, face));
     }
 
     private static int bindShatter(CommandContext<ServerCommandSource> ctx, String patternSpec, int radius, int pieces) {
         try {
-            var pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(patternSpec,
-                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock);
-            return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                new dev.buildpali.core.logic.brush.ShatterBrush(radius, pattern, pieces));
+            var pattern = PatternParser.parse(patternSpec,
+                ShapeBlockResolver::resolveBlock);
+            return ProceduralBrushHandler.bindSimple(ctx,
+                new ShatterBrush(radius, pattern, pieces));
         } catch (Exception e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
             return 0;
@@ -183,9 +225,9 @@ public final class BrushCommands {
     private static int bindImage(CommandContext<ServerCommandSource> ctx, int radius) {
         String file = StringArgumentType.getString(ctx, "file");
         try {
-            return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                new dev.buildpali.core.logic.brush.ImageBrush(radius, file,
-                    dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.loadArgb(file)));
+            return ProceduralBrushHandler.bindSimple(ctx,
+                new ImageBrush(radius, file,
+                    Heightmaps.loadArgb(file)));
         } catch (Exception e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
             return 0;
@@ -194,10 +236,10 @@ public final class BrushCommands {
 
     private static int bindSurfaceSpline(CommandContext<ServerCommandSource> ctx, int radius, double tension) {
         try {
-            var pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
-                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock);
-            return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                new dev.buildpali.core.logic.brush.SurfaceSplineBrush(pattern, radius, tension));
+            var pattern = PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
+                ShapeBlockResolver::resolveBlock);
+            return ProceduralBrushHandler.bindSimple(ctx,
+                new SurfaceSplineBrush(pattern, radius, tension));
         } catch (Exception e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
             return 0;
@@ -206,10 +248,10 @@ public final class BrushCommands {
 
     private static int bindSpline(CommandContext<ServerCommandSource> ctx, int size) {
         try {
-            var pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
-                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock);
-            return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                new dev.buildpali.core.logic.brush.SplineBrush(pattern, size));
+            var pattern = PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
+                ShapeBlockResolver::resolveBlock);
+            return ProceduralBrushHandler.bindSimple(ctx,
+                new SplineBrush(pattern, size));
         } catch (Exception e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
             return 0;
@@ -222,81 +264,81 @@ public final class BrushCommands {
             return 0;
         }
         try {
-            var pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
-                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock);
-            return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                new dev.buildpali.core.logic.brush.CatenaryBrush(pattern, slack, size, flags.contains("h"), flags.contains("s")));
+            var pattern = PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
+                ShapeBlockResolver::resolveBlock);
+            return ProceduralBrushHandler.bindSimple(ctx,
+                new CatenaryBrush(pattern, slack, size, flags.contains("h"), flags.contains("s")));
         } catch (Exception e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
             return 0;
         }
     }
 
-    private static int bindStencil(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int radius, boolean onlyWhite) {
+    private static int bindStencil(CommandContext<ServerCommandSource> ctx, int radius, boolean onlyWhite) {
         String image = StringArgumentType.getString(ctx, "image");
         try {
-            double[][] grey = dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.load(image);
-            var pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
-                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock);
-            return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                new dev.buildpali.core.logic.brush.StencilBrush(radius, pattern, image, grey, onlyWhite));
+            double[][] grey = Heightmaps.load(image);
+            var pattern = PatternParser.parse(PatternArgumentType.getPattern(ctx, "pattern"),
+                ShapeBlockResolver::resolveBlock);
+            return ProceduralBrushHandler.bindSimple(ctx,
+                new StencilBrush(radius, pattern, image, grey, onlyWhite));
         } catch (Exception e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Stencil brush: " + e.getMessage()));
             return 0;
         }
     }
 
-    private static int bindSurface(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int radius) {
+    private static int bindSurface(CommandContext<ServerCommandSource> ctx, int radius) {
         try {
-            return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                new dev.buildpali.core.logic.brush.SurfaceBrush(radius, dev.buildpali.core.logic.edit.pattern.PatternParser.parse(
+            return ProceduralBrushHandler.bindSimple(ctx,
+                new SurfaceBrush(radius, PatternParser.parse(
                     PatternArgumentType.getPattern(ctx, "pattern"),
-                    dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock)));
+                    ShapeBlockResolver::resolveBlock)));
         } catch (Exception e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
             return 0;
         }
     }
 
-    private static int bindRecursive(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int radius) {
+    private static int bindRecursive(CommandContext<ServerCommandSource> ctx, int radius) {
         String spec = PatternArgumentType.getPattern(ctx, "pattern");
-        dev.buildpali.api.edit.pattern.Pattern pattern;
+        Pattern pattern;
         try {
-            pattern = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(spec,
-                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock);
+            pattern = PatternParser.parse(spec,
+                ShapeBlockResolver::resolveBlock);
         } catch (Exception e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()));
             return 0;
         }
-        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-            new dev.buildpali.core.logic.brush.RecursiveBrush(radius, pattern));
+        return ProceduralBrushHandler.bindSimple(ctx,
+            new RecursiveBrush(radius, pattern));
     }
 
-    private static int bindHeightmap(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int radius, int intensity, String flags) {
+    private static int bindHeightmap(CommandContext<ServerCommandSource> ctx, int radius, int intensity, String flags) {
         String image = StringArgumentType.getString(ctx, "image");
         double[][] grey;
         try {
-            grey = dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.load(image);
+            grey = Heightmaps.load(image);
         } catch (Exception e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Heightmap brush: " + e.getMessage()));
             return 0;
         }
-        var mode = flags.contains("-e") ? dev.buildpali.core.logic.brush.HeightmapBrush.Mode.ERASE
-            : flags.contains("-f") ? dev.buildpali.core.logic.brush.HeightmapBrush.Mode.FLATTEN
-            : dev.buildpali.core.logic.brush.HeightmapBrush.Mode.RAISE;
-        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-            new dev.buildpali.core.logic.brush.HeightmapBrush(radius, image, grey, intensity, mode, flags.contains("-r")));
+        var mode = flags.contains("-e") ? HeightmapBrush.Mode.ERASE
+            : flags.contains("-f") ? HeightmapBrush.Mode.FLATTEN
+            : HeightmapBrush.Mode.RAISE;
+        return ProceduralBrushHandler.bindSimple(ctx,
+            new HeightmapBrush(radius, image, grey, intensity, mode, flags.contains("-r")));
     }
 
-    private static int bindDeform(com.mojang.brigadier.context.CommandContext<ServerCommandSource> ctx, int radius, String expression) {
-        dev.buildpali.core.logic.brush.DeformBrush brush;
+    private static int bindDeform(CommandContext<ServerCommandSource> ctx, int radius, String expression) {
+        DeformBrush brush;
         try {
-            brush = new dev.buildpali.core.logic.brush.DeformBrush(radius, expression);
+            brush = new DeformBrush(radius, expression);
         } catch (IllegalArgumentException e) {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid deform: " + e.getMessage()));
             return 0;
         }
-        return dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx, brush);
+        return ProceduralBrushHandler.bindSimple(ctx, brush);
     }
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
@@ -353,7 +395,7 @@ public final class BrushCommands {
         //     (offset x y z; spread d; scale s; rotate deg — ";" between steps)
         brush.then(CommandManager.literal("transform")
             .then(CommandManager.argument("transform", StringArgumentType.greedyString())
-                .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(
+                .suggests((ctx, b) -> CommandSource.suggestMatching(
                     java.util.List.of("none", "offset 0 1 0", "spread 2", "scale 2", "rotate 90"), b))
                 .executes(ctx -> setBrushExtra(ctx, false, StringArgumentType.getString(ctx, "transform")))));
 
@@ -361,7 +403,7 @@ public final class BrushCommands {
         //     item, the mouse wheel changes the brush size (or the tool range, target, offset) instead of the slot
         brush.then(CommandManager.literal("scroll")
             .then(CommandManager.argument("action", StringArgumentType.word())
-                .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(
+                .suggests((ctx, b) -> CommandSource.suggestMatching(
                     java.util.List.of("none", "size", "range", "target", "targetoffset"), b))
                 .executes(ctx -> {
                     var player = ctx.getSource().getPlayer();
@@ -372,14 +414,14 @@ public final class BrushCommands {
                         return 0;
                     }
                     String name = StringArgumentType.getString(ctx, "action");
-                    var action = dev.buildpali.core.platform.fabric.v1_21_1.service.ScrollActions.parse(name);
+                    var action = ScrollActions.parse(name);
                     if (action == null) {
                         ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message",
                             "Scroll does none, size, range, target or targetoffset: " + name));
                         return 0;
                     }
-                    String item = net.minecraft.registry.Registries.ITEM.getId(held.getItem()).toString();
-                    dev.buildpali.core.platform.fabric.v1_21_1.service.ScrollActions.set(player, item, action);
+                    String item = Registries.ITEM.getId(held.getItem()).toString();
+                    ScrollActions.set(player, item, action);
                     ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.scroll.set",
                         "action", action.name().toLowerCase(java.util.Locale.ROOT), "item", item), false);
                     return 1;
@@ -409,7 +451,7 @@ public final class BrushCommands {
         brush.then(CommandManager.literal("load")
             .then(CommandManager.argument("name", StringArgumentType.word())
                 .suggests((ctx, b) -> {
-                    dev.buildpali.core.platform.fabric.v1_21_1.service.BrushRecipes.saved().keySet().forEach(b::suggest);
+                    BrushRecipes.saved().keySet().forEach(b::suggest);
                     return b.buildFuture();
                 })
                 .executes(ctx -> loadBrush(ctx, StringArgumentType.getString(ctx, "name")))));
@@ -450,8 +492,8 @@ public final class BrushCommands {
         //     the item used on the blocks under the brush as a right click on that face (bone meal, a hoe, a
         //     shovel...), density% of them; one undo takes it back
         brush.then(CommandManager.literal("item")
-            .then(CommandManager.argument("item", net.minecraft.command.argument.IdentifierArgumentType.identifier())
-                .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestIdentifiers(net.minecraft.registry.Registries.ITEM.getIds(), b))
+            .then(CommandManager.argument("item", IdentifierArgumentType.identifier())
+                .suggests((ctx, b) -> CommandSource.suggestIdentifiers(Registries.ITEM.getIds(), b))
                 .executes(ctx -> bindItem(ctx, 2, 100, "up"))
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(0, 16))
                     .executes(ctx -> bindItem(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 100, "up"))
@@ -459,7 +501,7 @@ public final class BrushCommands {
                         .executes(ctx -> bindItem(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
                             IntegerArgumentType.getInteger(ctx, "density"), "up"))
                         .then(CommandManager.argument("face", StringArgumentType.word())
-                            .suggests((ctx, b) -> net.minecraft.command.CommandSource.suggestMatching(
+                            .suggests((ctx, b) -> CommandSource.suggestMatching(
                                 java.util.List.of("up", "down", "north", "south", "east", "west"), b))
                             .executes(ctx -> bindItem(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
                                 IntegerArgumentType.getInteger(ctx, "density"), StringArgumentType.getString(ctx, "face"))))))));
@@ -482,7 +524,7 @@ public final class BrushCommands {
         brush.then(CommandManager.literal("image")
             .then(CommandManager.argument("file", StringArgumentType.word())
                 .suggests((ctx, b) -> {
-                    dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.list().forEach(b::suggest);
+                    Heightmaps.list().forEach(b::suggest);
                     return b.buildFuture();
                 })
                 .executes(ctx -> bindImage(ctx, 5))
@@ -492,11 +534,11 @@ public final class BrushCommands {
         // /bp brush sweep [copies] — FastAsyncWorldEdit's sweep brush: click points, then the last one again,
         //     and your clipboard is laid along a curve through them, each copy facing along it
         brush.then(CommandManager.literal("sweep")
-            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SweepBrush(-1)))
+            .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
+                new SweepBrush(-1)))
             .then(CommandManager.argument("copies", IntegerArgumentType.integer(1, 1000))
-                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                    new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SweepBrush(IntegerArgumentType.getInteger(ctx, "copies"))))));
+                .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
+                    new SweepBrush(IntegerArgumentType.getInteger(ctx, "copies"))))));
 
         // /bp brush surfacespline <pattern> [radius] [tension] — FastAsyncWorldEdit's surfacespline brush: each
         //     click adds a point on the ground, clicking the last one again paints a spline through them on the
@@ -541,7 +583,7 @@ public final class BrushCommands {
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
                 .then(CommandManager.argument("image", StringArgumentType.word())
                     .suggests((ctx, builder) -> {
-                        dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.list().forEach(builder::suggest);
+                        Heightmaps.list().forEach(builder::suggest);
                         return builder.buildFuture();
                     })
                     .executes(ctx -> bindStencil(ctx, 5, false))
@@ -552,11 +594,11 @@ public final class BrushCommands {
 
         // /bp brush pull [radius] — FastAsyncWorldEdit's pull brush: what is under the brush comes a block toward you
         brush.then(CommandManager.literal("pull")
-            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.PullBrush(4)))
+            .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
+                new PullBrush(4)))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 16))
-                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                    new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.PullBrush(IntegerArgumentType.getInteger(ctx, "radius"))))));
+                .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
+                    new PullBrush(IntegerArgumentType.getInteger(ctx, "radius"))))));
 
         // /bp brush populateschematic <radius> <points> <spacing> — FastAsyncWorldEdit's: your clipboard pasted
         // (air left out) on random ground points under the brush
@@ -564,8 +606,8 @@ public final class BrushCommands {
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 64))
                 .then(CommandManager.argument("points", IntegerArgumentType.integer(1, 32))
                     .then(CommandManager.argument("spacing", IntegerArgumentType.integer(0, 64))
-                        .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                            new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.PopulateBrush(IntegerArgumentType.getInteger(ctx, "radius"),
+                        .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
+                            new PopulateBrush(IntegerArgumentType.getInteger(ctx, "radius"),
                                 IntegerArgumentType.getInteger(ctx, "points"), IntegerArgumentType.getInteger(ctx, "spacing"))))))));
 
         // /bp brush surface <pattern> [radius] — FastAsyncWorldEdit's surface brush: only the exposed blocks
@@ -580,33 +622,33 @@ public final class BrushCommands {
         brush.then(CommandManager.literal("command")
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
                 .then(CommandManager.argument("commands", StringArgumentType.greedyString())
-                    .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                        new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.CommandBrush(IntegerArgumentType.getInteger(ctx, "radius"),
+                    .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
+                        new CommandBrush(IntegerArgumentType.getInteger(ctx, "radius"),
                             StringArgumentType.getString(ctx, "commands"), 0, 0))))));
         brush.then(CommandManager.literal("scattercommand")
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
                 .then(CommandManager.argument("points", IntegerArgumentType.integer(1, 64))
                     .then(CommandManager.argument("spacing", IntegerArgumentType.integer(0, 32))
                         .then(CommandManager.argument("commands", StringArgumentType.greedyString())
-                            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                                new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.CommandBrush(IntegerArgumentType.getInteger(ctx, "radius"),
+                            .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
+                                new CommandBrush(IntegerArgumentType.getInteger(ctx, "radius"),
                                     StringArgumentType.getString(ctx, "commands"), IntegerArgumentType.getInteger(ctx, "points"),
                                     IntegerArgumentType.getInteger(ctx, "spacing")))))))));
 
         // /bp brush structure <id> — FastAsyncWorldEdit's structure brush
         brush.then(CommandManager.literal("structure")
-            .then(CommandManager.argument("id", net.minecraft.command.argument.IdentifierArgumentType.identifier())
+            .then(CommandManager.argument("id", IdentifierArgumentType.identifier())
                 .suggests((ctx, builder) -> {
                     try {
-                        return net.minecraft.command.CommandSource.suggestIdentifiers(ctx.getSource().getRegistryManager()
-                            .get(net.minecraft.registry.RegistryKeys.STRUCTURE).getIds(), builder);
+                        return CommandSource.suggestIdentifiers(ctx.getSource().getRegistryManager()
+                            .get(RegistryKeys.STRUCTURE).getIds(), builder);
                     } catch (Exception ignored) {
                         return builder.buildFuture();
                     }
                 })
-                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                    new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.StructureBrush(5,
-                        net.minecraft.command.argument.IdentifierArgumentType.getIdentifier(ctx, "id").toString())))));
+                .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
+                    new StructureBrush(5,
+                        IdentifierArgumentType.getIdentifier(ctx, "id").toString())))));
 
         // /bp brush recursive <pattern> [radius] — FastAsyncWorldEdit's recursive brush: the connected blocks of one kind
         brush.then(CommandManager.literal("recursive")
@@ -620,7 +662,7 @@ public final class BrushCommands {
         brush.then(CommandManager.literal("heightmap")
             .then(CommandManager.argument("image", StringArgumentType.word())
                 .suggests((ctx, builder) -> {
-                    dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.list().forEach(builder::suggest);
+                    Heightmaps.list().forEach(builder::suggest);
                     return builder.buildFuture();
                 })
                 .executes(ctx -> bindHeightmap(ctx, 5, 5, ""))
@@ -635,9 +677,9 @@ public final class BrushCommands {
 
         // /bp brush deform [radius] [expression] — WorldEdit's deform brush ("y-=0.2" by default)
         brush.then(CommandManager.literal("deform")
-            .executes(ctx -> bindDeform(ctx, 5, dev.buildpali.core.logic.brush.DeformBrush.DEFAULT))
+            .executes(ctx -> bindDeform(ctx, 5, DeformBrush.DEFAULT))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
-                .executes(ctx -> bindDeform(ctx, IntegerArgumentType.getInteger(ctx, "radius"), dev.buildpali.core.logic.brush.DeformBrush.DEFAULT))
+                .executes(ctx -> bindDeform(ctx, IntegerArgumentType.getInteger(ctx, "radius"), DeformBrush.DEFAULT))
                 .then(CommandManager.argument("expression", StringArgumentType.greedyString())
                     .executes(ctx -> bindDeform(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
                         StringArgumentType.getString(ctx, "expression"))))));
@@ -645,54 +687,54 @@ public final class BrushCommands {
         // /bp brush dilate [radius], /bp brush morph <radius> <erodeFaces> <erodePasses> <dilateFaces> <dilatePasses>
         // — WorldEdit's dilate and morph brushes (its erode is BuildPali's melt: morph 2 1 5 1)
         brush.then(CommandManager.literal("dilate")
-            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                dev.buildpali.core.logic.brush.MorphBrush.dilate(5)))
+            .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
+                MorphBrush.dilate(5)))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
-                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                    dev.buildpali.core.logic.brush.MorphBrush.dilate(IntegerArgumentType.getInteger(ctx, "radius"))))));
+                .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
+                    MorphBrush.dilate(IntegerArgumentType.getInteger(ctx, "radius"))))));
         brush.then(CommandManager.literal("morph")
-            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                new dev.buildpali.core.logic.brush.MorphBrush(5, 4, 1, 5, 1)))
+            .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
+                new MorphBrush(5, 4, 1, 5, 1)))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
                 .then(CommandManager.argument("erodeFaces", IntegerArgumentType.integer(1, 6))
                     .then(CommandManager.argument("erodePasses", IntegerArgumentType.integer(0, 10))
                         .then(CommandManager.argument("dilateFaces", IntegerArgumentType.integer(1, 6))
                             .then(CommandManager.argument("dilatePasses", IntegerArgumentType.integer(0, 10))
-                                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                                    new dev.buildpali.core.logic.brush.MorphBrush(IntegerArgumentType.getInteger(ctx, "radius"),
+                                .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
+                                    new MorphBrush(IntegerArgumentType.getInteger(ctx, "radius"),
                                         IntegerArgumentType.getInteger(ctx, "erodeFaces"), IntegerArgumentType.getInteger(ctx, "erodePasses"),
                                         IntegerArgumentType.getInteger(ctx, "dilateFaces"), IntegerArgumentType.getInteger(ctx, "dilatePasses"))))))))));
 
         // /bp brush snowsmooth [radius] [iterations] — WorldEdit's snowsmooth brush
         brush.then(CommandManager.literal("snowsmooth")
-            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                new dev.buildpali.core.logic.brush.SnowSmoothBrush(5, 1, 1)))
+            .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
+                new SnowSmoothBrush(5, 1, 1)))
             .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
-                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                    new dev.buildpali.core.logic.brush.SnowSmoothBrush(IntegerArgumentType.getInteger(ctx, "radius"), 1, 1)))
+                .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
+                    new SnowSmoothBrush(IntegerArgumentType.getInteger(ctx, "radius"), 1, 1)))
                 .then(CommandManager.argument("iterations", IntegerArgumentType.integer(1, 10))
-                    .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.bindSimple(ctx,
-                        new dev.buildpali.core.logic.brush.SnowSmoothBrush(IntegerArgumentType.getInteger(ctx, "radius"),
+                    .executes(ctx -> ProceduralBrushHandler.bindSimple(ctx,
+                        new SnowSmoothBrush(IntegerArgumentType.getInteger(ctx, "radius"),
                             IntegerArgumentType.getInteger(ctx, "iterations"), 1))))));
 
         // /bp brush feature <id> [radius] [density%] — WorldEdit's feature brush; a tree id is its forest brush
         brush.then(CommandManager.literal("feature")
             .executes(ctx -> { ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.brush.feature.usage"), false); return 0; })
-            .then(CommandManager.argument("id", net.minecraft.command.argument.IdentifierArgumentType.identifier())
+            .then(CommandManager.argument("id", IdentifierArgumentType.identifier())
                 .suggests((ctx, builder) -> {
                     try {
-                        return net.minecraft.command.CommandSource.suggestIdentifiers(ctx.getSource().getRegistryManager()
-                            .get(net.minecraft.registry.RegistryKeys.CONFIGURED_FEATURE).getIds(), builder);
+                        return CommandSource.suggestIdentifiers(ctx.getSource().getRegistryManager()
+                            .get(RegistryKeys.CONFIGURED_FEATURE).getIds(), builder);
                     } catch (Exception ignored) {
                         return builder.buildFuture();
                     }
                 })
-                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.executeBrushFeature(ctx, 5, 5))
+                .executes(ctx -> ProceduralBrushHandler.executeBrushFeature(ctx, 5, 5))
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 32))
-                    .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.executeBrushFeature(ctx,
+                    .executes(ctx -> ProceduralBrushHandler.executeBrushFeature(ctx,
                         IntegerArgumentType.getInteger(ctx, "radius"), 5))
                     .then(CommandManager.argument("density", IntegerArgumentType.integer(1, 100))
-                        .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ProceduralBrushHandler.executeBrushFeature(ctx,
+                        .executes(ctx -> ProceduralBrushHandler.executeBrushFeature(ctx,
                             IntegerArgumentType.getInteger(ctx, "radius"), IntegerArgumentType.getInteger(ctx, "density")))))));
 
         // /bp brush extinguish [radius]

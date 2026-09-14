@@ -23,6 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import dev.buildpali.api.world.Block;
 
 /**
  * Handles snapshot commands: snapshot saving, restoring, listing, and deletion.
@@ -101,8 +102,8 @@ public final class HistorySnapshotHandler {
 
         ServerWorld world = player.getServerWorld();
         BlockPos.Mutable bp = new BlockPos.Mutable();
-        Map<String, dev.buildpali.api.world.Block> blockCache = new HashMap<>();
-        Map<BlockPos3i, dev.buildpali.api.world.Block> writes = new LinkedHashMap<>();
+        Map<String, Block> blockCache = new HashMap<>();
+        Map<BlockPos3i, Block> writes = new LinkedHashMap<>();
 
         // WorldEdit's //restore puts back the selection from the snapshot: with a selection that
         // overlaps the snapshot only those blocks; with none (or one elsewhere) all of it
@@ -115,7 +116,7 @@ public final class HistorySnapshotHandler {
             if (onlySelection && !sel.containsPos(p)) continue;
             bp.set(p.getX(), p.getY(), p.getZ());
             if (!world.isInBuildLimit(bp)) continue;
-            dev.buildpali.api.world.Block block = blockCache.computeIfAbsent(e.getValue(), HistorySnapshotHandler::toBlock);
+            Block block = blockCache.computeIfAbsent(e.getValue(), HistorySnapshotHandler::toBlock);
             if (block != null) writes.put(p, block);
         }
 
@@ -130,7 +131,7 @@ public final class HistorySnapshotHandler {
     }
 
     /** "id" or "id[k=v,...]" (older snapshots hold bare ids) -> block, or null if unknown. */
-    private static dev.buildpali.api.world.Block toBlock(String state) {
+    private static Block toBlock(String state) {
         ClipboardTransformAdapters.ParsedState parsed = ClipboardTransformAdapters.parseBlockState(state);
         String id = parsed.id.contains(":") ? parsed.id : "minecraft:" + parsed.id;
         Identifier ident = Identifier.tryParse(id);

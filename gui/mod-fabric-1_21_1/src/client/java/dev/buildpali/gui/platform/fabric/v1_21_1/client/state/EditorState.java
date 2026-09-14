@@ -3,6 +3,9 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import dev.buildpali.api.object.VoxelObject;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
+import net.minecraft.text.Text;
 
 /**
  * 에디터 확장 기능 상태 싱글톤.
@@ -21,15 +24,15 @@ public final class EditorState extends EditorToolState {
     private static final EditorState INSTANCE = new EditorState();
     private EditorState() {
         // into this instance: get() is still null while INSTANCE is being built
-        dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.ensureLoaded(this);
+        EditorConfigPersistenceManager.ensureLoaded(this);
     }
     public static EditorState get() { return INSTANCE; }
 
     @Override
-    public void setActiveVoxelObject(dev.buildpali.api.object.VoxelObject obj) {
+    public void setActiveVoxelObject(VoxelObject obj) {
         super.setActiveVoxelObject(obj);
         if (obj != null) {
-            showToast(net.minecraft.text.Text.translatable("gui.state.voxel_active", obj.name(), obj.blockCount()).getString(), false);
+            showToast(Text.translatable("gui.state.voxel_active", obj.name(), obj.blockCount()).getString(), false);
         }
     }
 

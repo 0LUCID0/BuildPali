@@ -170,9 +170,9 @@ public class MaterialClassifier {
         // Wood (목재)
         if (lower.contains("log") || lower.contains("wood") ||
             lower.contains("planks") || lower.contains("fence") ||
-            lower.contains("door") && lower.contains("oak") ||
-            lower.contains("door") && lower.contains("spruce") ||
-            lower.contains("door") && lower.contains("birch")) {
+            (lower.contains("door") && !lower.contains("iron")) ||
+            lower.contains("stem") || lower.contains("hyphae") ||
+            lower.contains("bamboo")) {
             return MaterialType.WOOD;
         }
 
@@ -180,7 +180,9 @@ public class MaterialClassifier {
         if (lower.contains("stone") || lower.contains("cobblestone") ||
             lower.contains("andesite") || lower.contains("diorite") ||
             lower.contains("granite") || lower.contains("basalt") ||
-            lower.contains("deepslate") || lower.contains("blackstone")) {
+            lower.contains("deepslate") || lower.contains("blackstone") ||
+            lower.contains("tuff") || lower.contains("calcite") ||
+            lower.contains("dripstone") || lower.contains("sandstone")) {
             return MaterialType.STONE;
         }
 

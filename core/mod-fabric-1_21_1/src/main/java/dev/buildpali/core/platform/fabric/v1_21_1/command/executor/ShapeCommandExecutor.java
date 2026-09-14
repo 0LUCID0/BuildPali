@@ -38,6 +38,11 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import dev.buildpali.api.region.Region;
+import dev.buildpali.core.logic.expression.ExpressionBudget;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushExtras;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
 
 /**
  * Executes shape commands asynchronously with progress tracking.
@@ -95,7 +100,7 @@ public final class ShapeCommandExecutor {
             // the selection it was issued on.
             final IssuedSelection issued = IssuedSelection.capture(BuildPaliCoreFabricMod.getPlayerSelection(playerId));
             // where a command without coordinates places: the player, or //placement's choice
-            final BlockPos3i issuedPos = dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.resolve(player);
+            final BlockPos3i issuedPos = Placement.resolve(player);
             final Direction issuedFacing = player.getHorizontalFacing();
             PlayerWorkQueue workQueue = PlayerWorkQueue.getOrCreate(playerId);
             workQueue.startJob(slot -> executeAsync(source, player, world, playerId, finalCmd, finalCoords, slot,
@@ -133,8 +138,7 @@ public final class ShapeCommandExecutor {
 
             try {
                 Scheduler scheduler = new FabricScheduler(source.getServer());
-                WorldAccess worldAccess = new FabricWorldAccess(world,
-                    dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.of(player.getUuidAsString()));
+                WorldAccess worldAccess = FabricWorldAccess.forPlayer(world, player.getUuidAsString());
 
                 HistoryService historyService = CommandServices.getHistoryService();
                 BatchQueue batchQueue = createBatchQueue(scheduler, worldAccess, historyService);
@@ -148,7 +152,7 @@ public final class ShapeCommandExecutor {
                 batchQueue.setRateLimit(fallbackBpsInit);
                 // what the job has put in the world, whichever way (batches, or an undo's writes)
                 final java.util.function.LongSupplier placed = worldAccess instanceof FabricWorldAccess fwa ? fwa::placedCount
-                    : () -> batchQueue instanceof dev.buildpali.core.logic.edit.operation.BatchQueueImpl q ? q.getBlocksWritten() : 0L;
+                    : () -> batchQueue instanceof BatchQueueImpl q ? q.getBlocksWritten() : 0L;
 
                 int sp = command.indexOf(' ');
                 String jobName = sp >= 0 ? command.substring(0, sp) : command;
@@ -175,14 +179,14 @@ public final class ShapeCommandExecutor {
 
                 AsyncEditSession session = new AsyncEditSession(playerId, batchQueue);
                 // FastAsyncWorldEdit's //gtransform: each write moved (about where the command places)
-                var gtransform = dev.buildpali.core.platform.fabric.v1_21_1.service.BrushExtras.globalTransform(playerId);
+                var gtransform = BrushExtras.globalTransform(playerId);
                 if (gtransform != null) {
                     java.util.Random random = new java.util.Random();
                     session.setWriteTransform(p -> gtransform.apply(issuedPos, p, random));
                 }
                 BlockProvider blockProvider = ShapeBlockResolver::resolveBlock;
                 // hand / #clipboard read these (WorldEditCommands gives the session the rest)
-                dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings.bindFor(player);
+                PatternBindings.bindFor(player);
 
                 HistoryService histSvc = CommandServices.getHistoryService();
                 WorldEditCommands commands = new WorldEditCommands(session, blockProvider, worldAccess, playerId, histSvc);
@@ -251,14 +255,14 @@ public final class ShapeCommandExecutor {
                 LOGGER.log(Level.INFO, "Executing WorldEditCommands: /bp " + cmdWithCoords);
                 final String resolvedCmdSnapshot = resolvedCommand;
                 // generate / deform stop when they run past the player's //timeout
-                dev.buildpali.core.logic.expression.ExpressionBudget.begin(
-                    dev.buildpali.core.platform.fabric.v1_21_1.service.Placement.timeout(playerId));
+                ExpressionBudget.begin(
+                    Placement.timeout(playerId));
                 @SuppressWarnings("deprecation")
                 CompletableFuture<CommandResult> executionFuture;
                 try {
                     executionFuture = commands.execute("/bp " + cmdWithCoords);
                 } finally {
-                    dev.buildpali.core.logic.expression.ExpressionBudget.end();
+                    ExpressionBudget.end();
                 }
                 executionFuture
                     .thenAccept(result -> {
@@ -351,13 +355,13 @@ public final class ShapeCommandExecutor {
     }
 
     /** The selection and masks as they were when the command was issued. */
-    private record IssuedSelection(BlockPos3i pos1, BlockPos3i pos2, dev.buildpali.api.region.Region region,
+    private record IssuedSelection(BlockPos3i pos1, BlockPos3i pos2, Region region,
                                    String mask, String globalMask) {
 
         static IssuedSelection capture(SelectionService sel) {
             if (sel == null) return new IssuedSelection(null, null, null, null, null);
             BlockPos3i p1 = null, p2 = null;
-            dev.buildpali.api.region.Region region = null;
+            Region region = null;
             if (sel.isComplete()) {
                 p1 = sel.getPos1();
                 p2 = sel.getPos2();

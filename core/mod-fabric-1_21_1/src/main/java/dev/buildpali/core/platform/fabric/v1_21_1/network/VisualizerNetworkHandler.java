@@ -11,6 +11,8 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import dev.buildpali.api.region.Region;
+import dev.buildpali.api.world.BlockPos3i;
 
 /**
  * Server-side network helper for Visualizer protocol using CustomPayload API.
@@ -48,7 +50,7 @@ public final class VisualizerNetworkHandler {
      * The selection's blocks when it is not a plain box ({@code region} null or too big: an
      * empty shape, so the client shows the box).
      */
-    public static void sendSelectionShape(String playerUuidStr, dev.buildpali.api.region.Region region) {
+    public static void sendSelectionShape(String playerUuidStr, Region region) {
         try {
             var server = BuildPaliCoreFabricMod.getServer();
             if (server == null) return;
@@ -58,7 +60,7 @@ public final class VisualizerNetworkHandler {
             long[] packed = new long[0];
             if (region != null) {
                 java.util.List<Long> out = new java.util.ArrayList<>();
-                for (dev.buildpali.api.world.BlockPos3i p : region.positions()) {
+                for (BlockPos3i p : region.positions()) {
                     if (out.size() >= SelectionCustomPayloads.MAX_SHAPE_BLOCKS) { out.clear(); break; }
                     out.add(BlockPos.asLong(p.getX(), p.getY(), p.getZ()));
                 }

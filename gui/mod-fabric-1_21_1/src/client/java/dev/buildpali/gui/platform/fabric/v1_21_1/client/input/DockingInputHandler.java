@@ -7,6 +7,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 
 /**
  * 도킹 시스템 입력 처리
@@ -174,7 +175,7 @@ public class DockingInputHandler {
     /**
      * 플로팅 패널 추가
      */
-    public void createFloatingPanel(String panelId, dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager tabManager,
+    public void createFloatingPanel(String panelId, TabManager tabManager,
                                    int x, int y, int width, int height) {
         dockingSystem.addFloatingPanel(panelId, tabManager, x, y, width, height);
         LOGGER.info("Created floating panel: {}", panelId);

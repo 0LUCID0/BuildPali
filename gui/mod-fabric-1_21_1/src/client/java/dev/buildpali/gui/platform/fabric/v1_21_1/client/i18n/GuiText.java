@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.i18n;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.text.Text;
 
 
 /**
@@ -16,11 +17,11 @@ public class GuiText {
      * 번역 키를 통해 텍스트 가져오기
      */
     public static String get(String key) {
-        return net.minecraft.text.Text.translatable(key).getString();
+        return Text.translatable(key).getString();
     }
 
     public static String format(String key, Object... args) {
-        return net.minecraft.text.Text.translatable(key, args).getString();
+        return Text.translatable(key, args).getString();
     }
 }
 

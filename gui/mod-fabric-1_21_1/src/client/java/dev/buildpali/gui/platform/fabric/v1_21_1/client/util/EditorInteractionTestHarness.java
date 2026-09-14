@@ -23,6 +23,78 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import com.mojang.brigadier.tree.ArgumentCommandNode;
+import com.mojang.brigadier.tree.CommandNode;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import dev.buildpali.gui.integration.SelectionCommandHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.accessor.MinecraftClientAccessor;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.PanelViews;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.CropBlock;
+import net.minecraft.block.FenceBlock;
+import net.minecraft.block.MapColor;
+import net.minecraft.block.MushroomBlock;
+import net.minecraft.block.PlantBlock;
+import net.minecraft.block.RedstoneLampBlock;
+import net.minecraft.block.ScaffoldingBlock;
+import net.minecraft.block.SlabBlock;
+import net.minecraft.block.SnowBlock;
+import net.minecraft.block.StairsBlock;
+import net.minecraft.block.entity.SignBlockEntity;
+import net.minecraft.client.option.CloudRenderMode;
+import net.minecraft.client.resource.language.I18n;
+import net.minecraft.client.texture.NativeImageBackedTexture;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.FallingBlockEntity;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.MovementType;
+import net.minecraft.entity.decoration.DisplayEntity;
+import net.minecraft.inventory.Inventory;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtSizeTracker;
+import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.tag.BlockTags;
+import net.minecraft.server.command.CommandOutput;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.state.property.BooleanProperty;
+import net.minecraft.state.property.Properties;
+import net.minecraft.text.HoverEvent;
+import net.minecraft.text.Style;
+import net.minecraft.text.Text;
+import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Direction;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.GameRules;
+import net.minecraft.world.Heightmap;
+import net.minecraft.world.LightType;
 
 /**
  * 인게임 에디터 상호작용 회귀 테스트 하네스 (Editor Interaction Regression Harness).
@@ -65,7 +137,7 @@ public final class EditorInteractionTestHarness {
     private static int snowLayers(BlockPos pos) {
         return onServer(server -> {
             var st = server.getOverworld().getBlockState(pos);
-            return st.isOf(net.minecraft.block.Blocks.SNOW) ? st.get(net.minecraft.block.SnowBlock.LAYERS) : 0;
+            return st.isOf(Blocks.SNOW) ? st.get(SnowBlock.LAYERS) : 0;
         }, 0);
     }
 
@@ -94,7 +166,7 @@ public final class EditorInteractionTestHarness {
             var world = server.getOverworld();
             int n = 0;
             for (BlockPos p : BlockPos.iterate(box[0], box[1])) {
-                if (net.minecraft.registry.Registries.BLOCK.getId(world.getBlockState(p).getBlock()).getPath().endsWith("_ore")) n++;
+                if (Registries.BLOCK.getId(world.getBlockState(p).getBlock()).getPath().endsWith("_ore")) n++;
             }
             return n;
         }, -1);
@@ -105,7 +177,7 @@ public final class EditorInteractionTestHarness {
             var world = server.getOverworld();
             int n = 0;
             for (BlockPos p : BlockPos.iterate(box[0], box[1])) {
-                if (net.minecraft.registry.Registries.BLOCK.getId(world.getBlockState(p).getBlock()).toString().equals(id)) n++;
+                if (Registries.BLOCK.getId(world.getBlockState(p).getBlock()).toString().equals(id)) n++;
             }
             return n;
         }, -1);
@@ -142,7 +214,7 @@ public final class EditorInteractionTestHarness {
 
     /** history.undo_big_chunk_edit: the column's corner, its states before, and what the set and the undo left. */
     private static BlockPos bigCol = BlockPos.ORIGIN;
-    private static final java.util.Map<BlockPos, net.minecraft.block.BlockState> bigBefore = new java.util.HashMap<>();
+    private static final java.util.Map<BlockPos, BlockState> bigBefore = new java.util.HashMap<>();
     private static int bigStone = -1;
     private static int bigDiff = -1;
 
@@ -153,7 +225,7 @@ public final class EditorInteractionTestHarness {
             int stone = 0, diff = 0;
             for (var e : bigBefore.entrySet()) {
                 var st = w.getBlockState(e.getKey());
-                if (st.isOf(net.minecraft.block.Blocks.STONE)) stone++;
+                if (st.isOf(Blocks.STONE)) stone++;
                 if (!st.equals(e.getValue())) diff++;
             }
             return new int[]{stone, diff};
@@ -316,10 +388,10 @@ public final class EditorInteractionTestHarness {
     private static String fenceSides(BlockPos pos) {
         return onServer(server -> {
             var st = server.getOverworld().getBlockState(pos);
-            if (!st.contains(net.minecraft.state.property.Properties.EAST)) return "?";
-            return (st.get(net.minecraft.state.property.Properties.WEST) ? "W" : "-")
-                + (st.get(net.minecraft.state.property.Properties.EAST) ? "E" : "-")
-                + (st.get(net.minecraft.state.property.Properties.NORTH) ? "N" : "-");
+            if (!st.contains(Properties.EAST)) return "?";
+            return (st.get(Properties.WEST) ? "W" : "-")
+                + (st.get(Properties.EAST) ? "E" : "-")
+                + (st.get(Properties.NORTH) ? "N" : "-");
         }, "?");
     }
 
@@ -332,7 +404,7 @@ public final class EditorInteractionTestHarness {
             for (int x = (cx - 1) << 4; x < (cx + 2) << 4; x++)
                 for (int z = (cz - 1) << 4; z < (cz + 2) << 4; z++)
                     for (int y = world.getBottomY(); y < world.getTopY(); y++)
-                        if (world.getBlockState(at.set(x, y, z)).isOf(net.minecraft.block.Blocks.SNOW_BLOCK)) n++;
+                        if (world.getBlockState(at.set(x, y, z)).isOf(Blocks.SNOW_BLOCK)) n++;
             return n;
         }, -1);
     }
@@ -386,18 +458,18 @@ public final class EditorInteractionTestHarness {
     private static final List<List<ChatLink>> CHAT_LINKS = java.util.Collections.synchronizedList(new ArrayList<>());
 
     /** The parts of a message that do something on click or hover. */
-    private static List<ChatLink> linksOf(net.minecraft.text.Text message) {
+    private static List<ChatLink> linksOf(Text message) {
         List<ChatLink> links = new ArrayList<>();
         message.visit((style, str) -> {
             var click = style.getClickEvent();
             var hover = style.getHoverEvent();
-            net.minecraft.text.Text hoverText = hover == null ? null : hover.getValue(net.minecraft.text.HoverEvent.Action.SHOW_TEXT);
+            Text hoverText = hover == null ? null : hover.getValue(HoverEvent.Action.SHOW_TEXT);
             if (click != null || hoverText != null) {
                 links.add(new ChatLink(str, click == null ? "" : click.getAction().name().toLowerCase(java.util.Locale.ROOT) + ":" + click.getValue(),
                     hoverText == null ? "" : hoverText.getString()));
             }
             return java.util.Optional.empty();
-        }, net.minecraft.text.Style.EMPTY);
+        }, Style.EMPTY);
         return links;
     }
 
@@ -413,10 +485,10 @@ public final class EditorInteractionTestHarness {
 
     /** One of core's help reports (flowProblems, flowCoverage) for {@code source}; on the server thread. */
     @SuppressWarnings("unchecked")
-    private static List<String> helpReport(net.minecraft.server.command.ServerCommandSource source, String method) {
+    private static List<String> helpReport(ServerCommandSource source, String method) {
         try {
             return (List<String>) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands")
-                .getMethod(method, net.minecraft.server.command.ServerCommandSource.class).invoke(null, source);
+                .getMethod(method, ServerCommandSource.class).invoke(null, source);
         } catch (ReflectiveOperationException e) {
             return List.of("? " + method + ": " + e);
         }
@@ -428,10 +500,10 @@ public final class EditorInteractionTestHarness {
     /** /bp help {@code address}, run for the player on the server with its answer kept here instead of sent. */
     private static HelpPage renderHelp(MinecraftServer server, String address) {
         ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
-        List<net.minecraft.text.Text> got = new ArrayList<>();
+        List<Text> got = new ArrayList<>();
         if (sp == null) return new HelpPage(List.of(), List.of());
-        var output = new net.minecraft.server.command.CommandOutput() {
-            @Override public void sendMessage(net.minecraft.text.Text message) { got.add(message); }
+        var output = new CommandOutput() {
+            @Override public void sendMessage(Text message) { got.add(message); }
             @Override public boolean shouldReceiveFeedback() { return true; }
             @Override public boolean shouldTrackOutput() { return true; }
             @Override public boolean shouldBroadcastConsoleToOps() { return false; }
@@ -439,7 +511,7 @@ public final class EditorInteractionTestHarness {
         server.getCommandManager().executeWithPrefix(sp.getCommandSource().withOutput(output), address.isEmpty() ? "/bp help" : "/bp help " + address);
         List<String> lines = new ArrayList<>();
         List<ChatLink> links = new ArrayList<>();
-        for (net.minecraft.text.Text t : got) {
+        for (Text t : got) {
             lines.add(t.getString());
             links.addAll(linksOf(t));
         }
@@ -624,7 +696,7 @@ public final class EditorInteractionTestHarness {
                 for (int dz = 0; dz < REGION; dz++) {
                     BlockPos b = min.add(dx, dy, dz);
                     if (client.world == null) continue;
-                    var id = net.minecraft.registry.Registries.BLOCK.getId(client.world.getBlockState(b).getBlock());
+                    var id = Registries.BLOCK.getId(client.world.getBlockState(b).getBlock());
                     if (id.toString().equals(blockId) || id.getPath().equals(blockId)) n++;
                 }
         return n;
@@ -640,28 +712,28 @@ public final class EditorInteractionTestHarness {
      *
      * @return false if hover detection did not land on a handle
      */
-    private static boolean simulateHandleDrag(boolean faceHandle, net.minecraft.util.math.Vec3d handle,
-                                              net.minecraft.util.math.Vec3d dir, int blocks,
-                                              net.minecraft.util.math.Vec3d camera) {
+    private static boolean simulateHandleDrag(boolean faceHandle, Vec3d handle,
+                                              Vec3d dir, int blocks,
+                                              Vec3d camera) {
         try {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager
+            ViewportRaycastManager
                 .setTestRay(camera, handle.subtract(camera).normalize());
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.tick();
+            SelectionGrabHandler.tick();
             boolean grabbed = faceHandle
-                ? dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.startGrab(0, 0)
-                : dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.startObjectGrab(0, 0);
+                ? SelectionGrabHandler.startGrab(0, 0)
+                : SelectionGrabHandler.startObjectGrab(0, 0);
             if (!grabbed) {
                 LOGGER.warn("[EditorTest] simulated grab found no {} handle", faceHandle ? "face" : "axis");
                 return false;
             }
-            net.minecraft.util.math.Vec3d target = handle.add(dir.multiply(blocks));
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager
+            Vec3d target = handle.add(dir.multiply(blocks));
+            ViewportRaycastManager
                 .setTestRay(camera, target.subtract(camera).normalize());
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.onMouseMove(0, 0);
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler.endGrab();
+            SelectionGrabHandler.onMouseMove(0, 0);
+            SelectionGrabHandler.endGrab();
             return true;
         } finally {
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(null, null);
+            ViewportRaycastManager.setTestRay(null, null);
         }
     }
 
@@ -691,14 +763,14 @@ public final class EditorInteractionTestHarness {
             sb.append("owo?").append(t.getClass().getSimpleName());
         }
         try {
-            var f = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen.class
+            var f = BuildPaliOwoMainScreen.class
                     .getDeclaredField("allTabManagers");
             f.setAccessible(true);
             Object[] managers = (Object[]) f.get(MC.currentScreen);
             sb.append(" legacy[");
             if (managers != null) for (Object m : managers) {
                 if (m == null) continue;
-                var panel = ((dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager) m).getActivePanel();
+                var panel = ((TabManager) m).getActivePanel();
                 if (panel != null && panel.isMouseOver(x, y)) {
                     sb.append(panel.panelType).append('@').append(panel.x).append(',').append(panel.y)
                       .append(' ').append(panel.width).append('x').append(panel.height).append(';');
@@ -769,26 +841,26 @@ public final class EditorInteractionTestHarness {
 
     /** A real left click on {@code pos}, as the client sends it (creative: START_DESTROY_BLOCK). */
     private static void leftClickBlock(BlockPos pos) {
-        MC.interactionManager.attackBlock(pos, net.minecraft.util.math.Direction.UP);
+        MC.interactionManager.attackBlock(pos, Direction.UP);
     }
 
     /** A real right click on {@code pos}'s top face. */
     private static void rightClickBlock(BlockPos pos) {
-        MC.interactionManager.interactBlock(MC.player, net.minecraft.util.Hand.MAIN_HAND,
-                new net.minecraft.util.hit.BlockHitResult(net.minecraft.util.math.Vec3d.ofCenter(pos).add(0, 0.5, 0),
-                        net.minecraft.util.math.Direction.UP, pos, false));
+        MC.interactionManager.interactBlock(MC.player, Hand.MAIN_HAND,
+                new BlockHitResult(Vec3d.ofCenter(pos).add(0, 0.5, 0),
+                        Direction.UP, pos, false));
     }
 
     /** Whether the player stands within {@code dist} blocks of {@code pos} (reach for tool clicks). */
     private static boolean playerNear(BlockPos pos, double dist) {
-        return MC.player != null && MC.player.getPos().distanceTo(net.minecraft.util.math.Vec3d.ofCenter(pos)) < dist;
+        return MC.player != null && MC.player.getPos().distanceTo(Vec3d.ofCenter(pos)) < dist;
     }
 
     /** The owo button on the editor screen whose label is {@code label}, or null. */
     /** A boolean game rule by name (BuildPali's own rules aren't reachable from the gui module's classes). */
-    private static boolean ruleOn(net.minecraft.server.MinecraftServer sv, String name) {
+    private static boolean ruleOn(MinecraftServer sv, String name) {
         return sv.getOverworld().getGameRules().getBoolean(
-            new net.minecraft.world.GameRules.Key<>(name, net.minecraft.world.GameRules.Category.MISC));
+            new GameRules.Key<>(name, GameRules.Category.MISC));
     }
 
     private static io.wispforest.owo.ui.component.ButtonComponent findButton(String label) {
@@ -814,7 +886,7 @@ public final class EditorInteractionTestHarness {
 
     /** Block-bounds extents of the client's selection: {minX,minY,minZ,maxX+1,maxY+1,maxZ+1}. */
     private static double[] selBounds() {
-        var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+        var st = EditorState.get();
         if (st.selectionPos1 == null || st.selectionPos2 == null) return null;
         BlockPos a = st.selectionPos1, b = st.selectionPos2;
         return new double[]{
@@ -844,7 +916,7 @@ public final class EditorInteractionTestHarness {
     /** Whether the block at {@code pos} has the given id. */
     private static boolean isBlock(BlockPos pos, String blockId) {
         if (MC == null || MC.world == null) return false;
-        var id = net.minecraft.registry.Registries.BLOCK.getId(MC.world.getBlockState(pos).getBlock());
+        var id = Registries.BLOCK.getId(MC.world.getBlockState(pos).getBlock());
         return id.toString().equals(blockId);
     }
 
@@ -865,7 +937,7 @@ public final class EditorInteractionTestHarness {
             try {
                 ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
                 if (sp != null) {
-                    sp.teleport((net.minecraft.server.world.ServerWorld) sp.getWorld(),
+                    sp.teleport((ServerWorld) sp.getWorld(),
                             pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5,
                             sp.getYaw(), sp.getPitch());
                 }
@@ -882,17 +954,17 @@ public final class EditorInteractionTestHarness {
     private static String serverSlot0(BlockPos pos) {
         return onServer(server -> {
             var be = server.getOverworld().getBlockEntity(pos);
-            if (!(be instanceof net.minecraft.inventory.Inventory inv)) return "no container (" + be + ")";
+            if (!(be instanceof Inventory inv)) return "no container (" + be + ")";
             var stack = inv.getStack(0);
             return stack.isEmpty() ? "empty"
-                    : net.minecraft.registry.Registries.ITEM.getId(stack.getItem()) + " x" + stack.getCount();
+                    : Registries.ITEM.getId(stack.getItem()) + " x" + stack.getCount();
         }, "no server");
     }
 
     /** Item entities lying within 4 blocks of {@code pos} on the server (spilled container contents). */
     private static int droppedItems(BlockPos pos) {
-        return onServer(server -> server.getOverworld().getEntitiesByClass(net.minecraft.entity.ItemEntity.class,
-                new net.minecraft.util.math.Box(pos).expand(4), e -> true).size(), -1);
+        return onServer(server -> server.getOverworld().getEntitiesByClass(ItemEntity.class,
+                new Box(pos).expand(4), e -> true).size(), -1);
     }
 
     /** Puts 5 diamonds in slot 0 of the container at {@code pos} (vanilla /item, FIFO like runCommand). */
@@ -902,7 +974,7 @@ public final class EditorInteractionTestHarness {
 
     /** Whether the integrated server's world has {@code blockId} at {@code pos}. */
     private static boolean serverHas(BlockPos pos, String blockId) {
-        return onServer(server -> net.minecraft.registry.Registries.BLOCK.getId(
+        return onServer(server -> Registries.BLOCK.getId(
                 server.getOverworld().getBlockState(pos).getBlock()).toString().equals(blockId), false);
     }
 
@@ -964,10 +1036,10 @@ public final class EditorInteractionTestHarness {
     private static boolean folderSidebarOpened = false;
 
     /** Where the player stood when camera.editor_cam_moves_view switched the free camera on. */
-    private static net.minecraft.util.math.Vec3d camPlayerStart = net.minecraft.util.math.Vec3d.ZERO;
+    private static Vec3d camPlayerStart = Vec3d.ZERO;
 
     /** camera.t_teleports_player: where 'T' should put the player. */
-    private static net.minecraft.util.math.Vec3d camTpTarget = net.minecraft.util.math.Vec3d.ZERO;
+    private static Vec3d camTpTarget = Vec3d.ZERO;
     /** views.saved_view_round_trip: 0 = going to A, 1 = saved and going to B, 2 = at B. */
     private static int viewPhase = 0;
     private static boolean viewSaved = false;
@@ -983,7 +1055,7 @@ public final class EditorInteractionTestHarness {
 
     /** annotations.pin_and_draw: the frame with the note showing; the cloud setting it turned off. */
     private static int[] annotShot = null;
-    private static net.minecraft.client.option.CloudRenderMode cloudsBefore = net.minecraft.client.option.CloudRenderMode.FANCY;
+    private static CloudRenderMode cloudsBefore = CloudRenderMode.FANCY;
 
     /** The current frame's pixels (ABGR), optionally saved as {@code file}; null if it failed. */
     /**
@@ -992,7 +1064,7 @@ public final class EditorInteractionTestHarness {
      * blue high and green low, so the pixel byte order doesn't matter.
      */
     private static int dockShare(boolean bright) {
-        if (!(MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr)) return -1;
+        if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return -1;
         int[] px = grabPixels(null);
         int fw = MC.getFramebuffer().textureWidth, fh = MC.getFramebuffer().textureHeight;
         if (px == null || px.length != fw * fh) return -1;
@@ -1045,7 +1117,7 @@ public final class EditorInteractionTestHarness {
     private static boolean thumbSidebarOpened = false;
 
     /** Natural terrain captured before edit.regen_restores_terrain edits it. */
-    private static final java.util.Map<BlockPos, net.minecraft.block.BlockState> REGEN_SNAPSHOT = new java.util.LinkedHashMap<>();
+    private static final java.util.Map<BlockPos, BlockState> REGEN_SNAPSHOT = new java.util.LinkedHashMap<>();
 
     /** Presses a key on the open editor screen, as the keyboard would. */
     private static void pressKey(int keyCode, int modifiers) {
@@ -1066,7 +1138,7 @@ public final class EditorInteractionTestHarness {
                 if (sp != null) {
                     sp.getAbilities().flying = true;
                     sp.sendAbilitiesUpdate();
-                    sp.teleport((net.minecraft.server.world.ServerWorld) sp.getWorld(),
+                    sp.teleport((ServerWorld) sp.getWorld(),
                             pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, pitch);
                 }
             } catch (Throwable t) {
@@ -1338,7 +1410,7 @@ public final class EditorInteractionTestHarness {
             () -> selRegion(18, 1, 3),                      // pos1=min+1, pos2=min+4
             () -> GuiEditorPackets.op("expand", 3, "up"),   // 서버에서만 위로 3 확장
             () -> {
-                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                var st = EditorState.get();
                 if (st.selectionPos1 == null || st.selectionPos2 == null) return "FAIL no client selection";
                 int maxY = Math.max(st.selectionPos1.getY(), st.selectionPos2.getY());
                 int expected = regionMin(18).getY() + 4 + 3;
@@ -1578,13 +1650,13 @@ public final class EditorInteractionTestHarness {
                 if (b == null) { LOGGER.warn("[EditorTest] no client selection for drag"); return; }
                 double cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, cz = (b[2] + b[5]) / 2;
                 double xLen = Math.max(1.2, (b[3] - b[0]) / 2 + 0.8);            // = detectNearestAxis
-                var handle = new net.minecraft.util.math.Vec3d(cx + xLen, cy, cz);
-                var camera = new net.minecraft.util.math.Vec3d(cx, cy, cz - 12);  // looking +Z
-                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                var handle = new Vec3d(cx + xLen, cy, cz);
+                var camera = new Vec3d(cx, cy, cz - 12);  // looking +Z
+                var st = EditorState.get();
                 String prevTool = st.builderTool;
                 st.builderTool = "move";
                 try {
-                    simulateHandleDrag(false, handle, new net.minecraft.util.math.Vec3d(1, 0, 0), -4, camera);
+                    simulateHandleDrag(false, handle, new Vec3d(1, 0, 0), -4, camera);
                 } finally {
                     st.builderTool = prevTool;
                 }
@@ -1606,13 +1678,13 @@ public final class EditorInteractionTestHarness {
                 double[] b = selBounds();
                 if (b == null) { LOGGER.warn("[EditorTest] no client selection for drag"); return; }
                 double my = (b[1] + b[4]) / 2, mz = (b[2] + b[5]) / 2;
-                var handle = new net.minecraft.util.math.Vec3d(b[3], my, mz);      // X_MAX face centre
-                var camera = new net.minecraft.util.math.Vec3d(b[3], my, mz - 12);
-                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                var handle = new Vec3d(b[3], my, mz);      // X_MAX face centre
+                var camera = new Vec3d(b[3], my, mz - 12);
+                var st = EditorState.get();
                 String prevTool = st.builderTool;
                 st.builderTool = "";
                 try {
-                    simulateHandleDrag(true, handle, new net.minecraft.util.math.Vec3d(1, 0, 0), -1, camera);
+                    simulateHandleDrag(true, handle, new Vec3d(1, 0, 0), -1, camera);
                 } finally {
                     st.builderTool = prevTool;
                 }
@@ -1634,13 +1706,13 @@ public final class EditorInteractionTestHarness {
                 double[] b = selBounds();
                 if (b == null) { LOGGER.warn("[EditorTest] no client selection for drag"); return; }
                 double my = (b[1] + b[4]) / 2, mz = (b[2] + b[5]) / 2;
-                var handle = new net.minecraft.util.math.Vec3d(b[3], my, mz);
-                var camera = new net.minecraft.util.math.Vec3d(b[3], my, mz - 12);
-                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                var handle = new Vec3d(b[3], my, mz);
+                var camera = new Vec3d(b[3], my, mz - 12);
+                var st = EditorState.get();
                 String prevTool = st.builderTool;
                 st.builderTool = "extrude";
                 try {
-                    simulateHandleDrag(true, handle, new net.minecraft.util.math.Vec3d(1, 0, 0), 2, camera);
+                    simulateHandleDrag(true, handle, new Vec3d(1, 0, 0), 2, camera);
                 } finally {
                     st.builderTool = prevTool;
                 }
@@ -1690,16 +1762,16 @@ public final class EditorInteractionTestHarness {
             },
             () -> nbtFileComplete(worldEditSchematic("bp_we_probe")),
             () -> {
-                boolean listed = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore
+                boolean listed = SchematicListStore
                         .getEntries().stream().anyMatch(e -> e.name().startsWith("bp_we_probe"));
                 BlockPos stairPos = regionMin(36).add(6, 1, 6);
                 var st = MC.world.getBlockState(stairPos);
-                boolean isStair = net.minecraft.registry.Registries.BLOCK.getId(st.getBlock())
+                boolean isStair = Registries.BLOCK.getId(st.getBlock())
                         .toString().equals("minecraft:oak_stairs");
                 boolean facesEast = isStair
-                        && st.contains(net.minecraft.state.property.Properties.HORIZONTAL_FACING)
-                        && st.get(net.minecraft.state.property.Properties.HORIZONTAL_FACING)
-                              == net.minecraft.util.math.Direction.EAST;
+                        && st.contains(Properties.HORIZONTAL_FACING)
+                        && st.get(Properties.HORIZONTAL_FACING)
+                              == Direction.EAST;
                 int gold = 0;
                 for (int dx = 0; dx < 3; dx++) for (int dy = 0; dy < 3; dy++) for (int dz = 0; dz < 3; dz++)
                     if (isBlock(regionMin(36).add(6 + dx, 1 + dy, 6 + dz), "minecraft:gold_block")) gold++;
@@ -1768,13 +1840,13 @@ public final class EditorInteractionTestHarness {
                 for (int dx = -1; dx <= 4; dx++) for (int dz = -2; dz <= 4; dz++) {
                     BlockPos q = regionMin(39).add(dx, 1, dz);
                     var b = MC.world.getBlockState(q).getBlock();
-                    if (b instanceof net.minecraft.block.StairsBlock) stair = q;
+                    if (b instanceof StairsBlock) stair = q;
                     else if (isBlock(q, "minecraft:gold_block")) gold = q;
                 }
                 if (stair == null || gold == null) return "FAIL stair=" + stair + " gold=" + gold;
-                var facing = MC.world.getBlockState(stair).get(net.minecraft.block.StairsBlock.FACING);
+                var facing = MC.world.getBlockState(stair).get(StairsBlock.FACING);
                 boolean consistent = stair.offset(facing).equals(gold);
-                boolean turned = facing != net.minecraft.util.math.Direction.EAST;
+                boolean turned = facing != Direction.EAST;
                 return (consistent && turned)
                     ? "PASS rotated 90: stair now faces " + facing.asString() + ", gold still in front of it"
                     : "FAIL facing=" + facing.asString() + " consistent=" + consistent + " turned=" + turned;
@@ -1824,10 +1896,10 @@ public final class EditorInteractionTestHarness {
             () -> GuiEditorPackets.op("flip_sel", 1, "y"),
             () -> {
                 var st = MC.world.getBlockState(regionMin(43).add(1, 1, 1));
-                if (!(st.getBlock() instanceof net.minecraft.block.SlabBlock)) {
+                if (!(st.getBlock() instanceof SlabBlock)) {
                     return "FAIL no slab: " + st;
                 }
-                String type = st.get(net.minecraft.block.SlabBlock.TYPE).asString();
+                String type = st.get(SlabBlock.TYPE).asString();
                 return "top".equals(type)
                     ? "PASS flipped vertically: slab type bottom -> top"
                     : "FAIL slab type=" + type + " (expected top)";
@@ -1884,9 +1956,9 @@ public final class EditorInteractionTestHarness {
                 GuiEditorPackets.builderSnapshot();                           // drag snapshot of 1 block
             },
             () -> {
-                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
-                int clip = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getBlocks().size();
-                int drag = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getDragBlocks().size();
+                var st = EditorState.get();
+                int clip = ClipboardGhostStore.getBlocks().size();
+                int drag = ClipboardGhostStore.getDragBlocks().size();
                 boolean dims = st.clipboardPreviewActive
                         && st.clipboardW == 3 && st.clipboardH == 2 && st.clipboardD == 1;
                 return (dims && clip == 6 && drag == 1)
@@ -1905,20 +1977,20 @@ public final class EditorInteractionTestHarness {
                 BlockPos r = regionMin(46);
                 // a flying camera south-west of the cube, looking at it from above
                 teleportLooking(r.add(1, 6, -4), 0f, 40f);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(
-                        new net.minecraft.util.math.Vec3d(r.getX() + 1.5, r.getY() + 10, r.getZ() + 1.5),
-                        new net.minecraft.util.math.Vec3d(0, -1, 0));          // top face of +(1,2,1)
+                ViewportRaycastManager.setTestRay(
+                        new Vec3d(r.getX() + 1.5, r.getY() + 10, r.getZ() + 1.5),
+                        new Vec3d(0, -1, 0));          // top face of +(1,2,1)
             },
             () -> {
                 try {
                     screenshot("editor-test-ghost.png");
-                    dev.buildpali.gui.integration.CommandBuilder.sendPasteCommand();
+                    CommandBuilder.sendPasteCommand();
                 } finally {
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(null, null);
+                    ViewportRaycastManager.setTestRay(null, null);
                 }
             },
-            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().clipboardPreviewActive
-                    && dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getBlocks().size() == 8,
+            () -> EditorState.get().clipboardPreviewActive
+                    && ClipboardGhostStore.getBlocks().size() == 8,
             () -> {
                 int gold = countOf(MC, 46, "minecraft:gold_block");
                 boolean atAnchor = isBlock(regionMin(46).add(1, 3, 1), "minecraft:gold_block")
@@ -2337,11 +2409,11 @@ public final class EditorInteractionTestHarness {
             },
             () -> {
                 faceFarAim();
-                MC.interactionManager.interactItem(MC.player, net.minecraft.util.Hand.MAIN_HAND);
+                MC.interactionManager.interactItem(MC.player, Hand.MAIN_HAND);
             },
             // the stick must have reached the client's hand: the item-use packet carries what it holds
             () -> isBlock(farTarget(75), "minecraft:stone") && standingFar(75)
-                    && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK),
+                    && MC.player.getMainHandStack().isOf(Items.STICK),
             () -> {
                 boolean placed = isBlock(farTarget(75).north(), "minecraft:gold_block");
                 boolean targetKept = isBlock(farTarget(75), "minecraft:stone");
@@ -2362,9 +2434,9 @@ public final class EditorInteractionTestHarness {
                 holdStickWithTool("lrbuild air gold_block");
                 standFarLookingAt(76);
             },
-            () -> MC.player.swingHand(net.minecraft.util.Hand.MAIN_HAND),
+            () -> MC.player.swingHand(Hand.MAIN_HAND),
             () -> isBlock(farTarget(76), "minecraft:stone") && standingFar(76)
-                    && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK),
+                    && MC.player.getMainHandStack().isOf(Items.STICK),
             () -> {
                 boolean cleared = MC.world.getBlockState(farTarget(76)).isAir();
                 dropToolStick();
@@ -2384,11 +2456,11 @@ public final class EditorInteractionTestHarness {
                 runRaw("item replace entity @s weapon.mainhand with minecraft:compass");
                 standFarLookingAt(77);
             },
-            () -> MC.player.swingHand(net.minecraft.util.Hand.MAIN_HAND),
+            () -> MC.player.swingHand(Hand.MAIN_HAND),
             () -> isBlock(farTarget(77), "minecraft:stone") && standingFar(77)
-                    && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.COMPASS),   // synced to the client
+                    && MC.player.getMainHandStack().isOf(Items.COMPASS),   // synced to the client
             () -> {
-                double d = MC.player.getPos().distanceTo(net.minecraft.util.math.Vec3d.ofCenter(farTarget(77)));
+                double d = MC.player.getPos().distanceTo(Vec3d.ofCenter(farTarget(77)));
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 return d < 3
                     ? "PASS a left click into the air with the compass jumped to the far block"
@@ -2408,16 +2480,16 @@ public final class EditorInteractionTestHarness {
             },
             () -> {
                 runCommand("sel pos1 " + xyz(regionMin(78)).replace(',', ' '));   // somewhere else first
-                MC.getNetworkHandler().sendPacket(new net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket(
-                        MC.player, net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode.PRESS_SHIFT_KEY));
-                MC.player.swingHand(net.minecraft.util.Hand.MAIN_HAND);
-                MC.getNetworkHandler().sendPacket(new net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket(
-                        MC.player, net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode.RELEASE_SHIFT_KEY));
+                MC.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
+                        MC.player, ClientCommandC2SPacket.Mode.PRESS_SHIFT_KEY));
+                MC.player.swingHand(Hand.MAIN_HAND);
+                MC.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(
+                        MC.player, ClientCommandC2SPacket.Mode.RELEASE_SHIFT_KEY));
             },
             () -> isBlock(farTarget(78), "minecraft:stone") && standingFar(78)
-                    && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.WOODEN_AXE),   // synced to the client
+                    && MC.player.getMainHandStack().isOf(Items.WOODEN_AXE),   // synced to the client
             () -> {
-                BlockPos p1 = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().selectionPos1;
+                BlockPos p1 = EditorState.get().selectionPos1;
                 runRaw("item replace entity @s weapon.mainhand with minecraft:air");
                 return farTarget(78).equals(p1)
                     ? "PASS sneaking + left click into the air with the wand set pos1 on the far block"
@@ -2460,16 +2532,16 @@ public final class EditorInteractionTestHarness {
             () -> {},
             () -> {
                 camPlayerStart = MC.player.getPos();
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.enable(MC);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager
+                EditorCameraManager.enable(MC);
+                EditorCameraManager
                         .moveFlight(false, false, false, false, true, false, false, 1.0f);   // straight up
             },
             () -> {
                 var cam = MC.gameRenderer.getCamera().getPos();
-                var want = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.getInterpolatedPos(1f);
+                var want = EditorCameraManager.getInterpolatedPos(1f);
                 double rise = cam.y - MC.player.getEyePos().y;
                 double playerMoved = MC.player.getPos().distanceTo(camPlayerStart);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.disable(MC);
+                EditorCameraManager.disable(MC);
                 boolean follows = cam.distanceTo(want) < 0.5 && rise > 5;
                 return (follows && playerMoved < 0.5)
                     ? "PASS the free camera flew " + String.format("%.1f", rise) + " blocks up and the view went with it; the player stayed"
@@ -2495,34 +2567,34 @@ public final class EditorInteractionTestHarness {
             () -> {
                 // the deselect button first: the camera now faces the old selection, and a click on
                 // its gizmo handle would (rightly) grab the gizmo instead of reaching the tool
-                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().activateMagicSelectTool();
+                SelectionCommandHelper.sendClearSelectionCommand();
+                EditorState.get().activateMagicSelectTool();
                 BlockPos r = regionMin(81);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(
-                        new net.minecraft.util.math.Vec3d(r.getX() + 1.5, r.getY() + 10, r.getZ() + 1.5),
-                        new net.minecraft.util.math.Vec3d(0, -1, 0));          // top of the L's end, +(1,1,1)
+                ViewportRaycastManager.setTestRay(
+                        new Vec3d(r.getX() + 1.5, r.getY() + 10, r.getZ() + 1.5),
+                        new Vec3d(0, -1, 0));          // top of the L's end, +(1,1,1)
                 try {
                     double cx = MC.currentScreen.width / 2.0, cy = MC.currentScreen.height / 2.0;
                     MC.currentScreen.mouseClicked(cx, cy, 0);
                     MC.currentScreen.mouseReleased(cx, cy, 0);
                 } finally {
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(null, null);
+                    ViewportRaycastManager.setTestRay(null, null);
                 }
                 GuiEditorPackets.op("set", "diamond_block");                      // after the select packet
             },
             () -> isBlock(regionMin(81).add(3, 3, 1), "minecraft:gold_block"),
             () -> {
                 screenshot("editor-test-magic.png");
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().deactivateActiveTool();
+                EditorState.get().deactivateActiveTool();
                 int diamond = countOf(MC, 81, "minecraft:diamond_block");
                 int gold = countOf(MC, 81, "minecraft:gold_block");
                 boolean gapsEmpty = MC.world.getBlockState(regionMin(81).add(1, 2, 1)).isAir()
                         && MC.world.getBlockState(regionMin(81).add(2, 3, 1)).isAir();
                 // the viewport shows the selected blocks, not their box
-                int shape = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.size();
+                int shape = SelectionShapeStore.size();
                 boolean shapeRight = shape == 5
-                        && dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.contains(regionMin(81).add(3, 3, 1))
-                        && !dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore.contains(regionMin(81).add(1, 2, 1));
+                        && SelectionShapeStore.contains(regionMin(81).add(3, 3, 1))
+                        && !SelectionShapeStore.contains(regionMin(81).add(1, 2, 1));
                 return (diamond == 5 && gold == 0 && gapsEmpty && shapeRight)
                     ? "PASS magic select took exactly the 5 connected gold blocks (the viewport shows those 5);"
                         + " the 4 empty cells of their box stayed empty"
@@ -2542,33 +2614,33 @@ public final class EditorInteractionTestHarness {
                 GuiEditorPackets.world("rule", "doDaylightCycle=false");
                 GuiEditorPackets.world("rule", "keepInventory=true");     // not on the list
                 GuiEditorPackets.world("time", "noon; op @a");             // not a tick count
-                if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     worldSidebarOpened = scr.getRightReservedWidth() < 60;
                     if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
-                    scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.WORLD);
+                    scr.activateRightPanel(DockablePanel.PanelType.WORLD);
                 }
             },
             () -> {
                 screenshot("editor-test-world.png");
                 // two-button rows: "noon" sits beside "sunrise" and is on screen (it used to be
                 // pushed off the dock by an expand(100) per button)
-                var sunrise = findButton(net.minecraft.text.Text.translatable("gui.panel.world.sunrise").getString());
-                var noonBtn = findButton(net.minecraft.text.Text.translatable("gui.panel.world.noon").getString());
+                var sunrise = findButton(Text.translatable("gui.panel.world.sunrise").getString());
+                var noonBtn = findButton(Text.translatable("gui.panel.world.noon").getString());
                 boolean sideBySide = sunrise != null && noonBtn != null
                         && noonBtn.getX() >= sunrise.getX() + sunrise.getWidth() && noonBtn.getY() == sunrise.getY()
                         && noonBtn.getX() + noonBtn.getWidth() <= MC.currentScreen.width && noonBtn.getWidth() > 8;
                 long tod = onServer(server -> server.getOverworld().getTimeOfDay() % 24000L, -1L);
                 boolean raining = onServer(server -> server.getOverworld().isRaining(), false);
                 boolean sunStopped = !onServer(server -> server.getOverworld().getGameRules()
-                        .getBoolean(net.minecraft.world.GameRules.DO_DAYLIGHT_CYCLE), true);
+                        .getBoolean(GameRules.DO_DAYLIGHT_CYCLE), true);
                 boolean keptOff = !onServer(server -> server.getOverworld().getGameRules()
-                        .getBoolean(net.minecraft.world.GameRules.KEEP_INVENTORY), true);
+                        .getBoolean(GameRules.KEEP_INVENTORY), true);
                 // put the world back
                 GuiEditorPackets.world("rule", "doDaylightCycle=true");
                 GuiEditorPackets.world("weather", "clear");
                 GuiEditorPackets.world("time", String.valueOf(worldTimeBefore % 24000L));
                 if (worldSidebarOpened
-                        && MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                        && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     scr.toggleRightSidebarCollapse();
                 }
                 boolean noon = tod >= 6000 && tod < 6300;
@@ -2589,7 +2661,7 @@ public final class EditorInteractionTestHarness {
             () -> {},
             () -> {
                 java.util.List<String> sent = new java.util.ArrayList<>();
-                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                var st = EditorState.get();
                 boolean fastBefore = st.fastMode;
                 GuiEditorPackets.auditTap = sent::add;
                 try {
@@ -2783,14 +2855,14 @@ public final class EditorInteractionTestHarness {
                 BlockPos stairs = regionMin(85).add(2, 1, 2), sign = regionMin(85).add(4, 1, 2);
                 String state = onServer(server -> {
                     var st = server.getOverworld().getBlockState(stairs);
-                    return st.contains(net.minecraft.state.property.Properties.BLOCK_HALF)
-                        ? st.get(net.minecraft.state.property.Properties.BLOCK_HALF).asString() + "/"
-                            + st.get(net.minecraft.state.property.Properties.HORIZONTAL_FACING).asString()
+                    return st.contains(Properties.BLOCK_HALF)
+                        ? st.get(Properties.BLOCK_HALF).asString() + "/"
+                            + st.get(Properties.HORIZONTAL_FACING).asString()
                         : st.toString();
                 }, "(query failed)");
                 String text = onServer(server -> {
                     var be = server.getOverworld().getBlockEntity(sign);
-                    if (!(be instanceof net.minecraft.block.entity.SignBlockEntity sb)) return "(no sign)";
+                    if (!(be instanceof SignBlockEntity sb)) return "(no sign)";
                     return sb.getFrontText().getMessage(0, false).getString() + "|" + sb.getFrontText().getMessage(1, false).getString();
                 }, "(query failed)");
                 return ("top/east".equals(state) && "Hello|BuildPali".equals(text))
@@ -2832,21 +2904,21 @@ public final class EditorInteractionTestHarness {
                     if (sp != null) { sp.getAbilities().flying = true; sp.sendAbilitiesUpdate(); }
                     return true;
                 }, false);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.enable(MC);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager
+                EditorCameraManager.enable(MC);
+                EditorCameraManager
                         .moveFlight(false, false, false, false, true, false, false, 1.0f);   // up
             },
             () -> {
-                var cam = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.getInterpolatedPos(1f);
-                camTpTarget = new net.minecraft.util.math.Vec3d(Math.floor(cam.x) + 0.5, Math.floor(cam.y), Math.floor(cam.z) + 0.5);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.teleportPlayerToCamera(MC);
+                var cam = EditorCameraManager.getInterpolatedPos(1f);
+                camTpTarget = new Vec3d(Math.floor(cam.x) + 0.5, Math.floor(cam.y), Math.floor(cam.z) + 0.5);
+                EditorCameraManager.teleportPlayerToCamera(MC);
             },
             () -> {
-                net.minecraft.util.math.Vec3d got = onServer(server -> {
+                Vec3d got = onServer(server -> {
                     ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
-                    return sp == null ? net.minecraft.util.math.Vec3d.ZERO : sp.getPos();
-                }, net.minecraft.util.math.Vec3d.ZERO);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.disable(MC);
+                    return sp == null ? Vec3d.ZERO : sp.getPos();
+                }, Vec3d.ZERO);
+                EditorCameraManager.disable(MC);
                 double off = got.distanceTo(camTpTarget);
                 double rose = camTpTarget.y - camPlayerStart.y;
                 teleportLooking(BlockPos.ofFloored(camPlayerStart), 0f, 0f);   // back where it stood
@@ -2863,14 +2935,14 @@ public final class EditorInteractionTestHarness {
             () -> {
                 viewPhase = 0;
                 viewSaved = false;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.delete("harness_view");
+                SavedViewStore.delete("harness_view");
                 teleportLooking(regionMin(88).add(2, 1, 2), 90f, 10f);
             },
-            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.go("harness_view"),
+            () -> SavedViewStore.go("harness_view"),
             () -> {
                 BlockPos a = regionMin(88).add(2, 1, 2), b = regionMin(88).add(9, 1, 9);
                 if (viewPhase == 0 && MC.player.getBlockPos().equals(a)) {
-                    viewSaved = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.save("harness_view");
+                    viewSaved = SavedViewStore.save("harness_view");
                     GuiEditorPackets.teleport(b.getX() + 0.5, b.getY(), b.getZ() + 0.5, 0f, 0f);
                     viewPhase = 1;
                 } else if (viewPhase == 1 && MC.player.getBlockPos().equals(b)) {
@@ -2889,10 +2961,10 @@ public final class EditorInteractionTestHarness {
                 } catch (Exception e) {
                     inFile = false;
                 }
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.delete("harness_view");
-                boolean gone = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.list().stream()
+                SavedViewStore.delete("harness_view");
+                boolean gone = SavedViewStore.list().stream()
                         .noneMatch(v -> v.name().equals("harness_view"));
-                boolean facing = Math.abs(net.minecraft.util.math.MathHelper.wrapDegrees(yaw - 90f)) < 1f;
+                boolean facing = Math.abs(MathHelper.wrapDegrees(yaw - 90f)) < 1f;
                 return (viewSaved && viewPhase == 2 && back && facing && inFile && gone)
                     ? "PASS saved a view at A, walked to B, went back to A facing the same way; it was in views.json and deleting it worked"
                     : "FAIL saved=" + viewSaved + " reachedB=" + (viewPhase == 2) + " backAtA=" + back + " (at " + MC.player.getBlockPos()
@@ -2950,23 +3022,23 @@ public final class EditorInteractionTestHarness {
         CASES.add(new Case("biome.panel_picks_biome", 91,
             () -> {},
             () -> {
-                if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     worldSidebarOpened = scr.getRightReservedWidth() < 60;
                     if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
-                    scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.BIOME);
+                    scr.activateRightPanel(DockablePanel.PanelType.BIOME);
                 }
             },
             () -> {
                 screenshot("editor-test-biome-panel.png");
-                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
-                String desert = net.minecraft.client.resource.language.I18n.translate("biome.minecraft.desert");
+                var st = EditorState.get();
+                String desert = I18n.translate("biome.minecraft.desert");
                 var btn = findButton("§7• " + desert);
                 if (btn != null) btn.onPress();
                 boolean picked = "minecraft:desert".equals(st.biomeToolId) && "biome_paint".equals(st.activeTool);
                 st.deactivateActiveTool();
                 st.biomeToolId = "minecraft:plains";
                 if (worldSidebarOpened
-                        && MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                        && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     scr.toggleRightSidebarCollapse();
                 }
                 return (btn != null && picked)
@@ -3000,10 +3072,10 @@ public final class EditorInteractionTestHarness {
                         && serverHas(r.add(3, 1, 1), "minecraft:stone_bricks");
                 String stair = onServer(server -> {
                     var st = server.getOverworld().getBlockState(r.add(4, 1, 1));
-                    return net.minecraft.registry.Registries.BLOCK.getId(st.getBlock()).getPath()
-                        + (st.contains(net.minecraft.state.property.Properties.HORIZONTAL_FACING)
-                            ? "/" + st.get(net.minecraft.state.property.Properties.HORIZONTAL_FACING).asString()
-                              + "/" + st.get(net.minecraft.state.property.Properties.BLOCK_HALF).asString() : "");
+                    return Registries.BLOCK.getId(st.getBlock()).getPath()
+                        + (st.contains(Properties.HORIZONTAL_FACING)
+                            ? "/" + st.get(Properties.HORIZONTAL_FACING).asString()
+                              + "/" + st.get(Properties.BLOCK_HALF).asString() : "");
                 }, "?");
                 return (stoneGone && othersKept && "spruce_stairs/east/top".equals(stair))
                     ? "PASS replace stone hit only stone; ^spruce_stairs kept the stair facing east, upside down"
@@ -3094,28 +3166,28 @@ public final class EditorInteractionTestHarness {
                 switch (histPhase) {
                     case 0 -> {
                         if (serverHas(r.add(3, 1, 1), "minecraft:gold_block")) {
-                            histVersion = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore.version();
+                            histVersion = HistoryListStore.version();
                             GuiEditorPackets.historyList();
                             histPhase = 1;
                         }
                     }
                     case 1 -> {
-                        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore.version() != histVersion) {
+                        if (HistoryListStore.version() != histVersion) {
                             histRowsBefore = new java.util.ArrayList<>(
-                                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore.undoRows());
+                                HistoryListStore.undoRows());
                             GuiEditorPackets.op("undo_to", 2);           // the second row: back to before the dirt
                             histPhase = 2;
                         }
                     }
                     case 2 -> {
                         if (serverHas(r.add(2, 1, 1), "minecraft:air") && serverHas(r.add(3, 1, 1), "minecraft:air")) {
-                            histVersion = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore.version();
+                            histVersion = HistoryListStore.version();
                             GuiEditorPackets.historyList();
                             histPhase = 3;
                         }
                     }
                     case 3 -> {
-                        return dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore.version() != histVersion;
+                        return HistoryListStore.version() != histVersion;
                     }
                     default -> { }
                 }
@@ -3123,8 +3195,8 @@ public final class EditorInteractionTestHarness {
             },
             () -> {
                 BlockPos r = regionMin(95);
-                var undo = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore.undoRows();
-                var redo = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore.redoRows();
+                var undo = HistoryListStore.undoRows();
+                var redo = HistoryListStore.redoRows();
                 boolean order = histRowsBefore.size() >= 3 && histRowsBefore.get(0).contains("gold_block")
                         && histRowsBefore.get(1).contains("dirt") && histRowsBefore.get(2).contains("stone");
                 boolean world = serverHas(r.add(1, 1, 1), "minecraft:stone") && serverHas(r.add(2, 1, 1), "minecraft:air")
@@ -3142,18 +3214,18 @@ public final class EditorInteractionTestHarness {
         CASES.add(new Case("annotations.pin_and_draw", 96,
             () -> {},
             () -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.setVisible(true);
+                AnnotationStore.setVisible(true);
                 if (!Boolean.getBoolean("buildpali.editorTest.noteControl")) {   // negative control: no note
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.add("HARNESS NOTE", regionMin(96).add(6, 1, 6));
+                    AnnotationStore.add("HARNESS NOTE", regionMin(96).add(6, 1, 6));
                 }
                 cloudsBefore = MC.options.getCloudRenderMode().getValue();
-                MC.options.getCloudRenderMode().setValue(net.minecraft.client.option.CloudRenderMode.OFF);   // they drift
+                MC.options.getCloudRenderMode().setValue(CloudRenderMode.OFF);   // they drift
                 teleportLooking(regionMin(96).add(6, 2, 1), 0f, 5f);    // facing it from 5 blocks
             },
             () -> {
                 // the frame with the note, then hide notes: verify's frame is the same view without it
                 annotShot = grabPixels("editor-test-annotation.png");
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.setVisible(false);
+                AnnotationStore.setVisible(false);
             },
             () -> {
                 int[] without = grabPixels(null);
@@ -3170,17 +3242,17 @@ public final class EditorInteractionTestHarness {
                         if (d > 60) changed++;
                     }
                 }
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.setVisible(true);
+                AnnotationStore.setVisible(true);
                 boolean inFile;
                 try {
                     inFile = Files.readString(new File("config/buildpali/annotations.json").toPath()).contains("HARNESS NOTE");
                 } catch (Exception e) {
                     inFile = false;
                 }
-                var note = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.list().stream()
+                var note = AnnotationStore.list().stream()
                         .filter(a -> a.text().equals("HARNESS NOTE")).findFirst().orElse(null);
-                boolean removed = note != null && dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.remove(note)
-                        && dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.list().stream()
+                boolean removed = note != null && AnnotationStore.remove(note)
+                        && AnnotationStore.list().stream()
                             .noneMatch(a -> a.text().equals("HARNESS NOTE"));
                 return (changed > 150 && inFile && removed)
                     ? "PASS the note was drawn (" + changed + " pixels go when notes are hidden), saved to annotations.json, and deleted"
@@ -3192,16 +3264,16 @@ public final class EditorInteractionTestHarness {
         CASES.add(new Case("palette.pick_block", 97,
             () -> {},
             () -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.PanelViews.setPaletteQuery("gold_block");
-                if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                PanelViews.setPaletteQuery("gold_block");
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     worldSidebarOpened = scr.getRightReservedWidth() < 60;
                     if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
-                    scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.INVENTORY);
+                    scr.activateRightPanel(DockablePanel.PanelType.INVENTORY);
                 }
             },
             () -> {
                 screenshot("editor-test-palette.png");
-                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                var st = EditorState.get();
                 String brushBefore = st.brushBlock, shapeBefore = st.shapePreviewMaterial;
                 io.wispforest.owo.ui.component.ItemComponent gold = null;
                 try {
@@ -3213,7 +3285,7 @@ public final class EditorInteractionTestHarness {
                     while (!todo.isEmpty() && gold == null) {
                         var c = todo.poll();
                         if (c instanceof io.wispforest.owo.ui.component.ItemComponent ic
-                                && ic.stack().isOf(net.minecraft.item.Items.GOLD_BLOCK)) gold = ic;
+                                && ic.stack().isOf(Items.GOLD_BLOCK)) gold = ic;
                         if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) todo.addAll(pc.children());
                     }
                 } catch (Throwable ignored) {}
@@ -3221,9 +3293,9 @@ public final class EditorInteractionTestHarness {
                 boolean picked = "gold_block".equals(st.brushBlock) && "gold_block".equals(st.shapePreviewMaterial);
                 st.brushBlock = brushBefore;
                 st.shapePreviewMaterial = shapeBefore;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.view.PanelViews.setPaletteQuery("");
+                PanelViews.setPaletteQuery("");
                 if (worldSidebarOpened
-                        && MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                        && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     scr.toggleRightSidebarCollapse();
                 }
                 return (gold != null && picked)
@@ -3346,7 +3418,7 @@ public final class EditorInteractionTestHarness {
                     if (serverHas(p, "minecraft:oak_stairs")) {
                         stairs++;
                         String f = onServer(sv -> sv.getOverworld().getBlockState(p)
-                            .get(net.minecraft.state.property.Properties.HORIZONTAL_FACING).asString(), "?");
+                            .get(Properties.HORIZONTAL_FACING).asString(), "?");
                         if ("east".equals(f)) east++;
                     }
                 }
@@ -3400,9 +3472,9 @@ public final class EditorInteractionTestHarness {
                 boolean b = serverHas(r.add(2, 1, 1), "minecraft:coarse_dirt");
                 String stair = onServer(sv -> {
                     var st = sv.getOverworld().getBlockState(r.add(3, 1, 1));
-                    return net.minecraft.registry.Registries.BLOCK.getId(st.getBlock()).getPath()
-                        + (st.contains(net.minecraft.state.property.Properties.HORIZONTAL_FACING)
-                            ? "/" + st.get(net.minecraft.state.property.Properties.HORIZONTAL_FACING).asString() : "");
+                    return Registries.BLOCK.getId(st.getBlock()).getPath()
+                        + (st.contains(Properties.HORIZONTAL_FACING)
+                            ? "/" + st.get(Properties.HORIZONTAL_FACING).asString() : "");
                 }, "?");
                 boolean cobbleKept = serverHas(r.add(4, 1, 1), "minecraft:cobblestone");
                 return (a && b && "spruce_stairs/east".equals(stair) && cobbleKept)
@@ -3518,7 +3590,7 @@ public final class EditorInteractionTestHarness {
                     BlockPos q = r.add(x, 5, z);
                     boolean stairs = serverHas(q, "minecraft:oak_stairs");
                     if (z >= 8 && stairs && "east".equals(onServer(sv -> sv.getOverworld().getBlockState(q)
-                            .get(net.minecraft.state.property.Properties.HORIZONTAL_FACING).asString(), "?"))) movedEast++;
+                            .get(Properties.HORIZONTAL_FACING).asString(), "?"))) movedEast++;
                     if (z <= 7 && stairs) oldLeft++;
                 }
                 boolean oldCleared = oldLeft == 0;
@@ -3562,9 +3634,9 @@ public final class EditorInteractionTestHarness {
             () -> {
                 BlockPos at = regionMin(109).add(5, 2, 5);
                 java.util.UUID id = onServer(sv -> sv.getOverworld().getEntitiesByClass(
-                        net.minecraft.entity.decoration.DisplayEntity.BlockDisplayEntity.class,
-                        new net.minecraft.util.math.Box(at).expand(1.5), e -> true).stream()
-                    .map(net.minecraft.entity.Entity::getUuid).findFirst().orElse(null), null);
+                        DisplayEntity.BlockDisplayEntity.class,
+                        new Box(at).expand(1.5), e -> true).stream()
+                    .map(Entity::getUuid).findFirst().orElse(null), null);
                 switch (dispPhase) {
                     case 0 -> { if (id != null) { dispId = id; GuiEditorPackets.displayDelete(id); dispPhase = 1; } }
                     case 1 -> { if (id == null) { GuiEditorPackets.op("undo"); dispPhase = 2; } }
@@ -3576,14 +3648,14 @@ public final class EditorInteractionTestHarness {
             () -> {
                 BlockPos at = regionMin(109).add(5, 2, 5);
                 String block = onServer(sv -> sv.getOverworld().getEntitiesByClass(
-                        net.minecraft.entity.decoration.DisplayEntity.BlockDisplayEntity.class,
-                        new net.minecraft.util.math.Box(at).expand(1.5), e -> true).stream()
-                    .map(e -> e.writeNbt(new net.minecraft.nbt.NbtCompound()).getCompound("block_state").getString("Name"))
+                        DisplayEntity.BlockDisplayEntity.class,
+                        new Box(at).expand(1.5), e -> true).stream()
+                    .map(e -> e.writeNbt(new NbtCompound()).getCompound("block_state").getString("Name"))
                     .findFirst().orElse("(none)"), "?");
                 // tidy up: the display isn't a block, the region check won't clear it
                 onServer(sv -> {
-                    sv.getOverworld().getEntitiesByClass(net.minecraft.entity.decoration.DisplayEntity.class,
-                        new net.minecraft.util.math.Box(at).expand(1.5), e -> true).forEach(net.minecraft.entity.Entity::discard);
+                    sv.getOverworld().getEntitiesByClass(DisplayEntity.class,
+                        new Box(at).expand(1.5), e -> true).forEach(Entity::discard);
                     return true;
                 }, false);
                 return (dispPhase == 3 && "minecraft:gold_block".equals(block))
@@ -3631,7 +3703,7 @@ public final class EditorInteractionTestHarness {
                 teleportLooking(r.add(5, 2, 1), 0f, 20f);
                 onServer(sv -> {
                     var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
-                    sp.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, new net.minecraft.item.ItemStack(net.minecraft.item.Items.GOLD_BLOCK));
+                    sp.setStackInHand(Hand.MAIN_HAND, new ItemStack(Items.GOLD_BLOCK));
                     return true;
                 }, false);
             },
@@ -3639,7 +3711,7 @@ public final class EditorInteractionTestHarness {
                 BlockPos r = regionMin(111);
                 capReachOn = onServer(sv -> sv.getPlayerManager().getPlayer(MC.player.getUuid()).getBlockInteractionRange(), -1.0);
                 GuiEditorPackets.capReach(false);
-                GuiEditorPackets.capReplace(r.add(4, 1, 4), net.minecraft.util.math.Direction.UP);
+                GuiEditorPackets.capReplace(r.add(4, 1, 4), Direction.UP);
                 GuiEditorPackets.capAngel(r.add(5, 3, 4));
                 GuiEditorPackets.capTinker(r.add(6, 1, 4), false);
             },
@@ -3650,12 +3722,12 @@ public final class EditorInteractionTestHarness {
                 boolean angel = serverHas(r.add(5, 3, 4), "minecraft:gold_block");
                 String facing = onServer(sv -> {
                     var st = sv.getOverworld().getBlockState(r.add(6, 1, 4));
-                    return st.contains(net.minecraft.state.property.Properties.HORIZONTAL_FACING)
-                        ? st.get(net.minecraft.state.property.Properties.HORIZONTAL_FACING).asString() : "?";
+                    return st.contains(Properties.HORIZONTAL_FACING)
+                        ? st.get(Properties.HORIZONTAL_FACING).asString() : "?";
                 }, "?");
                 onServer(sv -> {
-                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).setStackInHand(net.minecraft.util.Hand.MAIN_HAND,
-                        net.minecraft.item.ItemStack.EMPTY);
+                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).setStackInHand(Hand.MAIN_HAND,
+                        ItemStack.EMPTY);
                     return true;
                 }, false);
                 boolean reach = capReachOn > capReachBefore + 30 && Math.abs(reachOff - capReachBefore) < 0.01;
@@ -3676,18 +3748,18 @@ public final class EditorInteractionTestHarness {
             () -> {
                 teleportLooking(regionMin(112).add(5, 3, 1), 0f, 0f);
                 onServer(sv -> {
-                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).setStackInHand(net.minecraft.util.Hand.MAIN_HAND,
-                        new net.minecraft.item.ItemStack(net.minecraft.item.Items.DANDELION));
+                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).setStackInHand(Hand.MAIN_HAND,
+                        new ItemStack(Items.DANDELION));
                     return true;
                 }, false);
             },
-            () -> GuiEditorPackets.capForce(regionMin(112).add(5, 3, 5), net.minecraft.util.math.Direction.UP),
+            () -> GuiEditorPackets.capForce(regionMin(112).add(5, 3, 5), Direction.UP),
             () -> serverHas(regionMin(112).add(5, 3, 5), "minecraft:glass") && MC.player.getBlockPos().isWithinDistance(regionMin(112).add(5, 3, 1), 1.5),
             () -> {
                 boolean flower = serverHas(regionMin(112).add(5, 4, 5), "minecraft:dandelion");
                 onServer(sv -> {
-                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).setStackInHand(net.minecraft.util.Hand.MAIN_HAND,
-                        net.minecraft.item.ItemStack.EMPTY);
+                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).setStackInHand(Hand.MAIN_HAND,
+                        ItemStack.EMPTY);
                     return true;
                 }, false);
                 return flower
@@ -3707,10 +3779,10 @@ public final class EditorInteractionTestHarness {
                 GuiEditorPackets.op("set", "farmland[moisture=7]");   // wet: a random tick dries it, never turns it to dirt
                 rulesInvulnBefore = onServer(sv -> sv.getPlayerManager().getPlayer(MC.player.getUuid())
                     .isInvulnerableTo(sv.getOverworld().getDamageSources().generic()), true);
-                if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     worldSidebarOpened = scr.getRightReservedWidth() < 60;
                     if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
-                    scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.WORLD);
+                    scr.activateRightPanel(DockablePanel.PanelType.WORLD);
                 }
             },
             () -> {
@@ -3722,8 +3794,8 @@ public final class EditorInteractionTestHarness {
                         {"gui.panel.world.rule.trample", "gui.panel.world.off"},
                         {"gui.panel.world.rule.invulnerable", "gui.panel.world.on"}}) {
                     if (control && !b[0].endsWith("invulnerable")) continue;
-                    var btn = findButton(net.minecraft.text.Text.translatable(b[1],
-                        net.minecraft.text.Text.translatable(b[0]).getString()).getString());
+                    var btn = findButton(Text.translatable(b[1],
+                        Text.translatable(b[0]).getString()).getString());
                     if (btn != null) { btn.onPress(); rulesPressed++; }
                 }
             },
@@ -3731,14 +3803,14 @@ public final class EditorInteractionTestHarness {
                 var w = sv.getOverworld();
                 var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
                 BlockPos r = regionMin(113);
-                w.setBlockState(r.add(2, 1, 2), net.minecraft.block.Blocks.DIRT.getDefaultState());
+                w.setBlockState(r.add(2, 1, 2), Blocks.DIRT.getDefaultState());
                 w.breakBlock(r.add(2, 1, 2), true);
                 // count the drop now: the region floats, so an item would fall out of any box by verify time
-                var items = w.getEntitiesByClass(net.minecraft.entity.ItemEntity.class,
-                    new net.minecraft.util.math.Box(r.add(2, 1, 2)).expand(2), e -> true);
+                var items = w.getEntitiesByClass(ItemEntity.class,
+                    new Box(r.add(2, 1, 2)).expand(2), e -> true);
                 rulesDrops = items.size();
-                items.forEach(net.minecraft.entity.Entity::discard);
-                w.setBlockState(r.add(8, 6, 8), net.minecraft.block.Blocks.SAND.getDefaultState());
+                items.forEach(Entity::discard);
+                w.setBlockState(r.add(8, 6, 8), Blocks.SAND.getDefaultState());
                 BlockPos f = r.add(5, 1, 5);
                 var farm = w.getBlockState(f);
                 farm.getBlock().onLandedUpon(w, farm, f, sp, 10f);
@@ -3760,15 +3832,15 @@ public final class EditorInteractionTestHarness {
                 }
                 onServer(sv -> {
                     var w = sv.getOverworld();
-                    for (var e : w.getEntitiesByClass(net.minecraft.entity.ItemEntity.class, new net.minecraft.util.math.Box(r).expand(12), e -> true)) e.discard();
-                    for (var e : w.getEntitiesByClass(net.minecraft.entity.FallingBlockEntity.class, new net.minecraft.util.math.Box(r).expand(12), e -> true)) e.discard();
+                    for (var e : w.getEntitiesByClass(ItemEntity.class, new Box(r).expand(12), e -> true)) e.discard();
+                    for (var e : w.getEntitiesByClass(FallingBlockEntity.class, new Box(r).expand(12), e -> true)) e.discard();
                     for (int y = 0; y <= 7; y++) {
-                        if (w.getBlockState(r.add(8, y, 8)).isOf(net.minecraft.block.Blocks.SAND)) w.setBlockState(r.add(8, y, 8), net.minecraft.block.Blocks.AIR.getDefaultState());
+                        if (w.getBlockState(r.add(8, y, 8)).isOf(Blocks.SAND)) w.setBlockState(r.add(8, y, 8), Blocks.AIR.getDefaultState());
                     }
                     return true;
                 }, false);
                 if (worldSidebarOpened
-                        && MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                        && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     scr.toggleRightSidebarCollapse();
                 }
                 return (rulesPressed == 4 && drops == 0 && sandStayed && farmKept && !rulesInvulnBefore && invuln)
@@ -3797,15 +3869,15 @@ public final class EditorInteractionTestHarness {
                     GuiEditorPackets.selectPos(2, at);
                     GuiEditorPackets.op("set", one[1]);
                 }
-                if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     worldSidebarOpened = scr.getRightReservedWidth() < 60;
                     if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
-                    scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.BIOME);
+                    scr.activateRightPanel(DockablePanel.PanelType.BIOME);
                 }
             },
             () -> {
-                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
-                var chip = findButton("□ " + net.minecraft.text.Text.translatable("gui.panel.clent.mode.terrain").getString());
+                var st = EditorState.get();
+                var chip = findButton("□ " + Text.translatable("gui.panel.clent.mode.terrain").getString());
                 if (chip != null) chip.onPress();
                 clentArmed = "clentaminator".equals(st.activeTool) && "terrain".equals(st.clentMode);
                 BlockPos r = regionMin(114);
@@ -3832,20 +3904,20 @@ public final class EditorInteractionTestHarness {
                     int n = 0;
                     for (int[] d : new int[][]{{8, 3}, {6, 3}, {10, 3}, {8, 1}, {8, 5}, {7, 4}}) {
                         var bs = sv.getOverworld().getBlockState(r.add(d[0], 2, d[1]));
-                        if (bs.getBlock() instanceof net.minecraft.block.PlantBlock) n++;
+                        if (bs.getBlock() instanceof PlantBlock) n++;
                     }
                     return n;
                 }, -1);
                 boolean noTall = onServer(sv -> sv.getOverworld().getBlockState(r.add(8, 3, 3)).isAir(), false);
                 boolean crop = serverHas(r.add(3, 1, 8), "minecraft:farmland") && onServer(sv -> {
                     var bs = sv.getOverworld().getBlockState(r.add(3, 2, 8));
-                    return bs.getBlock() instanceof net.minecraft.block.CropBlock cb && cb.isMature(bs);
+                    return bs.getBlock() instanceof CropBlock cb && cb.isMature(bs);
                 }, false);
                 boolean cleared = onServer(sv -> sv.getOverworld().getBlockState(r.add(8, 2, 8)).isAir()
                     && sv.getOverworld().getBlockState(r.add(7, 2, 8)).isAir() && sv.getOverworld().getBlockState(r.add(7, 3, 8)).isAir()
                     && sv.getOverworld().getBlockState(r.add(9, 2, 8)).isAir(), false);
                 if (worldSidebarOpened
-                        && MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                        && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     scr.toggleRightSidebarCollapse();
                 }
                 return (clentArmed && sand && edgeKept && buildKept && plants == 6 && noTall && crop && cleared)
@@ -3863,26 +3935,26 @@ public final class EditorInteractionTestHarness {
                 GuiEditorPackets.selectPos(1, regionMin(115).add(4, 1, 4));
                 GuiEditorPackets.selectPos(2, regionMin(115).add(6, 4, 6));
                 GuiEditorPackets.op("set", "stone");
-                if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     worldSidebarOpened = scr.getRightReservedWidth() < 60;
                     if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
-                    scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.WORLD);
+                    scr.activateRightPanel(DockablePanel.PanelType.WORLD);
                 }
             },
             () -> {
-                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                var st = EditorState.get();
                 st.updatePos1(regionMin(115).add(4, 1, 4));
                 st.updatePos2(regionMin(115).add(6, 4, 6));
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.speed = 1;   // the slider's value
-                var btn = findButton(net.minecraft.text.Text.translatable("gui.panel.rebuild.order.bottom_up").getString());
+                AnimatedRebuild.speed = 1;   // the slider's value
+                var btn = findButton(Text.translatable("gui.panel.rebuild.order.bottom_up").getString());
                 if (btn != null) btn.onPress();
-                rebuildStarted = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.remaining();
+                rebuildStarted = AnimatedRebuild.remaining();
             },
             () -> {
                 BlockPos r = regionMin(115);
                 int clientStone = 0, serverStone = 0;
                 for (BlockPos p : BlockPos.iterate(r.add(4, 1, 4), r.add(6, 4, 6))) {
-                    if (MC.world.getBlockState(p).isOf(net.minecraft.block.Blocks.STONE)) clientStone++;
+                    if (MC.world.getBlockState(p).isOf(Blocks.STONE)) clientStone++;
                     if (serverHas(p.toImmutable(), "minecraft:stone")) serverStone++;
                 }
                 rebuildMidClient = clientStone;
@@ -3894,13 +3966,13 @@ public final class EditorInteractionTestHarness {
                 BlockPos r = regionMin(115);
                 int clientStone = 0;
                 for (BlockPos p : BlockPos.iterate(r.add(4, 1, 4), r.add(6, 4, 6))) {
-                    if (MC.world.getBlockState(p).isOf(net.minecraft.block.Blocks.STONE)) clientStone++;
+                    if (MC.world.getBlockState(p).isOf(Blocks.STONE)) clientStone++;
                 }
-                boolean done = !dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.running();
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.stop();
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.speed = 20;
+                boolean done = !AnimatedRebuild.running();
+                AnimatedRebuild.stop();
+                AnimatedRebuild.speed = 20;
                 if (worldSidebarOpened
-                        && MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                        && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     scr.toggleRightSidebarCollapse();
                 }
                 boolean mid = rebuildMidClient > 0 && rebuildMidClient < 36 && rebuildTopHidden;
@@ -3924,19 +3996,19 @@ public final class EditorInteractionTestHarness {
             () -> {
                 teleportLooking(regionMin(116).add(5, 2, 2), 0f, 30f);
                 onServer(sv -> {
-                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).setStackInHand(net.minecraft.util.Hand.MAIN_HAND,
-                        net.minecraft.item.ItemStack.EMPTY);
+                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).setStackInHand(Hand.MAIN_HAND,
+                        ItemStack.EMPTY);
                     return true;
                 }, false);
             },
             () -> {
                 boolean control = Boolean.getBoolean("buildpali.editorTest.bulldozerControl");
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.bulldozer = !control;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.fastPlace = !control;
+                CapabilityState.bulldozer = !control;
+                CapabilityState.fastPlace = !control;
                 BlockPos r = regionMin(116);
-                MC.interactionManager.updateBlockBreakingProgress(r.add(4, 1, 5), net.minecraft.util.math.Direction.UP);
-                MC.interactionManager.updateBlockBreakingProgress(r.add(6, 1, 5), net.minecraft.util.math.Direction.UP);
-                if (MC instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.accessor.MinecraftClientAccessor acc) {
+                MC.interactionManager.updateBlockBreakingProgress(r.add(4, 1, 5), Direction.UP);
+                MC.interactionManager.updateBlockBreakingProgress(r.add(6, 1, 5), Direction.UP);
+                if (MC instanceof MinecraftClientAccessor acc) {
                     acc.buildpali$setItemUseCooldown(1000);
                 }
             },
@@ -3945,12 +4017,12 @@ public final class EditorInteractionTestHarness {
             () -> {
                 BlockPos r = regionMin(116);
                 int cooldown = -1;
-                if (MC instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.accessor.MinecraftClientAccessor acc) {
+                if (MC instanceof MinecraftClientAccessor acc) {
                     cooldown = acc.buildpali$getItemUseCooldown();
                     acc.buildpali$setItemUseCooldown(0);   // later cases click too
                 }
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.bulldozer = false;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.fastPlace = false;
+                CapabilityState.bulldozer = false;
+                CapabilityState.fastPlace = false;
                 boolean first = !serverHas(r.add(4, 1, 5), "minecraft:stone");
                 boolean second = !serverHas(r.add(6, 1, 5), "minecraft:stone");
                 boolean middle = serverHas(r.add(5, 1, 5), "minecraft:stone");
@@ -3970,12 +4042,12 @@ public final class EditorInteractionTestHarness {
                 GuiEditorPackets.op("set", "stone");
             },
             () -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.setNoClip(!Boolean.getBoolean("buildpali.editorTest.capsControl"));
+                CapabilityState.setNoClip(!Boolean.getBoolean("buildpali.editorTest.capsControl"));
                 teleportLooking(regionMin(117).add(4, 2, 4), -90f, 0f);
             },
             () -> {
                 double x0 = MC.player.getX();
-                MC.player.move(net.minecraft.entity.MovementType.SELF, new net.minecraft.util.math.Vec3d(3, 0, 0));
+                MC.player.move(MovementType.SELF, new Vec3d(3, 0, 0));
                 noclipMoved = MC.player.getX() - x0;
             },
             () -> MC.player.getAbilities().flying && serverHas(regionMin(117).add(6, 2, 4), "minecraft:stone")
@@ -3985,7 +4057,7 @@ public final class EditorInteractionTestHarness {
                 double clientX = MC.player.getX();
                 double serverX = onServer(sv -> sv.getPlayerManager().getPlayer(MC.player.getUuid()).getX(), -1.0);
                 double wallFar = regionMin(117).getX() + 7;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.setNoClip(false);
+                CapabilityState.setNoClip(false);
                 teleportLooking(regionMin(117).add(4, 7, 4), 0f, 0f);   // out of the wall
                 boolean through = noclipMoved > 2.9 && clientX > wallFar;
                 boolean accepted = Math.abs(serverX - clientX) < 0.5;
@@ -4007,12 +4079,12 @@ public final class EditorInteractionTestHarness {
                 GuiEditorPackets.op("set", "stone_pressure_plate");
             },
             () -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.setPhantom(!Boolean.getBoolean("buildpali.editorTest.capsControl"));
+                CapabilityState.setPhantom(!Boolean.getBoolean("buildpali.editorTest.capsControl"));
                 teleportLooking(regionMin(118).add(5, 4, 5), 0f, 90f);
             },
             () -> {
                 MC.player.getAbilities().flying = false;
-                MC.player.setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+                MC.player.setVelocity(Vec3d.ZERO);
                 BlockPos plate = regionMin(118).add(5, 2, 5);
                 MC.player.setPosition(plate.getX() + 0.5, plate.getY(), plate.getZ() + 0.5);
             },
@@ -4023,10 +4095,10 @@ public final class EditorInteractionTestHarness {
                 boolean onPlate = onServer(sv -> sv.getPlayerManager().getPlayer(MC.player.getUuid()).getBlockPos().equals(plate), false);
                 boolean powered = onServer(sv -> {
                     var st = sv.getOverworld().getBlockState(plate);
-                    return st.contains(net.minecraft.state.property.Properties.POWERED) && st.get(net.minecraft.state.property.Properties.POWERED);
+                    return st.contains(Properties.POWERED) && st.get(Properties.POWERED);
                 }, true);
                 boolean avoids = onServer(sv -> sv.getPlayerManager().getPlayer(MC.player.getUuid()).canAvoidTraps(), false);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.setPhantom(false);
+                CapabilityState.setPhantom(false);
                 teleportLooking(regionMin(118).add(5, 7, 5), 0f, 0f);   // off the plate
                 return (onPlate && !powered && avoids)
                     ? "PASS phantom: standing on a stone pressure plate did not press it"
@@ -4049,22 +4121,22 @@ public final class EditorInteractionTestHarness {
                 }
             },
             () -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.setNoUpdates(!Boolean.getBoolean("buildpali.editorTest.capsControl"));
+                CapabilityState.setNoUpdates(!Boolean.getBoolean("buildpali.editorTest.capsControl"));
                 teleportLooking(regionMin(119).add(6, 3, 2), 0f, 30f);
                 onServer(sv -> {
-                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).setStackInHand(net.minecraft.util.Hand.MAIN_HAND,
-                        new net.minecraft.item.ItemStack(net.minecraft.item.Items.SAND));
+                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).setStackInHand(Hand.MAIN_HAND,
+                        new ItemStack(Items.SAND));
                     return true;
                 }, false);
             },
             () -> {
                 BlockPos glass = regionMin(119).add(5, 4, 5);
-                MC.interactionManager.interactBlock(MC.player, net.minecraft.util.Hand.MAIN_HAND,
-                    new net.minecraft.util.hit.BlockHitResult(net.minecraft.util.math.Vec3d.ofCenter(glass).add(0.5, 0, 0),
-                        net.minecraft.util.math.Direction.EAST, glass, false));
-                MC.interactionManager.attackBlock(regionMin(119).add(8, 1, 5), net.minecraft.util.math.Direction.UP);
+                MC.interactionManager.interactBlock(MC.player, Hand.MAIN_HAND,
+                    new BlockHitResult(Vec3d.ofCenter(glass).add(0.5, 0, 0),
+                        Direction.EAST, glass, false));
+                MC.interactionManager.attackBlock(regionMin(119).add(8, 1, 5), Direction.UP);
             },
-            () -> MC.player.getMainHandStack().isOf(net.minecraft.item.Items.SAND)
+            () -> MC.player.getMainHandStack().isOf(Items.SAND)
                 && serverHas(regionMin(119).add(8, 1, 4), "minecraft:wall_torch")
                 && MC.player.getBlockPos().isWithinDistance(regionMin(119).add(6, 3, 2), 1.5),
             () -> {
@@ -4072,18 +4144,18 @@ public final class EditorInteractionTestHarness {
                 boolean sandFloats = serverHas(r.add(6, 4, 5), "minecraft:sand");
                 boolean stoneGone = !serverHas(r.add(8, 1, 5), "minecraft:stone");
                 boolean torchKept = serverHas(r.add(8, 1, 4), "minecraft:wall_torch");
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState.setNoUpdates(false);
+                CapabilityState.setNoUpdates(false);
                 onServer(sv -> {   // the sand and a popped torch are outside history: clear them
                     var w = sv.getOverworld();
-                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).setStackInHand(net.minecraft.util.Hand.MAIN_HAND,
-                        net.minecraft.item.ItemStack.EMPTY);
+                    sv.getPlayerManager().getPlayer(MC.player.getUuid()).setStackInHand(Hand.MAIN_HAND,
+                        ItemStack.EMPTY);
                     for (int y = 2; y <= 4; y++) {
-                        if (w.getBlockState(r.add(6, y, 5)).isOf(net.minecraft.block.Blocks.SAND)) {
-                            w.setBlockState(r.add(6, y, 5), net.minecraft.block.Blocks.AIR.getDefaultState(), net.minecraft.block.Block.NOTIFY_LISTENERS);
+                        if (w.getBlockState(r.add(6, y, 5)).isOf(Blocks.SAND)) {
+                            w.setBlockState(r.add(6, y, 5), Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
                         }
                     }
-                    for (var e : w.getEntitiesByClass(net.minecraft.entity.Entity.class, new net.minecraft.util.math.Box(r).expand(16),
-                            e -> e instanceof net.minecraft.entity.ItemEntity || e instanceof net.minecraft.entity.FallingBlockEntity)) e.discard();
+                    for (var e : w.getEntitiesByClass(Entity.class, new Box(r).expand(16),
+                            e -> e instanceof ItemEntity || e instanceof FallingBlockEntity)) e.discard();
                     return true;
                 }, false);
                 return (sandFloats && stoneGone && torchKept)
@@ -4179,16 +4251,16 @@ public final class EditorInteractionTestHarness {
                 runCommand("edit set ##wool");
             },
             () -> {},
-            () -> onServer(sv -> net.minecraft.registry.Registries.BLOCK.getId(sv.getOverworld()
+            () -> onServer(sv -> Registries.BLOCK.getId(sv.getOverworld()
                 .getBlockState(regionMin(122).add(10, 5, 1)).getBlock()).getPath().endsWith("_wool"), false),
             () -> {
                 BlockPos r = regionMin(122);
                 String stair = onServer(sv -> {
                     var st = sv.getOverworld().getBlockState(r.add(1, 1, 1));
-                    return net.minecraft.registry.Registries.BLOCK.getId(st.getBlock()).getPath()
-                        + (st.contains(net.minecraft.state.property.Properties.HORIZONTAL_FACING)
-                            ? "/" + st.get(net.minecraft.state.property.Properties.HORIZONTAL_FACING).asString()
-                              + "/" + st.get(net.minecraft.state.property.Properties.BLOCK_HALF).asString() : "");
+                    return Registries.BLOCK.getId(st.getBlock()).getPath()
+                        + (st.contains(Properties.HORIZONTAL_FACING)
+                            ? "/" + st.get(Properties.HORIZONTAL_FACING).asString()
+                              + "/" + st.get(Properties.BLOCK_HALF).asString() : "");
                 }, "?");
                 boolean airKept = onServer(sv -> sv.getOverworld().getBlockState(r.add(2, 1, 1)).isAir()
                     && sv.getOverworld().getBlockState(r.add(3, 1, 1)).isAir(), false);
@@ -4197,9 +4269,9 @@ public final class EditorInteractionTestHarness {
                     int n = 0;
                     for (int x = 1; x <= 10; x++) for (int z = 1; z <= 3; z++) {
                         var st = sv.getOverworld().getBlockState(r.add(x, 3, z));
-                        if (st.isOf(net.minecraft.block.Blocks.OAK_LOG)) {
+                        if (st.isOf(Blocks.OAK_LOG)) {
                             n++;
-                            axes.add(st.get(net.minecraft.state.property.Properties.AXIS).asString());
+                            axes.add(st.get(Properties.AXIS).asString());
                         }
                     }
                     return n;
@@ -4209,9 +4281,9 @@ public final class EditorInteractionTestHarness {
                     int n = 0;
                     for (int x = 1; x <= 10; x++) {
                         var st = sv.getOverworld().getBlockState(r.add(x, 5, 1));
-                        if (st.isIn(net.minecraft.registry.tag.BlockTags.WOOL)) {
+                        if (st.isIn(BlockTags.WOOL)) {
                             n++;
-                            wools.add(net.minecraft.registry.Registries.BLOCK.getId(st.getBlock()).getPath());
+                            wools.add(Registries.BLOCK.getId(st.getBlock()).getPath());
                         }
                     }
                     return n;
@@ -4363,31 +4435,31 @@ public final class EditorInteractionTestHarness {
                 fluidWaterMid = onServer(sv -> {
                     int n = 0;
                     for (BlockPos q : BlockPos.iterate(r.add(2, 2, 2), r.add(8, 8, 8))) {
-                        if (sv.getOverworld().getBlockState(q).isOf(net.minecraft.block.Blocks.WATER)) n++;
+                        if (sv.getOverworld().getBlockState(q).isOf(Blocks.WATER)) n++;
                     }
                     return n;
                 }, -1);
                 fluidLoggedMid = onServer(sv -> {
                     var st = sv.getOverworld().getBlockState(r.add(5, 5, 5));
-                    return st.contains(net.minecraft.state.property.Properties.WATERLOGGED)
-                        && st.get(net.minecraft.state.property.Properties.WATERLOGGED);
+                    return st.contains(Properties.WATERLOGGED)
+                        && st.get(Properties.WATERLOGGED);
                 }, false);
                 GuiEditorPackets.configureBrush("fluid", "drain", 2, 1, "");
                 GuiEditorPackets.applyBrush(r.add(5, 5, 5), "");
             },
-            () -> onServer(sv -> sv.getOverworld().getBlockState(regionMin(126).add(5, 6, 5)).isOf(net.minecraft.block.Blocks.WATER), false),
+            () -> onServer(sv -> sv.getOverworld().getBlockState(regionMin(126).add(5, 6, 5)).isOf(Blocks.WATER), false),
             () -> {
                 BlockPos r = regionMin(126);
                 int waterLeft = onServer(sv -> {
                     int n = 0;
                     for (BlockPos q : BlockPos.iterate(r.add(1, 1, 1), r.add(9, 9, 9))) {
-                        if (sv.getOverworld().getBlockState(q).isOf(net.minecraft.block.Blocks.WATER)) n++;
+                        if (sv.getOverworld().getBlockState(q).isOf(Blocks.WATER)) n++;
                     }
                     return n;
                 }, -1);
                 boolean dry = onServer(sv -> {
                     var st = sv.getOverworld().getBlockState(r.add(5, 5, 5));
-                    return st.isOf(net.minecraft.block.Blocks.OAK_STAIRS) && !st.get(net.minecraft.state.property.Properties.WATERLOGGED);
+                    return st.isOf(Blocks.OAK_STAIRS) && !st.get(Properties.WATERLOGGED);
                 }, false);
                 return (fluidWaterMid >= 20 && fluidLoggedMid && waterLeft == 0 && dry)
                     ? "PASS a water ball of " + fluidWaterMid + " sources waterlogged the stair; drain emptied it all and dried the stair"
@@ -4536,9 +4608,9 @@ public final class EditorInteractionTestHarness {
             },
             () -> {
                 // east face: 5 east (the top-face click went first, 0.6 s earlier: tool clicks have a 350 ms cooldown)
-                MC.interactionManager.interactBlock(MC.player, net.minecraft.util.Hand.MAIN_HAND,
-                    new net.minecraft.util.hit.BlockHitResult(net.minecraft.util.math.Vec3d.ofCenter(regionMin(134).add(3, 1, 3)).add(0.5, 0, 0),
-                        net.minecraft.util.math.Direction.EAST, regionMin(134).add(3, 1, 3), false));
+                MC.interactionManager.interactBlock(MC.player, Hand.MAIN_HAND,
+                    new BlockHitResult(Vec3d.ofCenter(regionMin(134).add(3, 1, 3)).add(0.5, 0, 0),
+                        Direction.EAST, regionMin(134).add(3, 1, 3), false));
             },
             () -> {
                 // per-tick: once the player is there, the top-face click (up, stops under the gold), then wait 12 ticks
@@ -4615,11 +4687,11 @@ public final class EditorInteractionTestHarness {
                 // per tick: click, set the trace mask, click, set range 5, click — 0.4-0.6 s apart (click cooldown 250 ms)
                 if (traceStep < 0) {
                     if (!(isBlock(farTarget(136), "minecraft:stone") && isBlock(regionMin(136).add(6, 10, 2), "minecraft:glass")
-                        && standingFar(136) && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK))) return false;
+                        && standingFar(136) && MC.player.getMainHandStack().isOf(Items.STICK))) return false;
                     traceStep = 0;
                 }
                 switch (traceStep++) {
-                    case 0, 20, 40 -> { faceFarAim(); MC.interactionManager.interactItem(MC.player, net.minecraft.util.Hand.MAIN_HAND); }
+                    case 0, 20, 40 -> { faceFarAim(); MC.interactionManager.interactItem(MC.player, Hand.MAIN_HAND); }
                     case 10 -> runCommand("tool tracemask !air,glass,diamond_block");
                     case 30 -> { runCommand("tool tracemask"); runCommand("tool range 5"); }
                     default -> {}
@@ -4697,7 +4769,7 @@ public final class EditorInteractionTestHarness {
             () -> {},
             () -> {
                 BlockPos r = regionMin(151);
-                if (faweStep == 0 && !(playerNear(r.add(5, 1, 5), 4.5) && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK))) return false;
+                if (faweStep == 0 && !(playerNear(r.add(5, 1, 5), 4.5) && MC.player.getMainHandStack().isOf(Items.STICK))) return false;
                 switch (faweStep++) {
                     case 0 -> rightClickBlock(r.add(5, 1, 5));                                        // stencil on the floor
                     case 12 -> {
@@ -4760,7 +4832,7 @@ public final class EditorInteractionTestHarness {
                     return false;
                 }
                 if (gravityStep == 0) {
-                    if (!(playerNear(r.add(5, 1, 5), 4.5) && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK))) return false;
+                    if (!(playerNear(r.add(5, 1, 5), 4.5) && MC.player.getMainHandStack().isOf(Items.STICK))) return false;
                     rightClickBlock(r.add(4, 0, 5));   // the clipboard lands centred on the clicked cell
                 }
                 return ++gravityStep > 12;
@@ -4898,7 +4970,7 @@ public final class EditorInteractionTestHarness {
                 int red = 0, blue = 0, white = 0, other = 0;
                 for (BlockPos p : BlockPos.iterate(r, r.add(REGION - 1, REGION - 1, REGION - 1))) {
                     if (MC.world == null) break;
-                    String id = net.minecraft.registry.Registries.BLOCK.getId(MC.world.getBlockState(p).getBlock()).getPath();
+                    String id = Registries.BLOCK.getId(MC.world.getBlockState(p).getBlock()).getPath();
                     if (id.equals("air")) continue;
                     if (id.startsWith("red_")) red++;
                     else if (id.startsWith("blue_") || id.startsWith("light_blue_")) blue++;
@@ -4959,7 +5031,7 @@ public final class EditorInteractionTestHarness {
                 BlockPos r = regionMin(161);
                 int red = 0, blue = 0, white = 0, above = 0;
                 for (BlockPos p : BlockPos.iterate(r.add(0, 1, 0), r.add(REGION - 1, 1, REGION - 1))) {
-                    String id = net.minecraft.registry.Registries.BLOCK.getId(MC.world.getBlockState(p).getBlock()).getPath();
+                    String id = Registries.BLOCK.getId(MC.world.getBlockState(p).getBlock()).getPath();
                     if (id.startsWith("red_")) red++;
                     else if (id.startsWith("blue_") || id.startsWith("light_blue_")) blue++;
                     else if (id.startsWith("white_")) white++;
@@ -5063,7 +5135,7 @@ public final class EditorInteractionTestHarness {
                     return false;
                 }
                 if (poolStep == 1) {
-                    if (!(playerNear(r.add(5, 4, 5), 1.5) && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK))) return false;
+                    if (!(playerNear(r.add(5, 4, 5), 1.5) && MC.player.getMainHandStack().isOf(Items.STICK))) return false;
                     poolStep = 2;
                     return false;
                 }
@@ -5147,7 +5219,7 @@ public final class EditorInteractionTestHarness {
             () -> {
                 BlockPos r = regionMin(166);
                 if (leftStep == 0) {
-                    if (!(playerNear(r.add(5, 4, 5), 1.5) && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK)
+                    if (!(playerNear(r.add(5, 4, 5), 1.5) && MC.player.getMainHandStack().isOf(Items.STICK)
                             && serverHas(r.add(7, 1, 7), "minecraft:stone"))) return false;
                     leftClickBlock(r.add(5, 1, 5));
                 }
@@ -5184,7 +5256,7 @@ public final class EditorInteractionTestHarness {
             () -> {
                 BlockPos r = regionMin(167);
                 if (itemStep == 0) {
-                    if (!(playerNear(r.add(5, 4, 5), 1.5) && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK)
+                    if (!(playerNear(r.add(5, 4, 5), 1.5) && MC.player.getMainHandStack().isOf(Items.STICK)
                             && serverHas(r.add(7, 1, 7), "minecraft:dirt"))) return false;
                     rightClickBlock(r.add(5, 1, 5));
                 }
@@ -5270,7 +5342,7 @@ public final class EditorInteractionTestHarness {
                 }
                 if (step < 12) return false;
                 if (step == 12) {
-                    if (!(MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK) && playerNear(r.add(5, 9, 5), 1.5)
+                    if (!(MC.player.getMainHandStack().isOf(Items.STICK) && playerNear(r.add(5, 9, 5), 1.5)
                             && serverHas(r.add(5, 5, 5), "minecraft:stone"))) {
                         scrollStep = 12;
                         return false;
@@ -5462,9 +5534,9 @@ public final class EditorInteractionTestHarness {
             },
             () -> {
                 BlockPos r = regionMin(173);
-                String plain = onServer(sv -> net.minecraft.registry.Registries.BLOCK.getId(
+                String plain = onServer(sv -> Registries.BLOCK.getId(
                     sv.getOverworld().getBlockState(r.add(2, 2, 2)).getBlock()).getPath(), "?");
-                String limited = onServer(sv -> net.minecraft.registry.Registries.BLOCK.getId(
+                String limited = onServer(sv -> Registries.BLOCK.getId(
                     sv.getOverworld().getBlockState(r.add(5, 2, 2)).getBlock()).getPath(), "?");
                 boolean red = plain.equals("red_wool") || plain.equals("red_concrete");
                 runCommand("util gtexture none");
@@ -5548,7 +5620,7 @@ public final class EditorInteractionTestHarness {
                     case 1 -> {
                         // the light engine runs after the tick, on its own thread: give it time to (not) light
                         if (++perfWait < 10) return false;
-                        perfLightOff = onServer(sv -> sv.getOverworld().getLightLevel(net.minecraft.world.LightType.BLOCK, r.add(1, 3, 1)), -1);
+                        perfLightOff = onServer(sv -> sv.getOverworld().getLightLevel(LightType.BLOCK, r.add(1, 3, 1)), -1);
                         runCommand("util perf lighting delayed");
                         setOne(r.add(10, 2, 1), "glowstone");
                         perfStep = 2;
@@ -5561,7 +5633,7 @@ public final class EditorInteractionTestHarness {
                     case 3 -> {
                         // lit once the edit has stopped writing and the engine has run: poll for it
                         if (++perfWait < 10) return false;
-                        perfLightDelayed = onServer(sv -> sv.getOverworld().getLightLevel(net.minecraft.world.LightType.BLOCK, r.add(10, 3, 1)), -1);
+                        perfLightDelayed = onServer(sv -> sv.getOverworld().getLightLevel(LightType.BLOCK, r.add(10, 3, 1)), -1);
                         if (perfLightDelayed <= 0 && perfWait < 60) return false;
                         runCommand("util perf lighting on");
                         // with the defaults: both lamps, the control's redstone block, both fences, the control's
@@ -5621,9 +5693,9 @@ public final class EditorInteractionTestHarness {
             },
             () -> {
                 BlockPos r = regionMin(175);
-                var lamp = net.minecraft.block.RedstoneLampBlock.LIT;
-                var east = net.minecraft.block.FenceBlock.EAST;
-                var dist = net.minecraft.block.ScaffoldingBlock.DISTANCE;
+                var lamp = RedstoneLampBlock.LIT;
+                var east = FenceBlock.EAST;
+                var dist = ScaffoldingBlock.DISTANCE;
                 String lamps = onServer(sv -> {
                     var w = sv.getOverworld();
                     var a = w.getBlockState(r.add(1, 2, 5));
@@ -5643,7 +5715,7 @@ public final class EditorInteractionTestHarness {
                     return (a.contains(dist) ? a.get(dist) : "?") + "/" + (b.contains(dist) ? b.get(dist) : "?");
                 }, "?");
                 boolean clientGotIt = MC.world != null
-                    && MC.world.getBlockState(r.add(9, 2, 8)).isOf(net.minecraft.block.Blocks.EMERALD_BLOCK);
+                    && MC.world.getBlockState(r.add(9, 2, 8)).isOf(Blocks.EMERALD_BLOCK);
                 boolean box = chatSince(chatMark, "Entity AI") || chatSince(chatMark, "몹 AI");
                 boolean refused = chatSince(chatMark, "can't be delayed") || chatSince(chatMark, "미룰 수 없음");
                 String settings = serverSideEffects();
@@ -5817,7 +5889,7 @@ public final class EditorInteractionTestHarness {
                     for (int x = 1; x <= 5; x++)
                         for (int y = 1; y <= 5; y++)
                             for (int z = 1; z <= 3; z++)
-                                if (sv.getOverworld().getBlockState(r.add(x, y, z)).isOf(net.minecraft.block.Blocks.GOLD_BLOCK)) n++;
+                                if (sv.getOverworld().getBlockState(r.add(x, y, z)).isOf(Blocks.GOLD_BLOCK)) n++;
                     return n;
                 }, -1);
                 boolean rampRight = rampGold == 9 && serverHas(r.add(3, 3, 2), "minecraft:gold_block")
@@ -5880,7 +5952,7 @@ public final class EditorInteractionTestHarness {
                         BlockPos p = r.add(x, 1, 1);
                         boolean even = Math.floorMod(p.getX() + p.getZ(), 2) == 0;
                         var bs = sv.getOverworld().getBlockState(p);
-                        if (bs.isOf(even ? net.minecraft.block.Blocks.EMERALD_BLOCK : net.minecraft.block.Blocks.LAPIS_BLOCK)) n++;
+                        if (bs.isOf(even ? Blocks.EMERALD_BLOCK : Blocks.LAPIS_BLOCK)) n++;
                     }
                     return n;
                 }, -1);
@@ -5889,10 +5961,10 @@ public final class EditorInteractionTestHarness {
                     for (int x = 1; x <= 4; x++) {
                         var low = sv.getOverworld().getBlockState(r.add(x, 3, 5));
                         var high = sv.getOverworld().getBlockState(r.add(x, 4, 5));
-                        boolean lowOk = low.isOf(net.minecraft.block.Blocks.SPRUCE_STAIRS)
-                            && low.get(net.minecraft.block.StairsBlock.FACING) == net.minecraft.util.math.Direction.EAST;
-                        boolean highOk = high.isOf(net.minecraft.block.Blocks.OAK_STAIRS)
-                            && high.get(net.minecraft.block.StairsBlock.FACING) == net.minecraft.util.math.Direction.EAST;
+                        boolean lowOk = low.isOf(Blocks.SPRUCE_STAIRS)
+                            && low.get(StairsBlock.FACING) == Direction.EAST;
+                        boolean highOk = high.isOf(Blocks.OAK_STAIRS)
+                            && high.get(StairsBlock.FACING) == Direction.EAST;
                         sb.append(lowOk ? 'S' : '.').append(highOk ? 'O' : '.');
                     }
                     return sb.toString();
@@ -5900,11 +5972,11 @@ public final class EditorInteractionTestHarness {
                 // the player's hotbar holds whatever earlier runs left too: every cell must be one of its blocks
                 String hotbarCells = onServer(sv -> {
                     var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
-                    java.util.Set<net.minecraft.block.Block> held = new java.util.HashSet<>();
+                    java.util.Set<Block> held = new java.util.HashSet<>();
                     for (int s = 0; sp != null && s < 9; s++) {
-                        if (sp.getInventory().getStack(s).getItem() instanceof net.minecraft.item.BlockItem bi) held.add(bi.getBlock());
+                        if (sp.getInventory().getStack(s).getItem() instanceof BlockItem bi) held.add(bi.getBlock());
                     }
-                    if (!held.contains(net.minecraft.block.Blocks.GOLD_BLOCK) || !held.contains(net.minecraft.block.Blocks.DIAMOND_BLOCK)) {
+                    if (!held.contains(Blocks.GOLD_BLOCK) || !held.contains(Blocks.DIAMOND_BLOCK)) {
                         return "hotbar lacks gold/diamond";
                     }
                     int n = 0;
@@ -5966,26 +6038,26 @@ public final class EditorInteractionTestHarness {
                 BlockPos r = regionMin(180);
                 String shades = onServer(sv -> {
                     var w = sv.getOverworld();
-                    java.util.function.ToDoubleFunction<net.minecraft.block.BlockState> lum = st -> {
+                    java.util.function.ToDoubleFunction<BlockState> lum = st -> {
                         int c = st.getBlock().getDefaultMapColor().color;
                         return 0.3 * ((c >> 16) & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255);
                     };
-                    double stone = lum.applyAsDouble(net.minecraft.block.Blocks.STONE.getDefaultState());
+                    double stone = lum.applyAsDouble(Blocks.STONE.getDefaultState());
                     int dark = 0, light = 0, kept = 0;
                     String darkId = "", lightId = "";
                     for (int z = 1; z <= 3; z++) {
                         var d = w.getBlockState(r.add(1, 1, z));
                         var l = w.getBlockState(r.add(3, 1, z));
-                        if (!d.isOf(net.minecraft.block.Blocks.STONE) && !d.isAir() && lum.applyAsDouble(d) < stone) dark++;
-                        if (!l.isOf(net.minecraft.block.Blocks.STONE) && !l.isAir() && lum.applyAsDouble(l) > stone) light++;
-                        if (w.getBlockState(r.add(2, 1, z)).isOf(net.minecraft.block.Blocks.STONE)) kept++;
-                        darkId = net.minecraft.registry.Registries.BLOCK.getId(d.getBlock()).getPath();
-                        lightId = net.minecraft.registry.Registries.BLOCK.getId(l.getBlock()).getPath();
+                        if (!d.isOf(Blocks.STONE) && !d.isAir() && lum.applyAsDouble(d) < stone) dark++;
+                        if (!l.isOf(Blocks.STONE) && !l.isAir() && lum.applyAsDouble(l) > stone) light++;
+                        if (w.getBlockState(r.add(2, 1, z)).isOf(Blocks.STONE)) kept++;
+                        darkId = Registries.BLOCK.getId(d.getBlock()).getPath();
+                        lightId = Registries.BLOCK.getId(l.getBlock()).getPath();
                     }
                     return dark + "/" + light + "/" + kept + " (" + darkId + ", " + lightId + ")";
                 }, "?");
-                boolean desert = onServer(sv -> sv.getOverworld().getBiome(r.add(7, 1, 7)).matchesKey(net.minecraft.world.biome.BiomeKeys.DESERT)
-                    && sv.getOverworld().getBlockState(r.add(7, 1, 7)).isOf(net.minecraft.block.Blocks.STONE), false);
+                boolean desert = onServer(sv -> sv.getOverworld().getBiome(r.add(7, 1, 7)).matchesKey(BiomeKeys.DESERT)
+                    && sv.getOverworld().getBlockState(r.add(7, 1, 7)).isOf(Blocks.STONE), false);
                 boolean shell = serverHas(r.add(7, 8, 3), "minecraft:gold_block") && serverHas(r.add(5, 8, 6), "minecraft:gold_block")
                     && serverHas(r.add(6, 8, 3), "minecraft:air") && serverHas(r.add(5, 8, 3), "minecraft:stone");
                 runCommand("brush none");
@@ -6008,13 +6080,13 @@ public final class EditorInteractionTestHarness {
                 // a block the hotbar hasn't: the test player's hotbar keeps blocks from earlier runs
                 patBiomeOther = onServer(sv -> {
                     var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
-                    java.util.Set<net.minecraft.block.Block> held = new java.util.HashSet<>();
+                    java.util.Set<Block> held = new java.util.HashSet<>();
                     for (int s = 1; sp != null && s < 9; s++) {
-                        if (sp.getInventory().getStack(s).getItem() instanceof net.minecraft.item.BlockItem bi) held.add(bi.getBlock());
+                        if (sp.getInventory().getStack(s).getItem() instanceof BlockItem bi) held.add(bi.getBlock());
                     }
-                    for (var b : new net.minecraft.block.Block[]{net.minecraft.block.Blocks.SPONGE, net.minecraft.block.Blocks.PRISMARINE,
-                            net.minecraft.block.Blocks.PURPUR_BLOCK, net.minecraft.block.Blocks.END_STONE}) {
-                        if (!held.contains(b)) return net.minecraft.registry.Registries.BLOCK.getId(b).getPath();
+                    for (var b : new Block[]{Blocks.SPONGE, Blocks.PRISMARINE,
+                            Blocks.PURPUR_BLOCK, Blocks.END_STONE}) {
+                        if (!held.contains(b)) return Registries.BLOCK.getId(b).getPath();
                     }
                     return "sponge";
                 }, "sponge");
@@ -6119,7 +6191,7 @@ public final class EditorInteractionTestHarness {
                     for (int x = 0; x <= 11; x++)
                         for (int y = 0; y <= 11; y++)
                             for (int z = 0; z <= 11; z++) {
-                                if (!w.getBlockState(r.add(x, y, z)).isOf(net.minecraft.block.Blocks.GOLD_BLOCK)) continue;
+                                if (!w.getBlockState(r.add(x, y, z)).isOf(Blocks.GOLD_BLOCK)) continue;
                                 if (x < 2 || x > 6) outside++;
                                 else if (z >= 3 && z <= 8) between++;
                                 if (x == 4 && (z == 5 || z == 6) && y >= 3 && y <= 5) middle++;
@@ -6150,12 +6222,12 @@ public final class EditorInteractionTestHarness {
             () -> {
                 BlockPos r = regionMin(183);
                 BlockPos probe = r.add(4, 3, 4);
-                java.util.function.Function<net.minecraft.world.LightType, Integer> light = t -> onServer(sv ->
+                java.util.function.Function<LightType, Integer> light = t -> onServer(sv ->
                     sv.getOverworld().getLightLevel(t, probe), -1);
                 switch (extraStep) {
                     case 0 -> {
                         if (!serverHas(r.add(6, 1, 6), "minecraft:stone") || ++perfWait < 10) return false;
-                        lightBefore = light.apply(net.minecraft.world.LightType.BLOCK) + "/" + light.apply(net.minecraft.world.LightType.SKY);
+                        lightBefore = light.apply(LightType.BLOCK) + "/" + light.apply(LightType.SKY);
                         runCommand("sel pos1 " + (r.getX() + 3) + " " + (r.getY() + 2) + " " + (r.getZ() + 3));
                         runCommand("sel pos2 " + (r.getX() + 5) + " " + (r.getY() + 4) + " " + (r.getZ() + 5));
                         runCommand("util setblocklight 12");
@@ -6163,36 +6235,36 @@ public final class EditorInteractionTestHarness {
                         extraStep = 1;
                     }
                     case 1 -> {
-                        if (light.apply(net.minecraft.world.LightType.BLOCK) != 12 && ++perfWait < 60) return false;
+                        if (light.apply(LightType.BLOCK) != 12 && ++perfWait < 60) return false;
                         // and the client got it (what the player sees)
-                        int client = MC.world != null ? MC.world.getLightLevel(net.minecraft.world.LightType.BLOCK, probe) : -1;
+                        int client = MC.world != null ? MC.world.getLightLevel(LightType.BLOCK, probe) : -1;
                         if (client != 12 && perfWait < 60) {
                             perfWait++;
                             return false;
                         }
-                        lightSet = light.apply(net.minecraft.world.LightType.BLOCK) + "/" + (serverHas(probe, "minecraft:air") ? "air" : "block!")
+                        lightSet = light.apply(LightType.BLOCK) + "/" + (serverHas(probe, "minecraft:air") ? "air" : "block!")
                             + "/client" + client;
                         runCommand("history undo block 1");
                         perfWait = 0;
                         extraStep = 2;
                     }
                     case 2 -> {
-                        if (light.apply(net.minecraft.world.LightType.BLOCK) == 12 && ++perfWait < 60) return false;
-                        lightUndone = String.valueOf(light.apply(net.minecraft.world.LightType.BLOCK));
+                        if (light.apply(LightType.BLOCK) == 12 && ++perfWait < 60) return false;
+                        lightUndone = String.valueOf(light.apply(LightType.BLOCK));
                         runCommand("util removelighting");
                         perfWait = 0;
                         extraStep = 3;
                     }
                     case 3 -> {
-                        if (light.apply(net.minecraft.world.LightType.SKY) != 0 && ++perfWait < 60) return false;
-                        lightRemoved = light.apply(net.minecraft.world.LightType.BLOCK) + "/" + light.apply(net.minecraft.world.LightType.SKY);
+                        if (light.apply(LightType.SKY) != 0 && ++perfWait < 60) return false;
+                        lightRemoved = light.apply(LightType.BLOCK) + "/" + light.apply(LightType.SKY);
                         runCommand("history undo block 1");
                         perfWait = 0;
                         extraStep = 4;
                     }
                     default -> {
-                        if (light.apply(net.minecraft.world.LightType.SKY) == 0 && ++perfWait < 60) return false;
-                        lightRestored = String.valueOf(light.apply(net.minecraft.world.LightType.SKY));
+                        if (light.apply(LightType.SKY) == 0 && ++perfWait < 60) return false;
+                        lightRestored = String.valueOf(light.apply(LightType.SKY));
                         return true;
                     }
                 }
@@ -6299,14 +6371,14 @@ public final class EditorInteractionTestHarness {
                     var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
                     java.util.Map<String, List<String>> m = new java.util.HashMap<>();
                     List<String> paths = new ArrayList<>();
-                    java.util.ArrayDeque<java.util.Map.Entry<String, com.mojang.brigadier.tree.CommandNode<net.minecraft.server.command.ServerCommandSource>>> todo = new java.util.ArrayDeque<>();
+                    java.util.ArrayDeque<java.util.Map.Entry<String, CommandNode<ServerCommandSource>>> todo = new java.util.ArrayDeque<>();
                     if (bp == null || sp == null) return m;
                     todo.add(java.util.Map.entry("", bp));
                     while (!todo.isEmpty()) {
                         var at = todo.poll();
                         int index = at.getKey().isEmpty() ? 0 : at.getKey().split(" ").length;
                         for (var c : at.getValue().getChildren()) {
-                            if (!(c instanceof com.mojang.brigadier.tree.LiteralCommandNode) || !c.canUse(sp.getCommandSource())) continue;
+                            if (!(c instanceof LiteralCommandNode) || !c.canUse(sp.getCommandSource())) continue;
                             if (isOptionWord(index, c.getName())) continue;   // clip paste -a: an option of clip paste, not a command
                             String path = at.getKey().isEmpty() ? c.getName() : at.getKey() + " " + c.getName();
                             if (path.equals("help") || path.equals("tool brush")) continue;
@@ -6357,7 +6429,7 @@ public final class EditorInteractionTestHarness {
                                 continue;
                             }
                             boolean takesArgument = node.getChildren().stream()
-                                .anyMatch(ch -> ch instanceof com.mojang.brigadier.tree.ArgumentCommandNode);
+                                .anyMatch(ch -> ch instanceof ArgumentCommandNode);
                             if (!takesArgument) bad.add(c);
                             break;
                         }
@@ -6404,7 +6476,7 @@ public final class EditorInteractionTestHarness {
                     List<String> cats = new ArrayList<>();
                     if (bp == null || sp == null) return cats;
                     for (var n : bp.getChildren()) {
-                        if (n instanceof com.mojang.brigadier.tree.LiteralCommandNode && !n.getChildren().isEmpty()
+                        if (n instanceof LiteralCommandNode && !n.getChildren().isEmpty()
                                 && n.canUse(sp.getCommandSource()) && !n.getName().equals("help")) cats.add(n.getName());
                     }
                     return cats;
@@ -6482,13 +6554,13 @@ public final class EditorInteractionTestHarness {
                 bigCol = new BlockPos(((r.getX() - 32) >> 4) << 4, r.getY(), (r.getZ() >> 4) << 4);
                 bigBefore.clear();
                 bigBefore.putAll(onServer(sv -> {
-                    java.util.Map<BlockPos, net.minecraft.block.BlockState> m = new java.util.HashMap<>();
+                    java.util.Map<BlockPos, BlockState> m = new java.util.HashMap<>();
                     for (int x = 0; x < 16; x++) for (int y = 0; y < 40; y++) for (int z = 0; z < 16; z++) {
                         BlockPos p = bigCol.add(x, y, z);
                         m.put(p, sv.getOverworld().getBlockState(p));
                     }
                     return m;
-                }, new java.util.HashMap<BlockPos, net.minecraft.block.BlockState>()));
+                }, new java.util.HashMap<BlockPos, BlockState>()));
                 runCommand("sel pos1 " + xyz(bigCol).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(bigCol.add(15, 39, 15)).replace(',', ' '));
                 runCommand("edit set stone");
@@ -6781,7 +6853,7 @@ public final class EditorInteractionTestHarness {
             },
             () -> rightClickBlock(regionMin(147).add(6, 1, 6)),
             () -> serverHas(regionMin(147).add(6, 1, 6), "minecraft:grass_block") && playerNear(regionMin(147).add(6, 1, 6), 4.5)
-                    && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK),
+                    && MC.player.getMainHandStack().isOf(Items.STICK),
             () -> {
                 BlockPos r = regionMin(147);
                 int logs = countOf(MC, 147, "minecraft:oak_log");
@@ -6933,12 +7005,12 @@ public final class EditorInteractionTestHarness {
                 BlockPos gold = regionMin(141).add(5, 1, 5);
                 if (wandStep < 0) {
                     if (!(serverHas(gold, "minecraft:gold_block") && playerNear(gold, 4.5)
-                        && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.WOODEN_AXE))) return false;
+                        && MC.player.getMainHandStack().isOf(Items.WOODEN_AXE))) return false;
                     wandStep = 0;
                 }
                 switch (wandStep++) {
                     case 0 -> rightClickBlock(gold);                       // wand off: pos2 stays
-                    case 12 -> { wandPos2Off = MC.player == null ? null : dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().selectionPos2;
+                    case 12 -> { wandPos2Off = MC.player == null ? null : EditorState.get().selectionPos2;
                                  runCommand("sel toggleeditwand"); }
                     case 24 -> rightClickBlock(gold);                      // wand on: pos2 = the gold
                     default -> {}
@@ -6947,7 +7019,7 @@ public final class EditorInteractionTestHarness {
             },
             () -> {
                 BlockPos r = regionMin(141);
-                BlockPos now = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().selectionPos2;
+                BlockPos now = EditorState.get().selectionPos2;
                 boolean offKept = r.add(1, 1, 1).equals(wandPos2Off);
                 boolean onSet = r.add(5, 1, 5).equals(now);
                 String report = newestReport();
@@ -7036,7 +7108,7 @@ public final class EditorInteractionTestHarness {
             },
             () -> leftClickBlock(regionMin(138).add(5, 3, 5)),
             () -> serverHas(regionMin(138).add(6, 3, 6), "minecraft:dirt") && playerNear(regionMin(138).add(5, 3, 5), 4.5)
-                    && MC.player.getMainHandStack().isOf(net.minecraft.item.Items.STICK),
+                    && MC.player.getMainHandStack().isOf(Items.STICK),
             () -> {
                 int stone = countOf(MC, 138, "minecraft:stone");
                 boolean dirt = serverHas(regionMin(138).add(6, 3, 6), "minecraft:dirt");
@@ -7098,12 +7170,12 @@ public final class EditorInteractionTestHarness {
         //     끝나면 원래 스타일로 되돌린다.
         CASES.add(new Case("ui.style_editor_recolors", 128,
             () -> {
-                styleBefore = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.export();
+                styleBefore = EditorStyle.export();
                 styleStep = 0;
-                if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     worldSidebarOpened = scr.getRightReservedWidth() < 60;
                     if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
-                    scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.WORLD);
+                    scr.activateRightPanel(DockablePanel.PanelType.WORLD);
                 }
             },
             () -> styleStep = 0,
@@ -7113,34 +7185,34 @@ public final class EditorInteractionTestHarness {
                 switch (styleStep++) {
                     case 0 -> {
                         styleMagentaBefore = dockShare(false);
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.setOverride(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.WINDOW_BG, 0xFFFF00FF);
-                        styleExported = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.export();
+                        EditorStyle.setOverride(EditorStyle.Token.WINDOW_BG, 0xFFFF00FF);
+                        styleExported = EditorStyle.export();
                     }
                     case 2 -> {
                         styleMagentaSet = dockShare(false);
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.resetOverrides();
+                        EditorStyle.resetOverrides();
                     }
                     case 4 -> {
                         styleMagentaReset = dockShare(false);
-                        String why = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.importStyle(styleExported);
+                        String why = EditorStyle.importStyle(styleExported);
                         styleImportError = why == null ? "" : why;
                     }
                     case 6 -> {
                         styleMagentaImported = dockShare(false);
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.resetOverrides();
-                        if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) scr.openSettingsModal(1);
+                        EditorStyle.resetOverrides();
+                        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.openSettingsModal(1);
                     }
                     case 10 -> {   // the settings window's light preset button, pressed as a click does
-                        var light = findButton(net.minecraft.text.Text.translatable("gui.settings.theme.preset.light").getString());
+                        var light = findButton(Text.translatable("gui.settings.theme.preset.light").getString());
                         styleLightButton = light != null;
                         if (light != null) light.onPress();
-                        stylePresetLight = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.preset() == 3;
-                        if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) scr.closeSettingsModal();
+                        stylePresetLight = EditorStyle.preset() == 3;
+                        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.closeSettingsModal();
                     }
                     case 12 -> {
                         styleBright = dockShare(true);
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.setPreset(0);
-                        styleSaved = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().styleOverrides;
+                        EditorStyle.setPreset(0);
+                        styleSaved = EditorState.get().styleOverrides;
                         return true;
                     }
                     default -> { }
@@ -7148,8 +7220,8 @@ public final class EditorInteractionTestHarness {
                 return false;
             },
             () -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.importStyle(styleBefore);   // the style as it was
-                if (worldSidebarOpened && MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) scr.toggleRightSidebarCollapse();
+                EditorStyle.importStyle(styleBefore);   // the style as it was
+                if (worldSidebarOpened && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.toggleRightSidebarCollapse();
                 boolean ok = styleMagentaBefore >= 0 && styleMagentaBefore < 2 && styleMagentaSet >= 15 && styleMagentaReset < 2
                     && styleImportError.isEmpty() && styleMagentaImported >= 15 && styleExported.contains("window_bg=FFFF00FF")
                     && styleLightButton && stylePresetLight && styleBright >= 15 && styleSaved.startsWith("BPStyle1");
@@ -7204,17 +7276,17 @@ public final class EditorInteractionTestHarness {
             () -> pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_C, org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL),
             () -> {
                 BlockPos r = regionMin(58);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(
-                        new net.minecraft.util.math.Vec3d(r.getX() + 1.5, r.getY() + 10, r.getZ() + 1.5),
-                        new net.minecraft.util.math.Vec3d(0, -1, 0));          // top face of +(1,1,1)
+                ViewportRaycastManager.setTestRay(
+                        new Vec3d(r.getX() + 1.5, r.getY() + 10, r.getZ() + 1.5),
+                        new Vec3d(0, -1, 0));          // top face of +(1,1,1)
                 try {
                     pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_V, org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL);
                 } finally {
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(null, null);
+                    ViewportRaycastManager.setTestRay(null, null);
                 }
             },
-            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().clipboardPreviewActive
-                    && dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getBlocks().size() == 2,
+            () -> EditorState.get().clipboardPreviewActive
+                    && ClipboardGhostStore.getBlocks().size() == 2,
             () -> {
                 boolean a = isBlock(regionMin(58).add(1, 2, 1), "minecraft:gold_block");
                 boolean b = isBlock(regionMin(58).add(2, 2, 1), "minecraft:gold_block");
@@ -7268,7 +7340,7 @@ public final class EditorInteractionTestHarness {
                 int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
                 for (int dx = 1; dx <= 2; dx++) for (int dz = 1; dz <= 2; dz++) {
                     BlockPos c = regionMin(61).add(dx, 0, dz);
-                    int top = MC.world.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ());
+                    int top = MC.world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ());
                     for (int y = top - 3; y <= top - 1; y++) {
                         BlockPos q = new BlockPos(c.getX(), y, c.getZ());
                         REGEN_SNAPSHOT.put(q, MC.world.getBlockState(q));
@@ -7335,13 +7407,13 @@ public final class EditorInteractionTestHarness {
                 // case saved the cells before its set landed: an empty blueprint, a clear picture)
                 GuiEditorPackets.schemSaveSelection("harness_thumb");
                 GuiEditorPackets.schemList();
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.setSelected("harness_thumb.bpschem");
+                SchematicListStore.setSelected("harness_thumb.bpschem");
                 GuiEditorPackets.schemLoad("harness_thumb.bpschem");
-                if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     // the docks start collapsed; open the right one so the screenshot shows the panel
                     thumbSidebarOpened = scr.getRightReservedWidth() < 60;
                     if (thumbSidebarOpened) scr.toggleRightSidebarCollapse();
-                    scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.IO);
+                    scr.activateRightPanel(DockablePanel.PanelType.IO);
                 }
             },
             () -> isBlock(regionMin(63).add(1, 1, 1), "minecraft:gold_block")
@@ -7349,13 +7421,13 @@ public final class EditorInteractionTestHarness {
             () -> {
                 screenshot("editor-test-thumbnail.png");
                 if (thumbSidebarOpened
-                        && MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                        && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     scr.toggleRightSidebarCollapse();            // leave the layout as it was
                 }
-                var t = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.getThumbnail();
+                var t = SchematicListStore.getThumbnail();
                 if (t == null || !"harness_thumb.bpschem".equals(t.name())) return "FAIL no thumbnail for the picked blueprint: " + t;
                 java.util.Set<Integer> gold = new java.util.HashSet<>();
-                for (var b : net.minecraft.block.MapColor.Brightness.values()) gold.add(net.minecraft.block.MapColor.GOLD.getRenderColor(b));
+                for (var b : MapColor.Brightness.values()) gold.add(MapColor.GOLD.getRenderColor(b));
                 int shown = 0, off = 0, clear = 0;
                 java.util.Set<Integer> shades = new java.util.HashSet<>();
                 for (int px : t.pixels()) {
@@ -7367,12 +7439,12 @@ public final class EditorInteractionTestHarness {
                 // holds the whole blueprint), so texture detail — many colours, not 3 flat shades —
                 // averaging gold, with the corners still clear
                 var tex = MC.getTextureManager().getTexture(
-                        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.ID);
-                boolean textured = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.isTextured();
+                        BlueprintThumbnailTexture.ID);
+                boolean textured = SchematicListStore.isTextured();
                 int texColours = 0, texOpaque = 0;
                 long sr = 0, sb = 0;
                 boolean cornersClear = false;
-                if (tex instanceof net.minecraft.client.texture.NativeImageBackedTexture nt && nt.getImage() != null) {
+                if (tex instanceof NativeImageBackedTexture nt && nt.getImage() != null) {
                     var img = nt.getImage();
                     java.util.Set<Integer> colours = new java.util.HashSet<>();
                     for (int yy = 0; yy < img.getHeight(); yy++) for (int xx = 0; xx < img.getWidth(); xx++) {
@@ -7409,38 +7481,38 @@ public final class EditorInteractionTestHarness {
             () -> {
                 GuiEditorPackets.op("copy");
                 // the deselect button: no gizmo under the cursor to take the click
-                dev.buildpali.gui.integration.SelectionCommandHelper.sendClearSelectionCommand();
+                SelectionCommandHelper.sendClearSelectionCommand();
             },
             () -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().armPastePlacement();
+                EditorState.get().armPastePlacement();
                 BlockPos r = regionMin(64);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(
-                        new net.minecraft.util.math.Vec3d(r.getX() + 1.5, r.getY() + 10, r.getZ() + 1.5),
-                        new net.minecraft.util.math.Vec3d(0, -1, 0));          // top face of +(1,1,1)
+                ViewportRaycastManager.setTestRay(
+                        new Vec3d(r.getX() + 1.5, r.getY() + 10, r.getZ() + 1.5),
+                        new Vec3d(0, -1, 0));          // top face of +(1,1,1)
                 try {
                     double cx = MC.currentScreen.width / 2.0, cy = MC.currentScreen.height / 2.0;
-                    var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                    var st = EditorState.get();
                     String toastBefore = st.toastMessage;
                     boolean consumed = MC.currentScreen.mouseClicked(cx, cy, 0);
                     MC.currentScreen.mouseReleased(cx, cy, 0);
-                    String vb = MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr
+                    String vb = MC.currentScreen instanceof BuildPaliOwoMainScreen scr
                             ? scr.getViewportBounds().x + "," + scr.getViewportBounds().y + " "
                               + scr.getViewportBounds().width + "x" + scr.getViewportBounds().height
                             : MC.currentScreen.getClass().getSimpleName();
                     placeDiag = "consumed=" + consumed + " click=(" + cx + "," + cy + ") viewport=" + vb
                             + " under=" + whatIsUnder(cx, cy)
-                            + " anchor=" + dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer.pasteAnchor()
+                            + " anchor=" + GhostBlockRenderer.pasteAnchor()
                             + " toast: '" + toastBefore + "' -> '" + st.toastMessage + "'";
                     LOGGER.info("[EditorTest]   paste_place click: {}", placeDiag);
                 } finally {
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.setTestRay(null, null);
+                    ViewportRaycastManager.setTestRay(null, null);
                 }
             },
-            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().clipboardPreviewActive
-                    && dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getBlocks().size() == 2
-                    && dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().selectionPos1 == null,
+            () -> EditorState.get().clipboardPreviewActive
+                    && ClipboardGhostStore.getBlocks().size() == 2
+                    && EditorState.get().selectionPos1 == null,
             () -> {
-                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                var st = EditorState.get();
                 boolean stillArmed = "paste_place".equals(st.activeTool);   // places again on the next click
                 st.deactivateActiveTool();
                 boolean a = isBlock(regionMin(64).add(1, 2, 1), "minecraft:gold_block");
@@ -7470,11 +7542,11 @@ public final class EditorInteractionTestHarness {
             },
             () -> isBlock(regionMin(70).add(1, 1, 1), "minecraft:gold_block"),
             () -> {
-                var entries = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.getEntries();
+                var entries = SchematicListStore.getEntries();
                 String nested = "harness_dir/nested_probe.bpschem";
-                var top = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.rows(entries, "", "");
-                var inDir = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.rows(entries, "harness_dir/", "");
-                var found = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.rows(entries, "", "NESTED_pro");
+                var top = SchematicListStore.rows(entries, "", "");
+                var inDir = SchematicListStore.rows(entries, "harness_dir/", "");
+                var found = SchematicListStore.rows(entries, "", "NESTED_pro");
                 boolean folderRow = top.stream().anyMatch(r -> r.folder() && r.path().equals("harness_dir/"));
                 boolean notAtTop = top.stream().noneMatch(r -> !r.folder() && r.path().equals(nested));
                 boolean fileInDir = inDir.stream().anyMatch(r -> !r.folder() && r.path().equals(nested)
@@ -7499,27 +7571,27 @@ public final class EditorInteractionTestHarness {
                 GuiEditorPackets.schemLoad(nested);
                 // not marked as picked: on the harness's small window the picture would push the
                 // folder rows below the fold of the screenshot
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.setFolder("harness_dir/");
-                if (MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                SchematicListStore.setFolder("harness_dir/");
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     folderSidebarOpened = scr.getRightReservedWidth() < 60;
                     if (folderSidebarOpened) scr.toggleRightSidebarCollapse();
-                    scr.activateRightPanel(dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel.PanelType.IO);
+                    scr.activateRightPanel(DockablePanel.PanelType.IO);
                 }
             },
             () -> {},
-            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().clipboardPreviewActive
-                    && dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getBlocks().size() == 1,
+            () -> EditorState.get().clipboardPreviewActive
+                    && ClipboardGhostStore.getBlocks().size() == 1,
             () -> {
                 screenshot("editor-test-folders.png");
-                var st = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get();
+                var st = EditorState.get();
                 boolean loaded = st.clipboardPreviewActive
-                        && dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore.getBlocks().size() == 1;
-                var t = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.getThumbnail();
+                        && ClipboardGhostStore.getBlocks().size() == 1;
+                var t = SchematicListStore.getThumbnail();
                 boolean pictured = t != null && "harness_dir/nested_probe.bpschem".equals(t.name());
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.setFolder("");
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.setSelected("");
+                SchematicListStore.setFolder("");
+                SchematicListStore.setSelected("");
                 if (folderSidebarOpened
-                        && MC.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen scr) {
+                        && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     scr.toggleRightSidebarCollapse();
                 }
                 try {   // a name with a space, as WorldEdit's folder can hold (next case)
@@ -7543,17 +7615,17 @@ public final class EditorInteractionTestHarness {
             () -> {},
             () -> GuiEditorPackets.schemList(),
             () -> GuiEditorPackets.schemLoad("harness spaced.bpschem"),
-            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.getEntries().stream()
+            () -> SchematicListStore.getEntries().stream()
                     .anyMatch(e -> e.name().equals("harness spaced.bpschem")),
             () -> {
-                var t = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore.getThumbnail();
-                boolean loaded = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().clipboardPreviewActive
+                var t = SchematicListStore.getThumbnail();
+                boolean loaded = EditorState.get().clipboardPreviewActive
                         && t != null && "harness spaced.bpschem".equals(t.name());
                 GuiEditorPackets.schemDelete("harness spaced.bpschem");
                 GuiEditorPackets.schemList();
                 return loaded
                     ? "PASS a blueprint named with a space loaded by its listed name"
-                    : "FAIL preview=" + dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().clipboardPreviewActive
+                    : "FAIL preview=" + EditorState.get().clipboardPreviewActive
                         + " thumbnailFor=" + (t == null ? null : t.name()) + " (\"harness\" = the name was cut at the space)";
             }, 0));
 
@@ -7569,14 +7641,14 @@ public final class EditorInteractionTestHarness {
                 GuiEditorPackets.schemList();
             },
             () -> {
-                String listed = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore
+                String listed = SchematicListStore
                         .getEntries().stream().map(e -> e.name())
                         .filter(n -> n.startsWith("harness_probe")).findFirst().orElse("harness_probe");
                 GuiEditorPackets.schemLoad(listed);
                 GuiEditorPackets.pasteAt(regionMin(19).add(6, 1, 6));
             },
             () -> {
-                boolean listed = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore
+                boolean listed = SchematicListStore
                         .getEntries().stream().anyMatch(e -> e.name().startsWith("harness_probe"));
                 if (!listed) return "FAIL probe not in the browser list (save failed)";
                 int ok = 0;
@@ -7598,7 +7670,7 @@ public final class EditorInteractionTestHarness {
                 GuiEditorPackets.schemList();
             },
             () -> {
-                boolean still = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore
+                boolean still = SchematicListStore
                         .getEntries().stream().anyMatch(e -> e.name().startsWith("harness_probe"));
                 return still ? "FAIL probe still listed after delete" : "PASS deleted via packet, gone from the list";
             }, 0));
@@ -7762,18 +7834,18 @@ public final class EditorInteractionTestHarness {
     /** Solid blocks already present before a case ran (terrain, not our edits). */
     private static int pendingBaseline = 0;
     /** Every block state in the case's region before it ran — the exact-restore baseline. */
-    private static net.minecraft.block.BlockState[] pendingSnapshot = null;
+    private static BlockState[] pendingSnapshot = null;
 
-    private static boolean hasVoidAir(net.minecraft.block.BlockState[] cells) {
-        for (net.minecraft.block.BlockState s : cells) {
-            if (s == null || s.isOf(net.minecraft.block.Blocks.VOID_AIR)) return true;
+    private static boolean hasVoidAir(BlockState[] cells) {
+        for (BlockState s : cells) {
+            if (s == null || s.isOf(Blocks.VOID_AIR)) return true;
         }
         return false;
     }
 
-    private static net.minecraft.block.BlockState[] snapshot(MinecraftClient client, int idx) {
+    private static BlockState[] snapshot(MinecraftClient client, int idx) {
         BlockPos min = regionMin(idx);
-        net.minecraft.block.BlockState[] out = new net.minecraft.block.BlockState[REGION * REGION * REGION];
+        BlockState[] out = new BlockState[REGION * REGION * REGION];
         int i = 0;
         for (int dx = 0; dx < REGION; dx++)
             for (int dy = 0; dy < REGION; dy++)
@@ -7783,10 +7855,10 @@ public final class EditorInteractionTestHarness {
     }
 
     /** "x,y,z before -> after" for each cell whose state differs from {@code before}. */
-    private static List<String> diffCells(MinecraftClient client, int idx, net.minecraft.block.BlockState[] before) {
+    private static List<String> diffCells(MinecraftClient client, int idx, BlockState[] before) {
         List<String> out = new ArrayList<>();
         if (before == null) return out;
-        net.minecraft.block.BlockState[] now = snapshot(client, idx);
+        BlockState[] now = snapshot(client, idx);
         BlockPos min = regionMin(idx);
         int i = 0;
         for (int dx = 0; dx < REGION; dx++)
@@ -7815,14 +7887,14 @@ public final class EditorInteractionTestHarness {
     /** Which horizontal cap faces of the mushroom block at {@code pos} are on ("east", "north+west", ...). */
     private static String mushroomFaces(BlockPos pos) {
         var st = MC.world.getBlockState(pos);
-        if (!(st.getBlock() instanceof net.minecraft.block.MushroomBlock)) {
-            return net.minecraft.registry.Registries.BLOCK.getId(st.getBlock()).toString();
+        if (!(st.getBlock() instanceof MushroomBlock)) {
+            return Registries.BLOCK.getId(st.getBlock()).toString();
         }
         StringBuilder sb = new StringBuilder();
         String[] names = {"north", "east", "south", "west"};
-        net.minecraft.state.property.BooleanProperty[] props = {
-            net.minecraft.state.property.Properties.NORTH, net.minecraft.state.property.Properties.EAST,
-            net.minecraft.state.property.Properties.SOUTH, net.minecraft.state.property.Properties.WEST};
+        BooleanProperty[] props = {
+            Properties.NORTH, Properties.EAST,
+            Properties.SOUTH, Properties.WEST};
         for (int i = 0; i < 4; i++) {
             if (st.get(props[i])) sb.append(sb.length() == 0 ? "" : "+").append(names[i]);
         }
@@ -7832,11 +7904,11 @@ public final class EditorInteractionTestHarness {
     /** "facing/half" of the stair at {@code pos}, or what's there instead. */
     private static String stairState(BlockPos pos) {
         var st = MC.world.getBlockState(pos);
-        if (!(st.getBlock() instanceof net.minecraft.block.StairsBlock)) {
-            return net.minecraft.registry.Registries.BLOCK.getId(st.getBlock()).toString();
+        if (!(st.getBlock() instanceof StairsBlock)) {
+            return Registries.BLOCK.getId(st.getBlock()).toString();
         }
-        return st.get(net.minecraft.block.StairsBlock.FACING).asString() + "/"
-                + st.get(net.minecraft.block.StairsBlock.HALF).asString();
+        return st.get(StairsBlock.FACING).asString() + "/"
+                + st.get(StairsBlock.HALF).asString();
     }
     private static String pendingDetail = "";
     private static boolean pendingApplied = false;
@@ -7874,7 +7946,7 @@ public final class EditorInteractionTestHarness {
     private static boolean nbtFileComplete(java.nio.file.Path file) {
         if (!java.nio.file.Files.isRegularFile(file)) return false;
         try {
-            net.minecraft.nbt.NbtIo.readCompressed(file, net.minecraft.nbt.NbtSizeTracker.ofUnlimitedBytes());
+            NbtIo.readCompressed(file, NbtSizeTracker.ofUnlimitedBytes());
             return true;
         } catch (Exception e) {
             return false;

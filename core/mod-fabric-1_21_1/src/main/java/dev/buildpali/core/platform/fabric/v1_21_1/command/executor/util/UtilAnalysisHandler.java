@@ -15,6 +15,8 @@ import net.minecraft.util.math.BlockPos;
 
 import java.util.HashMap;
 import java.util.Map;
+import net.minecraft.block.BlockState;
+import net.minecraft.command.argument.BlockArgumentParser;
 
 /**
  * Handles count and distribution analysis within selections.
@@ -128,8 +130,8 @@ public final class UtilAnalysisHandler {
 
         Map<String, Integer> distribution = new HashMap<>(blockCounts.size());
         for (Map.Entry<Object, int[]> entry : blockCounts.entrySet()) {
-            String blockId = entry.getKey() instanceof net.minecraft.block.BlockState st
-                ? net.minecraft.command.argument.BlockArgumentParser.stringifyBlockState(st)
+            String blockId = entry.getKey() instanceof BlockState st
+                ? BlockArgumentParser.stringifyBlockState(st)
                 : Registries.BLOCK.getId((net.minecraft.block.Block) entry.getKey()).toString();
             distribution.put(blockId, entry.getValue()[0]);
         }

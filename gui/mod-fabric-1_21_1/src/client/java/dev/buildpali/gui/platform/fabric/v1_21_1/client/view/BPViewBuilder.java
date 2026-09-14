@@ -17,6 +17,7 @@ import net.minecraft.text.Text;
 import java.util.function.Consumer;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 
 /**
  * AXIOM 스타일 순수 UI 컴포넌트 빌더 유틸리티 (BPViewBuilder)
@@ -35,21 +36,21 @@ public class BPViewBuilder {
 
     public static FlowLayout sectionHeader(String label) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18));
-        row.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.SECTION_BG)).padding(Insets.of(3, 6, 3, 6));
-        row.child(Components.label(Text.literal(label)).color(Color.ofArgb(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.ACCENT))));
+        row.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG)).padding(Insets.of(3, 6, 3, 6));
+        row.child(Components.label(Text.literal(label)).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT))));
         return row;
     }
 
     public static FlowLayout separator() {
         FlowLayout line = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
-        line.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.BORDER));
+        line.surface(EditorStyle.surface(EditorStyle.Token.BORDER));
         return line;
     }
 
     public static FlowLayout infoLabel(String text) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.padding(Insets.of(1, 0, 3, 2));
-        row.child(Components.label(Text.literal(text)).color(Color.ofArgb(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT_MUTED))));
+        row.child(Components.label(Text.literal(text)).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
         return row;
     }
 
@@ -102,17 +103,7 @@ public class BPViewBuilder {
     /** 구조: 라벨은 위 줄, 아래 전체폭 컨트롤 행 [--][-] <슬라이더> [+][++] <수치> <단위>. */
     private static FlowLayout sliderRowCore(String label, int min, int max, int current, int step, String unit, double dispScale, int dispDecimals, Consumer<Integer> onChanged) {
         FlowLayout col = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        col.gap(1).padding(Insets.of(0, 0, 4, 0));
-
-        if (label != null && !label.isEmpty()) {
-            var nameLabel = Components.label(Text.literal(label));
-            nameLabel.color(Color.ofArgb(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT)));
-            col.child(w(nameLabel));
-        }
-
-        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18));
-        row.gap(2);
-        row.verticalAlignment(VerticalAlignment.CENTER);
+        col.gap(2).padding(Insets.of(0, 0, 4, 0));
 
         final int stp = Math.max(1, step);
         final int lo = min, hi = max;
@@ -132,7 +123,7 @@ public class BPViewBuilder {
                 .setFromDiscreteValue(val[0]).decimalPlaces(0);
         slider.message(v -> Text.empty());
 
-        var valueBox = Components.textBox(Sizing.fixed(40), disp.apply(val[0]));
+        var valueBox = Components.textBox(Sizing.fixed(32), disp.apply(val[0]));
 
         final IntConsumer setValue = target -> {
             if (updating[0]) return;
@@ -168,28 +159,48 @@ public class BPViewBuilder {
             }
         });
 
-        row.child(w(stepBtn("--", () -> setValue.accept(val[0] - bigStep))));
-        row.child(w(stepBtn("-",  () -> setValue.accept(val[0] - stp))));
-        row.child(w(slider));
-        row.child(w(stepBtn("+",  () -> setValue.accept(val[0] + stp))));
-        row.child(w(stepBtn("++", () -> setValue.accept(val[0] + bigStep))));
-        row.child(w(valueBox));
-        var unitLabel = Components.label(Text.literal(unit == null ? "" : unit));
-        unitLabel.color(Color.ofArgb(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT_MUTED)));
-        unitLabel.sizing(Sizing.fixed(28), Sizing.content());
-        row.child(w(unitLabel));
+        // 1행: 라벨 (좌측 expand) + 수치 박스 + 단위 + 초기화 버튼
+        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+        header.gap(2);
+        header.verticalAlignment(VerticalAlignment.CENTER);
+
+        if (label != null && !label.isEmpty()) {
+            var nameLabel = Components.label(Text.literal(label));
+            nameLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
+            nameLabel.sizing(Sizing.expand(), Sizing.content());
+            header.child(w(nameLabel));
+        }
+
+        header.child(w(valueBox));
+
+        if (unit != null && !unit.isEmpty()) {
+            var unitLabel = Components.label(Text.literal(unit));
+            unitLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+            unitLabel.sizing(Sizing.content(), Sizing.content());
+            header.child(w(unitLabel));
+        }
 
         var resetBtn = Components.button(Text.literal("↺"), b -> {
             MinecraftClient.getInstance().getSoundManager().play(
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
             setValue.accept(current);
         });
-        size(resetBtn, Sizing.fixed(16), Sizing.fixed(16));
-        resetBtn.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.button());
+        size(resetBtn, Sizing.fixed(14), Sizing.fixed(14));
+        resetBtn.renderer(EditorStyle.button());
         tooltip(resetBtn, Text.translatable("gui.builder.reset_tooltip", disp.apply(current) + (unit != null && !unit.isEmpty() ? " " + unit : "")));
-        row.child(w(resetBtn));
+        header.child(w(resetBtn));
+        col.child(header);
 
-        col.child(row);
+        // 2행: [-] 슬라이더 [+]
+        FlowLayout sliderRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+        sliderRow.gap(2);
+        sliderRow.verticalAlignment(VerticalAlignment.CENTER);
+
+        sliderRow.child(w(stepBtn("-", () -> setValue.accept(val[0] - stp))));
+        sliderRow.child(w(slider));
+        sliderRow.child(w(stepBtn("+", () -> setValue.accept(val[0] + stp))));
+
+        col.child(sliderRow);
         return col;
     }
     /** 임의의 스냅 지점(stops)에만 걸리는 슬라이더. 지수 스냅 예: {256,512,1024,2048,4096}. */
@@ -216,29 +227,18 @@ public class BPViewBuilder {
 
     private static FlowLayout stopsRowCore(String label, int[] stops, int current, String unit, Consumer<Integer> onChanged) {
         FlowLayout col = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        col.gap(1).padding(Insets.of(0, 0, 4, 0));
-
-        if (label != null && !label.isEmpty()) {
-            var nameLabel = Components.label(Text.literal(label));
-            nameLabel.color(Color.ofArgb(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT)));
-            col.child(w(nameLabel));
-        }
-
-        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(18));
-        row.gap(2);
-        row.verticalAlignment(VerticalAlignment.CENTER);
+        col.gap(2).padding(Insets.of(0, 0, 4, 0));
 
         final int[] table = stops;
         final int n = Math.max(1, table.length);
         final int[] idx = { nearestStopIndex(table, current) };
-        final int bigStep = Math.max(1, n / 5);
         final boolean[] updating = { false };
 
         DiscreteSliderComponent slider = Components.discreteSlider(Sizing.expand(), 0, n - 1)
                 .setFromDiscreteValue(idx[0]).decimalPlaces(0);
         slider.message(v -> Text.empty());
 
-        var valueBox = Components.textBox(Sizing.fixed(40), String.valueOf(table[idx[0]]));
+        var valueBox = Components.textBox(Sizing.fixed(32), String.valueOf(table[idx[0]]));
 
         final IntConsumer setIndex = target -> {
             if (updating[0]) return;
@@ -273,16 +273,26 @@ public class BPViewBuilder {
             }
         });
 
-        row.child(w(stepBtn("--", () -> setIndex.accept(idx[0] - bigStep))));
-        row.child(w(stepBtn("-",  () -> setIndex.accept(idx[0] - 1))));
-        row.child(w(slider));
-        row.child(w(stepBtn("+",  () -> setIndex.accept(idx[0] + 1))));
-        row.child(w(stepBtn("++", () -> setIndex.accept(idx[0] + bigStep))));
-        row.child(w(valueBox));
-        var unitLabel = Components.label(Text.literal(unit == null ? "" : unit));
-        unitLabel.color(Color.ofArgb(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.get(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.TEXT_MUTED)));
-        unitLabel.sizing(Sizing.fixed(28), Sizing.content());
-        row.child(w(unitLabel));
+        // 1행: 라벨 (좌측 expand) + 수치 박스 + 단위 + 초기화 버튼
+        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+        header.gap(2);
+        header.verticalAlignment(VerticalAlignment.CENTER);
+
+        if (label != null && !label.isEmpty()) {
+            var nameLabel = Components.label(Text.literal(label));
+            nameLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
+            nameLabel.sizing(Sizing.expand(), Sizing.content());
+            header.child(w(nameLabel));
+        }
+
+        header.child(w(valueBox));
+
+        if (unit != null && !unit.isEmpty()) {
+            var unitLabel = Components.label(Text.literal(unit));
+            unitLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+            unitLabel.sizing(Sizing.content(), Sizing.content());
+            header.child(w(unitLabel));
+        }
 
         final int defaultIndex = nearestStopIndex(table, current);
         var resetBtn = Components.button(Text.literal("↺"), b -> {
@@ -290,18 +300,28 @@ public class BPViewBuilder {
                     PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.2f));
             setIndex.accept(defaultIndex);
         });
-        size(resetBtn, Sizing.fixed(16), Sizing.fixed(16));
-        resetBtn.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.button());
+        size(resetBtn, Sizing.fixed(14), Sizing.fixed(14));
+        resetBtn.renderer(EditorStyle.button());
         tooltip(resetBtn, Text.translatable("gui.builder.reset_tooltip", current + (unit != null && !unit.isEmpty() ? " " + unit : "")));
-        row.child(w(resetBtn));
+        header.child(w(resetBtn));
+        col.child(header);
 
-        col.child(row);
+        // 2행: [-] 슬라이더 [+]
+        FlowLayout sliderRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+        sliderRow.gap(2);
+        sliderRow.verticalAlignment(VerticalAlignment.CENTER);
+
+        sliderRow.child(w(stepBtn("-", () -> setIndex.accept(idx[0] - 1))));
+        sliderRow.child(w(slider));
+        sliderRow.child(w(stepBtn("+", () -> setIndex.accept(idx[0] + 1))));
+
+        col.child(sliderRow);
         return col;
     }
     private static ButtonComponent stepBtn(String glyph, Runnable onPress) {
         var btn = Components.button(Text.literal(glyph), b -> onPress.run());
         size(btn, Sizing.fixed(glyph.length() >= 2 ? 16 : 12), Sizing.fixed(16));
-        btn.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.button());
+        btn.renderer(EditorStyle.button());
         btn.textShadow(false);
         return btn;
     }
@@ -328,7 +348,7 @@ public class BPViewBuilder {
 
         ButtonComponent display = Components.button(Text.literal(opts[sel[0]] + "   \u25be"), b -> {});
         size(display, Sizing.fill(100), Sizing.fixed(20));
-        display.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.button());
+        display.renderer(EditorStyle.button());
 
         final Runnable[] rebuild = new Runnable[1];
         rebuild[0] = () -> {
@@ -345,7 +365,7 @@ public class BPViewBuilder {
                         rebuild[0].run();
                     });
                     size(opt, Sizing.fill(100), Sizing.fixed(18));
-                    opt.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.chip(cur));
+                    opt.renderer(EditorStyle.chip(cur));
                     opt.textShadow(false);
                     list.child(w(opt));
                 }

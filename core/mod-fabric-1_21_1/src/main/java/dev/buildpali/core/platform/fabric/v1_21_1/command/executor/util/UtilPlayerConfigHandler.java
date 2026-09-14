@@ -16,13 +16,18 @@ import java.util.concurrent.ConcurrentHashMap;
  * Manages player-specific building configuration (fast mode, block limits, movement speed).
  */
 public final class UtilPlayerConfigHandler {
-    private static final Set<String> FAST_MODE_PLAYERS = Collections.newSetFromMap(new ConcurrentHashMap<>());
+    /** What each player chose with /bp util fast; the others get the config's fastEdits. */
+    private static final Map<String, Boolean> FAST_MODE = new ConcurrentHashMap<>();
     private static final Map<String, Integer> PLAYER_LIMITS = new ConcurrentHashMap<>();
 
     private UtilPlayerConfigHandler() {}
 
+    /** Whether the player's edits write straight into chunk sections (FabricWorldAccess's fast writes). */
     public static boolean isFastMode(String playerId) {
-        return FAST_MODE_PLAYERS.contains(playerId);
+        Boolean chosen = playerId == null ? null : FAST_MODE.get(playerId);
+        if (chosen != null) return chosen;
+        var config = BuildPaliCoreFabricMod.getConfig();
+        return config == null || config.isFastEdits();
     }
 
     public static int getPlayerLimit(String playerId) {
@@ -36,7 +41,7 @@ public final class UtilPlayerConfigHandler {
             return 0;
         }
         String id = player.getUuidAsString();
-        boolean nowOn = !FAST_MODE_PLAYERS.contains(id);
+        boolean nowOn = !isFastMode(id);
         return applyFastMode(player, id, nowOn);
     }
 
@@ -50,13 +55,8 @@ public final class UtilPlayerConfigHandler {
     }
 
     private static int applyFastMode(ServerPlayerEntity player, String id, boolean on) {
-        if (on) {
-            FAST_MODE_PLAYERS.add(id);
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.fast.on"), false);
-        } else {
-            FAST_MODE_PLAYERS.remove(id);
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.fast.off"), false);
-        }
+        FAST_MODE.put(id, on);
+        player.sendMessage(BuildPaliCoreFabricMod.msg(on ? "msg.util.fast.on" : "msg.util.fast.off"), false);
         return 1;
     }
 

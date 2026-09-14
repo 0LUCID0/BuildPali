@@ -15,6 +15,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import dev.buildpali.api.clipboard.ClipboardBlockEntry;
+import dev.buildpali.core.logic.edit.pattern.HotbarPattern;
 
 /**
  * Binds what per-player patterns read before an edit: the block in hand ({@code hand},
@@ -43,7 +45,7 @@ public final class PatternBindings {
                 hotbar.add(Registries.BLOCK.getId(hb.getBlock()).toString());
             }
         }
-        dev.buildpali.core.logic.edit.pattern.HotbarPattern.bind(id, hotbar);
+        HotbarPattern.bind(id, hotbar);
 
         Clipboard cb = BuildPaliCoreFabricMod.getPlayerClipboard(id);
         if (cb == null || cb.getBlockCount() == 0) {
@@ -68,7 +70,7 @@ public final class PatternBindings {
         Tiled(Clipboard cb) {
             this.source = cb;
             int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
-            java.util.List<dev.buildpali.api.clipboard.ClipboardBlockEntry> entries = new java.util.ArrayList<>();
+            java.util.List<ClipboardBlockEntry> entries = new java.util.ArrayList<>();
             cb.streamBlocks().forEach(entries::add);
             for (var e : entries) {
                 BlockPos3i p = e.position();

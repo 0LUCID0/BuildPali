@@ -9,6 +9,7 @@ import dev.buildpali.core.logic.edit.pattern.PatternParser;
 
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import dev.buildpali.core.logic.edit.mask.MaskBinding;
 
 /**
  * Replace command - replaces blocks in the selection.
@@ -68,7 +69,7 @@ public class ReplaceSelectionCommand implements SelectionCommand {
             );
         }
         // >stone, #surface, $plains... read the world; #region reads the selection
-        dev.buildpali.core.logic.edit.mask.MaskBinding.bind(from, context.getWorldAccess(),
+        MaskBinding.bind(from, context.getWorldAccess(),
             context.getSelectionPos1(), context.getSelectionPos2(), context.getSelectionPos1(),
             context.getSession() != null ? context.getSession().getSourceId() : null);
 

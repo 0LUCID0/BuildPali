@@ -9,6 +9,8 @@ import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
+import net.minecraft.block.Block;
+import net.minecraft.item.BlockItem;
 
 /**
  * Renders interactive creative panels: 3D Viewport, History Time-machine, Radial Menu.
@@ -50,8 +52,8 @@ public final class InteractivePanelsRenderer {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player != null) {
             ItemStack handStack = client.player.getMainHandStack();
-            if (!handStack.isEmpty() && handStack.getItem() instanceof net.minecraft.item.BlockItem) {
-                net.minecraft.block.Block block = ((net.minecraft.item.BlockItem)handStack.getItem()).getBlock();
+            if (!handStack.isEmpty() && handStack.getItem() instanceof BlockItem) {
+                Block block = ((BlockItem)handStack.getItem()).getBlock();
 
                 try {
                     enhancedTab.getViewport3D().render(context, block, viewportX, viewportY, viewportSize);

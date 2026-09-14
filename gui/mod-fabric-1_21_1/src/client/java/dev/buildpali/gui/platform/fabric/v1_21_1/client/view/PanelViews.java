@@ -19,12 +19,33 @@ import io.wispforest.owo.ui.core.Sizing;
 import net.minecraft.util.Identifier;
 import net.minecraft.text.Text;
 import io.wispforest.owo.ui.component.ButtonComponent;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.MicroIconButton;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternDistributionBarComponent;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.*;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import dev.buildpali.gui.integration.CommandContextHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.resource.language.I18n;
+import net.minecraft.entity.decoration.DisplayEntity;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.RegistryKeys;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
 
 /**
  * AXIOM 스타일 통합 순수 패널 뷰 레지스트리 (PanelViews)
@@ -62,77 +83,375 @@ public class PanelViews {
     public static void buildLeftToolView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         BuildPaliOwoMainScreen.LeftToolMenu menu = mainScreen != null ? mainScreen.getLeftToolMenu() : BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE;
 
-        // AXIOM 스타일: 인터랙티브 도구 원클릭 arm 스트립 (뷰포트에서 클릭·드래그로 즉시 적용)
-        content.child(sectionHeader(Text.translatable("gui.panel.quick_tools_header").getString()));
-        content.child(quickToolStrip(onRebuild));
+        EditorState st = EditorState.get();
 
-        content.child(sectionHeader(Text.translatable("gui.panel.tool_palette_header").getString()));
+        // ══════════════════════════════════════════════════════
+        // [1] GLOBAL ACTIONS (글로벌 고정 액션 바 - 2줄)
+        // ══════════════════════════════════════════════════════
+        content.child(sectionHeader(Text.translatable("gui.panel.actions.header").getString()));
 
-        // 4x2 정사각형 아이콘 그리드 (AXIOM 스타일 도구 팔레트)
-        FlowLayout row1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
-        row1.gap(2);
-        row1.padding(Insets.of(1, 1, 1, 1));
-        row1.child(w(squareToolButton(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE, Text.translatable("gui.panel.tool.edit").getString(), GuiIconResources.SETBLOCK,
-                Text.translatable("gui.panel.tool.edit.tip").getString())));
-        row1.child(w(squareToolButton(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT, Text.translatable("gui.panel.tool.brush").getString(), GuiIconResources.BRUSH,
-                Text.translatable("gui.panel.tool.brush.tip").getString())));
-        row1.child(w(squareToolButton(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP, Text.translatable("gui.panel.tool.shape").getString(), GuiIconResources.icon("cube"),
-                Text.translatable("gui.panel.tool.shape.tip").getString())));
-        row1.child(w(squareToolButton(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.GENERATE, Text.translatable("gui.panel.tool.generate").getString(), GuiIconResources.icon("action_generated"),
-                Text.translatable("gui.panel.tool.generate.tip").getString())));
-        content.child(row1);
+        FlowLayout aRow1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
+        aRow1.gap(2);
+        aRow1.padding(Insets.of(1, 0, 1, 0));
+        // 1. 실행 취소 (Undo)
+        aRow1.child(w(MicroIconButton.symbol("↶", Text.translatable("gui.panel.actions.undo").getString(), Text.translatable("gui.panel.actions.undo.tip").getString(), false, b -> {
+            CommandBuilder.sendUndoCommand();
+        })));
+        // 2. 다시 실행 (Redo)
+        aRow1.child(w(MicroIconButton.symbol("↷", Text.translatable("gui.panel.actions.redo").getString(), Text.translatable("gui.panel.actions.redo.tip").getString(), false, b -> {
+            CommandBuilder.sendRedoCommand();
+        })));
+        // 3. 잘라내기 (Cut)
+        aRow1.child(w(MicroIconButton.symbol("✂", Text.translatable("gui.panel.actions.cut").getString(), Text.translatable("gui.panel.actions.cut.tip").getString(), false, b -> {
+            CommandBuilder.sendCommand("clip cut");
+            st.showToast(Text.translatable("gui.toast.clip_cut").getString(), false);
+        })));
+        // 4. 붙여넣기 (Paste)
+        aRow1.child(w(MicroIconButton.symbol("📋", Text.translatable("gui.panel.actions.paste").getString(), Text.translatable("gui.panel.actions.paste.tip").getString(), false, b -> {
+            CommandBuilder.sendPasteCommand();
+        })));
+        content.child(aRow1);
 
-        FlowLayout row2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
-        row2.gap(2);
-        row2.padding(Insets.of(1, 1, 1, 1));
-        row2.child(w(squareToolButton(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.SELECTION, Text.translatable("gui.panel.tool.selection").getString(), GuiIconResources.icon("selection_box"),
-                Text.translatable("gui.panel.tool.selection.tip").getString())));
-        row2.child(w(squareToolButton(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.MATERIAL_PAINT, Text.translatable("gui.panel.tool.pattern").getString(), GuiIconResources.MATERIAL,
-                Text.translatable("gui.panel.tool.pattern.tip").getString())));
-        row2.child(w(squareToolButton(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.MASK, Text.translatable("gui.panel.tool.mask").getString(), GuiIconResources.icon("air_mask"),
-                Text.translatable("gui.panel.tool.mask.tip").getString())));
-        row2.child(w(squareToolButton(mainScreen, menu, onRebuild,
-                BuildPaliOwoMainScreen.LeftToolMenu.TERRAIN, Text.translatable("gui.panel.tool.terrain").getString(), GuiIconResources.WORLD,
-                Text.translatable("gui.panel.tool.terrain.tip").getString())));
-        content.child(row2);
+        FlowLayout aRow2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
+        aRow2.gap(2);
+        aRow2.padding(Insets.of(1, 0, 1, 0));
+        // 5. 복사 (Copy)
+        aRow2.child(w(MicroIconButton.item(new ItemStack(Items.WRITABLE_BOOK), Text.translatable("gui.panel.actions.copy").getString(), Text.translatable("gui.panel.actions.copy.tip").getString(), false, b -> {
+            CommandBuilder.sendCopyCommandWithTracking();
+        })));
+        // 6. 채우기 (Fill)
+        aRow2.child(w(MicroIconButton.symbol("⬚", Text.translatable("gui.panel.actions.fill").getString(), Text.translatable("gui.panel.actions.fill.tip").getString(), false, b -> {
+            var state = WorldEditorPanelState.get();
+            String pat = (state != null) ? state.buildPatternExpr() : "stone";
+            CommandBuilder.sendSetCommand(pat);
+        })));
+        // 7. 비우기 (Air)
+        aRow2.child(w(MicroIconButton.symbol("∅", Text.translatable("gui.panel.actions.air").getString(), Text.translatable("gui.panel.actions.air.tip").getString(), false, b -> {
+            CommandBuilder.sendSetCommand("air");
+        })));
+        // 8. 선택 해제 (Clr)
+        aRow2.child(w(MicroIconButton.item(new ItemStack(Items.BARRIER), Text.translatable("gui.panel.actions.clear").getString(), Text.translatable("gui.panel.actions.clear.tip").getString(), false, b -> {
+            CommandBuilder.sendClearSelectionCommand();
+        })));
+        content.child(aRow2);
 
-        // 현재 활성 도구 설명 바
-        content.child(activeToolBadge(menu));
+        // ══════════════════════════════════════════════════════
+        // [2] VIEWPORT TOOLS (3D 활성 도구 팔레트 - 4줄)
+        // ══════════════════════════════════════════════════════
+        content.child(sectionHeader(Text.translatable("gui.panel.tools.header").getString()));
 
-        content.child(sectionHeader(Text.translatable("gui.panel.tool_options_header").getString()));
-        switch (menu) {
-            case BRUSH_SCULPT -> buildBrushView(content, mainScreen, onRebuild);
-            case SHAPE_STAMP -> buildShapeView(content, mainScreen, onRebuild);
-            case MATERIAL_PAINT -> buildPatternView(content, mainScreen, onRebuild);
-            case GENERATE -> buildGenerateView(content, mainScreen, onRebuild);
-            case SELECTION -> buildSelectionView(content, mainScreen, onRebuild);
-            case MASK -> buildMaskView(content, mainScreen, onRebuild);
-            case TERRAIN -> buildTerrainView(content, mainScreen, onRebuild);
-            case EDIT_CORE -> buildOperationsView(content, mainScreen, onRebuild);
-            default -> buildOperationsView(content, mainScreen, onRebuild);
+        // Row 1: 선택 계열
+        FlowLayout tRow1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
+        tRow1.gap(2);
+        tRow1.padding(Insets.of(1, 0, 1, 0));
+        // 1. Box Select
+        tRow1.child(w(MicroIconButton.icon(GuiIconResources.icon("selection_box"), Text.translatable("gui.panel.tools.box").getString(), Text.translatable("gui.panel.tools.box.tip").getString(),
+                "box_select".equals(st.activeTool), b -> {
+                    if ("box_select".equals(st.activeTool)) st.deactivateActiveTool();
+                    else {
+                        st.activateBoxSelectTool();
+                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
+                    }
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        // 2. Magic Select
+        tRow1.child(w(MicroIconButton.item(new ItemStack(Items.NETHER_STAR), Text.translatable("gui.panel.tools.magic").getString(), Text.translatable("gui.panel.tools.magic.tip").getString(),
+                "magic_select".equals(st.activeTool), b -> {
+                    if ("magic_select".equals(st.activeTool)) st.deactivateActiveTool();
+                    else {
+                        st.activateMagicSelectTool();
+                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
+                    }
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        // 3. Freehand / Lasso Select
+        boolean isFree = "freehand_select".equals(st.activeTool) || "lasso_select".equals(st.activeTool);
+        tRow1.child(w(MicroIconButton.symbol("✎", Text.translatable("gui.panel.tools.free").getString(), Text.translatable("gui.panel.tools.free.tip").getString(),
+                isFree, b -> {
+                    if (isFree) st.deactivateActiveTool();
+                    else {
+                        st.activateFreehandSelectTool();
+                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
+                    }
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        // 4. 3D 계측자 (Ruler)
+        boolean isRuler = "ruler".equals(st.activeTool);
+        tRow1.child(w(MicroIconButton.symbol("📐", Text.translatable("gui.panel.tools.ruler").getString(), Text.translatable("gui.panel.tools.ruler.tip").getString(),
+                isRuler, b -> {
+                    if (isRuler) st.deactivateActiveTool();
+                    else {
+                        st.activateRulerTool();
+                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
+                    }
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        content.child(tRow1);
+
+        // Row 2: 공간 변형 & 기즈모 빌더 계열 (Extrude, Rotate, Move, Stack)
+        FlowLayout tRow2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
+        tRow2.gap(2);
+        tRow2.padding(Insets.of(1, 0, 1, 0));
+        // 5. Extrude (면 돌출 / 푸시풀)
+        boolean isExtrude = "extrude".equals(st.builderTool);
+        tRow2.child(w(MicroIconButton.symbol("⇪", Text.translatable("gui.panel.tools.ext").getString(), Text.translatable("gui.panel.tools.ext.tip").getString(),
+                isExtrude, b -> {
+                    st.builderTool = isExtrude ? "" : "extrude";
+                    if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
+                    st.showToast(Text.translatable("gui.toast.builder_tool", "Extrude", Text.translatable(isExtrude ? "gui.toast.deactivated" : "gui.toast.activated").getString()).getString(), false);
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        // 6. Rotate (3축 회전 링 기즈모)
+        boolean isRotate = "rotate".equals(st.builderTool);
+        tRow2.child(w(MicroIconButton.symbol("↻", Text.translatable("gui.panel.tools.rot").getString(), Text.translatable("gui.panel.tools.rot.tip").getString(),
+                isRotate, b -> {
+                    st.builderTool = isRotate ? "" : "rotate";
+                    if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
+                    st.showToast(Text.translatable("gui.toast.builder_tool", "Rotate", Text.translatable(isRotate ? "gui.toast.deactivated" : "gui.toast.activated").getString()).getString(), false);
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        // 7. Move (3축 이동 기즈모)
+        boolean isMove = "move".equals(st.builderTool);
+        tRow2.child(w(MicroIconButton.symbol("⇸", Text.translatable("gui.panel.tools.move").getString(), Text.translatable("gui.panel.tools.move.tip").getString(),
+                isMove, b -> {
+                    st.builderTool = isMove ? "" : "move";
+                    if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
+                    st.showToast(Text.translatable("gui.toast.builder_tool", "Move", Text.translatable(isMove ? "gui.toast.deactivated" : "gui.toast.activated").getString()).getString(), false);
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        // 8. Flip (대칭 반전)
+        boolean isFlip = "flip".equals(st.builderTool);
+        tRow2.child(w(MicroIconButton.symbol("⇋", Text.translatable("gui.panel.tools.flip").getString(), Text.translatable("gui.panel.tools.flip.tip").getString(),
+                isFlip, b -> {
+                    st.builderTool = isFlip ? "" : "flip";
+                    if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
+                    st.showToast(Text.translatable("gui.toast.builder_tool", "Flip", Text.translatable(isFlip ? "gui.toast.deactivated" : "gui.toast.activated").getString()).getString(), false);
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        content.child(tRow2);
+
+        // Row 3: 조각 & 지형 브러시 계열
+        FlowLayout tRow3 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
+        tRow3.gap(2);
+        tRow3.padding(Insets.of(1, 0, 1, 0));
+        // 9. 구형 브러시 (Sph)
+        boolean isSph = "left_brush".equals(st.activeTool) && "sphere".equals(st.brushType);
+        tRow3.child(w(MicroIconButton.icon(GuiIconResources.icon("sphere"), Text.translatable("gui.panel.tools.sph").getString(), Text.translatable("gui.panel.tools.sph.tip").getString(),
+                isSph, b -> {
+                    if (isSph) st.deactivateActiveTool();
+                    else {
+                        st.brushType = "sphere";
+                        armBrushPaint(st);
+                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT);
+                    }
+                    GhostPreviewRenderer.invalidateCache();
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        // 10. 스무딩 브러시 (Smooth)
+        boolean isSmooth = "left_brush".equals(st.activeTool) && "smooth".equals(st.brushType);
+        tRow3.child(w(MicroIconButton.symbol("〰", Text.translatable("gui.panel.tools.smooth").getString(), Text.translatable("gui.panel.tools.smooth.tip").getString(),
+                isSmooth, b -> {
+                    if (isSmooth) st.deactivateActiveTool();
+                    else {
+                        st.brushType = "smooth";
+                        armBrushPaint(st);
+                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT);
+                    }
+                    GhostPreviewRenderer.invalidateCache();
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        // 11. 노이즈 브러시 (Noise)
+        boolean isNoise = "left_brush".equals(st.activeTool) && "noise".equals(st.brushType);
+        tRow3.child(w(MicroIconButton.symbol("▨", Text.translatable("gui.panel.tools.noise").getString(), Text.translatable("gui.panel.tools.noise.tip").getString(),
+                isNoise, b -> {
+                    if (isNoise) st.deactivateActiveTool();
+                    else {
+                        st.brushType = "noise";
+                        armBrushPaint(st);
+                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.BRUSH_SCULPT);
+                    }
+                    GhostPreviewRenderer.invalidateCache();
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        // 12. 지형 브러시 (Terra)
+        boolean isTerra = "left_brush".equals(st.activeTool) && ("erosion".equals(st.brushType) || "flatten".equals(st.brushType));
+        tRow3.child(w(MicroIconButton.icon(GuiIconResources.WORLD, Text.translatable("gui.panel.tools.terra").getString(), Text.translatable("gui.panel.tools.terra.tip").getString(),
+                isTerra, b -> {
+                    if (isTerra) st.deactivateActiveTool();
+                    else {
+                        st.brushType = "erosion";
+                        armBrushPaint(st);
+                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.TERRAIN);
+                    }
+                    GhostPreviewRenderer.invalidateCache();
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        content.child(tRow3);
+
+        // Row 4: 도형 & 식생 스탬프 계열
+        FlowLayout tRow4 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
+        tRow4.gap(2);
+        tRow4.padding(Insets.of(1, 0, 1, 0));
+        // 13. 큐브 스탬프 (Cube)
+        boolean isCube = "shape".equals(st.activeTool) && "cube".equals(st.shapePreviewType);
+        tRow4.child(w(MicroIconButton.icon(GuiIconResources.icon("cube"), Text.translatable("gui.panel.tools.cube").getString(), Text.translatable("gui.panel.tools.cube.tip").getString(),
+                isCube, b -> {
+                    if (isCube) st.deactivateShapeTool();
+                    else {
+                        st.activateShapeTool("cube", st.shapePreviewMaterial != null ? st.shapePreviewMaterial : "stone", Math.max(1, st.shapePreviewRadius), st.shapePreviewHeight);
+                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP);
+                    }
+                    GhostPreviewRenderer.invalidateCache();
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        // 14. 원기둥 스탬프 (Cyl)
+        boolean isCyl = "shape".equals(st.activeTool) && "cylinder".equals(st.shapePreviewType);
+        tRow4.child(w(MicroIconButton.symbol("⚪", Text.translatable("gui.panel.tools.cyl").getString(), Text.translatable("gui.panel.tools.cyl.tip").getString(),
+                isCyl, b -> {
+                    if (isCyl) st.deactivateShapeTool();
+                    else {
+                        st.activateShapeTool("cylinder", st.shapePreviewMaterial != null ? st.shapePreviewMaterial : "stone", Math.max(1, st.shapePreviewRadius), st.shapePreviewHeight);
+                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP);
+                    }
+                    GhostPreviewRenderer.invalidateCache();
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        // 15. 구형 스탬프 (SphS)
+        boolean isSphShape = "shape".equals(st.activeTool) && "sphere".equals(st.shapePreviewType);
+        tRow4.child(w(MicroIconButton.symbol("⬤", Text.translatable("gui.panel.tools.sphs").getString(), Text.translatable("gui.panel.tools.sphs.tip").getString(),
+                isSphShape, b -> {
+                    if (isSphShape) st.deactivateShapeTool();
+                    else {
+                        st.activateShapeTool("sphere", st.shapePreviewMaterial != null ? st.shapePreviewMaterial : "stone", Math.max(1, st.shapePreviewRadius), st.shapePreviewHeight);
+                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP);
+                    }
+                    GhostPreviewRenderer.invalidateCache();
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        // 16. 식생/나무 스탬프 (Tree)
+        boolean isTree = "tree_plant".equals(st.activeTool);
+        tRow4.child(w(MicroIconButton.item(new ItemStack(Items.OAK_SAPLING), Text.translatable("gui.panel.tools.tree").getString(), Text.translatable("gui.panel.tools.tree.tip").getString(),
+                isTree, b -> {
+                    if (isTree) st.deactivateActiveTool();
+                    else {
+                        st.activateTreePlantTool(st.treePlantType != null ? st.treePlantType : "oak");
+                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.GENERATE);
+                    }
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        content.child(tRow4);
+
+        // Row 5: 3D 선/곡선/복제 계열 (Line, Catenary, Path, Stack)
+        FlowLayout tRow5 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
+        tRow5.gap(2);
+        tRow5.padding(Insets.of(1, 0, 1, 0));
+        // 17. 3D 직선 (Line)
+        boolean isLine = "line".equals(st.activeTool);
+        tRow5.child(w(MicroIconButton.symbol("📏", Text.translatable("gui.panel.tools.line").getString(), Text.translatable("gui.panel.tools.line.tip").getString(),
+                isLine, b -> {
+                    if (isLine) st.deactivateActiveTool();
+                    else {
+                        st.activateLineTool();
+                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE);
+                    }
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        // 18. 3D 현수선 (Cat)
+        boolean isCatenary = "catenary".equals(st.activeTool);
+        tRow5.child(w(MicroIconButton.symbol("〰", Text.translatable("gui.panel.tools.cat").getString(), Text.translatable("gui.panel.tools.cat.tip").getString(),
+                isCatenary, b -> {
+                    if (isCatenary) st.deactivateActiveTool();
+                    else {
+                        st.activateCatenaryTool();
+                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE);
+                    }
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        // 19. 3D 곡선 경로 (Path)
+        boolean isPath = "path".equals(st.activeTool);
+        tRow5.child(w(MicroIconButton.symbol("⤳", Text.translatable("gui.panel.tools.path").getString(), Text.translatable("gui.panel.tools.path.tip").getString(),
+                isPath, b -> {
+                    if (isPath) st.deactivateActiveTool();
+                    else {
+                        st.activatePathTool();
+                        if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SHAPE_STAMP);
+                    }
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        // 20. 빌더 스택 복제 (Stack)
+        boolean isStack = "stack".equals(st.builderTool);
+        tRow5.child(w(MicroIconButton.symbol("⧉", Text.translatable("gui.panel.tools.stack").getString(), Text.translatable("gui.panel.tools.stack.tip").getString(),
+                isStack, b -> {
+                    st.builderTool = isStack ? "" : "stack";
+                    if (mainScreen != null) mainScreen.selectLeftToolMenu(BuildPaliOwoMainScreen.LeftToolMenu.SELECTION);
+                    st.showToast(Text.translatable("gui.toast.builder_tool", "Stack", Text.translatable(isStack ? "gui.toast.deactivated" : "gui.toast.activated").getString()).getString(), false);
+                    if (onRebuild != null) onRebuild.run();
+                })));
+        content.child(tRow5);
+
+        // ══════════════════════════════════════════════════════
+        // [3] CONTEXTUAL INSPECTOR (상황별 동적 옵션)
+        // ══════════════════════════════════════════════════════
+        boolean hasActiveTool = (st.activeTool != null && !st.activeTool.isBlank())
+                || (st.builderTool != null && !st.builderTool.isBlank());
+
+        if (!hasActiveTool && menu == BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE) {
+            // 아무것도 선택하지 않은 상태: 잡다한 옵션과 슬라이더를 숨긴 클린 Zero-State
+            FlowLayout emptyPrompt = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+            emptyPrompt.padding(Insets.of(12, 6, 12, 6));
+            emptyPrompt.gap(4);
+            emptyPrompt.child(w(Components.label(Text.translatable("gui.panel.empty_prompt"))));
+            content.child(emptyPrompt);
+        } else {
+            content.child(activeToolBadge(menu));
+            content.child(sectionHeader(Text.translatable("gui.panel.tool_options_header").getString()));
+            if ("line".equals(st.activeTool)) {
+                buildLineView(content, mainScreen, onRebuild);
+            } else if ("catenary".equals(st.activeTool)) {
+                buildCatenaryView(content, mainScreen, onRebuild);
+            } else if ("path".equals(st.activeTool)) {
+                pathSection(content, onRebuild);
+            } else {
+                switch (menu) {
+                    case BRUSH_SCULPT -> buildBrushView(content, mainScreen, onRebuild);
+                    case SHAPE_STAMP -> buildShapeView(content, mainScreen, onRebuild);
+                    case MATERIAL_PAINT -> buildPatternView(content, mainScreen, onRebuild);
+                    case GENERATE -> buildGenerateView(content, mainScreen, onRebuild);
+                    case SELECTION -> buildSelectionView(content, mainScreen, onRebuild);
+                    case MASK -> buildMaskView(content, mainScreen, onRebuild);
+                    case TERRAIN -> buildTerrainView(content, mainScreen, onRebuild);
+                    case EDIT_CORE -> buildOperationsView(content, mainScreen, onRebuild);
+                    default -> buildOperationsView(content, mainScreen, onRebuild);
+                }
+            }
         }
     }
 
     private static FlowLayout activeToolBadge(BuildPaliOwoMainScreen.LeftToolMenu menu) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         row.padding(Insets.of(2, 4, 3, 4));
-        Text text = switch (menu) {
-            case EDIT_CORE -> Text.translatable("gui.panel.badge.edit");
-            case BRUSH_SCULPT -> Text.translatable("gui.panel.badge.brush");
-            case SHAPE_STAMP -> Text.translatable("gui.panel.badge.shape");
-            case GENERATE -> Text.translatable("gui.panel.badge.generate");
-            case SELECTION -> Text.translatable("gui.panel.badge.selection");
-            case MATERIAL_PAINT -> Text.translatable("gui.panel.badge.pattern");
-            case MASK -> Text.translatable("gui.panel.badge.mask");
-            case TERRAIN -> Text.translatable("gui.panel.badge.terrain");
-        };
+        EditorState st = EditorState.get();
+        Text text;
+        if ("line".equals(st.activeTool)) {
+            text = Text.translatable("gui.panel.badge.line");
+        } else if ("catenary".equals(st.activeTool)) {
+            text = Text.translatable("gui.panel.badge.catenary");
+        } else if ("path".equals(st.activeTool)) {
+            text = Text.translatable("gui.panel.badge.path");
+        } else if (st.builderTool != null && !st.builderTool.isBlank()) {
+            text = Text.translatable("gui.panel.badge.gizmo", st.builderTool.toUpperCase());
+        } else {
+            text = switch (menu) {
+                case EDIT_CORE -> Text.translatable("gui.panel.badge.edit");
+                case BRUSH_SCULPT -> Text.translatable("gui.panel.badge.brush");
+                case SHAPE_STAMP -> Text.translatable("gui.panel.badge.shape");
+                case GENERATE -> Text.translatable("gui.panel.badge.generate");
+                case SELECTION -> Text.translatable("gui.panel.badge.selection");
+                case MATERIAL_PAINT -> Text.translatable("gui.panel.badge.pattern");
+                case MASK -> Text.translatable("gui.panel.badge.mask");
+                case TERRAIN -> Text.translatable("gui.panel.badge.terrain");
+            };
+        }
         var label = Components.label(text);
         label.shadow(false);
         row.child(w(label));
@@ -179,6 +498,34 @@ public class PanelViews {
 
         UIButtonStyler.markCustomRenderer(btn);
         tooltip(btn, Text.literal(tooltipText != null ? tooltipText : label));
+        return btn;
+    }
+
+    private static ButtonComponent iconCompareButton(Identifier icon, String label) {
+        var btn = Components.button(Text.empty(), b -> {});
+        size(btn, Sizing.fixed(26), Sizing.fixed(26));
+
+        btn.renderer((context, button, delta) -> {
+            int x = button.getX();
+            int y = button.getY();
+            int w = button.getWidth();
+            int h = button.getHeight();
+
+            int bg = button.isHovered() ? 0xFF35353C : 0xFF202024;
+            int border = button.isHovered() ? 0xFF555566 : 0xFF2E2E34;
+
+            context.fill(x, y, x + w, y + h, border);
+            context.fill(x + 1, y + 1, x + w - 1, y + h - 1, bg);
+
+            if (icon != null) {
+                int iconX = x + (w - 16) / 2;
+                int iconY = y + (h - 16) / 2;
+                context.drawTexture(icon, iconX, iconY, 0, 0, 16, 16, 32, 32);
+            }
+        });
+
+        UIButtonStyler.markCustomRenderer(btn);
+        tooltip(btn, Text.literal(label));
         return btn;
     }
 
@@ -308,7 +655,7 @@ public class PanelViews {
     private static ButtonComponent armChip(String label, boolean armed, java.util.function.Consumer<ButtonComponent> onPress) {
         var btn = Components.button(Text.literal((armed ? "■ " : "□ ") + label), onPress::accept);
         size(btn, Sizing.content(), Sizing.fixed(16));
-        btn.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.chip(armed));   // the style editor's chip colours
+        btn.renderer(EditorStyle.chip(armed));   // the style editor's chip colours
         btn.textShadow(false);
         return btn;
     }
@@ -321,7 +668,7 @@ public class PanelViews {
             final int idx = i;
             var btn = Components.button(Text.literal(labels[i]), b -> onPick.accept(idx));
             size(btn, Sizing.content(), Sizing.fixed(16));
-            btn.renderer(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.button());
+            btn.renderer(EditorStyle.button());
             btn.textShadow(false);
             row.child(w(btn));
         }
@@ -333,6 +680,56 @@ public class PanelViews {
     }
 
     // ── 도구 옵션: 파라미터 중심(세부 옵션만) ──────────────
+
+    public static void buildLineView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        EditorState st = EditorState.get();
+        content.child(sectionHeader(Text.translatable("gui.panel.line.header").getString()));
+        if (st.lineStart == null) {
+            content.child(infoLabel(Text.translatable("gui.panel.line.hint_start").getString()));
+        } else {
+            content.child(infoLabel(Text.translatable("gui.panel.line.hint_end",
+                    st.lineStart.getX(), st.lineStart.getY(), st.lineStart.getZ()).getString()));
+            content.child(fullWidthBtn(Text.translatable("gui.panel.line.reset").getString(), b -> {
+                st.lineStart = null;
+                if (onRebuild != null) onRebuild.run();
+            }));
+        }
+        content.child(infoLabel(Text.translatable("gui.panel.line.pattern").getString()));
+        var patBox = Components.textBox(Sizing.fill(100), st.linePattern != null ? st.linePattern : "stone");
+        patBox.onChanged().subscribe(val -> st.linePattern = val.trim());
+        content.child(w(patBox));
+        content.child(fullWidthBtn(Text.translatable("gui.pattern.btn.open_editor").getString(), b -> {
+            if (mainScreen != null) mainScreen.openPatternModal();
+        }));
+    }
+
+    public static void buildCatenaryView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        EditorState st = EditorState.get();
+        content.child(sectionHeader(Text.translatable("gui.panel.catenary.header").getString()));
+        if (st.catenaryStart == null) {
+            content.child(infoLabel(Text.translatable("gui.panel.catenary.hint_start").getString()));
+        } else {
+            content.child(infoLabel(Text.translatable("gui.panel.catenary.hint_end",
+                    st.catenaryStart.getX(), st.catenaryStart.getY(), st.catenaryStart.getZ()).getString()));
+            content.child(fullWidthBtn(Text.translatable("gui.panel.catenary.reset").getString(), b -> {
+                st.catenaryStart = null;
+                if (onRebuild != null) onRebuild.run();
+            }));
+        }
+        content.child(infoLabel(Text.translatable("gui.panel.catenary.pattern").getString()));
+        var patBox = Components.textBox(Sizing.fill(100), st.catenaryPattern != null ? st.catenaryPattern : "chain");
+        patBox.onChanged().subscribe(val -> st.catenaryPattern = val.trim());
+        content.child(w(patBox));
+
+        // 처짐 (Slack): 1.0 ~ 5.0 (슬라이더 및 휠 연동)
+        content.child(buildSliderRow(Text.translatable("gui.panel.catenary.slack").getString(), 10, 50, (int) Math.round(st.catenarySlack * 10), v -> {
+            st.catenarySlack = v / 10.0;
+        }));
+        // 두께 (Thickness): 0 ~ 5
+        content.child(buildSliderRow(Text.translatable("gui.panel.catenary.thickness").getString(), 0, 5, st.catenaryThickness, v -> {
+            st.catenaryThickness = v;
+        }));
+    }
 
     public static void buildOperationsView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         // 편집 도구: 대상 패턴만 정하고 채우기/비우기.
@@ -348,8 +745,22 @@ public class PanelViews {
             Text.translatable("gui.panel.edit.btn_fill").getString(), b -> CommandBuilder.sendSetCommand(patBox.getText()),
             Text.translatable("gui.panel.edit.btn_air").getString(), b -> CommandBuilder.sendSetCommand("air")
         ));
-        // Replace / Type Replace (Axiom's two windows): "from" is a mask, "to" a pattern; type
-        // replace changes only the block type and keeps each block's states (stairs keep facing)
+
+        // ── 구조 및 프레임 (Structure & Frames) ──
+        content.child(sectionHeader(Text.translatable("gui.panel.edit.structure_header").getString()));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.edit.btn_walls").getString(), b -> CommandBuilder.sendWallsCommand(patBox.getText().trim()),
+            Text.translatable("gui.panel.edit.btn_faces").getString(), b -> CommandBuilder.sendFacesCommand(patBox.getText().trim())
+        ));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.edit.btn_outline").getString(), b -> CommandBuilder.sendOutlineCommand(patBox.getText().trim()),
+            Text.translatable("gui.panel.edit.btn_center").getString(), b -> CommandBuilder.sendCenterCommand(patBox.getText().trim())
+        ));
+        final int[] hollowThickness = {1};
+        content.child(buildSliderRow(Text.translatable("gui.panel.edit.hollow_thickness").getString(), 1, 10, 1, v -> hollowThickness[0] = v));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.btn_hollow").getString(), b -> CommandBuilder.sendHollowCommand(hollowThickness[0])));
+
+        // ── 치환 및 리맵 (Replace / Swap / Remap) ──
         content.child(sectionHeader(Text.translatable("gui.panel.edit.replace").getString()));
         content.child(infoLabel(Text.translatable("gui.panel.edit.replace_from").getString()));
         var fromBox = Components.textBox(Sizing.fill(100), "stone");
@@ -364,28 +775,67 @@ public class PanelViews {
                 String to = toBox.getText().trim();
                 CommandBuilder.sendReplaceCommand(fromBox.getText().trim(), to.startsWith("^") ? to : "^" + to);
             }));
-        // Palette Replace (Axiom's): several from>to pairs in one step
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.edit.btn_swap").getString(), b -> CommandBuilder.sendSwapCommand(fromBox.getText().trim(), toBox.getText().trim()),
+            Text.translatable("gui.panel.edit.btn_remap").getString(), b -> CommandBuilder.sendRemapCommand(fromBox.getText().trim(), toBox.getText().trim())
+        ));
+
+        // Palette Replace
         content.child(sectionHeader(Text.translatable("gui.panel.edit.palette_replace").getString()));
         var pairsBox = Components.textBox(Sizing.fill(100), "stone>andesite; dirt>coarse_dirt");
         pairsBox.setMaxLength(380);
         content.child(w(pairsBox));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.palette_replace.apply").getString(),
             b -> GuiEditorPackets.paletteReplace(pairsBox.getText())));
-        // Distort Selection (Axiom's): wobble the selection with smooth noise
+
+        // ── 환경 및 생태계 (Environment & Nature) ──
+        content.child(sectionHeader(Text.translatable("gui.panel.edit.nature_header").getString()));
+        final double[] floraDensity = {0.5};
+        content.child(buildSliderRow(Text.translatable("gui.panel.edit.flora_density").getString(), 10, 100, 50, v -> floraDensity[0] = v / 100.0));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.edit.btn_flora").getString(), b -> CommandBuilder.sendFloraCommand(floraDensity[0]),
+            Text.translatable("gui.panel.edit.btn_forest").getString(), b -> CommandBuilder.sendForestCommand("oak", floraDensity[0])
+        ));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.edit.btn_green").getString(), b -> CommandBuilder.sendGreenCommand(),
+            Text.translatable("gui.panel.edit.btn_snow").getString(), b -> CommandBuilder.sendSnowCommand()
+        ));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.edit.btn_thaw").getString(), b -> CommandBuilder.sendThawCommand(),
+            Text.translatable("gui.panel.edit.btn_lay").getString(), b -> CommandBuilder.sendLayCommand(patBox.getText().trim())
+        ));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.btn_fall").getString(), b -> CommandBuilder.sendFallCommand()));
+
+        // ── 지형 및 복구 (Terrain & Fix) ──
+        content.child(sectionHeader(Text.translatable("gui.panel.edit.terrain_header").getString()));
+        final int[] smoothIter = {2};
+        content.child(buildSliderRow(Text.translatable("gui.panel.edit.smooth_iter").getString(), 1, 10, 2, v -> smoothIter[0] = v));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.terrain.mode.smooth").getString(), b -> CommandBuilder.sendSmoothCommand(smoothIter[0]),
+            Text.translatable("gui.panel.edit.btn_naturalize").getString(), b -> CommandBuilder.sendNaturalizeCommand()
+        ));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.edit.btn_regen").getString(), b -> CommandBuilder.sendRegenCommand(),
+            Text.translatable("gui.panel.edit.btn_fixblocks").getString(), b -> CommandBuilder.sendFixBlocksCommand()
+        ));
+
+        // Distort Selection
         content.child(sectionHeader(Text.translatable("gui.panel.edit.distort").getString()));
         final int[] distort = {2, 8};
         content.child(buildSliderRow(Text.translatable("gui.panel.edit.distort.strength").getString(), 1, 8, 2, v -> distort[0] = v));
         content.child(buildSliderRow(Text.translatable("gui.panel.edit.distort.scale").getString(), 2, 64, 8, v -> distort[1] = v));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.distort.apply").getString(),
             b -> GuiEditorPackets.distort(distort[0], distort[1])));
-        // Shatter (Axiom's): break the selection into fragments with cracks between them
+
+        // Shatter
         content.child(sectionHeader(Text.translatable("gui.panel.edit.shatter").getString()));
         final int[] shatter = {12, 1};
         content.child(buildSliderRow(Text.translatable("gui.panel.edit.shatter.pieces").getString(), 2, 64, 12, v -> shatter[0] = v));
         content.child(buildSliderRow(Text.translatable("gui.panel.edit.shatter.crack").getString(), 1, 4, 1, v -> shatter[1] = v));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.shatter.apply").getString(),
             b -> GuiEditorPackets.shatter(shatter[0], shatter[1])));
-        // Autoshade (Axiom's): the selection's surface shaded by how it faces the light
+
+        // Autoshade
         content.child(sectionHeader(Text.translatable("gui.panel.edit.autoshade").getString()));
         content.child(infoLabel(Text.translatable("gui.panel.edit.autoshade.palette").getString()));
         var shadeBox = Components.textBox(Sizing.fill(100), "deepslate,cobblestone,stone,andesite,diorite");
@@ -399,7 +849,18 @@ public class PanelViews {
             Text.translatable("gui.panel.edit.autoshade.south").getString(),
             Text.translatable("gui.panel.edit.autoshade.west").getString()
         }, i -> GuiEditorPackets.autoshade(shadeBox.getText().trim(), lights[Math.min(i, lights.length - 1)])));
-        // Physics for this player's edits (/bp util physics): off = sand stays, water still.
+
+        // ── 조명 및 월드 유틸리티 (Lighting & Utilities) ──
+        content.child(sectionHeader(Text.translatable("gui.panel.edit.light_header").getString()));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.edit.btn_relight").getString(), b -> CommandBuilder.sendRelightCommand(),
+            Text.translatable("gui.panel.edit.btn_removelight").getString(), b -> CommandBuilder.sendRemoveLightingCommand()
+        ));
+        final int[] butcherRadius = {30};
+        content.child(buildSliderRow(Text.translatable("gui.panel.edit.butcher_radius").getString(), 5, 100, 30, v -> butcherRadius[0] = v));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.btn_butcher").getString(), b -> CommandBuilder.sendButcherCommand(butcherRadius[0])));
+
+        // Physics & Settings
         var es = EditorState.get();
         content.child(fullWidthBtn(Text.translatable(es.physicsEnabled
                 ? "gui.panel.edit.physics_on" : "gui.panel.edit.physics_off").getString(), b -> {
@@ -407,8 +868,6 @@ public class PanelViews {
             GuiEditorPackets.op("physics", "", 1, es.physicsEnabled ? "on" : "off", "");
             if (onRebuild != null) onRebuild.run();
         }));
-        // The same, one side effect at a time (WorldEdit's //perf): the server answers in chat,
-        // each state there clickable, so this never shows a stale copy of the settings.
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.side_effects").getString(),
             b -> GuiEditorPackets.bpCommand("util perf")));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
@@ -462,9 +921,32 @@ public class PanelViews {
             Text.translatable("gui.panel.brush.mode.image").getString(),
             Text.translatable("gui.panel.brush.mode.shatter").getString()
         };
-        content.child(optionChips(modeLabels, i -> {
+        // 주요 5대 브러시 퀵 칩
+        String[] quickKeys = { "sphere", "smooth", "noise", "erosion", "replace" };
+        String[] quickLabels = {
+            Text.translatable("gui.panel.brush.mode.sphere").getString(),
+            Text.translatable("gui.panel.brush.mode.smooth").getString(),
+            Text.translatable("gui.panel.brush.mode.noise").getString(),
+            Text.translatable("gui.panel.brush.mode.erosion").getString(),
+            Text.translatable("gui.panel.brush.mode.replace").getString()
+        };
+        content.child(optionChips(quickLabels, i -> {
+            st.brushType = quickKeys[i];
+            if ("left_brush".equals(st.activeTool)) st.deactivateActiveTool();
+            EditorState.get().showToast(Text.translatable("gui.panel.brush.toast", st.brushType).getString(), false);
+            if (onRebuild != null) onRebuild.run();
+        }));
+
+        // 전체 37종 모드 드롭다운 셀렉터
+        int currentModeIdx = 0;
+        for (int i = 0; i < modeKeys.length; i++) {
+            if (modeKeys[i].equals(st.brushType)) {
+                currentModeIdx = i;
+                break;
+            }
+        }
+        content.child(buildDropdown(modeLabels, currentModeIdx, i -> {
             st.brushType = modeKeys[Math.min(i, modeKeys.length - 1)];
-            // the catenary's amount is its slack in %: below 100 the rope is a straight line
             if ("catenary".equals(st.brushType) && st.brushAmount < 100) st.brushAmount = 120;
             if ("left_brush".equals(st.activeTool)) st.deactivateActiveTool();
             EditorState.get().showToast(Text.translatable("gui.panel.brush.toast", st.brushType).getString(), false);
@@ -688,18 +1170,18 @@ public class PanelViews {
                 if (onRebuild != null) onRebuild.run();
             }));
         content.child(fullWidthBtn(Text.translatable("gui.panel.text.place").getString(), b -> {
-            var mc = net.minecraft.client.MinecraftClient.getInstance();
+            var mc = MinecraftClient.getInstance();
             if (mc.player == null) return;
-            net.minecraft.util.math.BlockPos anchor;
-            if (mc.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult bhr
-                    && bhr.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK) {
+            BlockPos anchor;
+            if (mc.crosshairTarget instanceof BlockHitResult bhr
+                    && bhr.getType() == HitResult.Type.BLOCK) {
                 anchor = bhr.getBlockPos().offset(bhr.getSide());   // in front of the face you aim at
             } else {
                 anchor = mc.player.getBlockPos();
             }
-            float yaw = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.isActive()
-                ? dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.getYaw(1f) : mc.player.getYaw();
-            String facing = net.minecraft.util.math.Direction.fromRotation(yaw).asString();
+            float yaw = EditorCameraManager.isActive()
+                ? EditorCameraManager.getYaw(1f) : mc.player.getYaw();
+            String facing = Direction.fromRotation(yaw).asString();
             String material = st.shapePreviewMaterial == null || st.shapePreviewMaterial.isBlank() ? "stone" : st.shapePreviewMaterial;
             GuiEditorPackets.text(st.textToolText.replace('|', '\n'), material, st.textToolScale, st.textToolDepth,
                 st.textToolFloor, facing, anchor);
@@ -766,30 +1248,30 @@ public class PanelViews {
         String on = Text.translatable("gui.panel.sym.on").getString(), off = Text.translatable("gui.panel.sym.off").getString();
         content.child(halfBtnRow(
             Text.translatable("gui.panel.sym.axis", "X", st.mirrorX ? on : off).getString(), b -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager.toggleX();
+                MirrorModeManager.toggleX();
                 if (onRebuild != null) onRebuild.run();
             },
             Text.translatable("gui.panel.sym.axis", "Z", st.mirrorZ ? on : off).getString(), b -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager.toggleZ();
+                MirrorModeManager.toggleZ();
                 if (onRebuild != null) onRebuild.run();
             }));
         content.child(halfBtnRow(
             Text.translatable("gui.panel.sym.axis", "Y", st.mirrorY ? on : off).getString(), b -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager.toggleY();
+                MirrorModeManager.toggleY();
                 if (onRebuild != null) onRebuild.run();
             },
             Text.translatable("gui.panel.sym.rotation", st.symmetryRotation == 1
                     ? Text.translatable("gui.panel.sym.off").getString() : "×" + st.symmetryRotation).getString(), b -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager.cycleRotation();
+                MirrorModeManager.cycleRotation();
                 if (onRebuild != null) onRebuild.run();
             }));
         content.child(fullWidthBtn(
             Text.translatable("gui.panel.sym.origin_here").getString(), b -> {
-                net.minecraft.util.math.BlockPos aimed = CommandBuilder.getCrosshairTarget();
-                var mc = net.minecraft.client.MinecraftClient.getInstance();
-                net.minecraft.util.math.BlockPos at = aimed != null ? aimed : (mc.player != null ? mc.player.getBlockPos() : null);
+                BlockPos aimed = CommandBuilder.getCrosshairTarget();
+                var mc = MinecraftClient.getInstance();
+                BlockPos at = aimed != null ? aimed : (mc.player != null ? mc.player.getBlockPos() : null);
                 if (at == null) return;
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager.setOrigin(at);
+                MirrorModeManager.setOrigin(at);
                 st.showToast(Text.translatable("gui.panel.sym.origin_set", at.getX(), at.getY(), at.getZ()).getString(), false);
             }));
     }
@@ -877,8 +1359,8 @@ public class PanelViews {
 
     /** "gen feature|structure <id> x y z" — on top of the block looked at, else at the player's feet. */
     static String vanillaGenCommand(String kind, String id) {
-        String cmd = "gen " + kind + " " + dev.buildpali.gui.integration.CommandContextHelper.sanitizeCommandToken(id.isBlank() ? "minecraft:fancy_oak" : id.trim());
-        var target = dev.buildpali.gui.integration.CommandContextHelper.getCrosshairTarget();
+        String cmd = "gen " + kind + " " + CommandContextHelper.sanitizeCommandToken(id.isBlank() ? "minecraft:fancy_oak" : id.trim());
+        var target = CommandContextHelper.getCrosshairTarget();
         if (target != null) cmd += " " + target.getX() + " " + (target.getY() + 1) + " " + target.getZ();
         return cmd;
     }
@@ -914,8 +1396,48 @@ public class PanelViews {
     }
 
     public static void buildSelectionView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        // 선택 도구: GUI는 플레이어 좌표/시선이 아니라 3D 기즈모·선택 영역이 기준이다.
-        content.child(infoLabel(Text.translatable("gui.panel.sel.gizmo_hint").getString()));
+        EditorState est = EditorState.get();
+        if ("ruler".equals(est.activeTool)) {
+            content.child(sectionHeader(Text.translatable("gui.panel.ruler.header").getString()));
+            String readout = est.rulerReadout();
+            content.child(infoLabel(readout.isEmpty() ? Text.translatable("gui.panel.ruler.hint").getString() : "§f" + readout));
+            if (est.rulerA != null || est.rulerB != null) {
+                content.child(fullWidthBtn(Text.translatable("gui.panel.ruler.reset").getString(), b -> {
+                    est.activateRulerTool();
+                    if (onRebuild != null) onRebuild.run();
+                }));
+            }
+        } else if (est.selectionPos1 != null && est.selectionPos2 != null) {
+            int w = Math.abs(est.selectionPos2.getX() - est.selectionPos1.getX()) + 1;
+            int h = Math.abs(est.selectionPos2.getY() - est.selectionPos1.getY()) + 1;
+            int d = Math.abs(est.selectionPos2.getZ() - est.selectionPos1.getZ()) + 1;
+            long vol = (long) w * h * d;
+            content.child(infoLabel(Text.translatable("gui.panel.sel.vol_format", w, h, d, vol).getString()));
+        }
+
+        // 불리언 연산 (Axiom 스타일)
+        content.child(infoLabel(Text.translatable("gui.panel.sel.boolean_header").getString()));
+        FlowLayout boolRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
+        boolRow.gap(2);
+        boolRow.padding(Insets.of(1, 0, 1, 0));
+        boolRow.child(w(MicroIconButton.symbol("∪", Text.translatable("gui.panel.sel.union").getString(), Text.translatable("gui.panel.sel.union.tip").getString(), false, b -> CommandBuilder.sendSelUnionCommand())));
+        boolRow.child(w(MicroIconButton.symbol("∩", Text.translatable("gui.panel.sel.intersect").getString(), Text.translatable("gui.panel.sel.intersect.tip").getString(), false, b -> CommandBuilder.sendSelIntersectCommand())));
+        boolRow.child(w(MicroIconButton.symbol("∖", Text.translatable("gui.panel.sel.subtract").getString(), Text.translatable("gui.panel.sel.subtract.tip").getString(), false, b -> CommandBuilder.sendSelSubtractCommand())));
+        boolRow.child(w(MicroIconButton.symbol("⊞", Text.translatable("gui.panel.sel.chunk").getString(), Text.translatable("gui.panel.sel.chunk.tip").getString(), false, b -> CommandBuilder.sendSelChunkExpandCommand())));
+        content.child(boolRow);
+
+        // 영역 빠른 조절
+        content.child(infoLabel(Text.translatable("gui.panel.sel.adjust_header").getString()));
+        FlowLayout adjRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
+        adjRow.gap(2);
+        adjRow.padding(Insets.of(1, 0, 1, 0));
+        adjRow.child(w(MicroIconButton.symbol("⤡", "-5", Text.translatable("gui.panel.sel.contract_5").getString(), false, b -> CommandBuilder.sendContractCommand(5))));
+        adjRow.child(w(MicroIconButton.symbol("↙", "-1", Text.translatable("gui.panel.sel.contract_1").getString(), false, b -> CommandBuilder.sendContractCommand(1))));
+        adjRow.child(w(MicroIconButton.symbol("↗", "+1", Text.translatable("gui.panel.sel.expand_1").getString(), false, b -> CommandBuilder.sendExpandCommand(1))));
+        adjRow.child(w(MicroIconButton.symbol("⤢", "+5", Text.translatable("gui.panel.sel.expand_5").getString(), false, b -> CommandBuilder.sendExpandCommand(5))));
+        content.child(adjRow);
+        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.expandvert").getString(), b -> CommandBuilder.sendSelExpandVertCommand()));
+
         content.child(infoLabel(Text.translatable("gui.panel.sel.mode").getString()));
         // the modes the server has ("extend" and "poly" were offered and answered "unknown mode")
         String[] selModes = { "cuboid", "sphere", "cylinder", "ellipsoid" };
@@ -931,14 +1453,17 @@ public class PanelViews {
             selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1,
             v -> { if (selState != null) selState.selShiftAmount = v; }));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.sel.expand").getString(),
-                b -> CommandBuilder.sendExpandCommand(selState != null ? selState.selShiftAmount : 1),
-            Text.translatable("gui.panel.sel.contract").getString(),
-                b -> CommandBuilder.sendContractCommand(selState != null ? selState.selShiftAmount : 1)
+            Text.translatable("gui.panel.sel.inset_btn").getString(), b -> {
+                int amt = selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1;
+                CommandBuilder.sendSelInsetCommand(amt);
+            },
+            Text.translatable("gui.panel.sel.outset_btn").getString(), b -> {
+                int amt = selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1;
+                CommandBuilder.sendSelOutsetCommand(amt);
+            }
         ));
 
         // 빌더 툴: 선택 영역 축 화살표 핸들을 드래그해 블록을 이동/복제 (AXIOM Builder Tools)
-        EditorState est = EditorState.get();
         content.child(infoLabel(Text.translatable("gui.panel.sel.builder").getString()));
         String[] btKeys = { "", "move", "clone", "stack", "rotate", "flip", "extrude" };
         content.child(optionChips(new String[]{
@@ -1089,7 +1614,7 @@ public class PanelViews {
     private static void clipboardInstallSection(FlowLayout content, Runnable onRebuild) {
         String text;
         try {
-            text = net.minecraft.client.MinecraftClient.getInstance().keyboard.getClipboard();
+            text = MinecraftClient.getInstance().keyboard.getClipboard();
         } catch (Throwable t) {
             return;
         }
@@ -1134,9 +1659,9 @@ public class PanelViews {
         if (selected != null && !selected.isEmpty()) {
             // isometric picture; the texture fills in place when the server's thumbnail
             // arrives, so no rebuild is needed
-            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.ensureRegistered();
+            BlueprintThumbnailTexture.ensureRegistered();
             content.child(w(Components.texture(
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.ID,
+                    BlueprintThumbnailTexture.ID,
                     0, 0, 32, 32, 32, 32).sizing(Sizing.fixed(96), Sizing.fixed(96))));
             content.child(halfBtnRow(
                 Text.translatable("gui.panel.io.place").getString(), b -> CommandBuilder.sendPasteCommand(),
@@ -1233,7 +1758,7 @@ public class PanelViews {
                     + (row.size() == null || row.size().isEmpty() ? "" : " §8(" + row.size() + ")");
             var fileBtn = fullWidthBtn(label, b -> {
                 SchematicListStore.setSelected(name);
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture.clear();
+                BlueprintThumbnailTexture.clear();
                 GuiEditorPackets.schemLoad(name);   // the server answers with its picture
                 // Axiom-style: the picked blueprint follows the cursor; click to place it
                 EditorState.get().armPastePlacement();
@@ -1303,27 +1828,27 @@ public class PanelViews {
         content.child(infoLabel(Text.translatable("gui.panel.rebuild.hint").getString()));
         EditorState rst = EditorState.get();
         content.child(buildSliderRow(Text.translatable("gui.panel.rebuild.speed").getString(), 1, 200,
-            Math.clamp(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.speed, 1, 200),
-            v -> dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.speed = v));
+            Math.clamp(AnimatedRebuild.speed, 1, 200),
+            v -> AnimatedRebuild.speed = v));
         String[] orderKeys = {"bottom_up", "center_out", "random"};
         content.child(optionChips(new String[]{
             Text.translatable("gui.panel.rebuild.order.bottom_up").getString(),
             Text.translatable("gui.panel.rebuild.order.center_out").getString(),
             Text.translatable("gui.panel.rebuild.order.random").getString()
         }, i -> {
-            var order = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.Order.values()[Math.min(i, orderKeys.length - 1)];
+            var order = AnimatedRebuild.Order.values()[Math.min(i, orderKeys.length - 1)];
             if (rst.selectionPos1 == null || rst.selectionPos2 == null) {
                 rst.showToast(Text.translatable("gui.panel.rebuild.no_selection").getString(), true);
                 return;
             }
-            int n = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.start(
-                rst.selectionPos1, rst.selectionPos2, order, dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.speed);
+            int n = AnimatedRebuild.start(
+                rst.selectionPos1, rst.selectionPos2, order, AnimatedRebuild.speed);
             rst.showToast(n < 0
-                ? Text.translatable("gui.panel.rebuild.too_big", dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.MAX_BLOCKS).getString()
+                ? Text.translatable("gui.panel.rebuild.too_big", AnimatedRebuild.MAX_BLOCKS).getString()
                 : Text.translatable("gui.panel.rebuild.started", n).getString(), n < 0);
         }));
         content.child(fullWidthBtn(Text.translatable("gui.panel.rebuild.stop").getString(),
-            b -> dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild.stop()));
+            b -> AnimatedRebuild.stop()));
 
         // Capabilities (Axiom's building aids, for playing in the world, not only the editor)
         content.child(sectionHeader(Text.translatable("gui.panel.cap.header").getString()));
@@ -1382,25 +1907,25 @@ public class PanelViews {
         noteBox.onChanged().subscribe(v -> noteBox.setSuggestion(v == null || v.isEmpty()
             ? Text.translatable("gui.panel.notes.hint").getString() : null));
         content.child(w(noteBox));
-        boolean shown = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.isVisible();
+        boolean shown = AnnotationStore.isVisible();
         content.child(halfBtnRow(
             Text.translatable("gui.panel.notes.add").getString(), b -> {
-                var mc = net.minecraft.client.MinecraftClient.getInstance();
-                net.minecraft.util.math.BlockPos at = mc.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult bhr
-                        && bhr.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK
+                var mc = MinecraftClient.getInstance();
+                BlockPos at = mc.crosshairTarget instanceof BlockHitResult bhr
+                        && bhr.getType() == HitResult.Type.BLOCK
                     ? bhr.getBlockPos() : (mc.player != null ? mc.player.getBlockPos() : null);
-                if (dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.add(noteBox.getText(), at)
+                if (AnnotationStore.add(noteBox.getText(), at)
                         && onRebuild != null) onRebuild.run();
             },
             Text.translatable(shown ? "gui.panel.notes.hide" : "gui.panel.notes.show").getString(), b -> {
-                dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.setVisible(!shown);
+                AnnotationStore.setVisible(!shown);
                 if (onRebuild != null) onRebuild.run();
             }));
-        for (var note : dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.list()) {
+        for (var note : AnnotationStore.list()) {
             content.child(halfBtnRow(
                 "✎ " + note.text(), b -> { },
                 Text.translatable("gui.panel.views.delete").getString(), b -> {
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore.remove(note);
+                    AnnotationStore.remove(note);
                     if (onRebuild != null) onRebuild.run();
                 }));
         }
@@ -1410,22 +1935,22 @@ public class PanelViews {
         var viewName = Components.textBox(Sizing.fill(100), "view_1");
         content.child(w(viewName));
         content.child(fullWidthBtn(Text.translatable("gui.panel.views.save").getString(), b -> {
-            if (dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.save(viewName.getText())) {
+            if (SavedViewStore.save(viewName.getText())) {
                 EditorState.get().showToast(Text.translatable("gui.panel.views.saved", viewName.getText().trim()).getString(), false);
             }
             if (onRebuild != null) onRebuild.run();
         }));
-        var views = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.list();
+        var views = SavedViewStore.list();
         if (views.isEmpty()) content.child(infoLabel(Text.translatable("gui.panel.views.none").getString()));
         for (var v : views) {
             content.child(halfBtnRow(
                 "▶ " + v.name(), b -> {
-                    if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.go(v.name())) {
+                    if (!SavedViewStore.go(v.name())) {
                         EditorState.get().showToast(Text.translatable("gui.panel.views.elsewhere").getString(), true);
                     }
                 },
                 Text.translatable("gui.panel.views.delete").getString(), b -> {
-                    dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore.delete(v.name());
+                    SavedViewStore.delete(v.name());
                     if (onRebuild != null) onRebuild.run();
                 }));
         }
@@ -1531,11 +2056,11 @@ public class PanelViews {
     /** The biomes whose id or name contains {@code query}; picking one arms the biome tool with it. */
     private static void fillBiomeList(FlowLayout list, String query, Runnable onRebuild) {
         list.clearChildren();
-        var mc = net.minecraft.client.MinecraftClient.getInstance();
+        var mc = MinecraftClient.getInstance();
         if (mc.world == null) return;
         EditorState st = EditorState.get();
         String q = query.trim().toLowerCase(java.util.Locale.ROOT);
-        var ids = mc.world.getRegistryManager().get(net.minecraft.registry.RegistryKeys.BIOME).getIds().stream()
+        var ids = mc.world.getRegistryManager().get(RegistryKeys.BIOME).getIds().stream()
             .map(Identifier::toString).sorted().toList();
         int shown = 0;
         for (String id : ids) {
@@ -1560,8 +2085,8 @@ public class PanelViews {
         Identifier i = Identifier.tryParse(id == null ? "" : id);
         if (i == null) return String.valueOf(id);
         String key = "biome." + i.getNamespace() + "." + i.getPath();
-        return net.minecraft.client.resource.language.I18n.hasTranslation(key)
-            ? net.minecraft.client.resource.language.I18n.translate(key) : i.getPath();
+        return I18n.hasTranslation(key)
+            ? I18n.translate(key) : i.getPath();
     }
 
     /**
@@ -1590,17 +2115,17 @@ public class PanelViews {
         content.child(buildSliderRow(Text.translatable("gui.panel.display.yaw").getString(), 0, 23,
             Math.clamp(st.displayYaw / 15, 0, 23), v -> st.displayYaw = v * 15));
         content.child(fullWidthBtn(Text.translatable("gui.panel.display.place").getString(), b -> {
-            var mc = net.minecraft.client.MinecraftClient.getInstance();
+            var mc = MinecraftClient.getInstance();
             if (mc.player == null) return;
-            net.minecraft.util.math.BlockPos at = mc.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult bhr
-                    && bhr.getType() == net.minecraft.util.hit.HitResult.Type.BLOCK
+            BlockPos at = mc.crosshairTarget instanceof BlockHitResult bhr
+                    && bhr.getType() == HitResult.Type.BLOCK
                 ? bhr.getBlockPos().offset(bhr.getSide()) : mc.player.getBlockPos();
             GuiEditorPackets.displaySpawn(at, st.displayKind, st.displayContent, st.displayScaleTenths / 10f, st.displayYaw);
         }));
         // the displays near you: pick one to change or remove it
-        var mc = net.minecraft.client.MinecraftClient.getInstance();
+        var mc = MinecraftClient.getInstance();
         if (mc.world == null || mc.player == null) return;
-        var near = mc.world.getEntitiesByClass(net.minecraft.entity.decoration.DisplayEntity.class,
+        var near = mc.world.getEntitiesByClass(DisplayEntity.class,
             mc.player.getBoundingBox().expand(24), e -> true);
         near.sort(java.util.Comparator.comparingDouble(e -> e.squaredDistanceTo(mc.player)));
         if (near.isEmpty()) content.child(infoLabel(Text.translatable("gui.panel.display.none").getString()));
@@ -1667,8 +2192,8 @@ public class PanelViews {
             GuiEditorPackets.historyList();
             if (onRebuild != null) onRebuild.run();
         }));
-        var redo = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore.redoRows();
-        var undo = dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore.undoRows();
+        var redo = HistoryListStore.redoRows();
+        var undo = HistoryListStore.undoRows();
         // the future at the top (furthest first), then now, then the past (newest first)
         for (int i = redo.size() - 1; i >= 0; i--) {
             final int steps = i + 1;
@@ -1767,10 +2292,10 @@ public class PanelViews {
         grid.clearChildren();
         String q = paletteQuery.trim().toLowerCase(java.util.Locale.ROOT);
         int shown = 0;
-        for (var block : net.minecraft.registry.Registries.BLOCK) {
+        for (var block : Registries.BLOCK) {
             var item = block.asItem();
-            if (item == net.minecraft.item.Items.AIR) continue;
-            Identifier id = net.minecraft.registry.Registries.BLOCK.getId(block);
+            if (item == Items.AIR) continue;
+            Identifier id = Registries.BLOCK.getId(block);
             String name = block.getName().getString();
             if (!q.isEmpty() && !id.getPath().contains(q) && !name.toLowerCase(java.util.Locale.ROOT).contains(q)) continue;
             if (++shown > 160) {
@@ -1778,7 +2303,7 @@ public class PanelViews {
                 break;
             }
             String blockId = "minecraft".equals(id.getNamespace()) ? id.getPath() : id.toString();
-            var icon = Components.item(new net.minecraft.item.ItemStack(item));
+            var icon = Components.item(new ItemStack(item));
             icon.tooltip(Text.literal(name + " §8" + id));
             icon.mouseDown().subscribe((mx, my, btn) -> {
                 pickBlock(blockId);

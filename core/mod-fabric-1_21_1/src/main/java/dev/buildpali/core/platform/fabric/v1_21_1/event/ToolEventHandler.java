@@ -11,6 +11,7 @@ import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.parser.BlockArgumentParser;
 import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -35,6 +36,17 @@ import net.minecraft.world.World;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import dev.buildpali.api.identity.Player;
+import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.api.region.Region;
+import dev.buildpali.core.logic.edit.mask.Mask;
+import dev.buildpali.core.logic.edit.mask.MaskBinding;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.VanillaGeneration;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace;
+import net.minecraft.block.entity.BlockEntity;
 
 /**
  * WorldEdit-style item tools: a tool is bound to an item per player ({@code /bp tool ...})
@@ -317,7 +329,7 @@ public class ToolEventHandler {
                                                   Direction face, ToolType toolType, boolean isLeftClick,
                                                   ToolBinding binding) {
         String arg = isLeftClick ? binding.leftArg : binding.rightArg;
-        dev.buildpali.core.platform.fabric.v1_21_1.util.ActionTrace.note(player, isLeftClick,
+        ActionTrace.note(player, isLeftClick,
             "tool " + toolType.name().toLowerCase(java.util.Locale.ROOT) + (arg == null || arg.isBlank() ? "" : " " + arg), pos);
         switch (toolType) {
             case TREE:
@@ -343,9 +355,9 @@ public class ToolEventHandler {
                 Identifier id = Identifier.tryParse(arg == null ? "" : (arg.contains(":") ? arg : "minecraft:" + arg));
                 if (id == null) return ActionResult.SUCCESS;
                 if (toolType == ToolType.FEATURE) {
-                    dev.buildpali.core.platform.fabric.v1_21_1.service.VanillaGeneration.placeFeature(player, id, pos.offset(face));
+                    VanillaGeneration.placeFeature(player, id, pos.offset(face));
                 } else {
-                    dev.buildpali.core.platform.fabric.v1_21_1.service.VanillaGeneration.placeStructure(player, id, pos.offset(face));
+                    VanillaGeneration.placeStructure(player, id, pos.offset(face));
                 }
                 return ActionResult.SUCCESS;
             }
@@ -398,9 +410,9 @@ public class ToolEventHandler {
 
     private static PatternContext patternContext() {
         return new PatternContext() {
-            @Override public dev.buildpali.api.io.WorldAccess getWorld() { return null; }
-            @Override public dev.buildpali.api.region.Region getRegion() { return null; }
-            @Override public dev.buildpali.api.identity.Player getPlayer() { return null; }
+            @Override public WorldAccess getWorld() { return null; }
+            @Override public Region getRegion() { return null; }
+            @Override public Player getPlayer() { return null; }
             @Override public Random getRandom() { return RANDOM; }
             @Override public Map<String, Object> getParameters() { return Collections.emptyMap(); }
         };
@@ -413,8 +425,43 @@ public class ToolEventHandler {
      */
     private static ActionResult executeTree(ServerPlayerEntity player, ServerWorld world, BlockPos pos, String type) {
         String wood = type == null || type.isBlank() ? "oak" : type.trim().toLowerCase(Locale.ROOT);
-        Identifier logId = Identifier.tryParse("minecraft:" + wood + "_log");
-        Identifier leavesId = Identifier.tryParse("minecraft:" + wood + "_leaves");
+
+        // 1. Resolve Log Block (supports vanilla & mod blocks)
+        Identifier logId = null;
+        try {
+            String logCandidate = wood.endsWith("_log") || wood.endsWith("_stem") || wood.endsWith("_wood") ? wood : wood + "_log";
+            logId = BlockArgumentParser.parse(logCandidate);
+        } catch (IllegalArgumentException e1) {
+            try {
+                logId = BlockArgumentParser.parse(wood);
+            } catch (IllegalArgumentException ignored) {}
+        }
+
+        // 2. Resolve Leaves Block (supports vanilla & mod blocks)
+        Identifier leavesId = null;
+        String leafBase = wood;
+        if (leafBase.contains(":")) {
+            int colon = leafBase.indexOf(':');
+            String ns = leafBase.substring(0, colon);
+            String path = leafBase.substring(colon + 1);
+            if (path.endsWith("_log")) path = path.substring(0, path.length() - 4);
+            else if (path.endsWith("_stem")) path = path.substring(0, path.length() - 5);
+            else if (path.endsWith("_wood")) path = path.substring(0, path.length() - 5);
+            leafBase = ns + ":" + path;
+        } else {
+            if (leafBase.endsWith("_log")) leafBase = leafBase.substring(0, leafBase.length() - 4);
+            else if (leafBase.endsWith("_stem")) leafBase = leafBase.substring(0, leafBase.length() - 5);
+            else if (leafBase.endsWith("_wood")) leafBase = leafBase.substring(0, leafBase.length() - 5);
+        }
+
+        try {
+            leavesId = BlockArgumentParser.parse(leafBase + "_leaves");
+        } catch (IllegalArgumentException e2) {
+            try {
+                leavesId = BlockArgumentParser.parse(leafBase);
+            } catch (IllegalArgumentException ignored) {}
+        }
+
         BlockState log = logId != null && Registries.BLOCK.containsId(logId)
                 ? Registries.BLOCK.get(logId).getDefaultState() : Blocks.OAK_LOG.getDefaultState();
         BlockState leaves = leavesId != null && Registries.BLOCK.containsId(leavesId)
@@ -641,9 +688,9 @@ public class ToolEventHandler {
             try { range = Math.clamp(Integer.parseInt(parts[0]), 1, MAX_STACK); } catch (NumberFormatException ignored) {}
         }
         String maskExpr = parts.length > 1 ? parts[1] : "!#existing";
-        dev.buildpali.core.logic.edit.mask.Mask mask;
+        Mask mask;
         try {
-            mask = dev.buildpali.core.logic.edit.mask.MaskParser.parse(maskExpr);
+            mask = MaskParser.parse(maskExpr);
         } catch (RuntimeException e) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid mask: " + e.getMessage()), false);
             return ActionResult.SUCCESS;
@@ -653,11 +700,11 @@ public class ToolEventHandler {
         SessionEditRunner.apply(player, session -> {
             BlockState state = world.getBlockState(from);
             if (state.isAir()) return;
-            var bound = dev.buildpali.core.logic.edit.mask.MaskBinding.bind(mask,
-                new dev.buildpali.core.platform.fabric.v1_21_1.io.FabricWorldAccess(world, false), null, null, null,
+            var bound = MaskBinding.bind(mask,
+                new FabricWorldAccess(world, false), null, null, null,
                 player.getUuidAsString());
-            net.minecraft.block.entity.BlockEntity be = state.hasBlockEntity() ? world.getBlockEntity(from) : null;
-            dev.buildpali.api.world.Block block = new dev.buildpali.core.platform.fabric.v1_21_1.io.PlatformBlock(
+            BlockEntity be = state.hasBlockEntity() ? world.getBlockEntity(from) : null;
+            dev.buildpali.api.world.Block block = new PlatformBlock(
                 Registries.BLOCK.getId(state.getBlock()).toString(), FabricBlockStates.propertiesOf(state),
                 be != null ? be.createNbtWithId(world.getRegistryManager()) : null);
             BlockPos.Mutable at = from.mutableCopy();

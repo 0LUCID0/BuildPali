@@ -4,6 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.font.TextRenderer;
+import net.minecraft.text.Text;
 
 /**
  * 컨텍스트 메뉴 렌더러
@@ -70,7 +71,7 @@ public class ContextMenuRenderer {
             }
 
             // 텍스트
-            context.drawTextWithShadow(textRenderer, net.minecraft.text.Text.translatable(MENU_ITEM_KEYS[i]).getString(),
+            context.drawTextWithShadow(textRenderer, Text.translatable(MENU_ITEM_KEYS[i]).getString(),
                 menuX + 10, itemY + 6, isHovered ? 0xFFFFFF00 : 0xFFFFFFFF);
         }
     }

@@ -20,6 +20,15 @@ import dev.buildpali.core.platform.fabric.v1_21_1.clipboard.ClipboardManager;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import dev.buildpali.api.clipboard.Clipboard;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBiomeGhostHelper;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.BlueprintInstallPayload;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardPool;
+import net.minecraft.text.ClickEvent;
+import net.minecraft.text.HoverEvent;
 
 /**
  * Schematic commands.
@@ -74,7 +83,7 @@ public final class SchemCommands {
             .then(CommandManager.argument("name", StringArgumentType.greedyString())
                 .suggests((ctx, b) -> {
                     var p = ctx.getSource().getPlayer();
-                    if (p != null) dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardPool.names(p.getUuidAsString()).forEach(b::suggest);
+                    if (p != null) ClipboardPool.names(p.getUuidAsString()).forEach(b::suggest);
                     return b.buildFuture();
                 })
                 .executes(ctx -> executeUnload(ctx, StringArgumentType.getString(ctx, "name")))));
@@ -83,7 +92,7 @@ public final class SchemCommands {
             .executes(ctx -> {
                 var p = ctx.getSource().getPlayer();
                 if (p == null) return 0;
-                dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardPool.clear(p.getUuidAsString());
+                ClipboardPool.clear(p.getUuidAsString());
                 BuildPaliCoreFabricMod.setPlayerClipboard(p.getUuidAsString(), null);
                 ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.cleared"), false);
                 return 1;
@@ -189,8 +198,8 @@ public final class SchemCommands {
         return SchematicManagerState.getSchematicManager();
     }
 
-    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestNames(
-            CommandContext<ServerCommandSource> ctx, com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+    private static java.util.concurrent.CompletableFuture<Suggestions> suggestNames(
+            CommandContext<ServerCommandSource> ctx, SuggestionsBuilder builder) {
         try {
             for (SchematicManagerState.SchematicInfo info : manager().list()) {
                 if (info.getName() != null && info.getName().startsWith(builder.getRemaining())) {
@@ -202,8 +211,8 @@ public final class SchemCommands {
     }
 
     /** The library's folders ("castles/"), for commands that write a new name. */
-    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestFolders(
-            CommandContext<ServerCommandSource> ctx, com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
+    private static java.util.concurrent.CompletableFuture<Suggestions> suggestFolders(
+            CommandContext<ServerCommandSource> ctx, SuggestionsBuilder builder) {
         try {
             java.util.Set<String> folders = new java.util.TreeSet<>();
             for (SchematicManagerState.SchematicInfo info : manager().list()) {
@@ -224,7 +233,7 @@ public final class SchemCommands {
         ServerCommandSource source = ctx.getSource();
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
-            dev.buildpali.api.clipboard.Clipboard clipboard =
+            Clipboard clipboard =
                 BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString());
             if (clipboard == null || clipboard.getBlockCount() == 0) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));
@@ -251,7 +260,7 @@ public final class SchemCommands {
                 return 0;
             }
             String code = SchematicManagerState.encodeCode(clipboard, name);
-            int max = dev.buildpali.core.platform.fabric.v1_21_1.network.BlueprintInstallPayload.MAX_CODE;
+            int max = BlueprintInstallPayload.MAX_CODE;
             if (code.length() > max) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.schem.code.too_big",
                     "size", String.valueOf(code.length()), "max", String.valueOf(max)));
@@ -260,8 +269,8 @@ public final class SchemCommands {
             String shown = SchematicManagerState.codeName(name);
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.code.ready",
                     "name", shown, "size", String.valueOf(code.length()))
-                .styled(s -> s.withClickEvent(new net.minecraft.text.ClickEvent(net.minecraft.text.ClickEvent.Action.COPY_TO_CLIPBOARD, code))
-                    .withHoverEvent(new net.minecraft.text.HoverEvent(net.minecraft.text.HoverEvent.Action.SHOW_TEXT,
+                .styled(s -> s.withClickEvent(new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, code))
+                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
                         BuildPaliCoreFabricMod.msg("msg.schem.code.hover")))), false);
             return 1;
         } catch (Exception e) {
@@ -279,7 +288,7 @@ public final class SchemCommands {
             ServerPlayerEntity player = source.getPlayerOrThrow();
             String f = folder.trim().replaceAll("^/+|/+$", "");
             String shown = f.isEmpty() ? "/" : f;
-            Map<String, dev.buildpali.api.clipboard.Clipboard> loaded = new java.util.LinkedHashMap<>();
+            Map<String, Clipboard> loaded = new java.util.LinkedHashMap<>();
             for (SchematicManagerState.SchematicInfo info : manager().list()) {
                 String n = info.getName();
                 if (n == null) continue;
@@ -299,7 +308,7 @@ public final class SchemCommands {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.schem.loadall.none", "folder", shown));
                 return 0;
             }
-            dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardPool.set(player.getUuidAsString(), loaded);
+            ClipboardPool.set(player.getUuidAsString(), loaded);
             int count = loaded.size();
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.loadall.done",
                 "count", String.valueOf(count), "folder", shown), false);
@@ -316,11 +325,11 @@ public final class SchemCommands {
         if (player == null) return 0;
         String id = player.getUuidAsString();
         if (name == null) {
-            dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardPool.clear(id);
+            ClipboardPool.clear(id);
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.unloaded.all"), false);
             return 1;
         }
-        if (!dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardPool.unload(id, name.trim())) {
+        if (!ClipboardPool.unload(id, name.trim())) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.schem.unload.none", "name", name.trim()));
             return 0;
         }
@@ -332,7 +341,7 @@ public final class SchemCommands {
         ServerCommandSource source = ctx.getSource();
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
-            dev.buildpali.api.clipboard.Clipboard clipboard;
+            Clipboard clipboard;
             try {
                 clipboard = manager().load(name);
             } catch (java.io.FileNotFoundException e) {
@@ -344,14 +353,14 @@ public final class SchemCommands {
                 return 0;
             }
             BuildPaliCoreFabricMod.setPlayerClipboard(player.getUuidAsString(), clipboard);
-            dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBiomeGhostHelper
+            ShapeBiomeGhostHelper
                 .sendClipboardGhostMapFromClipboard(player, clipboard);
             int blocks = clipboard.getBlockCount();
             source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.schem.loaded", "name", name, "blocks", blocks), false);
             if (paste) {
                 BlockPos3i target = BlockPos3i.of((int) Math.floor(player.getX()),
                     (int) Math.floor(player.getY()), (int) Math.floor(player.getZ()));
-                return dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine
+                return ClipboardEngine
                     .paste(player, target, false) >= 0 ? 1 : 0;
             }
             return 1;
@@ -365,7 +374,7 @@ public final class SchemCommands {
         ServerCommandSource source = ctx.getSource();
         try {
             ServerPlayerEntity player = source.getPlayerOrThrow();
-            dev.buildpali.api.clipboard.Clipboard clipboard =
+            Clipboard clipboard =
                 BuildPaliCoreFabricMod.getPlayerClipboard(player.getUuidAsString());
             if (clipboard == null || clipboard.getBlockCount() == 0) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.empty"));

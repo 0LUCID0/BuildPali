@@ -1,6 +1,7 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.util;
 
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.block.Block;
 
 /**
  * Whether a player's edits set off physics — gravity (sand, gravel, anvils), fluid flow,
@@ -22,8 +23,8 @@ import net.minecraft.util.math.BlockPos;
 public final class PlacementPhysics {
 
     /** setBlockState flags with physics off: sync to clients, no neighbor or shape updates. */
-    public static final int QUIET_FLAGS = net.minecraft.block.Block.NOTIFY_LISTENERS
-            | net.minecraft.block.Block.FORCE_STATE;
+    public static final int QUIET_FLAGS = Block.NOTIFY_LISTENERS
+            | Block.FORCE_STATE;
 
     private static final ThreadLocal<int[]> DEPTH = ThreadLocal.withInitial(() -> new int[1]);
 

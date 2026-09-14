@@ -14,6 +14,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale;
 import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 
 /**
  * 사이드바 UI 관리자 (Activity Sidebar & Dock Manager)
@@ -63,7 +64,7 @@ public class BuildPaliActivitySidebar {
     public FlowLayout createLeftActivityBar() {
         int initialWidth = isLeftSidebarCollapsed ? COLLAPSED_ACTIVITY_W : LEFT_ACTIVITY_W;
         leftActivityBar = Containers.verticalFlow(Sizing.fixed(initialWidth), Sizing.fill());
-        leftActivityBar.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.ACTIVITY_BAR));
+        leftActivityBar.surface(EditorStyle.surface(EditorStyle.Token.ACTIVITY_BAR));
         rebuildLeftActivityBar();
         return leftActivityBar;
     }
@@ -81,7 +82,7 @@ public class BuildPaliActivitySidebar {
     public FlowLayout createLeftDockContainer() {
         int initialWidth = (isLeftSidebarCollapsed || isLeftDockCollapsed) ? 0 : effectiveLeftWidth;
         leftDockContainer = Containers.verticalFlow(Sizing.fixed(initialWidth), Sizing.fill());
-        leftDockContainer.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.WINDOW_BG)).padding(Insets.of(0));
+        leftDockContainer.surface(EditorStyle.surface(EditorStyle.Token.WINDOW_BG)).padding(Insets.of(0));
         return leftDockContainer;
     }
 
@@ -93,7 +94,7 @@ public class BuildPaliActivitySidebar {
         // 초기값: collapse 상태에 따라 크기 결정
         int initialWidth = (isRightSidebarCollapsed || isRightDockCollapsed) ? 0 : effectiveRightWidth;
         rightDockContainer = Containers.verticalFlow(Sizing.fixed(initialWidth), Sizing.fill());
-        rightDockContainer.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.surface(dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle.Token.WINDOW_BG)).padding(Insets.of(0));
+        rightDockContainer.surface(EditorStyle.surface(EditorStyle.Token.WINDOW_BG)).padding(Insets.of(0));
         return rightDockContainer;
     }
 

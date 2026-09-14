@@ -27,6 +27,13 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiFunction;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.Heightmap;
+import net.minecraft.world.chunk.WorldChunk;
 
 /**
  * 서버 사이드 조각/지형 변형 액션 처리기.
@@ -48,10 +55,10 @@ public final class ServerSculptHandler {
         final String playerId;
         final String opName;
         final ChangeSetImpl changeSet;
-        final net.minecraft.server.MinecraftServer server;
+        final MinecraftServer server;
         ScheduledFuture<?> commitFuture;
 
-        StrokeSession(String playerId, String opName, net.minecraft.server.MinecraftServer server) {
+        StrokeSession(String playerId, String opName, MinecraftServer server) {
             this.playerId = playerId;
             this.opName = opName;
             this.changeSet = new ChangeSetImpl("Sculpt: " + opName, playerId);
@@ -197,10 +204,10 @@ public final class ServerSculptHandler {
             int cy = centre.getY();
             int searchTop = Math.min(world.getTopY() - 1, cy + radius + 4);
             int searchBottom = Math.max(world.getBottomY(), cy - radius - 4);
-            net.minecraft.util.math.BlockPos.Mutable surfPos = new net.minecraft.util.math.BlockPos.Mutable();
+            BlockPos.Mutable surfPos = new BlockPos.Mutable();
 
             BiFunction<Integer, Integer, Integer> surfaceFinder = (bx, bz) -> {
-                int worldSurfaceY = world.getTopY(net.minecraft.world.Heightmap.Type.WORLD_SURFACE, bx, bz) - 1;
+                int worldSurfaceY = world.getTopY(Heightmap.Type.WORLD_SURFACE, bx, bz) - 1;
                 // If the sculpt center is near or above the surface, heightmap gives exact O(1) top block
                 if (cy >= worldSurfaceY - 4) {
                     return worldSurfaceY;
@@ -215,7 +222,7 @@ public final class ServerSculptHandler {
             };
 
             // ── 5. World accessor (Zero-Allocation via MutableBlockPos) ──────
-            net.minecraft.util.math.BlockPos.Mutable mutablePos = new net.minecraft.util.math.BlockPos.Mutable();
+            BlockPos.Mutable mutablePos = new BlockPos.Mutable();
             MeshDeformEngine.BlockAccessor3i accessor = (x, y, z) -> Registries.BLOCK
                 .getId(world.getBlockState(mutablePos.set(x, y, z)).getBlock()).toString();
 
@@ -255,9 +262,9 @@ public final class ServerSculptHandler {
                 ? (2 | 16 | 64 | 128)
                 : (2 | 16);
 
-            java.util.Map<String, net.minecraft.block.BlockState> stateCache = new java.util.HashMap<>(8);
-            java.util.Map<net.minecraft.block.Block, String> oldIdCache = new java.util.HashMap<>(8);
-            java.util.Set<net.minecraft.util.math.ChunkPos> affectedChunks = new java.util.HashSet<>();
+            java.util.Map<String, BlockState> stateCache = new java.util.HashMap<>(8);
+            java.util.Map<Block, String> oldIdCache = new java.util.HashMap<>(8);
+            java.util.Set<ChunkPos> affectedChunks = new java.util.HashSet<>();
             PatternSampler sampler = new PatternSampler(material);
             BlockPos.Mutable mcPos = new BlockPos.Mutable();
 
@@ -267,13 +274,13 @@ public final class ServerSculptHandler {
                 if (!world.isInBuildLimit(mcPos)) continue;
                 try {
                     String id = c.isRemoval() ? "minecraft:air" : sampler.sample();
-                    net.minecraft.block.BlockState state = stateCache.computeIfAbsent(id, k -> {
-                        net.minecraft.block.Block block = Registries.BLOCK
+                    BlockState state = stateCache.computeIfAbsent(id, k -> {
+                        Block block = Registries.BLOCK
                             .getOrEmpty(Identifier.of(k)).orElse(null);
                         return block != null ? block.getDefaultState() : null;
                     });
                     if (state != null) {
-                        net.minecraft.block.BlockState oldState = world.getBlockState(mcPos);
+                        BlockState oldState = world.getBlockState(mcPos);
                         if (!oldState.equals(state)) {
                             // Record to undo stroke session before modifying
                             String oldId = oldIdCache.computeIfAbsent(oldState.getBlock(), b -> Registries.BLOCK.getId(b).toString());
@@ -283,7 +290,7 @@ public final class ServerSculptHandler {
                                 SimpleBlock.of(id)
                             );
                             world.setBlockState(mcPos, state, flags);
-                            affectedChunks.add(new net.minecraft.util.math.ChunkPos(mcPos));
+                            affectedChunks.add(new ChunkPos(mcPos));
                         }
                     }
                 } catch (Exception ignored) {}
@@ -303,8 +310,8 @@ public final class ServerSculptHandler {
 
             // Batch mark chunks for saving & client lighting update if lighting was deferred
             if (fastMode && !affectedChunks.isEmpty()) {
-                for (net.minecraft.util.math.ChunkPos cp : affectedChunks) {
-                    net.minecraft.world.chunk.WorldChunk wc = world.getWorldChunk(cp.getStartPos());
+                for (ChunkPos cp : affectedChunks) {
+                    WorldChunk wc = world.getWorldChunk(cp.getStartPos());
                     if (wc != null) {
                         wc.setNeedsSaving(true);
                     }
@@ -332,7 +339,7 @@ public final class ServerSculptHandler {
                     ServerPlayerEntity sp = session.server.getPlayerManager().getPlayer(uuid);
                     if (sp != null) {
                         sp.sendMessage(
-                            net.minecraft.text.Text.translatable("gui.sculpt.stroke_committed", session.changeSet.size()),
+                            Text.translatable("gui.sculpt.stroke_committed", session.changeSet.size()),
                             true
                         );
                     }

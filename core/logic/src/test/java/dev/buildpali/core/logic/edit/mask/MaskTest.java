@@ -252,6 +252,36 @@ class MaskTest {
         assertTrue(oreMask.test(BlockPos3i.of(0, 64, 0), "minecraft:iron_ore"));
         assertTrue(oreMask.test(BlockPos3i.of(0, 64, 0), "minecraft:diamond_ore"));
         assertFalse(oreMask.test(BlockPos3i.of(0, 64, 0), "minecraft:stone"));
+
+        Mask woodMask = MaskParser.parse("#wood");
+        assertTrue(woodMask.test(BlockPos3i.of(0, 64, 0), "minecraft:oak_log"));
+        assertFalse(woodMask.test(BlockPos3i.of(0, 64, 0), "minecraft:stone"));
+
+        Mask leavesMask = MaskParser.parse("#leaves");
+        assertTrue(leavesMask.test(BlockPos3i.of(0, 64, 0), "minecraft:oak_leaves"));
+        assertFalse(leavesMask.test(BlockPos3i.of(0, 64, 0), "minecraft:stone"));
+    }
+
+    @Test
+    @DisplayName("DynamicTagMask queries platform tags when available")
+    void testDynamicTagMaskWithPlatform() {
+        dev.buildpali.core.logic.edit.PlatformBlockInfo mockInfo = new dev.buildpali.core.logic.edit.PlatformBlockInfo() {
+            @Override public boolean blockExists(String b) { return true; }
+            @Override public boolean tagExists(String t) { return "c:ores".equals(t); }
+            @Override public boolean inTag(String b, String t) { return "c:ores".equals(t) && "create:zinc_ore".equals(b); }
+            @Override public java.util.List<String> tagBlocks(String t) { return java.util.Collections.singletonList("create:zinc_ore"); }
+            @Override public boolean isSolid(String b) { return true; }
+            @Override public java.util.List<java.util.Map<String, String>> allStates(String b) { return java.util.Collections.emptyList(); }
+            @Override public boolean biomeExists(String b) { return true; }
+        };
+        dev.buildpali.core.logic.edit.PlatformBlockInfo.install(mockInfo);
+        try {
+            Mask oreMask = MaskParser.parse("#ore");
+            assertTrue(oreMask.test(BlockPos3i.of(0, 64, 0), "create:zinc_ore"));
+            assertFalse(oreMask.test(BlockPos3i.of(0, 64, 0), "minecraft:stone"));
+        } finally {
+            dev.buildpali.core.logic.edit.PlatformBlockInfo.install(null);
+        }
     }
 
     @Test

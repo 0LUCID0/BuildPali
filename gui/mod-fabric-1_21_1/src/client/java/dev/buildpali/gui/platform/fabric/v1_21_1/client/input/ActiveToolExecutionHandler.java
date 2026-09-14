@@ -7,6 +7,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
+import dev.buildpali.gui.integration.CommandBuilder;
+import net.minecraft.text.Text;
 
 /**
  * AXIOM 스타일 활성 도구 실행 핸들러 (ActiveToolExecutionHandler)
@@ -51,7 +53,7 @@ public final class ActiveToolExecutionHandler {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 if (state.pathPoints.size() < 16) state.pathPoints.add(bhr.getBlockPos().offset(bhr.getSide()));
-                state.showToast(net.minecraft.text.Text.translatable("gui.tool_state.path_points",
+                state.showToast(Text.translatable("gui.tool_state.path_points",
                     state.pathPoints.size()).getString(), false);
                 return true;
             }
@@ -61,7 +63,7 @@ public final class ActiveToolExecutionHandler {
                 BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 if (state.lassoPoints.size() < 28) state.lassoPoints.add(bhr.getBlockPos());
-                state.showToast(net.minecraft.text.Text.translatable("gui.tool_state.lasso_points",
+                state.showToast(Text.translatable("gui.tool_state.lasso_points",
                     state.lassoPoints.size()).getString(), false);
                 return true;
             }
@@ -73,7 +75,7 @@ public final class ActiveToolExecutionHandler {
                 if (state.rulerA == null || state.rulerB != null) {
                     state.rulerA = bhr.getBlockPos();
                     state.rulerB = null;
-                    state.showToast(net.minecraft.text.Text.translatable("gui.tool_state.ruler_first").getString(), false);
+                    state.showToast(Text.translatable("gui.tool_state.ruler_first").getString(), false);
                 } else {
                     state.rulerB = bhr.getBlockPos();
                     state.showToast(state.rulerReadout(), false);
@@ -81,10 +83,48 @@ public final class ActiveToolExecutionHandler {
                 return true;
             }
 
+            case "line": {
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                if (state.lineStart == null) {
+                    state.lineStart = bhr.getBlockPos();
+                    state.showToast(Text.translatable("gui.toast.line_start", state.lineStart.getX(), state.lineStart.getY(), state.lineStart.getZ()).getString(), false);
+                } else {
+                    BlockPos end = bhr.getBlockPos();
+                    String pat = state.linePattern == null || state.linePattern.isBlank() ? "stone" : state.linePattern.trim();
+                    // 임시 선택 영역 지정 후 edit line 실행
+                    GuiEditorPackets.selectPos(1, state.lineStart);
+                    GuiEditorPackets.selectPos(2, end);
+                    GuiEditorPackets.bpCommand("edit line " + pat);
+                    state.showToast(Text.translatable("gui.toast.line_done", pat).getString(), false);
+                    state.lineStart = null;
+                }
+                return true;
+            }
+
+            case "catenary": {
+                BlockHitResult bhr = ViewportRaycastManager.getCurrentHit();
+                if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
+                if (state.catenaryStart == null) {
+                    state.catenaryStart = bhr.getBlockPos();
+                    state.showToast(Text.translatable("gui.toast.catenary_start", state.catenaryStart.getX(), state.catenaryStart.getY(), state.catenaryStart.getZ()).getString(), false);
+                } else {
+                    BlockPos end = bhr.getBlockPos();
+                    String pat = state.catenaryPattern == null || state.catenaryPattern.isBlank() ? "chain" : state.catenaryPattern.trim();
+                    // Catenary 브러시 설정 및 2회 적용 흐름
+                    GuiEditorPackets.configureBrush("catenary", pat + " " + String.format(java.util.Locale.ROOT, "%.2f", state.catenarySlack), state.catenaryThickness, 1, "");
+                    GuiEditorPackets.applyBrush(state.catenaryStart, "");
+                    GuiEditorPackets.applyBrush(end, "");
+                    state.showToast(Text.translatable("gui.toast.catenary_done", state.catenarySlack).getString(), false);
+                    state.catenaryStart = null;
+                }
+                return true;
+            }
+
             case "paste_place": {
                 // place the clipboard where its preview is (the face under the cursor)
                 if (!state.clipboardPreviewActive) return false;
-                dev.buildpali.gui.integration.CommandBuilder.sendPasteCommand();
+                CommandBuilder.sendPasteCommand();
                 // Axiom's stamp: the next one at a random quarter turn (the paste above already
                 // holds its clipboard; the preview shows the turned one)
                 if (state.stampRandomRotate) {

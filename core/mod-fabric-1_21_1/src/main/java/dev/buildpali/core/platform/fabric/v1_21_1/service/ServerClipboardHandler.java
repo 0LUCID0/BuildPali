@@ -25,6 +25,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import dev.buildpali.api.world.Block;
 
 /**
  * 서버 사이드 클립보드 조작 및 BatchQueue 기반 비동기 붙여넣기 전담 핸들러.
@@ -128,7 +129,7 @@ public final class ServerClipboardHandler {
 
                     if (data != null) {
                         for (Map.Entry<BlockPos3i, String> e : data.entrySet()) {
-                            dev.buildpali.api.world.Block pb = new PlatformBlock(e.getValue());
+                            Block pb = new PlatformBlock(e.getValue());
                             builder.addChange(e.getKey(), pb);
                         }
                     }

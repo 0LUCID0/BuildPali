@@ -14,6 +14,7 @@ import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 import java.util.Optional;
+import net.minecraft.server.MinecraftServer;
 
 /**
  * Common utility methods for command execution.
@@ -77,7 +78,7 @@ public final class CommandUtils {
     /**
      * Resends command tree packet to all online players.
      */
-    public static void syncCommandTreeAll(net.minecraft.server.MinecraftServer server) {
+    public static void syncCommandTreeAll(MinecraftServer server) {
         if (server != null && server.getPlayerManager() != null) {
             try {
                 for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {

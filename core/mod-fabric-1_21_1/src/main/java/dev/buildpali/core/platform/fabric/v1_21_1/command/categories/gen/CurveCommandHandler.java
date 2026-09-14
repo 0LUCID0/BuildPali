@@ -12,6 +12,11 @@ import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.List;
+import dev.buildpali.api.edit.pattern.Pattern;
+import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.logic.shape.SurfaceGenerator;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
 
 /**
  * Handles Catmull-Rom spline curve generation commands.
@@ -47,19 +52,19 @@ public final class CurveCommandHandler {
      * @return blocks queued, or -1 when the pattern doesn't parse
      */
     public static int buildSurface(ServerPlayerEntity player, List<BlockPos3i> points, String type, String pattern, int thickness) {
-        final dev.buildpali.api.edit.pattern.Pattern pat;
+        final Pattern pat;
         try {
-            pat = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(pattern,
-                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock);
+            pat = PatternParser.parse(pattern,
+                ShapeBlockResolver::resolveBlock);
         } catch (Exception e) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()), false);
             return -1;
         }
-        java.util.Set<BlockPos3i> cells = dev.buildpali.core.logic.shape.SurfaceGenerator.generate(type, points, thickness);
+        java.util.Set<BlockPos3i> cells = SurfaceGenerator.generate(type, points, thickness);
         var world = player.getServerWorld();
         java.util.List<BlockPos3i> inside = cells.stream()
             .filter(q -> q.getY() >= world.getBottomY() && q.getY() < world.getTopY()).toList();
-        dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.apply(player,
+        SessionEditRunner.apply(player,
             session -> inside.forEach(q -> session.setBlockWithPattern(q, pat)));
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.surface.built", "type", type, "count", inside.size(),
             "points", points.size(), "thickness", thickness), false);
@@ -108,10 +113,10 @@ public final class CurveCommandHandler {
      */
     public static int buildPath(ServerPlayerEntity player, List<BlockPos3i> waypoints, String pattern,
                                 double tension, int thickness) {
-        final dev.buildpali.api.edit.pattern.Pattern pat;
+        final Pattern pat;
         try {
-            pat = dev.buildpali.core.logic.edit.pattern.PatternParser.parse(pattern,
-                dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver::resolveBlock);
+            pat = PatternParser.parse(pattern,
+                ShapeBlockResolver::resolveBlock);
         } catch (IllegalArgumentException e) {
             player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid pattern: " + e.getMessage()), false);
             return -1;
@@ -120,7 +125,7 @@ public final class CurveCommandHandler {
         int bottom = world.getBottomY(), top = world.getTopY();
         List<BlockPos3i> inside = CurveGenerator.catmullRom(waypoints, tension, thickness).stream()
             .filter(q -> q.getY() >= bottom && q.getY() < top).toList();
-        dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.apply(player,
+        SessionEditRunner.apply(player,
             session -> inside.forEach(q -> session.setBlockWithPattern(q, pat)));
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.curve.completed",
             "count", inside.size(), "waypoints", waypoints.size(), "tension", tension, "thickness", thickness), false);

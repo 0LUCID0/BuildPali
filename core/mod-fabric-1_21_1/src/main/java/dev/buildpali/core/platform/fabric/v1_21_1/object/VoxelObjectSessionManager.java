@@ -10,6 +10,8 @@ import net.minecraft.util.math.BlockPos;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl;
 
 /**
  * Session manager for recognized and manipulated VoxelObjects per player.
@@ -174,7 +176,7 @@ public final class VoxelObjectSessionManager {
         // 1. Clear the old place (not when copying), except where the object lands again
         if (!isCopy && oldObj != null) {
             BlockPos3i oldPivot = oldObj.pivot();
-            Block air = new dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl("minecraft:air");
+            Block air = new FabricBlockImpl("minecraft:air");
             for (BlockPos3i rel : oldObj.blocks().keySet()) {
                 writes.put(BlockPos3i.of(oldPivot.getX() + rel.getX(), oldPivot.getY() + rel.getY(), oldPivot.getZ() + rel.getZ()), air);
             }
@@ -188,7 +190,7 @@ public final class VoxelObjectSessionManager {
             writes.put(BlockPos3i.of(newPivot.getX() + rel.getX(), newPivot.getY() + rel.getY(), newPivot.getZ() + rel.getZ()), b);
             placedCount++;
         }
-        dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.apply(player,
+        SessionEditRunner.apply(player,
             session -> writes.forEach(session::setBlock));
 
         // 3. Update player session registry
@@ -220,9 +222,9 @@ public final class VoxelObjectSessionManager {
         for (BlockPos3i rel : obj.blocks().keySet()) {
             at.add(BlockPos3i.of(pivot.getX() + rel.getX(), pivot.getY() + rel.getY(), pivot.getZ() + rel.getZ()));
         }
-        Block air = new dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockImpl("minecraft:air");
+        Block air = new FabricBlockImpl("minecraft:air");
         // through a session: the delete undoes
-        dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.apply(player,
+        SessionEditRunner.apply(player,
             session -> at.forEach(q -> session.setBlock(q, air)));
         int cleared = at.size();
 

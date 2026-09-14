@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Predicate;
+import net.minecraft.server.command.ServerCommandSource;
 
 /**
  * WorldEdit's //forest (the selection), /forestgen (a cube around you) and /pumpkins: a vanilla
@@ -88,7 +89,7 @@ public final class FeatureScatter {
     }
 
     /** Tells the player why {@code result} (a negative {@code ERR_*}) did nothing; returns the command's result. */
-    public static int report(net.minecraft.server.command.ServerCommandSource source, int result, String type) {
+    public static int report(ServerCommandSource source, int result, String type) {
         if (result >= 0) return 1;
         source.sendError(switch (result) {
             case ERR_NO_SELECTION -> BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection");

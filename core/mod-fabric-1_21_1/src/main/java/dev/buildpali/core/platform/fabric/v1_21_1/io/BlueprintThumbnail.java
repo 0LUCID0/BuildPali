@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import dev.buildpali.api.world.Block;
 
 /**
  * An isometric picture of a blueprint for the browser, seen from above its south-east
@@ -144,7 +145,7 @@ public final class BlueprintThumbnail {
         return v < 0 ? 0 : v >= n ? n - 1 : v;
     }
 
-    private static MapColor mapColor(dev.buildpali.api.world.Block block) {
+    private static MapColor mapColor(Block block) {
         Identifier id = Identifier.tryParse(block.getId());
         if (id == null || !Registries.BLOCK.containsId(id)) return null;
         BlockState state = FabricBlockStates.withProperties(Registries.BLOCK.get(id).getDefaultState(), block.getProperties());

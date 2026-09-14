@@ -21,6 +21,8 @@ import net.minecraft.world.RaycastContext.ShapeType;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BiFunction;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import net.minecraft.world.Heightmap;
 
 /**
  * Handles smooth falloff-weighted mesh deformation commands.
@@ -79,10 +81,10 @@ public final class MeshDeformCommandHandler {
         int cy = centre.getY();
         int searchTop = Math.min(world.getTopY() - 1, cy + radius + 4);
         int searchBottom = Math.max(world.getBottomY(), cy - radius - 4);
-        net.minecraft.util.math.BlockPos.Mutable surfPos = new net.minecraft.util.math.BlockPos.Mutable();
+        BlockPos.Mutable surfPos = new BlockPos.Mutable();
 
         BiFunction<Integer, Integer, Integer> surfaceFinder = (bx, bz) -> {
-            int worldSurfaceY = world.getTopY(net.minecraft.world.Heightmap.Type.WORLD_SURFACE, bx, bz) - 1;
+            int worldSurfaceY = world.getTopY(Heightmap.Type.WORLD_SURFACE, bx, bz) - 1;
             if (cy >= worldSurfaceY - 4) {
                 return worldSurfaceY;
             }
@@ -94,7 +96,7 @@ public final class MeshDeformCommandHandler {
             return worldSurfaceY >= 0 ? worldSurfaceY : -1;
         };
 
-        net.minecraft.util.math.BlockPos.Mutable mutablePos = new net.minecraft.util.math.BlockPos.Mutable();
+        BlockPos.Mutable mutablePos = new BlockPos.Mutable();
         MeshDeformEngine.BlockAccessor3i accessor = (x, y, z) -> {
             BlockState bs = world.getBlockState(mutablePos.set(x, y, z));
             return Registries.BLOCK.getId(bs.getBlock()).toString();
@@ -108,16 +110,16 @@ public final class MeshDeformCommandHandler {
         // 비파괴 편집: 직접 world.setBlockState 대신 AsyncEditSession 경유 → 배치 + undo 기록
         //  (fast-mode notify-flag 튜닝은 배치 큐가 자체 처리)
         BlockPos.Mutable mcPos = new BlockPos.Mutable();
-        java.util.List<dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.Change> edits =
+        java.util.List<SessionEditRunner.Change> edits =
             new java.util.ArrayList<>(changes.size());
         for (MeshDeformEngine.BlockChange c : changes) {
             BlockPos3i p = c.pos();
             mcPos.set(p.getX(), p.getY(), p.getZ());
             if (!world.isInBuildLimit(mcPos)) continue;
-            edits.add(new dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.Change(
+            edits.add(new SessionEditRunner.Change(
                 BlockPos3i.of(p.getX(), p.getY(), p.getZ()), c.blockId()));
         }
-        int applied = dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner.apply(player, edits);
+        int applied = SessionEditRunner.apply(player, edits);
         if (applied < 0) applied = 0;
 
         final int a = applied;

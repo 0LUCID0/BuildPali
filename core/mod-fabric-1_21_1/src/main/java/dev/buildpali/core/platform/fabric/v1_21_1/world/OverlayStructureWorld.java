@@ -43,6 +43,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import net.minecraft.block.Block;
 
 /**
  * A world for vanilla features and structures to generate into without touching the real
@@ -203,7 +204,7 @@ public final class OverlayStructureWorld implements StructureWorldAccess {
 
     // ticks land in the real world: a spring or lake starts flowing once the session writes it
     @Override
-    public QueryableTickScheduler<net.minecraft.block.Block> getBlockTickScheduler() {
+    public QueryableTickScheduler<Block> getBlockTickScheduler() {
         return world.getBlockTickScheduler();
     }
 

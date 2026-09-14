@@ -53,6 +53,14 @@ public final class BlockArgumentParser {
         }
 
         if (!Registries.BLOCK.containsId(identifier)) {
+            // If namespace was not explicitly specified, search mod namespaces
+            if (colonIndex < 0) {
+                for (Identifier regId : Registries.BLOCK.getIds()) {
+                    if (regId.getPath().equals(path)) {
+                        return regId;
+                    }
+                }
+            }
             throw new IllegalArgumentException("Unknown block: " + identifier);
         }
 

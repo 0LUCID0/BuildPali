@@ -6,6 +6,9 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
 import net.minecraft.server.command.ServerCommandSource;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps;
+import net.minecraft.command.argument.IdentifierArgumentType;
+import net.minecraft.util.Identifier;
 
 /**
  * Helper for delegating procedural generation commands to ShapeCommand execution.
@@ -45,7 +48,7 @@ public final class GenExecutionHelper {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
             return 0;
         }
-        return dev.buildpali.core.platform.fabric.v1_21_1.service.Heightmaps.generate(player, file, pattern, maxHeight, coords);
+        return Heightmaps.generate(player, file, pattern, maxHeight, coords);
     }
 
     public static int executeLayers(CommandContext<ServerCommandSource> ctx, int[] coords) {
@@ -69,7 +72,7 @@ public final class GenExecutionHelper {
 
     /** The biome argument as the generator takes it: vanilla biomes bare ("plains"), others "ns:path". */
     public static String biomeArg(CommandContext<ServerCommandSource> ctx) {
-        net.minecraft.util.Identifier id = net.minecraft.command.argument.IdentifierArgumentType.getIdentifier(ctx, "biome");
+        Identifier id = IdentifierArgumentType.getIdentifier(ctx, "biome");
         return "minecraft".equals(id.getNamespace()) ? id.getPath() : id.toString();
     }
 

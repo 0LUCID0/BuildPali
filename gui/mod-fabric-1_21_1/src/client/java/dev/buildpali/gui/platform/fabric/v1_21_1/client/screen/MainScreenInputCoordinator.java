@@ -14,6 +14,9 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.Arrays;
 import java.util.function.Supplier;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.EditorKeyActions;
+import net.minecraft.client.gui.widget.EditBoxWidget;
+import net.minecraft.client.gui.widget.TextFieldWidget;
 
 /**
  * 메인 화면 입력 이벤트 코디네이터.
@@ -234,8 +237,8 @@ public final class MainScreenInputCoordinator {
         // Editor keymap (undo/redo/rotate/flip/deselect). Not while typing: a focused text
         // box or the chat input gets its letters, and modals keep their own keys.
         if (!superResult && !inputFocused && !modalCoordinator.isAnyModalOpen() && !textInputFocused()) {
-            String action = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.EditorKeyActions.match(keyCode, modifiers);
-            if (action != null && dev.buildpali.gui.platform.fabric.v1_21_1.client.input.EditorKeyActions.run(action)) {
+            String action = EditorKeyActions.match(keyCode, modifiers);
+            if (action != null && EditorKeyActions.run(action)) {
                 return true;
             }
         }
@@ -249,8 +252,8 @@ public final class MainScreenInputCoordinator {
         var root = screen.getRootComponent();
         var focus = root != null ? root.focusHandler() : null;
         var focused = focus != null ? focus.focused() : null;
-        return focused instanceof net.minecraft.client.gui.widget.TextFieldWidget
-            || focused instanceof net.minecraft.client.gui.widget.EditBoxWidget;
+        return focused instanceof TextFieldWidget
+            || focused instanceof EditBoxWidget;
     }
 
     public boolean handleCharTyped(char chr, int modifiers, boolean superResult) {

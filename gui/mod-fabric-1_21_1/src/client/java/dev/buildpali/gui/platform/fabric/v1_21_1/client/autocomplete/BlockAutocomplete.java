@@ -6,8 +6,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.validation.BlockValidator;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
+import net.minecraft.text.Text;
 
 /**
  * Block 자동완성 및 제안 관리.
@@ -70,15 +72,7 @@ public class BlockAutocomplete {
      * Block 이름 정규화.
      */
     private static String normalizeBlockInput(String input) {
-        if (input == null || input.isEmpty()) {
-            return "minecraft:stone";
-        }
-
-        String trimmed = input.trim();
-        if (trimmed.contains(":")) {
-            return trimmed;
-        }
-        return "minecraft:" + trimmed;
+        return BlockValidator.normalize(input);
     }
 
     /**
@@ -152,11 +146,11 @@ public class BlockAutocomplete {
             }
         }
 
-        if (!stones.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.block.stone").getString(), stones.toArray(new String[0]));
-        if (!wood.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.block.wood").getString(), wood.toArray(new String[0]));
-        if (!ores.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.block.ore").getString(), ores.toArray(new String[0]));
-        if (!plants.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.block.plant").getString(), plants.toArray(new String[0]));
-        if (!utility.isEmpty()) grouped.put(net.minecraft.text.Text.translatable("gui.autocomplete.block.misc").getString(), utility.toArray(new String[0]));
+        if (!stones.isEmpty()) grouped.put(Text.translatable("gui.autocomplete.block.stone").getString(), stones.toArray(new String[0]));
+        if (!wood.isEmpty()) grouped.put(Text.translatable("gui.autocomplete.block.wood").getString(), wood.toArray(new String[0]));
+        if (!ores.isEmpty()) grouped.put(Text.translatable("gui.autocomplete.block.ore").getString(), ores.toArray(new String[0]));
+        if (!plants.isEmpty()) grouped.put(Text.translatable("gui.autocomplete.block.plant").getString(), plants.toArray(new String[0]));
+        if (!utility.isEmpty()) grouped.put(Text.translatable("gui.autocomplete.block.misc").getString(), utility.toArray(new String[0]));
 
         return grouped;
     }

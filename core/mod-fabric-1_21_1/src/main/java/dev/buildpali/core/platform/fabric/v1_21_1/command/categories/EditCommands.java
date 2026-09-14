@@ -17,6 +17,17 @@ import java.util.function.Function;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.SelectionService;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.EditOperations;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import dev.buildpali.core.logic.edit.PlatformBlockInfo;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.suggestion.RemapSuggestionProvider;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.ArgsService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.BlockUpdates;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.RegenEngine;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.SnowSmoothing;
+import net.minecraft.command.CommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
 
 /**
  * Edit commands - operations that require a selection.
@@ -68,28 +79,7 @@ public final class EditCommands {
 
     private static final String[] DIRECTIONS = {"up", "down", "north", "south", "east", "west", "me"};
 
-    // 재질 타입 (remap용)
-    private static final String[] MATERIALS = {
-        "oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "bamboo", "crimson", "warped",
-        "stone", "cobblestone", "mossy_cobblestone", "stone_brick", "mossy_stone_brick",
-        "deepslate", "cobbled_deepslate", "polished_deepslate", "deepslate_brick", "deepslate_tile",
-        "granite", "diorite", "andesite", "polished_granite", "polished_diorite", "polished_andesite",
-        "sandstone", "red_sandstone", "smooth_sandstone", "smooth_red_sandstone",
-        "brick", "nether_brick", "red_nether_brick", "end_stone_brick",
-        "prismarine", "prismarine_brick", "dark_prismarine",
-        "quartz", "smooth_quartz",
-        "blackstone", "polished_blackstone", "polished_blackstone_brick",
-        "copper", "exposed_copper", "weathered_copper", "oxidized_copper",
-        "cut_copper", "exposed_cut_copper", "weathered_cut_copper", "oxidized_cut_copper",
-        "tuff", "polished_tuff", "tuff_brick",
-        "mud_brick"
-    };
 
-    private static final SuggestionProvider<ServerCommandSource> MATERIAL_SUGGESTIONS =
-        (ctx, builder) -> {
-            for (String mat : MATERIALS) builder.suggest(mat);
-            return builder.buildFuture();
-        };
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> edit = CommandManager.literal("edit")
@@ -209,12 +199,12 @@ public final class EditCommands {
         edit.then(CommandManager.literal("forest")
             .executes(ctx -> executeForest(ctx, "tree", 5))
             .then(CommandManager.argument("type", StringArgumentType.word())
-                .suggests((ctx, builder) -> net.minecraft.command.CommandSource.suggestMatching(
-                    dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter.treeTypes(), builder))
+                .suggests((ctx, builder) -> CommandSource.suggestMatching(
+                    FeatureScatter.treeTypes(), builder))
                 .executes(ctx -> executeForest(ctx, StringArgumentType.getString(ctx, "type"), 5))
-                .then(CommandManager.argument("density", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0, 100))
+                .then(CommandManager.argument("density", DoubleArgumentType.doubleArg(0, 100))
                     .executes(ctx -> executeForest(ctx, StringArgumentType.getString(ctx, "type"),
-                        com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(ctx, "density"))))));
+                        DoubleArgumentType.getDouble(ctx, "density"))))));
 
         // /bp edit green
         edit.then(CommandManager.literal("green")
@@ -350,16 +340,13 @@ public final class EditCommands {
                 .then(CommandManager.argument("block2", PatternArgumentType.pattern())
                     .executes(EditCommands::executeSwap))));
 
-        // /bp edit remap <from_material> <to_material> - 재질 단위 교체
-        // 예: /bp edit remap oak spruce -> oak_log→spruce_log, oak_planks→spruce_planks 등
+        // /bp edit remap <from_material> <to_material> or /bp edit remap <mapping>
+        // 예: /bp edit remap oaks birches or /bp edit remap oaks>birches
         edit.then(CommandManager.literal("remap")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "remap"))
-            .then(CommandManager.argument("from_material", StringArgumentType.word())
-                .suggests(MATERIAL_SUGGESTIONS)
-                .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "remap"))
-                .then(CommandManager.argument("to_material", StringArgumentType.word())
-                    .suggests(MATERIAL_SUGGESTIONS)
-                    .executes(EditCommands::executeRemap))));
+            .then(CommandManager.argument("mapping", StringArgumentType.greedyString())
+                .suggests(RemapSuggestionProvider::suggest)
+                .executes(EditCommands::executeRemap)));
 
         // ========== DEFORM ==========
 
@@ -393,11 +380,11 @@ public final class EditCommands {
         var player = ctx.getSource().getPlayer();
         // $name is also the player's own argument (/bp sys args, $rainbow...): that wins, as it always did
         boolean isArg = player != null && pattern.trim().startsWith("$")
-            && !dev.buildpali.core.platform.fabric.v1_21_1.service.ArgsService.getInstance()
+            && !ArgsService.getInstance()
                 .resolveArgs(player.getUuidAsString(), pattern.trim()).equals(pattern.trim());
         if (biome.matches() && !isArg) {
             String id = biome.group(1) != null ? biome.group(1) : biome.group(2);
-            if (dev.buildpali.core.logic.edit.PlatformBlockInfo.get().biomeExists(dev.buildpali.core.logic.edit.PlatformBlockInfo.namespaced(id))) {
+            if (PlatformBlockInfo.get().biomeExists(PlatformBlockInfo.namespaced(id))) {
                 if (id.startsWith("minecraft:")) id = id.substring("minecraft:".length());
                 ctx.getSource().getServer().getCommandManager().executeWithPrefix(ctx.getSource(), "/bp gen generatebiome " + id);
                 return 1;
@@ -480,10 +467,10 @@ public final class EditCommands {
     }
 
     private static int executeForest(CommandContext<ServerCommandSource> ctx, String type, double density) {
-        net.minecraft.server.network.ServerPlayerEntity player = ctx.getSource().getPlayer();
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
         if (player == null) return 0;
-        return dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter.report(ctx.getSource(),
-            dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter.forest(player, type, density), type);
+        return FeatureScatter.report(ctx.getSource(),
+            FeatureScatter.forest(player, type, density), type);
     }
 
     private static int executeGreen(CommandContext<ServerCommandSource> ctx) {
@@ -522,7 +509,7 @@ public final class EditCommands {
         ServerCommandSource source = ctx.getSource();
         try {
             var player = source.getPlayerOrThrow();
-            int n = dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine.extrude(player, direction, amount);
+            int n = ClipboardEngine.extrude(player, direction, amount);
             if (n < 0) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
                 return 0;
@@ -542,8 +529,8 @@ public final class EditCommands {
         try {
             var player = source.getPlayerOrThrow();
             int n = axis == null
-                ? dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine.rotateSelectionInPlace(player, degrees)
-                : dev.buildpali.core.platform.fabric.v1_21_1.service.ClipboardEngine.flipSelectionInPlace(player, axis);
+                ? ClipboardEngine.rotateSelectionInPlace(player, degrees)
+                : ClipboardEngine.flipSelectionInPlace(player, axis);
             if (n < 0) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
                 return 0;
@@ -564,12 +551,12 @@ public final class EditCommands {
             source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
             return 0;
         }
-        int r = dev.buildpali.core.platform.fabric.v1_21_1.service.SnowSmoothing.run(player, iterations, maxStack);
-        if (r == dev.buildpali.core.platform.fabric.v1_21_1.service.SnowSmoothing.ERR_NO_SELECTION) {
+        int r = SnowSmoothing.run(player, iterations, maxStack);
+        if (r == SnowSmoothing.ERR_NO_SELECTION) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
             return 0;
         }
-        if (r == dev.buildpali.core.platform.fabric.v1_21_1.service.SnowSmoothing.ERR_TOO_LARGE) {
+        if (r == SnowSmoothing.ERR_TOO_LARGE) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
             return 0;
         }
@@ -583,12 +570,12 @@ public final class EditCommands {
             source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
             return 0;
         }
-        int r = dev.buildpali.core.platform.fabric.v1_21_1.service.BlockUpdates.update(player, physics);
-        if (r == dev.buildpali.core.platform.fabric.v1_21_1.service.BlockUpdates.ERR_NO_SELECTION) {
+        int r = BlockUpdates.update(player, physics);
+        if (r == BlockUpdates.ERR_NO_SELECTION) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
             return 0;
         }
-        if (r == dev.buildpali.core.platform.fabric.v1_21_1.service.BlockUpdates.ERR_TOO_LARGE) {
+        if (r == BlockUpdates.ERR_TOO_LARGE) {
             source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
             return 0;
         }
@@ -600,12 +587,12 @@ public final class EditCommands {
         ServerCommandSource source = ctx.getSource();
         try {
             var player = source.getPlayerOrThrow();
-            int n = dev.buildpali.core.platform.fabric.v1_21_1.service.RegenEngine.regenerate(player);
-            if (n == dev.buildpali.core.platform.fabric.v1_21_1.service.RegenEngine.ERR_NO_SELECTION) {
+            int n = RegenEngine.regenerate(player);
+            if (n == RegenEngine.ERR_NO_SELECTION) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
                 return 0;
             }
-            if (n == dev.buildpali.core.platform.fabric.v1_21_1.service.RegenEngine.ERR_TOO_LARGE) {
+            if (n == RegenEngine.ERR_TOO_LARGE) {
                 source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
                 return 0;
             }
@@ -639,12 +626,25 @@ public final class EditCommands {
     }
 
     /**
-     * 재질 단위로 블록 교체 (oak→spruce 등)
-     * 예: remap oak spruce -> oak_log→spruce_log, oak_planks→spruce_planks, oak_stairs→spruce_stairs 등
+     * 재질 단위로 블록 교체 (oak→spruce, oaks>birches, reds>blues 등)
+     * 예: remap oaks birches or remap oaks>birches
      */
     private static int executeRemap(CommandContext<ServerCommandSource> ctx) {
-        String fromMaterial = StringArgumentType.getString(ctx, "from_material");
-        String toMaterial = StringArgumentType.getString(ctx, "to_material");
+        String mapping = StringArgumentType.getString(ctx, "mapping").trim();
+        String fromMaterial;
+        String toMaterial;
+        if (mapping.contains(">")) {
+            String[] parts = mapping.split(">", 2);
+            fromMaterial = parts[0].trim();
+            toMaterial = parts[1].trim();
+        } else {
+            String[] parts = mapping.split("\\s+", 2);
+            if (parts.length < 2 || parts[0].isEmpty() || parts[1].isEmpty()) {
+                return HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "remap");
+            }
+            fromMaterial = parts[0].trim();
+            toMaterial = parts[1].trim();
+        }
         return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "remap " + fromMaterial + " " + toMaterial);
     }
 

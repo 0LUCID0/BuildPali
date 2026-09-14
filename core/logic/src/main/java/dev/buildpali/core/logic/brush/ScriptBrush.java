@@ -4,6 +4,7 @@ import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.expression.ExpressionParser;
+import dev.buildpali.core.logic.expression.ExpressionBudget;
 
 /**
  * Script brush (Axiom's): places the pattern wherever an expression of x, y, z — the offset
@@ -42,7 +43,7 @@ public class ScriptBrush extends AbstractBrush implements BrushTool {
         ExpressionParser parser = new ExpressionParser(expression);
         BlockPos3i center = context.getTargetPos();
         for (int x = -size; x <= size; x++) {
-            dev.buildpali.core.logic.expression.ExpressionBudget.check();   // the player's //timeout
+            ExpressionBudget.check();   // the player's //timeout
             for (int y = -size; y <= size; y++) {
                 for (int z = -size; z <= size; z++) {
                     boolean on;

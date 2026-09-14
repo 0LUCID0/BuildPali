@@ -30,6 +30,19 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.Objects;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilPlayerConfigHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects;
+import net.minecraft.util.Clearable;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.Heightmap;
+import net.minecraft.world.chunk.ChunkSection;
+import net.minecraft.world.chunk.PalettedContainer;
+import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.world.chunk.light.ChunkLightProvider;
+import net.minecraft.world.poi.PointOfInterestTypes;
 
 /**
  * Minimal WorldAccess adapter for Fabric server worlds.
@@ -38,7 +51,7 @@ import dev.buildpali.api.world.BlockPos3i;
 public class FabricWorldAccess implements WorldAccess {
     private final ServerWorld world;
     /** What placements set off — see SideEffects. Reads don't care. */
-    private final dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.Settings effects;
+    private final SideEffects.Settings effects;
     private static final Logger LOGGER = Logger.getLogger(FabricWorldAccess.class.getName());
 
     // ---- Writes made off the server thread ----
@@ -55,13 +68,28 @@ public class FabricWorldAccess implements WorldAccess {
     private final java.util.concurrent.atomic.AtomicInteger pending = new java.util.concurrent.atomic.AtomicInteger();
     /** Blocks this access has put in the world: a job's progress, whichever way its writes came (batches, an undo). */
     private final java.util.concurrent.atomic.AtomicLong placed = new java.util.concurrent.atomic.AtomicLong();
+    /** Writes go straight into chunk sections (see placeFast). */
+    private final boolean fast;
+
+    // ---- Block <-> state, once per kind of block ----
+    // Every read built a new block (its id looked up, its properties spelled out) and every write parsed one back
+    // (registry lookup, each property parsed): per block, for a million blocks. Blocks without block-entity data are
+    // the same for the same state, so a read hands out one per state, and a write remembers the state of each block
+    // object it's given (a pattern's stone, a read's block again on undo).
+    private static final Map<BlockState, PlatformBlock> BLOCK_OF_STATE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<Block, BlockState> STATE_OF_BLOCK = new java.util.concurrent.ConcurrentHashMap<>();
+    /** More than this many block objects remembered (blocks made one per cell, e.g. from a file): start again. */
+    private static final int STATE_OF_BLOCK_MAX = 16384;
+    private static final Heightmap.Type[] HEIGHTMAPS = {
+        Heightmap.Type.MOTION_BLOCKING, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
+        Heightmap.Type.OCEAN_FLOOR, Heightmap.Type.WORLD_SURFACE};
 
     // ---- Reads made off the server thread ----
     // world.getBlockState() off the server thread hands the chunk lookup to it and waits, every call: edit replace
     // read a million blocks that way (61 s for 1M, set took 9). A read copies its chunk on the server thread once
     // and reads the copy; a write of ours to that chunk (versions) makes the next read copy it again.
     private record ChunkCopy(long version, int bottomSection,
-                             List<net.minecraft.world.chunk.PalettedContainer<BlockState>> sections,
+                             List<PalettedContainer<BlockState>> sections,
                              Map<BlockPos, NbtCompound> blockEntities) {}
     private final Map<Long, ChunkCopy> chunkCopies = Collections.synchronizedMap(new java.util.LinkedHashMap<>(64, 0.75f, true) {
         @Override
@@ -81,15 +109,39 @@ public class FabricWorldAccess implements WorldAccess {
 
     /** false: BuildPali's defaults, nothing around a placed block reacts (see PlacementPhysics). */
     public FabricWorldAccess(ServerWorld world, boolean physics) {
-        this(world, physics ? dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.ALL_ON
-            : dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.DEFAULTS);
+        this(world, physics ? SideEffects.ALL_ON
+            : SideEffects.DEFAULTS);
     }
 
     /** A player's writer: {@code SideEffects.of(playerId)} as the edit starts. */
-    public FabricWorldAccess(ServerWorld world, dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.Settings effects) {
+    public FabricWorldAccess(ServerWorld world, SideEffects.Settings effects) {
+        this(world, effects, false);
+    }
+
+    /**
+     * {@code fast}: blocks go straight into their chunk sections (see {@link #placeFast}) — when nothing around them is
+     * to react (neighbors, update and validation off, BuildPali's defaults); with any of them on, vanilla's way.
+     */
+    public FabricWorldAccess(ServerWorld world, SideEffects.Settings effects,
+                             boolean fast) {
         this.world = world;
         this.effects = effects;
+        this.fast = fast
+            && !effects.on(SideEffects.Effect.NEIGHBORS)
+            && !effects.on(SideEffects.Effect.UPDATE)
+            && !effects.on(SideEffects.Effect.VALIDATION);
         registerDrain();
+    }
+
+    /** A player's edit: their side effects, and fast writes if they have them (/bp util fast, config fastEdits). */
+    public static FabricWorldAccess forPlayer(ServerWorld world, String playerId) {
+        return new FabricWorldAccess(world, SideEffects.of(playerId),
+            UtilPlayerConfigHandler.isFastMode(playerId));
+    }
+
+    /** Whether this access writes straight into chunk sections. */
+    public boolean isFast() {
+        return fast;
     }
 
     /** Once per JVM: the queued writes land at every server tick's end; a stopped server's are dropped. */
@@ -110,7 +162,7 @@ public class FabricWorldAccess implements WorldAccess {
 
     /** The per-tick budget edits use (BuildPaliConfig's tickTimeBudgetMs). */
     private static long budgetNanos() {
-        var config = dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices.getConfigSupplier();
+        var config = CommandServices.getConfigSupplier();
         int ms = config != null && config.get() != null ? config.get().getTickTimeBudgetMs() : 40;
         return ms * 1_000_000L;
     }
@@ -138,7 +190,7 @@ public class FabricWorldAccess implements WorldAccess {
     }
 
     private static long chunkKey(int x, int z) {
-        return net.minecraft.util.math.ChunkPos.toLong(x >> 4, z >> 4);
+        return ChunkPos.toLong(x >> 4, z >> 4);
     }
 
     /** The chunk around {@code bp} as it is now, copied on the server thread (or our copy, if no write of ours has passed it). */
@@ -149,9 +201,9 @@ public class FabricWorldAccess implements WorldAccess {
         int cx = bp.getX() >> 4, cz = bp.getZ() >> 4;
         copying = true;
         copy = world.getServer().submit(() -> {
-            net.minecraft.world.chunk.WorldChunk chunk = world.getChunk(cx, cz);
-            List<net.minecraft.world.chunk.PalettedContainer<BlockState>> sections = new ArrayList<>();
-            for (net.minecraft.world.chunk.ChunkSection s : chunk.getSectionArray()) sections.add(s.getBlockStateContainer().copy());
+            WorldChunk chunk = world.getChunk(cx, cz);
+            List<PalettedContainer<BlockState>> sections = new ArrayList<>();
+            for (ChunkSection s : chunk.getSectionArray()) sections.add(s.getBlockStateContainer().copy());
             Map<BlockPos, NbtCompound> bes = new HashMap<>();
             for (Map.Entry<BlockPos, BlockEntity> e : chunk.getBlockEntities().entrySet()) {
                 bes.put(e.getKey(), e.getValue().createNbtWithId(world.getRegistryManager()));
@@ -174,7 +226,7 @@ public class FabricWorldAccess implements WorldAccess {
     }
 
     @Override
-    public dev.buildpali.api.world.Block getBlock(BlockPos3i pos) {
+    public Block getBlock(BlockPos3i pos) {
         try {
             BlockPos bp = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
             BlockState st;
@@ -192,11 +244,12 @@ public class FabricWorldAccess implements WorldAccess {
                 // Block-entity data (chest contents, sign text, ...). The old reflective lookup of
                 // createNbt()/writeNbt(NbtCompound) matched no 1.21 signature, so this was always
                 // null and copy/paste/undo emptied every container and blanked every sign.
-                BlockEntity be = world.getBlockEntity(bp);
+                BlockEntity be = st.hasBlockEntity() ? world.getBlockEntity(bp) : null;
                 if (be != null) {
                     beNbt = be.createNbtWithId(world.getRegistryManager());   // id: .schem needs the type
                 }
             }
+            if (beNbt == null) return BLOCK_OF_STATE.computeIfAbsent(st, FabricWorldAccess::blockOf);
             Identifier id = Registries.BLOCK.getId(st.getBlock());
             String sid = Objects.toString(id, "minecraft:air");
 
@@ -220,24 +273,15 @@ public class FabricWorldAccess implements WorldAccess {
                 return;
             }
             String idStr = block.getId();
-            Identifier id = Identifier.tryParse(idStr);
-            if (id == null) {
-                LOGGER.warning("Invalid block id: " + idStr + " at " + pos);
+            final NbtCompound beData = FabricBlockStates.blockEntityNbt(block);   // captured, or read from a file
+            BlockState cached = beData == null ? STATE_OF_BLOCK.get(block) : null;
+            final BlockState state = cached != null ? cached : stateOf(block, pos);
+            if (cached == null && beData == null) {
+                if (STATE_OF_BLOCK.size() > STATE_OF_BLOCK_MAX) STATE_OF_BLOCK.clear();
+                STATE_OF_BLOCK.put(block, state);
             }
-            net.minecraft.block.Block mcBlock = null;
-            if (id != null) {
-                mcBlock = Registries.BLOCK.get(id);
-            }
-            if (mcBlock == null) {
-                LOGGER.warning("Block not found in registry: " + idStr + " at " + pos + " (placing air)");
-                mcBlock = Blocks.AIR;
-            }
-            // Properties (facing, axis, half, ...) — without them every paste and undo
-            // put stairs/logs/doors back in their default orientation.
-            BlockState state = FabricBlockStates.withProperties(mcBlock.getDefaultState(), block.getProperties());
 
             final BlockPos bp = new BlockPos(pos.getX(), pos.getY(), pos.getZ());
-            final NbtCompound beData = FabricBlockStates.blockEntityNbt(block);   // captured, or read from a file
             // Schedule on the server thread when off it; on it, place now. server.execute() alone
             // queues even on the server thread while a task runs (a packet handler, say), so an
             // edit's writes landed after the edit had "finished" — and the next queued edit read
@@ -269,20 +313,24 @@ public class FabricWorldAccess implements WorldAccess {
      */
     private void place(BlockPos bp, BlockState state, NbtCompound beData, String idStr) {
         if (copying) chunkVersions.merge(chunkKey(bp.getX(), bp.getZ()), 1L, Long::sum);   // our copy of it is old now
+        if (fast && beData == null && placeFast(bp, state)) {
+            placed.incrementAndGet();
+            return;
+        }
         // Side effects as flags where vanilla has one (neighbors, validation, the listener
         // call that re-paths mobs); the rest are dropped inside the placement's scope. With
         // BuildPali's defaults: exact state, nothing around it reacts (see PlacementPhysics).
-        boolean ai = effects.on(dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.Effect.ENTITY_AI);
-        int flags = (effects.on(dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.Effect.NEIGHBORS) ? net.minecraft.block.Block.NOTIFY_NEIGHBORS : 0)
+        boolean ai = effects.on(SideEffects.Effect.ENTITY_AI);
+        int flags = (effects.on(SideEffects.Effect.NEIGHBORS) ? net.minecraft.block.Block.NOTIFY_NEIGHBORS : 0)
             | (ai ? net.minecraft.block.Block.NOTIFY_LISTENERS : 0)
-            | (effects.on(dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.Effect.VALIDATION) ? 0 : net.minecraft.block.Block.FORCE_STATE);
-        dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics.placing(bp, effects,
+            | (effects.on(SideEffects.Effect.VALIDATION) ? 0 : net.minecraft.block.Block.FORCE_STATE);
+        PlacementPhysics.placing(bp, effects,
             () -> placeNow(bp, state, beData, idStr, flags));
         // entity AI off: no listener call, but clients still need the block
         if (!ai) world.getChunkManager().markForUpdate(bp);
-        if (effects.get(dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.Effect.LIGHTING)
-                == dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.State.DELAYED) {
-            dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting.add(world, bp);
+        if (effects.get(SideEffects.Effect.LIGHTING)
+                == SideEffects.State.DELAYED) {
+            DeferredLighting.add(world, bp);
         }
         placed.incrementAndGet();
     }
@@ -292,9 +340,77 @@ public class FabricWorldAccess implements WorldAccess {
         return placed.get();
     }
 
+    /**
+     * FastAsyncWorldEdit's way: the state goes straight into its chunk section, and the chunk's own bookkeeping
+     * follows — heightmaps, the section's light status, sky light and the light check (as the lighting side effect
+     * says), the clients' copy, points of interest, saving. What vanilla's setBlockState adds around that is left out:
+     * the old block's and the new one's reactions (onStateReplaced, onBlockAdded) and the neighbor and shape updates,
+     * which are off whenever this runs. A block entity on either side takes vanilla's way (false).
+     * On the server thread.
+     */
+    private boolean placeFast(BlockPos bp, BlockState state) {
+        WorldChunk chunk = world.getChunk(bp.getX() >> 4, bp.getZ() >> 4);
+        int y = bp.getY();
+        ChunkSection section = chunk.getSection(chunk.getSectionIndex(y));
+        int lx = bp.getX() & 15, ly = y & 15, lz = bp.getZ() & 15;
+        BlockState old = section.getBlockState(lx, ly, lz);
+        if (old == state) return true;
+        if (old.hasBlockEntity() || state.hasBlockEntity()) return false;
+        boolean wasEmpty = section.isEmpty();
+        section.setBlockState(lx, ly, lz, state);
+        for (Heightmap.Type type : HEIGHTMAPS) chunk.getHeightmap(type).trackUpdate(lx, y, lz, state);
+        var light = world.getChunkManager().getLightingProvider();
+        if (wasEmpty != section.isEmpty()) light.setSectionStatus(bp, section.isEmpty());
+        if (ChunkLightProvider.needsLightUpdate(chunk, bp, old, state)) {
+            chunk.getChunkSkyLight().isSkyLightAccessible(chunk, lx, y, lz);
+            switch (effects.get(SideEffects.Effect.LIGHTING)) {
+                case ON -> light.checkBlock(bp);
+                case DELAYED -> DeferredLighting.add(world, bp);
+                case OFF -> { }
+            }
+        }
+        if (effects.on(SideEffects.Effect.ENTITY_AI)) {
+            world.updateListeners(bp, old, state, net.minecraft.block.Block.NOTIFY_LISTENERS);   // clients, and mobs re-path
+        } else {
+            world.getChunkManager().markForUpdate(bp);
+        }
+        if (PointOfInterestTypes.isPointOfInterest(old)
+                || PointOfInterestTypes.isPointOfInterest(state)) {
+            world.onBlockChanged(bp, old, state);   // a bed, a workstation, a portal: villagers and portals find it
+        }
+        chunk.setNeedsSaving(true);
+        return true;
+    }
+
+    /** The state a block names: its id and properties (with a warning, air for a name nothing has). */
+    private static BlockState stateOf(Block block, BlockPos3i pos) {
+        String idStr = block.getId();
+        Identifier id = Identifier.tryParse(idStr);
+        if (id == null) {
+            LOGGER.warning("Invalid block id: " + idStr + " at " + pos);
+        }
+        net.minecraft.block.Block mcBlock = null;
+        if (id != null) {
+            mcBlock = Registries.BLOCK.get(id);
+        }
+        if (mcBlock == null) {
+            LOGGER.warning("Block not found in registry: " + idStr + " at " + pos + " (placing air)");
+            mcBlock = Blocks.AIR;
+        }
+        // Properties (facing, axis, half, ...) — without them every paste and undo
+        // put stairs/logs/doors back in their default orientation.
+        return FabricBlockStates.withProperties(mcBlock.getDefaultState(), block.getProperties());
+    }
+
+    /** The block for a state with no block-entity data (one per state: see BLOCK_OF_STATE). */
+    private static PlatformBlock blockOf(BlockState st) {
+        return new PlatformBlock(Objects.toString(Registries.BLOCK.getId(st.getBlock()), "minecraft:air"),
+            FabricBlockStates.propertiesOf(st));
+    }
+
     private void placeNow(BlockPos bp, BlockState state, NbtCompound beData, String idStr, int flags) {
         try {
-            net.minecraft.util.Clearable.clear(world.getBlockEntity(bp));
+            Clearable.clear(world.getBlockEntity(bp));
             if (!world.setBlockState(bp, state, flags)) {
                 LOGGER.warning("setBlockState returned false at " + bp + " for " + idStr);
             }

@@ -19,6 +19,9 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
+import dev.buildpali.core.logic.edit.pattern.SessionPatternContext;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings;
 
 /**
  * Runs an arbitrary batch of block writes for a player through an
@@ -48,16 +51,15 @@ public final class SessionEditRunner {
         String playerId = player.getUuidAsString();
         ServerWorld world = (ServerWorld) player.getWorld();
         Scheduler scheduler = new FabricScheduler(player.getServer());
-        WorldAccess worldAccess = new FabricWorldAccess(world,
-            dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects.of(playerId));
+        WorldAccess worldAccess = FabricWorldAccess.forPlayer(world, playerId);
         HistoryService history = CommandServices.getHistoryService();
         BatchQueue batchQueue = history != null
             ? new HistoryAwareBatchQueue(scheduler, worldAccess, history, true)
             : new BatchQueueImpl(scheduler, worldAccess);
         // patterns see the block they replace and the player (hand, #clipboard, ^type)
-        dev.buildpali.core.platform.fabric.v1_21_1.service.PatternBindings.bindFor(player);
+        PatternBindings.bindFor(player);
         return new AsyncEditSession(playerId, batchQueue).setPatternEnvironment(worldAccess::getBlock,
-            dev.buildpali.core.logic.edit.pattern.SessionPatternContext.of(worldAccess, playerId));
+            SessionPatternContext.of(worldAccess, playerId));
     }
 
     /**
@@ -102,7 +104,7 @@ public final class SessionEditRunner {
         if (player == null || edit == null) return false;
         var server = player.getServer();
         java.util.concurrent.atomic.AtomicBoolean ran = new java.util.concurrent.atomic.AtomicBoolean(false);
-        dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.getOrCreate(player.getUuidAsString())
+        PlayerWorkQueue.getOrCreate(player.getUuidAsString())
             .startJob(slot -> {
                 Runnable run = () -> {
                     ran.set(true);

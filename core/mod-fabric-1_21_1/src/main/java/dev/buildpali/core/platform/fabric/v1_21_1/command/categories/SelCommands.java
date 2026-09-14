@@ -11,6 +11,8 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelCommandExe
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.event.WandEventHandler;
 
 public final class SelCommands {
     private SelCommands() {}
@@ -99,22 +101,22 @@ public final class SelCommands {
             .executes(ctx -> {
                 ServerPlayerEntity player = ctx.getSource().getPlayer();
                 if (player == null) return 0;
-                boolean on = dev.buildpali.core.platform.fabric.v1_21_1.event.WandEventHandler.toggleWand(player);
+                boolean on = WandEventHandler.toggleWand(player);
                 player.sendMessage(BuildPaliCoreFabricMod.msg(on ? "msg.sel.wand.on" : "msg.sel.wand.off"), false);
                 return 1;
             }));
 
         // /bp sel chunkinfo, /bp sel listchunks — WorldEdit's /chunkinfo and /listchunks
         sel.then(CommandManager.literal("chunkinfo")
-            .executes(dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler::executeChunkInfo));
+            .executes(SelTransformHandler::executeChunkInfo));
         sel.then(CommandManager.literal("listchunks")
-            .executes(dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler::executeListChunks));
+            .executes(SelTransformHandler::executeListChunks));
 
         // /bp sel trim [mask] — WorldEdit's //trim: the smallest box around the matching blocks
         sel.then(CommandManager.literal("trim")
-            .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler.executeTrim(ctx, "#existing"))
+            .executes(ctx -> SelTransformHandler.executeTrim(ctx, "#existing"))
             .then(CommandManager.argument("mask", StringArgumentType.greedyString())
-                .executes(ctx -> dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler.executeTrim(ctx, StringArgumentType.getString(ctx, "mask")))));
+                .executes(ctx -> SelTransformHandler.executeTrim(ctx, StringArgumentType.getString(ctx, "mask")))));
 
         sel.then(CommandManager.literal("contract")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "sel", "contract"))

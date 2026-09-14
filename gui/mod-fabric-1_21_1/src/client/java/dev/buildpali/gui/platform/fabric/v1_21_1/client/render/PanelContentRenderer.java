@@ -6,6 +6,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
 
 /**
  * 패널 콘텐츠 렌더러 - 퍼사드 패턴
@@ -42,7 +43,7 @@ public class PanelContentRenderer {
     /**
      * GuiStateManager 설정 (렌더링 전에 호출)
      */
-    public static void setStateManager(dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager stateManager) {
+    public static void setStateManager(GuiStateManager stateManager) {
         playerInventoryRenderer.setStateManager(stateManager);
     }
 

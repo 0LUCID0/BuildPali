@@ -10,6 +10,8 @@ import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.function.Supplier;
+import dev.buildpali.core.logic.command.alias.PresetAliasLoader;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.MacroService;
 
 /**
  * Shared state for command registry.
@@ -74,15 +76,15 @@ public final class CommandRegistryState {
 
     public static void loadPresets() {
         if (presetStorageDir != null) {
-            Map<String, String> presets = dev.buildpali.core.logic.command.alias.PresetAliasLoader.loadPresetsFromDirectory(
+            Map<String, String> presets = PresetAliasLoader.loadPresetsFromDirectory(
                 presetStorageDir,
                 CommandRegistryState.class.getClassLoader(),
                 "presets/we_compat.json",
                 "we_compat.json"
             );
-            dev.buildpali.core.logic.command.alias.PresetAliasLoader.registerIntoRegistry(
+            PresetAliasLoader.registerIntoRegistry(
                 presets,
-                dev.buildpali.core.logic.command.alias.PresetAliasLoader.DEFAULT_PRESET_OWNER,
+                PresetAliasLoader.DEFAULT_PRESET_OWNER,
                 "Presets",
                 aliasRegistry
             );
@@ -91,7 +93,7 @@ public final class CommandRegistryState {
 
     public static void initMacroStorage(Path serverConfigDir) {
         Path macroPath = serverConfigDir.resolve("buildpali_macros.json");
-        dev.buildpali.core.platform.fabric.v1_21_1.service.MacroService.getInstance().initStorage(macroPath);
+        MacroService.getInstance().initStorage(macroPath);
     }
 
     public static void saveAliases() {

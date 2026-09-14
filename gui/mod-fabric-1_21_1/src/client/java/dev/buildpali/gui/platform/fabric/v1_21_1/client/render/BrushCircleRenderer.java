@@ -12,6 +12,8 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
+import net.minecraft.util.hit.HitResult;
 
 /**
  * 브러시 반경 원형 HUD 렌더러.
@@ -55,11 +57,11 @@ public final class BrushCircleRenderer {
 
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc == null) return;
-        BlockHitResult blockHit = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.getCurrentHit();
-        if (blockHit == null || blockHit.getType() == net.minecraft.util.hit.HitResult.Type.MISS) {
+        BlockHitResult blockHit = ViewportRaycastManager.getCurrentHit();
+        if (blockHit == null || blockHit.getType() == HitResult.Type.MISS) {
             if (mc.crosshairTarget instanceof BlockHitResult fallback) blockHit = fallback;
         }
-        if (blockHit == null || blockHit.getType() == net.minecraft.util.hit.HitResult.Type.MISS) return;
+        if (blockHit == null || blockHit.getType() == HitResult.Type.MISS) return;
 
         VertexConsumerProvider consumers = context.consumers();
         MatrixStack matrices = context.matrixStack();

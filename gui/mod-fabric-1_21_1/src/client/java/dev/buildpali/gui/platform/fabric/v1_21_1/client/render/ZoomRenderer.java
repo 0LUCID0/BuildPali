@@ -4,6 +4,14 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.pool.ObjectPoolManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.font.TextRenderer;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.GameRenderer;
+import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
+import net.minecraft.text.Text;
 
 /**
  * 줌 렌더링 관리
@@ -60,20 +68,20 @@ public class ZoomRenderer {
         float v0 = 1.0f - (srcY0 / fbHeight);
         float v1 = 1.0f - (srcY1 / fbHeight);
 
-        com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.render.GameRenderer::getPositionTexProgram);
-        com.mojang.blaze3d.systems.RenderSystem.setShaderTexture(0, client.getFramebuffer().getColorAttachment());
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        RenderSystem.setShader(GameRenderer::getPositionTexProgram);
+        RenderSystem.setShaderTexture(0, client.getFramebuffer().getColorAttachment());
+        RenderSystem.enableBlend();
 
         org.joml.Matrix4f matrix = context.getMatrices().peek().getPositionMatrix();
-        net.minecraft.client.render.BufferBuilder buffer = net.minecraft.client.render.Tessellator.getInstance()
-            .begin(net.minecraft.client.render.VertexFormat.DrawMode.QUADS,
-                   net.minecraft.client.render.VertexFormats.POSITION_TEXTURE);
+        BufferBuilder buffer = Tessellator.getInstance()
+            .begin(VertexFormat.DrawMode.QUADS,
+                   VertexFormats.POSITION_TEXTURE);
         buffer.vertex(matrix, centerX, centerY + centerHeight, 0).texture(u0, v1);
         buffer.vertex(matrix, centerX + centerWidth, centerY + centerHeight, 0).texture(u1, v1);
         buffer.vertex(matrix, centerX + centerWidth, centerY, 0).texture(u1, v0);
         buffer.vertex(matrix, centerX, centerY, 0).texture(u0, v0);
-        net.minecraft.client.render.BufferRenderer.drawWithGlobalProgram(buffer.end());
-        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+        BufferRenderer.drawWithGlobalProgram(buffer.end());
+        RenderSystem.disableBlend();
     }
 
     /**
@@ -85,7 +93,7 @@ public class ZoomRenderer {
         StringBuilder zoomBuilder = ObjectPoolManager.acquireStringBuilder();
         zoomBuilder.append("Zoom: ");
         appendOneDecimal(zoomBuilder, zoomPercent);
-        zoomBuilder.append("% (").append(net.minecraft.text.Text.translatable("gui.render.zoom_scale").getString()).append(": ");
+        zoomBuilder.append("% (").append(Text.translatable("gui.render.zoom_scale").getString()).append(": ");
         appendOneDecimal(zoomBuilder, zoom);
         zoomBuilder.append(")");
         String zoomText = zoomBuilder.toString();

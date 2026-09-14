@@ -26,6 +26,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Map;
+import dev.buildpali.api.world.Block;
 
 /**
  * {@code /bp gen feature} and {@code /bp gen structure} — WorldEdit's /feature and
@@ -161,7 +162,7 @@ public final class VanillaGeneration {
 
     /** Hands {@code sink} the overlay's cells that differ from the world; returns how many. */
     public static int writeChanges(OverlayStructureWorld overlay, ServerWorld world,
-                                   java.util.function.BiConsumer<BlockPos3i, dev.buildpali.api.world.Block> sink) {
+                                   java.util.function.BiConsumer<BlockPos3i, Block> sink) {
         Map<BlockState, Map<String, String>> props = new java.util.HashMap<>();
         int written = 0;
         for (Map.Entry<BlockPos, BlockState> e : overlay.states().entrySet()) {

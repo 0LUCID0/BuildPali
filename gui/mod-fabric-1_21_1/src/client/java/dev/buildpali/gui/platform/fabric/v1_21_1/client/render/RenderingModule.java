@@ -9,6 +9,7 @@ import net.minecraft.client.font.TextRenderer;
 import net.minecraft.item.ItemStack;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import net.minecraft.text.Text;
 
 /**
  * GUI 렌더링 로직 모듈화 - UIThemeManager 통합
@@ -136,7 +137,7 @@ public class RenderingModule {
         context.fill(buttonX + buttonWidth - 1, buttonY, buttonX + buttonWidth, buttonY + buttonHeight, borderColor);
 
         // 버튼 텍스트
-        context.drawCenteredTextWithShadow(textRenderer, net.minecraft.text.Text.translatable("gui.render.functional_block").getString(), buttonX + buttonWidth / 2,
+        context.drawCenteredTextWithShadow(textRenderer, Text.translatable("gui.render.functional_block").getString(), buttonX + buttonWidth / 2,
             buttonY + (buttonHeight - textRenderer.fontHeight) / 2, textColor);
     }
 

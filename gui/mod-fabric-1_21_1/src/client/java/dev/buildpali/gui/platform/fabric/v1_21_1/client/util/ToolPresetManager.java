@@ -7,6 +7,7 @@ import net.minecraft.text.Text;
 
 import java.util.ArrayList;
 import java.util.List;
+import dev.buildpali.gui.integration.GuiEditorPackets;
 
 /**
  * : 도구 프리셋 관리자.
@@ -62,7 +63,7 @@ public final class ToolPresetManager {
         if (client == null || client.player == null
                 || client.player.networkHandler == null) return;
 
-        dev.buildpali.gui.integration.GuiEditorPackets.bpCommand(command.startsWith("bp ") ? command.substring(3) : command);
+        GuiEditorPackets.bpCommand(command.startsWith("bp ") ? command.substring(3) : command);
         EditorState.get().pushJob("preset: " + command);
         notify(Text.translatable("gui.preset.activated", (index + 1), data.getSlotName(index)));
 

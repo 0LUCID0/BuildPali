@@ -10,6 +10,14 @@ import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.screen.*;
 import net.minecraft.text.Text;
+import net.minecraft.client.gui.screen.ingame.AnvilScreen;
+import net.minecraft.client.gui.screen.ingame.CartographyTableScreen;
+import net.minecraft.client.gui.screen.ingame.CraftingScreen;
+import net.minecraft.client.gui.screen.ingame.EnchantmentScreen;
+import net.minecraft.client.gui.screen.ingame.LoomScreen;
+import net.minecraft.client.gui.screen.ingame.SmithingScreen;
+import net.minecraft.client.gui.screen.ingame.StonecutterScreen;
+import net.minecraft.screen.ScreenHandler;
 
 @Environment(EnvType.CLIENT)
 public class FunctionalBlocksPanel {
@@ -148,49 +156,49 @@ public class FunctionalBlocksPanel {
         switch (index) {
             case 0: {
                 CraftingScreenHandler handler = new CraftingScreenHandler(0, playerInventory, context);
-                openHandledScreen(client, handler, new net.minecraft.client.gui.screen.ingame.CraftingScreen(
+                openHandledScreen(client, handler, new CraftingScreen(
                     handler, playerInventory, Text.translatable("container.crafting")
                 ));
                 break;
             }
             case 1: {
                 AnvilScreenHandler handler = new AnvilScreenHandler(0, playerInventory, context);
-                openHandledScreen(client, handler, new net.minecraft.client.gui.screen.ingame.AnvilScreen(
+                openHandledScreen(client, handler, new AnvilScreen(
                     handler, playerInventory, Text.translatable("container.repair")
                 ));
                 break;
             }
             case 2: {
                 CustomEnchantmentScreenHandler handler = new CustomEnchantmentScreenHandler(0, playerInventory, context, enchantmentPower);
-                openHandledScreen(client, handler, new net.minecraft.client.gui.screen.ingame.EnchantmentScreen(
+                openHandledScreen(client, handler, new EnchantmentScreen(
                     handler, playerInventory, Text.translatable("container.enchant")
                 ));
                 break;
             }
             case 3: {
                 SmithingScreenHandler handler = new SmithingScreenHandler(0, playerInventory, context);
-                openHandledScreen(client, handler, new net.minecraft.client.gui.screen.ingame.SmithingScreen(
+                openHandledScreen(client, handler, new SmithingScreen(
                     handler, playerInventory, Text.translatable("container.upgrade")
                 ));
                 break;
             }
             case 4: {
                 CartographyTableScreenHandler handler = new CartographyTableScreenHandler(0, playerInventory, context);
-                openHandledScreen(client, handler, new net.minecraft.client.gui.screen.ingame.CartographyTableScreen(
+                openHandledScreen(client, handler, new CartographyTableScreen(
                     handler, playerInventory, Text.translatable("container.cartography_table")
                 ));
                 break;
             }
             case 5: {
                 LoomScreenHandler handler = new LoomScreenHandler(0, playerInventory, context);
-                openHandledScreen(client, handler, new net.minecraft.client.gui.screen.ingame.LoomScreen(
+                openHandledScreen(client, handler, new LoomScreen(
                     handler, playerInventory, Text.translatable("container.loom")
                 ));
                 break;
             }
             case 6: {
                 StonecutterScreenHandler handler = new StonecutterScreenHandler(0, playerInventory, context);
-                openHandledScreen(client, handler, new net.minecraft.client.gui.screen.ingame.StonecutterScreen(
+                openHandledScreen(client, handler, new StonecutterScreen(
                     handler, playerInventory, Text.translatable("container.stonecutter")
                 ));
                 break;
@@ -198,7 +206,7 @@ public class FunctionalBlocksPanel {
         }
     }
 
-    private static void openHandledScreen(MinecraftClient client, net.minecraft.screen.ScreenHandler handler, HandledScreen<?> screen) {
+    private static void openHandledScreen(MinecraftClient client, ScreenHandler handler, HandledScreen<?> screen) {
         client.player.currentScreenHandler = handler;
         client.setScreen(screen);
 

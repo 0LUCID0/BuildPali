@@ -7,6 +7,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 
 /**
  * 카메라 제어 - 줌, 회전, 이동 기능
@@ -102,7 +103,7 @@ public class CameraController {
         client.player.setVelocity(0, 0, 0);
 
         if (client.player.networkHandler != null) {
-            client.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndOnGround(
+            client.player.networkHandler.sendPacket(new PlayerMoveC2SPacket.PositionAndOnGround(
                 newX, newY, newZ, client.player.isOnGround()
             ));
         }
@@ -230,7 +231,7 @@ public class CameraController {
         client.player.setVelocity(0, 0, 0);
 
         if (client.player.networkHandler != null) {
-            client.player.networkHandler.sendPacket(new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndOnGround(
+            client.player.networkHandler.sendPacket(new PlayerMoveC2SPacket.PositionAndOnGround(
                 newX, newY, newZ, client.player.isOnGround()
             ));
         }

@@ -4,6 +4,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer;
 
 /**
  * High-level bridge and facade between GUI and Core command system.
@@ -101,6 +102,26 @@ public class CommandBuilder {
         SelectionCommandHelper.sendSelChunkExpandCommand();
     }
 
+    public static void sendSelExpandVertCommand() {
+        SelectionCommandHelper.sendSelExpandVertCommand();
+    }
+
+    public static void sendSelInsetCommand(int amount) {
+        SelectionCommandHelper.sendSelInsetCommand(amount);
+    }
+
+    public static void sendSelOutsetCommand(int amount) {
+        SelectionCommandHelper.sendSelOutsetCommand(amount);
+    }
+
+    public static void sendSelShiftCommand(int amount, String direction) {
+        SelectionCommandHelper.sendSelShiftCommand(amount, direction);
+    }
+
+    public static void sendSelTrimCommand(String mask) {
+        SelectionCommandHelper.sendSelTrimCommand(mask);
+    }
+
     // ═══════════════ CLIPBOARD & HISTORY ═══════════════
 
     public static void sendCopyCommand() {
@@ -125,7 +146,7 @@ public class CommandBuilder {
         // Paste where the preview shows it (the face under the cursor); only with no
         // preview anchor fall back to the player's position, as /bp clip paste does.
         BlockPos anchor = EditorState.get().clipboardPreviewActive
-            ? dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer.pasteAnchor()
+            ? GhostBlockRenderer.pasteAnchor()
             : null;
         if (anchor != null) {
             GuiEditorPackets.pasteAt(anchor);
@@ -299,6 +320,82 @@ public class CommandBuilder {
 
     public static void sendSignTextUpdateCommand(String l1, String l2, String l3, String l4) {
         EditCommandHelper.sendSignTextUpdateCommand(l1, l2, l3, l4);
+    }
+
+    public static void sendOutlineCommand(String block) {
+        EditCommandHelper.sendOutlineCommand(block);
+    }
+
+    public static void sendCenterCommand(String block) {
+        EditCommandHelper.sendCenterCommand(block);
+    }
+
+    public static void sendSwapCommand(String b1, String b2) {
+        EditCommandHelper.sendSwapCommand(b1, b2);
+    }
+
+    public static void sendRemapCommand(String from, String to) {
+        EditCommandHelper.sendRemapCommand(from, to);
+    }
+
+    public static void sendFloraCommand(double density) {
+        EditCommandHelper.sendFloraCommand(density);
+    }
+
+    public static void sendForestCommand(String treeType, double density) {
+        EditCommandHelper.sendForestCommand(treeType, density);
+    }
+
+    public static void sendGreenCommand() {
+        EditCommandHelper.sendGreenCommand();
+    }
+
+    public static void sendSnowCommand() {
+        EditCommandHelper.sendSnowCommand();
+    }
+
+    public static void sendThawCommand() {
+        EditCommandHelper.sendThawCommand();
+    }
+
+    public static void sendLayCommand(String pattern) {
+        EditCommandHelper.sendLayCommand(pattern);
+    }
+
+    public static void sendFallCommand() {
+        EditCommandHelper.sendFallCommand();
+    }
+
+    public static void sendRegenCommand() {
+        EditCommandHelper.sendRegenCommand();
+    }
+
+    public static void sendFixBlocksCommand() {
+        EditCommandHelper.sendFixBlocksCommand();
+    }
+
+    public static void sendRelightCommand() {
+        EditCommandHelper.sendRelightCommand();
+    }
+
+    public static void sendSetLightCommand(String type, int level) {
+        EditCommandHelper.sendSetLightCommand(type, level);
+    }
+
+    public static void sendRemoveLightingCommand() {
+        EditCommandHelper.sendRemoveLightingCommand();
+    }
+
+    public static void sendButcherCommand(int radius) {
+        EditCommandHelper.sendButcherCommand(radius);
+    }
+
+    public static void sendRemoveNearCommand(String block, int radius) {
+        EditCommandHelper.sendRemoveNearCommand(block, radius);
+    }
+
+    public static void sendReplaceNearCommand(int radius, String from, String to) {
+        EditCommandHelper.sendReplaceNearCommand(radius, from, to);
     }
 
     // ═══════════════ GENERATE COMMANDS ═══════════════

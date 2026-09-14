@@ -6,6 +6,7 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.item.ItemStack;
+import net.minecraft.text.Text;
 
 /**
  * 패널 마우스 및 키보드 입력 핸들러
@@ -89,7 +90,7 @@ public class PanelInputHandler {
             CommandBuilder.sendAiCommand(
                 "",
                 state.aiPrompt.isEmpty() ? "build" : state.aiPrompt);
-            state.aiStatus = net.minecraft.text.Text.translatable("gui.ai.section.processing").getString();
+            state.aiStatus = Text.translatable("gui.ai.section.processing").getString();
             return true;
         }
 

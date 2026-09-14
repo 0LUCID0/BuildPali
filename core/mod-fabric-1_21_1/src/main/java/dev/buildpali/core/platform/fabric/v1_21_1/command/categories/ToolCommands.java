@@ -19,6 +19,11 @@ import java.util.Locale;
 import java.util.Map;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
+import dev.buildpali.core.logic.edit.mask.MaskParser;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace;
+import net.minecraft.command.CommandSource;
+import net.minecraft.command.argument.IdentifierArgumentType;
+import net.minecraft.registry.RegistryKeys;
 
 /**
  * Tool commands - manage all WorldEdit-style tools.
@@ -104,17 +109,17 @@ public final class ToolCommands {
         for (String kind : new String[]{"featureplacer", "structureplacer"}) {
             boolean feature = kind.equals("featureplacer");
             tool.then(CommandManager.literal(kind)
-                .then(CommandManager.argument("id", net.minecraft.command.argument.IdentifierArgumentType.identifier())
+                .then(CommandManager.argument("id", IdentifierArgumentType.identifier())
                     .suggests((ctx, builder) -> {
                         try {
-                            return net.minecraft.command.CommandSource.suggestIdentifiers(ctx.getSource().getRegistryManager()
-                                .get(feature ? net.minecraft.registry.RegistryKeys.CONFIGURED_FEATURE : net.minecraft.registry.RegistryKeys.STRUCTURE).getIds(), builder);
+                            return CommandSource.suggestIdentifiers(ctx.getSource().getRegistryManager()
+                                .get(feature ? RegistryKeys.CONFIGURED_FEATURE : RegistryKeys.STRUCTURE).getIds(), builder);
                         } catch (Exception ignored) {
                             return builder.buildFuture();
                         }
                     })
                     .executes(ctx -> bind(ctx, feature ? ToolType.FEATURE : ToolType.STRUCTURE,
-                        net.minecraft.command.argument.IdentifierArgumentType.getIdentifier(ctx, "id").toString()))));
+                        IdentifierArgumentType.getIdentifier(ctx, "id").toString()))));
         }
 
         // /bp tool target <block|face|point> [offset], /bp tool targetoffset <n> — FastAsyncWorldEdit's //target and
@@ -139,16 +144,16 @@ public final class ToolCommands {
                 var player = ctx.getSource().getPlayer();
                 if (player == null) return 0;
                 player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.range.set", "range",
-                    String.valueOf(dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.range(player))), false);
+                    String.valueOf(ToolTrace.range(player))), false);
                 return 1;
             })
-            .then(CommandManager.argument("range", IntegerArgumentType.integer(1, dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.MAX_RANGE))
+            .then(CommandManager.argument("range", IntegerArgumentType.integer(1, ToolTrace.MAX_RANGE))
                 .executes(ctx -> {
                     var player = ctx.getSource().getPlayer();
                     if (player == null) return 0;
-                    dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.setRange(player, IntegerArgumentType.getInteger(ctx, "range"));
+                    ToolTrace.setRange(player, IntegerArgumentType.getInteger(ctx, "range"));
                     player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.range.set", "range",
-                        String.valueOf(dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.range(player))), false);
+                        String.valueOf(ToolTrace.range(player))), false);
                     return 1;
                 })));
 
@@ -267,18 +272,18 @@ public final class ToolCommands {
     private static int setTarget(CommandContext<ServerCommandSource> ctx, String mode, Integer offset) {
         var player = ctx.getSource().getPlayer();
         if (player == null) return 0;
-        dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.Target target =
-            dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.target(player);
+        ToolTrace.Target target =
+            ToolTrace.target(player);
         if (mode != null) {
             try {
-                target = dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.Target.valueOf(mode.toUpperCase(Locale.ROOT));
+                target = ToolTrace.Target.valueOf(mode.toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException e) {
                 ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.tool.target.unknown", "mode", mode));
                 return 0;
             }
         }
-        int off = offset != null ? offset : dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.offset(player);
-        dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.setTarget(player, target, off);
+        int off = offset != null ? offset : ToolTrace.offset(player);
+        ToolTrace.setTarget(player, target, off);
         player.sendMessage(BuildPaliCoreFabricMod.msg("msg.tool.target.set", "mode", target.name().toLowerCase(Locale.ROOT),
             "offset", String.valueOf(off)), false);
         return 1;
@@ -289,14 +294,14 @@ public final class ToolCommands {
         if (player == null) return 0;
         if (mask != null && !mask.isBlank()) {
             try {
-                dev.buildpali.core.logic.edit.mask.MaskParser.parse(mask.trim());
+                MaskParser.parse(mask.trim());
             } catch (RuntimeException e) {
                 ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid mask: " + e.getMessage()));
                 return 0;
             }
         }
-        dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.setMask(player, mask);
-        String now = dev.buildpali.core.platform.fabric.v1_21_1.service.ToolTrace.mask(player);
+        ToolTrace.setMask(player, mask);
+        String now = ToolTrace.mask(player);
         player.sendMessage(now == null
             ? BuildPaliCoreFabricMod.msg("msg.tool.tracemask.cleared")
             : BuildPaliCoreFabricMod.msg("msg.tool.tracemask.set", "mask", now), false);
@@ -306,7 +311,7 @@ public final class ToolCommands {
     private static int bindStacker(CommandContext<ServerCommandSource> ctx, int range, String mask) {
         if (mask != null && !mask.isBlank()) {
             try {
-                dev.buildpali.core.logic.edit.mask.MaskParser.parse(mask.trim());
+                MaskParser.parse(mask.trim());
             } catch (RuntimeException e) {
                 ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", "Invalid mask: " + e.getMessage()));
                 return 0;
