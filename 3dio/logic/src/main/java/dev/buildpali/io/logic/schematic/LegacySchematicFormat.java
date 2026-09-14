@@ -90,6 +90,7 @@ public class LegacySchematicFormat {
 
             byte[] blocksArr = (byte[]) root.get("Blocks");
             byte[] addArr    = (byte[]) root.get("AddBlocks"); // optional
+            byte[] dataArr   = (byte[]) root.get("Data");      // metadata / damage
             if (blocksArr == null) throw new IOException("Missing Blocks array");
 
             Map<BlockPos3i, String> result = new LinkedHashMap<>();
@@ -104,8 +105,10 @@ public class LegacySchematicFormat {
                     else              legacyId |= (addByte & 0xF0) << 4;
                 }
 
+                int meta = (dataArr != null && i < dataArr.length) ? (dataArr[i] & 0xFF) : 0;
+
                 if (legacyId != 0) {
-                    String modernId = legacyToModern(legacyId);
+                    String modernId = legacyToModern(legacyId, meta);
                     if (modernId != null) {
                         result.put(new BlockPos3i(x, y, z), modernId);
                     }
@@ -147,13 +150,15 @@ public class LegacySchematicFormat {
         int size = wl * h;
 
         byte[] blockData = new byte[size];
+        byte[] metaData  = new byte[size];
 
         for (Map.Entry<BlockPos3i, String> e : blocks.entrySet()) {
             BlockPos3i p = e.getKey();
             int idx = p.getY() * wl + p.getZ() * w + p.getX();
-            int legacyId = modernToLegacy(e.getValue());
-            if (legacyId > 0 && legacyId <= 255 && idx < size) {
-                blockData[idx] = (byte) legacyId;
+            int[] leg = modernToLegacy(e.getValue());
+            if (leg[0] > 0 && leg[0] <= 255 && idx < size) {
+                blockData[idx] = (byte) leg[0];
+                metaData[idx]  = (byte) (leg[1] & 0x0F);
             }
         }
 
@@ -177,9 +182,9 @@ public class LegacySchematicFormat {
             dos.writeByte(TAG_BYTEARRAY); dos.writeUTF("Blocks");
             dos.writeInt(blockData.length); dos.write(blockData);
 
-            // Data (all zeros)
+            // Data (metadata)
             dos.writeByte(TAG_BYTEARRAY); dos.writeUTF("Data");
-            dos.writeInt(blockData.length); dos.write(new byte[blockData.length]);
+            dos.writeInt(metaData.length); dos.write(metaData);
 
             // TileEntities (empty list)
             dos.writeByte(TAG_LIST); dos.writeUTF("TileEntities");
@@ -211,6 +216,9 @@ public class LegacySchematicFormat {
     // Only the most common blocks are listed; unknown IDs map to stone.
     // =========================================================================
 
+    private static final Map<String, String> TABLE = new HashMap<>(2048);
+    private static final Map<String, Integer> MODERN_TO_LEGACY_ID = new HashMap<>(2048);
+    private static final Map<String, Integer> MODERN_TO_LEGACY_META = new HashMap<>(2048);
     private static final String[] LEGACY_TO_MODERN = new String[4096];
     private static final Map<String, Integer> MODERN_TO_LEGACY = new HashMap<>(256);
     static {
@@ -324,20 +332,80 @@ public class LegacySchematicFormat {
                 }
             }
         }
+
+        // Comprehensive legacy id:meta mapping table from legacy-mappings/legacy_1_12.json
+        try {
+            InputStream is = LegacySchematicFormat.class.getClassLoader().getResourceAsStream("legacy-mappings/legacy_1_12.json");
+            if (is != null) {
+                try (Reader r = new InputStreamReader(is, java.nio.charset.StandardCharsets.UTF_8)) {
+                    com.google.gson.Gson g = new com.google.gson.Gson();
+                    java.lang.reflect.Type type = new com.google.gson.reflect.TypeToken<Map<String, String>>() {}.getType();
+                    Map<String, String> loaded = g.fromJson(r, type);
+                    if (loaded != null) {
+                        TABLE.putAll(loaded);
+                        for (Map.Entry<String, String> entry : loaded.entrySet()) {
+                            String k = entry.getKey();
+                            String target = entry.getValue();
+                            if (k.contains(":")) {
+                                String[] parts = k.split(":");
+                                try {
+                                    int legId = Integer.parseInt(parts[0]);
+                                    int meta = Integer.parseInt(parts[1]);
+                                    if (!MODERN_TO_LEGACY_ID.containsKey(target)) {
+                                        MODERN_TO_LEGACY_ID.put(target, legId);
+                                        MODERN_TO_LEGACY_META.put(target, meta);
+                                    }
+                                    String bare = target.contains("[") ? target.substring(0, target.indexOf('[')) : target;
+                                    if (!MODERN_TO_LEGACY_ID.containsKey(bare)) {
+                                        MODERN_TO_LEGACY_ID.put(bare, legId);
+                                        MODERN_TO_LEGACY_META.put(bare, meta);
+                                    }
+                                } catch (NumberFormatException ignored) {}
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
     }
 
-    private static String legacyToModern(int id) {
-        if (id < 0 || id >= LEGACY_TO_MODERN.length) return "minecraft:stone";
-        String s = LEGACY_TO_MODERN[id];
-        return s != null ? s : "minecraft:stone";
+    public static String legacyToModern(int id, int meta) {
+        String key = id + ":" + meta;
+        String mapped = TABLE.get(key);
+        if (mapped != null) return mapped;
+        mapped = TABLE.get(id + ":0");
+        if (mapped != null) return mapped;
+        mapped = TABLE.get(String.valueOf(id));
+        if (mapped != null) return mapped;
+        if (id >= 0 && id < LEGACY_TO_MODERN.length && LEGACY_TO_MODERN[id] != null) {
+            return LEGACY_TO_MODERN[id];
+        }
+        return "minecraft:stone";
     }
 
-    private static int modernToLegacy(String id) {
-        if (id == null) return 0;
-        Integer leg = MODERN_TO_LEGACY.get(id);
-        if (leg != null) return leg;
-        String normalized = id.contains(":") ? id : "minecraft:" + id;
-        return MODERN_TO_LEGACY.getOrDefault(normalized, 1);
+    public static String legacyToModern(int id) {
+        return legacyToModern(id, 0);
+    }
+
+    public static int[] modernToLegacy(String id) {
+        if (id == null) return new int[]{0, 0};
+        String norm = id.contains(":") ? id : "minecraft:" + id;
+        Integer leg = MODERN_TO_LEGACY_ID.get(norm);
+        Integer meta = MODERN_TO_LEGACY_META.get(norm);
+        if (leg != null) {
+            return new int[]{leg, meta != null ? meta : 0};
+        }
+        String bare = norm.contains("[") ? norm.substring(0, norm.indexOf('[')) : norm;
+        leg = MODERN_TO_LEGACY_ID.get(bare);
+        meta = MODERN_TO_LEGACY_META.get(bare);
+        if (leg != null) {
+            return new int[]{leg, meta != null ? meta : 0};
+        }
+        Integer fallbackLeg = MODERN_TO_LEGACY.get(bare);
+        if (fallbackLeg != null) {
+            return new int[]{fallbackLeg, 0};
+        }
+        return new int[]{1, 0};
     }
 }
 

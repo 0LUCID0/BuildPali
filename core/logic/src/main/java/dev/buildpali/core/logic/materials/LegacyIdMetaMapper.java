@@ -75,9 +75,12 @@ public class LegacyIdMetaMapper implements MaterialMapper {
         // If still empty, fallback to classpath resource
         if (table.isEmpty()) {
             try {
-                InputStream is = LegacyIdMetaMapper.class.getClassLoader().getResourceAsStream("legacy-mappings/legacy_1_7.json");
+                InputStream is = LegacyIdMetaMapper.class.getClassLoader().getResourceAsStream("legacy-mappings/legacy_1_12.json");
+                if (is == null) {
+                    is = LegacyIdMetaMapper.class.getClassLoader().getResourceAsStream("legacy-mappings/legacy_1_7.json");
+                }
                 if (is != null) {
-                    try (Reader r = new InputStreamReader(is)) {
+                    try (Reader r = new InputStreamReader(is, java.nio.charset.StandardCharsets.UTF_8)) {
                         Gson g = new Gson();
                         Type type = new TypeToken<Map<String, String>>(){}.getType();
                         Map<String, String> loaded = g.fromJson(r, type);
@@ -114,6 +117,11 @@ public class LegacyIdMetaMapper implements MaterialMapper {
 
         String mapped = table.get(norm);
         if (mapped != null) return mapped;
+
+        if (!norm.contains(":")) {
+            mapped = table.get(norm + ":0");
+            if (mapped != null) return mapped;
+        }
 
         // If numeric legacy pattern (id:meta) and policy allows fallback, generate on-demand placeholder
         try {
