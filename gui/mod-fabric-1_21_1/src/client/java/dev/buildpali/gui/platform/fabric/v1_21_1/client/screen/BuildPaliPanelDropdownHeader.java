@@ -53,6 +53,13 @@ public final class BuildPaliPanelDropdownHeader {
         new PanelMenuItem(DockablePanel.PanelType.PROPERTIES, "gui.dropdown_header.properties.title", "gui.dropdown_header.properties.desc", GuiIconResources.CLIPBOARD),
         new PanelMenuItem(DockablePanel.PanelType.HISTORY, "gui.dropdown_header.history.title", "gui.dropdown_header.history.desc", GuiIconResources.HISTORY),
         new PanelMenuItem(DockablePanel.PanelType.REGION_INFO, "gui.dropdown_header.region.title", "gui.dropdown_header.region.desc", GuiIconResources.HELP),
+        new PanelMenuItem(DockablePanel.PanelType.OBJECT, "gui.dropdown_header.object.title", "gui.dropdown_header.object.desc", GuiIconResources.SETBLOCK),
+        new PanelMenuItem(DockablePanel.PanelType.GENERATE, "gui.dropdown_header.gen.title", "gui.dropdown_header.gen.desc", GuiIconResources.TOOLS),
+        new PanelMenuItem(DockablePanel.PanelType.SELECTION, "gui.dropdown_header.sel.title", "gui.dropdown_header.sel.desc", GuiIconResources.HELP),
+        new PanelMenuItem(DockablePanel.PanelType.SHAPE, "gui.dropdown_header.shape.title", "gui.dropdown_header.shape.desc", GuiIconResources.MATERIAL),
+        new PanelMenuItem(DockablePanel.PanelType.OPERATIONS, "gui.dropdown_header.operations.title", "gui.dropdown_header.operations.desc", GuiIconResources.SETBLOCK),
+        new PanelMenuItem(DockablePanel.PanelType.BRUSH, "gui.dropdown_header.brush.title", "gui.dropdown_header.brush.desc", GuiIconResources.BRUSH),
+        new PanelMenuItem(DockablePanel.PanelType.CLIPBOARD, "gui.dropdown_header.clip.title", "gui.dropdown_header.clip.desc", GuiIconResources.CLIPBOARD),
         new PanelMenuItem(DockablePanel.PanelType.TERRAIN, "gui.dropdown_header.terrain.title", "gui.dropdown_header.terrain.desc", GuiIconResources.WORLD),
         new PanelMenuItem(DockablePanel.PanelType.IO, "gui.dropdown_header.io.title", "gui.dropdown_header.io.desc", GuiIconResources.TOOLS),
         new PanelMenuItem(DockablePanel.PanelType.WORLD, "gui.dropdown_header.world.title", "gui.dropdown_header.world.desc", GuiIconResources.SETTINGS),
@@ -193,7 +200,10 @@ public final class BuildPaliPanelDropdownHeader {
                 popover.child(w(itemBtn));
             }
 
-            root.child(popover);
+            int maxH = mainScreen != null ? Math.max(120, mainScreen.height - 80) : 240;
+            var scroll = Containers.verticalScroll(Sizing.fill(100), Sizing.fixed(Math.min(maxH, MENU_ITEMS.length * 24 + 8)), popover);
+            scroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
+            root.child(scroll);
         }
 
         return root;

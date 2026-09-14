@@ -76,6 +76,8 @@ public class PanelViews {
             case BIOME       -> PanelViews::buildBiomeView;
             case CREATIVE, INVENTORY -> PanelViews::buildPaletteView;
             case MONITORING  -> PanelViews::buildJobsAndSystemView;
+            case OBJECT      -> PanelViews::buildObjectView;
+            case GENERATE    -> PanelViews::buildGenerateView;
             default          -> (c, m, r) -> c.child(infoLabel(Text.translatable("gui.panel.loaded", type.getDisplayName()).getString()));
         };
     }
@@ -1171,17 +1173,13 @@ public class PanelViews {
                 if (onRebuild != null) onRebuild.run();
             }));
         content.child(fullWidthBtn(Text.translatable("gui.panel.text.place").getString(), b -> {
-            var mc = MinecraftClient.getInstance();
-            if (mc.player == null) return;
-            BlockPos anchor;
-            if (mc.crosshairTarget instanceof BlockHitResult bhr
-                    && bhr.getType() == HitResult.Type.BLOCK) {
-                anchor = bhr.getBlockPos().offset(bhr.getSide());   // in front of the face you aim at
-            } else {
-                anchor = mc.player.getBlockPos();
+            BlockPos anchor = CommandContextHelper.getCrosshairTarget();
+            if (anchor == null) {
+                EditorState.get().showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
+                return;
             }
             float yaw = EditorCameraManager.isActive()
-                ? EditorCameraManager.getYaw(1f) : mc.player.getYaw();
+                ? EditorCameraManager.getYaw(1f) : 0f;
             String facing = Direction.fromRotation(yaw).asString();
             String material = st.shapePreviewMaterial == null || st.shapePreviewMaterial.isBlank() ? "stone" : st.shapePreviewMaterial;
             GuiEditorPackets.text(st.textToolText.replace('|', '\n'), material, st.textToolScale, st.textToolDepth,
@@ -1268,10 +1266,11 @@ public class PanelViews {
             }));
         content.child(fullWidthBtn(
             Text.translatable("gui.panel.sym.origin_here").getString(), b -> {
-                BlockPos aimed = CommandBuilder.getCrosshairTarget();
-                var mc = MinecraftClient.getInstance();
-                BlockPos at = aimed != null ? aimed : (mc.player != null ? mc.player.getBlockPos() : null);
-                if (at == null) return;
+                BlockPos at = CommandBuilder.getCrosshairTarget();
+                if (at == null) {
+                    st.showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
+                    return;
+                }
                 MirrorModeManager.setOrigin(at);
                 st.showToast(Text.translatable("gui.panel.sym.origin_set", at.getX(), at.getY(), at.getZ()).getString(), false);
             }));
@@ -1366,25 +1365,90 @@ public class PanelViews {
         return cmd;
     }
 
+    private static String currentGenType = "tree";
+    private static String currentGenTreeSpecies = "oak";
+    private static String currentGenOreMaterial = "iron_ore";
+    private static int currentGenOreSize = 8;
+    private static int currentGenOreCount = 16;
+    private static String currentGenNoiseType = "perlin";
+    private static double currentGenNoiseScale = 0.05;
+    private static double currentGenCavesThreshold = 0.5;
+    private static String currentGenMazeMaterial = "stone";
+    private static int currentGenMazeCorridor = 3;
+    private static int currentGenMazeWallHeight = 1;
+    private static String currentGenMazeAlgo = "backtracker";
+
     public static void buildGenerateView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        // 생성 도구: 생성 종류만 고르면 즉시 실행.
+        content.child(sectionHeader(Text.translatable("gui.panel.gen.header").getString()));
+
         content.child(infoLabel(Text.translatable("gui.panel.gen.type").getString()));
-        content.child(optionChips(new String[]{
+        String[] genTypes = { "tree", "ore", "noise", "caves", "maze" };
+        String[] genLabels = {
             Text.translatable("gui.panel.gen.tree").getString(),
             Text.translatable("gui.panel.gen.ore").getString(),
             Text.translatable("gui.panel.gen.noise").getString(),
             Text.translatable("gui.panel.gen.caves").getString(),
             Text.translatable("gui.panel.gen.maze").getString()
-        }, i -> {
-            switch (i) {
-                case 0 -> CommandBuilder.sendGenTreeCommand("oak");
-                case 1 -> CommandBuilder.sendGenOreCommand("iron_ore", 8, 16);
-                case 2 -> CommandBuilder.sendGenNoiseCommand("perlin", 0.05);
-                case 3 -> CommandBuilder.sendGenCavesCommand(0.5);
-                default -> CommandBuilder.sendGenMazeCommand("stone", 3, 1, "backtracker");
-            }
+        };
+        content.child(optionChips(genLabels, i -> {
+            currentGenType = genTypes[Math.min(i, genTypes.length - 1)];
+            if (onRebuild != null) onRebuild.run();
         }));
-        // WorldEdit's /feature and /structure: any vanilla feature or structure, on the block looked at
+
+        content.child(separator());
+        switch (currentGenType) {
+            case "tree" -> {
+                content.child(infoLabel(Text.translatable("gui.panel.gen.tree_species").getString()));
+                String[] species = { "oak", "birch", "spruce", "jungle", "acacia", "dark_oak", "cherry", "mangrove" };
+                content.child(optionChips(species, spIdx -> currentGenTreeSpecies = species[spIdx]));
+                content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_tree").getString(), b -> {
+                    CommandBuilder.sendGenTreeCommand(currentGenTreeSpecies);
+                }));
+            }
+            case "ore" -> {
+                content.child(infoLabel(Text.translatable("gui.panel.gen.ore_material").getString()));
+                var oreBox = Components.textBox(Sizing.fill(100), currentGenOreMaterial);
+                oreBox.onChanged().subscribe(v -> currentGenOreMaterial = (v == null || v.isBlank()) ? "iron_ore" : v.trim());
+                content.child(w(oreBox));
+                content.child(buildSliderRow(Text.translatable("gui.panel.gen.ore_size").getString(), 1, 32, currentGenOreSize, v -> currentGenOreSize = v));
+                content.child(buildSliderRow(Text.translatable("gui.panel.gen.ore_count").getString(), 1, 64, currentGenOreCount, v -> currentGenOreCount = v));
+                content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_ore").getString(), b -> {
+                    CommandBuilder.sendGenOreCommand(currentGenOreMaterial, currentGenOreSize, currentGenOreCount);
+                }));
+            }
+            case "noise" -> {
+                content.child(infoLabel(Text.translatable("gui.panel.gen.noise_type").getString()));
+                String[] noises = { "perlin", "simplex", "voronoi" };
+                content.child(optionChips(noises, nIdx -> currentGenNoiseType = noises[nIdx]));
+                content.child(buildSliderRow(Text.translatable("gui.panel.gen.noise_scale").getString(), 1, 50, (int)(currentGenNoiseScale * 100), v -> currentGenNoiseScale = v / 100.0));
+                content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_noise").getString(), b -> {
+                    CommandBuilder.sendGenNoiseCommand(currentGenNoiseType, currentGenNoiseScale);
+                }));
+            }
+            case "caves" -> {
+                content.child(infoLabel(Text.translatable("gui.panel.gen.caves_threshold").getString()));
+                content.child(buildSliderRow(Text.translatable("gui.panel.gen.caves_threshold").getString(), 1, 10, (int)(currentGenCavesThreshold * 10), v -> currentGenCavesThreshold = v / 10.0));
+                content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_caves").getString(), b -> {
+                    CommandBuilder.sendGenCavesCommand(currentGenCavesThreshold);
+                }));
+            }
+            case "maze" -> {
+                content.child(infoLabel(Text.translatable("gui.panel.gen.maze_material").getString()));
+                var mazeMat = Components.textBox(Sizing.fill(100), currentGenMazeMaterial);
+                mazeMat.onChanged().subscribe(v -> currentGenMazeMaterial = (v == null || v.isBlank()) ? "stone" : v.trim());
+                content.child(w(mazeMat));
+                content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_corridor").getString(), 1, 10, currentGenMazeCorridor, v -> currentGenMazeCorridor = v));
+                content.child(buildSliderRow(Text.translatable("gui.panel.gen.maze_height").getString(), 1, 10, currentGenMazeWallHeight, v -> currentGenMazeWallHeight = v));
+                String[] algos = { "backtracker", "kruskal", "prim" };
+                content.child(optionChips(algos, aIdx -> currentGenMazeAlgo = algos[aIdx]));
+                content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_maze").getString(), b -> {
+                    CommandBuilder.sendGenMazeCommand(currentGenMazeMaterial, currentGenMazeCorridor, currentGenMazeWallHeight, currentGenMazeAlgo);
+                }));
+            }
+        }
+
+        // WorldEdit's /feature and /structure: 3D 뷰포트 레이캐스트 타겟 기준 배치
+        content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.gen.vanilla").getString()));
         var vanillaBox = Components.textBox(Sizing.fill(100), "minecraft:fancy_oak");
         content.child(w(vanillaBox));
@@ -1394,6 +1458,100 @@ public class PanelViews {
             Text.translatable("gui.panel.gen.vanilla.structure").getString(),
                 b -> GuiEditorPackets.bpCommand(vanillaGenCommand("structure", vanillaBox.getText()))));
         content.child(fullWidthBtn(Text.translatable("gui.panel.terrain.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(4)));
+    }
+
+    private static boolean objectCopyMode = false;
+
+    public static void buildObjectView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        WorldEditorPanelState s = WorldEditorPanelState.get();
+
+        // 1. 객체 탐지 및 선택 (Detection & Select)
+        content.child(sectionHeader(Text.translatable("gui.panel.object.header").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.object.select_desc").getString()));
+
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.object.target").getString(), b -> CommandBuilder.sendObjectTargetCommand(),
+            Text.translatable("gui.panel.object.scan").getString(), b -> CommandBuilder.sendObjectScanCommand(15)
+        ));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.object.prev").getString(), b -> CommandBuilder.sendObjectPrevCommand(),
+            Text.translatable("gui.panel.object.next").getString(), b -> CommandBuilder.sendObjectNextCommand()
+        ));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.object.deselect").getString(), b -> CommandBuilder.sendObjectDeselectCommand(),
+            Text.translatable("gui.panel.object.info").getString(), b -> CommandBuilder.sendObjectInfoCommand()
+        ));
+
+        // 2. 객체 이동 (Transform Move)
+        content.child(separator());
+        content.child(sectionHeader(Text.translatable("gui.panel.object.move_header").getString()));
+        content.child(buildSliderRow(Text.translatable("gui.panel.object.step").getString(), 1, 32,
+            s != null ? s.objMoveStep : 1, v -> { if (s != null) s.objMoveStep = v; }));
+
+        content.child(fullWidthBtn(
+            objectCopyMode ? Text.translatable("gui.panel.object.copy_on").getString() : Text.translatable("gui.panel.object.copy_off").getString(),
+            b -> {
+                objectCopyMode = !objectCopyMode;
+                if (onRebuild != null) onRebuild.run();
+            }
+        ));
+
+        int step = s != null ? s.objMoveStep : 1;
+        content.child(halfBtnRow(
+            "-X " + Text.translatable("gui.panel.object.move").getString(), b -> CommandBuilder.sendObjectMoveCommand(-step, 0, 0, objectCopyMode),
+            "+X " + Text.translatable("gui.panel.object.move").getString(), b -> CommandBuilder.sendObjectMoveCommand(step, 0, 0, objectCopyMode)
+        ));
+        content.child(halfBtnRow(
+            "-Y " + Text.translatable("gui.panel.object.move").getString(), b -> CommandBuilder.sendObjectMoveCommand(0, -step, 0, objectCopyMode),
+            "+Y " + Text.translatable("gui.panel.object.move").getString(), b -> CommandBuilder.sendObjectMoveCommand(0, step, 0, objectCopyMode)
+        ));
+        content.child(halfBtnRow(
+            "-Z " + Text.translatable("gui.panel.object.move").getString(), b -> CommandBuilder.sendObjectMoveCommand(0, 0, -step, objectCopyMode),
+            "+Z " + Text.translatable("gui.panel.object.move").getString(), b -> CommandBuilder.sendObjectMoveCommand(0, 0, step, objectCopyMode)
+        ));
+
+        // 3. 회전 및 반전 (Rotate & Flip)
+        content.child(separator());
+        content.child(sectionHeader(Text.translatable("gui.panel.object.rot_flip_header").getString()));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.object.rotate_90").getString(), b -> CommandBuilder.sendObjectRotateCommand(90)));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.object.flip_x").getString(), b -> CommandBuilder.sendObjectFlipCommand("x"),
+            Text.translatable("gui.panel.object.flip_y").getString(), b -> CommandBuilder.sendObjectFlipCommand("y")
+        ));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.object.flip_z").getString(), b -> CommandBuilder.sendObjectFlipCommand("z")));
+
+        // 4. 복제 및 삭제 (Clone & Delete)
+        content.child(separator());
+        content.child(sectionHeader(Text.translatable("gui.panel.object.manage_header").getString()));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.object.clone").getString(), b -> CommandBuilder.sendObjectCloneCommand(),
+            Text.translatable("gui.panel.object.delete").getString(), b -> CommandBuilder.sendObjectDeleteCommand()
+        ));
+
+        // 5. 재질 치환 (Replace Material)
+        content.child(separator());
+        content.child(sectionHeader(Text.translatable("gui.panel.object.replace_header").getString()));
+        var fromBox = Components.textBox(Sizing.fill(100), s != null ? s.objReplaceFrom : "stone");
+        fromBox.onChanged().subscribe(val -> { if (s != null) s.objReplaceFrom = val.trim(); });
+        var toBox = Components.textBox(Sizing.fill(100), s != null ? s.objReplaceTo : "deepslate");
+        toBox.onChanged().subscribe(val -> { if (s != null) s.objReplaceTo = val.trim(); });
+        content.child(w(fromBox));
+        content.child(w(toBox));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.object.replace_btn").getString(), b -> {
+            String from = s != null ? s.objReplaceFrom : fromBox.getText().trim();
+            String to = s != null ? s.objReplaceTo : toBox.getText().trim();
+            CommandBuilder.sendObjectReplaceCommand(from, to);
+        }));
+
+        // 6. 절차적 레시피 반복 (Recipe Repeat)
+        content.child(separator());
+        content.child(sectionHeader(Text.translatable("gui.panel.object.repeat_header").getString()));
+        content.child(buildSliderRow(Text.translatable("gui.panel.object.repeat_count").getString(), 1, 16,
+            s != null ? s.objRepeatCount : 4, v -> { if (s != null) s.objRepeatCount = v; }));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.object.repeat_btn").getString(), b -> {
+            int cnt = s != null ? s.objRepeatCount : 4;
+            CommandBuilder.sendObjectRecipeRepeatCommand(cnt);
+        }));
     }
 
     public static void buildSelectionView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
@@ -1911,10 +2069,11 @@ public class PanelViews {
         boolean shown = AnnotationStore.isVisible();
         content.child(halfBtnRow(
             Text.translatable("gui.panel.notes.add").getString(), b -> {
-                var mc = MinecraftClient.getInstance();
-                BlockPos at = mc.crosshairTarget instanceof BlockHitResult bhr
-                        && bhr.getType() == HitResult.Type.BLOCK
-                    ? bhr.getBlockPos() : (mc.player != null ? mc.player.getBlockPos() : null);
+                BlockPos at = CommandContextHelper.getCrosshairTarget();
+                if (at == null) {
+                    EditorState.get().showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
+                    return;
+                }
                 if (AnnotationStore.add(noteBox.getText(), at)
                         && onRebuild != null) onRebuild.run();
             },
@@ -2116,25 +2275,28 @@ public class PanelViews {
         content.child(buildSliderRow(Text.translatable("gui.panel.display.yaw").getString(), 0, 23,
             Math.clamp(st.displayYaw / 15, 0, 23), v -> st.displayYaw = v * 15));
         content.child(fullWidthBtn(Text.translatable("gui.panel.display.place").getString(), b -> {
-            var mc = MinecraftClient.getInstance();
-            if (mc.player == null) return;
-            BlockPos at = mc.crosshairTarget instanceof BlockHitResult bhr
-                    && bhr.getType() == HitResult.Type.BLOCK
-                ? bhr.getBlockPos().offset(bhr.getSide()) : mc.player.getBlockPos();
+            BlockPos at = CommandContextHelper.getCrosshairTarget();
+            if (at == null) {
+                st.showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
+                return;
+            }
             GuiEditorPackets.displaySpawn(at, st.displayKind, st.displayContent, st.displayScaleTenths / 10f, st.displayYaw);
         }));
-        // the displays near you: pick one to change or remove it
+        // the displays near targeted block or camera
         var mc = MinecraftClient.getInstance();
-        if (mc.world == null || mc.player == null) return;
-        var near = mc.world.getEntitiesByClass(DisplayEntity.class,
-            mc.player.getBoundingBox().expand(24), e -> true);
-        near.sort(java.util.Comparator.comparingDouble(e -> e.squaredDistanceTo(mc.player)));
+        if (mc.world == null) return;
+        BlockPos centerPos = CommandContextHelper.getCrosshairTarget();
+        if (centerPos == null) return;
+        final BlockPos sortCenter = centerPos;
+        var searchBox = new net.minecraft.util.math.Box(sortCenter).expand(24);
+        var near = mc.world.getEntitiesByClass(DisplayEntity.class, searchBox, e -> true);
+        near.sort(java.util.Comparator.comparingDouble(e -> e.squaredDistanceTo(sortCenter.getX(), sortCenter.getY(), sortCenter.getZ())));
         if (near.isEmpty()) content.child(infoLabel(Text.translatable("gui.panel.display.none").getString()));
         for (int i = 0; i < Math.min(8, near.size()); i++) {
             var e = near.get(i);
             boolean sel = e.getUuid().equals(st.displaySelected);
             String label = (sel ? "§e▸ " : "§7• ") + e.getType().getName().getString()
-                + " §8" + String.format(java.util.Locale.ROOT, "%.0fm", Math.sqrt(e.squaredDistanceTo(mc.player)));
+                + " §8" + String.format(java.util.Locale.ROOT, "%.0fm", Math.sqrt(e.squaredDistanceTo(sortCenter.getX(), sortCenter.getY(), sortCenter.getZ())));
             content.child(fullWidthBtn(label, b -> {
                 st.displaySelected = e.getUuid();
                 if (onRebuild != null) onRebuild.run();
@@ -2154,16 +2316,83 @@ public class PanelViews {
 
     public static void buildNbtView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.nbt.header").getString()));
+
+        var mc = MinecraftClient.getInstance();
+        BlockPos target = CommandContextHelper.getCrosshairTarget();
+
+        if (mc.world != null && target != null) {
+            var state = mc.world.getBlockState(target);
+            var block = state.getBlock();
+            Identifier id = Registries.BLOCK.getId(block);
+
+            // Block Target Info Card
+            FlowLayout infoCard = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+            infoCard.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG));
+            infoCard.padding(Insets.of(4));
+            infoCard.gap(2);
+
+            infoCard.child(Components.label(Text.literal("§6" + block.getName().getString() + " §8(" + id.getPath() + ")")));
+            infoCard.child(Components.label(Text.literal("§7Pos: §f" + target.getX() + ", " + target.getY() + ", " + target.getZ())));
+            content.child(infoCard);
+
+            // Properties list
+            var props = state.getProperties();
+            if (!props.isEmpty()) {
+                content.child(infoLabel(Text.translatable("gui.panel.nbt.properties_header").getString()));
+                for (var prop : props) {
+                    var val = state.get(prop);
+                    FlowLayout propRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+                    propRow.gap(4);
+                    propRow.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+
+                    propRow.child(Components.label(Text.literal("§b" + prop.getName() + ": §f" + val.toString())).sizing(Sizing.expand(), Sizing.content()));
+
+                    var cycleBtn = Components.button(Text.literal("⟳"), b -> {
+                        CommandBuilder.sendQuickStateFlipCommand(prop.getName());
+                        if (onRebuild != null) onRebuild.run();
+                    });
+                    size(cycleBtn, Sizing.fixed(24), Sizing.fixed(18));
+                    propRow.child(w(cycleBtn));
+                    content.child(propRow);
+                }
+            } else {
+                content.child(infoLabel(Text.translatable("gui.panel.nbt.no_properties").getString()));
+            }
+
+            // Tile Entity check
+            var be = mc.world.getBlockEntity(target);
+            if (be != null) {
+                Identifier beId = Registries.BLOCK_ENTITY_TYPE.getId(be.getType());
+                content.child(separator());
+                content.child(sectionHeader(Text.translatable("gui.panel.nbt.block_entity").getString()));
+                content.child(infoLabel("§e" + (beId != null ? beId.toString() : "Block Entity")));
+            }
+        } else {
+            content.child(infoLabel(Text.translatable("gui.panel.nbt.no_target_hint").getString()));
+        }
+
+        // Quick state flip shortcuts
+        content.child(separator());
+        content.child(sectionHeader(Text.translatable("gui.panel.nbt.quick_flip_header").getString()));
         content.child(halfBtnRow(
             Text.translatable("gui.panel.nbt.flip_half").getString(), b -> CommandBuilder.sendQuickStateFlipCommand("half"),
             Text.translatable("gui.panel.nbt.rotate_facing").getString(), b -> CommandBuilder.sendQuickStateFlipCommand("facing")
         ));
+        content.child(halfBtnRow(
+            "Axis ⟳", b -> CommandBuilder.sendQuickStateFlipCommand("axis"),
+            "Waterlogged ⟳", b -> CommandBuilder.sendQuickStateFlipCommand("waterlogged")
+        ));
+
+        // Sign text editor
+        content.child(separator());
         content.child(infoLabel(Text.translatable("gui.panel.nbt.sign_editor").getString()));
         var l1 = Components.textBox(Sizing.fill(100), "BuildPali");
         var l2 = Components.textBox(Sizing.fill(100), "Studio 2.0");
         content.child(w(l1));
         content.child(w(l2));
         content.child(fullWidthBtn(Text.translatable("gui.panel.nbt.apply_sign").getString(), b -> CommandBuilder.sendSignTextUpdateCommand(l1.getText(), l2.getText(), "", "")));
+
+        // Display Entity section
         displaySection(content, onRebuild);
     }
 
@@ -2242,6 +2471,34 @@ public class PanelViews {
 
     public static void buildRegionInfoView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.region.header").getString()));
+
+        EditorState st = EditorState.get();
+        if (st.selectionPos1 != null && st.selectionPos2 != null) {
+            int w = Math.abs(st.selectionPos2.getX() - st.selectionPos1.getX()) + 1;
+            int h = Math.abs(st.selectionPos2.getY() - st.selectionPos1.getY()) + 1;
+            int d = Math.abs(st.selectionPos2.getZ() - st.selectionPos1.getZ()) + 1;
+            long vol = (long) w * h * d;
+
+            FlowLayout statsCard = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+            statsCard.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG));
+            statsCard.padding(Insets.of(6));
+            statsCard.gap(3);
+
+            statsCard.child(Components.label(Text.literal("§6" + Text.translatable("gui.panel.sel.vol_format", w, h, d, vol).getString())));
+            statsCard.child(Components.label(Text.literal("§7Pos1: §f" + st.selectionPos1.getX() + ", " + st.selectionPos1.getY() + ", " + st.selectionPos1.getZ())));
+            statsCard.child(Components.label(Text.literal("§7Pos2: §f" + st.selectionPos2.getX() + ", " + st.selectionPos2.getY() + ", " + st.selectionPos2.getZ())));
+            int cx = (st.selectionPos1.getX() + st.selectionPos2.getX()) / 2;
+            int cy = (st.selectionPos1.getY() + st.selectionPos2.getY()) / 2;
+            int cz = (st.selectionPos1.getZ() + st.selectionPos2.getZ()) / 2;
+            statsCard.child(Components.label(Text.literal("§7Center: §b" + cx + ", " + cy + ", " + cz)));
+
+            content.child(statsCard);
+        } else {
+            content.child(infoLabel(Text.translatable("gui.panel.region.no_selection").getString()));
+        }
+
+        content.child(separator());
+        content.child(sectionHeader(Text.translatable("gui.panel.region.actions").getString()));
         content.child(halfBtnRow(
             Text.translatable("gui.panel.region.size").getString(), b -> CommandBuilder.sendRegionSizeCommand(),
             Text.translatable("gui.panel.region.center").getString(), b -> CommandBuilder.sendRegionCenterCommand()
