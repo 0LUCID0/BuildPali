@@ -59,26 +59,36 @@ public class PanelViews {
     public static BPPanelView getPanelView(DockablePanel.PanelType type) {
         if (type == null) return (c, m, r) -> c.child(infoLabel(Text.translatable("gui.panel.no_panel").getString()));
         return switch (type) {
-            case AI          -> PanelViews::buildAiView;
-            case TERRAIN     -> PanelViews::buildTerrainView;
-            case IO          -> PanelViews::buildIoView;
-            case SELECTION   -> PanelViews::buildSelectionView;
-            case SHAPE       -> PanelViews::buildShapeView;
-            case BRUSH       -> PanelViews::buildBrushView;
-            case NBT_EDITOR, PROPERTIES -> PanelViews::buildNbtView;
-            case HISTORY     -> PanelViews::buildHistoryView;
-            case CLIPBOARD   -> PanelViews::buildClipboardView;
-            case OPERATIONS  -> PanelViews::buildOperationsView;
-            case PATTERN     -> PanelViews::buildPatternView;
-            case MASK        -> PanelViews::buildMaskView;
-            case REGION_INFO -> PanelViews::buildRegionInfoView;
-            case WORLD       -> PanelViews::buildWorldView;
-            case BIOME       -> PanelViews::buildBiomeView;
-            case CREATIVE, INVENTORY -> PanelViews::buildPaletteView;
-            case MONITORING  -> PanelViews::buildJobsAndSystemView;
-            case OBJECT      -> PanelViews::buildObjectView;
-            case GENERATE    -> PanelViews::buildGenerateView;
-            default          -> (c, m, r) -> c.child(infoLabel(Text.translatable("gui.panel.loaded", type.getDisplayName()).getString()));
+            case AI                     -> PanelViews::buildAiView;
+            case TERRAIN                -> PanelViews::buildTerrainView;
+            case IO                     -> PanelViews::buildIoView;
+            case SELECTION              -> PanelViews::buildSelectionView;
+            case SHAPE                  -> PanelViews::buildShapeView;
+            case BRUSH                  -> PanelViews::buildBrushView;
+            case NBT_EDITOR, PROPERTIES, BLOCK_STATE_INSPECTOR -> PanelViews::buildNbtView;
+            case HISTORY                -> PanelViews::buildHistoryView;
+            case CLIPBOARD              -> PanelViews::buildClipboardView;
+            case OPERATIONS             -> PanelViews::buildOperationsView;
+            case PATTERN                -> PanelViews::buildPatternView;
+            case MASK                   -> PanelViews::buildMaskView;
+            case REGION_INFO            -> PanelViews::buildRegionInfoView;
+            case WORLD                  -> PanelViews::buildWorldView;
+            case BIOME                  -> PanelViews::buildBiomeView;
+            case CREATIVE, INVENTORY    -> PanelViews::buildPaletteView;
+            case MONITORING             -> PanelViews::buildJobsAndSystemView;
+            case OBJECT                 -> PanelViews::buildObjectView;
+            case GENERATE               -> PanelViews::buildGenerateView;
+            case SETTINGS               -> PanelViews::buildSettingsView;
+            case ENTITY_MANAGER         -> PanelViews::buildEntityManagerView;
+            case GRADIENT_BUILDER       -> PanelViews::buildGradientView;
+            case COLOR_FILTER           -> PanelViews::buildColorFilterView;
+            case PROPERTY_FILTER        -> PanelViews::buildPropertyFilterView;
+            case CUSTOM_COLLECTION      -> PanelViews::buildCustomCollectionView;
+            case PALETTE_MANAGER        -> PanelViews::buildPaletteManagerView;
+            case BLOCK_HISTORY          -> PanelViews::buildBlockHistoryView;
+            case BLOCK_VIEWPORT_3D      -> PanelViews::buildBlockViewport3dView;
+            case RECIPE_VIEWER          -> PanelViews::buildRecipeViewerView;
+            default                     -> (c, m, r) -> c.child(infoLabel(Text.translatable("gui.panel.loaded", type.getDisplayName()).getString()));
         };
     }
 
@@ -2694,5 +2704,626 @@ public class PanelViews {
         aliasBtnRow.child(w(regBtn));
         aliasBtnRow.child(w(listBtn));
         content.child(aliasBtnRow);
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // [SETTINGS] Quick Settings Dock View
+    // ══════════════════════════════════════════════════════════════════════════
+    public static void buildSettingsView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        content.child(sectionHeader(Text.translatable("gui.panel.settings.header").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.settings.desc").getString()));
+
+        EditorState st = EditorState.get();
+
+        content.child(infoLabel(Text.translatable("gui.panel.settings.theme_label").getString()));
+        FlowLayout themeRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
+        themeRow.gap(2);
+        String[] themeNames = {
+            Text.translatable("gui.settings.theme.preset.dark").getString(),
+            Text.translatable("gui.settings.theme.preset.cyber").getString(),
+            Text.translatable("gui.settings.theme.preset.minimal").getString(),
+            Text.translatable("gui.settings.theme.preset.light").getString()
+        };
+        for (int i = 0; i < 4; i++) {
+            final int presetIdx = i;
+            var btn = Components.button(Text.literal(themeNames[i]), b -> {
+                EditorStyle.setPreset(presetIdx);
+                if (onRebuild != null) onRebuild.run();
+            });
+            size(btn, Sizing.expand(25), Sizing.fixed(20));
+            themeRow.child(w(btn));
+        }
+        content.child(themeRow);
+
+        content.child(buildSliderRow(
+            Text.translatable("gui.panel.settings.glass_opacity").getString(),
+            10, 100, st.panelGlassOpacity > 0 ? st.panelGlassOpacity : 85, "%",
+            v -> {
+                st.panelGlassOpacity = v;
+                EditorStyle.setOpacity(v);
+            }
+        ));
+
+        content.child(halfBtnRow(
+            st.previewEnabled ? Text.translatable("gui.panel.settings.preview_on").getString() : Text.translatable("gui.panel.settings.preview_off").getString(),
+            b -> {
+                st.previewEnabled = !st.previewEnabled;
+                if (onRebuild != null) onRebuild.run();
+            },
+            st.autoSave ? Text.translatable("gui.panel.settings.autosave_on").getString() : Text.translatable("gui.panel.settings.autosave_off").getString(),
+            b -> {
+                st.autoSave = !st.autoSave;
+                if (onRebuild != null) onRebuild.run();
+            }
+        ));
+
+        content.child(buildSliderRow(
+            Text.translatable("gui.panel.settings.speed").getString(),
+            1, 50, st.speedTenths,
+            v -> st.speedTenths = v
+        ));
+
+        content.child(separator());
+        content.child(fullWidthBtn(Text.translatable("gui.panel.settings.open_modal").getString(), b -> {
+            if (mainScreen != null) mainScreen.openSettingsModal();
+        }));
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // [ENTITY_MANAGER] Viewport-Targeted Entity Manager
+    // ══════════════════════════════════════════════════════════════════════════
+    private static int entityScanRadius = 16;
+    private static String entityFilterType = "all";
+
+    public static void buildEntityManagerView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        content.child(sectionHeader(Text.translatable("gui.panel.entity.header").getString()));
+
+        BlockPos target = CommandContextHelper.getCrosshairTarget();
+        if (target != null) {
+            FlowLayout card = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+            card.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG));
+            card.padding(Insets.of(4));
+            card.gap(2);
+            card.child(Components.label(Text.literal("§6" + Text.translatable("gui.panel.entity.target_pos", target.getX(), target.getY(), target.getZ()).getString())));
+            content.child(card);
+        } else {
+            content.child(infoLabel(Text.translatable("gui.panel.common.no_target").getString()));
+        }
+
+        content.child(buildSliderRow(Text.translatable("gui.panel.entity.radius").getString(), 2, 64, entityScanRadius, "m", v -> entityScanRadius = v));
+
+        content.child(infoLabel(Text.translatable("gui.panel.entity.filter_label").getString()));
+        String[] filters = {"all", "monsters", "animals", "items", "displays"};
+        content.child(optionChips(filters, idx -> {
+            entityFilterType = filters[idx];
+            EditorState.get().showToast(Text.translatable("gui.panel.entity.filter_selected", entityFilterType).getString(), false);
+        }));
+
+        content.child(separator());
+        content.child(sectionHeader(Text.translatable("gui.panel.entity.actions_header").getString()));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.entity.count_btn").getString(), b -> CommandBuilder.sendCommand("entity count " + entityScanRadius),
+            Text.translatable("gui.panel.entity.kill_radius_btn").getString(), b -> CommandBuilder.sendCommand("entity kill " + entityFilterType + " " + entityScanRadius)
+        ));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.entity.kill_sel_btn").getString(), b -> CommandBuilder.sendCommand("entity kill sel"),
+            Text.translatable("gui.panel.entity.kill_items_btn").getString(), b -> CommandBuilder.sendCommand("kill @e[type=item,distance=.." + entityScanRadius + "]")
+        ));
+
+        if (target != null) {
+            content.child(separator());
+            content.child(sectionHeader(Text.translatable("gui.panel.entity.spawn_header").getString()));
+            FlowLayout spawnRow1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
+            spawnRow1.gap(2);
+            var villagerBtn = Components.button(Text.literal("Villager"), b -> CommandBuilder.sendCommand("summon villager " + target.getX() + " " + (target.getY() + 1) + " " + target.getZ()));
+            size(villagerBtn, Sizing.expand(33), Sizing.fixed(20));
+            var zombieBtn = Components.button(Text.literal("Zombie"), b -> CommandBuilder.sendCommand("summon zombie " + target.getX() + " " + (target.getY() + 1) + " " + target.getZ()));
+            size(zombieBtn, Sizing.expand(33), Sizing.fixed(20));
+            var armorStandBtn = Components.button(Text.literal("Armor Stand"), b -> CommandBuilder.sendCommand("summon armor_stand " + target.getX() + " " + (target.getY() + 1) + " " + target.getZ()));
+            size(armorStandBtn, Sizing.expand(34), Sizing.fixed(20));
+            spawnRow1.child(w(villagerBtn));
+            spawnRow1.child(w(zombieBtn));
+            spawnRow1.child(w(armorStandBtn));
+            content.child(spawnRow1);
+
+            FlowLayout spawnRow2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
+            spawnRow2.gap(2);
+            var displayBtn = Components.button(Text.literal("Block Display"), b -> CommandBuilder.sendCommand("summon block_display " + target.getX() + " " + (target.getY() + 1) + " " + target.getZ()));
+            size(displayBtn, Sizing.expand(50), Sizing.fixed(20));
+            var textDisplayBtn = Components.button(Text.literal("Text Display"), b -> CommandBuilder.sendCommand("summon text_display " + target.getX() + " " + (target.getY() + 1) + " " + target.getZ()));
+            size(textDisplayBtn, Sizing.expand(50), Sizing.fixed(20));
+            spawnRow2.child(w(displayBtn));
+            spawnRow2.child(w(textDisplayBtn));
+            content.child(spawnRow2);
+        }
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // [GRADIENT_BUILDER] Gradient Generator View
+    // ══════════════════════════════════════════════════════════════════════════
+    private static String gradientStartBlock = "minecraft:stone";
+    private static String gradientEndBlock = "minecraft:deepslate";
+    private static String gradientAxis = "y";
+    private static int gradientSteps = 5;
+
+    public static void buildGradientView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        content.child(sectionHeader(Text.translatable("gui.panel.gradient.header").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.gradient.desc").getString()));
+
+        FlowLayout startRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        startRow.gap(4);
+        startRow.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+        startRow.child(Components.label(Text.translatable("gui.panel.gradient.start_label")).color(io.wispforest.owo.ui.core.Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))));
+        var startBox = Components.textBox(Sizing.expand(), gradientStartBlock);
+        startBox.onChanged().subscribe(s -> gradientStartBlock = s.trim());
+        startRow.child(w(startBox));
+        content.child(startRow);
+
+        FlowLayout endRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        endRow.gap(4);
+        endRow.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+        endRow.child(Components.label(Text.translatable("gui.panel.gradient.end_label")).color(io.wispforest.owo.ui.core.Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))));
+        var endBox = Components.textBox(Sizing.expand(), gradientEndBlock);
+        endBox.onChanged().subscribe(s -> gradientEndBlock = s.trim());
+        endRow.child(w(endBox));
+        content.child(endRow);
+
+        content.child(infoLabel(Text.translatable("gui.panel.gradient.axis_label").getString()));
+        String[] axes = {"Y (Vertical)", "X (East-West)", "Z (North-South)"};
+        content.child(optionChips(axes, idx -> {
+            gradientAxis = switch (idx) { case 1 -> "x"; case 2 -> "z"; default -> "y"; };
+        }));
+
+        content.child(buildSliderRow(Text.translatable("gui.panel.gradient.steps").getString(), 2, 16, gradientSteps, v -> gradientSteps = v));
+
+        content.child(separator());
+        content.child(sectionHeader(Text.translatable("gui.panel.gradient.presets_header").getString()));
+        content.child(halfBtnRow(
+            "Stone ➔ Deepslate", b -> {
+                startBox.setText("minecraft:stone");
+                endBox.setText("minecraft:deepslate");
+                gradientStartBlock = "minecraft:stone";
+                gradientEndBlock = "minecraft:deepslate";
+            },
+            "Sand ➔ Terracotta", b -> {
+                startBox.setText("minecraft:sand");
+                endBox.setText("minecraft:orange_terracotta");
+                gradientStartBlock = "minecraft:sand";
+                gradientEndBlock = "minecraft:orange_terracotta";
+            }
+        ));
+        content.child(halfBtnRow(
+            "Dirt ➔ Moss", b -> {
+                startBox.setText("minecraft:dirt");
+                endBox.setText("minecraft:moss_block");
+                gradientStartBlock = "minecraft:dirt";
+                gradientEndBlock = "minecraft:moss_block";
+            },
+            "Prismarine ➔ Dark", b -> {
+                startBox.setText("minecraft:prismarine");
+                endBox.setText("minecraft:dark_prismarine");
+                gradientStartBlock = "minecraft:prismarine";
+                gradientEndBlock = "minecraft:dark_prismarine";
+            }
+        ));
+
+        content.child(separator());
+        content.child(fullWidthBtn(Text.translatable("gui.panel.gradient.apply_btn").getString(), b -> {
+            CommandBuilder.sendCommand("set gradient(#" + gradientAxis + "," + gradientStartBlock + "," + gradientEndBlock + ")");
+            EditorState.get().showToast(Text.translatable("gui.toast.gradient_applied").getString(), false);
+        }));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.gradient.set_pattern_btn").getString(), b -> {
+            CommandBuilder.sendCommand("pat gradient(#" + gradientAxis + "," + gradientStartBlock + "," + gradientEndBlock + ")");
+            EditorState.get().showToast(Text.translatable("gui.toast.gradient_pattern_set").getString(), false);
+        }));
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // [COLOR_FILTER] 16 Minecraft Colors Palette Filter
+    // ══════════════════════════════════════════════════════════════════════════
+    private static int selectedColorIndex = 0;
+    private static final String[] COLOR_NAMES = {
+        "white", "orange", "magenta", "light_blue",
+        "yellow", "lime", "pink", "gray",
+        "light_gray", "cyan", "purple", "blue",
+        "brown", "green", "red", "black"
+    };
+    private static final int[] COLOR_ARGB = {
+        0xFFF9FFFE, 0xFFF9801D, 0xFFC74EBD, 0xFF3AB3DA,
+        0xFFFED83D, 0xFF80C71F, 0xFFF38BAA, 0xFF474F52,
+        0xFF9D9D97, 0xFF169C9C, 0xFF8932B8, 0xFF3C44AA,
+        0xFF835432, 0xFF5E7C16, 0xFFB02E26, 0xFF1D1D21
+    };
+
+    public static void buildColorFilterView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        content.child(sectionHeader(Text.translatable("gui.panel.color.header").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.color.desc").getString()));
+
+        for (int row = 0; row < 4; row++) {
+            FlowLayout swatchRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
+            swatchRow.gap(2);
+            for (int col = 0; col < 4; col++) {
+                final int idx = row * 4 + col;
+                boolean selected = (idx == selectedColorIndex);
+                var btn = Components.button(Text.literal(selected ? "✔" : ""), b -> {
+                    selectedColorIndex = idx;
+                    if (onRebuild != null) onRebuild.run();
+                });
+                size(btn, Sizing.expand(25), Sizing.fixed(20));
+                btn.renderer((context, button, delta) -> {
+                    int x = button.getX(), y = button.getY(), w = button.getWidth(), h = button.getHeight();
+                    int border = selected ? 0xFFFFFFFF : 0xFF3A3A3A;
+                    context.fill(x, y, x + w, y + h, border);
+                    context.fill(x + 1, y + 1, x + w - 1, y + h - 1, COLOR_ARGB[idx]);
+                    if (selected) {
+                        int trColor = (idx == 0 || idx == 4) ? 0xFF000000 : 0xFFFFFFFF;
+                        context.drawText(MinecraftClient.getInstance().textRenderer, "✔", x + (w - 8) / 2, y + (h - 8) / 2, trColor, false);
+                    }
+                });
+                UIButtonStyler.markCustomRenderer(btn);
+                tooltip(btn, Text.literal(COLOR_NAMES[idx]));
+                swatchRow.child(w(btn));
+            }
+            content.child(swatchRow);
+        }
+
+        String curColor = COLOR_NAMES[selectedColorIndex];
+        FlowLayout selCard = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        selCard.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG));
+        selCard.padding(Insets.of(4));
+        selCard.gap(2);
+        selCard.child(Components.label(Text.literal("§6" + Text.translatable("gui.panel.color.active_label", curColor).getString())));
+        content.child(selCard);
+
+        content.child(separator());
+        content.child(sectionHeader(Text.translatable("gui.panel.color.actions_header").getString()));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.color.mask_color").getString(), b -> {
+                CommandBuilder.sendGlobalMaskCommand("*_" + curColor + "_*");
+                EditorState.get().showToast(Text.translatable("gui.toast.mask_set", "*_" + curColor + "_*").getString(), false);
+            },
+            Text.translatable("gui.panel.color.clear_mask").getString(), b -> CommandBuilder.sendGlobalMaskCommand("")
+        ));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.color.fill_concrete").getString(), b -> CommandBuilder.sendCommand("set minecraft:" + curColor + "_concrete"),
+            Text.translatable("gui.panel.color.fill_wool").getString(), b -> CommandBuilder.sendCommand("set minecraft:" + curColor + "_wool")
+        ));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.color.fill_glass").getString(), b -> CommandBuilder.sendCommand("set minecraft:" + curColor + "_stained_glass"),
+            Text.translatable("gui.panel.color.fill_terracotta").getString(), b -> CommandBuilder.sendCommand("set minecraft:" + curColor + "_terracotta")
+        ));
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // [PROPERTY_FILTER] BlockState Property Mask & Filter
+    // ══════════════════════════════════════════════════════════════════════════
+    private static String activePropertyFilter = "waterlogged=true";
+
+    public static void buildPropertyFilterView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        content.child(sectionHeader(Text.translatable("gui.panel.prop_filter.header").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.prop_filter.desc").getString()));
+
+        var propBox = Components.textBox(Sizing.fill(100), activePropertyFilter);
+        propBox.onChanged().subscribe(s -> activePropertyFilter = s.trim());
+        content.child(w(propBox));
+
+        content.child(infoLabel(Text.translatable("gui.panel.prop_filter.presets_label").getString()));
+        String[] propPresets = {
+            "waterlogged=true", "waterlogged=false",
+            "facing=north", "facing=up",
+            "axis=y", "lit=true",
+            "open=true", "half=top"
+        };
+        for (int i = 0; i < propPresets.length; i += 2) {
+            final String p1 = propPresets[i];
+            final String p2 = (i + 1 < propPresets.length) ? propPresets[i + 1] : null;
+            if (p2 != null) {
+                content.child(halfBtnRow(
+                    p1, b -> { propBox.setText(p1); activePropertyFilter = p1; },
+                    p2, b -> { propBox.setText(p2); activePropertyFilter = p2; }
+                ));
+            } else {
+                content.child(fullWidthBtn(p1, b -> { propBox.setText(p1); activePropertyFilter = p1; }));
+            }
+        }
+
+        content.child(separator());
+        content.child(sectionHeader(Text.translatable("gui.panel.prop_filter.actions_header").getString()));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.prop_filter.apply_mask").getString(), b -> {
+                CommandBuilder.sendGlobalMaskCommand("[" + activePropertyFilter + "]");
+                EditorState.get().showToast(Text.translatable("gui.toast.mask_set", "[" + activePropertyFilter + "]").getString(), false);
+            },
+            Text.translatable("gui.panel.prop_filter.invert_mask").getString(), b -> {
+                CommandBuilder.sendGlobalMaskCommand("![" + activePropertyFilter + "]");
+                EditorState.get().showToast(Text.translatable("gui.toast.mask_set", "![" + activePropertyFilter + "]").getString(), false);
+            }
+        ));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.prop_filter.clear_mask").getString(), b -> {
+            CommandBuilder.sendGlobalMaskCommand("");
+            EditorState.get().showToast(Text.translatable("gui.toast.mask_cleared").getString(), false);
+        }));
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // [CUSTOM_COLLECTION] Curated Favorites Collection
+    // ══════════════════════════════════════════════════════════════════════════
+    private static final java.util.List<String> FAVORITE_BLOCKS = new java.util.ArrayList<>(java.util.List.of(
+        "minecraft:stone", "minecraft:stone_bricks", "minecraft:deepslate_tiles", "minecraft:smooth_quartz",
+        "minecraft:oak_planks", "minecraft:spruce_planks", "minecraft:cherry_planks", "minecraft:dark_oak_stairs",
+        "minecraft:glass", "minecraft:iron_bars", "minecraft:lantern", "minecraft:sea_lantern",
+        "minecraft:moss_block", "minecraft:glowstone", "minecraft:terracotta", "minecraft:obsidian"
+    ));
+
+    public static void buildCustomCollectionView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        content.child(sectionHeader(Text.translatable("gui.panel.fav.header").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.fav.desc").getString()));
+
+        content.child(fullWidthBtn(Text.translatable("gui.panel.fav.add_target").getString(), b -> {
+            BlockPos target = CommandContextHelper.getCrosshairTarget();
+            var mc = MinecraftClient.getInstance();
+            if (mc.world != null && target != null) {
+                var state = mc.world.getBlockState(target);
+                String id = Registries.BLOCK.getId(state.getBlock()).toString();
+                if (!FAVORITE_BLOCKS.contains(id)) {
+                    FAVORITE_BLOCKS.add(0, id);
+                    if (FAVORITE_BLOCKS.size() > 32) FAVORITE_BLOCKS.remove(FAVORITE_BLOCKS.size() - 1);
+                    EditorState.get().showToast(Text.translatable("gui.toast.fav_added", id).getString(), false);
+                    if (onRebuild != null) onRebuild.run();
+                }
+            } else {
+                EditorState.get().showToast(Text.translatable("gui.panel.common.no_target").getString(), true);
+            }
+        }));
+
+        content.child(separator());
+        content.child(sectionHeader(Text.translatable("gui.panel.fav.grid_header").getString()));
+
+        for (int i = 0; i < FAVORITE_BLOCKS.size(); i += 2) {
+            final String b1 = FAVORITE_BLOCKS.get(i);
+            final String b2 = (i + 1 < FAVORITE_BLOCKS.size()) ? FAVORITE_BLOCKS.get(i + 1) : null;
+            String name1 = b1.replace("minecraft:", "");
+            if (b2 != null) {
+                String name2 = b2.replace("minecraft:", "");
+                content.child(halfBtnRow(
+                    name1, btn -> {
+                        CommandBuilder.sendCommand("brush mat " + b1);
+                        EditorState.get().showToast(Text.translatable("gui.toast.mat_selected", b1).getString(), false);
+                    },
+                    name2, btn -> {
+                        CommandBuilder.sendCommand("brush mat " + b2);
+                        EditorState.get().showToast(Text.translatable("gui.toast.mat_selected", b2).getString(), false);
+                    }
+                ));
+            } else {
+                content.child(fullWidthBtn(name1, btn -> {
+                    CommandBuilder.sendCommand("brush mat " + b1);
+                    EditorState.get().showToast(Text.translatable("gui.toast.mat_selected", b1).getString(), false);
+                }));
+            }
+        }
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // [PALETTE_MANAGER] Thematic Multi-Block Palettes
+    // ══════════════════════════════════════════════════════════════════════════
+    public record PalettePreset(String name, String formula, String desc) {}
+    private static final java.util.List<PalettePreset> PALETTE_PRESETS = java.util.List.of(
+        new PalettePreset("🏰 Medieval", "50%stone_bricks,30%cobblestone,20%mossy_stone_bricks", "Castles & ruins"),
+        new PalettePreset("🏢 Modern", "60%white_concrete,25%light_gray_concrete,15%gray_concrete", "Clean architecture"),
+        new PalettePreset("🌋 Nether", "50%blackstone,30%polished_blackstone,20%crimson_planks", "Dark fortresses"),
+        new PalettePreset("🌿 Overgrowth", "40%moss_block,30%mossy_cobblestone,30%rooted_dirt", "Ancient overgrown temples"),
+        new PalettePreset("🏜 Desert", "50%sandstone,30%smooth_sandstone,20%cut_sandstone", "Desert shrines"),
+        new PalettePreset("🌆 Cyberpunk", "40%black_concrete,25%cyan_terracotta,20%sea_lantern,15%magenta_concrete", "Neon cities")
+    );
+
+    public static void buildPaletteManagerView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        content.child(sectionHeader(Text.translatable("gui.panel.palettes.header").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.palettes.desc").getString()));
+
+        for (PalettePreset p : PALETTE_PRESETS) {
+            FlowLayout card = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+            card.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG));
+            card.padding(Insets.of(4));
+            card.gap(2);
+
+            card.child(Components.label(Text.literal("§6" + p.name() + " §8- " + p.desc())));
+            card.child(Components.label(Text.literal("§7" + p.formula())));
+
+            FlowLayout btnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+            btnRow.gap(2);
+            var fillBtn = Components.button(Text.translatable("gui.panel.palettes.fill"), b -> {
+                CommandBuilder.sendCommand("set " + p.formula());
+                EditorState.get().showToast(Text.translatable("gui.toast.palette_applied", p.name()).getString(), false);
+            });
+            size(fillBtn, Sizing.expand(50), Sizing.fixed(18));
+            var brushBtn = Components.button(Text.translatable("gui.panel.palettes.brush"), b -> {
+                CommandBuilder.sendCommand("pat " + p.formula());
+                EditorState.get().showToast(Text.translatable("gui.toast.palette_brush_set", p.name()).getString(), false);
+            });
+            size(brushBtn, Sizing.expand(50), Sizing.fixed(18));
+            btnRow.child(w(fillBtn));
+            btnRow.child(w(brushBtn));
+            card.child(btnRow);
+
+            content.child(card);
+        }
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // [BLOCK_HISTORY] Viewport Target Block History & Rollback
+    // ══════════════════════════════════════════════════════════════════════════
+    public static void buildBlockHistoryView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        content.child(sectionHeader(Text.translatable("gui.panel.block_hist.header").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.block_hist.desc").getString()));
+
+        BlockPos target = CommandContextHelper.getCrosshairTarget();
+        var mc = MinecraftClient.getInstance();
+
+        if (target != null && mc.world != null) {
+            var state = mc.world.getBlockState(target);
+            FlowLayout card = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+            card.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG));
+            card.padding(Insets.of(4));
+            card.gap(2);
+
+            card.child(Components.label(Text.literal("§6" + state.getBlock().getName().getString())));
+            card.child(Components.label(Text.literal("§7Pos: §f" + target.getX() + ", " + target.getY() + ", " + target.getZ())));
+            content.child(card);
+
+            content.child(separator());
+            content.child(sectionHeader(Text.translatable("gui.panel.block_hist.actions_header").getString()));
+
+            content.child(fullWidthBtn(Text.translatable("gui.panel.block_hist.inspect").getString(), b -> {
+                CommandBuilder.sendCommand("hist inspect " + target.getX() + " " + target.getY() + " " + target.getZ());
+            }));
+
+            content.child(halfBtnRow(
+                Text.translatable("gui.panel.block_hist.rollback_1h").getString(), b -> {
+                    CommandBuilder.sendCommand("hist rollback " + target.getX() + " " + target.getY() + " " + target.getZ() + " 1h");
+                },
+                Text.translatable("gui.panel.block_hist.restore_1h").getString(), b -> {
+                    CommandBuilder.sendCommand("hist restore " + target.getX() + " " + target.getY() + " " + target.getZ() + " 1h");
+                }
+            ));
+
+            content.child(fullWidthBtn(Text.translatable("gui.panel.block_hist.scan_radius").getString(), b -> {
+                CommandBuilder.sendCommand("hist scan 5");
+            }));
+        } else {
+            content.child(infoLabel(Text.translatable("gui.panel.common.no_target").getString()));
+        }
+
+        content.child(separator());
+        content.child(sectionHeader(Text.translatable("gui.panel.block_hist.region_header").getString()));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.block_hist.rollback_sel").getString(), b -> CommandBuilder.sendCommand("hist rollback region 1h"),
+            Text.translatable("gui.panel.block_hist.restore_sel").getString(), b -> CommandBuilder.sendCommand("hist restore region 1h")
+        ));
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // [BLOCK_VIEWPORT_3D] 3D Voxel Target Inspector
+    // ══════════════════════════════════════════════════════════════════════════
+    public static void buildBlockViewport3dView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        content.child(sectionHeader(Text.translatable("gui.panel.viewport3d.header").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.viewport3d.desc").getString()));
+
+        BlockPos target = CommandContextHelper.getCrosshairTarget();
+        var mc = MinecraftClient.getInstance();
+
+        if (target != null && mc.world != null) {
+            var state = mc.world.getBlockState(target);
+            var block = state.getBlock();
+            Identifier id = Registries.BLOCK.getId(block);
+
+            FlowLayout card = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+            card.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG));
+            card.padding(Insets.of(4));
+            card.gap(2);
+
+            card.child(Components.label(Text.literal("§6" + block.getName().getString() + " §8(" + id.getPath() + ")")));
+            card.child(Components.label(Text.literal("§7Pos: §f" + target.getX() + ", " + target.getY() + ", " + target.getZ())));
+            card.child(Components.label(Text.literal("§7Hardness: §f" + block.getHardness() + " §7| Blast: §f" + block.getBlastResistance())));
+            card.child(Components.label(Text.literal("§7Opaque: §f" + state.isOpaque() + " §7| Solid: §f" + state.isSolidBlock(mc.world, target))));
+            card.child(Components.label(Text.literal("§7Luminance: §e" + state.getLuminance())));
+            content.child(card);
+
+            content.child(separator());
+            content.child(sectionHeader(Text.translatable("gui.panel.viewport3d.actions_header").getString()));
+
+            content.child(halfBtnRow(
+                Text.translatable("gui.panel.viewport3d.use_material").getString(), b -> {
+                    CommandBuilder.sendCommand("brush mat " + id);
+                    EditorState.get().showToast(Text.translatable("gui.toast.mat_selected", id.toString()).getString(), false);
+                },
+                Text.translatable("gui.panel.viewport3d.use_mask").getString(), b -> {
+                    CommandBuilder.sendGlobalMaskCommand(id.toString());
+                    EditorState.get().showToast(Text.translatable("gui.toast.mask_set", id.toString()).getString(), false);
+                }
+            ));
+
+            content.child(halfBtnRow(
+                Text.translatable("gui.panel.viewport3d.find_sel").getString(), b -> CommandBuilder.sendCommand("sel find " + id),
+                Text.translatable("gui.panel.viewport3d.count_sel").getString(), b -> CommandBuilder.sendCommand("sel count " + id)
+            ));
+        } else {
+            content.child(infoLabel(Text.translatable("gui.panel.common.no_target").getString()));
+        }
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // [RECIPE_VIEWER] Architectural Recipes & Modules
+    // ══════════════════════════════════════════════════════════════════════════
+    private static int recipePillarHeight = 8;
+    private static int recipeArchSpan = 7;
+    private static int recipeSpiralRadius = 3;
+    private static int recipeSpiralHeight = 12;
+    private static int recipeWallLength = 15;
+
+    public static void buildRecipeViewerView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        content.child(sectionHeader(Text.translatable("gui.panel.recipes.header").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.recipes.desc").getString()));
+
+        BlockPos target = CommandContextHelper.getCrosshairTarget();
+        if (target != null) {
+            FlowLayout card = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+            card.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG));
+            card.padding(Insets.of(4));
+            card.gap(2);
+            card.child(Components.label(Text.literal("§6" + Text.translatable("gui.panel.recipes.target_at", target.getX(), target.getY(), target.getZ()).getString())));
+            content.child(card);
+        } else {
+            content.child(infoLabel(Text.translatable("gui.panel.common.no_target").getString()));
+        }
+
+        content.child(separator());
+        content.child(sectionHeader("🏛 " + Text.translatable("gui.panel.recipes.pillar_title").getString()));
+        content.child(buildSliderRow(Text.translatable("gui.panel.recipes.height").getString(), 3, 24, recipePillarHeight, v -> recipePillarHeight = v));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_pillar").getString(), b -> {
+            if (target != null) {
+                CommandBuilder.sendCommand("gen cylinder 1 " + recipePillarHeight + " -p " + target.getX() + "," + target.getY() + "," + target.getZ());
+                EditorState.get().showToast(Text.translatable("gui.toast.recipe_built", "Pillar").getString(), false);
+            } else {
+                EditorState.get().showToast(Text.translatable("gui.panel.common.no_target").getString(), true);
+            }
+        }));
+
+        content.child(separator());
+        content.child(sectionHeader("⛩ " + Text.translatable("gui.panel.recipes.arch_title").getString()));
+        content.child(buildSliderRow(Text.translatable("gui.panel.recipes.span").getString(), 3, 15, recipeArchSpan, v -> recipeArchSpan = v));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_arch").getString(), b -> {
+            if (target != null) {
+                CommandBuilder.sendCommand("gen torus " + (recipeArchSpan / 2) + " 1 -p " + target.getX() + "," + target.getY() + "," + target.getZ());
+                EditorState.get().showToast(Text.translatable("gui.toast.recipe_built", "Arch").getString(), false);
+            } else {
+                EditorState.get().showToast(Text.translatable("gui.panel.common.no_target").getString(), true);
+            }
+        }));
+
+        content.child(separator());
+        content.child(sectionHeader("🌀 " + Text.translatable("gui.panel.recipes.spiral_title").getString()));
+        content.child(buildSliderRow(Text.translatable("gui.panel.recipes.radius").getString(), 2, 8, recipeSpiralRadius, v -> recipeSpiralRadius = v));
+        content.child(buildSliderRow(Text.translatable("gui.panel.recipes.height").getString(), 4, 30, recipeSpiralHeight, v -> recipeSpiralHeight = v));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_spiral").getString(), b -> {
+            if (target != null) {
+                CommandBuilder.sendCommand("gen spiral " + recipeSpiralRadius + " " + recipeSpiralHeight + " -p " + target.getX() + "," + target.getY() + "," + target.getZ());
+                EditorState.get().showToast(Text.translatable("gui.toast.recipe_built", "Spiral Staircase").getString(), false);
+            } else {
+                EditorState.get().showToast(Text.translatable("gui.panel.common.no_target").getString(), true);
+            }
+        }));
+
+        content.child(separator());
+        content.child(sectionHeader("🏰 " + Text.translatable("gui.panel.recipes.wall_title").getString()));
+        content.child(buildSliderRow(Text.translatable("gui.panel.recipes.length").getString(), 5, 50, recipeWallLength, v -> recipeWallLength = v));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_wall").getString(), b -> {
+            if (target != null) {
+                CommandBuilder.sendCommand("gen wall " + recipeWallLength + " -p " + target.getX() + "," + target.getY() + "," + target.getZ());
+                EditorState.get().showToast(Text.translatable("gui.toast.recipe_built", "Fortress Wall").getString(), false);
+            } else {
+                EditorState.get().showToast(Text.translatable("gui.panel.common.no_target").getString(), true);
+            }
+        }));
     }
 }

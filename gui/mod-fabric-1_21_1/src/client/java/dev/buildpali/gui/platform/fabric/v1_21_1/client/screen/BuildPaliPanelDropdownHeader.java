@@ -51,10 +51,14 @@ public final class BuildPaliPanelDropdownHeader {
     public static final PanelMenuItem[] MENU_ITEMS = {
         new PanelMenuItem(DockablePanel.PanelType.AI, "gui.dropdown_header.ai.title", "gui.dropdown_header.ai.desc", GuiIconResources.AI),
         new PanelMenuItem(DockablePanel.PanelType.PROPERTIES, "gui.dropdown_header.properties.title", "gui.dropdown_header.properties.desc", GuiIconResources.CLIPBOARD),
+        new PanelMenuItem(DockablePanel.PanelType.BLOCK_STATE_INSPECTOR, "gui.dropdown_header.state_inspect.title", "gui.dropdown_header.state_inspect.desc", GuiIconResources.TOOLS),
+        new PanelMenuItem(DockablePanel.PanelType.BLOCK_VIEWPORT_3D, "gui.dropdown_header.viewport3d.title", "gui.dropdown_header.viewport3d.desc", GuiIconResources.MATERIAL),
         new PanelMenuItem(DockablePanel.PanelType.HISTORY, "gui.dropdown_header.history.title", "gui.dropdown_header.history.desc", GuiIconResources.HISTORY),
+        new PanelMenuItem(DockablePanel.PanelType.BLOCK_HISTORY, "gui.dropdown_header.block_hist.title", "gui.dropdown_header.block_hist.desc", GuiIconResources.HISTORY),
         new PanelMenuItem(DockablePanel.PanelType.REGION_INFO, "gui.dropdown_header.region.title", "gui.dropdown_header.region.desc", GuiIconResources.HELP),
         new PanelMenuItem(DockablePanel.PanelType.OBJECT, "gui.dropdown_header.object.title", "gui.dropdown_header.object.desc", GuiIconResources.SETBLOCK),
         new PanelMenuItem(DockablePanel.PanelType.GENERATE, "gui.dropdown_header.gen.title", "gui.dropdown_header.gen.desc", GuiIconResources.TOOLS),
+        new PanelMenuItem(DockablePanel.PanelType.RECIPE_VIEWER, "gui.dropdown_header.recipes.title", "gui.dropdown_header.recipes.desc", GuiIconResources.TOOLS),
         new PanelMenuItem(DockablePanel.PanelType.SELECTION, "gui.dropdown_header.sel.title", "gui.dropdown_header.sel.desc", GuiIconResources.HELP),
         new PanelMenuItem(DockablePanel.PanelType.SHAPE, "gui.dropdown_header.shape.title", "gui.dropdown_header.shape.desc", GuiIconResources.MATERIAL),
         new PanelMenuItem(DockablePanel.PanelType.OPERATIONS, "gui.dropdown_header.operations.title", "gui.dropdown_header.operations.desc", GuiIconResources.SETBLOCK),
@@ -64,7 +68,16 @@ public final class BuildPaliPanelDropdownHeader {
         new PanelMenuItem(DockablePanel.PanelType.IO, "gui.dropdown_header.io.title", "gui.dropdown_header.io.desc", GuiIconResources.TOOLS),
         new PanelMenuItem(DockablePanel.PanelType.WORLD, "gui.dropdown_header.world.title", "gui.dropdown_header.world.desc", GuiIconResources.SETTINGS),
         new PanelMenuItem(DockablePanel.PanelType.BIOME, "gui.dropdown_header.biome.title", "gui.dropdown_header.biome.desc", GuiIconResources.WORLD),
+        new PanelMenuItem(DockablePanel.PanelType.PATTERN, "gui.dropdown_header.pattern.title", "gui.dropdown_header.pattern.desc", GuiIconResources.PALETTE),
+        new PanelMenuItem(DockablePanel.PanelType.MASK, "gui.dropdown_header.mask.title", "gui.dropdown_header.mask.desc", GuiIconResources.HELP),
+        new PanelMenuItem(DockablePanel.PanelType.GRADIENT_BUILDER, "gui.dropdown_header.gradient.title", "gui.dropdown_header.gradient.desc", GuiIconResources.PALETTE),
+        new PanelMenuItem(DockablePanel.PanelType.COLOR_FILTER, "gui.dropdown_header.color.title", "gui.dropdown_header.color.desc", GuiIconResources.PALETTE),
+        new PanelMenuItem(DockablePanel.PanelType.PROPERTY_FILTER, "gui.dropdown_header.prop_filter.title", "gui.dropdown_header.prop_filter.desc", GuiIconResources.TOOLS),
+        new PanelMenuItem(DockablePanel.PanelType.PALETTE_MANAGER, "gui.dropdown_header.palette_mgr.title", "gui.dropdown_header.palette_mgr.desc", GuiIconResources.PALETTE),
+        new PanelMenuItem(DockablePanel.PanelType.CUSTOM_COLLECTION, "gui.dropdown_header.fav.title", "gui.dropdown_header.fav.desc", GuiIconResources.MATERIAL),
+        new PanelMenuItem(DockablePanel.PanelType.ENTITY_MANAGER, "gui.dropdown_header.entity.title", "gui.dropdown_header.entity.desc", GuiIconResources.TOOLS),
         new PanelMenuItem(DockablePanel.PanelType.INVENTORY, "gui.dropdown_header.palette.title", "gui.dropdown_header.palette.desc", GuiIconResources.TOOLS),
+        new PanelMenuItem(DockablePanel.PanelType.SETTINGS, "gui.dropdown_header.settings.title", "gui.dropdown_header.settings.desc", GuiIconResources.SETTINGS),
         new PanelMenuItem(DockablePanel.PanelType.MONITORING, "gui.dropdown_header.jobs.title", "gui.dropdown_header.jobs.desc", GuiIconResources.SETTINGS)
     };
 

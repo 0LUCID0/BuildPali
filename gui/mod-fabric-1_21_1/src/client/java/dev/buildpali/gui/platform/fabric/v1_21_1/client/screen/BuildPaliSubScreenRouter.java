@@ -56,17 +56,29 @@ public class BuildPaliSubScreenRouter {
             case "io", "schem", "schematic"     -> parent.activateRightPanel(DockablePanel.PanelType.IO);
             case "clip", "clipboard"            -> parent.activateRightPanel(DockablePanel.PanelType.CLIPBOARD);
             case "hist", "history"              -> parent.activateRightPanel(DockablePanel.PanelType.HISTORY);
-            case "nbt"                          -> parent.activateRightPanel(DockablePanel.PanelType.NBT_EDITOR);
+            case "nbt", "prop", "properties"    -> parent.activateRightPanel(DockablePanel.PanelType.NBT_EDITOR);
             case "inv", "inventory"             -> parent.activateRightPanel(DockablePanel.PanelType.INVENTORY);
             case "creative"                     -> parent.activateRightPanel(DockablePanel.PanelType.CREATIVE);
             case "mask"                         -> parent.activateRightPanel(DockablePanel.PanelType.MASK);
             case "region"                       -> parent.activateRightPanel(DockablePanel.PanelType.REGION_INFO);
             case "preset", "macro"              -> parent.activateRightPanel(DockablePanel.PanelType.SETTINGS);
             case "obj", "object"                -> parent.activateRightPanel(DockablePanel.PanelType.OBJECT);
+            case "gen", "generate"              -> parent.activateRightPanel(DockablePanel.PanelType.GENERATE);
             case "jobs", "job", "task", "tasks", "monitoring", "sys", "system" -> parent.activateRightPanel(DockablePanel.PanelType.MONITORING);
+            case "entity", "entities"           -> parent.activateRightPanel(DockablePanel.PanelType.ENTITY_MANAGER);
+            case "gradient", "grad"             -> parent.activateRightPanel(DockablePanel.PanelType.GRADIENT_BUILDER);
+            case "color", "colors"              -> parent.activateRightPanel(DockablePanel.PanelType.COLOR_FILTER);
+            case "propfilter", "props"          -> parent.activateRightPanel(DockablePanel.PanelType.PROPERTY_FILTER);
+            case "fav", "favorites", "collection" -> parent.activateRightPanel(DockablePanel.PanelType.CUSTOM_COLLECTION);
+            case "palettes", "palette_manager"  -> parent.activateRightPanel(DockablePanel.PanelType.PALETTE_MANAGER);
+            case "blockhist", "block_history"   -> parent.activateRightPanel(DockablePanel.PanelType.BLOCK_HISTORY);
+            case "inspect3d", "viewport3d", "block_viewport" -> parent.activateRightPanel(DockablePanel.PanelType.BLOCK_VIEWPORT_3D);
+            case "recipe", "recipes"            -> parent.activateRightPanel(DockablePanel.PanelType.RECIPE_VIEWER);
+            case "state", "blockstate"          -> parent.activateRightPanel(DockablePanel.PanelType.BLOCK_STATE_INSPECTOR);
+            case "set", "settings"              -> parent.activateRightPanel(DockablePanel.PanelType.SETTINGS);
 
             // ── 인스크린 모달 오버레이 ──
-            case "set", "settings"              -> parent.openSettingsModal();
+            case "modal_settings", "settings_modal" -> parent.openSettingsModal();
 
             default -> {
                 LOGGER.warn("Unknown integrated panel key: {}", panelKey);

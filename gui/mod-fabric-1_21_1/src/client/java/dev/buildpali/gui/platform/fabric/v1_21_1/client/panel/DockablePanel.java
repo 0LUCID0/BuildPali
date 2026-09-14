@@ -240,9 +240,8 @@ public class DockablePanel {
      */
     public boolean isWorldEditorPanel() {
         return switch (panelType) {
-            case SHAPE, SELECTION, CLIPBOARD, HISTORY, TERRAIN, IO, AI, SETTINGS,
-                 OPERATIONS, BRUSH, GENERATE, MASK, PATTERN, BIOME, REGION_INFO, OBJECT -> true;
-            default -> false;
+            case INVENTORY, CREATIVE -> false;
+            default -> true;
         };
     }
 
