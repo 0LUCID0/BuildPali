@@ -2055,5 +2055,7 @@
   "gui.dropdown.nav.ceil": "천장 이동 (/bp ceil)",
   "gui.dropdown.sys.perf": "서버 성능 진단 (/bp sys perf)",
   "gui.dropdown.sys.threads": "스레드 풀 상태 (/bp sys threads)",
-  "gui.dropdown.sys.reload": "시스템 리로드 (/bp sys reload)"
+  "gui.dropdown.sys.reload": "시스템 리로드 (/bp sys reload)",
+  "gui.toast.shape.no_target": "§c뷰포트에서 대상 위치를 조준하거나 영역을 선택하세요",
+  "gui.toast.sel.no_viewport_target": "§c뷰포트에서 대상 블록을 조준하세요"
 }

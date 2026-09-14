@@ -19,20 +19,22 @@ public final class ShapeCommandHelper {
      */
     public static void sendShapeCommand(String shapeType, String material, double radius, double height) {
         BlockPos aimed = CommandContextHelper.getCrosshairTarget();
-        BlockPos at = aimed != null ? aimed : playerPos();
-        if (at == null) return;
+        BlockPos at = aimed != null ? aimed : selectionCenterOrNull();
+        if (at == null) {
+            EditorState.get().showToast(Text.translatable("gui.toast.shape.no_target").getString(), true);
+            return;
+        }
         place(shapeType, material, radius, height, at);
         EditorState.get().pushJob(Text.translatable("gui.job.shape.generate", shapeType, (int) radius).getString());
-        String crosshairSuffix = aimed == null ? "" : Text.translatable("gui.toast.shape.crosshair_suffix").getString();
-        EditorState.get().showToast(Text.translatable("gui.toast.shape.generated", shapeType, crosshairSuffix).getString(), false);
+        EditorState.get().showToast(Text.translatable("gui.toast.shape.generated", shapeType, "").getString(), false);
     }
 
     /**
      * Places shape at exact world block coordinate.
      */
     public static void placeShapeAtPos(String shapeType, String material,
-                                       double radius, double height,
-                                       int x, int y, int z) {
+                                        double radius, double height,
+                                        int x, int y, int z) {
         place(shapeType, material, radius, height, new BlockPos(x, y, z));
         EditorState.get().pushJob(Text.translatable("gui.job.shape.placed", shapeType, x, y, z).getString());
         EditorState.get().showToast(Text.translatable("gui.toast.shape.placed", shapeType, x, y, z).getString(), false);
@@ -47,9 +49,15 @@ public final class ShapeCommandHelper {
         GuiEditorPackets.applyShape(type, block, Math.max(1, (int) Math.round(radius)), Math.max(1, h), at);
     }
 
-    private static BlockPos playerPos() {
-        var mc = MinecraftClient.getInstance();
-        return mc == null || mc.player == null ? null : mc.player.getBlockPos();
+    private static BlockPos selectionCenterOrNull() {
+        EditorState st = EditorState.get();
+        if (st.hasSelection && st.selectionPos1 != null && st.selectionPos2 != null) {
+            int cx = (st.selectionPos1.getX() + st.selectionPos2.getX()) / 2;
+            int cy = (st.selectionPos1.getY() + st.selectionPos2.getY()) / 2;
+            int cz = (st.selectionPos1.getZ() + st.selectionPos2.getZ()) / 2;
+            return new BlockPos(cx, cy, cz);
+        }
+        return null;
     }
 
     /**
@@ -69,12 +77,13 @@ public final class ShapeCommandHelper {
      * Hollow shape command dispatch.
      */
     public static void sendHollowShapeCommand(String shapeType, String material, double radius, int thickness) {
-        // the tool's hollow variant is the shape name with an "h" in front ("hsphere");
-        // shells are one block thick
         String type = shapeType == null || shapeType.isBlank() ? "sphere" : shapeType.toLowerCase(java.util.Locale.ROOT);
         BlockPos aimed = CommandContextHelper.getCrosshairTarget();
-        BlockPos at = aimed != null ? aimed : playerPos();
-        if (at == null) return;
+        BlockPos at = aimed != null ? aimed : selectionCenterOrNull();
+        if (at == null) {
+            EditorState.get().showToast(Text.translatable("gui.toast.shape.no_target").getString(), true);
+            return;
+        }
         place(type.startsWith("h") ? type : "h" + type, material, radius, 0, at);
         EditorState.get().showToast(Text.translatable("gui.toast.shape.hollow", shapeType, thickness).getString(), false);
     }

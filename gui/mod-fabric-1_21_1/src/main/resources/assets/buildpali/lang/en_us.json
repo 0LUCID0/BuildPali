@@ -2055,5 +2055,7 @@
   "gui.dropdown.nav.ceil": "Go to Ceiling (/bp ceil)",
   "gui.dropdown.sys.perf": "Server Performance (/bp sys perf)",
   "gui.dropdown.sys.threads": "Async Thread Pool (/bp sys threads)",
-  "gui.dropdown.sys.reload": "Hot Reload System (/bp sys reload)"
+  "gui.dropdown.sys.reload": "Hot Reload System (/bp sys reload)",
+  "gui.toast.shape.no_target": "§cAim at a viewport target block or define a selection",
+  "gui.toast.sel.no_viewport_target": "§cAim at a target block in the viewport"
 }

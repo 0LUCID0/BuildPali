@@ -137,35 +137,6 @@ public class PanelViews {
         content.child(aRow2);
 
         // ══════════════════════════════════════════════════════
-        // [1-B] NAVIGATION & TELEPORT (빠른 이동 & 순간이동 바)
-        // ══════════════════════════════════════════════════════
-        content.child(sectionHeader(Text.translatable("gui.panel.nav.header").getString()));
-        FlowLayout navRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(30));
-        navRow.gap(2);
-        navRow.padding(Insets.of(1, 0, 1, 0));
-        // 1. JumpTo (바라보는 곳으로 이동)
-        navRow.child(w(MicroIconButton.symbol("⤳", Text.translatable("gui.panel.nav.jumpto").getString(), Text.translatable("gui.panel.nav.jumpto.tip").getString(), false, b -> {
-            CommandBuilder.sendJumpToCommand();
-        })));
-        // 2. Thru (벽 관통)
-        navRow.child(w(MicroIconButton.symbol("⇥", Text.translatable("gui.panel.nav.thru").getString(), Text.translatable("gui.panel.nav.thru.tip").getString(), false, b -> {
-            CommandBuilder.sendThruCommand();
-        })));
-        // 3. Unstuck (끼임 탈출)
-        navRow.child(w(MicroIconButton.symbol("⚓", Text.translatable("gui.panel.nav.unstuck").getString(), Text.translatable("gui.panel.nav.unstuck.tip").getString(), false, b -> {
-            CommandBuilder.sendUnstuckCommand();
-        })));
-        // 4. Up (유리 발판 상승)
-        navRow.child(w(MicroIconButton.symbol("↥", Text.translatable("gui.panel.nav.up").getString(), Text.translatable("gui.panel.nav.up.tip").getString(), false, b -> {
-            CommandBuilder.sendUpCommand(5);
-        })));
-        // 5. Ceil (천장 순간이동)
-        navRow.child(w(MicroIconButton.symbol("⇪", Text.translatable("gui.panel.nav.ceil").getString(), Text.translatable("gui.panel.nav.ceil.tip").getString(), false, b -> {
-            CommandBuilder.sendCeilCommand();
-        })));
-        content.child(navRow);
-
-        // ══════════════════════════════════════════════════════
         // [2] VIEWPORT TOOLS (3D 활성 도구 팔레트 - 4줄)
         // ══════════════════════════════════════════════════════
         content.child(sectionHeader(Text.translatable("gui.panel.tools.header").getString()));

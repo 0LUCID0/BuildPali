@@ -53,22 +53,24 @@ public final class SelectionCommandHelper {
     }
 
     public static void sendRegionPos1Command() {
-        CommandContextHelper.sendCommand("sel pos1");
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client != null && client.player != null) {
-            BlockPos pos = client.player.getBlockPos();
-            EditorState.get().updatePos1(pos);
-            EditorState.get().showToast(Text.translatable("gui.toast.sel.pos1", pos.getX(), pos.getY(), pos.getZ()).getString(), false);
+        BlockPos target = CommandContextHelper.getCrosshairTarget();
+        if (target != null) {
+            CommandContextHelper.sendCommand("sel pos1 " + target.getX() + " " + target.getY() + " " + target.getZ());
+            EditorState.get().updatePos1(target);
+            EditorState.get().showToast(Text.translatable("gui.toast.sel.pos1", target.getX(), target.getY(), target.getZ()).getString(), false);
+        } else {
+            EditorState.get().showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
         }
     }
 
     public static void sendRegionPos2Command() {
-        CommandContextHelper.sendCommand("sel pos2");
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client != null && client.player != null) {
-            BlockPos pos = client.player.getBlockPos();
-            EditorState.get().updatePos2(pos);
-            EditorState.get().showToast(Text.translatable("gui.toast.sel.pos2", pos.getX(), pos.getY(), pos.getZ()).getString(), false);
+        BlockPos target = CommandContextHelper.getCrosshairTarget();
+        if (target != null) {
+            CommandContextHelper.sendCommand("sel pos2 " + target.getX() + " " + target.getY() + " " + target.getZ());
+            EditorState.get().updatePos2(target);
+            EditorState.get().showToast(Text.translatable("gui.toast.sel.pos2", target.getX(), target.getY(), target.getZ()).getString(), false);
+        } else {
+            EditorState.get().showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
         }
     }
 

@@ -17,10 +17,14 @@ public final class CommandContextHelper {
     private CommandContextHelper() {}
 
     /**
-     * Returns the BlockPos the player is currently aiming at via crosshair raytrace.
-     * Returns null if no block is targeted.
+     * Returns the BlockPos currently targeted in the 3D viewport or crosshair raytrace.
+     * Prioritizes the 3D editor viewport cursor so commands never execute relative to
+     * the player's physical avatar. Returns null if no block is targeted.
      */
     public static BlockPos getCrosshairTarget() {
+        BlockPos vpPos = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager.getTargetBlockPos();
+        if (vpPos != null) return vpPos;
+
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null) return null;
         HitResult hit = client.crosshairTarget;
