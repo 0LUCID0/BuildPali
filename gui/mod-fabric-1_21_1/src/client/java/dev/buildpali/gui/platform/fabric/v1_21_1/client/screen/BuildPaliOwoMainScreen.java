@@ -501,6 +501,56 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         modalCoordinator.closeColorPickerModal();
     }
 
+    public void openNbtEditorModal(String initialNbt, java.util.function.Consumer<String> onApply) {
+        dropdownManager.closeDropdown();
+        modalCoordinator.openNbtEditorModal(this, uiAdapter != null ? uiAdapter.rootComponent : null, initialNbt, onApply);
+        if (uiAdapter != null) uiAdapter.inflateAndMount();
+    }
+
+    public void closeNbtEditorModal() {
+        modalCoordinator.closeNbtEditorModal();
+    }
+
+    public void openBlockReplaceModal() {
+        dropdownManager.closeDropdown();
+        modalCoordinator.openBlockReplaceModal(this, uiAdapter != null ? uiAdapter.rootComponent : null);
+        if (uiAdapter != null) uiAdapter.inflateAndMount();
+    }
+
+    public void closeBlockReplaceModal() {
+        modalCoordinator.closeBlockReplaceModal();
+    }
+
+    public void openExportModal() {
+        dropdownManager.closeDropdown();
+        modalCoordinator.openExportModal(this, uiAdapter != null ? uiAdapter.rootComponent : null);
+        if (uiAdapter != null) uiAdapter.inflateAndMount();
+    }
+
+    public void closeExportModal() {
+        modalCoordinator.closeExportModal();
+    }
+
+    public void openRadialMenuModal() {
+        dropdownManager.closeDropdown();
+        modalCoordinator.openRadialMenuModal(this, uiAdapter != null ? uiAdapter.rootComponent : null);
+        if (uiAdapter != null) uiAdapter.inflateAndMount();
+    }
+
+    public void closeRadialMenuModal() {
+        modalCoordinator.closeRadialMenuModal();
+    }
+
+    public void openClipboardHistoryModal() {
+        dropdownManager.closeDropdown();
+        modalCoordinator.openClipboardHistoryModal(this, uiAdapter != null ? uiAdapter.rootComponent : null);
+        if (uiAdapter != null) uiAdapter.inflateAndMount();
+    }
+
+    public void closeClipboardHistoryModal() {
+        modalCoordinator.closeClipboardHistoryModal();
+    }
+
     public void openChatWithPrefill(String prefill) {
         if (this.client == null) return;
         this.client.setScreen(new ChatScreen(prefill == null ? "" : prefill));

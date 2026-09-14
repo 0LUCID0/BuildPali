@@ -2262,5 +2262,18 @@
   "gui.color_picker.title": "고급 색상 스펙트럼 스튜디오",
   "gui.color_picker.original": "기존 색상",
   "gui.color_picker.new": "선택된 색상",
-  "gui.color_picker.presets": "팔레트 프리셋"
+  "gui.color_picker.presets": "팔레트 프리셋",
+  "gui.nbt_editor.title": "NBT & BlockState 심층 인스펙터",
+  "gui.nbt_editor.open_btn": "NBT 심층 인스펙터",
+  "gui.nbt_editor.prettify": "SNBT 자동 정렬",
+  "gui.nbt_editor.applied": "NBT 데이터가 성공적으로 적용되었습니다.",
+  "gui.replace_modal.title": "시각적 블록 치환 & 마스크 스튜디오",
+  "gui.replace_modal.open_btn": "블록 치환 & 마스크 스튜디오",
+  "gui.replace_modal.execute": "블록 치환 실행",
+  "gui.export_modal.title": "통합 3D & 스키매틱 다중 포맷 익스포터",
+  "gui.export_modal.open_btn": "다중 포맷 3D/익스포트",
+  "gui.export_modal.export_button": "구조물 내보내기",
+  "gui.radial_modal.title": "방사형 파이 메뉴",
+  "gui.clipboard_history.title": "클립보드 스냅샷 히스토리",
+  "gui.clipboard_history.open_btn": "클립보드 히스토리 스택"
 }

@@ -1,0 +1,281 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
+
+import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.io.Web3DViewerExporter;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.Components;
+import io.wispforest.owo.ui.component.TextBoxComponent;
+import io.wispforest.owo.ui.container.Containers;
+import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.core.*;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.Util;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+
+/**
+ * 📦 통합 3D & 스키매틱 다중 포맷 익스포트 모달 (BuildPaliExportModal)
+ *
+ * <p>선택 영역을 Three.js 3D 대화형 웹 뷰어 HTML, WorldEdit 스키매틱(.schem),
+ * Litematica 블루프린트(.litematic) 및 마인크래프트 구조물 블록(.nbt)으로
+ * 통합 내보내기하고 파일 탐색기 및 브라우저에서 즉시 열어볼 수 있는 전문 스튜디오 모달입니다.</p>
+ */
+public final class BuildPaliExportModal {
+
+    private final BuildPaliOwoMainScreen mainScreen;
+    private final Runnable onClose;
+
+    public enum ExportFormat {
+        THREE_JS_HTML("Interactive 3D Web Viewer (.html)", ".html"),
+        WORLDEDIT_SCHEM("WorldEdit Schematic (.schem)", ".schem"),
+        LITEMATICA("Litematica Blueprint (.litematic)", ".litematic"),
+        VANILLA_NBT("Vanilla Structure Block (.nbt)", ".nbt");
+
+        public final String label;
+        public final String extension;
+        ExportFormat(String label, String extension) {
+            this.label = label;
+            this.extension = extension;
+        }
+    }
+
+    private ExportFormat selectedFormat = ExportFormat.THREE_JS_HTML;
+    private FlowLayout overlay;
+    private TextBoxComponent fileNameBox;
+    private boolean openAfterExport = true;
+    private boolean includeTileEntities = true;
+    private boolean ignoreFirstBackdropClick = true;
+
+    public BuildPaliExportModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
+        this.mainScreen = mainScreen;
+        this.onClose = onClose;
+    }
+
+    public FlowLayout buildModal() {
+        int sw = 854, sh = 480;
+        var win = MinecraftClient.getInstance().getWindow();
+        if (win != null) {
+            sw = win.getScaledWidth();
+            sh = win.getScaledHeight();
+        }
+
+        overlay = Containers.verticalFlow(Sizing.fixed(sw), Sizing.fixed(sh));
+        overlay.positioning(Positioning.absolute(0, 0));
+        overlay.surface(Surface.BLANK); // ScreenDimRenderer handles dimming
+        overlay.horizontalAlignment(HorizontalAlignment.CENTER);
+        overlay.verticalAlignment(VerticalAlignment.CENTER);
+        ignoreFirstBackdropClick = true;
+
+        overlay.mouseDown().subscribe((x, y, btn) -> {
+            if (ignoreFirstBackdropClick) {
+                ignoreFirstBackdropClick = false;
+                return true;
+            }
+            closeModal();
+            return true;
+        });
+
+        // 적응형 다이얼로그 카드 (640~820px 너비, 440~580px 높이)
+        FlowLayout card = AdaptiveContainer.autoCard(0.85, 0.85, 640, 820, 440, 580);
+        card.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
+        card.padding(Insets.of(12));
+        card.gap(8);
+        card.mouseDown().subscribe((x, y, btn) -> true);
+
+        // 1. 헤더 (아이콘 + 타이틀 + ✖ 닫기)
+        FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
+        header.verticalAlignment(VerticalAlignment.CENTER);
+
+        var titleLbl = Components.label(Text.literal("📦 " + Text.translatable("gui.export_modal.title").getString()));
+        titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
+        titleLbl.sizing(Sizing.expand(), Sizing.content());
+        header.child(w(titleLbl));
+
+        var closeBtn = Components.button(Text.literal("✖"), b -> closeModal());
+        size(closeBtn, Sizing.fixed(20), Sizing.fixed(20));
+        closeBtn.renderer(EditorStyle.button());
+        UIButtonStyler.markCustomRenderer(closeBtn);
+        header.child(w(closeBtn));
+        card.child(header);
+
+        // 2. 바디 내용
+        // ── 2-1. 선택 영역 정보 ──
+        FlowLayout infoBox = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        infoBox.surface(Surface.flat(0xFF1E1E24));
+        infoBox.padding(Insets.of(8));
+        infoBox.gap(4);
+
+        EditorState state = EditorState.get();
+        String selInfo = state.hasSelection
+                ? "Active Selection: " + (state.selectionSize.isEmpty() ? "Ready" : state.selectionSize)
+                : "⚠️ No selection active. Please select a region before exporting.";
+        var selLbl = Components.label(Text.literal(selInfo));
+        selLbl.color(Color.ofArgb(state.hasSelection ? 0xFF10B981 : 0xFFEF4444));
+        infoBox.child(w(selLbl));
+        card.child(infoBox);
+
+        // ── 2-2. 포맷 선택 라디오 버튼 카드 ──
+        FlowLayout formatBox = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        formatBox.surface(Surface.flat(0xFF1E1E24));
+        formatBox.padding(Insets.of(8));
+        formatBox.gap(5);
+
+        var fmtLbl = Components.label(Text.literal("Select Export Format:"));
+        fmtLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
+        formatBox.child(w(fmtLbl));
+
+        for (ExportFormat fmt : ExportFormat.values()) {
+            var fmtBtn = Components.button(Text.literal((selectedFormat == fmt ? "● " : "○ ") + fmt.label), b -> {
+                playClickSound();
+                selectedFormat = fmt;
+                updateFormatButtons(formatBox);
+            });
+            size(fmtBtn, Sizing.fill(100), Sizing.fixed(20));
+            fmtBtn.renderer(EditorStyle.button());
+            formatBox.child(w(fmtBtn));
+        }
+        card.child(formatBox);
+
+        // ── 2-3. 파일명 및 옵션 ──
+        FlowLayout optBox = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+        optBox.surface(Surface.flat(0xFF1E1E24));
+        optBox.padding(Insets.of(8));
+        optBox.gap(6);
+
+        FlowLayout nameRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
+        nameRow.verticalAlignment(VerticalAlignment.CENTER);
+        nameRow.gap(6);
+
+        var nameLbl = Components.label(Text.literal("File Name:"));
+        nameLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+        nameRow.child(w(nameLbl));
+
+        String defaultName = "buildpali_export_" + new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date());
+        fileNameBox = Components.textBox(Sizing.expand(), defaultName);
+        nameRow.child(w(fileNameBox));
+        optBox.child(nameRow);
+
+        // 옵션 체크박스
+        FlowLayout checkRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        checkRow.gap(8);
+
+        var openBtn = Components.button(Text.literal((openAfterExport ? "☑ " : "☐ ") + "Open file/browser after export"), b -> {
+            playClickSound();
+            openAfterExport = !openAfterExport;
+            b.setMessage(Text.literal((openAfterExport ? "☑ " : "☐ ") + "Open file/browser after export"));
+        });
+        size(openBtn, Sizing.content(), Sizing.fixed(18));
+        openBtn.renderer(EditorStyle.button());
+        checkRow.child(w(openBtn));
+
+        var tileBtn = Components.button(Text.literal((includeTileEntities ? "☑ " : "☐ ") + "Include Tile Entity Data"), b -> {
+            playClickSound();
+            includeTileEntities = !includeTileEntities;
+            b.setMessage(Text.literal((includeTileEntities ? "☑ " : "☐ ") + "Include Tile Entity Data"));
+        });
+        size(tileBtn, Sizing.content(), Sizing.fixed(18));
+        tileBtn.renderer(EditorStyle.button());
+        checkRow.child(w(tileBtn));
+
+        optBox.child(checkRow);
+        card.child(optBox);
+
+        // 3. 하단 액션 버튼
+        FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
+        actions.gap(8);
+        actions.verticalAlignment(VerticalAlignment.CENTER);
+
+        var cancelBtn = Components.button(Text.literal(Text.translatable("gui.modal.cancel").getString()), b -> closeModal());
+        size(cancelBtn, Sizing.expand(40), Sizing.fixed(22));
+        cancelBtn.renderer(EditorStyle.button());
+        actions.child(w(cancelBtn));
+
+        var exportBtn = Components.button(Text.literal("🚀 " + Text.translatable("gui.export_modal.export_button").getString()), b -> executeExport());
+        size(exportBtn, Sizing.expand(60), Sizing.fixed(22));
+        exportBtn.renderer(ButtonComponent.Renderer.flat(
+                0xFF2563EB,
+                0xFF3B82F6,
+                0xFF1D4ED8
+        ));
+        UIButtonStyler.markCustomRenderer(exportBtn);
+        actions.child(w(exportBtn));
+
+        card.child(actions);
+        overlay.child(card);
+
+        return overlay;
+    }
+
+    private void updateFormatButtons(FlowLayout formatBox) {
+        formatBox.clearChildren();
+        var fmtLbl = Components.label(Text.literal("Select Export Format:"));
+        fmtLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
+        formatBox.child(w(fmtLbl));
+
+        for (ExportFormat fmt : ExportFormat.values()) {
+            var fmtBtn = Components.button(Text.literal((selectedFormat == fmt ? "● " : "○ ") + fmt.label), b -> {
+                playClickSound();
+                selectedFormat = fmt;
+                updateFormatButtons(formatBox);
+            });
+            size(fmtBtn, Sizing.fill(100), Sizing.fixed(20));
+            fmtBtn.renderer(EditorStyle.button());
+            formatBox.child(w(fmtBtn));
+        }
+        UIButtonStyler.apply(formatBox);
+    }
+
+    private void executeExport() {
+        playClickSound();
+        if (!EditorState.get().hasSelection) {
+            EditorState.get().showToast("Please select a region first!", true);
+            return;
+        }
+
+        String rawName = fileNameBox != null ? fileNameBox.getText().trim() : "export";
+        if (rawName.isEmpty()) rawName = "export";
+
+        if (selectedFormat == ExportFormat.THREE_JS_HTML) {
+            var res = Web3DViewerExporter.exportCurrentSelection(rawName);
+            if (res.success) {
+                EditorState.get().showToast("Exported 3D Web Viewer (" + res.blockCount + " blocks)", false);
+                if (openAfterExport && res.filePath != null) {
+                    Util.getOperatingSystem().open(res.filePath.toFile());
+                }
+                closeModal();
+            } else {
+                EditorState.get().showToast("Export failed: " + res.message, true);
+            }
+        } else {
+            // 스키매틱 / 구조물 블록 포맷 저장 패킷 발행
+            String fullPath = rawName + selectedFormat.extension;
+            GuiEditorPackets.schemSaveSelection(fullPath);
+            EditorState.get().showToast("Exported " + fullPath, false);
+            closeModal();
+        }
+    }
+
+    public void closeModal() {
+        playClickSound();
+        if (onClose != null) onClose.run();
+    }
+
+    private void playClickSound() {
+        var mc = MinecraftClient.getInstance();
+        if (mc != null && mc.getSoundManager() != null) {
+            mc.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+        }
+    }
+}

@@ -754,6 +754,9 @@ public class PanelViews {
         content.child(fullWidthBtn(Text.translatable("gui.pattern.btn.open_editor").getString(), b -> {
             if (mainScreen != null) mainScreen.openPatternModal();
         }));
+        content.child(fullWidthBtn("🔄 " + Text.translatable("gui.replace_modal.open_btn").getString(), b -> {
+            if (mainScreen != null) mainScreen.openBlockReplaceModal();
+        }));
         content.child(halfBtnRow(
             Text.translatable("gui.panel.edit.btn_fill").getString(), b -> CommandBuilder.sendSetCommand(patBox.getText()),
             Text.translatable("gui.panel.edit.btn_air").getString(), b -> CommandBuilder.sendSetCommand("air")
@@ -1827,6 +1830,9 @@ public class PanelViews {
                 if (mainScreen != null) mainScreen.openSchematicBrowserModal();
             }
         ));
+        content.child(fullWidthBtn("📦 " + Text.translatable("gui.export_modal.open_btn").getString(), b -> {
+            if (mainScreen != null) mainScreen.openExportModal();
+        }));
 
         // The picked blueprint first — its picture and actions — then the list below
         // (after a long list, the picture sat below the fold).
@@ -2351,6 +2357,13 @@ public class PanelViews {
 
     public static void buildNbtView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.nbt.header").getString()));
+        content.child(fullWidthBtn("🏷 " + Text.translatable("gui.nbt_editor.open_btn").getString(), b -> {
+            if (mainScreen != null) {
+                mainScreen.openNbtEditorModal("{}", nbt -> {
+                    EditorState.get().showToast("Applied NBT changes", false);
+                });
+            }
+        }));
 
         var mc = MinecraftClient.getInstance();
         BlockPos target = CommandContextHelper.getCrosshairTarget();
@@ -2500,6 +2513,9 @@ public class PanelViews {
         content.child(fullWidthBtn(Text.translatable("gui.panel.clip.paste").getString(), b -> CommandBuilder.sendPasteCommand()));
         // the clipboard as a share code (click the chat line to copy); in someone's editor it offers to install
         content.child(fullWidthBtn(Text.translatable("gui.panel.clip.share_code").getString(), b -> GuiEditorPackets.bpCommand("schem code")));
+        content.child(fullWidthBtn("📋 " + Text.translatable("gui.clipboard_history.open_btn").getString(), b -> {
+            if (mainScreen != null) mainScreen.openClipboardHistoryModal();
+        }));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
         clipboardInstallSection(content, onRebuild);
     }

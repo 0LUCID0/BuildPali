@@ -68,6 +68,7 @@ public final class BuildPaliKeybindCheatSheetModal {
         SHORTCUTS.add(new ShortcutItem("system", "Toggle Editor Main Screen", "B"));
         SHORTCUTS.add(new ShortcutItem("system", "Open Command Palette / Search", "Ctrl + P"));
         SHORTCUTS.add(new ShortcutItem("system", "Command Palette (Alternative)", "Ctrl + K"));
+        SHORTCUTS.add(new ShortcutItem("system", "In-Screen Radial Pie Menu", "V"));
         SHORTCUTS.add(new ShortcutItem("system", "Shortcuts Cheat-Sheet", "F1 / ?"));
         SHORTCUTS.add(new ShortcutItem("system", "Toggle NoClip Mode", "N"));
         SHORTCUTS.add(new ShortcutItem("system", "Close Active Modal / Deselect Tool", "Esc"));

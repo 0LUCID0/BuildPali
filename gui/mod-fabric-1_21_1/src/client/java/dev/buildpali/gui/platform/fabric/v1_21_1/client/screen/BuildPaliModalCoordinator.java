@@ -87,6 +87,11 @@ public class BuildPaliModalCoordinator {
         if (colorPickerOverlay != null) return colorPickerOverlay;
         if (keybindCheatSheetOverlay != null) return keybindCheatSheetOverlay;
         if (schematicBrowserOverlay != null) return schematicBrowserOverlay;
+        if (nbtEditorOverlay != null) return nbtEditorOverlay;
+        if (blockReplaceOverlay != null) return blockReplaceOverlay;
+        if (exportOverlay != null) return exportOverlay;
+        if (radialMenuOverlay != null) return radialMenuOverlay;
+        if (clipboardHistoryOverlay != null) return clipboardHistoryOverlay;
         if (settingsModalOverlay != null) return settingsModalOverlay;
         if (patternModalOverlay != null) return patternModalOverlay;
         return null;
@@ -97,6 +102,11 @@ public class BuildPaliModalCoordinator {
                 || isColorPickerModalOpen()
                 || isKeybindCheatSheetModalOpen()
                 || isSchematicBrowserModalOpen()
+                || isNbtEditorModalOpen()
+                || isBlockReplaceModalOpen()
+                || isExportModalOpen()
+                || isRadialMenuModalOpen()
+                || isClipboardHistoryModalOpen()
                 || isSettingsOpen()
                 || isPatternModalOpen();
     }
@@ -306,6 +316,161 @@ public class BuildPaliModalCoordinator {
         return colorPickerModal != null;
     }
 
+    // ── 5순위: BuildPaliNbtEditorModal (NBT & BlockState 심층 인스펙터 & 편집기) ──
+    private BuildPaliNbtEditorModal nbtEditorModal;
+    private FlowLayout nbtEditorOverlay;
+
+    public void openNbtEditorModal(
+            BuildPaliOwoMainScreen mainScreen,
+            FlowLayout rootComponent,
+            String initialNbt,
+            java.util.function.Consumer<String> onApply
+    ) {
+        if (rootComponent == null) return;
+        closeNbtEditorModal();
+
+        nbtEditorModal = new BuildPaliNbtEditorModal(mainScreen, initialNbt, onApply, this::closeNbtEditorModal);
+        nbtEditorOverlay = nbtEditorModal.buildModal();
+        rootComponent.child(nbtEditorOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closeNbtEditorModal() {
+        nbtEditorModal = null;
+        if (nbtEditorOverlay != null && nbtEditorOverlay.parent() != null) {
+            nbtEditorOverlay.parent().removeChild(nbtEditorOverlay);
+        }
+        nbtEditorOverlay = null;
+
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+    }
+
+    public boolean isNbtEditorModalOpen() {
+        return nbtEditorModal != null;
+    }
+
+    // ── 6순위: BuildPaliBlockReplaceModal (시각적 블록 치환 & 마스크 스튜디오) ──
+    private BuildPaliBlockReplaceModal blockReplaceModal;
+    private FlowLayout blockReplaceOverlay;
+
+    public void openBlockReplaceModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
+        if (rootComponent == null) return;
+        closeBlockReplaceModal();
+
+        blockReplaceModal = new BuildPaliBlockReplaceModal(mainScreen, this::closeBlockReplaceModal);
+        blockReplaceOverlay = blockReplaceModal.buildModal();
+        rootComponent.child(blockReplaceOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closeBlockReplaceModal() {
+        blockReplaceModal = null;
+        if (blockReplaceOverlay != null && blockReplaceOverlay.parent() != null) {
+            blockReplaceOverlay.parent().removeChild(blockReplaceOverlay);
+        }
+        blockReplaceOverlay = null;
+
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+    }
+
+    public boolean isBlockReplaceModalOpen() {
+        return blockReplaceModal != null;
+    }
+
+    // ── 7순위: BuildPaliExportModal (통합 3D & 스키매틱 다중 포맷 익스포터) ──
+    private BuildPaliExportModal exportModal;
+    private FlowLayout exportOverlay;
+
+    public void openExportModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
+        if (rootComponent == null) return;
+        closeExportModal();
+
+        exportModal = new BuildPaliExportModal(mainScreen, this::closeExportModal);
+        exportOverlay = exportModal.buildModal();
+        rootComponent.child(exportOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closeExportModal() {
+        exportModal = null;
+        if (exportOverlay != null && exportOverlay.parent() != null) {
+            exportOverlay.parent().removeChild(exportOverlay);
+        }
+        exportOverlay = null;
+
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+    }
+
+    public boolean isExportModalOpen() {
+        return exportModal != null;
+    }
+
+    // ── 8순위: BuildPaliRadialMenuModal (인스크린 방사형 파이 메뉴) ──
+    private BuildPaliRadialMenuModal radialMenuModal;
+    private FlowLayout radialMenuOverlay;
+
+    public void openRadialMenuModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
+        if (rootComponent == null) return;
+        closeRadialMenuModal();
+
+        radialMenuModal = new BuildPaliRadialMenuModal(mainScreen, this::closeRadialMenuModal);
+        radialMenuOverlay = radialMenuModal.buildModal();
+        rootComponent.child(radialMenuOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closeRadialMenuModal() {
+        radialMenuModal = null;
+        if (radialMenuOverlay != null && radialMenuOverlay.parent() != null) {
+            radialMenuOverlay.parent().removeChild(radialMenuOverlay);
+        }
+        radialMenuOverlay = null;
+
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+    }
+
+    public boolean isRadialMenuModalOpen() {
+        return radialMenuModal != null;
+    }
+
+    // ── 9순위: BuildPaliClipboardHistoryModal (클립보드 스냅샷 히스토리) ──
+    private BuildPaliClipboardHistoryModal clipboardHistoryModal;
+    private FlowLayout clipboardHistoryOverlay;
+
+    public void openClipboardHistoryModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
+        if (rootComponent == null) return;
+        closeClipboardHistoryModal();
+
+        clipboardHistoryModal = new BuildPaliClipboardHistoryModal(mainScreen, this::closeClipboardHistoryModal);
+        clipboardHistoryOverlay = clipboardHistoryModal.buildModal();
+        rootComponent.child(clipboardHistoryOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closeClipboardHistoryModal() {
+        clipboardHistoryModal = null;
+        if (clipboardHistoryOverlay != null && clipboardHistoryOverlay.parent() != null) {
+            clipboardHistoryOverlay.parent().removeChild(clipboardHistoryOverlay);
+        }
+        clipboardHistoryOverlay = null;
+
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+    }
+
+    public boolean isClipboardHistoryModalOpen() {
+        return clipboardHistoryModal != null;
+    }
+
     public boolean isAnyModalOpen() {
         return isCommandPaletteOpen()
                 || isSettingsOpen()
@@ -313,7 +478,12 @@ public class BuildPaliModalCoordinator {
                 || isDecisionModalOpen()
                 || isSchematicBrowserModalOpen()
                 || isKeybindCheatSheetModalOpen()
-                || isColorPickerModalOpen();
+                || isColorPickerModalOpen()
+                || isNbtEditorModalOpen()
+                || isBlockReplaceModalOpen()
+                || isExportModalOpen()
+                || isRadialMenuModalOpen()
+                || isClipboardHistoryModalOpen();
     }
 
     public void runCommandPaletteQuery() {
@@ -323,8 +493,28 @@ public class BuildPaliModalCoordinator {
     }
 
     public boolean closeTransientModals() {
+        if (radialMenuOverlay != null && radialMenuOverlay.parent() != null) {
+            closeRadialMenuModal();
+            return true;
+        }
         if (decisionModalOverlay != null && decisionModalOverlay.parent() != null) {
             closeDecisionModal();
+            return true;
+        }
+        if (clipboardHistoryOverlay != null && clipboardHistoryOverlay.parent() != null) {
+            closeClipboardHistoryModal();
+            return true;
+        }
+        if (exportOverlay != null && exportOverlay.parent() != null) {
+            closeExportModal();
+            return true;
+        }
+        if (blockReplaceOverlay != null && blockReplaceOverlay.parent() != null) {
+            closeBlockReplaceModal();
+            return true;
+        }
+        if (nbtEditorOverlay != null && nbtEditorOverlay.parent() != null) {
+            closeNbtEditorModal();
             return true;
         }
         if (colorPickerOverlay != null && colorPickerOverlay.parent() != null) {

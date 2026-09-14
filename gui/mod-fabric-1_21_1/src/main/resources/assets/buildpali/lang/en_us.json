@@ -2262,5 +2262,18 @@
   "gui.color_picker.title": "Advanced Color Spectrum Studio",
   "gui.color_picker.original": "Original",
   "gui.color_picker.new": "New",
-  "gui.color_picker.presets": "Palette Presets"
+  "gui.color_picker.presets": "Palette Presets",
+  "gui.nbt_editor.title": "NBT & BlockState Deep Inspector",
+  "gui.nbt_editor.open_btn": "Deep NBT Inspector",
+  "gui.nbt_editor.prettify": "Prettify SNBT",
+  "gui.nbt_editor.applied": "NBT changes applied successfully",
+  "gui.replace_modal.title": "Visual Block Replace & Mask Studio",
+  "gui.replace_modal.open_btn": "Visual Replace & Mask Studio",
+  "gui.replace_modal.execute": "Execute Replace",
+  "gui.export_modal.title": "Unified 3D & Schematic Export Studio",
+  "gui.export_modal.open_btn": "Multi-Format Exporter",
+  "gui.export_modal.export_button": "Export Structure",
+  "gui.radial_modal.title": "Radial Quick Menu",
+  "gui.clipboard_history.title": "Clipboard Snapshot History",
+  "gui.clipboard_history.open_btn": "Clipboard History Stack"
 }

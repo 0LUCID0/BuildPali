@@ -220,6 +220,13 @@ public final class MainScreenInputCoordinator {
         MinecraftClient mc = MinecraftClient.getInstance();
         boolean inputFocused = AiChatView.isChatInputFocused();
 
+        if (keyCode == GLFW.GLFW_KEY_V && modifiers == 0) {
+            if (!textInputFocused() && !inputFocused && !modalCoordinator.isAnyModalOpen()) {
+                screen.openRadialMenuModal();
+                return true;
+            }
+        }
+
         if (EditorCameraManager.isActive() && !inputFocused && !modalCoordinator.isAnyModalOpen()) {
             if (keyCode == GLFW.GLFW_KEY_T && (modifiers & 2) == 0) { // T: Teleport player to camera
                 EditorCameraManager.teleportPlayerToCamera(mc);

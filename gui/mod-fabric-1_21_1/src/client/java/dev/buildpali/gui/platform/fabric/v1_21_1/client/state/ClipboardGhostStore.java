@@ -50,6 +50,9 @@ public final class ClipboardGhostStore {
             return;
         }
         BLOCKS.set(map);
+        if (!map.isEmpty()) {
+            ClipboardHistoryStore.push(map);
+        }
         // The preview used to switch on only after a GUI copy (which knew the selection's
         // size), so a loaded blueprint or a CLI copy never showed; the map is the truth.
         int w = 0, h = 0, d = 0;
