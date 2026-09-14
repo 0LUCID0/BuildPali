@@ -1818,10 +1818,15 @@ public class PanelViews {
         var entries = SchematicListStore.getEntries();
         String selected = SchematicListStore.getSelected();
 
-        content.child(fullWidthBtn(Text.translatable("gui.panel.io.refresh").getString(), b -> {
-            GuiEditorPackets.schemList();
-            if (onRebuild != null) onRebuild.run();
-        }));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.io.refresh").getString(), b -> {
+                GuiEditorPackets.schemList();
+                if (onRebuild != null) onRebuild.run();
+            },
+            "📁 " + Text.translatable("gui.schematic_browser.open_studio").getString(), b -> {
+                if (mainScreen != null) mainScreen.openSchematicBrowserModal();
+            }
+        ));
 
         // The picked blueprint first — its picture and actions — then the list below
         // (after a long list, the picture sat below the fold).
@@ -1835,11 +1840,31 @@ public class PanelViews {
             content.child(halfBtnRow(
                 Text.translatable("gui.panel.io.place").getString(), b -> CommandBuilder.sendPasteCommand(),
                 Text.translatable("gui.panel.io.delete").getString(), b -> {
-                    GuiEditorPackets.schemDelete(selected);
-                    SchematicListStore.setSelected("");
-                    EditorState.get().deactivateActiveTool();
-                    GuiEditorPackets.schemList();
-                    if (onRebuild != null) onRebuild.run();
+                    if (mainScreen != null) {
+                        mainScreen.openDecisionModal(
+                                Text.translatable("gui.schematic_browser.delete_title").getString(),
+                                Text.translatable("gui.schematic_browser.delete_headline", selected).getString(),
+                                Text.translatable("gui.schematic_browser.delete_detail1").getString(),
+                                Text.translatable("gui.schematic_browser.delete_detail2").getString(),
+                                Text.translatable("gui.panel.io.delete").getString(),
+                                Text.translatable("gui.modal.cancel").getString(),
+                                0xFFE11D48,
+                                () -> {
+                                    GuiEditorPackets.schemDelete(selected);
+                                    SchematicListStore.setSelected("");
+                                    EditorState.get().deactivateActiveTool();
+                                    GuiEditorPackets.schemList();
+                                    if (onRebuild != null) onRebuild.run();
+                                },
+                                null
+                        );
+                    } else {
+                        GuiEditorPackets.schemDelete(selected);
+                        SchematicListStore.setSelected("");
+                        EditorState.get().deactivateActiveTool();
+                        GuiEditorPackets.schemList();
+                        if (onRebuild != null) onRebuild.run();
+                    }
                 }
             ));
         }

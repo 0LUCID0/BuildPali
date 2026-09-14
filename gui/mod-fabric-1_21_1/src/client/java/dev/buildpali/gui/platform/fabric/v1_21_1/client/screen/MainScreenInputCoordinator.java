@@ -206,6 +206,17 @@ public final class MainScreenInputCoordinator {
             return true;
         }
 
+        if (keyCode == GLFW.GLFW_KEY_F1 || (keyCode == GLFW.GLFW_KEY_SLASH && (modifiers & GLFW.GLFW_MOD_SHIFT) != 0)) {
+            if (!textInputFocused() && !AiChatView.isChatInputFocused()) {
+                if (modalCoordinator.isKeybindCheatSheetModalOpen()) {
+                    modalCoordinator.closeKeybindCheatSheetModal();
+                } else {
+                    screen.openKeybindCheatSheetModal();
+                }
+                return true;
+            }
+        }
+
         MinecraftClient mc = MinecraftClient.getInstance();
         boolean inputFocused = AiChatView.isChatInputFocused();
 

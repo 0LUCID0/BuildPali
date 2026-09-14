@@ -83,13 +83,22 @@ public class BuildPaliModalCoordinator {
     public FlowLayout getPatternOverlay() { return patternModalOverlay; }
 
     public FlowLayout getActiveDimModalOverlay() {
+        if (decisionModalOverlay != null) return decisionModalOverlay;
+        if (colorPickerOverlay != null) return colorPickerOverlay;
+        if (keybindCheatSheetOverlay != null) return keybindCheatSheetOverlay;
+        if (schematicBrowserOverlay != null) return schematicBrowserOverlay;
         if (settingsModalOverlay != null) return settingsModalOverlay;
         if (patternModalOverlay != null) return patternModalOverlay;
         return null;
     }
 
     public boolean isModalDimActive() {
-        return isSettingsOpen() || isPatternModalOpen();
+        return isDecisionModalOpen()
+                || isColorPickerModalOpen()
+                || isKeybindCheatSheetModalOpen()
+                || isSchematicBrowserModalOpen()
+                || isSettingsOpen()
+                || isPatternModalOpen();
     }
 
     public void rebuildSettingsDetail() { if (settingsModal != null) settingsModal.rebuildDetail(); }
@@ -133,8 +142,178 @@ public class BuildPaliModalCoordinator {
         return patternModal != null;
     }
 
+    // ── 1순위: BuildPaliDecisionModal (인스크린 확인/결정 모달) ──
+    private BuildPaliDecisionModal decisionModal;
+    private FlowLayout decisionModalOverlay;
+
+    public void openDecisionModal(
+            BuildPaliOwoMainScreen mainScreen,
+            FlowLayout rootComponent,
+            String title,
+            String headline,
+            String detailLine1,
+            String detailLine2,
+            String confirmLabel,
+            String cancelLabel,
+            int accentColor,
+            Runnable onConfirm,
+            Runnable onCancel
+    ) {
+        if (rootComponent == null) return;
+        closeDecisionModal();
+
+        decisionModal = new BuildPaliDecisionModal(
+                mainScreen,
+                title,
+                headline,
+                detailLine1,
+                detailLine2,
+                confirmLabel,
+                cancelLabel,
+                accentColor,
+                onConfirm,
+                onCancel,
+                this::closeDecisionModal
+        );
+        decisionModalOverlay = decisionModal.buildModal();
+        rootComponent.child(decisionModalOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closeDecisionModal() {
+        decisionModal = null;
+        if (decisionModalOverlay != null && decisionModalOverlay.parent() != null) {
+            decisionModalOverlay.parent().removeChild(decisionModalOverlay);
+        }
+        decisionModalOverlay = null;
+
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+    }
+
+    public boolean isDecisionModalOpen() {
+        return decisionModal != null;
+    }
+
+    // ── 2순위: BuildPaliSchematicBrowserModal (블루프린트 & 스키매틱 브라우저 스튜디오) ──
+    private BuildPaliSchematicBrowserModal schematicBrowserModal;
+    private FlowLayout schematicBrowserOverlay;
+
+    public void openSchematicBrowserModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
+        if (rootComponent == null) return;
+        if (schematicBrowserModal != null && schematicBrowserOverlay != null && schematicBrowserOverlay.parent() != null) {
+            return;
+        }
+        closeCommandPaletteModal();
+        closeSettingsModal();
+        closePatternModal();
+        closeSchematicBrowserModal();
+
+        schematicBrowserModal = new BuildPaliSchematicBrowserModal(mainScreen, this::closeSchematicBrowserModal);
+        schematicBrowserOverlay = schematicBrowserModal.buildModal();
+        rootComponent.child(schematicBrowserOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closeSchematicBrowserModal() {
+        schematicBrowserModal = null;
+        if (schematicBrowserOverlay != null && schematicBrowserOverlay.parent() != null) {
+            schematicBrowserOverlay.parent().removeChild(schematicBrowserOverlay);
+        }
+        schematicBrowserOverlay = null;
+
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+    }
+
+    public boolean isSchematicBrowserModalOpen() {
+        return schematicBrowserModal != null;
+    }
+
+    // ── 3순위: BuildPaliKeybindCheatSheetModal (단축키 퀵 레퍼런스 치트시트) ──
+    private BuildPaliKeybindCheatSheetModal keybindCheatSheetModal;
+    private FlowLayout keybindCheatSheetOverlay;
+
+    public void openKeybindCheatSheetModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
+        if (rootComponent == null) return;
+        if (keybindCheatSheetModal != null && keybindCheatSheetOverlay != null && keybindCheatSheetOverlay.parent() != null) {
+            return;
+        }
+        closeCommandPaletteModal();
+        closeKeybindCheatSheetModal();
+
+        keybindCheatSheetModal = new BuildPaliKeybindCheatSheetModal(mainScreen, this::closeKeybindCheatSheetModal);
+        keybindCheatSheetOverlay = keybindCheatSheetModal.buildModal();
+        rootComponent.child(keybindCheatSheetOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closeKeybindCheatSheetModal() {
+        keybindCheatSheetModal = null;
+        if (keybindCheatSheetOverlay != null && keybindCheatSheetOverlay.parent() != null) {
+            keybindCheatSheetOverlay.parent().removeChild(keybindCheatSheetOverlay);
+        }
+        keybindCheatSheetOverlay = null;
+
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+    }
+
+    public boolean isKeybindCheatSheetModalOpen() {
+        return keybindCheatSheetModal != null;
+    }
+
+    // ── 4순위: BuildPaliColorPickerModal (고급 HSV 스펙트럼 컬러 피커) ──
+    private BuildPaliColorPickerModal colorPickerModal;
+    private FlowLayout colorPickerOverlay;
+
+    public void openColorPickerModal(
+            BuildPaliOwoMainScreen mainScreen,
+            FlowLayout rootComponent,
+            int initialColor,
+            java.util.function.Consumer<Integer> onColorSelected
+    ) {
+        if (rootComponent == null) return;
+        closeColorPickerModal();
+
+        colorPickerModal = new BuildPaliColorPickerModal(
+                mainScreen,
+                initialColor,
+                onColorSelected,
+                this::closeColorPickerModal
+        );
+        colorPickerOverlay = colorPickerModal.buildModal();
+        rootComponent.child(colorPickerOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closeColorPickerModal() {
+        colorPickerModal = null;
+        if (colorPickerOverlay != null && colorPickerOverlay.parent() != null) {
+            colorPickerOverlay.parent().removeChild(colorPickerOverlay);
+        }
+        colorPickerOverlay = null;
+
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+    }
+
+    public boolean isColorPickerModalOpen() {
+        return colorPickerModal != null;
+    }
+
     public boolean isAnyModalOpen() {
-        return isCommandPaletteOpen() || isSettingsOpen() || isPatternModalOpen();
+        return isCommandPaletteOpen()
+                || isSettingsOpen()
+                || isPatternModalOpen()
+                || isDecisionModalOpen()
+                || isSchematicBrowserModalOpen()
+                || isKeybindCheatSheetModalOpen()
+                || isColorPickerModalOpen();
     }
 
     public void runCommandPaletteQuery() {
@@ -144,6 +323,22 @@ public class BuildPaliModalCoordinator {
     }
 
     public boolean closeTransientModals() {
+        if (decisionModalOverlay != null && decisionModalOverlay.parent() != null) {
+            closeDecisionModal();
+            return true;
+        }
+        if (colorPickerOverlay != null && colorPickerOverlay.parent() != null) {
+            closeColorPickerModal();
+            return true;
+        }
+        if (keybindCheatSheetOverlay != null && keybindCheatSheetOverlay.parent() != null) {
+            closeKeybindCheatSheetModal();
+            return true;
+        }
+        if (schematicBrowserOverlay != null && schematicBrowserOverlay.parent() != null) {
+            closeSchematicBrowserModal();
+            return true;
+        }
         if (patternModalOverlay != null && patternModalOverlay.parent() != null) {
             closePatternModal();
             return true;

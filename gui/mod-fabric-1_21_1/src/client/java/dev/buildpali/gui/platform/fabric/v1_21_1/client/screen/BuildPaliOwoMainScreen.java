@@ -445,6 +445,62 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         modalCoordinator.closePatternModal();
     }
 
+    public void openDecisionModal(
+            String title,
+            String headline,
+            String detailLine1,
+            String detailLine2,
+            String confirmLabel,
+            String cancelLabel,
+            int accentColor,
+            Runnable onConfirm,
+            Runnable onCancel
+    ) {
+        dropdownManager.closeDropdown();
+        modalCoordinator.openDecisionModal(
+                this,
+                uiAdapter != null ? uiAdapter.rootComponent : null,
+                title, headline, detailLine1, detailLine2,
+                confirmLabel, cancelLabel, accentColor,
+                onConfirm, onCancel
+        );
+        if (uiAdapter != null) uiAdapter.inflateAndMount();
+    }
+
+    public void closeDecisionModal() {
+        modalCoordinator.closeDecisionModal();
+    }
+
+    public void openSchematicBrowserModal() {
+        dropdownManager.closeDropdown();
+        modalCoordinator.openSchematicBrowserModal(this, uiAdapter != null ? uiAdapter.rootComponent : null);
+        if (uiAdapter != null) uiAdapter.inflateAndMount();
+    }
+
+    public void closeSchematicBrowserModal() {
+        modalCoordinator.closeSchematicBrowserModal();
+    }
+
+    public void openKeybindCheatSheetModal() {
+        dropdownManager.closeDropdown();
+        modalCoordinator.openKeybindCheatSheetModal(this, uiAdapter != null ? uiAdapter.rootComponent : null);
+        if (uiAdapter != null) uiAdapter.inflateAndMount();
+    }
+
+    public void closeKeybindCheatSheetModal() {
+        modalCoordinator.closeKeybindCheatSheetModal();
+    }
+
+    public void openColorPickerModal(int initialColor, java.util.function.Consumer<Integer> onColorSelected) {
+        dropdownManager.closeDropdown();
+        modalCoordinator.openColorPickerModal(this, uiAdapter != null ? uiAdapter.rootComponent : null, initialColor, onColorSelected);
+        if (uiAdapter != null) uiAdapter.inflateAndMount();
+    }
+
+    public void closeColorPickerModal() {
+        modalCoordinator.closeColorPickerModal();
+    }
+
     public void openChatWithPrefill(String prefill) {
         if (this.client == null) return;
         this.client.setScreen(new ChatScreen(prefill == null ? "" : prefill));
