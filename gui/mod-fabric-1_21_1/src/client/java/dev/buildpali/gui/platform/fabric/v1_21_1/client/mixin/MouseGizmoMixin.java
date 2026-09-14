@@ -50,11 +50,11 @@ public class MouseGizmoMixin {
     }
 
     /**
-     * 에디터 카메라 활성화 시 마우스 회전 입력을 플레이어가 아닌 에디터 카메라로 라우팅
+     * 에디터 카메라 활성화 시 마우스 회전 입력을 플레이어가 아닌 에디터 카메라로 라우팅 (인게임 화면에서만)
      */
     @Inject(method = "updateMouse", at = @At("HEAD"), cancellable = true)
     private void bp$onUpdateMouse(CallbackInfo ci) {
-        if (EditorCameraManager.isActive()) {
+        if (EditorCameraManager.isActive() && this.client.currentScreen == null) {
             ci.cancel();
             double sens = this.client.options.getMouseSensitivity().getValue() * 0.6 + 0.2;
             double mult = sens * sens * sens * 8.0;

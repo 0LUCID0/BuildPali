@@ -77,7 +77,7 @@ public final class MainScreenInputCoordinator {
             return true;
         }
 
-        if (EditorCameraManager.isActive()) {
+        if (EditorCameraManager.isActive() && !superResult) {
             long window = MinecraftClient.getInstance().getWindow().getHandle();
             boolean alt = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_ALT) || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_RIGHT_ALT);
             boolean shift = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_SHIFT) || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_RIGHT_SHIFT);
@@ -248,7 +248,7 @@ public final class MainScreenInputCoordinator {
     }
 
     /** A text field or text area inside the editor has keyboard focus. */
-    private boolean textInputFocused() {
+    public boolean textInputFocused() {
         var root = screen.getRootComponent();
         var focus = root != null ? root.focusHandler() : null;
         var focused = focus != null ? focus.focused() : null;

@@ -45,6 +45,7 @@ public final class MainScreenLifecycleCoordinator {
             if (screenDimRenderer != null) {
                 screenDimRenderer.dispose();
             }
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager.disable(client, true);
             restorePerspective(client, guiStateManager);
             logger.info("BuildPaliOwoMainScreen cleanup OK");
         } catch (Exception e) {

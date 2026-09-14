@@ -64,9 +64,6 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     private TabManager[]        allTabManagers;
     private DockablePanel       inventoryPanel;
 
-    /** 에디터 진입 시 1회만 자유 비행을 자동 활성화하기 위한 가드 (리사이즈로 인한 init 재호출 무시). */
-    private boolean editorFlightAutoEngaged = false;
-
     // ── 독 컨테이너 참조 ──────────────────
     private FlowLayout bodyContainer;
     private FlowLayout centerViewportContainer;
@@ -204,7 +201,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             if (EditorCameraManager.isActive() && this.client != null) {
                 long window = this.client.getWindow().getHandle();
                 boolean inputFocused = modalCoordinator.isAnyModalOpen()
-                                    || AiChatView.isChatInputFocused();
+                                    || AiChatView.isChatInputFocused()
+                                    || (inputCoordinator != null && inputCoordinator.textInputFocused());
                 if (!inputFocused) {
                     boolean fwd = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_W);
                     boolean bwd = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_S);
@@ -215,7 +213,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
                     boolean boost = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_CONTROL);
 
                     if (fwd || bwd || left || right || up || down) {
-                        EditorCameraManager.moveFlight(fwd, bwd, left, right, up, down, boost, delta);
+                        float frameDeltaSeconds = Math.min(delta, 2.0f) * 0.05f;
+                        EditorCameraManager.moveFlight(fwd, bwd, left, right, up, down, boost, frameDeltaSeconds);
                     }
                 }
             } else if (this.client != null && this.client.player != null
@@ -345,21 +344,23 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             openSettingsModal();
         }
 
-        engageEditorFlightOnce();
+        engageEditorCameraMode();
     }
 
     /**
-     * 에디터에 처음 진입할 때 자유 비행을 기본값으로 켠다 (Axiom 스타일 "에디터 = 카메라 모드").
-     * 화면을 닫아도 비행 상태는 유지된다(수동 해제는 바닐라 더블 점프). 리사이즈 재-init 시엔 무시.
+     * 에디터 진입 시 Axiom 스타일 독립 3D 에디터 카메라(Freecam / 6DOF / 3인칭 분리 뷰포트)를 활성화한다.
+     * 플레이어 본체는 월드 내 마네킹으로 남고(1인칭 손 숨김), 카메라는 독립 뷰포트로 자유롭게 이동 및 회전한다.
      */
-    private void engageEditorFlightOnce() {
-        if (editorFlightAutoEngaged) return;
-        editorFlightAutoEngaged = true;
-        if (this.client == null || this.client.player == null) return;
-        var player = this.client.player;
-        boolean canFly = player.isCreative() || player.isSpectator() || player.getAbilities().allowFlying;
-        if (canFly) {
-            player.getAbilities().flying = true;
+    private void engageEditorCameraMode() {
+        if (this.client == null) return;
+        EditorCameraManager.enable(this.client, true);
+
+        if (this.client.player != null) {
+            this.client.player.setVelocity(0, 0, 0);
+            boolean canFly = this.client.player.isCreative() || this.client.player.isSpectator() || this.client.player.getAbilities().allowFlying;
+            if (canFly) {
+                this.client.player.getAbilities().flying = true;
+            }
         }
     }
 

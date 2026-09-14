@@ -63,7 +63,12 @@ public final class EditorCameraManager {
     }
 
     public static void enable(MinecraftClient client) {
+        enable(client, false);
+    }
+
+    public static void enable(MinecraftClient client, boolean silent) {
         if (client == null || client.player == null) return;
+        if (active) return; // 이미 활성화된 경우 위치 재설정 방지 (리사이즈 등)
 
         active = true;
         EditorState.get().editorCameraActive = true;
@@ -84,10 +89,16 @@ public final class EditorCameraManager {
         flightSpeed = (float) Math.max(0.2, EditorState.get().flightSpeed);
 
         LOGGER.info("Editor Camera Mode activated at {}", pos);
-        showFeedback(client, Text.translatable("gui.editor_cam.activated", String.format("%.1f", flightSpeed)).getString());
+        if (!silent) {
+            showFeedback(client, Text.translatable("gui.editor_cam.activated", String.format("%.1f", flightSpeed)).getString());
+        }
     }
 
     public static void disable(MinecraftClient client) {
+        disable(client, false);
+    }
+
+    public static void disable(MinecraftClient client, boolean silent) {
         if (!active) return;
 
         active = false;
@@ -95,7 +106,7 @@ public final class EditorCameraManager {
         orbitPivot = null;
 
         LOGGER.info("Editor Camera Mode deactivated");
-        if (client != null) {
+        if (client != null && !silent) {
             showFeedback(client, Text.translatable("gui.editor_cam.deactivated").getString());
         }
     }
