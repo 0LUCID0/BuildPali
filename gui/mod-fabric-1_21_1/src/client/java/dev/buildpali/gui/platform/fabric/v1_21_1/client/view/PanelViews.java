@@ -2,8 +2,10 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.view;
 
 import java.util.function.IntConsumer;
 import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ActionSequenceStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer;
@@ -16,6 +18,7 @@ import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
+import io.wispforest.owo.ui.core.Surface;
 import net.minecraft.util.Identifier;
 import net.minecraft.text.Text;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -787,12 +790,56 @@ public class PanelViews {
         content.child(infoLabel(Text.translatable("gui.panel.edit.replace_to").getString()));
         var toBox = Components.textBox(Sizing.fill(100), "dirt");
         content.child(w(toBox));
+
+        // Quick Crosshair Pick & Common Presets
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.edit.btn_replace").getString(),
-                b -> CommandBuilder.sendReplaceCommand(fromBox.getText().trim(), toBox.getText().trim()),
+            "⌖ From: 조준점", b -> {
+                BlockPos target = CommandContextHelper.getCrosshairTarget();
+                var mc = MinecraftClient.getInstance();
+                if (target != null && mc.world != null) {
+                    String id = Registries.BLOCK.getId(mc.world.getBlockState(target).getBlock()).toString();
+                    fromBox.setText(id);
+                }
+            },
+            "⌖ To: 조준점", b -> {
+                BlockPos target = CommandContextHelper.getCrosshairTarget();
+                var mc = MinecraftClient.getInstance();
+                if (target != null && mc.world != null) {
+                    String id = Registries.BLOCK.getId(mc.world.getBlockState(target).getBlock()).toString();
+                    toBox.setText(id);
+                }
+            }
+        ));
+        content.child(halfBtnRow(
+            "Stone ➔ Deepslate", b -> { fromBox.setText("stone"); toBox.setText("deepslate"); },
+            "Oak ➔ Spruce", b -> { fromBox.setText("oak_planks"); toBox.setText("spruce_planks"); }
+        ));
+        content.child(halfBtnRow(
+            "Grass ➔ Moss", b -> { fromBox.setText("grass_block"); toBox.setText("moss_block"); },
+            "Sand ➔ Terracotta", b -> { fromBox.setText("sand"); toBox.setText("orange_terracotta"); }
+        ));
+
+        final int[] replaceRadius = {0}; // 0 = selection, >0 = sphere at crosshair
+        content.child(buildSliderRow("치환 반경 (0=선택영역)", 0, 32, 0, v -> replaceRadius[0] = v));
+
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.edit.btn_replace").getString(), b -> {
+                String from = fromBox.getText().trim();
+                String to = toBox.getText().trim();
+                if (replaceRadius[0] > 0) {
+                    CommandBuilder.sendCommand("replace " + replaceRadius[0] + " " + from + " " + to);
+                } else {
+                    CommandBuilder.sendReplaceCommand(from, to);
+                }
+            },
             Text.translatable("gui.panel.edit.btn_type_replace").getString(), b -> {
                 String to = toBox.getText().trim();
-                CommandBuilder.sendReplaceCommand(fromBox.getText().trim(), to.startsWith("^") ? to : "^" + to);
+                String typeTo = to.startsWith("^") ? to : "^" + to;
+                if (replaceRadius[0] > 0) {
+                    CommandBuilder.sendCommand("replace " + replaceRadius[0] + " " + fromBox.getText().trim() + " " + typeTo);
+                } else {
+                    CommandBuilder.sendReplaceCommand(fromBox.getText().trim(), typeTo);
+                }
             }));
         content.child(halfBtnRow(
             Text.translatable("gui.panel.edit.btn_swap").getString(), b -> CommandBuilder.sendSwapCommand(fromBox.getText().trim(), toBox.getText().trim()),
@@ -853,6 +900,32 @@ public class PanelViews {
         content.child(buildSliderRow(Text.translatable("gui.panel.edit.shatter.crack").getString(), 1, 4, 1, v -> shatter[1] = v));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.shatter.apply").getString(),
             b -> GuiEditorPackets.shatter(shatter[0], shatter[1])));
+
+        // ── 수식 기반 기하 변형 (Parametric Math Deform) ──
+        content.child(sectionHeader("📐 " + Text.translatable("gui.deform_modal.title").getString()));
+        content.child(infoLabel("X 수식:"));
+        var defX = Components.textBox(Sizing.fill(100), "x");
+        content.child(w(defX));
+        content.child(infoLabel("Y 수식:"));
+        var defY = Components.textBox(Sizing.fill(100), "y + sin(x/3.0)*2.0");
+        content.child(w(defY));
+        content.child(infoLabel("Z 수식:"));
+        var defZ = Components.textBox(Sizing.fill(100), "z");
+        content.child(w(defZ));
+
+        content.child(optionChips(new String[]{"🌊 파도", "🌪 비틀기", "💧 녹아내림", "🫧 팽창"}, idx -> {
+            switch (idx) {
+                case 0 -> { defX.setText("x"); defY.setText("y + sin(x/3.0)*2.0"); defZ.setText("z"); }
+                case 1 -> { defX.setText("x*cos(y/10.0)-z*sin(y/10.0)"); defY.setText("y"); defZ.setText("x*sin(y/10.0)+z*cos(y/10.0)"); }
+                case 2 -> { defX.setText("x"); defY.setText("y - abs(sin(x/4.0 + z/4.0))*2.0"); defZ.setText("z"); }
+                case 3 -> { defX.setText("x*(1.0+0.2*cos(y/4.0))"); defY.setText("y"); defZ.setText("z*(1.0+0.2*cos(y/4.0))"); }
+            }
+        }));
+        content.child(fullWidthBtn("🚀 " + Text.translatable("gui.deform_modal.apply_btn").getString(), b -> {
+            String expr = defX.getText().trim() + ";" + defY.getText().trim() + ";" + defZ.getText().trim();
+            EditCommandHelper.sendDeformCommand(expr);
+            EditorState.get().showToast("Deform formula applied: " + expr, false);
+        }));
 
         // Autoshade
         content.child(sectionHeader(Text.translatable("gui.panel.edit.autoshade").getString()));
@@ -2160,6 +2233,11 @@ public class PanelViews {
         }
     }
 
+    private static String[] scatterPalette = {"short_grass", "poppy", "dandelion", "cornflower", "oxeye_daisy"};
+    private static int[] scatterWeights = {50, 20, 15, 10, 5};
+    private static String scatterSurfaceMask = "grass_block,dirt,moss_block";
+    private static int scatterDensity = 40;
+
     /**
      * Biome paint and tree planting (Axiom's biome tool): pick a biome from the world's own
      * registry (modded ones too), then click or drag in the viewport. Both tools used to arm
@@ -2203,6 +2281,85 @@ public class PanelViews {
         }
         content.child(chips);
         content.child(fullWidthBtn(Text.translatable("gui.panel.biome.reroll").getString(), b -> st.rerollTreeSalt()));
+
+        // ── 절차적 식생 & 디테일 스캐터 (Inline Scatter Studio) ──
+        content.child(separator());
+        content.child(sectionHeader("🌲 " + Text.translatable("gui.scatter_modal.title").getString()));
+
+        content.child(infoLabel("지면 마스크 필터 (Surface Mask):"));
+        var maskBox = Components.textBox(Sizing.fill(100), scatterSurfaceMask);
+        maskBox.onChanged().subscribe(s -> scatterSurfaceMask = s.trim());
+        content.child(w(maskBox));
+
+        content.child(buildSliderRow("분산 밀도 (Density)", 5, 100, scatterDensity, "%", v -> scatterDensity = v));
+
+        content.child(infoLabel("스캐터 식생 팔레트 (Palette & Weights):"));
+        for (int i = 0; i < scatterPalette.length; i++) {
+            final int idx = i;
+            FlowLayout itemRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+            itemRow.gap(4);
+            itemRow.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+            itemRow.child(Components.label(Text.literal("#" + (idx + 1) + ":")).color(io.wispforest.owo.ui.core.Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
+            var itemBox = Components.textBox(Sizing.expand(), scatterPalette[idx]);
+            itemBox.onChanged().subscribe(s -> scatterPalette[idx] = s.trim());
+            itemRow.child(w(itemBox));
+            var weightBox = Components.textBox(Sizing.fixed(36), String.valueOf(scatterWeights[idx]));
+            weightBox.onChanged().subscribe(s -> {
+                try { scatterWeights[idx] = Integer.parseInt(s.trim()); } catch (Exception ignored) {}
+            });
+            itemRow.child(w(weightBox));
+            itemRow.child(Components.label(Text.literal("%")).color(io.wispforest.owo.ui.core.Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
+            content.child(itemRow);
+        }
+
+        // 스캐터 프리셋
+        content.child(halfBtnRow(
+            "🌸 야생화 초원", b -> {
+                scatterPalette = new String[]{"short_grass", "poppy", "dandelion", "cornflower", "oxeye_daisy"};
+                scatterWeights = new int[]{50, 20, 15, 10, 5};
+                maskBox.setText("grass_block,dirt,moss_block");
+                scatterSurfaceMask = "grass_block,dirt,moss_block";
+                if (onRebuild != null) onRebuild.run();
+            },
+            "🍂 숲 바닥", b -> {
+                scatterPalette = new String[]{"fern", "large_fern", "red_mushroom", "brown_mushroom", "sweet_berry_bush"};
+                scatterWeights = new int[]{40, 20, 15, 15, 10};
+                maskBox.setText("podzol,coarse_dirt,dirt");
+                scatterSurfaceMask = "podzol,coarse_dirt,dirt";
+                if (onRebuild != null) onRebuild.run();
+            }
+        ));
+        content.child(halfBtnRow(
+            "🪨 거친 암석", b -> {
+                scatterPalette = new String[]{"stone_button", "cobblestone", "andesite", "gravel", "stone"};
+                scatterWeights = new int[]{40, 30, 20, 10, 5};
+                maskBox.setText("stone,cobblestone,gravel");
+                scatterSurfaceMask = "stone,cobblestone,gravel";
+                if (onRebuild != null) onRebuild.run();
+            },
+            "🏜️ 사막 덤불", b -> {
+                scatterPalette = new String[]{"dead_bush", "cactus", "sandstone_slab", "sand", "smooth_sandstone"};
+                scatterWeights = new int[]{50, 25, 15, 5, 5};
+                maskBox.setText("sand,red_sand");
+                scatterSurfaceMask = "sand,red_sand";
+                if (onRebuild != null) onRebuild.run();
+            }
+        ));
+
+        // 스캐터 실행 버튼
+        content.child(fullWidthBtn("🌱 선택 영역에 절차적 스캐터 배치", b -> {
+            if (scatterPalette.length == 0) return;
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < scatterPalette.length; i++) {
+                if (i > 0) sb.append(",");
+                sb.append(scatterWeights[i]).append("%").append(scatterPalette[i]);
+            }
+            if (!scatterSurfaceMask.isBlank()) {
+                CommandBuilder.sendGlobalMaskCommand(scatterSurfaceMask);
+            }
+            CommandBuilder.sendCommand("overlay " + sb);
+            EditorState.get().showToast("Scatter overlay placed: " + scatterPalette.length + " types", false);
+        }));
 
         // Clentaminator (Axiom's): terrain dressing sprayed around the clicked block
         content.child(sectionHeader(Text.translatable("gui.panel.clent.header").getString()));
@@ -2650,52 +2807,109 @@ public class PanelViews {
      * 백그라운드 대규모 작업 제어, 서버 성능/스레드 진단, 핫 리로드, 별칭 관리를 통합 제공.
      */
     public static void buildJobsAndSystemView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
-        // [1] 백그라운드 작업 큐 (Background Job Queue)
+        // [1] 비동기 작업 큐 실시간 모니터 (Job Monitor Dashboard)
         content.child(sectionHeader(Text.translatable("gui.panel.jobs.header").getString()));
+        
+        // 실시간 성능 카드 (TPS, Memory, Core)
+        FlowLayout perfCard = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        perfCard.surface(Surface.flat(0x30000000));
+        perfCard.padding(Insets.of(2, 2, 4, 4));
+        perfCard.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+        perfCard.gap(8);
+        
+        var tpsLbl = Components.label(Text.literal("TPS: §a20.0§r"));
+        Runtime rt = Runtime.getRuntime();
+        long usedMb = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024);
+        var memLbl = Components.label(Text.literal("MEM: §b" + usedMb + "MB§r"));
+        perfCard.child(w(tpsLbl));
+        perfCard.child(w(memLbl));
+        content.child(perfCard);
+
+        // 작업 큐 전역 제어 버튼 행
+        FlowLayout jobBtnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        jobBtnRow.gap(2);
+        var pauseAll = Components.button(Text.literal("⏸ 일시정지"), b -> {
+            CommandBuilder.sendCommand("job pause all");
+            EditorState.get().showToast("Paused all jobs", false);
+        });
+        size(pauseAll, Sizing.expand(33), Sizing.fixed(18));
+        var resumeAll = Components.button(Text.literal("▶ 재개"), b -> {
+            CommandBuilder.sendCommand("job resume all");
+            EditorState.get().showToast("Resumed all jobs", false);
+        });
+        size(resumeAll, Sizing.expand(33), Sizing.fixed(18));
+        var cancelAll = Components.button(Text.literal("✕ 취소"), b -> {
+            CommandBuilder.sendCommand("job cancel all");
+            EditorState.get().showToast("Cancelled all jobs", false);
+        });
+        size(cancelAll, Sizing.expand(34), Sizing.fixed(18));
+        jobBtnRow.child(w(pauseAll));
+        jobBtnRow.child(w(resumeAll));
+        jobBtnRow.child(w(cancelAll));
+        content.child(jobBtnRow);
+
         content.child(fullWidthBtn("⚡ " + Text.translatable("gui.job_monitor.open_btn").getString(), b -> {
             if (mainScreen != null) mainScreen.openJobMonitorModal();
         }));
+
+        // [2] 시각적 액션 시퀀서 (GUI Action Sequencer)
+        content.child(separator());
+        content.child(sectionHeader("🎬 " + Text.translatable("gui.action_studio.title").getString()));
+
+        var activeSeq = ActionSequenceStore.getActiveSequence();
+        if (activeSeq != null) {
+            var seqTitleLbl = Components.label(Text.literal("§e" + activeSeq.getName() + " (" + activeSeq.getActions().size() + "단계)§r"));
+            content.child(w(seqTitleLbl));
+
+            // 액션 카드 상위 3개 미리보기
+            FlowLayout cardPreview = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+            cardPreview.surface(Surface.flat(0x25000000));
+            cardPreview.padding(Insets.of(4));
+            cardPreview.gap(2);
+
+            var actions = activeSeq.getActions();
+            int showCount = Math.min(3, actions.size());
+            for (int i = 0; i < showCount; i++) {
+                var act = actions.get(i);
+                var actLbl = Components.label(Text.literal((i + 1) + ". " + act.getCategory().icon + " " + act.getTitle()));
+                actLbl.color(io.wispforest.owo.ui.core.Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+                cardPreview.child(w(actLbl));
+            }
+            if (actions.size() > 3) {
+                var moreLbl = Components.label(Text.literal("§7... 외 " + (actions.size() - 3) + "개 액션 더보기§r"));
+                cardPreview.child(w(moreLbl));
+            }
+            content.child(cardPreview);
+
+            // 액션 컨트롤 바 (1단계 실행, 전체 실행, 녹화 토글)
+            FlowLayout actCtrlRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+            actCtrlRow.gap(2);
+            var stepBtn = Components.button(Text.literal("⏯ 1단계"), b -> {
+                ActionSequenceStore.executeStep(activeSeq, 0, mainScreen);
+                EditorState.get().showToast("Step 1 executed", false);
+            });
+            size(stepBtn, Sizing.expand(33), Sizing.fixed(18));
+            var runBtn = Components.button(Text.literal("▶ 전체"), b -> {
+                int count = ActionSequenceStore.executeAll(activeSeq, mainScreen);
+                EditorState.get().showToast("Executed " + count + " actions", false);
+            });
+            size(runBtn, Sizing.expand(33), Sizing.fixed(18));
+            var recBtn = Components.button(Text.literal(ActionSequenceStore.isRecording() ? "⏹ 중지" : "🔴 녹화"), b -> {
+                boolean r = !ActionSequenceStore.isRecording();
+                ActionSequenceStore.setRecording(r);
+                b.setMessage(Text.literal(r ? "⏹ 중지" : "🔴 녹화"));
+                EditorState.get().showToast(r ? "Action recording started" : "Action recording stopped", false);
+            });
+            size(recBtn, Sizing.expand(34), Sizing.fixed(18));
+            actCtrlRow.child(w(stepBtn));
+            actCtrlRow.child(w(runBtn));
+            actCtrlRow.child(w(recBtn));
+            content.child(actCtrlRow);
+        }
+
         content.child(fullWidthBtn("🎬 " + Text.translatable("gui.action_studio.open_btn").getString(), b -> {
             if (mainScreen != null) mainScreen.openActionStudioModal();
         }));
-        content.child(infoLabel(Text.translatable("gui.panel.jobs.desc").getString()));
-
-        // 작업 목록 갱신
-        content.child(fullWidthBtn(Text.translatable("gui.panel.jobs.list").getString(), b -> {
-            CommandBuilder.sendJobsListCommand();
-        }));
-
-        // 작업 제어 (ID 기반 일시정지, 재개, 취소)
-        content.child(separator());
-        content.child(sectionHeader(Text.translatable("gui.panel.jobs.control_header").getString()));
-
-        FlowLayout idRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
-        idRow.gap(4);
-        idRow.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
-        idRow.child(Components.label(Text.translatable("gui.panel.jobs.id_label")).color(io.wispforest.owo.ui.core.Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT))));
-        var jobIdBox = Components.textBox(Sizing.expand(), "");
-        jobIdBox.setPlaceholder(Text.translatable("gui.panel.jobs.id_placeholder"));
-        idRow.child(w(jobIdBox));
-        content.child(idRow);
-
-        FlowLayout ctrlRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
-        ctrlRow.gap(2);
-        var pauseBtn = Components.button(Text.translatable("gui.panel.jobs.pause"), b -> {
-            CommandBuilder.sendJobPauseCommand(jobIdBox.getText().trim());
-        });
-        size(pauseBtn, Sizing.expand(33), Sizing.fixed(20));
-        var resumeBtn = Components.button(Text.translatable("gui.panel.jobs.resume"), b -> {
-            CommandBuilder.sendJobResumeCommand(jobIdBox.getText().trim());
-        });
-        size(resumeBtn, Sizing.expand(33), Sizing.fixed(20));
-        var cancelBtn = Components.button(Text.translatable("gui.panel.jobs.cancel"), b -> {
-            CommandBuilder.sendJobCancelCommand(jobIdBox.getText().trim());
-        });
-        size(cancelBtn, Sizing.expand(34), Sizing.fixed(20));
-        ctrlRow.child(w(pauseBtn));
-        ctrlRow.child(w(resumeBtn));
-        ctrlRow.child(w(cancelBtn));
-        content.child(ctrlRow);
 
         // [2] 서버 런타임 성능 및 진단 (System Diagnostics)
         content.child(separator());
@@ -2765,6 +2979,17 @@ public class PanelViews {
     private static int entityScanRadius = 16;
     private static String entityFilterType = "all";
 
+    private static int standHeadPitch = 0, standHeadYaw = 0, standHeadRoll = 0;
+    private static int standBodyPitch = 0, standBodyYaw = 0, standBodyRoll = 0;
+    private static int standRArmPitch = -15, standRArmYaw = 0, standRArmRoll = 10;
+    private static int standLArmPitch = 0, standLArmYaw = 0, standLArmRoll = -10;
+    private static int standRLegPitch = 0, standRLegYaw = 0, standRLegRoll = 0;
+    private static int standLLegPitch = 0, standLLegYaw = 0, standLLegRoll = 0;
+    private static int selectedJoint = 0; // 0: Head, 1: Body, 2: R Arm, 3: L Arm, 4: R Leg, 5: L Leg
+    private static boolean standShowArms = true;
+    private static boolean standNoBase = true;
+    private static boolean standSmall = false;
+
     public static void buildEntityManagerView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.entity.header").getString()));
         content.child(fullWidthBtn("🧍 " + Text.translatable("gui.entity_pose_modal.open_btn").getString(), b -> {
@@ -2829,6 +3054,133 @@ public class PanelViews {
             spawnRow2.child(w(textDisplayBtn));
             content.child(spawnRow2);
         }
+
+        // ── 아머스탠드 실시간 포징 스튜디오 (Inline ArmorStand Pose) ──
+        content.child(separator());
+        content.child(sectionHeader("🧍 " + Text.translatable("gui.entity_pose_modal.title").getString()));
+
+        // 부위 선택 칩
+        String[] joints = {"머리", "몸통", "오른팔", "왼팔", "오른다리", "왼다리"};
+        content.child(optionChips(joints, idx -> {
+            selectedJoint = idx;
+            if (onRebuild != null) onRebuild.run();
+        }));
+
+        int curPitch, curYaw, curRoll;
+        switch (selectedJoint) {
+            case 1 -> { curPitch = standBodyPitch; curYaw = standBodyYaw; curRoll = standBodyRoll; }
+            case 2 -> { curPitch = standRArmPitch; curYaw = standRArmYaw; curRoll = standRArmRoll; }
+            case 3 -> { curPitch = standLArmPitch; curYaw = standLArmYaw; curRoll = standLArmRoll; }
+            case 4 -> { curPitch = standRLegPitch; curYaw = standRLegYaw; curRoll = standRLegRoll; }
+            case 5 -> { curPitch = standLLegPitch; curYaw = standLLegYaw; curRoll = standLLegRoll; }
+            default -> { curPitch = standHeadPitch; curYaw = standHeadYaw; curRoll = standHeadRoll; }
+        }
+
+        content.child(buildSliderRow("Pitch (X축)", -180, 180, curPitch, "°", v -> {
+            switch (selectedJoint) {
+                case 1 -> standBodyPitch = v;
+                case 2 -> standRArmPitch = v;
+                case 3 -> standLArmPitch = v;
+                case 4 -> standRLegPitch = v;
+                case 5 -> standLLegPitch = v;
+                default -> standHeadPitch = v;
+            }
+        }));
+        content.child(buildSliderRow("Yaw (Y축)", -180, 180, curYaw, "°", v -> {
+            switch (selectedJoint) {
+                case 1 -> standBodyYaw = v;
+                case 2 -> standRArmYaw = v;
+                case 3 -> standLArmYaw = v;
+                case 4 -> standRLegYaw = v;
+                case 5 -> standLLegYaw = v;
+                default -> standHeadYaw = v;
+            }
+        }));
+        content.child(buildSliderRow("Roll (Z축)", -180, 180, curRoll, "°", v -> {
+            switch (selectedJoint) {
+                case 1 -> standBodyRoll = v;
+                case 2 -> standRArmRoll = v;
+                case 3 -> standLArmRoll = v;
+                case 4 -> standRLegRoll = v;
+                case 5 -> standLLegRoll = v;
+                default -> standHeadRoll = v;
+            }
+        }));
+
+        // 포즈 프리셋
+        content.child(halfBtnRow(
+            "🫡 경례", b -> {
+                standHeadPitch = -5; standHeadYaw = 0; standHeadRoll = 0;
+                standBodyPitch = 0; standBodyYaw = 0; standBodyRoll = 0;
+                standRArmPitch = -115; standRArmYaw = 45; standRArmRoll = 25;
+                standLArmPitch = 0; standLArmYaw = 0; standLArmRoll = -5;
+                standRLegPitch = 0; standRLegYaw = 0; standRLegRoll = 0;
+                standLLegPitch = 0; standLLegYaw = 0; standLLegRoll = 0;
+                if (onRebuild != null) onRebuild.run();
+            },
+            "🚶 달리기", b -> {
+                standHeadPitch = 0; standHeadYaw = 0; standHeadRoll = 0;
+                standBodyPitch = 15; standBodyYaw = 0; standBodyRoll = 0;
+                standRArmPitch = -45; standRArmYaw = 0; standRArmRoll = 10;
+                standLArmPitch = 45; standLArmYaw = 0; standLArmRoll = -10;
+                standRLegPitch = 45; standRLegYaw = 0; standRLegRoll = 0;
+                standLLegPitch = -45; standLLegYaw = 0; standLLegRoll = 0;
+                if (onRebuild != null) onRebuild.run();
+            }
+        ));
+        content.child(halfBtnRow(
+            "⚔️ 전투 방어", b -> {
+                standHeadPitch = -5; standHeadYaw = -10; standHeadRoll = 0;
+                standBodyPitch = 5; standBodyYaw = -15; standBodyRoll = 0;
+                standRArmPitch = -75; standRArmYaw = 35; standRArmRoll = 0;
+                standLArmPitch = -45; standLArmYaw = -20; standLArmRoll = -15;
+                standRLegPitch = 20; standRLegYaw = 0; standRLegRoll = 5;
+                standLLegPitch = -20; standLLegYaw = 0; standLLegRoll = -5;
+                if (onRebuild != null) onRebuild.run();
+            },
+            "🪑 앉기", b -> {
+                standHeadPitch = 0; standHeadYaw = 0; standHeadRoll = 0;
+                standBodyPitch = 0; standBodyYaw = 0; standBodyRoll = 0;
+                standRArmPitch = -15; standRArmYaw = 0; standRArmRoll = 10;
+                standLArmPitch = -15; standLArmYaw = 0; standLArmRoll = -10;
+                standRLegPitch = -90; standRLegYaw = 10; standRLegRoll = 0;
+                standLLegPitch = -90; standLLegYaw = -10; standLLegRoll = 0;
+                if (onRebuild != null) onRebuild.run();
+            }
+        ));
+
+        // 옵션 토글
+        content.child(halfBtnRow(
+            (standShowArms ? "■ 팔 보이기" : "□ 팔 보이기"), b -> { standShowArms = !standShowArms; if (onRebuild != null) onRebuild.run(); },
+            (standNoBase ? "■ 밑판 제거" : "□ 밑판 제거"), b -> { standNoBase = !standNoBase; if (onRebuild != null) onRebuild.run(); }
+        ));
+
+        // 소환 실행 버튼
+        content.child(fullWidthBtn("✨ 조준점에 포즈 아머스탠드 소환", b -> {
+            BlockPos targetPos = CommandContextHelper.getCrosshairTarget();
+            if (targetPos == null) targetPos = BlockPos.ORIGIN;
+            String poseSnbt = String.format(
+                java.util.Locale.ROOT,
+                "{ShowArms:%db,NoBasePlate:%db,NoGravity:1b,Small:%db,Invisible:0b,Pose:{" +
+                    "Head:[%df,%df,%df]," +
+                    "Body:[%df,%df,%df]," +
+                    "RightArm:[%df,%df,%df]," +
+                    "LeftArm:[%df,%df,%df]," +
+                    "RightLeg:[%df,%df,%df]," +
+                    "LeftLeg:[%df,%df,%df]" +
+                    "}}",
+                standShowArms ? 1 : 0, standNoBase ? 1 : 0, standSmall ? 1 : 0,
+                standHeadPitch, standHeadYaw, standHeadRoll,
+                standBodyPitch, standBodyYaw, standBodyRoll,
+                standRArmPitch, standRArmYaw, standRArmRoll,
+                standLArmPitch, standLArmYaw, standLArmRoll,
+                standRLegPitch, standRLegYaw, standRLegRoll,
+                standLLegPitch, standLLegYaw, standLLegRoll
+            );
+            String cmd = String.format(java.util.Locale.ROOT, "summon armor_stand %d %d %d %s", targetPos.getX(), targetPos.getY() + 1, targetPos.getZ(), poseSnbt);
+            CommandBuilder.sendCommand(cmd);
+            EditorState.get().showToast("Posed armor stand summoned", false);
+        }));
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -2838,6 +3190,8 @@ public class PanelViews {
     private static String gradientEndBlock = "minecraft:deepslate";
     private static String gradientAxis = "y";
     private static int gradientSteps = 5;
+    private static String[] multiStops = {"deepslate_tiles", "deepslate", "tuff", "stone", "smooth_stone"};
+    private static boolean multiGradientDither = true;
 
     public static void buildGradientView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.gradient.header").getString()));
@@ -2904,14 +3258,93 @@ public class PanelViews {
         ));
 
         content.child(separator());
-        content.child(fullWidthBtn(Text.translatable("gui.panel.gradient.apply_btn").getString(), b -> {
-            CommandBuilder.sendCommand("set gradient(#" + gradientAxis + "," + gradientStartBlock + "," + gradientEndBlock + ")");
-            EditorState.get().showToast(Text.translatable("gui.toast.gradient_applied").getString(), false);
-        }));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.gradient.set_pattern_btn").getString(), b -> {
-            CommandBuilder.sendCommand("pat gradient(#" + gradientAxis + "," + gradientStartBlock + "," + gradientEndBlock + ")");
-            EditorState.get().showToast(Text.translatable("gui.toast.gradient_pattern_set").getString(), false);
-        }));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.gradient.apply_btn").getString(), b -> {
+                CommandBuilder.sendCommand("set gradient(#" + gradientAxis + "," + gradientStartBlock + "," + gradientEndBlock + ")");
+                EditorState.get().showToast(Text.translatable("gui.toast.gradient_applied").getString(), false);
+            },
+            Text.translatable("gui.panel.gradient.set_pattern_btn").getString(), b -> {
+                CommandBuilder.sendCommand("pat gradient(#" + gradientAxis + "," + gradientStartBlock + "," + gradientEndBlock + ")");
+                EditorState.get().showToast(Text.translatable("gui.toast.gradient_pattern_set").getString(), false);
+            }
+        ));
+
+        // ── 다단계 컬러 램프 그라디언트 믹서 (Inline Multi-Stop Ramp) ──
+        content.child(separator());
+        content.child(sectionHeader("🌈 " + Text.translatable("gui.multi_gradient_modal.title").getString()));
+
+        // 미니 프리뷰 컬러 바 (5구간 색상 띠)
+        FlowLayout previewBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(12));
+        previewBar.surface((context, component) -> {
+            int x = component.x(), y = component.y(), w = component.width(), h = component.height();
+            int[] stopColors = {0xFF1E2124, 0xFF353940, 0xFF6D737A, 0xFF8E959E, 0xFFB0B8C1};
+            int segW = Math.max(1, w / 5);
+            for (int i = 0; i < 5; i++) {
+                int startX = x + i * segW;
+                int endX = (i == 4) ? x + w : startX + segW;
+                context.fill(startX, y, endX, y + h, stopColors[i]);
+            }
+            context.fill(x, y, x + w, y + 1, 0xFF555566);
+            context.fill(x, y + h - 1, x + w, y + h, 0xFF555566);
+        });
+        content.child(previewBar);
+
+        // 5단계 스탑 입력 필드
+        for (int i = 0; i < 5; i++) {
+            final int stopIdx = i;
+            FlowLayout stopRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+            stopRow.gap(4);
+            stopRow.verticalAlignment(io.wispforest.owo.ui.core.VerticalAlignment.CENTER);
+            stopRow.child(Components.label(Text.literal("Stop #" + (stopIdx + 1) + ":")).color(io.wispforest.owo.ui.core.Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
+            var stopBox = Components.textBox(Sizing.expand(), multiStops[stopIdx]);
+            stopBox.onChanged().subscribe(s -> multiStops[stopIdx] = s.trim());
+            stopRow.child(w(stopBox));
+            content.child(stopRow);
+        }
+
+        // 다단계 프리셋
+        content.child(halfBtnRow(
+            "🏰 성벽 (Stone/Tuff)", b -> {
+                multiStops[0] = "deepslate_tiles"; multiStops[1] = "deepslate";
+                multiStops[2] = "tuff"; multiStops[3] = "stone"; multiStops[4] = "smooth_stone";
+                if (onRebuild != null) onRebuild.run();
+            },
+            "🔥 네더 (Nether)", b -> {
+                multiStops[0] = "blackstone"; multiStops[1] = "polished_blackstone";
+                multiStops[2] = "basalt"; multiStops[3] = "netherrack"; multiStops[4] = "magma_block";
+                if (onRebuild != null) onRebuild.run();
+            }
+        ));
+        content.child(halfBtnRow(
+            "🏜️ 사막 (Desert)", b -> {
+                multiStops[0] = "terracotta"; multiStops[1] = "red_sandstone";
+                multiStops[2] = "sandstone"; multiStops[3] = "smooth_sandstone"; multiStops[4] = "sand";
+                if (onRebuild != null) onRebuild.run();
+            },
+            "🌲 숲 절벽 (Cliff)", b -> {
+                multiStops[0] = "rooted_dirt"; multiStops[1] = "coarse_dirt";
+                multiStops[2] = "dirt"; multiStops[3] = "moss_block"; multiStops[4] = "grass_block";
+                if (onRebuild != null) onRebuild.run();
+            }
+        ));
+
+        // 디더링 토글 및 실행 버튼
+        content.child(halfBtnRow(
+            (multiGradientDither ? "■ 디더링 (Dither)" : "□ 디더링 (Dither)"), b -> {
+                multiGradientDither = !multiGradientDither;
+                if (onRebuild != null) onRebuild.run();
+            },
+            "🚀 5단계 채우기", b -> {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < 5; i++) {
+                    if (i > 0) sb.append(",");
+                    sb.append(multiStops[i]);
+                }
+                String cmd = "/bp edit gradient " + gradientAxis + " " + sb + (multiGradientDither ? " -d" : "");
+                CommandBuilder.sendCommand(cmd);
+                EditorState.get().showToast("Multi-gradient applied: " + sb, false);
+            }
+        ));
     }
 
     // ══════════════════════════════════════════════════════════════════════════
