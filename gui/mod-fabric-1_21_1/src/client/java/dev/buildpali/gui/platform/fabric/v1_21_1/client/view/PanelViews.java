@@ -6,6 +6,7 @@ import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ActionSequenceStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformStudioSection;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer;
@@ -901,31 +902,8 @@ public class PanelViews {
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.shatter.apply").getString(),
             b -> GuiEditorPackets.shatter(shatter[0], shatter[1])));
 
-        // ── 수식 기반 기하 변형 (Parametric Math Deform) ──
-        content.child(sectionHeader("📐 " + Text.translatable("gui.deform_modal.title").getString()));
-        content.child(infoLabel("X 수식:"));
-        var defX = Components.textBox(Sizing.fill(100), "x");
-        content.child(w(defX));
-        content.child(infoLabel("Y 수식:"));
-        var defY = Components.textBox(Sizing.fill(100), "y + sin(x/3.0)*2.0");
-        content.child(w(defY));
-        content.child(infoLabel("Z 수식:"));
-        var defZ = Components.textBox(Sizing.fill(100), "z");
-        content.child(w(defZ));
-
-        content.child(optionChips(new String[]{"🌊 파도", "🌪 비틀기", "💧 녹아내림", "🫧 팽창"}, idx -> {
-            switch (idx) {
-                case 0 -> { defX.setText("x"); defY.setText("y + sin(x/3.0)*2.0"); defZ.setText("z"); }
-                case 1 -> { defX.setText("x*cos(y/10.0)-z*sin(y/10.0)"); defY.setText("y"); defZ.setText("x*sin(y/10.0)+z*cos(y/10.0)"); }
-                case 2 -> { defX.setText("x"); defY.setText("y - abs(sin(x/4.0 + z/4.0))*2.0"); defZ.setText("z"); }
-                case 3 -> { defX.setText("x*(1.0+0.2*cos(y/4.0))"); defY.setText("y"); defZ.setText("z*(1.0+0.2*cos(y/4.0))"); }
-            }
-        }));
-        content.child(fullWidthBtn("🚀 " + Text.translatable("gui.deform_modal.apply_btn").getString(), b -> {
-            String expr = defX.getText().trim() + ";" + defY.getText().trim() + ";" + defZ.getText().trim();
-            EditCommandHelper.sendDeformCommand(expr);
-            EditorState.get().showToast("Deform formula applied: " + expr, false);
-        }));
+        // ── 수식 기반 기하 변형 (Parametric Math Deform with 3D View & LaTeX) ──
+        content.child(DeformStudioSection.buildSection(onRebuild));
 
         // Autoshade
         content.child(sectionHeader(Text.translatable("gui.panel.edit.autoshade").getString()));

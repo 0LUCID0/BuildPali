@@ -18,6 +18,9 @@ import net.minecraft.text.Text;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformMeshCanvas;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformMathConverter;
+
 /**
  * 📐 기하 수식 변형 & 메쉬 디폼 스튜디오 모달 (BuildPaliDeformStudioModal)
  */
@@ -30,6 +33,8 @@ public final class BuildPaliDeformStudioModal {
     private TextBoxComponent xBox;
     private TextBoxComponent yBox;
     private TextBoxComponent zBox;
+    private DeformMeshCanvas canvas;
+    private LabelComponent latexPreview;
     private LabelComponent syntaxStatusLabel;
     private LabelComponent statusLabel;
     private boolean ignoreFirstBackdropClick = true;
@@ -165,16 +170,48 @@ public final class BuildPaliDeformStudioModal {
 
         root.child(formulaCard);
 
+        // 3D 실시간 변형 메쉬 뷰 캔버스
+        canvas = new DeformMeshCanvas(120);
+        root.child(w(canvas.getContainer()));
+
+        // 문법 검증 상태 및 LaTeX 뷰 카드
+        FlowLayout latexCard = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
+        latexCard.surface(Surface.flat(0xFF0F172A));
+        latexCard.padding(Insets.of(4, 6, 4, 6));
+        latexCard.verticalAlignment(VerticalAlignment.CENTER);
+        latexCard.margins(Insets.top(4));
+
+        latexPreview = Components.label(Text.literal(
+            DeformMathConverter.toInlineLatex(xBox.getText(), yBox.getText(), zBox.getText())
+        ));
+        latexPreview.color(Color.ofArgb(0xFF93C5FD));
+
+        ButtonComponent copyLatexBtn = Components.button(Text.literal("📋 LaTeX 복사"), b -> {
+            String fullLatex = DeformMathConverter.toSystemLatex(xBox.getText(), yBox.getText(), zBox.getText());
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (mc != null && mc.keyboard != null) {
+                mc.keyboard.setClipboard(fullLatex);
+            }
+            showStatus("LaTeX 수식이 클립보드에 복사되었습니다.", 0x55FF55);
+        });
+        size(copyLatexBtn, Sizing.fixed(78), Sizing.fixed(16));
+
+        latexCard.child(w(latexPreview));
+        FlowLayout lSp = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+        latexCard.child(lSp);
+        latexCard.child(w(copyLatexBtn));
+        root.child(latexCard);
+
         // 문법 검증 상태
         syntaxStatusLabel = Components.label(Text.literal("✔ 수식 문법 정상"));
         syntaxStatusLabel.color(Color.ofRgb(0x55FF55));
-        syntaxStatusLabel.margins(Insets.of(4, 4, 2, 2));
+        syntaxStatusLabel.margins(Insets.of(2, 4, 2, 2));
         root.child(w(syntaxStatusLabel));
 
         // 프리셋 툴바
         FlowLayout presetBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         presetBar.verticalAlignment(VerticalAlignment.CENTER);
-        presetBar.margins(Insets.top(6));
+        presetBar.margins(Insets.top(4));
         presetBar.gap(4);
 
         LabelComponent presetLbl = Components.label(Text.literal("변형 프리셋: "));
@@ -206,7 +243,7 @@ public final class BuildPaliDeformStudioModal {
         // 하단 제어 버튼
         FlowLayout footer = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         footer.verticalAlignment(VerticalAlignment.CENTER);
-        footer.margins(Insets.top(12));
+        footer.margins(Insets.top(8));
         footer.gap(6);
 
         ButtonComponent applyBtn = Components.button(Text.literal("🚀 기하 변형 적용 (Apply Deform)"), b -> {
@@ -261,6 +298,13 @@ public final class BuildPaliDeformStudioModal {
 
         syntaxStatusLabel.text(Text.literal("✔ 수식 문법 정상"));
         syntaxStatusLabel.color(Color.ofRgb(0x55FF55));
+
+        if (canvas != null) {
+            canvas.updateFormulas(x, y, z);
+        }
+        if (latexPreview != null) {
+            latexPreview.text(Text.literal(DeformMathConverter.toInlineLatex(x, y, z)));
+        }
     }
 
     private boolean hasBalancedParentheses(String expr) {
