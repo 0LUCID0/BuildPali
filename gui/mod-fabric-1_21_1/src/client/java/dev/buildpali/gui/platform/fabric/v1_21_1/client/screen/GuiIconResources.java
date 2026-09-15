@@ -25,6 +25,8 @@ public final class GuiIconResources {
     public static final Identifier SETBLOCK = icon("action_set");
     public static final Identifier CLEAR = icon("trash");
     public static final Identifier SEARCH = icon("search");
+    public static final Identifier MONITORING = icon("lightning");
+    public static final Identifier CUBE = icon("cube");
 
     private static final int ICON_SIZE = 12;
     private static final int ICON_TEX_SIZE = 16;

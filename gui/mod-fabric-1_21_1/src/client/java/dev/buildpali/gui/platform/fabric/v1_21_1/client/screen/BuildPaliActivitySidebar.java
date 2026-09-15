@@ -13,12 +13,24 @@ import io.wispforest.owo.ui.core.Surface;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UiScale;
 import net.minecraft.text.Text;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import io.wispforest.owo.ui.component.ButtonComponent;
+import net.minecraft.util.Identifier;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 
 /**
  * 사이드바 UI 관리자 (Activity Sidebar & Dock Manager)
- * 좌/우 30px 액티비티 바 및 접이식 독을 관리한다.
+ * 좌/우 26px 액티비티 바 및 접이식 독을 관리한다.
  * 
  * 중요: 독 크기는 collapse 상태에 따라 동적으로 결정된다.
  * - 펼쳐짐: ACTIVITY_W + DOCK_W
@@ -26,8 +38,68 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
  */
 public class BuildPaliActivitySidebar {
 
+    public enum RightActivity {
+        INSPECTOR("gui.activity.inspector", GuiIconResources.CUBE, DockablePanel.PanelType.PROPERTIES,
+            DockablePanel.PanelType.PROPERTIES, DockablePanel.PanelType.BLOCK_VIEWPORT_3D,
+            DockablePanel.PanelType.BLOCK_STATE_INSPECTOR, DockablePanel.PanelType.BLOCK_HISTORY,
+            DockablePanel.PanelType.REGION_INFO, DockablePanel.PanelType.NBT_EDITOR),
+        PALETTE("gui.activity.palette", GuiIconResources.PALETTE, DockablePanel.PanelType.INVENTORY,
+            DockablePanel.PanelType.INVENTORY, DockablePanel.PanelType.CREATIVE,
+            DockablePanel.PanelType.PALETTE_MANAGER, DockablePanel.PanelType.COLOR_FILTER,
+            DockablePanel.PanelType.CUSTOM_COLLECTION, DockablePanel.PanelType.PROPERTY_FILTER),
+        STUDIO("gui.activity.studio", GuiIconResources.BRUSH, DockablePanel.PanelType.OPERATIONS,
+            DockablePanel.PanelType.OPERATIONS, DockablePanel.PanelType.BRUSH,
+            DockablePanel.PanelType.SHAPE, DockablePanel.PanelType.SELECTION,
+            DockablePanel.PanelType.GENERATE, DockablePanel.PanelType.GRADIENT_BUILDER,
+            DockablePanel.PanelType.PATTERN, DockablePanel.PanelType.MASK,
+            DockablePanel.PanelType.BIOME, DockablePanel.PanelType.ENTITY_MANAGER,
+            DockablePanel.PanelType.RECIPE_VIEWER),
+        MONITORING("gui.activity.monitoring", GuiIconResources.MONITORING, DockablePanel.PanelType.MONITORING,
+            DockablePanel.PanelType.MONITORING),
+        LIBRARY("gui.activity.library", GuiIconResources.WORLD, DockablePanel.PanelType.IO,
+            DockablePanel.PanelType.IO, DockablePanel.PanelType.CLIPBOARD,
+            DockablePanel.PanelType.HISTORY, DockablePanel.PanelType.WORLD,
+            DockablePanel.PanelType.OBJECT, DockablePanel.PanelType.TERRAIN),
+        AI("gui.activity.ai", GuiIconResources.AI, DockablePanel.PanelType.AI,
+            DockablePanel.PanelType.AI);
+
+        public final String titleKey;
+        public final Identifier icon;
+        public final DockablePanel.PanelType primaryPanel;
+        private final Set<DockablePanel.PanelType> panelTypes;
+
+        RightActivity(String titleKey, Identifier icon, DockablePanel.PanelType primaryPanel, DockablePanel.PanelType... types) {
+            this.titleKey = titleKey;
+            this.icon = icon;
+            this.primaryPanel = primaryPanel;
+            this.panelTypes = new HashSet<>(Arrays.asList(types));
+        }
+
+        public boolean matches(DockablePanel.PanelType type) {
+            return type != null && panelTypes.contains(type);
+        }
+
+        public List<DockablePanel.PanelType> getPanelTypes() {
+            List<DockablePanel.PanelType> list = new ArrayList<>();
+            list.add(primaryPanel);
+            for (DockablePanel.PanelType t : panelTypes) {
+                if (t != primaryPanel) list.add(t);
+            }
+            return list;
+        }
+
+        public static RightActivity fromPanelType(DockablePanel.PanelType type) {
+            if (type != null) {
+                for (RightActivity act : values()) {
+                    if (act.matches(type)) return act;
+                }
+            }
+            return INSPECTOR;
+        }
+    }
+
     private static final int LEFT_ACTIVITY_W = 26; // 26px 슬림 액티비티 레일
-    private static final int RIGHT_ACTIVITY_W = 0; // Replaced by panel header dropdown
+    private static final int RIGHT_ACTIVITY_W = 26; // 26px IDE 우측 액티비티 레일
     private static final int COLLAPSED_ACTIVITY_W = 0;
     public static final int MIN_DOCK_WIDTH = 80;
     public static final int MAX_DOCK_WIDTH = 360;
@@ -70,8 +142,10 @@ public class BuildPaliActivitySidebar {
     }
 
     public FlowLayout createRightActivityBar() {
-        rightActivityBar = Containers.verticalFlow(Sizing.fixed(0), Sizing.fill());
-        rightActivityBar.surface(Surface.BLANK);
+        int initialWidth = isRightSidebarCollapsed ? COLLAPSED_ACTIVITY_W : RIGHT_ACTIVITY_W;
+        rightActivityBar = Containers.verticalFlow(Sizing.fixed(initialWidth), Sizing.fill());
+        rightActivityBar.surface(EditorStyle.surface(EditorStyle.Token.ACTIVITY_BAR));
+        rebuildRightActivityBar();
         return rightActivityBar;
     }
 
@@ -102,6 +176,10 @@ public class BuildPaliActivitySidebar {
         if (isLeftSidebarCollapsed) return;
         isLeftDockCollapsed = !isLeftDockCollapsed;
         updateLeftDockSize();
+        if (mainScreen != null) {
+            mainScreen.updateBodyLayoutWidths();
+            mainScreen.rebuildAllDockTabs();
+        }
         rebuildLeftActivityBar();
     }
 
@@ -109,6 +187,10 @@ public class BuildPaliActivitySidebar {
         if (isRightSidebarCollapsed) return;
         isRightDockCollapsed = !isRightDockCollapsed;
         updateRightDockSize();
+        if (mainScreen != null) {
+            mainScreen.updateBodyLayoutWidths();
+            mainScreen.rebuildAllDockTabs();
+        }
         rebuildRightActivityBar();
     }
 
@@ -186,7 +268,9 @@ public class BuildPaliActivitySidebar {
     }
 
     public int getRightReservedWidth() {
-        return (isRightSidebarCollapsed || isRightDockCollapsed) ? 0 : effectiveRightWidth;
+        int actW = isRightSidebarCollapsed ? COLLAPSED_ACTIVITY_W : RIGHT_ACTIVITY_W;
+        int dockW = (isRightSidebarCollapsed || isRightDockCollapsed) ? 0 : effectiveRightWidth;
+        return actW + dockW;
     }
 
     public int getLeftActivityWidth() {
@@ -194,7 +278,7 @@ public class BuildPaliActivitySidebar {
     }
 
     public int getRightActivityWidth() {
-        return 0;
+        return isRightSidebarCollapsed ? COLLAPSED_ACTIVITY_W : RIGHT_ACTIVITY_W;
     }
 
     public int getLeftDockWidth() {
@@ -231,7 +315,7 @@ public class BuildPaliActivitySidebar {
         boolean leftOn  = !(isLeftSidebarCollapsed || isLeftDockCollapsed);
         boolean rightOn = !(isRightSidebarCollapsed || isRightDockCollapsed);
         int leftAct  = isLeftSidebarCollapsed  ? COLLAPSED_ACTIVITY_W : LEFT_ACTIVITY_W;
-        int rightAct = 0;
+        int rightAct = isRightSidebarCollapsed ? COLLAPSED_ACTIVITY_W : RIGHT_ACTIVITY_W;
 
         // 초소형 화면 (가상 너비 460 미만)인 경우 기본 접힘 처리하여 100% 뷰포트 확보
         if (screenWidth < 460 && !isLeftSidebarCollapsed && !isRightSidebarCollapsed) {
@@ -242,12 +326,13 @@ public class BuildPaliActivitySidebar {
             leftOn = false;
             rightOn = false;
             leftAct = COLLAPSED_ACTIVITY_W;
+            rightAct = COLLAPSED_ACTIVITY_W;
         }
 
         // 반응형 상한선: 단일 패널이 화면 폭의 18%를 넘지 못하도록 캡(Cap) 적용
         int maxPanelCap = Math.max(80, (int) Math.floor(screenWidth * 0.18f));
         int prefLeftDock = Math.min(currentLeftWidth, Math.max(60, maxPanelCap - leftAct));
-        int prefRightDock = Math.min(currentRightWidth, maxPanelCap);
+        int prefRightDock = Math.min(currentRightWidth, Math.max(60, maxPanelCap - rightAct));
 
         // 사용자 UI 배율(Axiom globalScale 대응)을 선호폭에 곱해 에디터 크롬을 스케일링한다.
         int prefLeft  = leftOn  ? Math.round(prefLeftDock  * uiScale) : 0;
@@ -291,7 +376,8 @@ public class BuildPaliActivitySidebar {
             rightDockContainer.sizing(Sizing.fixed(newWidth), Sizing.fill());
         }
         if (rightActivityBar != null) {
-            rightActivityBar.sizing(Sizing.fixed(0), Sizing.fill());
+            int newWidth = isRightSidebarCollapsed ? COLLAPSED_ACTIVITY_W : RIGHT_ACTIVITY_W;
+            rightActivityBar.sizing(Sizing.fixed(newWidth), Sizing.fill());
         }
     }
 
@@ -310,28 +396,113 @@ public class BuildPaliActivitySidebar {
         })));
     }
 
-    private void rebuildRightActivityBar() {
+    public void rebuildRightActivityBar() {
         if (rightActivityBar == null) return;
         rightActivityBar.clearChildren();
-        rightActivityBar.padding(isRightSidebarCollapsed ? Insets.of(2) : Insets.of(4, 3, 4, 3));
-        rightActivityBar.gap(isRightSidebarCollapsed ? 2 : 4);
+        rightActivityBar.padding(isRightSidebarCollapsed ? Insets.of(0) : Insets.of(4, 1, 4, 1));
+        rightActivityBar.gap(2);
 
         if (isRightSidebarCollapsed) {
             return;
         }
 
-        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.AI, 24, "AI Copilot", b -> {
-            if (mainScreen != null) mainScreen.activateRightPanel(DockablePanel.PanelType.AI);
-        })));
-        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.CLIPBOARD, 24, Text.translatable("gui.activity.properties").getString(), b -> {
-            if (mainScreen != null) mainScreen.activateRightPanel(DockablePanel.PanelType.PROPERTIES);
-        })));
-        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.HISTORY, 24, Text.translatable("gui.activity.history").getString(), b -> {
-            if (mainScreen != null) mainScreen.activateRightPanel(DockablePanel.PanelType.HISTORY);
-        })));
-        rightActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.HELP, 24, Text.translatable("gui.activity.region_info").getString(), b -> {
-            if (mainScreen != null) mainScreen.activateRightPanel(DockablePanel.PanelType.REGION_INFO);
-        })));
+        DockablePanel.PanelType currentRightType = mainScreen != null ? mainScreen.getActiveRightPanelType() : null;
+
+        for (RightActivity activity : RightActivity.values()) {
+            boolean isActive = !isRightDockCollapsed && activity.matches(currentRightType);
+            ButtonComponent btn = Components.button(Text.empty(), b -> {
+                boolean isThisActive = !isRightDockCollapsed && activity.matches(mainScreen != null ? mainScreen.getActiveRightPanelType() : null);
+                if (isThisActive) {
+                    toggleRightDock();
+                } else {
+                    if (isRightDockCollapsed) {
+                        ensureRightDockVisible();
+                    }
+                    if (mainScreen != null) {
+                        mainScreen.activateRightPanel(activity.primaryPanel);
+                    }
+                    rebuildRightActivityBar();
+                }
+            });
+            size(btn, Sizing.fixed(24), Sizing.fixed(24));
+            btn.textShadow(false);
+            btn.renderer((context, button, delta) -> {
+                int x = button.getX();
+                int y = button.getY();
+                int w = button.getWidth();
+                int h = button.getHeight();
+
+                int bg;
+                if (isActive) {
+                    bg = button.isHovered() ? 0xFF2563EB : 0xFF1E3A8A;
+                } else {
+                    bg = button.isHovered() ? 0xFF2D2D35 : 0x00000000;
+                }
+                if (bg != 0) {
+                    context.fill(x, y, x + w, y + h, bg);
+                }
+                if (isActive) {
+                    context.fill(x, y + 2, x + 2, y + h - 2, 0xFF60A5FA);
+                }
+
+                int iconX = x + (w - 12) / 2;
+                int iconY = y + (h - 12) / 2;
+                context.drawTexture(activity.icon, iconX, iconY, 0, 0, 12, 12, 16, 16);
+            });
+            UIButtonStyler.markCustomRenderer(btn);
+            tooltip(btn, Text.translatable(activity.titleKey));
+            rightActivityBar.child(w(btn));
+        }
+
+        // Spacer to push Settings to bottom
+        FlowLayout spacer = Containers.verticalFlow(Sizing.fixed(24), Sizing.expand());
+        spacer.surface(Surface.BLANK);
+        rightActivityBar.child(spacer);
+
+        // Settings Button (Bottom)
+        boolean isSettingsActive = !isRightDockCollapsed && currentRightType == DockablePanel.PanelType.SETTINGS;
+        ButtonComponent settingsBtn = Components.button(Text.empty(), b -> {
+            boolean isThisActive = !isRightDockCollapsed && mainScreen != null && mainScreen.getActiveRightPanelType() == DockablePanel.PanelType.SETTINGS;
+            if (isThisActive) {
+                toggleRightDock();
+            } else {
+                if (isRightDockCollapsed) {
+                    ensureRightDockVisible();
+                }
+                if (mainScreen != null) {
+                    mainScreen.activateRightPanel(DockablePanel.PanelType.SETTINGS);
+                }
+                rebuildRightActivityBar();
+            }
+        });
+        size(settingsBtn, Sizing.fixed(24), Sizing.fixed(24));
+        settingsBtn.textShadow(false);
+        settingsBtn.renderer((context, button, delta) -> {
+            int x = button.getX();
+            int y = button.getY();
+            int w = button.getWidth();
+            int h = button.getHeight();
+
+            int bg;
+            if (isSettingsActive) {
+                bg = button.isHovered() ? 0xFF2563EB : 0xFF1E3A8A;
+            } else {
+                bg = button.isHovered() ? 0xFF2D2D35 : 0x00000000;
+            }
+            if (bg != 0) {
+                context.fill(x, y, x + w, y + h, bg);
+            }
+            if (isSettingsActive) {
+                context.fill(x, y + 2, x + 2, y + h - 2, 0xFF60A5FA);
+            }
+
+            int iconX = x + (w - 12) / 2;
+            int iconY = y + (h - 12) / 2;
+            context.drawTexture(GuiIconResources.SETTINGS, iconX, iconY, 0, 0, 12, 12, 16, 16);
+        });
+        UIButtonStyler.markCustomRenderer(settingsBtn);
+        tooltip(settingsBtn, Text.translatable("gui.panel.type.settings"));
+        rightActivityBar.child(w(settingsBtn));
     }
 
     public FlowLayout getLeftDockContainer() { return leftDockContainer; }

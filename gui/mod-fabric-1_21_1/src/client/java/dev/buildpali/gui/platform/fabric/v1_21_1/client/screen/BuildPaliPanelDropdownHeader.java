@@ -21,12 +21,14 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.too
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * 우측 패널 상단: '아이콘 드롭다운 + 플로팅 라벨' 헤더 컴포넌트.
  *
- * <p>기존 30px 고정 세로 사이드바를 완전히 제거하고,
- * 패널 상단에 컴팩트한 아이콘 드롭다운 트리거와 마우스 반응형 플로팅 라벨(Pill Badge)을 결합하여
- * 뷰포트 가로 작업 공간을 극대화한다.</p>
+ * <p>IDE 액티비티 바(Activity Bar)와 연동되어 현재 선택된 액티비티 범주의 하위 패널들만
+ * 컨텍스트 기반으로 전환할 수 있도록 제공한다.</p>
  */
 public final class BuildPaliPanelDropdownHeader {
 
@@ -56,6 +58,7 @@ public final class BuildPaliPanelDropdownHeader {
         new PanelMenuItem(DockablePanel.PanelType.HISTORY, "gui.dropdown_header.history.title", "gui.dropdown_header.history.desc", GuiIconResources.HISTORY),
         new PanelMenuItem(DockablePanel.PanelType.BLOCK_HISTORY, "gui.dropdown_header.block_hist.title", "gui.dropdown_header.block_hist.desc", GuiIconResources.HISTORY),
         new PanelMenuItem(DockablePanel.PanelType.REGION_INFO, "gui.dropdown_header.region.title", "gui.dropdown_header.region.desc", GuiIconResources.HELP),
+        new PanelMenuItem(DockablePanel.PanelType.NBT_EDITOR, "gui.panel.type.nbt_editor", "gui.panel.type.nbt_editor", GuiIconResources.TOOLS),
         new PanelMenuItem(DockablePanel.PanelType.OBJECT, "gui.dropdown_header.object.title", "gui.dropdown_header.object.desc", GuiIconResources.SETBLOCK),
         new PanelMenuItem(DockablePanel.PanelType.GENERATE, "gui.dropdown_header.gen.title", "gui.dropdown_header.gen.desc", GuiIconResources.TOOLS),
         new PanelMenuItem(DockablePanel.PanelType.RECIPE_VIEWER, "gui.dropdown_header.recipes.title", "gui.dropdown_header.recipes.desc", GuiIconResources.TOOLS),
@@ -77,7 +80,9 @@ public final class BuildPaliPanelDropdownHeader {
         new PanelMenuItem(DockablePanel.PanelType.CUSTOM_COLLECTION, "gui.dropdown_header.fav.title", "gui.dropdown_header.fav.desc", GuiIconResources.MATERIAL),
         new PanelMenuItem(DockablePanel.PanelType.ENTITY_MANAGER, "gui.dropdown_header.entity.title", "gui.dropdown_header.entity.desc", GuiIconResources.TOOLS),
         new PanelMenuItem(DockablePanel.PanelType.INVENTORY, "gui.dropdown_header.palette.title", "gui.dropdown_header.palette.desc", GuiIconResources.TOOLS),
-        new PanelMenuItem(DockablePanel.PanelType.MONITORING, "gui.dropdown_header.jobs.title", "gui.dropdown_header.jobs.desc", GuiIconResources.SETTINGS)
+        new PanelMenuItem(DockablePanel.PanelType.CREATIVE, "gui.panel.type.creative", "gui.panel.type.creative", GuiIconResources.MATERIAL),
+        new PanelMenuItem(DockablePanel.PanelType.MONITORING, "gui.dropdown_header.jobs.title", "gui.dropdown_header.jobs.desc", GuiIconResources.SETTINGS),
+        new PanelMenuItem(DockablePanel.PanelType.SETTINGS, "gui.panel.type.settings", "gui.panel.type.settings", GuiIconResources.SETTINGS)
     };
 
     private BuildPaliPanelDropdownHeader() {}
@@ -87,41 +92,62 @@ public final class BuildPaliPanelDropdownHeader {
         root.surface(Surface.BLANK);
         root.gap(2);
 
+        BuildPaliActivitySidebar.RightActivity currentActivity = BuildPaliActivitySidebar.RightActivity.fromPanelType(currentType);
+        PanelMenuItem currentItem = getItemForType(currentType);
+
+        List<PanelMenuItem> activityItems = new ArrayList<>();
+        if (currentType == DockablePanel.PanelType.SETTINGS) {
+            activityItems.add(currentItem);
+        } else {
+            for (PanelMenuItem item : MENU_ITEMS) {
+                if (currentActivity.matches(item.type())) {
+                    activityItems.add(item);
+                }
+            }
+        }
+        boolean hasMultipleSubPanels = activityItems.size() > 1;
+
         // 1. 헤더 상단 바 (아이콘 드롭다운 + 플로팅 라벨 + 닫기 버튼)
         FlowLayout headerBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(HEADER_H));
         headerBar.surface(EditorStyle.surface(EditorStyle.Token.PANEL_HEADER_BG));
         headerBar.padding(Insets.of(2, 2, 4, 4));
         headerBar.verticalAlignment(VerticalAlignment.CENTER);
 
-        PanelMenuItem currentItem = getItemForType(currentType);
-
         // (1) 아이콘 드롭다운 트리거 버튼 [ Icon ▼ ]
         var iconTriggerBtn = Components.button(Text.empty(), b -> {
-            dropdownOpen = !dropdownOpen;
-            if (onRebuild != null) onRebuild.run();
+            if (hasMultipleSubPanels) {
+                dropdownOpen = !dropdownOpen;
+                if (onRebuild != null) onRebuild.run();
+            }
         });
-        size(iconTriggerBtn, Sizing.fixed(24), Sizing.fixed(20));
+        int triggerWidth = hasMultipleSubPanels ? 24 : 18;
+        size(iconTriggerBtn, Sizing.fixed(triggerWidth), Sizing.fixed(20));
         iconTriggerBtn.renderer((context, button, delta) -> {
             int x = button.getX();
             int y = button.getY();
             int w = button.getWidth();
             int h = button.getHeight();
 
-            int bg = dropdownOpen ? 0xFF2563EB : (button.isHovered() ? 0xFF383842 : 0xFF26262C);
-            int border = dropdownOpen ? 0xFF60A5FA : (button.isHovered() ? 0xFF52525E : 0xFF33333A);
+            int bg = (dropdownOpen && hasMultipleSubPanels) ? 0xFF2563EB : (button.isHovered() && hasMultipleSubPanels ? 0xFF383842 : 0xFF26262C);
+            int border = (dropdownOpen && hasMultipleSubPanels) ? 0xFF60A5FA : (button.isHovered() && hasMultipleSubPanels ? 0xFF52525E : 0xFF33333A);
 
             context.fill(x, y, x + w, y + h, border);
             context.fill(x + 1, y + 1, x + w - 1, y + h - 1, bg);
 
             if (currentItem != null && currentItem.icon() != null) {
-                context.drawTexture(currentItem.icon(), x + 2, y + (h - 12) / 2, 0, 0, 12, 12, 16, 16);
+                int iconX = hasMultipleSubPanels ? x + 2 : x + (w - 12) / 2;
+                context.drawTexture(currentItem.icon(), iconX, y + (h - 12) / 2, 0, 0, 12, 12, 16, 16);
             }
-            // 미니 드롭다운 화살표 'v'
-            context.drawText(MinecraftClient.getInstance().textRenderer,
-                    dropdownOpen ? "▲" : "▼", x + 15, y + 6, 0xFFB0B0B8, false);
+            if (hasMultipleSubPanels) {
+                // 미니 드롭다운 화살표 'v'
+                context.drawText(MinecraftClient.getInstance().textRenderer,
+                        dropdownOpen ? "▲" : "▼", x + 15, y + 6, 0xFFB0B0B8, false);
+            }
         });
         UIButtonStyler.markCustomRenderer(iconTriggerBtn);
-        tooltip(iconTriggerBtn, Text.translatable("gui.dropdown_header.trigger_tooltip"));
+        if (hasMultipleSubPanels) {
+            tooltip(iconTriggerBtn, Text.translatable("gui.dropdown_header.trigger_tooltip"));
+        }
         headerBar.child(w(iconTriggerBtn));
 
         // (2) 플로팅 라벨 (Floating Label / Pill Badge)
@@ -136,13 +162,15 @@ public final class BuildPaliPanelDropdownHeader {
         label.color(Color.ofArgb(0xFFE2E8F0));
         floatingLabelPill.child(w(label));
 
-        // 플로팅 라벨 클릭 시에도 드롭다운 토글
-        floatingLabelPill.mouseDown().subscribe((clickX, clickY, btn) -> {
-            dropdownOpen = !dropdownOpen;
-            if (onRebuild != null) onRebuild.run();
-            return true;
-        });
-        tooltip(floatingLabelPill, Text.translatable("gui.dropdown_header.active_panel_tooltip", titleStr));
+        // 플로팅 라벨 클릭 시에도 드롭다운 토글 (하위 패널 복수 개일 때)
+        if (hasMultipleSubPanels) {
+            floatingLabelPill.mouseDown().subscribe((clickX, clickY, btn) -> {
+                dropdownOpen = !dropdownOpen;
+                if (onRebuild != null) onRebuild.run();
+                return true;
+            });
+            tooltip(floatingLabelPill, Text.translatable("gui.dropdown_header.active_panel_tooltip", titleStr));
+        }
         headerBar.child(w(floatingLabelPill));
 
         // (3) 우측 스페이서 및 독 접기 [ ✕ ] 버튼
@@ -162,13 +190,13 @@ public final class BuildPaliPanelDropdownHeader {
         root.child(headerBar);
 
         // 2. 드롭다운 팝오버 메뉴 (dropdownOpen == true 일 때 렌더링)
-        if (dropdownOpen) {
+        if (dropdownOpen && hasMultipleSubPanels) {
             FlowLayout popover = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
             popover.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
             popover.padding(Insets.of(4));
             popover.gap(2);
 
-            for (PanelMenuItem item : MENU_ITEMS) {
+            for (PanelMenuItem item : activityItems) {
                 boolean isCurrent = item.type() == currentType;
                 var itemBtn = Components.button(Text.empty(), b -> {
                     dropdownOpen = false;
@@ -212,8 +240,9 @@ public final class BuildPaliPanelDropdownHeader {
                 popover.child(w(itemBtn));
             }
 
+            int neededHeight = activityItems.size() * 24 + 8;
             int maxH = mainScreen != null ? Math.max(120, mainScreen.height - 80) : 240;
-            var scroll = Containers.verticalScroll(Sizing.fill(100), Sizing.fixed(Math.min(maxH, MENU_ITEMS.length * 24 + 8)), popover);
+            var scroll = Containers.verticalScroll(Sizing.fill(100), Sizing.fixed(Math.min(maxH, neededHeight)), popover);
             scroll.scrollbar(io.wispforest.owo.ui.container.ScrollContainer.Scrollbar.vanilla());
             root.child(scroll);
         }

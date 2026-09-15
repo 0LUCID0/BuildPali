@@ -64,7 +64,7 @@ public class BuildPaliDockManager {
                 mainScreen,
                 currentRightType,
                 () -> {
-                    if (mainScreen != null) mainScreen.toggleRightSidebarCollapse();
+                    if (mainScreen != null) mainScreen.toggleRightDock();
                 },
                 onRebuild
         );
