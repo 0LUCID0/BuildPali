@@ -757,6 +757,9 @@ public class PanelViews {
         content.child(fullWidthBtn("🔄 " + Text.translatable("gui.replace_modal.open_btn").getString(), b -> {
             if (mainScreen != null) mainScreen.openBlockReplaceModal();
         }));
+        content.child(fullWidthBtn("📐 " + Text.translatable("gui.deform_modal.open_btn").getString(), b -> {
+            if (mainScreen != null) mainScreen.openDeformStudioModal();
+        }));
         content.child(halfBtnRow(
             Text.translatable("gui.panel.edit.btn_fill").getString(), b -> CommandBuilder.sendSetCommand(patBox.getText()),
             Text.translatable("gui.panel.edit.btn_air").getString(), b -> CommandBuilder.sendSetCommand("air")
@@ -2165,6 +2168,9 @@ public class PanelViews {
     public static void buildBiomeView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         EditorState st = EditorState.get();
         content.child(sectionHeader(Text.translatable("gui.panel.biome.header").getString()));
+        content.child(fullWidthBtn("🌲 " + Text.translatable("gui.scatter_modal.open_btn").getString(), b -> {
+            if (mainScreen != null) mainScreen.openScatterStudioModal();
+        }));
         boolean painting = "biome_paint".equals(st.activeTool);
         content.child(infoLabel(Text.translatable(painting ? "gui.panel.biome.painting" : "gui.panel.biome.current",
             biomeName(st.biomeToolId)).getString()));
@@ -2646,6 +2652,12 @@ public class PanelViews {
     public static void buildJobsAndSystemView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         // [1] 백그라운드 작업 큐 (Background Job Queue)
         content.child(sectionHeader(Text.translatable("gui.panel.jobs.header").getString()));
+        content.child(fullWidthBtn("⚡ " + Text.translatable("gui.job_monitor.open_btn").getString(), b -> {
+            if (mainScreen != null) mainScreen.openJobMonitorModal();
+        }));
+        content.child(fullWidthBtn("🎬 " + Text.translatable("gui.action_studio.open_btn").getString(), b -> {
+            if (mainScreen != null) mainScreen.openActionStudioModal();
+        }));
         content.child(infoLabel(Text.translatable("gui.panel.jobs.desc").getString()));
 
         // 작업 목록 갱신
@@ -2755,6 +2767,9 @@ public class PanelViews {
 
     public static void buildEntityManagerView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.entity.header").getString()));
+        content.child(fullWidthBtn("🧍 " + Text.translatable("gui.entity_pose_modal.open_btn").getString(), b -> {
+            if (mainScreen != null) mainScreen.openEntityPoseModal();
+        }));
 
         BlockPos target = CommandContextHelper.getCrosshairTarget();
         if (target != null) {
@@ -2826,6 +2841,9 @@ public class PanelViews {
 
     public static void buildGradientView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.gradient.header").getString()));
+        content.child(fullWidthBtn("🌈 " + Text.translatable("gui.multi_gradient_modal.open_btn").getString(), b -> {
+            if (mainScreen != null) mainScreen.openMultiGradientModal();
+        }));
         content.child(infoLabel(Text.translatable("gui.panel.gradient.desc").getString()));
 
         FlowLayout startRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));

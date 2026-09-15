@@ -551,6 +551,66 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         modalCoordinator.closeClipboardHistoryModal();
     }
 
+    public void openActionStudioModal() {
+        dropdownManager.closeDropdown();
+        modalCoordinator.openActionStudioModal(this, uiAdapter != null ? uiAdapter.rootComponent : null);
+        if (uiAdapter != null) uiAdapter.inflateAndMount();
+    }
+
+    public void closeActionStudioModal() {
+        modalCoordinator.closeActionStudioModal();
+    }
+
+    public void openMultiGradientModal() {
+        dropdownManager.closeDropdown();
+        modalCoordinator.openMultiGradientModal(this, uiAdapter != null ? uiAdapter.rootComponent : null);
+        if (uiAdapter != null) uiAdapter.inflateAndMount();
+    }
+
+    public void closeMultiGradientModal() {
+        modalCoordinator.closeMultiGradientModal();
+    }
+
+    public void openDeformStudioModal() {
+        dropdownManager.closeDropdown();
+        modalCoordinator.openDeformStudioModal(this, uiAdapter != null ? uiAdapter.rootComponent : null);
+        if (uiAdapter != null) uiAdapter.inflateAndMount();
+    }
+
+    public void closeDeformStudioModal() {
+        modalCoordinator.closeDeformStudioModal();
+    }
+
+    public void openJobMonitorModal() {
+        dropdownManager.closeDropdown();
+        modalCoordinator.openJobMonitorModal(this, uiAdapter != null ? uiAdapter.rootComponent : null);
+        if (uiAdapter != null) uiAdapter.inflateAndMount();
+    }
+
+    public void closeJobMonitorModal() {
+        modalCoordinator.closeJobMonitorModal();
+    }
+
+    public void openEntityPoseModal() {
+        dropdownManager.closeDropdown();
+        modalCoordinator.openEntityPoseModal(this, uiAdapter != null ? uiAdapter.rootComponent : null);
+        if (uiAdapter != null) uiAdapter.inflateAndMount();
+    }
+
+    public void closeEntityPoseModal() {
+        modalCoordinator.closeEntityPoseModal();
+    }
+
+    public void openScatterStudioModal() {
+        dropdownManager.closeDropdown();
+        modalCoordinator.openScatterStudioModal(this, uiAdapter != null ? uiAdapter.rootComponent : null);
+        if (uiAdapter != null) uiAdapter.inflateAndMount();
+    }
+
+    public void closeScatterStudioModal() {
+        modalCoordinator.closeScatterStudioModal();
+    }
+
     public void openChatWithPrefill(String prefill) {
         if (this.client == null) return;
         this.client.setScreen(new ChatScreen(prefill == null ? "" : prefill));

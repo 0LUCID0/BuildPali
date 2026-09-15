@@ -2275,5 +2275,17 @@
   "gui.export_modal.export_button": "Export Structure",
   "gui.radial_modal.title": "Radial Quick Menu",
   "gui.clipboard_history.title": "Clipboard Snapshot History",
-  "gui.clipboard_history.open_btn": "Clipboard History Stack"
+  "gui.clipboard_history.open_btn": "Clipboard History Stack",
+  "gui.action_studio.title": "GUI Action Sequencer & Macro Studio",
+  "gui.action_studio.open_btn": "Action Sequencer Studio",
+  "gui.multi_gradient_modal.title": "Multi-Stop Color Ramp Studio",
+  "gui.multi_gradient_modal.open_btn": "Multi-Stop Ramp Studio",
+  "gui.deform_modal.title": "Geometric Mesh Deform Studio",
+  "gui.deform_modal.open_btn": "Parametric Deform Studio",
+  "gui.job_monitor.title": "Async Worker Queue & Engine Monitor",
+  "gui.job_monitor.open_btn": "Live Job & Engine Monitor",
+  "gui.entity_pose_modal.title": "Armor Stand 3-Axis Joint Posing Studio",
+  "gui.entity_pose_modal.open_btn": "Armor Stand Joint Pose Studio",
+  "gui.scatter_modal.title": "Procedural Vegetation & Scatter Studio",
+  "gui.scatter_modal.open_btn": "Procedural Scatter Studio"
 }

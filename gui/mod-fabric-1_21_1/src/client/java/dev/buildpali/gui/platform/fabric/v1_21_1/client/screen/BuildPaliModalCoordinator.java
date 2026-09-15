@@ -83,6 +83,12 @@ public class BuildPaliModalCoordinator {
     public FlowLayout getPatternOverlay() { return patternModalOverlay; }
 
     public FlowLayout getActiveDimModalOverlay() {
+        if (actionStudioOverlay != null) return actionStudioOverlay;
+        if (multiGradientOverlay != null) return multiGradientOverlay;
+        if (deformStudioOverlay != null) return deformStudioOverlay;
+        if (jobMonitorOverlay != null) return jobMonitorOverlay;
+        if (entityPoseOverlay != null) return entityPoseOverlay;
+        if (scatterStudioOverlay != null) return scatterStudioOverlay;
         if (decisionModalOverlay != null) return decisionModalOverlay;
         if (colorPickerOverlay != null) return colorPickerOverlay;
         if (keybindCheatSheetOverlay != null) return keybindCheatSheetOverlay;
@@ -98,7 +104,13 @@ public class BuildPaliModalCoordinator {
     }
 
     public boolean isModalDimActive() {
-        return isDecisionModalOpen()
+        return isActionStudioModalOpen()
+                || isMultiGradientModalOpen()
+                || isDeformStudioModalOpen()
+                || isJobMonitorModalOpen()
+                || isEntityPoseModalOpen()
+                || isScatterStudioModalOpen()
+                || isDecisionModalOpen()
                 || isColorPickerModalOpen()
                 || isKeybindCheatSheetModalOpen()
                 || isSchematicBrowserModalOpen()
@@ -471,6 +483,186 @@ public class BuildPaliModalCoordinator {
         return clipboardHistoryModal != null;
     }
 
+    // ── Modal 10: BuildPaliActionStudioModal (GUI 액션 시퀀스 & 매크로 스튜디오) ──
+    private BuildPaliActionStudioModal actionStudioModal;
+    private FlowLayout actionStudioOverlay;
+
+    public void openActionStudioModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
+        if (rootComponent == null) return;
+        closeActionStudioModal();
+
+        actionStudioModal = new BuildPaliActionStudioModal(mainScreen, this::closeActionStudioModal);
+        actionStudioOverlay = actionStudioModal.buildModal();
+        rootComponent.child(actionStudioOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closeActionStudioModal() {
+        actionStudioModal = null;
+        if (actionStudioOverlay != null && actionStudioOverlay.parent() != null) {
+            actionStudioOverlay.parent().removeChild(actionStudioOverlay);
+        }
+        actionStudioOverlay = null;
+
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+    }
+
+    public boolean isActionStudioModalOpen() {
+        return actionStudioModal != null;
+    }
+
+    // ── Modal 11: BuildPaliMultiGradientModal (다단계 컬러 램프 그라디언트 믹서) ──
+    private BuildPaliMultiGradientModal multiGradientModal;
+    private FlowLayout multiGradientOverlay;
+
+    public void openMultiGradientModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
+        if (rootComponent == null) return;
+        closeMultiGradientModal();
+
+        multiGradientModal = new BuildPaliMultiGradientModal(mainScreen, this::closeMultiGradientModal);
+        multiGradientOverlay = multiGradientModal.buildModal();
+        rootComponent.child(multiGradientOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closeMultiGradientModal() {
+        multiGradientModal = null;
+        if (multiGradientOverlay != null && multiGradientOverlay.parent() != null) {
+            multiGradientOverlay.parent().removeChild(multiGradientOverlay);
+        }
+        multiGradientOverlay = null;
+
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+    }
+
+    public boolean isMultiGradientModalOpen() {
+        return multiGradientModal != null;
+    }
+
+    // ── Modal 12: BuildPaliDeformStudioModal (기하 수식 변형 & 메쉬 디폼) ──
+    private BuildPaliDeformStudioModal deformStudioModal;
+    private FlowLayout deformStudioOverlay;
+
+    public void openDeformStudioModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
+        if (rootComponent == null) return;
+        closeDeformStudioModal();
+
+        deformStudioModal = new BuildPaliDeformStudioModal(mainScreen, this::closeDeformStudioModal);
+        deformStudioOverlay = deformStudioModal.buildModal();
+        rootComponent.child(deformStudioOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closeDeformStudioModal() {
+        deformStudioModal = null;
+        if (deformStudioOverlay != null && deformStudioOverlay.parent() != null) {
+            deformStudioOverlay.parent().removeChild(deformStudioOverlay);
+        }
+        deformStudioOverlay = null;
+
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+    }
+
+    public boolean isDeformStudioModalOpen() {
+        return deformStudioModal != null;
+    }
+
+    // ── Modal 13: BuildPaliJobMonitorModal (비동기 작업 큐 & 성능 모니터) ──
+    private BuildPaliJobMonitorModal jobMonitorModal;
+    private FlowLayout jobMonitorOverlay;
+
+    public void openJobMonitorModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
+        if (rootComponent == null) return;
+        closeJobMonitorModal();
+
+        jobMonitorModal = new BuildPaliJobMonitorModal(mainScreen, this::closeJobMonitorModal);
+        jobMonitorOverlay = jobMonitorModal.buildModal();
+        rootComponent.child(jobMonitorOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closeJobMonitorModal() {
+        jobMonitorModal = null;
+        if (jobMonitorOverlay != null && jobMonitorOverlay.parent() != null) {
+            jobMonitorOverlay.parent().removeChild(jobMonitorOverlay);
+        }
+        jobMonitorOverlay = null;
+
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+    }
+
+    public boolean isJobMonitorModalOpen() {
+        return jobMonitorModal != null;
+    }
+
+    // ── Modal 14: BuildPaliEntityPoseModal (아머스탠드 3축 관절 포징 스튜디오) ──
+    private BuildPaliEntityPoseModal entityPoseModal;
+    private FlowLayout entityPoseOverlay;
+
+    public void openEntityPoseModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
+        if (rootComponent == null) return;
+        closeEntityPoseModal();
+
+        entityPoseModal = new BuildPaliEntityPoseModal(mainScreen, this::closeEntityPoseModal);
+        entityPoseOverlay = entityPoseModal.buildModal();
+        rootComponent.child(entityPoseOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closeEntityPoseModal() {
+        entityPoseModal = null;
+        if (entityPoseOverlay != null && entityPoseOverlay.parent() != null) {
+            entityPoseOverlay.parent().removeChild(entityPoseOverlay);
+        }
+        entityPoseOverlay = null;
+
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+    }
+
+    public boolean isEntityPoseModalOpen() {
+        return entityPoseModal != null;
+    }
+
+    // ── Modal 15: BuildPaliScatterStudioModal (식생 & 절차적 스캐터 스튜디오) ──
+    private BuildPaliScatterStudioModal scatterStudioModal;
+    private FlowLayout scatterStudioOverlay;
+
+    public void openScatterStudioModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
+        if (rootComponent == null) return;
+        closeScatterStudioModal();
+
+        scatterStudioModal = new BuildPaliScatterStudioModal(mainScreen, this::closeScatterStudioModal);
+        scatterStudioOverlay = scatterStudioModal.buildModal();
+        rootComponent.child(scatterStudioOverlay);
+        UIButtonStyler.apply(rootComponent);
+    }
+
+    public void closeScatterStudioModal() {
+        scatterStudioModal = null;
+        if (scatterStudioOverlay != null && scatterStudioOverlay.parent() != null) {
+            scatterStudioOverlay.parent().removeChild(scatterStudioOverlay);
+        }
+        scatterStudioOverlay = null;
+
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+    }
+
+    public boolean isScatterStudioModalOpen() {
+        return scatterStudioModal != null;
+    }
+
     public boolean isAnyModalOpen() {
         return isCommandPaletteOpen()
                 || isSettingsOpen()
@@ -483,7 +675,13 @@ public class BuildPaliModalCoordinator {
                 || isBlockReplaceModalOpen()
                 || isExportModalOpen()
                 || isRadialMenuModalOpen()
-                || isClipboardHistoryModalOpen();
+                || isClipboardHistoryModalOpen()
+                || isActionStudioModalOpen()
+                || isMultiGradientModalOpen()
+                || isDeformStudioModalOpen()
+                || isJobMonitorModalOpen()
+                || isEntityPoseModalOpen()
+                || isScatterStudioModalOpen();
     }
 
     public void runCommandPaletteQuery() {
@@ -493,6 +691,30 @@ public class BuildPaliModalCoordinator {
     }
 
     public boolean closeTransientModals() {
+        if (actionStudioOverlay != null && actionStudioOverlay.parent() != null) {
+            closeActionStudioModal();
+            return true;
+        }
+        if (multiGradientOverlay != null && multiGradientOverlay.parent() != null) {
+            closeMultiGradientModal();
+            return true;
+        }
+        if (deformStudioOverlay != null && deformStudioOverlay.parent() != null) {
+            closeDeformStudioModal();
+            return true;
+        }
+        if (jobMonitorOverlay != null && jobMonitorOverlay.parent() != null) {
+            closeJobMonitorModal();
+            return true;
+        }
+        if (entityPoseOverlay != null && entityPoseOverlay.parent() != null) {
+            closeEntityPoseModal();
+            return true;
+        }
+        if (scatterStudioOverlay != null && scatterStudioOverlay.parent() != null) {
+            closeScatterStudioModal();
+            return true;
+        }
         if (radialMenuOverlay != null && radialMenuOverlay.parent() != null) {
             closeRadialMenuModal();
             return true;

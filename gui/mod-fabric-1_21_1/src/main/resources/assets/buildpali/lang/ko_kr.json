@@ -2275,5 +2275,17 @@
   "gui.export_modal.export_button": "구조물 내보내기",
   "gui.radial_modal.title": "방사형 파이 메뉴",
   "gui.clipboard_history.title": "클립보드 스냅샷 히스토리",
-  "gui.clipboard_history.open_btn": "클립보드 히스토리 스택"
+  "gui.clipboard_history.open_btn": "클립보드 히스토리 스택",
+  "gui.action_studio.title": "GUI 액션 시퀀서 & 매크로 스튜디오",
+  "gui.action_studio.open_btn": "액션 시퀀스 스튜디오",
+  "gui.multi_gradient_modal.title": "다단계 컬러 램프 그라디언트 믹서",
+  "gui.multi_gradient_modal.open_btn": "멀티스탑 그라디언트",
+  "gui.deform_modal.title": "기하 수식 변형 & 메쉬 디폼 스튜디오",
+  "gui.deform_modal.open_btn": "파라메트릭 디폼 스튜디오",
+  "gui.job_monitor.title": "비동기 작업 큐 & 성능 모니터",
+  "gui.job_monitor.open_btn": "작업 큐 & 엔진 모니터",
+  "gui.entity_pose_modal.title": "아머스탠드 3축 관절 포징 스튜디오",
+  "gui.entity_pose_modal.open_btn": "아머스탠드 포징 스튜디오",
+  "gui.scatter_modal.title": "식생 & 절차적 스캐터 스튜디오",
+  "gui.scatter_modal.open_btn": "절차적 식생 스캐터"
 }
