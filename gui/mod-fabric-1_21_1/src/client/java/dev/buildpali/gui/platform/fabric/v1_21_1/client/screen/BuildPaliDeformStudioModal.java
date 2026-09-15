@@ -20,6 +20,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformMeshCanvas;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformMathConverter;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformPresetStore;
 
 /**
  * 📐 기하 수식 변형 & 메쉬 디폼 스튜디오 모달 (BuildPaliDeformStudioModal)
@@ -146,7 +147,7 @@ public final class BuildPaliDeformStudioModal {
         yLbl.color(Color.ofRgb(0x55FF55));
         size(yLbl, Sizing.fixed(30), Sizing.fixed(16));
         yBox = Components.textBox(Sizing.fill(100));
-        yBox.text("y + sin(x/5.0)*3.0");
+        yBox.text("y");
         yBox.onChanged().subscribe(val -> validateFormulas());
         size(yBox, Sizing.fixed(460), Sizing.fixed(20));
         yRow.child(w(yLbl));
@@ -173,6 +174,29 @@ public final class BuildPaliDeformStudioModal {
         // 3D 실시간 변형 메쉬 뷰 캔버스
         canvas = new DeformMeshCanvas(120);
         root.child(w(canvas.getContainer()));
+
+        // 메쉬 LOD 및 뷰 각도 리셋 바
+        FlowLayout canvasBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
+        canvasBar.verticalAlignment(VerticalAlignment.CENTER);
+        canvasBar.gap(3);
+        LabelComponent lodLbl = Components.label(Text.literal("LOD: "));
+        lodLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+        ButtonComponent lod7Btn = Components.button(Text.literal("7²"), b -> canvas.setGridSize(7));
+        size(lod7Btn, Sizing.fixed(24), Sizing.fixed(16));
+        ButtonComponent lod9Btn = Components.button(Text.literal("9²"), b -> canvas.setGridSize(9));
+        size(lod9Btn, Sizing.fixed(24), Sizing.fixed(16));
+        ButtonComponent lod13Btn = Components.button(Text.literal("13²"), b -> canvas.setGridSize(13));
+        size(lod13Btn, Sizing.fixed(28), Sizing.fixed(16));
+        ButtonComponent resetAngleBtn = Components.button(Text.literal("⟲ 각도 리셋"), b -> canvas.resetView());
+        size(resetAngleBtn, Sizing.fixed(56), Sizing.fixed(16));
+        canvasBar.child(w(lodLbl));
+        canvasBar.child(w(lod7Btn));
+        canvasBar.child(w(lod9Btn));
+        canvasBar.child(w(lod13Btn));
+        FlowLayout spCanvas = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
+        canvasBar.child(spCanvas);
+        canvasBar.child(w(resetAngleBtn));
+        root.child(canvasBar);
 
         // 문법 검증 상태 및 LaTeX 뷰 카드
         FlowLayout latexCard = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
@@ -208,35 +232,66 @@ public final class BuildPaliDeformStudioModal {
         syntaxStatusLabel.margins(Insets.of(2, 4, 2, 2));
         root.child(w(syntaxStatusLabel));
 
-        // 프리셋 툴바
+        // 사용자 커스텀 프리셋 툴바 (창작 자유도를 위해 기본 프리셋 제거, 사용자 프리셋만 관리)
         FlowLayout presetBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         presetBar.verticalAlignment(VerticalAlignment.CENTER);
         presetBar.margins(Insets.top(4));
         presetBar.gap(4);
 
-        LabelComponent presetLbl = Components.label(Text.literal("변형 프리셋: "));
+        LabelComponent presetLbl = Components.label(Text.literal("📁 내 프리셋: "));
         presetLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         presetBar.child(w(presetLbl));
 
-        ButtonComponent pWave = Components.button(Text.literal("🌊 파도(Wave)"), b -> setPreset("x", "y + sin(x/5.0)*3.0", "z"));
-        size(pWave, Sizing.fixed(90), Sizing.fixed(18));
-        presetBar.child(w(pWave));
+        TextBoxComponent presetNameInput = Components.textBox(Sizing.fixed(90), "내 수식");
+        size(presetNameInput, Sizing.fixed(90), Sizing.fixed(18));
+        presetBar.child(w(presetNameInput));
 
-        ButtonComponent pTwist = Components.button(Text.literal("🌪️ 비틀기(Twist)"), b -> setPreset("x*cos(y/8.0) - z*sin(y/8.0)", "y", "x*sin(y/8.0) + z*cos(y/8.0)"));
-        size(pTwist, Sizing.fixed(100), Sizing.fixed(18));
-        presetBar.child(w(pTwist));
+        FlowLayout userPresetChips = Containers.horizontalFlow(Sizing.content(), Sizing.content());
+        userPresetChips.gap(3);
 
-        ButtonComponent pBulge = Components.button(Text.literal("🎈 팽창(Bulge)"), b -> setPreset("x*(1.0 + 0.25*cos(y/4.0))", "y", "z*(1.0 + 0.25*cos(y/4.0))"));
-        size(pBulge, Sizing.fixed(95), Sizing.fixed(18));
-        presetBar.child(w(pBulge));
+        Runnable refreshPresets = new Runnable() {
+            @Override
+            public void run() {
+                userPresetChips.clearChildren();
+                var list = DeformPresetStore.getPresets();
+                if (list.isEmpty()) {
+                    LabelComponent emptyLbl = Components.label(Text.literal("저장된 프리셋 없음"));
+                    emptyLbl.color(Color.ofArgb(0xFF64748B));
+                    userPresetChips.child(w(emptyLbl));
+                } else {
+                    for (var p : list) {
+                        FlowLayout chip = Containers.horizontalFlow(Sizing.content(), Sizing.fixed(18));
+                        chip.gap(1);
+                        ButtonComponent loadB = Components.button(Text.literal(p.name()), b -> {
+                            setPreset(p.xExpr(), p.yExpr(), p.zExpr());
+                        });
+                        size(loadB, Sizing.content(), Sizing.fixed(18));
+                        ButtonComponent delB = Components.button(Text.literal("✕"), b -> {
+                            DeformPresetStore.deletePreset(p.id());
+                            this.run();
+                        });
+                        size(delB, Sizing.fixed(16), Sizing.fixed(18));
+                        chip.child(w(loadB));
+                        chip.child(w(delB));
+                        userPresetChips.child(chip);
+                    }
+                }
+            }
+        };
 
-        ButtonComponent pTaper = Components.button(Text.literal("📐 원뿔(Taper)"), b -> setPreset("x*max(0.1, 1.0 - y/20.0)", "y", "z*max(0.1, 1.0 - y/20.0)"));
-        size(pTaper, Sizing.fixed(95), Sizing.fixed(18));
-        presetBar.child(w(pTaper));
+        ButtonComponent savePresetBtn = Components.button(Text.literal("＋ 저장"), b -> {
+            String name = presetNameInput.getText().trim();
+            if (name.isEmpty()) name = "수식 #" + (DeformPresetStore.count() + 1);
+            DeformPresetStore.savePreset(name, xBox.getText(), yBox.getText(), zBox.getText());
+            showStatus("프리셋 '" + name + "' 저장됨", 0x55FF55);
+            presetNameInput.setText("");
+            refreshPresets.run();
+        });
+        size(savePresetBtn, Sizing.fixed(42), Sizing.fixed(18));
+        presetBar.child(w(savePresetBtn));
 
-        ButtonComponent pMelt = Components.button(Text.literal("💧 녹아내림"), b -> setPreset("x", "y - abs(sin(x/4.0 + z/4.0))*2.0", "z"));
-        size(pMelt, Sizing.fixed(80), Sizing.fixed(18));
-        presetBar.child(w(pMelt));
+        presetBar.child(w(userPresetChips));
+        refreshPresets.run();
 
         root.child(presetBar);
 

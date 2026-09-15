@@ -1,0 +1,265 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.deform;
+
+import io.wispforest.owo.ui.container.Containers;
+import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.Sizing;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+
+/**
+ * 📐 범용 3D 와이어프레임 메쉬 뷰포트 베이스 클래스 (Abstract3DMeshCanvas)
+ *
+ * <p>사이드패널 및 모달 등 임베딩 환경에 최적화된 3D 뷰포트입니다.
+ * 마우스 드래그 오빗 회전(Yaw/Pitch), 투영 변환, 동적 LOD(격자 크기) 조절,
+ * 고도별 깊이 그라데이션 컬러 매핑 및 라인 렌더링을 처리합니다.</p>
+ */
+public abstract class Abstract3DMeshCanvas {
+
+    protected int gridSize = 9; // 기본 9x9 = 81 포인트
+    protected double range = 4.0; // x, z 범위 (-range ~ +range)
+
+    protected final FlowLayout container;
+    protected float yaw = 35.0f;
+    protected float pitch = 22.0f;
+    protected double lastMouseX = 0;
+    protected double lastMouseY = 0;
+    protected boolean isDragging = false;
+
+    // 캐시된 3D 정점 좌표 [i][j][3] (x, y, z)
+    protected double[][][] vertices;
+    protected double minY = 0;
+    protected double maxY = 1;
+    protected boolean validSyntax = true;
+
+    public Abstract3DMeshCanvas(int height, int initialGridSize) {
+        this.gridSize = Math.max(5, Math.min(21, initialGridSize));
+        this.vertices = new double[this.gridSize][this.gridSize][3];
+
+        this.container = Containers.verticalFlow(Sizing.fill(100), Sizing.fixed(height));
+        this.container.padding(Insets.of(0));
+
+        // 커스텀 렌더링 서피스
+        this.container.surface((context, component) -> {
+            renderCanvas(context, component.x(), component.y(), component.width(), component.height());
+        });
+
+        // 마우스 드래그를 통한 3D 오빗 회전
+        this.container.mouseDown().subscribe((mx, my, btn) -> {
+            if (btn == 0) {
+                isDragging = true;
+                lastMouseX = mx;
+                lastMouseY = my;
+                return true;
+            } else if (btn == 1) {
+                // 우클릭: 기본 각도 리셋
+                resetView();
+                return true;
+            }
+            return false;
+        });
+
+        this.container.mouseDrag().subscribe((mx, my, btn, dx, dy) -> {
+            if (isDragging) {
+                yaw += (float) dx * 1.6f;
+                pitch = Math.max(-75.0f, Math.min(75.0f, pitch - (float) dy * 1.6f));
+                return true;
+            }
+            return false;
+        });
+
+        this.container.mouseUp().subscribe((mx, my, btn) -> {
+            isDragging = false;
+            return false;
+        });
+    }
+
+    public FlowLayout getContainer() {
+        return container;
+    }
+
+    public int getGridSize() {
+        return gridSize;
+    }
+
+    public void setGridSize(int newSize) {
+        int clamped = Math.max(5, Math.min(21, newSize));
+        if (this.gridSize != clamped) {
+            this.gridSize = clamped;
+            this.vertices = new double[clamped][clamped][3];
+            recomputeMesh();
+        }
+    }
+
+    public void resetView() {
+        this.yaw = 35.0f;
+        this.pitch = 22.0f;
+    }
+
+    public boolean isValidSyntax() {
+        return validSyntax;
+    }
+
+    /**
+     * 하위 구현 클래스에서 x, y, z 변환 계산을 수행합니다.
+     *
+     * @param outVertices 정점 좌표 버퍼 [size][size][3]
+     * @param size 격자 크기
+     * @param range x, z 좌표 범위
+     * @return 계산 성공 여부 (문법 오류 시 false)
+     */
+    protected abstract boolean computeVertices(double[][][] outVertices, int size, double range);
+
+    /**
+     * 메쉬 포인트들의 변형 좌표를 실시간 재계산합니다.
+     */
+    public void recomputeMesh() {
+        try {
+            boolean success = computeVertices(vertices, gridSize, range);
+            if (success) {
+                minY = Double.MAX_VALUE;
+                maxY = -Double.MAX_VALUE;
+                for (int i = 0; i < gridSize; i++) {
+                    for (int j = 0; j < gridSize; j++) {
+                        double ny = vertices[i][j][1];
+                        if (ny < minY) minY = ny;
+                        if (ny > maxY) maxY = ny;
+                    }
+                }
+                if (maxY <= minY) {
+                    maxY = minY + 1.0;
+                }
+                validSyntax = true;
+            } else {
+                validSyntax = false;
+            }
+        } catch (Exception e) {
+            validSyntax = false;
+        }
+    }
+
+    protected void renderCanvas(DrawContext context, int x, int y, int w, int h) {
+        // 1. 캔버스 배경 (다크 엔지니어링 그리드)
+        context.fill(x, y, x + w, y + h, 0xFF0D1117);
+        context.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF121620);
+
+        // 상단 안내 바
+        var tr = MinecraftClient.getInstance().textRenderer;
+        String titleStr = validSyntax
+            ? String.format("📐 3D 변형 뷰포트 [%d×%d]", gridSize, gridSize)
+            : "⚠ 수식 문법 오류 (수정 중...)";
+        int titleColor = validSyntax ? 0xFF94A3B8 : 0xFFF87171;
+        context.drawText(tr, titleStr, x + 6, y + 5, titleColor, false);
+
+        // 2. 3D 투영 매트릭스 계산
+        double radYaw = Math.toRadians(yaw);
+        double radPitch = Math.toRadians(pitch);
+        double cosY = Math.cos(radYaw), sinY = Math.sin(radYaw);
+        double cosP = Math.cos(radPitch), sinP = Math.sin(radPitch);
+
+        int cx = x + w / 2;
+        int cy = y + h / 2 + 6;
+        double scale = Math.min(w, h) / 13.0; // 패널 폭에 맞춘 동적 배율
+
+        int[][] screenX = new int[gridSize][gridSize];
+        int[][] screenY = new int[gridSize][gridSize];
+
+        for (int i = 0; i < gridSize; i++) {
+            for (int j = 0; j < gridSize; j++) {
+                double vx = vertices[i][j][0];
+                double vy = vertices[i][j][1];
+                double vz = vertices[i][j][2];
+
+                // Yaw 회전 (Y축 기준)
+                double rx = vx * cosY - vz * sinY;
+                double rz = vx * sinY + vz * cosY;
+
+                // Pitch 회전 (X축 기준)
+                double ry = vy * cosP - rz * sinP;
+
+                screenX[i][j] = cx + (int) Math.round(rx * scale);
+                screenY[i][j] = cy - (int) Math.round(ry * scale);
+            }
+        }
+
+        // 3. 와이어프레임 라인 렌더링
+        for (int i = 0; i < gridSize; i++) {
+            for (int j = 0; j < gridSize; j++) {
+                int x1 = screenX[i][j];
+                int y1 = screenY[i][j];
+                double heightNorm = (maxY > minY) ? (vertices[i][j][1] - minY) / (maxY - minY) : 0.5;
+                int lineColor = getGradientColor(heightNorm);
+
+                // 가로선 (i -> i+1)
+                if (i + 1 < gridSize) {
+                    int x2 = screenX[i + 1][j];
+                    int y2 = screenY[i + 1][j];
+                    drawLine(context, x1, y1, x2, y2, lineColor);
+                }
+
+                // 세로선 (j -> j+1)
+                if (j + 1 < gridSize) {
+                    int x2 = screenX[i][j + 1];
+                    int y2 = screenY[i][j + 1];
+                    drawLine(context, x1, y1, x2, y2, lineColor);
+                }
+
+                // 정점 포인트 도트 강조
+                if (x1 >= x && x1 < x + w && y1 >= y + 14 && y1 < y + h) {
+                    context.fill(x1, y1, x1 + 1, y1 + 1, 0xFFE2E8F0);
+                }
+            }
+        }
+
+        // 4. 외곽선 테두리
+        context.fill(x, y, x + w, y + 1, 0xFF1E293B);
+        context.fill(x, y + h - 1, x + w, y + h, 0xFF1E293B);
+        context.fill(x, y, x + 1, y + h, 0xFF1E293B);
+        context.fill(x + w - 1, y, x + w, y + h, 0xFF1E293B);
+
+        // 좌하단 회전 각도 뱃지
+        String degStr = String.format("Yaw: %d° Pitch: %d°", (int) yaw % 360, (int) pitch);
+        context.drawText(tr, degStr, x + 6, y + h - 11, 0xFF64748B, false);
+    }
+
+    protected static int getGradientColor(double t) {
+        double clamped = Math.max(0.0, Math.min(1.0, t));
+        if (clamped < 0.5) {
+            double p = clamped * 2.0;
+            int r = (int) (0x38 + p * (0x10 - 0x38));
+            int g = (int) (0xBD + p * (0xB9 - 0xBD));
+            int b = (int) (0xF8 + p * (0x81 - 0xF8));
+            return 0xFF000000 | (r << 16) | (g << 8) | b;
+        } else {
+            double p = (clamped - 0.5) * 2.0;
+            int r = (int) (0x10 + p * (0xF5 - 0x10));
+            int g = (int) (0xB9 + p * (0x9E - 0xB9));
+            int b = (int) (0x81 + p * (0x0B - 0x81));
+            return 0xFF000000 | (r << 16) | (g << 8) | b;
+        }
+    }
+
+    protected static void drawLine(DrawContext context, int x1, int y1, int x2, int y2, int color) {
+        int dx = Math.abs(x2 - x1);
+        int dy = Math.abs(y2 - y1);
+        int sx = x1 < x2 ? 1 : -1;
+        int sy = y1 < y2 ? 1 : -1;
+        int err = dx - dy;
+
+        int curX = x1, curY = y1;
+        while (true) {
+            context.fill(curX, curY, curX + 1, curY + 1, color);
+            if (curX == x2 && curY == y2) break;
+
+            int e2 = 2 * err;
+            if (e2 > -dy) {
+                err -= dy;
+                curX += sx;
+            }
+            if (e2 < dx) {
+                err += dx;
+                curY += sy;
+            }
+        }
+    }
+}
