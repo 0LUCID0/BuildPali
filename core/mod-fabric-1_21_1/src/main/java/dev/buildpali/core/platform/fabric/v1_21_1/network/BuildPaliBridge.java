@@ -19,10 +19,12 @@ public class BuildPaliBridge implements BridgeConnection {
     private static final String BRIDGE_WS_URL_PROPERTY = "buildpali.bridgeUrl";
     private static final String BRIDGE_JOIN_NAME = "Minecraft_BuildPali";
     private static final double POSITION_ROUND_SCALE = 10.0;
+    private static final long RECONNECT_COOLDOWN_MS = 15000L;
 
     private final Gson gson = new Gson();
     private final MinecraftServer server;
     private final CommonBridgeClient client = CommonBridgeClient.getInstance();
+    private long lastConnectAttempt = 0L;
 
     public BuildPaliBridge(MinecraftServer server) {
         this.server = server;
@@ -51,6 +53,11 @@ public class BuildPaliBridge implements BridgeConnection {
 
     public void sync() {
         if (!client.isConnected()) {
+            long now = System.currentTimeMillis();
+            if (now - lastConnectAttempt < RECONNECT_COOLDOWN_MS) {
+                return;
+            }
+            lastConnectAttempt = now;
             String bridgeUrl = System.getProperty(BRIDGE_WS_URL_PROPERTY, DEFAULT_BRIDGE_WS_URL);
             connect(bridgeUrl, BRIDGE_JOIN_NAME, "");
             return;

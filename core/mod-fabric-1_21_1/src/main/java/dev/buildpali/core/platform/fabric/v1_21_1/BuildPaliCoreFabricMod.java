@@ -541,9 +541,13 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
             FabricBlockInfo.setServer(server);   // $biome masks
             LOGGER.debug("Server started - persistence hooks placeholder");
             try {
-                bridge = new BuildPaliBridge(server);
-                String bridgeUrl = System.getProperty("buildpali.bridgeUrl", "ws://localhost:3000");
-                bridge.connect(bridgeUrl, "Minecraft_BuildPali", "");
+                String bridgeProp = System.getProperty("buildpali.bridgeUrl");
+                boolean bridgeEnabled = Boolean.getBoolean("buildpali.bridge.enabled") || (bridgeProp != null && !bridgeProp.isBlank());
+                if (bridgeEnabled) {
+                    bridge = new BuildPaliBridge(server);
+                    String bridgeUrl = (bridgeProp != null && !bridgeProp.isBlank()) ? bridgeProp : "ws://localhost:3000";
+                    bridge.connect(bridgeUrl, "Minecraft_BuildPali", "");
+                }
             } catch (Throwable t) {
                 LOGGER.error("Failed to start BuildPaliBridge: {}", t.getMessage());
             }

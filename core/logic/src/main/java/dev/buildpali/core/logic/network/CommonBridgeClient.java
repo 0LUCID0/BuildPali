@@ -104,11 +104,11 @@ public final class CommonBridgeClient extends WebSocketClient implements BridgeC
 
     @Override
     public void onClose(int code, String reason, boolean remote) {
-        LOG.info("Editor connection closed: " + reason);
+        LOG.fine("Editor connection closed: " + reason);
     }
 
     @Override
     public void onError(Exception ex) {
-        LOG.warning("Editor connection error: " + ex.getMessage());
+        LOG.fine("Editor connection error: " + ex.getMessage());
     }
 }
