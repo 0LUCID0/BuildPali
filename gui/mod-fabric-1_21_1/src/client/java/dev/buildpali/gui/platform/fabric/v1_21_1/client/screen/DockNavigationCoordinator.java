@@ -89,6 +89,7 @@ public class DockNavigationCoordinator {
         if (dockManager != null && dockManager.switchLeftToolContext(menu)) {
             BuildPaliHeaderBar headerBar = screen.getHeaderBarManager();
             if (headerBar != null) headerBar.rebuild();
+            screen.rebuildAllDockTabs();
             screen.restyleButtons();
             return;
         }

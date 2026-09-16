@@ -660,6 +660,15 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         restyleButtons();
     }
 
+    public void toggleLeftDock() {
+        if (activitySidebarManager == null) return;
+        activitySidebarManager.toggleLeftDock();
+        updateBodyLayoutWidths();
+        rebuildAllDockTabs();
+        if (headerBarManager != null) headerBarManager.rebuild();
+        restyleButtons();
+    }
+
     public void toggleRightDock() {
         if (activitySidebarManager == null) return;
         activitySidebarManager.toggleRightDock();

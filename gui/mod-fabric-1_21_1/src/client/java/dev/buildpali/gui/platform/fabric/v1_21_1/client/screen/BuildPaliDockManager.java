@@ -12,8 +12,19 @@ import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
+import io.wispforest.owo.ui.core.Color;
+import io.wispforest.owo.ui.core.VerticalAlignment;
+import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.Components;
+import io.wispforest.owo.ui.component.LabelComponent;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import net.minecraft.text.Text;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
  * 독 탭 관리자 (Dock Tab & Panel Manager) - AXIOM 순수 뷰 아키텍처
@@ -36,6 +47,31 @@ public class BuildPaliDockManager {
 
         // left dock
         leftDockContainer.clearChildren();
+
+        // Left Header: Title + Close Button
+        FlowLayout leftHeader = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
+        leftHeader.surface(EditorStyle.surface(EditorStyle.Token.PANEL_HEADER_BG));
+        leftHeader.padding(Insets.of(2, 2, 6, 4));
+        leftHeader.verticalAlignment(VerticalAlignment.CENTER);
+
+        var leftTitle = Components.label(Text.literal("🛠 빠른 도구"));
+        leftTitle.color(Color.ofRgb(0xE0E0E0));
+        leftHeader.child(leftTitle);
+
+        FlowLayout leftSpacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
+        leftHeader.child(leftSpacer);
+
+        var leftCloseBtn = Components.button(Text.literal("✕"), b -> {
+            if (mainScreen != null) mainScreen.toggleLeftDock();
+        });
+        size(leftCloseBtn, Sizing.fixed(18), Sizing.fixed(18));
+        leftCloseBtn.renderer(ButtonComponent.Renderer.flat(0xFF26262C, 0xFFDC2626, 0xFF1E1E22));
+        leftCloseBtn.textShadow(false);
+        tooltip(leftCloseBtn, Text.translatable("gui.dropdown_header.collapse_tooltip"));
+        leftHeader.child(w(leftCloseBtn));
+
+        leftDockContainer.child(leftHeader);
+
         FlowLayout leftContentArea = Containers.verticalFlow(Sizing.fill(), Sizing.content());
         leftContentArea.surface(Surface.BLANK);
         leftContentArea.padding(Insets.of(4));

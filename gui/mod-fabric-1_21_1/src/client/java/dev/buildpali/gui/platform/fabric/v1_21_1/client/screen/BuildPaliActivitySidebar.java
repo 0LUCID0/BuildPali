@@ -173,7 +173,9 @@ public class BuildPaliActivitySidebar {
     }
 
     public void toggleLeftDock() {
-        if (isLeftSidebarCollapsed) return;
+        if (isLeftSidebarCollapsed) {
+            isLeftSidebarCollapsed = false;
+        }
         isLeftDockCollapsed = !isLeftDockCollapsed;
         updateLeftDockSize();
         if (mainScreen != null) {
@@ -184,7 +186,9 @@ public class BuildPaliActivitySidebar {
     }
 
     public void toggleRightDock() {
-        if (isRightSidebarCollapsed) return;
+        if (isRightSidebarCollapsed) {
+            isRightSidebarCollapsed = false;
+        }
         isRightDockCollapsed = !isRightDockCollapsed;
         updateRightDockSize();
         if (mainScreen != null) {
@@ -317,8 +321,8 @@ public class BuildPaliActivitySidebar {
         int leftAct  = isLeftSidebarCollapsed  ? COLLAPSED_ACTIVITY_W : LEFT_ACTIVITY_W;
         int rightAct = isRightSidebarCollapsed ? COLLAPSED_ACTIVITY_W : RIGHT_ACTIVITY_W;
 
-        // 초소형 화면 (가상 너비 460 미만)인 경우 기본 접힘 처리하여 100% 뷰포트 확보
-        if (screenWidth < 460 && !isLeftSidebarCollapsed && !isRightSidebarCollapsed) {
+        // 초소형 화면 (가상 너비 320 미만)인 경우에만 뷰포트 확보를 위해 기본 접힘 처리
+        if (screenWidth < 320 && !isLeftSidebarCollapsed && !isRightSidebarCollapsed) {
             this.isLeftSidebarCollapsed = true;
             this.isLeftDockCollapsed = true;
             this.isRightSidebarCollapsed = true;
@@ -329,15 +333,12 @@ public class BuildPaliActivitySidebar {
             rightAct = COLLAPSED_ACTIVITY_W;
         }
 
-        // 반응형 상한선: 단일 패널이 화면 폭의 18%를 넘지 못하도록 캡(Cap) 적용
-        int maxPanelCap = Math.max(80, (int) Math.floor(screenWidth * 0.18f));
-        int prefLeftDock = Math.min(currentLeftWidth, Math.max(60, maxPanelCap - leftAct));
-        int prefRightDock = Math.min(currentRightWidth, Math.max(60, maxPanelCap - rightAct));
+        // 선호 폭 (좌측 기본 124px, 우측 기본 190px)
+        int prefLeft  = leftOn  ? Math.round(currentLeftWidth  * uiScale) : 0;
+        int prefRight = rightOn ? Math.round(currentRightWidth * uiScale) : 0;
 
-        // 사용자 UI 배율(Axiom globalScale 대응)을 선호폭에 곱해 에디터 크롬을 스케일링한다.
-        int prefLeft  = leftOn  ? Math.round(prefLeftDock  * uiScale) : 0;
-        int prefRight = rightOn ? Math.round(prefRightDock * uiScale) : 0;
-        int minCenter = Math.max(MIN_CENTER_WIDTH, Math.round(screenWidth * MIN_CENTER_RATIO * uiScale));
+        // 중앙 뷰포트 최소 보장 폭 (최소 80px)
+        int minCenter = Math.max(80, Math.round(Math.min(MIN_CENTER_WIDTH, screenWidth * 0.20f) * uiScale));
 
         int budget = screenWidth - leftAct - rightAct - minCenter;
         int effLeft = prefLeft;
@@ -345,12 +346,13 @@ public class BuildPaliActivitySidebar {
         int total = prefLeft + prefRight;
         if (total > budget && total > 0) {
             if (budget <= 0) {
-                effLeft = 0;
-                effRight = 0;
+                // 화면이 극도로 좁은 경우
+                effLeft = leftOn ? Math.max(40, (screenWidth - leftAct - rightAct) / 2) : 0;
+                effRight = rightOn ? Math.max(40, (screenWidth - leftAct - rightAct) / 2) : 0;
             } else {
                 double scale = (double) budget / total;
-                effLeft  = (int) Math.floor(prefLeft  * scale);
-                effRight = (int) Math.floor(prefRight * scale);
+                effLeft  = Math.max(60, (int) Math.floor(prefLeft  * scale));
+                effRight = Math.max(80, (int) Math.floor(prefRight * scale));
             }
         }
         this.effectiveLeftWidth = Math.max(0, effLeft);
@@ -391,9 +393,42 @@ public class BuildPaliActivitySidebar {
             return;
         }
 
-        leftActivityBar.child(w(UIImageButtonFactory.create(GuiIconResources.TOOLS, 24, Text.translatable("gui.activity.tools").getString(), b -> {
-            if (mainScreen != null) mainScreen.selectLeftToolMenu(mainScreen.getLeftToolMenu());
-        })));
+        boolean isLeftActive = !isLeftDockCollapsed;
+        ButtonComponent btn = Components.button(Text.empty(), b -> {
+            if (mainScreen != null) {
+                mainScreen.toggleLeftDock();
+            } else {
+                toggleLeftDock();
+            }
+        });
+        size(btn, Sizing.fixed(24), Sizing.fixed(24));
+        btn.textShadow(false);
+        btn.renderer((context, button, delta) -> {
+            int x = button.getX();
+            int y = button.getY();
+            int w = button.getWidth();
+            int h = button.getHeight();
+
+            int bg;
+            if (isLeftActive) {
+                bg = button.isHovered() ? 0xFF2563EB : 0xFF1E3A8A;
+            } else {
+                bg = button.isHovered() ? 0xFF2D2D35 : 0x00000000;
+            }
+            if (bg != 0) {
+                context.fill(x, y, x + w, y + h, bg);
+            }
+            if (isLeftActive) {
+                context.fill(x + w - 2, y + 2, x + w, y + h - 2, 0xFF60A5FA);
+            }
+
+            int iconX = x + (w - 12) / 2;
+            int iconY = y + (h - 12) / 2;
+            context.drawTexture(GuiIconResources.TOOLS, iconX, iconY, 0, 0, 12, 12, 16, 16);
+        });
+        UIButtonStyler.markCustomRenderer(btn);
+        tooltip(btn, Text.translatable("gui.activity.tools"));
+        leftActivityBar.child(w(btn));
     }
 
     public void rebuildRightActivityBar() {
