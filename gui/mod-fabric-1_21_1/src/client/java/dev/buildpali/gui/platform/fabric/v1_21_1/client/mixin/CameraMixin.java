@@ -45,12 +45,27 @@ public abstract class CameraMixin {
     }
 
     /**
-     * 에디터 카메라 모드에서는 플레이어 엔티티 본체(마네킹)를 월드에 렌더링하고
-     * 1인칭 손 모델을 숨기기 위해 isThirdPerson을 true로 반환합니다.
+     * 에디터 카메라 모드에서 뷰포트 시야 차단 방지:
+     * 메인 에디터 화면(BuildPaliOwoMainScreen)이 열려 있거나 카메라가 플레이어 위치와 가까운 경우(3블록 이내),
+     * 플레이어 3D 모델(마네킹)이 중앙 뷰포트를 가리지 않도록 1인칭(false)으로 처리합니다.
      */
     @Inject(method = "isThirdPerson", at = @At("HEAD"), cancellable = true)
     private void onIsThirdPerson(CallbackInfoReturnable<Boolean> cir) {
         if (EditorCameraManager.isActive()) {
+            net.minecraft.client.MinecraftClient client = net.minecraft.client.MinecraftClient.getInstance();
+            if (client != null) {
+                if (client.currentScreen instanceof dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen) {
+                    cir.setReturnValue(false);
+                    return;
+                }
+                if (client.player != null) {
+                    double distSq = EditorCameraManager.getPos().squaredDistanceTo(client.player.getEyePos());
+                    if (distSq < 9.0) { // 3블록 이내에서는 시야 방해 방지
+                        cir.setReturnValue(false);
+                        return;
+                    }
+                }
+            }
             cir.setReturnValue(true);
         }
     }

@@ -297,6 +297,10 @@ public final class EditorCameraManager {
 
     // ── 카메라 보간 좌표 Getter ──
 
+    public static Vec3d getPos() {
+        return pos != null ? pos : Vec3d.ZERO;
+    }
+
     public static Vec3d getInterpolatedPos(float tickDelta) {
         return prevPos.lerp(pos, tickDelta);
     }

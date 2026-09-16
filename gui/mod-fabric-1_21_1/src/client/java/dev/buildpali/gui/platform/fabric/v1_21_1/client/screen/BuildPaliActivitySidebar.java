@@ -101,7 +101,7 @@ public class BuildPaliActivitySidebar {
     private static final int LEFT_ACTIVITY_W = 26; // 26px 슬림 액티비티 레일
     private static final int RIGHT_ACTIVITY_W = 26; // 26px IDE 우측 액티비티 레일
     private static final int COLLAPSED_ACTIVITY_W = 0;
-    public static final int MIN_DOCK_WIDTH = 80;
+    public static final int MIN_DOCK_WIDTH = 130;
     public static final int MAX_DOCK_WIDTH = 360;
 
     // 사용자가 선호하는(리사이즈로 지정한) 독 폭. 창이 다시 넓어지면 이 값으로 복원된다.
@@ -321,8 +321,8 @@ public class BuildPaliActivitySidebar {
         int leftAct  = isLeftSidebarCollapsed  ? COLLAPSED_ACTIVITY_W : LEFT_ACTIVITY_W;
         int rightAct = isRightSidebarCollapsed ? COLLAPSED_ACTIVITY_W : RIGHT_ACTIVITY_W;
 
-        // 초소형 화면 (가상 너비 320 미만)인 경우에만 뷰포트 확보를 위해 기본 접힘 처리
-        if (screenWidth < 320 && !isLeftSidebarCollapsed && !isRightSidebarCollapsed) {
+        // 초소형 화면 (가상 너비 340 미만)인 경우에만 뷰포트 확보를 위해 기본 접힘 처리
+        if (screenWidth < 340 && !isLeftSidebarCollapsed && !isRightSidebarCollapsed) {
             this.isLeftSidebarCollapsed = true;
             this.isLeftDockCollapsed = true;
             this.isRightSidebarCollapsed = true;
@@ -333,30 +333,37 @@ public class BuildPaliActivitySidebar {
             rightAct = COLLAPSED_ACTIVITY_W;
         }
 
-        // 선호 폭 (좌측 기본 124px, 우측 기본 190px)
+        // 선호 폭 (기본 150px 좌우 완전 대칭)
         int prefLeft  = leftOn  ? Math.round(currentLeftWidth  * uiScale) : 0;
         int prefRight = rightOn ? Math.round(currentRightWidth * uiScale) : 0;
 
-        // 중앙 뷰포트 최소 보장 폭 (최소 80px)
-        int minCenter = Math.max(80, Math.round(Math.min(MIN_CENTER_WIDTH, screenWidth * 0.20f) * uiScale));
+        // 중앙 뷰포트 최소 보장 폭 (최소 60px)
+        int minCenter = Math.max(60, Math.round(Math.min(MIN_CENTER_WIDTH, screenWidth * 0.15f) * uiScale));
 
         int budget = screenWidth - leftAct - rightAct - minCenter;
         int effLeft = prefLeft;
         int effRight = prefRight;
-        int total = prefLeft + prefRight;
-        if (total > budget && total > 0) {
-            if (budget <= 0) {
-                // 화면이 극도로 좁은 경우
-                effLeft = leftOn ? Math.max(40, (screenWidth - leftAct - rightAct) / 2) : 0;
-                effRight = rightOn ? Math.max(40, (screenWidth - leftAct - rightAct) / 2) : 0;
-            } else {
-                double scale = (double) budget / total;
-                effLeft  = Math.max(60, (int) Math.floor(prefLeft  * scale));
-                effRight = Math.max(80, (int) Math.floor(prefRight * scale));
+
+        if (leftOn && rightOn) {
+            // 두 독이 모두 열려 있을 때는 무조건 동일한 크기로 대칭 분배
+            int maxPerDock = Math.max(MIN_DOCK_WIDTH, budget / 2);
+            effLeft = Math.min(prefLeft, maxPerDock);
+            effRight = Math.min(prefRight, maxPerDock);
+            if (effLeft + effRight > budget) {
+                int equalShare = Math.max(MIN_DOCK_WIDTH, budget / 2);
+                effLeft = equalShare;
+                effRight = equalShare;
             }
+        } else if (leftOn) {
+            effLeft = Math.max(MIN_DOCK_WIDTH, Math.min(prefLeft, budget));
+            effRight = 0;
+        } else if (rightOn) {
+            effLeft = 0;
+            effRight = Math.max(MIN_DOCK_WIDTH, Math.min(prefRight, budget));
         }
-        this.effectiveLeftWidth = Math.max(0, effLeft);
-        this.effectiveRightWidth = Math.max(0, effRight);
+
+        this.effectiveLeftWidth = leftOn ? Math.max(0, effLeft) : 0;
+        this.effectiveRightWidth = rightOn ? Math.max(0, effRight) : 0;
         updateLeftDockSize();
         updateRightDockSize();
     }
@@ -386,7 +393,7 @@ public class BuildPaliActivitySidebar {
     private void rebuildLeftActivityBar() {
         if (leftActivityBar == null) return;
         leftActivityBar.clearChildren();
-        leftActivityBar.padding(isLeftSidebarCollapsed ? Insets.of(2) : Insets.of(4, 1, 4, 1));
+        leftActivityBar.padding(isLeftSidebarCollapsed ? Insets.of(2) : Insets.of(4, 4, 1, 1));
         leftActivityBar.gap(isLeftSidebarCollapsed ? 2 : 4);
 
         if (isLeftSidebarCollapsed) {
@@ -434,7 +441,7 @@ public class BuildPaliActivitySidebar {
     public void rebuildRightActivityBar() {
         if (rightActivityBar == null) return;
         rightActivityBar.clearChildren();
-        rightActivityBar.padding(isRightSidebarCollapsed ? Insets.of(0) : Insets.of(4, 1, 4, 1));
+        rightActivityBar.padding(isRightSidebarCollapsed ? Insets.of(0) : Insets.of(4, 4, 1, 1));
         rightActivityBar.gap(2);
 
         if (isRightSidebarCollapsed) {
