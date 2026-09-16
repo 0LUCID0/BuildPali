@@ -139,6 +139,47 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
         return clipboardManager;
     }
 
+    // ========== Bridge Runtime Control ==========
+
+    /** Start the external WebSocket bridge connection at runtime. */
+    public static boolean startBridge(String url) {
+        if (serverInstance == null) return false;
+        String bridgeUrl = (url != null && !url.isBlank()) ? url.trim() : "ws://localhost:3000";
+        try {
+            if (bridge != null) {
+                try { bridge.disconnect(); } catch (Throwable ignored) {}
+            }
+            bridge = new BuildPaliBridge(serverInstance);
+            bridge.connect(bridgeUrl, "Minecraft_BuildPali", "");
+            LOGGER.info("Bridge started: {}", bridgeUrl);
+            return true;
+        } catch (Throwable t) {
+            LOGGER.error("Failed to start bridge: {}", t.getMessage());
+            return false;
+        }
+    }
+
+    /** Stop the external WebSocket bridge connection at runtime. */
+    public static void stopBridge() {
+        if (bridge != null) {
+            try { bridge.disconnect(); } catch (Throwable ignored) {}
+            bridge = null;
+            LOGGER.info("Bridge stopped");
+        }
+    }
+
+    /** Check if the bridge is currently connected. */
+    public static boolean isBridgeConnected() {
+        return bridge != null && bridge.isConnected();
+    }
+
+    /** Get the current bridge URL (null if bridge is not active). */
+    public static String getBridgeUrl() {
+        if (bridge == null) return null;
+        String prop = System.getProperty("buildpali.bridgeUrl");
+        return (prop != null && !prop.isBlank()) ? prop : "ws://localhost:3000";
+    }
+
     public static CommandAliasRegistry getAliasRegistry() {
         return CommandRegistryState.getAliasRegistry();
     }
