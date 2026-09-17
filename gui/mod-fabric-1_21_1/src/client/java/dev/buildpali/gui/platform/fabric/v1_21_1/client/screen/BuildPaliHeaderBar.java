@@ -36,8 +36,22 @@ public class BuildPaliHeaderBar {
 
     public FlowLayout createHeaderBar() {
         container = Containers.horizontalFlow(Sizing.fill(), Sizing.fixed(TOOLBAR_H));
-        container.surface(EditorStyle.surface(EditorStyle.Token.TOOLBAR_BG));
         container.padding(Insets.of(4, 4, 2, 2));
+        container.surface((context, component) -> {
+            int bg = EditorStyle.get(EditorStyle.Token.TOOLBAR_BG);
+            int x = component.x();
+            int y = component.y();
+            int w = component.width();
+            int h = component.height();
+            context.fill(x, y, x + w, y + h, bg);
+            if (mainScreen != null && mainScreen.getActivePanelZone() == PanelZone.HEADER_BAR) {
+                int accent = EditorStyle.get(EditorStyle.Token.ACCENT);
+                context.fill(x, y + h - 1, x + w, y + h, accent);
+            } else {
+                int border = EditorStyle.get(EditorStyle.Token.BORDER);
+                context.fill(x, y + h - 1, x + w, y + h, border);
+            }
+        });
         container.verticalAlignment(VerticalAlignment.CENTER);
 
         buildContent();

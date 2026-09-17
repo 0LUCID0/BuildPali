@@ -113,7 +113,7 @@ public class DockablePanel {
     public boolean skipWorldEditorContent = false;
 
     // 속성 편집기용 상태
-    private ItemStack propertiesItemStack = ItemStack.EMPTY;
+    private ItemStack propertiesItemStack = null;
     private int propertiesSlotIndex = -1;
     private final ComponentEditor componentEditor = new ComponentEditor();
 

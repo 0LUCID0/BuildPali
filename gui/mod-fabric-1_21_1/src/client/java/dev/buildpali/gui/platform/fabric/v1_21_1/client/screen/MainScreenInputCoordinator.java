@@ -15,6 +15,8 @@ import org.lwjgl.glfw.GLFW;
 import java.util.Arrays;
 import java.util.function.Supplier;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.EditorKeyActions;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.dock.DockZoneManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.focus.FocusManager;
 import net.minecraft.client.gui.widget.EditBoxWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 
@@ -53,19 +55,16 @@ public final class MainScreenInputCoordinator {
     }
 
     public boolean handleMouseClicked(double mouseX, double mouseY, int button, int screenWidth, boolean superResult) {
+        PanelZone zone = DockZoneManager.resolveZoneAt(
+            mouseX, mouseY, screenWidth,
+            screen.getLeftReservedWidth(),
+            screen.getRightReservedWidth(),
+            BuildPaliOwoMainScreen.TOOLBAR_H,
+            modalCoordinator.isAnyModalOpen()
+        );
+        screen.setActivePanelZone(zone);
         if (modalCoordinator.isAnyModalOpen()) {
-            screen.setActivePanelZone(PanelZone.MODAL);
             return superResult;
-        }
-
-        if (mouseY < BuildPaliOwoMainScreen.TOOLBAR_H) {
-            screen.setActivePanelZone(PanelZone.HEADER_BAR);
-        } else if (mouseX < screen.getLeftReservedWidth()) {
-            screen.setActivePanelZone(PanelZone.LEFT_DOCK);
-        } else if (mouseX >= screenWidth - screen.getRightReservedWidth()) {
-            screen.setActivePanelZone(PanelZone.RIGHT_DOCK);
-        } else {
-            screen.setActivePanelZone(PanelZone.VIEWPORT);
         }
 
         if (splitterHandler.handleMouseClick(mouseX, mouseY, button, screenWidth, sidebarSupplier.get())) {
@@ -232,22 +231,19 @@ public final class MainScreenInputCoordinator {
         boolean inputFocused = AiChatView.isChatInputFocused();
 
         if (!textInputFocused() && !inputFocused && !modalCoordinator.isAnyModalOpen()) {
-            if (keyCode == GLFW.GLFW_KEY_F6) {
-                screen.cycleActivePanelZone();
+            FocusManager focusManager = screen.getFocusManager();
+            if (focusManager != null && focusManager.handleFocusShortcut(keyCode, modifiers)) {
+                if (screen.getActivePanelZone() == PanelZone.LEFT_DOCK && screen.isLeftSidebarCollapsed()) {
+                    screen.toggleLeftDock();
+                } else if (screen.getActivePanelZone() == PanelZone.RIGHT_DOCK && screen.isRightSidebarCollapsed()) {
+                    screen.toggleRightDock();
+                }
                 return true;
             }
-            if (keyCode == GLFW.GLFW_KEY_1 && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
-                screen.setActivePanelZone(PanelZone.LEFT_DOCK);
-                if (screen.isLeftSidebarCollapsed()) screen.toggleLeftDock();
-                return true;
-            }
-            if (keyCode == GLFW.GLFW_KEY_2 && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
-                screen.setActivePanelZone(PanelZone.VIEWPORT);
-                return true;
-            }
-            if (keyCode == GLFW.GLFW_KEY_3 && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
-                screen.setActivePanelZone(PanelZone.RIGHT_DOCK);
-                if (screen.isRightSidebarCollapsed()) screen.toggleRightDock();
+
+            if (screen.getActivePanelZone() == PanelZone.HEADER_BAR &&
+                (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_SPACE)) {
+                screen.openCommandPalette();
                 return true;
             }
         }

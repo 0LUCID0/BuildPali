@@ -37,6 +37,7 @@ import org.slf4j.LoggerFactory;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.focus.FocusManager;
 
 /**
  * BuildPali 메인 화면 — BaseOwoScreen 기반.
@@ -100,23 +101,26 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     private BuildPaliStatusBar statusBarManager;
     private BuildPaliActivitySidebar activitySidebarManager;
     private BuildPaliDockManager dockManager;
-    private PanelZone activePanelZone = PanelZone.VIEWPORT;
+    private final FocusManager focusManager = new FocusManager(PanelZone.VIEWPORT);
+
+    public FocusManager getFocusManager() {
+        return focusManager;
+    }
 
     public PanelZone getActivePanelZone() {
-        return activePanelZone;
+        return focusManager.getActiveZone();
     }
 
     public void setActivePanelZone(PanelZone zone) {
-        this.activePanelZone = zone;
+        focusManager.setActiveZone(zone);
     }
 
     public void cycleActivePanelZone() {
-        switch (activePanelZone) {
-            case LEFT_DOCK -> setActivePanelZone(PanelZone.VIEWPORT);
-            case VIEWPORT -> setActivePanelZone(PanelZone.RIGHT_DOCK);
-            case RIGHT_DOCK -> setActivePanelZone(PanelZone.LEFT_DOCK);
-            default -> setActivePanelZone(PanelZone.VIEWPORT);
-        }
+        focusManager.cycleZone(true);
+    }
+
+    public void cycleActivePanelZoneBackward() {
+        focusManager.cycleZone(false);
     }
 
     public BuildPaliOwoMainScreen() {

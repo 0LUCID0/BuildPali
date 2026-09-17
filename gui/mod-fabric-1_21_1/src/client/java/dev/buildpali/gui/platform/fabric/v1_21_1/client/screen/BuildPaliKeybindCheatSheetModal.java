@@ -66,6 +66,8 @@ public final class BuildPaliKeybindCheatSheetModal {
 
         // 3. 전역 및 인터페이스
         SHORTCUTS.add(new ShortcutItem("system", "Cycle Active Panel Focus", "F6"));
+        SHORTCUTS.add(new ShortcutItem("system", "Cycle Panel Focus Backward", "Shift + F6"));
+        SHORTCUTS.add(new ShortcutItem("system", "Focus Header Menu Bar", "Ctrl + 0"));
         SHORTCUTS.add(new ShortcutItem("system", "Focus Left Dock Panel", "Ctrl + 1"));
         SHORTCUTS.add(new ShortcutItem("system", "Focus Central Viewport", "Ctrl + 2"));
         SHORTCUTS.add(new ShortcutItem("system", "Focus Right Dock Panel", "Ctrl + 3"));
