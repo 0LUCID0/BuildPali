@@ -65,6 +65,10 @@ public final class BuildPaliKeybindCheatSheetModal {
         SHORTCUTS.add(new ShortcutItem("edit", "Deselect Selection Box", "Ctrl + D"));
 
         // 3. 전역 및 인터페이스
+        SHORTCUTS.add(new ShortcutItem("system", "Cycle Active Panel Focus", "F6"));
+        SHORTCUTS.add(new ShortcutItem("system", "Focus Left Dock Panel", "Ctrl + 1"));
+        SHORTCUTS.add(new ShortcutItem("system", "Focus Central Viewport", "Ctrl + 2"));
+        SHORTCUTS.add(new ShortcutItem("system", "Focus Right Dock Panel", "Ctrl + 3"));
         SHORTCUTS.add(new ShortcutItem("system", "Toggle Editor Main Screen", "B"));
         SHORTCUTS.add(new ShortcutItem("system", "Open Command Palette / Search", "Ctrl + P"));
         SHORTCUTS.add(new ShortcutItem("system", "Command Palette (Alternative)", "Ctrl + K"));

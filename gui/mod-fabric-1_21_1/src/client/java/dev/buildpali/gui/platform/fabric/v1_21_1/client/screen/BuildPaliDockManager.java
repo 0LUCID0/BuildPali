@@ -50,7 +50,7 @@ public class BuildPaliDockManager {
 
         // Left Header: Title + Close Button
         FlowLayout leftHeader = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
-        leftHeader.surface(EditorStyle.surface(EditorStyle.Token.PANEL_HEADER_BG));
+        leftHeader.surface(EditorStyle.panelHeaderSurface(() -> mainScreen != null && mainScreen.getActivePanelZone() == PanelZone.LEFT_DOCK));
         leftHeader.padding(Insets.of(2, 2, 6, 4));
         leftHeader.verticalAlignment(VerticalAlignment.CENTER);
 

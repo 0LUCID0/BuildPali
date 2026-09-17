@@ -90,7 +90,24 @@ public class BuildPaliHeaderBar {
         center.horizontalAlignment(HorizontalAlignment.CENTER);
 
         FlowLayout commandCenterPill = Containers.horizontalFlow(Sizing.fixed(300), Sizing.fixed(20));
-        commandCenterPill.surface(EditorStyle.surface(EditorStyle.Token.PILL_BG));
+        commandCenterPill.surface((context, component) -> {
+            int bg = EditorStyle.get(EditorStyle.Token.PILL_BG);
+            int x = component.x();
+            int y = component.y();
+            int w = component.width();
+            int h = component.height();
+            context.fill(x, y, x + w, y + h, bg);
+            boolean active = (mainScreen != null && mainScreen.getActivePanelZone() == PanelZone.HEADER_BAR);
+            if (active) {
+                EditorStyle.drawFocusOutline(context, x, y, w, h);
+            } else {
+                int border = EditorStyle.get(EditorStyle.Token.BORDER);
+                context.fill(x, y, x + w, y + 1, border);
+                context.fill(x, y + h - 1, x + w, y + h, border);
+                context.fill(x, y + 1, x + 1, y + h - 1, border);
+                context.fill(x + w - 1, y + 1, x + w, y + h - 1, border);
+            }
+        });
         commandCenterPill.padding(Insets.of(1, 1, 6, 6));
         commandCenterPill.verticalAlignment(VerticalAlignment.CENTER);
         commandCenterPill.gap(4);

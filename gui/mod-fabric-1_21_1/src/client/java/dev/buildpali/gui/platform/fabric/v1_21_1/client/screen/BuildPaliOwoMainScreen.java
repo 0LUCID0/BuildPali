@@ -51,7 +51,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     // ── 레이아웃 상수 ──────────────────────────────────
     private static final int LEFT_W    = GuiLayoutConstants.LEFT_PANEL_WIDTH;
     private static final int RIGHT_W   = GuiLayoutConstants.RIGHT_PANEL_WIDTH;
-    private static final int TOOLBAR_H = GuiLayoutConstants.TOOLBAR_HEIGHT;
+    public static final int TOOLBAR_H = GuiLayoutConstants.TOOLBAR_HEIGHT;
     private static boolean openSettingsOnInit = false;
 
     // ── 인프라 매니저 ────────────────────────────────────
@@ -100,6 +100,24 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     private BuildPaliStatusBar statusBarManager;
     private BuildPaliActivitySidebar activitySidebarManager;
     private BuildPaliDockManager dockManager;
+    private PanelZone activePanelZone = PanelZone.VIEWPORT;
+
+    public PanelZone getActivePanelZone() {
+        return activePanelZone;
+    }
+
+    public void setActivePanelZone(PanelZone zone) {
+        this.activePanelZone = zone;
+    }
+
+    public void cycleActivePanelZone() {
+        switch (activePanelZone) {
+            case LEFT_DOCK -> setActivePanelZone(PanelZone.VIEWPORT);
+            case VIEWPORT -> setActivePanelZone(PanelZone.RIGHT_DOCK);
+            case RIGHT_DOCK -> setActivePanelZone(PanelZone.LEFT_DOCK);
+            default -> setActivePanelZone(PanelZone.VIEWPORT);
+        }
+    }
 
     public BuildPaliOwoMainScreen() {
         super(Text.translatable("gui.screen.ide"));

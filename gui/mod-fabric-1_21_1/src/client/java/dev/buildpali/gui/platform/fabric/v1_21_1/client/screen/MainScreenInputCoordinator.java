@@ -54,7 +54,18 @@ public final class MainScreenInputCoordinator {
 
     public boolean handleMouseClicked(double mouseX, double mouseY, int button, int screenWidth, boolean superResult) {
         if (modalCoordinator.isAnyModalOpen()) {
+            screen.setActivePanelZone(PanelZone.MODAL);
             return superResult;
+        }
+
+        if (mouseY < BuildPaliOwoMainScreen.TOOLBAR_H) {
+            screen.setActivePanelZone(PanelZone.HEADER_BAR);
+        } else if (mouseX < screen.getLeftReservedWidth()) {
+            screen.setActivePanelZone(PanelZone.LEFT_DOCK);
+        } else if (mouseX >= screenWidth - screen.getRightReservedWidth()) {
+            screen.setActivePanelZone(PanelZone.RIGHT_DOCK);
+        } else {
+            screen.setActivePanelZone(PanelZone.VIEWPORT);
         }
 
         if (splitterHandler.handleMouseClick(mouseX, mouseY, button, screenWidth, sidebarSupplier.get())) {
@@ -220,6 +231,27 @@ public final class MainScreenInputCoordinator {
         MinecraftClient mc = MinecraftClient.getInstance();
         boolean inputFocused = AiChatView.isChatInputFocused();
 
+        if (!textInputFocused() && !inputFocused && !modalCoordinator.isAnyModalOpen()) {
+            if (keyCode == GLFW.GLFW_KEY_F6) {
+                screen.cycleActivePanelZone();
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_1 && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
+                screen.setActivePanelZone(PanelZone.LEFT_DOCK);
+                if (screen.isLeftSidebarCollapsed()) screen.toggleLeftDock();
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_2 && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
+                screen.setActivePanelZone(PanelZone.VIEWPORT);
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_3 && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
+                screen.setActivePanelZone(PanelZone.RIGHT_DOCK);
+                if (screen.isRightSidebarCollapsed()) screen.toggleRightDock();
+                return true;
+            }
+        }
+
         if (keyCode == GLFW.GLFW_KEY_V && modifiers == 0) {
             if (!textInputFocused() && !inputFocused && !modalCoordinator.isAnyModalOpen()) {
                 screen.openRadialMenuModal();
@@ -284,6 +316,10 @@ public final class MainScreenInputCoordinator {
             dropdownManager.closeDropdown();
             return true;
         }
-        return modalCoordinator.closeTransientModals();
+        boolean closed = modalCoordinator.closeTransientModals();
+        if (closed) {
+            screen.setActivePanelZone(PanelZone.VIEWPORT);
+        }
+        return closed;
     }
 }

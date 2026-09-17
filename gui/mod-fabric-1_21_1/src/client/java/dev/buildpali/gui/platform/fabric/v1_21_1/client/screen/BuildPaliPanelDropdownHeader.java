@@ -109,7 +109,7 @@ public final class BuildPaliPanelDropdownHeader {
 
         // 1. 헤더 상단 바 (아이콘 드롭다운 + 플로팅 라벨 + 닫기 버튼)
         FlowLayout headerBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(HEADER_H));
-        headerBar.surface(EditorStyle.surface(EditorStyle.Token.PANEL_HEADER_BG));
+        headerBar.surface(EditorStyle.panelHeaderSurface(() -> mainScreen != null && mainScreen.getActivePanelZone() == PanelZone.RIGHT_DOCK));
         headerBar.padding(Insets.of(2, 2, 4, 4));
         headerBar.verticalAlignment(VerticalAlignment.CENTER);
 

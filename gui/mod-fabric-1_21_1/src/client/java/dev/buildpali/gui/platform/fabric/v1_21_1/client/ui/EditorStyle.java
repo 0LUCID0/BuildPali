@@ -100,6 +100,29 @@ public final class EditorStyle {
             component.x() + component.width(), component.y() + component.height(), get(t));
     }
 
+    /**
+     * Renders a panel header surface with an active accent top line if {@code isActive.getAsBoolean()} is true.
+     */
+    public static Surface panelHeaderSurface(java.util.function.BooleanSupplier isActive) {
+        return (context, component) -> {
+            int bg = get(Token.PANEL_HEADER_BG);
+            int x = component.x();
+            int y = component.y();
+            int w = component.width();
+            int h = component.height();
+            context.fill(x, y, x + w, y + h, bg);
+            if (isActive != null && isActive.getAsBoolean()) {
+                int accent = get(Token.ACCENT);
+                // Crisp 2px active indicator line at the top of the header
+                context.fill(x, y, x + w, y + 2, accent);
+            } else {
+                int border = get(Token.BORDER);
+                // Subtle 1px bottom separator line for inactive header
+                context.fill(x, y + h - 1, x + w, y + h, border);
+            }
+        };
+    }
+
     /** Renders a crisp 1px focus outline using the current theme's accent colour. */
     public static void drawFocusOutline(net.minecraft.client.gui.DrawContext context, int x, int y, int width, int height) {
         int accent = get(Token.ACCENT);
