@@ -40,12 +40,20 @@ public final class BPUI {
         return OwoCompat.w(btn);
     }
 
-    /** 텍스트 입력창 생성 (자동 onChanged 구독) */
+    /** 텍스트 입력창 생성 (자동 onChanged 구독 및 Enter/Esc 포커스 해제 지원) */
     public static Component textBox(int width, String initialText, Consumer<String> onChanged) {
         TextBoxComponent box = Components.textBox(Sizing.fixed(width), initialText == null ? "" : initialText);
         if (onChanged != null) {
             box.onChanged().subscribe(onChanged::accept);
         }
+        ((Component) (Object) box).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == 257 || keyCode == 335 || keyCode == 256) {
+                io.wispforest.owo.ui.util.FocusHandler handler = ((Component) (Object) box).focusHandler();
+                if (handler != null) handler.focus(null, Component.FocusSource.KEYBOARD_CYCLE);
+                return true;
+            }
+            return false;
+        });
         return OwoCompat.w(box);
     }
 

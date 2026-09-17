@@ -9,6 +9,7 @@ import io.wispforest.owo.ui.component.DiscreteSliderComponent;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
+import io.wispforest.owo.ui.util.FocusHandler;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
@@ -124,6 +125,14 @@ public class BPViewBuilder {
         slider.message(v -> Text.empty());
 
         var valueBox = Components.textBox(Sizing.fixed(32), disp.apply(val[0]));
+        ((Component) (Object) valueBox).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == 257 || keyCode == 335 || keyCode == 256) {
+                FocusHandler handler = ((Component) (Object) valueBox).focusHandler();
+                if (handler != null) handler.focus(null, Component.FocusSource.KEYBOARD_CYCLE);
+                return true;
+            }
+            return false;
+        });
 
         final IntConsumer setValue = target -> {
             if (updating[0]) return;
@@ -239,6 +248,14 @@ public class BPViewBuilder {
         slider.message(v -> Text.empty());
 
         var valueBox = Components.textBox(Sizing.fixed(32), String.valueOf(table[idx[0]]));
+        ((Component) (Object) valueBox).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == 257 || keyCode == 335 || keyCode == 256) {
+                FocusHandler handler = ((Component) (Object) valueBox).focusHandler();
+                if (handler != null) handler.focus(null, Component.FocusSource.KEYBOARD_CYCLE);
+                return true;
+            }
+            return false;
+        });
 
         final IntConsumer setIndex = target -> {
             if (updating[0]) return;
@@ -328,14 +345,15 @@ public class BPViewBuilder {
     public static FlowLayout buildFloatSliderRow(String label, int min, int max, int currentDiscrete, Consumer<Integer> onChanged) {
         FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         row.gap(4).padding(Insets.of(0, 0, 4, 0));
-        DiscreteSliderComponent slider = Components.discreteSlider(Sizing.fill(), min, max).setFromDiscreteValue(currentDiscrete).decimalPlaces(0);
+        DiscreteSliderComponent slider = new io.wispforest.owo.ui.component.NonScrollableDiscreteSlider(Sizing.fill(), min, max)
+                .setFromDiscreteValue(currentDiscrete).decimalPlaces(0);
         slider.message(v -> Text.literal(label + " " + String.format("%.1f", Double.parseDouble(v) / 10.0)));
         slider.onChanged().subscribe(v -> onChanged.accept((int) Math.round(v)));
         row.child(w(slider));
         return row;
     }
 
-    /** 클릭 시 아래로 펼쳐지는 인라인 드롭다운(콤보박스). 옵션 선택 시 접힌다. 전체폭. */
+    /** 클릭 시 아래로 펼쳐지는 인라인 드롭다운(콤보박스). 옵션 선택 시 접히며, 외부 클릭/포커스 상실/ESC 시 자동 닫힘. */
     public static FlowLayout buildDropdown(String[] options, int current, Consumer<Integer> onSelect) {
         FlowLayout box = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         box.gap(1);
@@ -372,10 +390,84 @@ public class BPViewBuilder {
             }
         };
 
-        display.onPress(b -> { open[0] = !open[0]; rebuild[0].run(); });
+        Component displayComp = (Component) (Object) display;
+
+        display.onPress(b -> {
+            open[0] = !open[0];
+            rebuild[0].run();
+            if (open[0]) {
+                FocusHandler handler = displayComp.focusHandler();
+                if (handler != null) {
+                    handler.focus(displayComp, Component.FocusSource.MOUSE_CLICK);
+                }
+            }
+        });
+
+        // 포커스 상실 시 (드롭다운 외부 클릭 등) 자동 닫힘
+        displayComp.focusLost().subscribe(() -> {
+            if (!open[0]) return;
+            MinecraftClient.getInstance().execute(() -> {
+                if (!open[0]) return;
+                FocusHandler handler = displayComp.focusHandler();
+                Component focused = handler != null ? handler.focused() : null;
+                if (focused != null && isDescendantOf(focused, box)) {
+                    return;
+                }
+                open[0] = false;
+                rebuild[0].run();
+            });
+        });
+
+        // 키보드 조작: ESC로 닫기, 위/아래 방향키로 옵션 탐색, Enter로 선택/닫기
+        displayComp.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (open[0] && keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+                open[0] = false;
+                rebuild[0].run();
+                return true;
+            }
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN) {
+                if (!open[0]) {
+                    open[0] = true;
+                    rebuild[0].run();
+                } else if (sel[0] < opts.length - 1) {
+                    sel[0]++;
+                    onSelect.accept(sel[0]);
+                    rebuild[0].run();
+                }
+                return true;
+            }
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_UP) {
+                if (!open[0]) {
+                    open[0] = true;
+                    rebuild[0].run();
+                } else if (sel[0] > 0) {
+                    sel[0]--;
+                    onSelect.accept(sel[0]);
+                    rebuild[0].run();
+                }
+                return true;
+            }
+            if (open[0] && (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER)) {
+                open[0] = false;
+                rebuild[0].run();
+                return true;
+            }
+            return false;
+        });
+
         box.child(w(display));
         box.child(list);
         rebuild[0].run();
         return box;
+    }
+
+    private static boolean isDescendantOf(Component child, Component targetParent) {
+        Component cur = child;
+        while (cur != null) {
+            if (cur == targetParent) return true;
+            if (!cur.hasParent()) break;
+            cur = (Component) cur.parent();
+        }
+        return false;
     }
 }

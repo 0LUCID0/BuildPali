@@ -100,17 +100,40 @@ public final class EditorStyle {
             component.x() + component.width(), component.y() + component.height(), get(t));
     }
 
-    /** A flat button in the palette's button colours, read each frame. */
-    public static ButtonComponent.Renderer button() {
-        return (context, button, delta) -> ButtonComponent.Renderer
-            .flat(get(Token.BUTTON), get(Token.BUTTON_HOVERED), get(Token.BUTTON_DISABLED)).draw(context, button, delta);
+    /** Renders a crisp 1px focus outline using the current theme's accent colour. */
+    public static void drawFocusOutline(net.minecraft.client.gui.DrawContext context, int x, int y, int width, int height) {
+        int accent = get(Token.ACCENT);
+        context.fill(x - 1, y - 1, x + width + 1, y, accent);
+        context.fill(x - 1, y + height, x + width + 1, y + height + 1, accent);
+        context.fill(x - 1, y, x, y + height, accent);
+        context.fill(x + width, y, x + width + 1, y + height, accent);
     }
 
-    /** A tool chip: armed in the chip colours, otherwise a plain button. */
+    /** A flat button in the palette's button colours, read each frame, with focus outline when focused. */
+    public static ButtonComponent.Renderer button() {
+        return (context, button, delta) -> {
+            ButtonComponent.Renderer
+                .flat(get(Token.BUTTON), get(Token.BUTTON_HOVERED), get(Token.BUTTON_DISABLED)).draw(context, button, delta);
+            io.wispforest.owo.ui.core.Component c = (io.wispforest.owo.ui.core.Component) (Object) button;
+            io.wispforest.owo.ui.util.FocusHandler handler = c.focusHandler();
+            if (handler != null && handler.focused() == c) {
+                drawFocusOutline(context, button.getX(), button.getY(), button.getWidth(), button.getHeight());
+            }
+        };
+    }
+
+    /** A tool chip: armed in the chip colours, otherwise a plain button, with focus outline when focused. */
     public static ButtonComponent.Renderer chip(boolean armed) {
         if (!armed) return button();
-        return (context, button, delta) -> ButtonComponent.Renderer
-            .flat(get(Token.CHIP_ARMED), get(Token.CHIP_ARMED_HOVERED), get(Token.CHIP_ARMED_DISABLED)).draw(context, button, delta);
+        return (context, button, delta) -> {
+            ButtonComponent.Renderer
+                .flat(get(Token.CHIP_ARMED), get(Token.CHIP_ARMED_HOVERED), get(Token.CHIP_ARMED_DISABLED)).draw(context, button, delta);
+            io.wispforest.owo.ui.core.Component c = (io.wispforest.owo.ui.core.Component) (Object) button;
+            io.wispforest.owo.ui.util.FocusHandler handler = c.focusHandler();
+            if (handler != null && handler.focused() == c) {
+                drawFocusOutline(context, button.getX(), button.getY(), button.getWidth(), button.getHeight());
+            }
+        };
     }
 
     // ── changing ───────────────────────────────────────────────────────────
