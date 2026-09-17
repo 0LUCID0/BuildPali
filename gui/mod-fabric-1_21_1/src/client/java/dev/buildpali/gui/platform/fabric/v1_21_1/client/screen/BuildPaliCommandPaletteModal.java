@@ -60,13 +60,20 @@ public final class BuildPaliCommandPaletteModal {
             return true;
         });
 
-        FlowLayout card = AdaptiveContainer.fluidCard(0.55, 240, 580);
+        int cardW = AdaptiveContainer.resolveResponsiveWidth(0.55, 240, 580);
+        int innerW = Math.max(120, cardW - 20); // 좌우 패딩 10px씩 제외
+
+        FlowLayout card = AdaptiveContainer.fluidCard(cardW);
         card.surface(Surface.flat(0xFA1E1E22));
         card.padding(Insets.of(10));
         card.gap(8);
         card.mouseDown().subscribe((x, y, btn) -> true);
 
-        // 1. 검색창 행
+        // 1. 검색창 행 - 창 크기 및 카드 너비(innerW)에 맞춰 fill 비율 변수를 동적 갱신
+        // 고정 요소 너비: icon(~14px) + runBtn(56px) + closeBtn(20px) + 3*gap(18px) = 108px
+        int fixedElementsW = 108;
+        int queryFillPercent = Math.max(45, Math.min(80, (int) Math.floor((double) (innerW - fixedElementsW) / innerW * 100)));
+
         FlowLayout inputRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         inputRow.verticalAlignment(VerticalAlignment.CENTER);
         inputRow.gap(6);
@@ -75,8 +82,8 @@ public final class BuildPaliCommandPaletteModal {
         icon.color(Color.ofArgb(0xFF4A9EFF));
         inputRow.child(w(icon));
 
-        queryBox = Components.textBox(Sizing.expand(), this.query);
-        size(queryBox, Sizing.expand(), Sizing.fixed(20));
+        queryBox = Components.textBox(Sizing.fill(queryFillPercent), this.query);
+        size(queryBox, Sizing.fill(queryFillPercent), Sizing.fixed(20));
         queryBox.onChanged().subscribe(value -> this.query = value == null ? "" : value.trim());
         inputRow.child(w(queryBox));
 
@@ -104,22 +111,24 @@ public final class BuildPaliCommandPaletteModal {
 
         card.child(BPUI.separator(0xFF333338));
 
-        // 3. 퀵 네비게이터 액션 행 1 (패널 점프)
+        // 3. 퀵 네비게이터 액션 행 (4개 버튼과 3개 갭 12px 고려한 fill 비율 변수 동적 갱신)
+        int btnFillPercent = Math.max(20, Math.min(24, (int) Math.floor((double) (innerW - 12) / 4 / innerW * 100)));
+
         FlowLayout panelRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         panelRow.gap(4);
-        panelRow.child(w(quickAction("jump:ai", Text.translatable("gui.palette.action.ai").getString())));
-        panelRow.child(w(quickAction("jump:terrain", Text.translatable("gui.palette.action.terrain").getString())));
-        panelRow.child(w(quickAction("jump:io", Text.translatable("gui.palette.action.io").getString())));
-        panelRow.child(w(quickAction("jump:shape", Text.translatable("gui.palette.action.shape").getString())));
+        panelRow.child(w(quickAction("jump:ai", Text.translatable("gui.palette.action.ai").getString(), btnFillPercent)));
+        panelRow.child(w(quickAction("jump:terrain", Text.translatable("gui.palette.action.terrain").getString(), btnFillPercent)));
+        panelRow.child(w(quickAction("jump:io", Text.translatable("gui.palette.action.io").getString(), btnFillPercent)));
+        panelRow.child(w(quickAction("jump:shape", Text.translatable("gui.palette.action.shape").getString(), btnFillPercent)));
         card.child(panelRow);
 
         // 4. 퀵 네비게이터 액션 행 2 (도구 및 기타)
         FlowLayout toolRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         toolRow.gap(4);
-        toolRow.child(w(quickAction("jump:brush", Text.translatable("gui.palette.action.brush").getString())));
-        toolRow.child(w(quickAction("jump:nbt", Text.translatable("gui.palette.action.nbt").getString())));
-        toolRow.child(w(quickAction("jump:settings", Text.translatable("gui.palette.action.settings").getString())));
-        toolRow.child(w(quickAction("tool:sculpt", Text.translatable("gui.palette.action.sculpt").getString())));
+        toolRow.child(w(quickAction("jump:brush", Text.translatable("gui.palette.action.brush").getString(), btnFillPercent)));
+        toolRow.child(w(quickAction("jump:nbt", Text.translatable("gui.palette.action.nbt").getString(), btnFillPercent)));
+        toolRow.child(w(quickAction("jump:settings", Text.translatable("gui.palette.action.settings").getString(), btnFillPercent)));
+        toolRow.child(w(quickAction("tool:sculpt", Text.translatable("gui.palette.action.sculpt").getString(), btnFillPercent)));
         card.child(toolRow);
 
         overlay.child(card);
@@ -133,12 +142,12 @@ public final class BuildPaliCommandPaletteModal {
         return chip;
     }
 
-    private ButtonComponent quickAction(String actionCommand, String label) {
+    private ButtonComponent quickAction(String actionCommand, String label, int fillPercent) {
         var btn = Components.button(Text.literal(label), b -> {
             this.query = actionCommand;
             runQuery();
         });
-        size(btn, Sizing.expand(25), Sizing.fixed(20));
+        size(btn, Sizing.fill(fillPercent), Sizing.fixed(20));
         btn.renderer(ButtonComponent.Renderer.flat(0xFF242428, 0xFF35353A, 0xFF18181A));
         btn.textShadow(false);
         return btn;

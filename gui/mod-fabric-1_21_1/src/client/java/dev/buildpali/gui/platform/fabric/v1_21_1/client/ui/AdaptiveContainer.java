@@ -38,6 +38,10 @@ public final class AdaptiveContainer {
         return Containers.verticalFlow(Sizing.fixed(targetW), Sizing.fixed(targetH));
     }
 
+    public static FlowLayout fluidCard(int targetW) {
+        return Containers.verticalFlow(Sizing.fixed(targetW), Sizing.content());
+    }
+
     /**
      * 가로 너비는 화면 비율에 맞춰 동적 계산되고, 세로는 내용물 크기(content)에 맞추는 유동형 카드.
      * 작은 화면(<=480px)에서는 양끝 잘림을 방지하고 내부 요소를 충분히 표시하기 위해
@@ -46,8 +50,7 @@ public final class AdaptiveContainer {
     public static FlowLayout fluidCard(double widthRatio, int minW, int maxW) {
         int screenW = getScreenWidth();
         int targetW = resolveResponsiveWidth(screenW, widthRatio, minW, maxW);
-
-        return Containers.verticalFlow(Sizing.fixed(targetW), Sizing.content());
+        return fluidCard(targetW);
     }
 
     /**
