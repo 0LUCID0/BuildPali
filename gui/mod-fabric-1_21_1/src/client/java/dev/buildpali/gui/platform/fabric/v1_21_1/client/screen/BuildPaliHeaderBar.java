@@ -196,23 +196,39 @@ public class BuildPaliHeaderBar {
 
     /** Small module icon (14×14) rendered from the mod's icon.png with version tooltip. */
     private Component moduleIcon(net.minecraft.util.Identifier icon, String langKey, String modId) {
-        String ver = getModVersion(modId);
-        String tipText = Text.translatable(langKey).getString() + " v" + ver;
+        boolean loaded = isModLoaded(modId);
+        String ver = loaded ? getModVersion(modId) : "—";
+        String tipText = Text.translatable(langKey).getString() + " v" + ver
+            + (loaded ? "" : " §7(not loaded)");
         var btn = Components.button(Text.empty(), b -> {});
         int sz = 14;
         size(btn, Sizing.fixed(sz), Sizing.fixed(sz));
         btn.textShadow(false);
-        // Mod icons are 128×128; draw scaled to 14×14 with transparent background
         btn.renderer((context, button, delta) -> {
             if (button.isHovered()) {
                 context.fill(button.getX(), button.getY(),
                     button.getX() + button.getWidth(), button.getY() + button.getHeight(), 0x30FFFFFF);
             }
+            if (!loaded) {
+                // Grayscale: set shader color to a uniform gray with reduced alpha
+                com.mojang.blaze3d.systems.RenderSystem.setShaderColor(0.35f, 0.35f, 0.35f, 0.5f);
+            }
             context.drawTexture(icon, button.getX() + 1, button.getY() + 1, 0, 0, sz - 2, sz - 2, sz - 2, sz - 2);
+            if (!loaded) {
+                com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+            }
         });
         tooltip(btn, Text.literal(tipText));
         btn.active(true);
         return w(btn);
+    }
+
+    private static boolean isModLoaded(String modId) {
+        try {
+            return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded(modId);
+        } catch (Throwable t) {
+            return false;
+        }
     }
 
     private static String getModVersion(String modId) {
