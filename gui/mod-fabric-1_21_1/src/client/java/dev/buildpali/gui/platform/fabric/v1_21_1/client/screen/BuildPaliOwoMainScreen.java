@@ -123,6 +123,19 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         focusManager.cycleZone(false);
     }
 
+    public boolean cycleComponentFocusInActiveZone(boolean forward) {
+        ParentComponent targetContainer = switch (getActivePanelZone()) {
+            case HEADER_BAR -> headerBarManager != null ? headerBarManager.getContainer() : null;
+            case LEFT_DOCK -> leftDockContainer;
+            case RIGHT_DOCK -> rightDockContainer;
+            default -> null;
+        };
+        if (targetContainer != null) {
+            return dev.buildpali.gui.platform.fabric.v1_21_1.client.focus.ChildFocusNavigator.cycleChildFocus(targetContainer, forward);
+        }
+        return false;
+    }
+
     public BuildPaliOwoMainScreen() {
         super(Text.translatable("gui.screen.ide"));
         this.statusBarManager = new BuildPaliStatusBar();

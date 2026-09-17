@@ -66,7 +66,15 @@ public final class UIButtonStyler {
         int idle = UIThemeManager.getColor("surface_variant");
         int hover = UIThemeManager.getLightenColor(idle, 0.12f);
         int pressed = UIThemeManager.getDarkenColor(idle, 0.24f);
-        button.renderer(ButtonComponent.Renderer.flat(idle, hover, pressed));
+        var flatRenderer = ButtonComponent.Renderer.flat(idle, hover, pressed);
+        button.renderer((context, btn, delta) -> {
+            flatRenderer.draw(context, btn, delta);
+            Component c = (Component) (Object) btn;
+            var handler = c.focusHandler();
+            if (handler != null && handler.focused() == c) {
+                EditorStyle.drawFocusOutline(context, btn.getX(), btn.getY(), btn.getWidth(), btn.getHeight());
+            }
+        });
         button.textShadow(false);
     }
 

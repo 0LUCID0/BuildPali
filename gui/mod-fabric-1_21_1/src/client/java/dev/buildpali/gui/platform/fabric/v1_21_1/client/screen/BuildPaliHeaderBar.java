@@ -34,6 +34,10 @@ public class BuildPaliHeaderBar {
         this.mainScreen = mainScreen;
     }
 
+    public FlowLayout getContainer() {
+        return this.container;
+    }
+
     public FlowLayout createHeaderBar() {
         container = Containers.horizontalFlow(Sizing.fill(), Sizing.fixed(TOOLBAR_H));
         container.padding(Insets.of(4, 4, 2, 2));

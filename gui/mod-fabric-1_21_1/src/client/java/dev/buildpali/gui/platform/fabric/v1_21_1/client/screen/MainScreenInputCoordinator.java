@@ -230,6 +230,15 @@ public final class MainScreenInputCoordinator {
         MinecraftClient mc = MinecraftClient.getInstance();
         boolean inputFocused = AiChatView.isChatInputFocused();
 
+        if (!inputFocused && !modalCoordinator.isAnyModalOpen()) {
+            if (keyCode == GLFW.GLFW_KEY_TAB) {
+                boolean shift = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
+                if (screen.cycleComponentFocusInActiveZone(!shift)) {
+                    return true;
+                }
+            }
+        }
+
         if (!textInputFocused() && !inputFocused && !modalCoordinator.isAnyModalOpen()) {
             FocusManager focusManager = screen.getFocusManager();
             if (focusManager != null && focusManager.handleFocusShortcut(keyCode, modifiers)) {
@@ -241,7 +250,11 @@ public final class MainScreenInputCoordinator {
                 return true;
             }
 
-            if (screen.getActivePanelZone() == PanelZone.HEADER_BAR &&
+            var root = screen.getRootComponent();
+            var focus = root != null ? root.focusHandler() : null;
+            var focused = focus != null ? focus.focused() : null;
+
+            if (screen.getActivePanelZone() == PanelZone.HEADER_BAR && focused == null &&
                 (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_SPACE)) {
                 screen.openCommandPalette();
                 return true;
