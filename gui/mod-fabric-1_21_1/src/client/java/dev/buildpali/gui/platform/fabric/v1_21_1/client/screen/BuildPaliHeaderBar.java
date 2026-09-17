@@ -69,10 +69,10 @@ public class BuildPaliHeaderBar {
         moduleGroup.verticalAlignment(VerticalAlignment.CENTER);
         moduleGroup.gap(2);
 
-        moduleGroup.child(moduleIcon(modIcon("buildpali-core"), "gui.header.mod.core", "buildpali-core"));
-        moduleGroup.child(moduleIcon(modIcon("buildpali-ai"), "gui.header.mod.ai", "buildpali-ai"));
-        moduleGroup.child(moduleIcon(modIcon("buildpali-terrain"), "gui.header.mod.terrain", "buildpali-terrain"));
-        moduleGroup.child(moduleIcon(modIcon("buildpali-3dio"), "gui.header.mod.3dio", "buildpali-3dio"));
+        moduleGroup.child(moduleIcon("core", "gui.header.mod.core", "buildpali-core"));
+        moduleGroup.child(moduleIcon("ai", "gui.header.mod.ai", "buildpali-ai"));
+        moduleGroup.child(moduleIcon("terrain", "gui.header.mod.terrain", "buildpali-terrain"));
+        moduleGroup.child(moduleIcon("3dio", "gui.header.mod.3dio", "buildpali-3dio"));
 
         // Bridge connection status dot
         boolean bridgeOn = isBridgeConnected();
@@ -189,17 +189,17 @@ public class BuildPaliHeaderBar {
         return w(btn);
     }
 
-    /** Mod's icon.png Identifier (assets/<modId>/icon.png). */
-    private static net.minecraft.util.Identifier modIcon(String modId) {
-        return net.minecraft.util.Identifier.of(modId, "icon.png");
-    }
-
-    /** Small module icon (14×14) rendered from the mod's icon.png with version tooltip. */
-    private Component moduleIcon(net.minecraft.util.Identifier icon, String langKey, String modId) {
+    /** Small module icon (14×14) rendered from bundled module textures with version tooltip. */
+    private Component moduleIcon(String moduleKey, String langKey, String modId) {
         boolean loaded = isModLoaded(modId);
         String ver = loaded ? getModVersion(modId) : "—";
         String tipText = Text.translatable(langKey).getString() + " v" + ver
             + (loaded ? "" : " §7(not loaded)");
+
+        // Bundled within buildpali-gui assets: always loads safely even if module mod is absent!
+        net.minecraft.util.Identifier icon = net.minecraft.util.Identifier.of(
+            "buildpali", "textures/gui/modules/" + moduleKey + (loaded ? ".png" : "_gray.png"));
+
         var btn = Components.button(Text.empty(), b -> {});
         int sz = 14;
         size(btn, Sizing.fixed(sz), Sizing.fixed(sz));
@@ -212,16 +212,7 @@ public class BuildPaliHeaderBar {
                 context.fill(button.getX(), button.getY(),
                     button.getX() + button.getWidth(), button.getY() + button.getHeight(), 0x30FFFFFF);
             }
-            if (!loaded) {
-                // 1) Draw at very low saturation: reduce to near-uniform luminance
-                com.mojang.blaze3d.systems.RenderSystem.setShaderColor(0.5f, 0.5f, 0.5f, 1f);
-                context.drawTexture(icon, x, y, 0, 0, d, d, d, d);
-                com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
-                // 2) Overlay semi-transparent gray to kill remaining chroma
-                context.fill(x, y, x + d, y + d, 0xA0303030);
-            } else {
-                context.drawTexture(icon, x, y, 0, 0, d, d, d, d);
-            }
+            context.drawTexture(icon, x, y, 0, 0, d, d, d, d);
         });
         tooltip(btn, Text.literal(tipText));
         btn.active(true);
