@@ -72,7 +72,7 @@ public final class BuildPaliCommandPaletteModal {
         // 1. 검색창 행 - 창 크기 및 카드 너비(innerW)에 맞춰 fill 비율 변수를 동적 갱신
         // 고정 요소 너비: icon(~14px) + runBtn(56px) + closeBtn(20px) + 3*gap(18px) = 108px
         int fixedElementsW = 108;
-        int queryFillPercent = Math.max(45, Math.min(80, (int) Math.floor((double) (innerW - fixedElementsW) / innerW * 100)));
+        int queryFillPercent = AdaptiveContainer.fillRemainingPercent(innerW, fixedElementsW, 45, 80);
 
         FlowLayout inputRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         inputRow.verticalAlignment(VerticalAlignment.CENTER);
@@ -112,7 +112,7 @@ public final class BuildPaliCommandPaletteModal {
         card.child(BPUI.separator(0xFF333338));
 
         // 3. 퀵 네비게이터 액션 행 (4개 버튼과 3개 갭 12px 고려한 fill 비율 변수 동적 갱신)
-        int btnFillPercent = Math.max(20, Math.min(24, (int) Math.floor((double) (innerW - 12) / 4 / innerW * 100)));
+        int btnFillPercent = AdaptiveContainer.fillColumnsPercent(innerW, 4, 4);
 
         FlowLayout panelRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         panelRow.gap(4);

@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -83,8 +84,11 @@ public final class BuildPaliDecisionModal {
             return true;
         });
 
-        // 다이얼로그 카드
-        FlowLayout card = Containers.verticalFlow(Sizing.fixed(360), Sizing.content());
+        // 다이얼로그 카드 (창 크기 비례 적응형 너비 산출)
+        int cardW = AdaptiveContainer.resolveResponsiveWidth(0.40, 240, 420);
+        int innerW = Math.max(120, cardW - 24); // 좌우 패딩 12px씩 제외
+
+        FlowLayout card = AdaptiveContainer.fluidCard(cardW);
         card.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
         card.padding(Insets.of(12));
         card.gap(8);
@@ -94,9 +98,10 @@ public final class BuildPaliDecisionModal {
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         header.verticalAlignment(VerticalAlignment.CENTER);
 
+        int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 18 + 6, 60, 92);
         var titleLbl = Components.label(Text.literal("⚠️ " + title));
         titleLbl.color(Color.ofArgb(accentColor));
-        titleLbl.sizing(Sizing.expand(), Sizing.content());
+        titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
         var closeBtn = Components.button(Text.literal("✖"), b -> handleCancel());
@@ -125,18 +130,20 @@ public final class BuildPaliDecisionModal {
             card.child(w(d2));
         }
 
-        // 3. 하단 액션 버튼 행 (취소 / 확인)
+        // 3. 하단 액션 버튼 행 (취소 / 확인) - 2개 버튼과 갭(6px)에 맞춘 동적 fill 변수 산출
+        int actionBtnFill = AdaptiveContainer.fillColumnsPercent(innerW, 2, 6);
+
         FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
         actions.gap(6);
         actions.verticalAlignment(VerticalAlignment.CENTER);
 
         var cancelBtn = Components.button(Text.literal(cancelLabel), b -> handleCancel());
-        size(cancelBtn, Sizing.expand(50), Sizing.fixed(22));
+        size(cancelBtn, Sizing.fill(actionBtnFill), Sizing.fixed(22));
         cancelBtn.renderer(EditorStyle.button());
         actions.child(w(cancelBtn));
 
         var confirmBtn = Components.button(Text.literal(confirmLabel), b -> handleConfirm());
-        size(confirmBtn, Sizing.expand(50), Sizing.fixed(22));
+        size(confirmBtn, Sizing.fill(actionBtnFill), Sizing.fixed(22));
         confirmBtn.renderer(ButtonComponent.Renderer.flat(
                 accentColor,
                 blendColor(accentColor, 0xFFFFFFFF, 0.15f),

@@ -95,6 +95,8 @@ public final class BuildPaliColorPickerModal {
         });
 
         // 반응형 다이얼로그 카드
+        int cardW = AdaptiveContainer.resolveResponsiveWidth(0.85, 520, 640);
+        int innerW = Math.max(120, cardW - 24);
         FlowLayout card = AdaptiveContainer.autoCard(0.85, 0.85, 520, 640, 360, 440);
         card.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
         card.padding(Insets.of(12));
@@ -105,9 +107,10 @@ public final class BuildPaliColorPickerModal {
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
         header.verticalAlignment(VerticalAlignment.CENTER);
 
+        int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 18 + 6, 60, 92);
         var titleLbl = Components.label(Text.literal("🎨 " + Text.translatable("gui.color_picker.title").getString()));
         titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-        titleLbl.sizing(Sizing.expand(), Sizing.content());
+        titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
         var closeBtn = Components.button(Text.literal("✖"), b -> closeModal());
@@ -333,13 +336,15 @@ public final class BuildPaliColorPickerModal {
         body.child(rightCol);
         card.child(body);
 
-        // 3. 하단 액션 버튼 (취소 / 적용)
+        // 3. 하단 액션 버튼 (취소 / 적용) - 2개 버튼과 갭(6px)에 맞춘 동적 fill 변수 산출
+        int actionBtnFill = AdaptiveContainer.fillColumnsPercent(innerW, 2, 6);
+
         FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
         actions.gap(6);
         actions.verticalAlignment(VerticalAlignment.CENTER);
 
         var cancelBtn = Components.button(Text.literal(Text.translatable("gui.modal.cancel").getString()), b -> closeModal());
-        size(cancelBtn, Sizing.expand(50), Sizing.fixed(22));
+        size(cancelBtn, Sizing.fill(actionBtnFill), Sizing.fixed(22));
         cancelBtn.renderer(EditorStyle.button());
         actions.child(w(cancelBtn));
 
@@ -350,7 +355,7 @@ public final class BuildPaliColorPickerModal {
             }
             closeModal();
         });
-        size(applyBtn, Sizing.expand(50), Sizing.fixed(22));
+        size(applyBtn, Sizing.fill(actionBtnFill), Sizing.fixed(22));
         applyBtn.renderer(ButtonComponent.Renderer.flat(
                 0xFF2563EB,
                 0xFF3B82F6,

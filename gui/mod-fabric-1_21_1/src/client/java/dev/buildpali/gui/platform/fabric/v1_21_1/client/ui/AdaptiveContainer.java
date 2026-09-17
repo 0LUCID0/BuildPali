@@ -82,6 +82,55 @@ public final class AdaptiveContainer {
     }
 
     /**
+     * 고정 너비 요소(버튼, 아이콘, 갭 등)가 포함된 행에서 유동 입력창/컴포넌트가 차지할
+     * 안전한 Sizing.fill 백분율(%) 변수를 창 크기 및 컨테이너 유효 너비에 비례하여 동적으로 산출한다.
+     *
+     * @param containerWidth      부모 컨테이너(또는 카드 내부) 총 유효 너비
+     * @param fixedElementsWidth  행에 포함된 모든 고정 너비(아이콘, 버튼, 갭 등)의 합산 픽셀
+     * @param minPercent          최소 보장 비율 (예: 40%)
+     * @param maxPercent          최대 제한 비율 (예: 85%)
+     * @return Sizing.fill에 직접 대입 가능한 정수 백분율
+     */
+    public static int fillRemainingPercent(int containerWidth, int fixedElementsWidth, int minPercent, int maxPercent) {
+        if (containerWidth <= fixedElementsWidth) return minPercent;
+        int remaining = containerWidth - fixedElementsWidth;
+        int percent = (int) Math.floor((double) remaining / containerWidth * 100.0);
+        return Math.max(minPercent, Math.min(maxPercent, percent));
+    }
+
+    /**
+     * N개의 위젯(버튼, 칩 등)이 동일 행에서 균등 분할 배치될 때,
+     * 위젯 간 간격(gap)으로 인한 오버플로우를 원천 차단하는 개별 위젯 Sizing.fill 백분율(%) 변수를 동적으로 산출한다.
+     *
+     * @param containerWidth 부모 컨테이너 총 유효 너비
+     * @param columnCount    열(위젯) 개수 (예: 2개, 4개 등)
+     * @param gapPx          위젯 간 픽셀 간격
+     * @return Sizing.fill에 직접 대입 가능한 정수 백분율
+     */
+    public static int fillColumnsPercent(int containerWidth, int columnCount, int gapPx) {
+        if (columnCount <= 0 || containerWidth <= 0) return 100;
+        int totalGaps = (columnCount - 1) * gapPx;
+        int available = Math.max(0, containerWidth - totalGaps);
+        int percent = (int) Math.floor((double) available / columnCount / containerWidth * 100.0);
+        return Math.max(1, Math.min(100 / columnCount, percent));
+    }
+
+    /**
+     * 특정 비율 가중치(예: 40% vs 60%)로 나뉜 복수 위젯의 경우,
+     * 간격(gap)을 제외한 실제 유효 너비에 기반해 정확한 Sizing.fill 백분율(%) 변수를 산출한다.
+     *
+     * @param containerWidth 부모 컨테이너 총 유효 너비
+     * @param weight         해당 위젯의 가중치 비율 (0.0 ~ 1.0)
+     * @param totalGapsPx    행 전체의 갭(gap) 합산 픽셀
+     * @return Sizing.fill에 직접 대입 가능한 정수 백분율
+     */
+    public static int fillWeightedPercent(int containerWidth, double weight, int totalGapsPx) {
+        if (containerWidth <= totalGapsPx) return (int) Math.round(weight * 100.0);
+        int available = containerWidth - totalGapsPx;
+        return (int) Math.floor((double) available * weight / containerWidth * 100.0);
+    }
+
+    /**
      * 화면 가로 비율 기반 안전 픽셀 너비를 계산한다.
      */
     public static int resolveWidth(double widthRatio, int minW, int maxW) {
