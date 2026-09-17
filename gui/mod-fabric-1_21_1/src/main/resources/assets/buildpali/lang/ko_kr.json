@@ -166,6 +166,8 @@
   "gui.header.command_center_label": "명령 검색 / 실행…",
   "gui.header.palette_modal_tooltip": "스포트라이트 커맨드 팔레트 모달 열기 (Ctrl+P)",
   "gui.header.settings_tooltip": "설정 모달 열기 (Settings)",
+  "gui.header.jobs_tooltip": "백그라운드 작업 모니터 열기",
+  "gui.header.help_tooltip": "단축키 치트시트 및 도움말 열기 (F1)",
   "gui.header.toggle_right_sidebar": "우측 사이드바(아이콘+패널) 접기/펼치기",
   "gui.status.selection_tooltip": "§e현재 선택 영역 바운딩 박스 크기§r\n%s",
   "gui.status.no_selection": "선택된 영역 없음",

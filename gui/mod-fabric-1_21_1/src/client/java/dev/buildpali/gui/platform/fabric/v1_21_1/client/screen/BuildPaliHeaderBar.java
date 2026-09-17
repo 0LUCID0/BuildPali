@@ -56,9 +56,10 @@ public class BuildPaliHeaderBar {
         container.verticalAlignment(VerticalAlignment.CENTER);
         container.gap(4);
 
-        // 1. 좌측 영역: 사이드바 접기 버튼 + [BP] 로고 뱃지
-        FlowLayout leftGroup = Containers.horizontalFlow(Sizing.content(), Sizing.fill());
+        // 1. 좌측 영역: 사이드바 접기 버튼 + 서브모듈 인디케이터 3종 + 브릿지 점
+        FlowLayout leftGroup = Containers.horizontalFlow(Sizing.fixed(92), Sizing.fill());
         leftGroup.verticalAlignment(VerticalAlignment.CENTER);
+        leftGroup.horizontalAlignment(HorizontalAlignment.LEFT);
         leftGroup.gap(6);
         leftGroup.child(glyphBtn(mainScreen != null && mainScreen.isLeftSidebarCollapsed() ? "»" : "«",
                 Text.translatable("gui.header.toggle_left_sidebar"),
@@ -118,15 +119,34 @@ public class BuildPaliHeaderBar {
         center.child(commandCenterPill);
         container.child(center);
 
-        // 3. 우측 영역: 환경설정(⚙), 우측 접기(») 버튼
-        FlowLayout rightGroup = Containers.horizontalFlow(Sizing.content(), Sizing.fill());
+        // 3. 우측 영역: 퀵 액션 도구 3종(모니터, 도움말, 설정) + 우측 접기(») 버튼
+        FlowLayout rightGroup = Containers.horizontalFlow(Sizing.fixed(92), Sizing.fill());
         rightGroup.verticalAlignment(VerticalAlignment.CENTER);
-        rightGroup.gap(4);
+        rightGroup.horizontalAlignment(HorizontalAlignment.RIGHT);
+        rightGroup.gap(6);
 
-        rightGroup.child(w(UIImageButtonFactory.create(GuiIconResources.SETTINGS, 20, Text.translatable("gui.header.settings_tooltip").getString(), b -> {
-            if (mainScreen != null) mainScreen.openSettingsModal();
-        })));
+        FlowLayout actionGroup = Containers.horizontalFlow(Sizing.content(), Sizing.content());
+        actionGroup.verticalAlignment(VerticalAlignment.CENTER);
+        actionGroup.gap(2);
 
+        // 3-1. 작업 모니터
+        actionGroup.child(actionIconBtn(GuiIconResources.MONITORING,
+                Text.translatable("gui.header.jobs_tooltip"),
+                b -> { if (mainScreen != null) mainScreen.openJobMonitorModal(); }));
+
+        // 3-2. 단축키 치트시트 & 가이드
+        actionGroup.child(actionIconBtn(GuiIconResources.HELP,
+                Text.translatable("gui.header.help_tooltip"),
+                b -> { if (mainScreen != null) mainScreen.openKeybindCheatSheetModal(); }));
+
+        // 3-3. 환경설정
+        actionGroup.child(actionIconBtn(GuiIconResources.SETTINGS,
+                Text.translatable("gui.header.settings_tooltip"),
+                b -> { if (mainScreen != null) mainScreen.openSettingsModal(); }));
+
+        rightGroup.child(actionGroup);
+
+        // 3-4. 우측 사이드바 접기/펼치기 버튼
         rightGroup.child(glyphBtn(mainScreen != null && mainScreen.isRightSidebarCollapsed() ? "«" : "»",
                 Text.translatable("gui.header.toggle_right_sidebar"),
                 b -> { if (mainScreen != null) mainScreen.toggleRightSidebarCollapse(); }));
@@ -188,7 +208,7 @@ public class BuildPaliHeaderBar {
         return w(btn);
     }
 
-    /** Small module icon (14×14) rendered from bundled module textures with version tooltip. */
+    /** Small module icon (16×16) rendered from bundled module textures with version tooltip. */
     private Component moduleIcon(String moduleKey, String langKey, String modId) {
         boolean loaded = isModLoaded(modId);
         String ver = loaded ? getModVersion(modId) : "—";
@@ -200,21 +220,39 @@ public class BuildPaliHeaderBar {
             "buildpali", "textures/gui/modules/" + moduleKey + (loaded ? ".png" : "_gray.png"));
 
         var btn = Components.button(Text.empty(), b -> {});
-        int sz = 14;
+        int sz = 16;
         size(btn, Sizing.fixed(sz), Sizing.fixed(sz));
         btn.textShadow(false);
         btn.renderer((context, button, delta) -> {
-            int x = button.getX() + 1;
-            int y = button.getY() + 1;
-            int d = sz - 2;
+            int x = button.getX();
+            int y = button.getY();
             if (button.isHovered()) {
-                context.fill(button.getX(), button.getY(),
-                    button.getX() + button.getWidth(), button.getY() + button.getHeight(), 0x30FFFFFF);
+                context.fill(x, y, x + sz, y + sz, 0x30FFFFFF);
             }
-            context.drawTexture(icon, x, y, 0, 0, d, d, d, d);
+            context.drawTexture(icon, x + 1, y + 1, 0, 0, sz - 2, sz - 2, sz - 2, sz - 2);
         });
         tooltip(btn, Text.literal(tipText));
         btn.active(true);
+        return w(btn);
+    }
+
+    /** Small action icon button (16×16) matching the module icons for perfect visual symmetry. */
+    private Component actionIconBtn(net.minecraft.util.Identifier icon, Text tipText, Consumer<ButtonComponent> onPress) {
+        var btn = Components.button(Text.empty(), onPress::accept);
+        int sz = 16;
+        size(btn, Sizing.fixed(sz), Sizing.fixed(sz));
+        btn.textShadow(false);
+        btn.renderer((context, button, delta) -> {
+            int x = button.getX();
+            int y = button.getY();
+            if (button.isHovered()) {
+                context.fill(x, y, x + sz, y + sz, 0x30FFFFFF);
+            }
+            int iconSz = 12;
+            int offset = (sz - iconSz) / 2;
+            context.drawTexture(icon, x + offset, y + offset, 0, 0, iconSz, iconSz, 16, 16);
+        });
+        tooltip(btn, tipText);
         return w(btn);
     }
 
