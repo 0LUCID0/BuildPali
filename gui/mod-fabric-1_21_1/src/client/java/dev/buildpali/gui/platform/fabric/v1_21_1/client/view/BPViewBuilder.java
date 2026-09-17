@@ -461,6 +461,29 @@ public class BPViewBuilder {
         return box;
     }
 
+    public static ButtonComponent armChip(String label, boolean armed, Consumer<ButtonComponent> onPress) {
+        var btn = Components.button(Text.literal((armed ? "■ " : "□ ") + label), onPress::accept);
+        size(btn, Sizing.content(), Sizing.fixed(16));
+        btn.renderer(EditorStyle.chip(armed));
+        btn.textShadow(false);
+        return btn;
+    }
+
+    /** 옵션 뷰 공용: 라벨 칩 그룹(세부 종류 선택). */
+    public static FlowLayout optionChips(String[] labels, IntConsumer onPick) {
+        FlowLayout row = Containers.ltrTextFlow(Sizing.fill(100), Sizing.content());
+        row.gap(3);
+        for (int i = 0; i < labels.length; i++) {
+            final int idx = i;
+            var btn = Components.button(Text.literal(labels[i]), b -> onPick.accept(idx));
+            size(btn, Sizing.content(), Sizing.fixed(16));
+            btn.renderer(EditorStyle.button());
+            btn.textShadow(false);
+            row.child(w(btn));
+        }
+        return row;
+    }
+
     private static boolean isDescendantOf(Component child, Component targetParent) {
         Component cur = child;
         while (cur != null) {

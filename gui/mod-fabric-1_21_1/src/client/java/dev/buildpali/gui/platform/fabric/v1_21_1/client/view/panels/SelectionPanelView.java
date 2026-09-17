@@ -1,0 +1,228 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
+
+import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.PatternDistributionBarComponent;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.MicroIconButton;
+import io.wispforest.owo.ui.component.Components;
+import io.wispforest.owo.ui.container.Containers;
+import io.wispforest.owo.ui.container.FlowLayout;
+import io.wispforest.owo.ui.core.Insets;
+import io.wispforest.owo.ui.core.Sizing;
+import net.minecraft.text.Text;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+
+public class SelectionPanelView {
+
+    public static void buildSelectionView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        EditorState est = EditorState.get();
+        if ("ruler".equals(est.activeTool)) {
+            content.child(sectionHeader(Text.translatable("gui.panel.ruler.header").getString()));
+            String readout = est.rulerReadout();
+            content.child(infoLabel(readout.isEmpty() ? Text.translatable("gui.panel.ruler.hint").getString() : "§f" + readout));
+            if (est.rulerA != null || est.rulerB != null) {
+                content.child(fullWidthBtn(Text.translatable("gui.panel.ruler.reset").getString(), b -> {
+                    est.activateRulerTool();
+                    if (onRebuild != null) onRebuild.run();
+                }));
+            }
+        } else if (est.selectionPos1 != null && est.selectionPos2 != null) {
+            int w = Math.abs(est.selectionPos2.getX() - est.selectionPos1.getX()) + 1;
+            int h = Math.abs(est.selectionPos2.getY() - est.selectionPos1.getY()) + 1;
+            int d = Math.abs(est.selectionPos2.getZ() - est.selectionPos1.getZ()) + 1;
+            long vol = (long) w * h * d;
+            content.child(infoLabel(Text.translatable("gui.panel.sel.vol_format", w, h, d, vol).getString()));
+        }
+
+        // 불리언 연산 (Axiom 스타일)
+        content.child(infoLabel(Text.translatable("gui.panel.sel.boolean_header").getString()));
+        FlowLayout boolRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
+        boolRow.gap(2);
+        boolRow.padding(Insets.of(1, 0, 1, 0));
+        boolRow.child(w(MicroIconButton.symbol("∪", Text.translatable("gui.panel.sel.union").getString(), Text.translatable("gui.panel.sel.union.tip").getString(), false, b -> CommandBuilder.sendSelUnionCommand())));
+        boolRow.child(w(MicroIconButton.symbol("∩", Text.translatable("gui.panel.sel.intersect").getString(), Text.translatable("gui.panel.sel.intersect.tip").getString(), false, b -> CommandBuilder.sendSelIntersectCommand())));
+        boolRow.child(w(MicroIconButton.symbol("∖", Text.translatable("gui.panel.sel.subtract").getString(), Text.translatable("gui.panel.sel.subtract.tip").getString(), false, b -> CommandBuilder.sendSelSubtractCommand())));
+        boolRow.child(w(MicroIconButton.symbol("⊞", Text.translatable("gui.panel.sel.chunk").getString(), Text.translatable("gui.panel.sel.chunk.tip").getString(), false, b -> CommandBuilder.sendSelChunkExpandCommand())));
+        content.child(boolRow);
+
+        // 영역 빠른 조절
+        content.child(infoLabel(Text.translatable("gui.panel.sel.adjust_header").getString()));
+        FlowLayout adjRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
+        adjRow.gap(2);
+        adjRow.padding(Insets.of(1, 0, 1, 0));
+        adjRow.child(w(MicroIconButton.symbol("⤡", "-5", Text.translatable("gui.panel.sel.contract_5").getString(), false, b -> CommandBuilder.sendContractCommand(5))));
+        adjRow.child(w(MicroIconButton.symbol("↙", "-1", Text.translatable("gui.panel.sel.contract_1").getString(), false, b -> CommandBuilder.sendContractCommand(1))));
+        adjRow.child(w(MicroIconButton.symbol("↗", "+1", Text.translatable("gui.panel.sel.expand_1").getString(), false, b -> CommandBuilder.sendExpandCommand(1))));
+        adjRow.child(w(MicroIconButton.symbol("⤢", "+5", Text.translatable("gui.panel.sel.expand_5").getString(), false, b -> CommandBuilder.sendExpandCommand(5))));
+        content.child(adjRow);
+        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.expandvert").getString(), b -> CommandBuilder.sendSelExpandVertCommand()));
+
+        content.child(infoLabel(Text.translatable("gui.panel.sel.mode").getString()));
+        String[] selModes = { "cuboid", "sphere", "cylinder", "ellipsoid" };
+        content.child(optionChips(new String[]{
+            Text.translatable("gui.panel.sel.mode.cuboid").getString(),
+            Text.translatable("gui.panel.shape.sphere").getString(),
+            Text.translatable("gui.panel.shape.cylinder").getString(),
+            Text.translatable("gui.panel.shape.ellipsoid").getString()
+        }, i -> CommandBuilder.sendSelModeCommand(selModes[Math.min(i, selModes.length - 1)])));
+        var selState = WorldEditorPanelState.get();
+        content.child(buildSliderRow(Text.translatable("gui.panel.sel.amount").getString(), 1, 16,
+            selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1,
+            v -> { if (selState != null) selState.selShiftAmount = v; }));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.sel.inset_btn").getString(), b -> {
+                int amt = selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1;
+                CommandBuilder.sendSelInsetCommand(amt);
+            },
+            Text.translatable("gui.panel.sel.outset_btn").getString(), b -> {
+                int amt = selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1;
+                CommandBuilder.sendSelOutsetCommand(amt);
+            }
+        ));
+
+        // 빌더 툴: 선택 영역 축 화살표 핸들을 드래그해 블록을 이동/복제 (AXIOM Builder Tools)
+        content.child(infoLabel(Text.translatable("gui.panel.sel.builder").getString()));
+        String[] btKeys = { "", "move", "clone", "stack", "rotate", "flip", "extrude" };
+        content.child(optionChips(new String[]{
+            Text.translatable("gui.panel.sel.builder.off").getString(),
+            Text.translatable("gui.panel.sel.builder.move").getString(),
+            Text.translatable("gui.panel.sel.builder.clone").getString(),
+            Text.translatable("gui.panel.sel.builder.stack").getString(),
+            Text.translatable("gui.panel.sel.builder.rotate").getString(),
+            Text.translatable("gui.panel.sel.builder.flip").getString(),
+            Text.translatable("gui.panel.sel.builder.extrude").getString()
+        }, i -> {
+            est.builderTool = btKeys[Math.min(i, btKeys.length - 1)];
+            est.showToast(Text.translatable("gui.panel.sel.builder.toast",
+                    est.builderTool.isEmpty() ? "off" : est.builderTool).getString(), false);
+        }));
+
+        // Lasso (Axiom's lasso select, on the ground plane)
+        content.child(sectionHeader(Text.translatable("gui.panel.sel.lasso").getString()));
+        content.child(infoLabel(Text.translatable("gui.panel.sel.lasso.points", est.lassoPoints.size()).getString()));
+        content.child(buildSliderRow(Text.translatable("gui.panel.sel.lasso.height").getString(), 1, 64,
+            Math.clamp(est.lassoHeight, 1, 64), v -> est.lassoHeight = v));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.sel.lasso.finish").getString(), b -> {
+                if (est.lassoPoints.size() < 3) {
+                    est.showToast(Text.translatable("gui.panel.sel.lasso.need3").getString(), true);
+                    return;
+                }
+                int lo = Integer.MAX_VALUE;
+                for (var p : est.lassoPoints) lo = Math.min(lo, p.getY());
+                GuiEditorPackets.lasso(est.lassoPoints, lo, lo + est.lassoHeight - 1);
+                est.lassoPoints.clear();
+                if ("lasso_select".equals(est.activeTool)) est.deactivateActiveTool();
+                if (onRebuild != null) onRebuild.run();
+            },
+            Text.translatable("gui.panel.sel.lasso.clear").getString(), b -> {
+                est.lassoPoints.clear();
+                if (onRebuild != null) onRebuild.run();
+            }));
+        // Freehand select
+        content.child(buildSliderRow(Text.translatable("gui.panel.sel.freehand_radius").getString(), 1, 16,
+            Math.clamp(est.freehandRadius, 1, 16), v -> est.freehandRadius = v));
+        // Filter Selection
+        content.child(sectionHeader(Text.translatable("gui.panel.sel.filter").getString()));
+        var filterBox = Components.textBox(Sizing.fill(100), "#solid");
+        content.child(w(filterBox));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.filter.apply").getString(),
+            b -> GuiEditorPackets.selFilter(filterBox.getText())));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.trim").getString(),
+            b -> GuiEditorPackets.bpCommand("sel trim " + (filterBox.getText().isBlank() ? "#existing" : filterBox.getText().trim()))));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.sel.update.shapes").getString(), b -> GuiEditorPackets.bpCommand("edit update shapes"),
+            Text.translatable("gui.panel.sel.update.physics").getString(), b -> GuiEditorPackets.bpCommand("edit update physics")));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.snowsmooth").getString(),
+            b -> GuiEditorPackets.bpCommand("edit snowsmooth 1")));
+
+        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.clear").getString(), b -> CommandBuilder.sendClearSelectionCommand()));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
+    }
+
+    public static void buildPatternView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        content.child(infoLabel(Text.translatable("gui.pattern.panel_header").getString()));
+
+        var model = new BlockPatternModel();
+        var state = WorldEditorPanelState.get();
+        if (state != null) {
+            String expr = state.buildPatternExpr();
+            if (expr != null && !expr.isBlank()) {
+                model.loadFromPatternString(expr);
+            }
+        }
+
+        // 미니 시각적 가중치 분포 바
+        content.child(PatternDistributionBarComponent.create(model, 14));
+
+        // 전체 화면 BE 에디터 모달 열기 버튼
+        content.child(fullWidthBtn(Text.translatable("gui.pattern.btn.open_editor").getString(), b -> {
+            if (mainScreen != null) mainScreen.openPatternModal();
+        }));
+
+        var patBox = Components.textBox(Sizing.fill(100), model.toPatternString());
+        content.child(w(patBox));
+
+        content.child(fullWidthBtn(Text.translatable("gui.pattern.btn.set_pattern").getString(), b -> CommandBuilder.sendPatternSetCommand(patBox.getText())));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
+    }
+
+    public static void buildMaskView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        // 마스크 도구: 필터 식만 정함.
+        content.child(infoLabel(Text.translatable("gui.panel.mask.expr").getString()));
+        var maskBox = Components.textBox(Sizing.fill(100), "#solid");
+        content.child(w(maskBox));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.mask.btn_set").getString(), b -> CommandBuilder.sendGlobalMaskCommand(maskBox.getText()),
+            Text.translatable("gui.panel.mask.btn_clear").getString(), b -> CommandBuilder.sendGlobalMaskCommand("")
+        ));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
+    }
+
+    public static void buildRegionInfoView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
+        content.child(sectionHeader(Text.translatable("gui.panel.region.header").getString()));
+
+        EditorState st = EditorState.get();
+        if (st.selectionPos1 != null && st.selectionPos2 != null) {
+            int w = Math.abs(st.selectionPos2.getX() - st.selectionPos1.getX()) + 1;
+            int h = Math.abs(st.selectionPos2.getY() - st.selectionPos1.getY()) + 1;
+            int d = Math.abs(st.selectionPos2.getZ() - st.selectionPos1.getZ()) + 1;
+            long vol = (long) w * h * d;
+
+            FlowLayout statsCard = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
+            statsCard.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG));
+            statsCard.padding(Insets.of(6));
+            statsCard.gap(3);
+
+            statsCard.child(Components.label(Text.literal("§6" + Text.translatable("gui.panel.sel.vol_format", w, h, d, vol).getString())));
+            statsCard.child(Components.label(Text.literal("§7Pos1: §f" + st.selectionPos1.getX() + ", " + st.selectionPos1.getY() + ", " + st.selectionPos1.getZ())));
+            statsCard.child(Components.label(Text.literal("§7Pos2: §f" + st.selectionPos2.getX() + ", " + st.selectionPos2.getY() + ", " + st.selectionPos2.getZ())));
+            int cx = (st.selectionPos1.getX() + st.selectionPos2.getX()) / 2;
+            int cy = (st.selectionPos1.getY() + st.selectionPos2.getY()) / 2;
+            int cz = (st.selectionPos1.getZ() + st.selectionPos2.getZ()) / 2;
+            statsCard.child(Components.label(Text.literal("§7Center: §b" + cx + ", " + cy + ", " + cz)));
+
+            content.child(statsCard);
+        } else {
+            content.child(infoLabel(Text.translatable("gui.panel.region.no_selection").getString()));
+        }
+
+        content.child(separator());
+        content.child(sectionHeader(Text.translatable("gui.panel.region.actions").getString()));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.region.size").getString(), b -> CommandBuilder.sendRegionSizeCommand(),
+            Text.translatable("gui.panel.region.center").getString(), b -> CommandBuilder.sendRegionCenterCommand()
+        ));
+        content.child(halfBtnRow(
+            Text.translatable("gui.panel.region.distr").getString(), b -> CommandBuilder.sendRegionDistrCommand(),
+            Text.translatable("gui.panel.region.distr_detail").getString(), b -> CommandBuilder.sendRegionDistrDetailedCommand()
+        ));
+    }
+}
