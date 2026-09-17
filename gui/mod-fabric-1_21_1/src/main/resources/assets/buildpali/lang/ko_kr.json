@@ -159,7 +159,7 @@
   "gui.header.toggle_left_sidebar": "좌측 사이드바(아이콘+독) 접기/펼치기",
   "gui.header.mod.core": "코어 엔진",
   "gui.header.mod.ai": "AI 코파일럿",
-  "gui.header.mod.terrain": "터레인 스컬프터",
+  "gui.header.mod.terrain": "지형 편집기",
   "gui.header.mod.3dio": "3D 모델 & I/O",
   "gui.header.bridge.on": "§a브릿지: 연결됨",
   "gui.header.bridge.off": "§7브릿지: 연결 안 됨",
