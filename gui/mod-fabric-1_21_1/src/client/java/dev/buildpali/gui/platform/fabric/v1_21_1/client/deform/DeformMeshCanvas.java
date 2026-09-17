@@ -22,7 +22,6 @@ public class DeformMeshCanvas extends Abstract3DMeshCanvas {
     public DeformMeshCanvas(int height, int initialGridSize) {
         super(height, initialGridSize);
         this.range = 4.0;
-        recomputeMesh();
     }
 
     public String getXExpr() {

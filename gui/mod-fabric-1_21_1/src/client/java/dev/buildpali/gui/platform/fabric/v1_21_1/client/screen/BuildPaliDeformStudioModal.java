@@ -40,6 +40,13 @@ public final class BuildPaliDeformStudioModal {
     private LabelComponent statusLabel;
     private boolean ignoreFirstBackdropClick = true;
 
+    private final java.util.concurrent.atomic.AtomicInteger debounceSeq = new java.util.concurrent.atomic.AtomicInteger();
+    private static final java.util.concurrent.ScheduledExecutorService DEBOUNCER = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "buildpali-deform-modal-debounce");
+        t.setDaemon(true);
+        return t;
+    });
+
     public BuildPaliDeformStudioModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
         this.mainScreen = mainScreen;
         this.onClose = onClose;
@@ -352,13 +359,24 @@ public final class BuildPaliDeformStudioModal {
         }
 
         syntaxStatusLabel.text(Text.literal("✔ 수식 문법 정상"));
-        syntaxStatusLabel.color(Color.ofRgb(0x55FF55));
-
-        if (canvas != null) {
-            canvas.updateFormulas(x, y, z);
-        }
         if (latexPreview != null) {
             latexPreview.text(Text.literal(DeformMathConverter.toInlineLatex(x, y, z)));
+        }
+
+        if (canvas != null) {
+            int currentSeq = debounceSeq.incrementAndGet();
+            DEBOUNCER.schedule(() -> {
+                if (debounceSeq.get() == currentSeq) {
+                    MinecraftClient mc = MinecraftClient.getInstance();
+                    if (mc != null) {
+                        mc.execute(() -> {
+                            if (debounceSeq.get() == currentSeq && canvas != null) {
+                                canvas.updateFormulas(x, y, z);
+                            }
+                        });
+                    }
+                }
+            }, 100, java.util.concurrent.TimeUnit.MILLISECONDS);
         }
     }
 

@@ -32,12 +32,26 @@ public abstract class Abstract3DMeshCanvas {
     protected double maxY = 1;
     protected boolean validSyntax = true;
 
+    private boolean initialized = false;
+
     public Abstract3DMeshCanvas(int height, int initialGridSize) {
         this.gridSize = Math.max(5, Math.min(21, initialGridSize));
         this.vertices = new double[this.gridSize][this.gridSize][3];
 
         this.container = Containers.verticalFlow(Sizing.fill(100), Sizing.fixed(height));
         this.container.padding(Insets.of(0));
+    }
+
+    public FlowLayout getContainer() {
+        if (!initialized) {
+            initialized = true;
+            initContainerBindings();
+        }
+        return container;
+    }
+
+    protected void initContainerBindings() {
+        recomputeMesh();
 
         // 커스텀 렌더링 서피스
         this.container.surface((context, component) -> {
@@ -72,10 +86,6 @@ public abstract class Abstract3DMeshCanvas {
             isDragging = false;
             return false;
         });
-    }
-
-    public FlowLayout getContainer() {
-        return container;
     }
 
     public int getGridSize() {

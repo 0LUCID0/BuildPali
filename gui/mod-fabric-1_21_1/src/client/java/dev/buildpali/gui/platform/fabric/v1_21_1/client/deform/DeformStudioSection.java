@@ -103,14 +103,41 @@ public final class DeformStudioSection {
         ));
         latexPreview.color(Color.ofArgb(0xFF93C5FD));
 
-        Runnable updateState = () -> {
+        java.util.concurrent.atomic.AtomicInteger debounceSeq = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.ScheduledExecutorService debouncer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "buildpali-deform-debounce");
+            t.setDaemon(true);
+            return t;
+        });
+
+        java.util.function.Consumer<Boolean> doUpdate = immediate -> {
             String x = boxX.getText().trim();
             String y = boxY.getText().trim();
             String z = boxZ.getText().trim();
-            canvas.updateFormulas(x, y, z);
             latexPreview.text(Text.literal(DeformMathConverter.toInlineLatex(x, y, z)));
-            if (onFormulaChanged != null) onFormulaChanged.run();
+            if (immediate) {
+                canvas.updateFormulas(x, y, z);
+                if (onFormulaChanged != null) onFormulaChanged.run();
+                return;
+            }
+            int currentSeq = debounceSeq.incrementAndGet();
+            debouncer.schedule(() -> {
+                if (debounceSeq.get() == currentSeq) {
+                    MinecraftClient mc = MinecraftClient.getInstance();
+                    if (mc != null) {
+                        mc.execute(() -> {
+                            if (debounceSeq.get() == currentSeq) {
+                                canvas.updateFormulas(x, y, z);
+                                if (onFormulaChanged != null) onFormulaChanged.run();
+                            }
+                        });
+                    }
+                }
+            }, 100, java.util.concurrent.TimeUnit.MILLISECONDS);
         };
+
+        Runnable updateState = () -> doUpdate.accept(false);
+        Runnable updateStateImmediate = () -> doUpdate.accept(true);
 
         boxX.onChanged().subscribe(val -> updateState.run());
         boxY.onChanged().subscribe(val -> updateState.run());
@@ -163,7 +190,7 @@ public final class DeformStudioSection {
                             boxX.setText(p.xExpr());
                             boxY.setText(p.yExpr());
                             boxZ.setText(p.zExpr());
-                            updateState.run();
+                            updateStateImmediate.run();
                         });
                         size(loadBtn, Sizing.fill(100), Sizing.fixed(18));
                         tooltip(loadBtn, Text.literal("X': " + p.xExpr() + "\nY': " + p.yExpr() + "\nZ': " + p.zExpr()));

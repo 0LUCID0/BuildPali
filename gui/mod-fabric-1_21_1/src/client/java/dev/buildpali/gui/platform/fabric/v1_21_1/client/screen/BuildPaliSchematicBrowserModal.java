@@ -45,6 +45,9 @@ public final class BuildPaliSchematicBrowserModal {
     private TextBoxComponent searchBox;
     private TextBoxComponent saveNameBox;
     private boolean ignoreFirstBackdropClick = true;
+    private FlowLayout paginationBar;
+    private int currentPage = 0;
+    private static final int PAGE_SIZE = 14;
 
     public BuildPaliSchematicBrowserModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
         this.mainScreen = mainScreen;
@@ -149,6 +152,12 @@ public final class BuildPaliSchematicBrowserModal {
         listScroll.padding(Insets.of(2));
         leftCol.child(listScroll);
 
+        // Pagination bar (populated by rebuildList)
+        paginationBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        paginationBar.verticalAlignment(VerticalAlignment.CENTER);
+        paginationBar.gap(4);
+        leftCol.child(paginationBar);
+
         bodyColumns.child(leftCol);
 
         // ── 우측 열 (상세 정보 & 썸네일 미리보기) ──
@@ -241,20 +250,37 @@ public final class BuildPaliSchematicBrowserModal {
             return;
         }
 
+        // ── Separate folders from files ──────────────────────────────────────
+        List<SchematicListStore.Row> folderRows = new java.util.ArrayList<>();
+        List<SchematicListStore.Row> fileRows   = new java.util.ArrayList<>();
         for (var row : rows) {
-            if (row.folder()) {
-                var folderBtn = Components.button(Text.literal("📁 " + row.label()), b -> {
-                    playClickSound();
-                    SchematicListStore.setFolder(row.path());
-                    rebuildList();
-                });
-                size(folderBtn, Sizing.fill(100), Sizing.fixed(20));
-                folderBtn.renderer(EditorStyle.button());
-                tooltip(folderBtn, Text.literal(row.path()));
-                listContainer.child(w(folderBtn));
-                continue;
-            }
+            if (row.folder()) folderRows.add(row); else fileRows.add(row);
+        }
 
+        // ── Folders (always shown, no paging) ────────────────────────────────
+        for (var row : folderRows) {
+            var folderBtn = Components.button(Text.literal("📁 " + row.label()), b -> {
+                playClickSound();
+                SchematicListStore.setFolder(row.path());
+                currentPage = 0;
+                rebuildList();
+            });
+            size(folderBtn, Sizing.fill(100), Sizing.fixed(20));
+            folderBtn.renderer(EditorStyle.button());
+            tooltip(folderBtn, Text.literal(row.path()));
+            listContainer.child(w(folderBtn));
+        }
+
+        // ── Paged file items ──────────────────────────────────────────────────
+        int totalFiles = fileRows.size();
+        int totalPages = totalFiles == 0 ? 1 : (totalFiles + PAGE_SIZE - 1) / PAGE_SIZE;
+        currentPage = Math.max(0, Math.min(currentPage, totalPages - 1));
+
+        int fromIdx = currentPage * PAGE_SIZE;
+        int toIdx   = Math.min(fromIdx + PAGE_SIZE, totalFiles);
+
+        for (int fi = fromIdx; fi < toIdx; fi++) {
+            var row = fileRows.get(fi);
             final String name = row.path();
             boolean isSel = name.equals(selected);
             String label = (isSel ? "§e▸ " : "§7• ") + row.label()
@@ -276,6 +302,46 @@ public final class BuildPaliSchematicBrowserModal {
         }
 
         UIButtonStyler.apply(listContainer);
+
+        // ── Pagination bar ────────────────────────────────────────────────────
+        if (paginationBar != null) {
+            paginationBar.clearChildren();
+            if (totalPages > 1) {
+                boolean hasPrev = currentPage > 0;
+                var prevBtn = Components.button(Text.literal("◀"), b -> {
+                    if (currentPage > 0) { currentPage--; rebuildList(); }
+                });
+                size(prevBtn, Sizing.fixed(20), Sizing.fixed(18));
+                prevBtn.renderer(EditorStyle.button());
+                if (!hasPrev) prevBtn.active(false);
+                paginationBar.child(w(prevBtn));
+
+                // Spacer
+                FlowLayout sp = Containers.horizontalFlow(Sizing.expand(), Sizing.fixed(1));
+                paginationBar.child(sp);
+
+                var pageLbl = Components.label(
+                    Text.literal("§7" + (currentPage + 1) + " / " + totalPages)
+                );
+                pageLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+                paginationBar.child(w(pageLbl));
+
+                // Spacer
+                FlowLayout sp2 = Containers.horizontalFlow(Sizing.expand(), Sizing.fixed(1));
+                paginationBar.child(sp2);
+
+                boolean hasNext = currentPage < totalPages - 1;
+                var nextBtn = Components.button(Text.literal("▶"), b -> {
+                    if (currentPage < totalPages - 1) { currentPage++; rebuildList(); }
+                });
+                size(nextBtn, Sizing.fixed(20), Sizing.fixed(18));
+                nextBtn.renderer(EditorStyle.button());
+                if (!hasNext) nextBtn.active(false);
+                paginationBar.child(w(nextBtn));
+
+                UIButtonStyler.apply(paginationBar);
+            }
+        }
     }
 
     private void rebuildDetail() {

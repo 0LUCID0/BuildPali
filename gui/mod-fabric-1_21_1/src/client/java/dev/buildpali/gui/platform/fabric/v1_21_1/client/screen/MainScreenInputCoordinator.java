@@ -238,11 +238,34 @@ public final class MainScreenInputCoordinator {
         MinecraftClient mc = MinecraftClient.getInstance();
         boolean inputFocused = AiChatView.isChatInputFocused();
 
-        if (!inputFocused && !modalCoordinator.isAnyModalOpen()) {
-            if (keyCode == GLFW.GLFW_KEY_TAB) {
-                boolean shift = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
-                if (screen.cycleComponentFocusInActiveZone(!shift)) {
+        if (!inputFocused) {
+            if (modalCoordinator.isAnyModalOpen()) {
+                if (keyCode == GLFW.GLFW_KEY_TAB) {
+                    var overlay = modalCoordinator.getActiveModalOverlay();
+                    if (overlay != null) {
+                        boolean shift = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
+                        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.focus.ChildFocusNavigator.cycleChildFocus(overlay, !shift)) {
+                            return true;
+                        }
+                    }
                     return true;
+                }
+                if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_SPACE) {
+                    var root = screen.getRootComponent();
+                    var focus = root != null ? root.focusHandler() : null;
+                    var focused = focus != null ? focus.focused() : null;
+                    if (focused != null && !(focused instanceof io.wispforest.owo.ui.component.TextBoxComponent)) {
+                        if (dev.buildpali.gui.platform.fabric.v1_21_1.client.focus.ChildFocusNavigator.executeFocusedAction(focused)) {
+                            return true;
+                        }
+                    }
+                }
+            } else {
+                if (keyCode == GLFW.GLFW_KEY_TAB) {
+                    boolean shift = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
+                    if (screen.cycleComponentFocusInActiveZone(!shift)) {
+                        return true;
+                    }
                 }
             }
         }

@@ -39,28 +39,106 @@ public class HistoryClipboardPanelView {
 
     private static void historyTimeline(FlowLayout content, Runnable onRebuild) {
         GuiEditorPackets.historyList();
+
+        // ─── Refresh button ───────────────────────────────────────────────────
         content.child(fullWidthBtn(Text.translatable("gui.panel.hist.refresh").getString(), b -> {
             GuiEditorPackets.historyList();
             if (onRebuild != null) onRebuild.run();
         }));
+
         var redo = HistoryListStore.redoRows();
         var undo = HistoryListStore.undoRows();
+
+        // ─── Step indicator ───────────────────────────────────────────────────
+        int total = undo.size() + redo.size();
+        String stepText = undo.size() + " / " + total;
+        FlowLayout stepRow = io.wispforest.owo.ui.container.Containers
+                .horizontalFlow(io.wispforest.owo.ui.core.Sizing.fill(100),
+                                io.wispforest.owo.ui.core.Sizing.fixed(14));
+        stepRow.padding(io.wispforest.owo.ui.core.Insets.of(0, 0, 2, 0));
+        stepRow.child(Components.label(
+            Text.literal("§8📜 Step " + stepText))
+            .color(io.wispforest.owo.ui.core.Color.ofArgb(
+                EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
+        content.child(stepRow);
+
+        // ─── REDO cards (future / greyed out) ────────────────────────────────
         for (int i = redo.size() - 1; i >= 0; i--) {
             final int steps = i + 1;
-            content.child(fullWidthBtn("§8↷ " + historyRow(redo.get(i)), b -> {
-                GuiEditorPackets.op("redo_to", steps);
-                GuiEditorPackets.historyList();
-            }));
+            final String label = historyRow(redo.get(i));
+            FlowLayout card = buildTimelineCard(
+                "§8↷ " + label,
+                /* future */ 0xFF1A1A2A,
+                /* border  */ 0xFF2A2A3A,
+                /* icon    */ "§8"
+            );
+            card.mouseDown().subscribe((mx, my, btn) -> {
+                if (btn == 0) {
+                    GuiEditorPackets.op("redo_to", steps);
+                    GuiEditorPackets.historyList();
+                    if (onRebuild != null) onRebuild.run();
+                    return true;
+                }
+                return false;
+            });
+            content.child(card);
         }
-        content.child(infoLabel(Text.translatable("gui.panel.hist.now").getString()));
-        if (undo.isEmpty()) content.child(infoLabel(Text.translatable("gui.panel.hist.empty").getString()));
+
+        // ─── NOW marker ───────────────────────────────────────────────────────
+        FlowLayout nowCard = io.wispforest.owo.ui.container.Containers
+                .horizontalFlow(io.wispforest.owo.ui.core.Sizing.fill(100),
+                                io.wispforest.owo.ui.core.Sizing.fixed(20));
+        nowCard.surface(EditorStyle.surface(EditorStyle.Token.ACCENT));
+        nowCard.padding(io.wispforest.owo.ui.core.Insets.of(3, 6, 3, 6));
+        nowCard.margins(io.wispforest.owo.ui.core.Insets.of(1, 0, 1, 0));
+        nowCard.child(Components.label(
+            Text.literal("§f● " + Text.translatable("gui.panel.hist.now").getString()))
+            .color(io.wispforest.owo.ui.core.Color.ofArgb(0xFFFFFFFF)));
+        content.child(nowCard);
+
+        // ─── UNDO cards (past) ────────────────────────────────────────────────
+        if (undo.isEmpty()) {
+            content.child(infoLabel(Text.translatable("gui.panel.hist.empty").getString()));
+        }
         for (int i = 0; i < undo.size(); i++) {
             final int steps = i + 1;
-            content.child(fullWidthBtn("§7↶ " + historyRow(undo.get(i)), b -> {
-                GuiEditorPackets.op("undo_to", steps);
-                GuiEditorPackets.historyList();
-            }));
+            final String label = historyRow(undo.get(i));
+            // Fade older items further
+            int alpha = Math.max(0x55, 0xCC - i * 0x18);
+            int cardBg  = (alpha << 24) | 0x1E1E1E;
+            int cardBdr = (Math.min(0xFF, alpha + 0x20) << 24) | 0x2E2E2E;
+            FlowLayout card = buildTimelineCard("§7↶ " + label, cardBg, cardBdr, "§7");
+            card.mouseDown().subscribe((mx, my, btn) -> {
+                if (btn == 0) {
+                    GuiEditorPackets.op("undo_to", steps);
+                    GuiEditorPackets.historyList();
+                    if (onRebuild != null) onRebuild.run();
+                    return true;
+                }
+                return false;
+            });
+            content.child(card);
         }
+    }
+
+    /** Builds a styled card row for a timeline entry. */
+    private static FlowLayout buildTimelineCard(String text, int bgColor, int borderColor, String prefix) {
+        FlowLayout card = io.wispforest.owo.ui.container.Containers
+                .horizontalFlow(io.wispforest.owo.ui.core.Sizing.fill(100),
+                                io.wispforest.owo.ui.core.Sizing.fixed(18));
+        card.surface(io.wispforest.owo.ui.core.Surface.flat(bgColor));
+        card.padding(io.wispforest.owo.ui.core.Insets.of(2, 6, 2, 6));
+        card.margins(io.wispforest.owo.ui.core.Insets.of(1, 0, 1, 0));
+        // Left accent bar
+        FlowLayout bar = io.wispforest.owo.ui.container.Containers
+                .verticalFlow(io.wispforest.owo.ui.core.Sizing.fixed(2),
+                              io.wispforest.owo.ui.core.Sizing.fill(100));
+        bar.surface(io.wispforest.owo.ui.core.Surface.flat(borderColor));
+        bar.margins(io.wispforest.owo.ui.core.Insets.right(4));
+        card.child(dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w(bar));
+        card.child(Components.label(Text.literal(text))
+            .color(io.wispforest.owo.ui.core.Color.ofArgb(0xDDEEEEEE)));
+        return card;
     }
 
     private static String historyRow(String row) {

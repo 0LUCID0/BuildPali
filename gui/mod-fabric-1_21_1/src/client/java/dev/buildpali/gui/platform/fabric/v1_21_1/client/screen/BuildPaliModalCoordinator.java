@@ -82,6 +82,11 @@ public class BuildPaliModalCoordinator {
 
     public FlowLayout getPatternOverlay() { return patternModalOverlay; }
 
+    public FlowLayout getActiveModalOverlay() {
+        if (commandPaletteOverlay != null) return commandPaletteOverlay;
+        return getActiveDimModalOverlay();
+    }
+
     public FlowLayout getActiveDimModalOverlay() {
         if (actionStudioOverlay != null) return actionStudioOverlay;
         if (multiGradientOverlay != null) return multiGradientOverlay;
