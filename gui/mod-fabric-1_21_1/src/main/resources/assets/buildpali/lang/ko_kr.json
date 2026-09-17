@@ -188,7 +188,7 @@
   "gui.palette.action.brush": "브러시 도구",
   "gui.palette.action.nbt": "NBT 에디터",
   "gui.palette.action.settings": "⚙ 환경 설정",
-  "gui.palette.action.sculpt": "⚡ 3D 조각(Sculpt) 모드",
+  "gui.palette.action.sculpt": "⚡ 조각 모드",
   "gui.settings.title": "⚙ BuildPali 환경 설정",
   "gui.settings.search_tooltip": "설정 카테고리 실시간 검색 (키, 테마, 카메라, AI 등)",
   "gui.settings.close_tooltip": "설정 창 닫기",

@@ -60,7 +60,7 @@ public final class BuildPaliCommandPaletteModal {
             return true;
         });
 
-        FlowLayout card = AdaptiveContainer.fluidCard(0.60, 420, 680);
+        FlowLayout card = AdaptiveContainer.fluidCard(0.55, 240, 580);
         card.surface(Surface.flat(0xFA1E1E22));
         card.padding(Insets.of(10));
         card.gap(8);
@@ -71,11 +71,12 @@ public final class BuildPaliCommandPaletteModal {
         inputRow.verticalAlignment(VerticalAlignment.CENTER);
         inputRow.gap(6);
 
-        var icon = Components.label(Text.literal(""));
+        var icon = Components.label(Text.literal("🔍"));
         icon.color(Color.ofArgb(0xFF4A9EFF));
         inputRow.child(w(icon));
 
-        queryBox = Components.textBox(Sizing.fill(75), this.query);
+        queryBox = Components.textBox(Sizing.expand(), this.query);
+        size(queryBox, Sizing.expand(), Sizing.fixed(20));
         queryBox.onChanged().subscribe(value -> this.query = value == null ? "" : value.trim());
         inputRow.child(w(queryBox));
 
@@ -137,7 +138,7 @@ public final class BuildPaliCommandPaletteModal {
             this.query = actionCommand;
             runQuery();
         });
-        size(btn, Sizing.fill(24), Sizing.fixed(20));
+        size(btn, Sizing.expand(25), Sizing.fixed(20));
         btn.renderer(ButtonComponent.Renderer.flat(0xFF242428, 0xFF35353A, 0xFF18181A));
         btn.textShadow(false);
         return btn;

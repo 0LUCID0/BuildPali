@@ -29,11 +29,10 @@ public final class AdaptiveContainer {
         int screenW = getScreenWidth();
         int screenH = getScreenHeight();
 
-        int targetW = Math.max(minW, Math.min(maxW, (int) Math.round(screenW * widthRatio)));
+        int targetW = resolveResponsiveWidth(screenW, widthRatio, minW, maxW);
         int targetH = Math.max(minH, Math.min(maxH, (int) Math.round(screenH * heightRatio)));
 
-        // 작은 화면 보호: min 제약이 화면을 넘기면 화면(여백 제외) 안으로 강제 축소해 겹침/화면밖 배치 방지.
-        targetW = Math.min(targetW, Math.max(120, screenW - 16));
+        // 세로 화면 보호: min 제약이 세로 화면을 넘기면 화면 안으로 강제 축소
         targetH = Math.min(targetH, Math.max(120, screenH - 16));
 
         return Containers.verticalFlow(Sizing.fixed(targetW), Sizing.fixed(targetH));
@@ -41,12 +40,42 @@ public final class AdaptiveContainer {
 
     /**
      * 가로 너비는 화면 비율에 맞춰 동적 계산되고, 세로는 내용물 크기(content)에 맞추는 유동형 카드.
+     * 작은 화면(<=480px)에서는 양끝 잘림을 방지하고 내부 요소를 충분히 표시하기 위해
+     * 화면 너비의 최대 90%까지 적응형으로 확장되며, 최소 12px 이상의 안전 여백을 항상 보장한다.
      */
     public static FlowLayout fluidCard(double widthRatio, int minW, int maxW) {
         int screenW = getScreenWidth();
-        int targetW = Math.max(minW, Math.min(maxW, (int) Math.round(screenW * widthRatio)));
+        int targetW = resolveResponsiveWidth(screenW, widthRatio, minW, maxW);
 
         return Containers.verticalFlow(Sizing.fixed(targetW), Sizing.content());
+    }
+
+    /**
+     * 화면 너비에 따라 동적으로 최적 비율을 산출하고 양끝 잘림 방지 안전 여백을 적용하는 너비 계산기.
+     *
+     * - 소형 화면 (<= 480px): 화면의 ~90%를 활용해 내부 텍스트 및 버튼 잘림 방지
+     * - 중형 화면 (480px ~ 800px): 90%에서 defaultRatio까지 부드럽게 선형 보간
+     * - 대형 화면 (> 800px): defaultRatio 유지 및 maxW 캡 적용으로 안정적인 시각적 비례 유지
+     */
+    public static int resolveResponsiveWidth(int screenW, double defaultRatio, int minW, int maxW) {
+        int safeMargin = 24; // 좌우 각각 최소 12px 안전 여백 보장
+        int safeMax = Math.max(160, screenW - safeMargin);
+
+        double effectiveRatio = defaultRatio;
+        if (screenW <= 480) {
+            effectiveRatio = Math.max(defaultRatio, 0.90);
+        } else if (screenW <= 800) {
+            double t = (screenW - 480.0) / (800.0 - 480.0);
+            effectiveRatio = Math.max(defaultRatio, 0.90 - t * (0.90 - defaultRatio));
+        }
+
+        int targetW = (int) Math.round(screenW * effectiveRatio);
+        targetW = Math.max(Math.min(minW, safeMax), Math.min(maxW, targetW));
+        return Math.min(targetW, safeMax);
+    }
+
+    public static int resolveResponsiveWidth(double defaultRatio, int minW, int maxW) {
+        return resolveResponsiveWidth(getScreenWidth(), defaultRatio, minW, maxW);
     }
 
     /**
@@ -54,7 +83,9 @@ public final class AdaptiveContainer {
      */
     public static int resolveWidth(double widthRatio, int minW, int maxW) {
         int screenW = getScreenWidth();
-        return Math.max(minW, Math.min(maxW, (int) Math.round(screenW * widthRatio)));
+        int safeMax = Math.max(20, screenW - 16);
+        int targetW = Math.max(minW, Math.min(maxW, (int) Math.round(screenW * widthRatio)));
+        return Math.min(targetW, safeMax);
     }
 
     /**
