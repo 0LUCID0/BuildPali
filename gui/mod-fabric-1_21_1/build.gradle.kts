@@ -173,6 +173,12 @@ dependencies {
     implementation("org.slf4j:slf4j-api:1.7.36")
     compileOnly("com.mojang:brigadier:${rootProject.property("brigadier_version")}")
     testImplementation("com.mojang:brigadier:${rootProject.property("brigadier_version")}")
+    testImplementation("org.junit.jupiter:junit-jupiter-api:${rootProject.property("junit_version")}")
+    testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:${rootProject.property("junit_version")}")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 tasks.withType<JavaCompile>().configureEach {

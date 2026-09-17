@@ -72,6 +72,8 @@ public final class BuildPaliClipboardHistoryModal {
         });
 
         // 적응형 다이얼로그 카드 (680~880px 너비, 440~580px 높이)
+        int cardW = AdaptiveContainer.resolveResponsiveWidth(0.85, 680, 880);
+        int innerW = Math.max(120, cardW - 24);
         FlowLayout card = AdaptiveContainer.autoCard(0.85, 0.85, 680, 880, 440, 580);
         card.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
         card.padding(Insets.of(12));
@@ -82,9 +84,10 @@ public final class BuildPaliClipboardHistoryModal {
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
         header.verticalAlignment(VerticalAlignment.CENTER);
 
+        int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 80 + 20 + 12, 50, 85);
         var titleLbl = Components.label(Text.literal("📋 " + Text.translatable("gui.clipboard_history.title").getString()));
         titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-        titleLbl.sizing(Sizing.expand(), Sizing.content());
+        titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
         var clearBtn = Components.button(Text.literal("🗑 Clear All"), b -> {
@@ -233,7 +236,8 @@ public final class BuildPaliClipboardHistoryModal {
             EditorState.get().showToast("Restored snapshot (" + entry.blockCount() + " blocks)", false);
             closeModal();
         });
-        size(restoreBtn, Sizing.expand(50), Sizing.fixed(22));
+        int actionBtnFill = AdaptiveContainer.fillColumnsPercent(100, 2, 6);
+        size(restoreBtn, Sizing.fill(actionBtnFill), Sizing.fixed(22));
         restoreBtn.renderer(EditorStyle.button());
         tooltip(restoreBtn, Text.literal("Restore this snapshot into current clipboard"));
         actions.child(w(restoreBtn));
@@ -244,7 +248,7 @@ public final class BuildPaliClipboardHistoryModal {
             CommandBuilder.sendPasteCommand();
             closeModal();
         });
-        size(pasteBtn, Sizing.expand(50), Sizing.fixed(22));
+        size(pasteBtn, Sizing.fill(actionBtnFill), Sizing.fixed(22));
         pasteBtn.renderer(ButtonComponent.Renderer.flat(
                 0xFF2563EB,
                 0xFF3B82F6,

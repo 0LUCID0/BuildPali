@@ -82,6 +82,8 @@ public final class BuildPaliNbtEditorModal {
         });
 
         // 적응형 다이얼로그 카드 (720~920px 너비, 460~640px 높이)
+        int cardW = AdaptiveContainer.resolveResponsiveWidth(0.85, 720, 920);
+        int innerW = Math.max(120, cardW - 24);
         FlowLayout card = AdaptiveContainer.autoCard(0.85, 0.85, 720, 920, 460, 640);
         card.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
         card.padding(Insets.of(12));
@@ -92,9 +94,10 @@ public final class BuildPaliNbtEditorModal {
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
         header.verticalAlignment(VerticalAlignment.CENTER);
 
+        int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 80 + 20 + 12, 50, 85);
         var titleLbl = Components.label(Text.literal("🏷 " + Text.translatable("gui.nbt_editor.title").getString()));
         titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-        titleLbl.sizing(Sizing.expand(), Sizing.content());
+        titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
         var formatBtn = Components.button(Text.literal("✨ " + Text.translatable("gui.nbt_editor.prettify").getString()), b -> prettifyNbt());
@@ -157,8 +160,12 @@ public final class BuildPaliNbtEditorModal {
         footer.verticalAlignment(VerticalAlignment.CENTER);
         footer.gap(8);
 
+        // 3. 하단 액션 바 (취소 / 적용) - 40:60 가중치 비례 동적 Sizing.fill 변수 산출
+        int cancelFill = AdaptiveContainer.fillWeightedPercent(innerW, 0.40, 8);
+        int applyFill = AdaptiveContainer.fillWeightedPercent(innerW, 0.60, 8);
+
         var cancelBtn = Components.button(Text.literal(Text.translatable("gui.modal.cancel").getString()), b -> closeModal());
-        size(cancelBtn, Sizing.expand(40), Sizing.fixed(22));
+        size(cancelBtn, Sizing.fill(cancelFill), Sizing.fixed(22));
         cancelBtn.renderer(EditorStyle.button());
         footer.child(w(cancelBtn));
 
@@ -180,7 +187,7 @@ public final class BuildPaliNbtEditorModal {
                 }
             }
         });
-        size(applyBtn, Sizing.expand(60), Sizing.fixed(22));
+        size(applyBtn, Sizing.fill(applyFill), Sizing.fixed(22));
         applyBtn.renderer(ButtonComponent.Renderer.flat(
                 0xFF2563EB,
                 0xFF3B82F6,

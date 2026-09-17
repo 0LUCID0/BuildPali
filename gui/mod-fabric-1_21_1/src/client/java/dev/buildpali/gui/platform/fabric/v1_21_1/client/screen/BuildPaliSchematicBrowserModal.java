@@ -78,6 +78,8 @@ public final class BuildPaliSchematicBrowserModal {
         });
 
         // 반응형 다이얼로그 카드
+        int cardW = AdaptiveContainer.resolveResponsiveWidth(0.85, 720, 920);
+        int innerW = Math.max(120, cardW - 20);
         FlowLayout card = AdaptiveContainer.autoCard(0.85, 0.85, 720, 920, 460, 640);
         card.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
         card.padding(Insets.of(10));
@@ -88,9 +90,10 @@ public final class BuildPaliSchematicBrowserModal {
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
         header.verticalAlignment(VerticalAlignment.CENTER);
 
+        int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 80 + 20 + 12, 50, 85);
         var titleLbl = Components.label(Text.literal("📁 " + Text.translatable("gui.schematic_browser.title").getString()));
         titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-        titleLbl.sizing(Sizing.expand(), Sizing.content());
+        titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
         var refreshBtn = Components.button(Text.literal("🔄 " + Text.translatable("gui.panel.io.refresh").getString()), b -> {
@@ -352,7 +355,9 @@ public final class BuildPaliSchematicBrowserModal {
             CommandBuilder.sendPasteCommand();
             closeModal();
         });
-        size(pasteBtn, Sizing.expand(60), Sizing.fixed(22));
+        int pasteFill = AdaptiveContainer.fillWeightedPercent(100, 0.60, 6);
+        int deleteFill = AdaptiveContainer.fillWeightedPercent(100, 0.40, 6);
+        size(pasteBtn, Sizing.fill(pasteFill), Sizing.fixed(22));
         pasteBtn.renderer(ButtonComponent.Renderer.flat(
                 0xFF2563EB,
                 0xFF3B82F6,

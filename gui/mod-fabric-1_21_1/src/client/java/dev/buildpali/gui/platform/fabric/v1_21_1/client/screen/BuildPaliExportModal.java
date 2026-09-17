@@ -88,6 +88,8 @@ public final class BuildPaliExportModal {
         });
 
         // 적응형 다이얼로그 카드 (640~820px 너비, 440~580px 높이)
+        int cardW = AdaptiveContainer.resolveResponsiveWidth(0.85, 640, 820);
+        int innerW = Math.max(120, cardW - 24);
         FlowLayout card = AdaptiveContainer.autoCard(0.85, 0.85, 640, 820, 440, 580);
         card.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
         card.padding(Insets.of(12));
@@ -98,9 +100,10 @@ public final class BuildPaliExportModal {
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
         header.verticalAlignment(VerticalAlignment.CENTER);
 
+        int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 20 + 8, 60, 92);
         var titleLbl = Components.label(Text.literal("📦 " + Text.translatable("gui.export_modal.title").getString()));
         titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-        titleLbl.sizing(Sizing.expand(), Sizing.content());
+        titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
         var closeBtn = Components.button(Text.literal("✖"), b -> closeModal());
@@ -163,7 +166,9 @@ public final class BuildPaliExportModal {
         nameRow.child(w(nameLbl));
 
         String defaultName = "buildpali_export_" + new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date());
-        fileNameBox = Components.textBox(Sizing.expand(), defaultName);
+        int nameFill = AdaptiveContainer.fillRemainingPercent(innerW - 16, 70 + 6, 50, 85);
+        fileNameBox = Components.textBox(Sizing.fill(nameFill), defaultName);
+        size(fileNameBox, Sizing.fill(nameFill), Sizing.fixed(20));
         nameRow.child(w(fileNameBox));
         optBox.child(nameRow);
 
@@ -192,18 +197,21 @@ public final class BuildPaliExportModal {
         optBox.child(checkRow);
         card.child(optBox);
 
-        // 3. 하단 액션 버튼
+        // 3. 하단 액션 버튼 - 40:60 가중치 비례 동적 Sizing.fill 변수 산출
+        int cancelFill = AdaptiveContainer.fillWeightedPercent(innerW, 0.40, 8);
+        int exportFill = AdaptiveContainer.fillWeightedPercent(innerW, 0.60, 8);
+
         FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
         actions.gap(8);
         actions.verticalAlignment(VerticalAlignment.CENTER);
 
         var cancelBtn = Components.button(Text.literal(Text.translatable("gui.modal.cancel").getString()), b -> closeModal());
-        size(cancelBtn, Sizing.expand(40), Sizing.fixed(22));
+        size(cancelBtn, Sizing.fill(cancelFill), Sizing.fixed(22));
         cancelBtn.renderer(EditorStyle.button());
         actions.child(w(cancelBtn));
 
         var exportBtn = Components.button(Text.literal("🚀 " + Text.translatable("gui.export_modal.export_button").getString()), b -> executeExport());
-        size(exportBtn, Sizing.expand(60), Sizing.fixed(22));
+        size(exportBtn, Sizing.fill(exportFill), Sizing.fixed(22));
         exportBtn.renderer(ButtonComponent.Renderer.flat(
                 0xFF2563EB,
                 0xFF3B82F6,
