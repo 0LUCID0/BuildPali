@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.focus;
 
 import io.wispforest.owo.ui.component.ButtonComponent;
+import io.wispforest.owo.ui.component.CheckboxComponent;
 import io.wispforest.owo.ui.component.DiscreteSliderComponent;
 import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.core.Component;
@@ -18,7 +19,7 @@ public final class ChildFocusNavigator {
     private ChildFocusNavigator() {}
 
     /**
-     * 특정 컨테이너 내부의 모든 상호작용 가능한 위젯(버튼, 텍스트박스, 슬라이더 등)을 순서대로 수집합니다.
+     * 특정 컨테이너 내부의 모든 상호작용 가능한 위젯(버튼, 텍스트박스, 슬라이더, 체크박스 등)을 순서대로 수집합니다.
      */
     public static List<Component> collectFocusableComponents(ParentComponent root) {
         List<Component> list = new ArrayList<>();
@@ -42,7 +43,25 @@ public final class ChildFocusNavigator {
         if (comp == null) return false;
         return comp instanceof ButtonComponent
             || comp instanceof TextBoxComponent
-            || comp instanceof DiscreteSliderComponent;
+            || comp instanceof DiscreteSliderComponent
+            || comp instanceof CheckboxComponent;
+    }
+
+    /**
+     * 현재 포커스된 위젯에 대해 기본 키보드 액션(체크박스 토글, 버튼 실행)을 수행합니다.
+     * @return 액션이 성공적으로 처리되었으면 true
+     */
+    public static boolean executeFocusedAction(Component focused) {
+        if (focused == null) return false;
+        if (focused instanceof CheckboxComponent checkbox) {
+            checkbox.checked(!checkbox.isChecked());
+            return true;
+        }
+        if (focused instanceof ButtonComponent button) {
+            button.onPress();
+            return true;
+        }
+        return false;
     }
 
     /**

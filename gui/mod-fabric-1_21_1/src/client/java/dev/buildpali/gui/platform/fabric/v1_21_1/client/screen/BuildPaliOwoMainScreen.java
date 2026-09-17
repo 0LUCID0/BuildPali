@@ -296,6 +296,8 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         }
 
         WidgetTooltipManager.renderFloatingTooltip(context, this.textRenderer, this.width, this.height);
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.ToastNotificationManager.getInstance()
+            .render(context, this.textRenderer, this.width, this.height);
     }
 
     /** ScreenDimRenderer 전용 super.render 호출 브릿지 */

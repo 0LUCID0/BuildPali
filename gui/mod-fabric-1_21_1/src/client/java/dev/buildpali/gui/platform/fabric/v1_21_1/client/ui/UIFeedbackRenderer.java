@@ -160,38 +160,36 @@ public class UIFeedbackRenderer {
     }
 
     /**
-     * 토스트 알림 생성
+     * 토스트 알림 생성 (ToastNotificationManager 위임)
      */
     public static void showToast(String message, String type) {
         toastStartTime = System.currentTimeMillis();
         currentToastMessage = message;
         currentToastType = type;
-        LOGGER.info("Toast shown: [{}] {}", type, message);
+        ToastNotificationManager.getInstance().showToast(message, type);
     }
 
     /**
      * 토스트 알림이 보여야 하는지 확인
      */
     public static boolean shouldShowToast() {
-        if (currentToastMessage.isEmpty()) {
-            return false;
-        }
-        long elapsed = System.currentTimeMillis() - toastStartTime;
-        return elapsed < 3000; // 3초 표시
+        return ToastNotificationManager.getInstance().getActiveToastCount() > 0;
     }
 
     /**
      * 현재 토스트 메시지
      */
     public static String getCurrentToastMessage() {
-        return currentToastMessage;
+        var snapshot = ToastNotificationManager.getInstance().getSnapshot();
+        return snapshot.isEmpty() ? currentToastMessage : snapshot.get(snapshot.size() - 1).message();
     }
 
     /**
      * 현재 토스트 타입
      */
     public static String getCurrentToastType() {
-        return currentToastType;
+        var snapshot = ToastNotificationManager.getInstance().getSnapshot();
+        return snapshot.isEmpty() ? currentToastType : snapshot.get(snapshot.size() - 1).type().name().toLowerCase();
     }
 
     /**

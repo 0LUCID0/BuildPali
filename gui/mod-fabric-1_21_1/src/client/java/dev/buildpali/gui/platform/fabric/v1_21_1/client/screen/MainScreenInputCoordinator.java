@@ -177,22 +177,23 @@ public final class MainScreenInputCoordinator {
             }
         }
 
-        if (keyCode == 256) { // ESC
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             if (closeTransientModals()) return true;
         }
 
-        if (keyCode == 264 && dropdownManager.isOpen()) { // DOWN
+        if (keyCode == GLFW.GLFW_KEY_DOWN && dropdownManager.isOpen()) {
             dropdownManager.navigate(1);
             return true;
         }
 
-        if (keyCode == 265 && dropdownManager.isOpen()) { // UP
+        if (keyCode == GLFW.GLFW_KEY_UP && dropdownManager.isOpen()) {
             dropdownManager.navigate(-1);
             return true;
         }
 
         BuildPaliHeaderBar headerBar = headerBarSupplier.get();
-        if (dropdownManager.isOpen() && dropdownManager.getSelectedItem() != null && (keyCode == 257 || keyCode == 335)) {
+        if (dropdownManager.isOpen() && dropdownManager.getSelectedItem() != null &&
+            (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)) {
             var selected = dropdownManager.getSelectedItem();
             dropdownManager.closeDropdown();
             if (headerBar != null) {
@@ -201,17 +202,18 @@ public final class MainScreenInputCoordinator {
             return true;
         }
 
-        if (modalCoordinator.isCommandPaletteOpen() && (keyCode == 257 || keyCode == 335)) {
+        if (modalCoordinator.isCommandPaletteOpen() &&
+            (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)) {
             modalCoordinator.runCommandPaletteQuery();
             return true;
         }
 
-        if (keyCode == 80 && (modifiers & 0x2) != 0) { // Ctrl+P
+        if (keyCode == GLFW.GLFW_KEY_P && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) { // Ctrl+P
             screen.openCommandPalette();
             return true;
         }
 
-        if (keyCode == 75 && (modifiers & 0x2) != 0) { // Ctrl+K
+        if (keyCode == GLFW.GLFW_KEY_K && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) { // Ctrl+K
             screen.openCommandPalette();
             return true;
         }
@@ -254,6 +256,12 @@ public final class MainScreenInputCoordinator {
             var focus = root != null ? root.focusHandler() : null;
             var focused = focus != null ? focus.focused() : null;
 
+            if (focused != null && (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_SPACE)) {
+                if (dev.buildpali.gui.platform.fabric.v1_21_1.client.focus.ChildFocusNavigator.executeFocusedAction(focused)) {
+                    return true;
+                }
+            }
+
             if (screen.getActivePanelZone() == PanelZone.HEADER_BAR && focused == null &&
                 (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_SPACE)) {
                 screen.openCommandPalette();
@@ -269,7 +277,7 @@ public final class MainScreenInputCoordinator {
         }
 
         if (EditorCameraManager.isActive() && !inputFocused && !modalCoordinator.isAnyModalOpen()) {
-            if (keyCode == GLFW.GLFW_KEY_T && (modifiers & 2) == 0) { // T: Teleport player to camera
+            if (keyCode == GLFW.GLFW_KEY_T && (modifiers & GLFW.GLFW_MOD_CONTROL) == 0) { // T: Teleport player to camera
                 EditorCameraManager.teleportPlayerToCamera(mc);
                 return true;
             }
