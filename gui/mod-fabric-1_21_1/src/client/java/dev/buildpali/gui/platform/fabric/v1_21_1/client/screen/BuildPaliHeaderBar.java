@@ -205,17 +205,22 @@ public class BuildPaliHeaderBar {
         size(btn, Sizing.fixed(sz), Sizing.fixed(sz));
         btn.textShadow(false);
         btn.renderer((context, button, delta) -> {
+            int x = button.getX() + 1;
+            int y = button.getY() + 1;
+            int d = sz - 2;
             if (button.isHovered()) {
                 context.fill(button.getX(), button.getY(),
                     button.getX() + button.getWidth(), button.getY() + button.getHeight(), 0x30FFFFFF);
             }
             if (!loaded) {
-                // Grayscale: set shader color to a uniform gray with reduced alpha
-                com.mojang.blaze3d.systems.RenderSystem.setShaderColor(0.35f, 0.35f, 0.35f, 0.5f);
-            }
-            context.drawTexture(icon, button.getX() + 1, button.getY() + 1, 0, 0, sz - 2, sz - 2, sz - 2, sz - 2);
-            if (!loaded) {
+                // 1) Draw at very low saturation: reduce to near-uniform luminance
+                com.mojang.blaze3d.systems.RenderSystem.setShaderColor(0.5f, 0.5f, 0.5f, 1f);
+                context.drawTexture(icon, x, y, 0, 0, d, d, d, d);
                 com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+                // 2) Overlay semi-transparent gray to kill remaining chroma
+                context.fill(x, y, x + d, y + d, 0xA0303030);
+            } else {
+                context.drawTexture(icon, x, y, 0, 0, d, d, d, d);
             }
         });
         tooltip(btn, Text.literal(tipText));
