@@ -64,10 +64,24 @@ public class BuildPaliHeaderBar {
                 Text.translatable("gui.header.toggle_left_sidebar"),
                 b -> { if (mainScreen != null) mainScreen.toggleLeftSidebarCollapse(); }));
 
-        var logoLabel = Components.label(Text.literal("§9§lBP §fBuildPali"));
-        logoLabel.color(Color.ofArgb(0xFFB0B0B8));
-        tooltip(logoLabel, Text.translatable("gui.header.logo_tooltip"));
-        leftGroup.child(w(logoLabel));
+        // Module icons (Core, AI, Terrain, 3DIO) + bridge status dot
+        FlowLayout moduleGroup = Containers.horizontalFlow(Sizing.content(), Sizing.content());
+        moduleGroup.verticalAlignment(VerticalAlignment.CENTER);
+        moduleGroup.gap(2);
+
+        moduleGroup.child(moduleIcon(modIcon("buildpali-core"), "gui.header.mod.core", "buildpali-core"));
+        moduleGroup.child(moduleIcon(modIcon("buildpali-ai"), "gui.header.mod.ai", "buildpali-ai"));
+        moduleGroup.child(moduleIcon(modIcon("buildpali-terrain"), "gui.header.mod.terrain", "buildpali-terrain"));
+        moduleGroup.child(moduleIcon(modIcon("buildpali-3dio"), "gui.header.mod.3dio", "buildpali-3dio"));
+
+        // Bridge connection status dot
+        boolean bridgeOn = isBridgeConnected();
+        var dot = Components.label(Text.literal("●"));
+        dot.color(Color.ofArgb(bridgeOn ? 0xFF55FF55 : 0xFF555555));
+        tooltip(dot, Text.translatable(bridgeOn ? "gui.header.bridge.on" : "gui.header.bridge.off"));
+        moduleGroup.child(w(dot));
+
+        leftGroup.child(moduleGroup);
         container.child(leftGroup);
 
         // 2. 중앙 영역: VS Code 스타일 Command Center (클릭 시 커맨드 팔레트 모달 열기)
@@ -173,5 +187,51 @@ public class BuildPaliHeaderBar {
         btn.textShadow(false);
         tooltip(btn, tipText);
         return w(btn);
+    }
+
+    /** Mod's icon.png Identifier (assets/<modId>/icon.png). */
+    private static net.minecraft.util.Identifier modIcon(String modId) {
+        return net.minecraft.util.Identifier.of(modId, "icon.png");
+    }
+
+    /** Small module icon (14×14) rendered from the mod's icon.png with version tooltip. */
+    private Component moduleIcon(net.minecraft.util.Identifier icon, String langKey, String modId) {
+        String ver = getModVersion(modId);
+        String tipText = Text.translatable(langKey).getString() + " v" + ver;
+        var btn = Components.button(Text.empty(), b -> {});
+        int sz = 14;
+        size(btn, Sizing.fixed(sz), Sizing.fixed(sz));
+        btn.textShadow(false);
+        // Mod icons are 128×128; draw scaled to 14×14 with transparent background
+        btn.renderer((context, button, delta) -> {
+            if (button.isHovered()) {
+                context.fill(button.getX(), button.getY(),
+                    button.getX() + button.getWidth(), button.getY() + button.getHeight(), 0x30FFFFFF);
+            }
+            context.drawTexture(icon, button.getX() + 1, button.getY() + 1, 0, 0, sz - 2, sz - 2, sz - 2, sz - 2);
+        });
+        tooltip(btn, Text.literal(tipText));
+        btn.active(true);
+        return w(btn);
+    }
+
+    private static String getModVersion(String modId) {
+        try {
+            return net.fabricmc.loader.api.FabricLoader.getInstance()
+                .getModContainer(modId)
+                .map(c -> c.getMetadata().getVersion().getFriendlyString())
+                .orElse("?");
+        } catch (Throwable t) {
+            return "?";
+        }
+    }
+
+    private static boolean isBridgeConnected() {
+        try {
+            Class<?> c = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod");
+            return Boolean.TRUE.equals(c.getMethod("isBridgeConnected").invoke(null));
+        } catch (Throwable t) {
+            return false;
+        }
     }
 }
