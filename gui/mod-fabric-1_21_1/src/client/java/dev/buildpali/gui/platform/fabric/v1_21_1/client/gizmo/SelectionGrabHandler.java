@@ -274,6 +274,96 @@ public final class SelectionGrabHandler {
         grabAppliedBlocks = 0;
     }
 
+    /**
+     * 진행 중인 Grab 변환 상태를 모두 되돌리고 취소한다 (Esc 키 또는 우클릭).
+     */
+    public static void cancelGrab() {
+        if (!isGrabbing()) return;
+        grabbedFace = Face.NONE;
+        grabbedAxis = Axis.NONE;
+        objectPreview = null;
+        overlapModalOpen = false;
+        pendingShiftAmount = 0;
+        builderPendingBlocks = 0;
+        builderPendingDir = "";
+        builderExtrudeBlocks = 0;
+        resetRotateFlip();
+        resetAccum();
+        grabLineOrigin = null;
+        grabLineDir = null;
+        grabT0 = Double.NaN;
+        grabAppliedBlocks = 0;
+        EditorState.get().showToast(Text.translatable("gui.grab.cancelled_toast").getString(), false);
+    }
+
+    /**
+     * Grab 변환 축을 특정 축(X, Y, Z)으로 고정/전환한다 (X/Y/Z 키).
+     */
+    public static void setAxisConstraint(Axis axis) {
+        if (axis == null || axis == Axis.NONE) return;
+        EditorState f = EditorState.get();
+        if (f.selectionPos1 == null || f.selectionPos2 == null) return;
+
+        grabbedAxis = axis;
+        grabbedFace = Face.NONE;
+        if (objectPreview == null) {
+            objectPreview = SelectionObject3D.from(f.selectionPos1, f.selectionPos2);
+        }
+        resetAccum();
+        beginLineDrag(new Vec3d(objectPreview.centerX(), objectPreview.centerY(), objectPreview.centerZ()),
+                      axisUnit(grabbedAxis));
+        builderPendingBlocks = 0;
+        builderPendingDir = "";
+        resetRotateFlip();
+        f.showToast(Text.translatable("gui.grab.axis_locked_toast", axisLabel(grabbedAxis)).getString(), false);
+    }
+
+    /**
+     * 키보드 단축키(G: Move Grab, E: Extrude Grab)로부터 변환을 시작한다.
+     */
+    public static boolean startGrabFromKeyboard(boolean extrude) {
+        EditorState f = EditorState.get();
+        if (!f.hasSelection || f.selectionPos1 == null || f.selectionPos2 == null) {
+            f.showToast(Text.translatable("gui.grab.no_selection").getString(), false);
+            return false;
+        }
+
+        if (extrude) {
+            Face targetFace = (hoveredFace != Face.NONE) ? hoveredFace : detectNearestFace(f.selectionPos1, f.selectionPos2);
+            if (targetFace == Face.NONE) {
+                targetFace = Face.Y_MAX;
+            }
+            grabbedFace = targetFace;
+            grabbedAxis = Axis.NONE;
+            objectPreview = null;
+            resetAccum();
+            builderExtrudeBlocks = 0;
+            beginLineDrag(faceCenter(f.selectionPos1, f.selectionPos2, grabbedFace), grabbedFace.normal());
+            f.showToast(Text.translatable("gui.grab.extrude_toast", faceLabel(grabbedFace)).getString(), false);
+            return true;
+        } else {
+            Axis targetAxis = (hoveredAxis != Axis.NONE) ? hoveredAxis : detectNearestAxis(f.selectionPos1, f.selectionPos2);
+            if (targetAxis == Axis.NONE) {
+                targetAxis = Axis.X;
+            }
+            grabbedAxis = targetAxis;
+            grabbedFace = Face.NONE;
+            objectPreview = SelectionObject3D.from(f.selectionPos1, f.selectionPos2);
+            resetAccum();
+            beginLineDrag(new Vec3d(objectPreview.centerX(), objectPreview.centerY(), objectPreview.centerZ()),
+                          axisUnit(grabbedAxis));
+            builderPendingBlocks = 0;
+            builderPendingDir = "";
+            resetRotateFlip();
+            String bt = f.builderTool == null ? "" : f.builderTool;
+            if ("move".equals(bt) || "clone".equals(bt)) {
+                GuiEditorPackets.builderSnapshot();
+            }
+            f.showToast(Text.translatable("gui.grab.move_toast", axisLabel(grabbedAxis)).getString(), false);
+            return true;
+        }
+    }
+
     // ------------------------------------------------------ ray-axis projection
 
     private static void beginLineDrag(Vec3d origin, Vec3d dir) {

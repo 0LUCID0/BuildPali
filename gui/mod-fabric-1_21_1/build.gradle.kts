@@ -138,6 +138,10 @@ dependencies {
         exclude(group = "net.fabricmc")
         exclude(group = "org.spongepowered")
     }
+    implementation(project(":gui:common")) {
+        exclude(group = "net.fabricmc")
+        exclude(group = "org.spongepowered")
+    }
 
     // 2. Core mod jar (dev 환경 compileOnly)
     val coreBuildDir = rootProject.projectDir.resolve("core/mod-fabric-1_21_1/build/libs")

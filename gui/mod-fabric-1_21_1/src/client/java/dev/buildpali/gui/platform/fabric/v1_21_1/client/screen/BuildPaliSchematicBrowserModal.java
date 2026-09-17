@@ -364,10 +364,10 @@ public final class BuildPaliSchematicBrowserModal {
                 0xFF1D4ED8
         ));
         UIButtonStyler.markCustomRenderer(pasteBtn);
-        tooltip(pasteBtn, Text.literal("Paste at detached 3D camera crosshair raycast position"));
+        tooltip(pasteBtn, Text.translatable("gui.schematic_browser.paste_tooltip"));
         actionRow.child(w(pasteBtn));
 
-        var deleteBtn = Components.button(Text.literal("🗑 " + Text.translatable("gui.panel.io.delete").getString()), b -> {
+        var deleteBtn = Components.button(Text.literal("🗑 ").append(Text.translatable("gui.panel.io.delete")), b -> {
             playClickSound();
             // 1순위 인스크린 확인 모달 연동
             if (mainScreen != null) {

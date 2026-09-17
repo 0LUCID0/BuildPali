@@ -44,7 +44,7 @@ public final class DeformStudioSection {
         // 1. 헤더
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         header.verticalAlignment(VerticalAlignment.CENTER);
-        LabelComponent title = Components.label(Text.literal("📐 기하 수식 변형 (Deform)"));
+        LabelComponent title = Components.label(Text.translatable("gui.deform.title"));
         title.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
         header.child(w(title));
         card.child(header);
@@ -58,22 +58,22 @@ public final class DeformStudioSection {
         canvasToolbar.verticalAlignment(VerticalAlignment.CENTER);
         canvasToolbar.gap(2);
 
-        LabelComponent lodLbl = Components.label(Text.literal("LOD:"));
+        LabelComponent lodLbl = Components.label(Text.translatable("gui.deform.lod"));
         lodLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         size(lodLbl, Sizing.content(), Sizing.fixed(14));
         canvasToolbar.child(w(lodLbl));
 
         ButtonComponent lod7Btn = Components.button(Text.literal("7²"), b -> canvas.setGridSize(7));
         size(lod7Btn, Sizing.fixed(24), Sizing.fixed(16));
-        tooltip(lod7Btn, Text.literal("저사양 모드 (7×7 격자)"));
+        tooltip(lod7Btn, Text.translatable("gui.deform.lod.low"));
 
         ButtonComponent lod9Btn = Components.button(Text.literal("9²"), b -> canvas.setGridSize(9));
         size(lod9Btn, Sizing.fixed(24), Sizing.fixed(16));
-        tooltip(lod9Btn, Text.literal("표준 모드 (9×9 격자)"));
+        tooltip(lod9Btn, Text.translatable("gui.deform.lod.standard"));
 
         ButtonComponent lod13Btn = Components.button(Text.literal("13²"), b -> canvas.setGridSize(13));
         size(lod13Btn, Sizing.fixed(28), Sizing.fixed(16));
-        tooltip(lod13Btn, Text.literal("고정밀 모드 (13×13 격자)"));
+        tooltip(lod13Btn, Text.translatable("gui.deform.lod.high"));
 
         canvasToolbar.child(w(lod7Btn));
         canvasToolbar.child(w(lod9Btn));
@@ -82,9 +82,9 @@ public final class DeformStudioSection {
         FlowLayout sp1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
         canvasToolbar.child(sp1);
 
-        ButtonComponent resetBtn = Components.button(Text.literal("⟲ 각도"), b -> canvas.resetView());
+        ButtonComponent resetBtn = Components.button(Text.translatable("gui.deform.reset_view"), b -> canvas.resetView());
         size(resetBtn, Sizing.fixed(38), Sizing.fixed(16));
-        tooltip(resetBtn, Text.literal("3D 뷰포트 회전 각도를 초기 상태로 리셋"));
+        tooltip(resetBtn, Text.translatable("gui.deform.reset_view.tooltip"));
         canvasToolbar.child(w(resetBtn));
 
         card.child(canvasToolbar);
@@ -126,7 +126,7 @@ public final class DeformStudioSection {
 
         FlowLayout presetHeader = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         presetHeader.verticalAlignment(VerticalAlignment.CENTER);
-        LabelComponent presetTitle = Components.label(Text.literal("📁 내 수식 프리셋"));
+        LabelComponent presetTitle = Components.label(Text.translatable("gui.deform.presets"));
         presetTitle.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         presetHeader.child(w(presetTitle));
 
@@ -138,7 +138,7 @@ public final class DeformStudioSection {
         newPresetRow.verticalAlignment(VerticalAlignment.CENTER);
         newPresetRow.gap(3);
 
-        TextBoxComponent presetNameBox = Components.textBox(Sizing.fill(100), "내 수식");
+        TextBoxComponent presetNameBox = Components.textBox(Sizing.fill(100), Text.translatable("gui.deform.presets.default_name").getString());
         size(presetNameBox, Sizing.fill(100), Sizing.fixed(18));
 
         FlowLayout presetListContainer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -150,7 +150,7 @@ public final class DeformStudioSection {
                 presetListContainer.clearChildren();
                 List<DeformPresetStore.Preset> presets = DeformPresetStore.getPresets();
                 if (presets.isEmpty()) {
-                    LabelComponent emptyLbl = Components.label(Text.literal("저장된 프리셋 없음 (자유롭게 저장 가능)"));
+                    LabelComponent emptyLbl = Components.label(Text.translatable("gui.deform.presets.empty"));
                     emptyLbl.color(Color.ofArgb(0xFF64748B));
                     presetListContainer.child(w(emptyLbl));
                 } else {
@@ -173,7 +173,7 @@ public final class DeformStudioSection {
                             this.run();
                         });
                         size(delBtn, Sizing.fixed(18), Sizing.fixed(18));
-                        tooltip(delBtn, Text.literal("프리셋 삭제"));
+                        tooltip(delBtn, Text.translatable("gui.deform.presets.delete"));
 
                         itemRow.child(w(loadBtn));
                         itemRow.child(w(delBtn));
@@ -183,16 +183,16 @@ public final class DeformStudioSection {
             }
         };
 
-        ButtonComponent savePresetBtn = Components.button(Text.literal("＋ 저장"), b -> {
+        ButtonComponent savePresetBtn = Components.button(Text.translatable("gui.deform.presets.save"), b -> {
             String name = presetNameBox.getText().trim();
-            if (name.isEmpty()) name = "수식 #" + (DeformPresetStore.count() + 1);
+            if (name.isEmpty()) name = Text.translatable("gui.deform.presets.default_name").getString() + " #" + (DeformPresetStore.count() + 1);
             DeformPresetStore.savePreset(name, boxX.getText(), boxY.getText(), boxZ.getText());
-            EditorState.get().showToast("프리셋 '" + name + "' 저장 완료", false);
+            EditorState.get().showToast(Text.translatable("gui.deform.presets.saved_toast", name).getString(), false);
             presetNameBox.setText("");
             rebuildPresetList.run();
         });
         size(savePresetBtn, Sizing.fixed(42), Sizing.fixed(18));
-        tooltip(savePresetBtn, Text.literal("현재 입력된 X', Y', Z' 수식을 새 프리셋으로 등록"));
+        tooltip(savePresetBtn, Text.translatable("gui.deform.presets.save.tooltip"));
 
         newPresetRow.child(w(presetNameBox));
         newPresetRow.child(w(savePresetBtn));
@@ -211,19 +211,19 @@ public final class DeformStudioSection {
 
         FlowLayout latexHeader = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         latexHeader.verticalAlignment(VerticalAlignment.CENTER);
-        LabelComponent latexTitle = Components.label(Text.literal("📜 LaTeX 표기"));
+        LabelComponent latexTitle = Components.label(Text.translatable("gui.deform.latex.title"));
         latexTitle.color(Color.ofArgb(0xFFCBD5E1));
 
-        ButtonComponent copyLatexBtn = Components.button(Text.literal("📋 복사"), b -> {
+        ButtonComponent copyLatexBtn = Components.button(Text.translatable("gui.deform.latex.copy"), b -> {
             String fullLatex = DeformMathConverter.toSystemLatex(boxX.getText(), boxY.getText(), boxZ.getText());
             MinecraftClient mc = MinecraftClient.getInstance();
             if (mc != null && mc.keyboard != null) {
                 mc.keyboard.setClipboard(fullLatex);
             }
-            EditorState.get().showToast("LaTeX 수식 코드가 복사되었습니다.", false);
+            EditorState.get().showToast(Text.translatable("gui.deform.latex.copied_toast").getString(), false);
         });
         size(copyLatexBtn, Sizing.fixed(46), Sizing.fixed(16));
-        tooltip(copyLatexBtn, Text.literal("표준 LaTeX 수식 코드를 클립보드로 복사"));
+        tooltip(copyLatexBtn, Text.translatable("gui.deform.latex.copy.tooltip"));
 
         latexHeader.child(w(latexTitle));
         FlowLayout sp2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
@@ -235,10 +235,10 @@ public final class DeformStudioSection {
         card.child(latexCard);
 
         // 6. 기하 변형 적용 버튼
-        ButtonComponent applyBtn = Components.button(Text.literal("🚀 기하 변형 적용 (Apply Deform)"), b -> {
+        ButtonComponent applyBtn = Components.button(Text.translatable("gui.deform.apply"), b -> {
             String expr = boxX.getText().trim() + ";" + boxY.getText().trim() + ";" + boxZ.getText().trim();
             EditCommandHelper.sendDeformCommand(expr);
-            EditorState.get().showToast("디폼 수식 적용: " + expr, false);
+            EditorState.get().showToast(Text.translatable("gui.deform.apply.toast", expr).getString(), false);
         });
         size(applyBtn, Sizing.fill(100), Sizing.fixed(22));
         card.child(w(applyBtn));

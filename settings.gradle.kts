@@ -41,6 +41,7 @@ include("terrain:mod-fabric-1_21_1")
 include("terrain:mod-forge-1_21_1")
 
 // GUI 모듈
+include("gui:common")
 include("gui:mod-fabric-1_21_1")
 include("gui:mod-forge-1_21_1")
 

@@ -17,6 +17,8 @@ import java.util.function.Supplier;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.EditorKeyActions;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.dock.DockZoneManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.focus.FocusManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
 import net.minecraft.client.gui.widget.EditBoxWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 
@@ -178,6 +180,10 @@ public final class MainScreenInputCoordinator {
         }
 
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            if (SelectionGrabHandler.isGrabbing()) {
+                SelectionGrabHandler.cancelGrab();
+                return true;
+            }
             if (closeTransientModals()) return true;
         }
 
@@ -300,6 +306,62 @@ public final class MainScreenInputCoordinator {
             }
         }
 
+
+        // ── 3D Viewport Gizmo Shortcuts (Blender-style G, E, X/Y/Z) ──
+        if (!textInputFocused() && !inputFocused && !modalCoordinator.isAnyModalOpen()) {
+            if (SelectionGrabHandler.isGrabbing()) {
+                if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_SPACE) {
+                    SelectionGrabHandler.endGrab();
+                    return true;
+                }
+                if (keyCode == GLFW.GLFW_KEY_X && (modifiers == 0 || (modifiers & GLFW.GLFW_MOD_SHIFT) != 0)) {
+                    SelectionGrabHandler.setAxisConstraint(SelectionGrabHandler.Axis.X);
+                    return true;
+                }
+                if (keyCode == GLFW.GLFW_KEY_Y && (modifiers == 0 || (modifiers & GLFW.GLFW_MOD_SHIFT) != 0)) {
+                    SelectionGrabHandler.setAxisConstraint(SelectionGrabHandler.Axis.Y);
+                    return true;
+                }
+                if (keyCode == GLFW.GLFW_KEY_Z && (modifiers == 0 || (modifiers & GLFW.GLFW_MOD_SHIFT) != 0)) {
+                    SelectionGrabHandler.setAxisConstraint(SelectionGrabHandler.Axis.Z);
+                    return true;
+                }
+            }
+
+            boolean inViewportZone = (screen.getActivePanelZone() == PanelZone.VIEWPORT)
+                    || ViewportRaycastManager.isCursorInViewport();
+
+            if (inViewportZone) {
+                if (keyCode == GLFW.GLFW_KEY_G && (modifiers == 0 || (modifiers & GLFW.GLFW_MOD_SHIFT) != 0)) {
+                    if (SelectionGrabHandler.isGrabbing()) {
+                        SelectionGrabHandler.endGrab();
+                    } else {
+                        SelectionGrabHandler.startGrabFromKeyboard(false);
+                    }
+                    return true;
+                }
+                if (keyCode == GLFW.GLFW_KEY_E && modifiers == 0) {
+                    if (SelectionGrabHandler.isGrabbing()) {
+                        SelectionGrabHandler.endGrab();
+                    } else {
+                        SelectionGrabHandler.startGrabFromKeyboard(true);
+                    }
+                    return true;
+                }
+                if (keyCode == GLFW.GLFW_KEY_X && modifiers == 0) {
+                    SelectionGrabHandler.setAxisConstraint(SelectionGrabHandler.Axis.X);
+                    return true;
+                }
+                if (keyCode == GLFW.GLFW_KEY_Y && modifiers == 0) {
+                    SelectionGrabHandler.setAxisConstraint(SelectionGrabHandler.Axis.Y);
+                    return true;
+                }
+                if (keyCode == GLFW.GLFW_KEY_Z && modifiers == 0) {
+                    SelectionGrabHandler.setAxisConstraint(SelectionGrabHandler.Axis.Z);
+                    return true;
+                }
+            }
+        }
 
         // Editor keymap (undo/redo/rotate/flip/deselect). Not while typing: a focused text
         // box or the chat input gets its letters, and modals keep their own keys.

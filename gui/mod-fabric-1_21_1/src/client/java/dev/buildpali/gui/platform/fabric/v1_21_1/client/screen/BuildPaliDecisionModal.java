@@ -52,59 +52,56 @@ public final class BuildPaliDecisionModal {
             Runnable onClose
     ) {
         this.mainScreen = mainScreen;
-        this.title = title == null ? "Confirmation" : title;
+        this.title = title == null ? "gui.modal.confirm.title" : title;
         this.headline = headline == null ? "" : headline;
         this.detailLine1 = detailLine1 == null ? "" : detailLine1;
         this.detailLine2 = detailLine2 == null ? "" : detailLine2;
-        this.confirmLabel = confirmLabel == null ? "Confirm" : confirmLabel;
-        this.cancelLabel = cancelLabel == null ? "Cancel" : cancelLabel;
+        this.confirmLabel = confirmLabel == null ? "gui.button.confirm_text" : confirmLabel;
+        this.cancelLabel = cancelLabel == null ? "gui.button.cancel" : cancelLabel;
         this.accentColor = accentColor != 0 ? accentColor : 0xFFE11D48;
         this.onConfirm = onConfirm;
         this.onCancel = onCancel;
         this.onClose = onClose;
     }
 
+    private static Text resolveText(String str) {
+        if (str == null || str.isEmpty()) return Text.empty();
+        if (str.startsWith("gui.") || str.startsWith("key.") || str.startsWith("category.")) {
+            return Text.translatable(str);
+        }
+        return Text.literal(str);
+    }
+
     public FlowLayout buildModal() {
         int sw = 854, sh = 480;
         var win = net.minecraft.client.MinecraftClient.getInstance().getWindow();
         if (win != null) { sw = win.getScaledWidth(); sh = win.getScaledHeight(); }
-        overlay = Containers.verticalFlow(Sizing.fixed(sw), Sizing.fixed(sh));
-        overlay.positioning(Positioning.absolute(0, 0));
-        overlay.surface(Surface.BLANK); // ScreenDimRenderer handles dimming
-        overlay.horizontalAlignment(HorizontalAlignment.CENTER);
-        overlay.verticalAlignment(VerticalAlignment.CENTER);
-        ignoreFirstBackdropClick = true;
 
-        overlay.mouseDown().subscribe((x, y, btn) -> {
-            if (ignoreFirstBackdropClick) {
-                ignoreFirstBackdropClick = false;
-                return true;
-            }
-            handleCancel();
-            return true;
-        });
+        // 3D 뷰포트 대비 적응형 카드 너비 계산 (최소 300 ~ 최대 440, 화면의 38% 보간)
+        int cardW = AdaptiveContainer.resolveResponsiveWidth(sw, 0.38, 300, 440);
+        int pad = 12;
+        int innerW = cardW - (pad * 2);
 
-        // 다이얼로그 카드 (창 크기 비례 적응형 너비 산출)
-        int cardW = AdaptiveContainer.resolveResponsiveWidth(0.40, 240, 420);
-        int innerW = Math.max(120, cardW - 24); // 좌우 패딩 12px씩 제외
+        overlay = Containers.horizontalFlow(Sizing.fill(100), Sizing.fill(100));
+        overlay.alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
+        overlay.surface(Surface.flat(0x77000000));
 
         FlowLayout card = AdaptiveContainer.fluidCard(cardW);
+        card.padding(Insets.of(pad));
+        card.gap(10);
         card.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
-        card.padding(Insets.of(12));
-        card.gap(8);
-        card.mouseDown().subscribe((x, y, btn) -> true);
 
-        // 1. 헤더 (아이콘 + 타이틀 + ✖ 버튼)
+        // 1. 헤더 (경고 아이콘 + 타이틀 + 닫기 버튼)
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         header.verticalAlignment(VerticalAlignment.CENTER);
 
         int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 18 + 6, 60, 92);
-        var titleLbl = Components.label(Text.literal("⚠️ " + title));
+        var titleLbl = Components.label(Text.literal("⚠️ ").append(resolveText(title)));
         titleLbl.color(Color.ofArgb(accentColor));
         titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
-        var closeBtn = Components.button(Text.literal("✖"), b -> handleCancel());
+        var closeBtn = Components.button(Text.literal("✕"), b -> handleCancel());
         size(closeBtn, Sizing.fixed(18), Sizing.fixed(18));
         closeBtn.renderer(EditorStyle.button());
         UIButtonStyler.markCustomRenderer(closeBtn);
@@ -113,19 +110,19 @@ public final class BuildPaliDecisionModal {
 
         // 2. 바디 내용
         if (!headline.isEmpty()) {
-            var headLbl = Components.label(Text.literal(headline));
+            var headLbl = Components.label(resolveText(headline));
             headLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
             card.child(w(headLbl));
         }
 
         if (!detailLine1.isEmpty()) {
-            var d1 = Components.label(Text.literal(detailLine1));
+            var d1 = Components.label(resolveText(detailLine1));
             d1.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             card.child(w(d1));
         }
 
         if (!detailLine2.isEmpty()) {
-            var d2 = Components.label(Text.literal(detailLine2));
+            var d2 = Components.label(resolveText(detailLine2));
             d2.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             card.child(w(d2));
         }
@@ -137,12 +134,12 @@ public final class BuildPaliDecisionModal {
         actions.gap(6);
         actions.verticalAlignment(VerticalAlignment.CENTER);
 
-        var cancelBtn = Components.button(Text.literal(cancelLabel), b -> handleCancel());
+        var cancelBtn = Components.button(resolveText(cancelLabel), b -> handleCancel());
         size(cancelBtn, Sizing.fill(actionBtnFill), Sizing.fixed(22));
         cancelBtn.renderer(EditorStyle.button());
         actions.child(w(cancelBtn));
 
-        var confirmBtn = Components.button(Text.literal(confirmLabel), b -> handleConfirm());
+        var confirmBtn = Components.button(resolveText(confirmLabel), b -> handleConfirm());
         size(confirmBtn, Sizing.fill(actionBtnFill), Sizing.fixed(22));
         confirmBtn.renderer(ButtonComponent.Renderer.flat(
                 accentColor,

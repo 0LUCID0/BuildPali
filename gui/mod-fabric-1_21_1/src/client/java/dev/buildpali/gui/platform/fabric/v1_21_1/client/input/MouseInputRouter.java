@@ -60,6 +60,11 @@ public final class MouseInputRouter {
             return true;
         }
 
+        if (button == 1 && SelectionGrabHandler.isGrabbing()) {
+            SelectionGrabHandler.cancelGrab();
+            return true;
+        }
+
         if (handlePropertiesPanelClick(mouseX, mouseY, tabManagers)) return true;
 
         if (button == 0) {
@@ -93,22 +98,6 @@ public final class MouseInputRouter {
 
             if (MenuBarClickHandler.handleMenuClick(mouseX, mouseY, client.textRenderer,
                 stateManager, contextMenuActionHandler::handleMenuItemClick)) return true;
-
-            if (client.currentScreen != null &&
-                PanelClickHandler.handleFunctionalBlockButtonClick(mouseX, mouseY,
-                tabManagers.get(1), client.currentScreen.width, client.currentScreen.height)) return true;
-
-            if (PanelClickHandler.handleHandSwapButtonClick(mouseX, mouseY, tabManagers.toArray(new TabManager[0])))
-                return true;
-
-            TabManager leftTabManager = tabStateManager.getTabManager("left");
-            TabManager rightTabManager = tabStateManager.getTabManager("right");
-
-            if (CreativePanelClickHandler.handleCreativeItemClick(mouseX, mouseY, button,
-                leftTabManager, null, client.textRenderer, this::setAllTabManagersFocused)) return true;
-
-            if (CreativePanelClickHandler.handleCreativeItemClick(mouseX, mouseY, button,
-                null, rightTabManager, client.textRenderer, this::setAllTabManagersFocused)) return true;
 
             if (handleTabClicks(mouseX, mouseY, tabManagers)) return true;
 
@@ -357,6 +346,10 @@ public final class MouseInputRouter {
     public boolean handleMouseRelease(double mouseX, double mouseY, int button, List<TabManager> tabManagers) {
         if (button == 0 && SelectionGrabHandler.isGrabbing()) {
             SelectionGrabHandler.endGrab();
+            return true;
+        }
+        if (button == 1 && SelectionGrabHandler.isGrabbing()) {
+            SelectionGrabHandler.cancelGrab();
             return true;
         }
 

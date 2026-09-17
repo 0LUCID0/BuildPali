@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
+import dev.buildpali.gui.common.layout.ResponsiveLayoutMath;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Sizing;
@@ -61,24 +62,11 @@ public final class AdaptiveContainer {
      * - 대형 화면 (> 800px): defaultRatio 유지 및 maxW 캡 적용으로 안정적인 시각적 비례 유지
      */
     public static int resolveResponsiveWidth(int screenW, double defaultRatio, int minW, int maxW) {
-        int safeMargin = 24; // 좌우 각각 최소 12px 안전 여백 보장
-        int safeMax = Math.max(160, screenW - safeMargin);
-
-        double effectiveRatio = defaultRatio;
-        if (screenW <= 480) {
-            effectiveRatio = Math.max(defaultRatio, 0.90);
-        } else if (screenW <= 800) {
-            double t = (screenW - 480.0) / (800.0 - 480.0);
-            effectiveRatio = Math.max(defaultRatio, 0.90 - t * (0.90 - defaultRatio));
-        }
-
-        int targetW = (int) Math.round(screenW * effectiveRatio);
-        targetW = Math.max(Math.min(minW, safeMax), Math.min(maxW, targetW));
-        return Math.min(targetW, safeMax);
+        return ResponsiveLayoutMath.resolveResponsiveWidth(screenW, defaultRatio, minW, maxW);
     }
 
     public static int resolveResponsiveWidth(double defaultRatio, int minW, int maxW) {
-        return resolveResponsiveWidth(getScreenWidth(), defaultRatio, minW, maxW);
+        return ResponsiveLayoutMath.resolveResponsiveWidth(getScreenWidth(), defaultRatio, minW, maxW);
     }
 
     /**
@@ -92,10 +80,7 @@ public final class AdaptiveContainer {
      * @return Sizing.fill에 직접 대입 가능한 정수 백분율
      */
     public static int fillRemainingPercent(int containerWidth, int fixedElementsWidth, int minPercent, int maxPercent) {
-        if (containerWidth <= fixedElementsWidth) return minPercent;
-        int remaining = containerWidth - fixedElementsWidth;
-        int percent = (int) Math.floor((double) remaining / containerWidth * 100.0);
-        return Math.max(minPercent, Math.min(maxPercent, percent));
+        return ResponsiveLayoutMath.fillRemainingPercent(containerWidth, fixedElementsWidth, minPercent, maxPercent);
     }
 
     /**
@@ -108,11 +93,7 @@ public final class AdaptiveContainer {
      * @return Sizing.fill에 직접 대입 가능한 정수 백분율
      */
     public static int fillColumnsPercent(int containerWidth, int columnCount, int gapPx) {
-        if (columnCount <= 0 || containerWidth <= 0) return 100;
-        int totalGaps = (columnCount - 1) * gapPx;
-        int available = Math.max(0, containerWidth - totalGaps);
-        int percent = (int) Math.floor((double) available / columnCount / containerWidth * 100.0);
-        return Math.max(1, Math.min(100 / columnCount, percent));
+        return ResponsiveLayoutMath.fillColumnsPercent(containerWidth, columnCount, gapPx);
     }
 
     /**
