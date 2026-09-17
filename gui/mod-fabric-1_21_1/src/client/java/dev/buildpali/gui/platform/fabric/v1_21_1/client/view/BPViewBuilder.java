@@ -119,7 +119,7 @@ public class BPViewBuilder {
         final IntFunction<String> disp = v ->
                 dispDecimals > 0 ? String.format("%." + dispDecimals + "f", v * dispScale) : String.valueOf(v);
 
-        DiscreteSliderComponent slider = Components.discreteSlider(Sizing.expand(), min, max)
+        DiscreteSliderComponent slider = new io.wispforest.owo.ui.component.NonScrollableDiscreteSlider(Sizing.expand(), min, max)
                 .setFromDiscreteValue(val[0]).decimalPlaces(0);
         slider.message(v -> Text.empty());
 
@@ -234,7 +234,7 @@ public class BPViewBuilder {
         final int[] idx = { nearestStopIndex(table, current) };
         final boolean[] updating = { false };
 
-        DiscreteSliderComponent slider = Components.discreteSlider(Sizing.expand(), 0, n - 1)
+        DiscreteSliderComponent slider = new io.wispforest.owo.ui.component.NonScrollableDiscreteSlider(Sizing.expand(), 0, n - 1)
                 .setFromDiscreteValue(idx[0]).decimalPlaces(0);
         slider.message(v -> Text.empty());
 

@@ -64,7 +64,7 @@ public final class BPUI {
 
     /** 단계별 슬라이더 생성 */
     public static Component discreteSlider(int width, int min, int max, int initialVal, Consumer<Integer> onChanged) {
-        DiscreteSliderComponent slider = Components.discreteSlider(Sizing.fixed(width), min, max);
+        DiscreteSliderComponent slider = new io.wispforest.owo.ui.component.NonScrollableDiscreteSlider(Sizing.fixed(width), min, max);
         slider.setFromDiscreteValue(initialVal);
         if (onChanged != null) {
             slider.onChanged().subscribe(val -> onChanged.accept((int) Math.round(val)));
