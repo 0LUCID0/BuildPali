@@ -122,7 +122,7 @@ class BlockChangeTableTest {
         RecordingBulk world = new RecordingBulk();
         cs.revert(world);
         assertEquals(10_000, world.written.size());
-        assertTrue(world.runs >= 3, "runs of at most 4096: " + world.runs);
+        assertTrue(world.runs >= 2, "runs of at most 8192: " + world.runs);
         // newest first: a column goes back top down, each heightmap search stopping one block lower
         assertEquals(new BlockPos3i(9_999, 70, -9_999), world.written.get(0).pos);
         assertSame(DIRT, world.written.get(0).block);
@@ -199,7 +199,7 @@ class BlockChangeTableTest {
         @Override
         public int writeBulk(long[] positions, int[] ids, Block[] palette, int from, int to, ChangeSink changes) {
             runs++;
-            assertTrue(to - from <= 4096);
+            assertTrue(to - from <= 8192);
             for (int i = from; i < to; i++) {
                 long p = positions[i];
                 written.add(new Write(new BlockPos3i(PackedPos.unpackX(p), PackedPos.unpackY(p), PackedPos.unpackZ(p)), palette[ids[i]]));

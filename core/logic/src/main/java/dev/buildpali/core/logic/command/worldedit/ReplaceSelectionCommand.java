@@ -6,6 +6,7 @@ import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.mask.Mask;
 import dev.buildpali.core.logic.edit.mask.MaskParser;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.logic.pos.PackedPos;
 
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -87,23 +88,21 @@ public class ReplaceSelectionCommand implements SelectionCommand {
         }
 
         SelectionCommandContext.SelectionBounds bounds = context.getBounds();
-        int replacedCount = 0;
+        int[] replacedCount = {0};
 
-        for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
-            for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
-                for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
-                    BlockPos3i pos = BlockPos3i.of(x, y, z);
-                    Block currentBlock = context.getWorldAccess().getBlock(pos);
-                    String currentId = currentBlock == null ? "minecraft:air" : currentBlock.getId();
-                    if (!from.test(pos, currentId)) continue;
-                    // the pattern gets the block just read (^type keeps its state)
-                    context.getSession().setBlockWithPattern(pos, toPatternParsed, currentBlock);
-                    replacedCount++;
-                }
-            }
-        }
+        // a section at a time (see PackedPos.forEachBySection): a section whose every block matches is replaced whole
+        PackedPos.forEachBySection(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ(),
+            (x, y, z) -> {
+                BlockPos3i pos = BlockPos3i.of(x, y, z);
+                Block currentBlock = context.getWorldAccess().getBlock(pos);
+                String currentId = currentBlock == null ? "minecraft:air" : currentBlock.getId();
+                if (!from.test(pos, currentId)) return;
+                // the pattern gets the block just read (^type keeps its state)
+                context.getSession().setBlockWithPattern(pos, toPatternParsed, currentBlock);
+                replacedCount[0]++;
+            });
 
-        final int count = replacedCount;
+        final int count = replacedCount[0];
         return context.getSession().commit().thenApply(result ->
             new CommandResult(true, String.format(
                 "Replaced %d blocks (%s → %s)", count, fromPattern, toPattern

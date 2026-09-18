@@ -382,7 +382,8 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
      * once: the chunk and section looked up as the run enters them, each palette entry's state worked out once, no
      * block objects made (the one before is the state's), the chunk marked for saving and our copies of it outdated
      * once, and mobs asked to re-path once for the run (vanilla asks every loaded mob, for every block). A block entity
-     * on either side, or a block carrying its data, goes vanilla's way. On the server thread.
+     * on either side, or a block carrying its data, goes vanilla's way. A section the run fills with one block, all 4096
+     * of its places, is replaced whole ({@link #fillSection}). On the server thread.
      */
     private int writeBulkNow(long[] positions, int[] ids, Block[] palette, int from, int to, BulkBlockWriter.ChangeSink changes) {
         int bottom = world.getBottomY(), top = world.getTopY();
@@ -399,8 +400,9 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
         // the chunk's heightmaps, looked up once per chunk (Chunk.getHeightmap was a map lookup per block, four times)
         Heightmap[] heightmaps = new Heightmap[HEIGHTMAPS.length];
         // the chunk's light checks, handed to the light engine as one task (see checkLight)
-        long[] lightChecks = new long[256];
-        int lightCount = 0;
+        LightChecks lightChecks = new LightChecks();
+        long lastSection = Long.MIN_VALUE;
+        long[] cells = new long[64];
         BlockState lastOldPoi = null;
         boolean oldIsPoi = false;
         ChunkSection section = null;
@@ -437,8 +439,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
             long ck = ChunkPos.toLong(x >> 4, z >> 4);
             if (ck != chunkKey) {
                 if (chunkChanged) chunkWritten(chunk, chunkKey);
-                if (lightCount > 0) checkLight(light, chunkKey, lightChecks, lightCount);
-                lightCount = 0;
+                checkLight(light, chunkKey, lightChecks);
                 chunk = world.getChunk(x >> 4, z >> 4);
                 chunkKey = ck;
                 chunkChanged = false;
@@ -449,6 +450,30 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
             if (si != sectionIndex) {
                 section = chunk.getSection(si);
                 sectionIndex = si;
+            }
+            long sectionKey = p & PackedPos.SECTION_MASK;
+            if (sectionKey != lastSection) {   // a section's first block here: are all 4096 next, and all this block?
+                lastSection = sectionKey;
+                if (to - i >= 4096 && !st.hasBlockEntity() && fillsSection(positions, ids, i, cells)) {
+                    int changed = fillSection(chunk, si, st, block, positions, i, heightmaps, lightChecks, lighting, changes);
+                    if (changed >= 0) {
+                        if (changed > 0) {
+                            chunkChanged = true;
+                            int bx = x & ~15, by = y & ~15, bz = z & ~15;
+                            minX = Math.min(minX, bx);
+                            minY = Math.min(minY, by);
+                            minZ = Math.min(minZ, bz);
+                            maxX = Math.max(maxX, bx + 15);
+                            maxY = Math.max(maxY, by + 15);
+                            maxZ = Math.max(maxZ, bz + 15);
+                        }
+                        wrote += 4096;
+                        handled += 4095;
+                        i += 4095;
+                        sectionIndex = Integer.MIN_VALUE;   // a new section object in the chunk now
+                        continue;
+                    }
+                }
             }
             int lx = x & 15, ly = y & 15, lz = z & 15;
             BlockState old = section.getBlockState(lx, ly, lz);
@@ -468,8 +493,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
             if (ChunkLightProvider.needsLightUpdate(chunk, bp, old, st)) {
                 chunk.getChunkSkyLight().isSkyLightAccessible(chunk, lx, y, lz);
                 if (lighting == SideEffects.State.ON) {
-                    if (lightCount == lightChecks.length) lightChecks = Arrays.copyOf(lightChecks, lightCount * 2);
-                    lightChecks[lightCount++] = bp.asLong();
+                    lightChecks.add(bp.asLong());
                 } else if (lighting == SideEffects.State.DELAYED) {
                     DeferredLighting.add(world, bp);
                 }
@@ -499,7 +523,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
             if (z > maxZ) maxZ = z;
         }
         if (chunkChanged) chunkWritten(chunk, chunkKey);
-        if (lightCount > 0) checkLight(light, chunkKey, lightChecks, lightCount);
+        checkLight(light, chunkKey, lightChecks);
         placed.addAndGet(wrote);
         if (minX <= maxX && effects.on(SideEffects.Effect.ENTITY_AI)) repathMobs(minX, minY, minZ, maxX, maxY, maxZ);
         return handled;
@@ -511,8 +535,10 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
      * by the engine's own block and sky light providers, at the same stage (after the chunk's pending light updates), in
      * a task of ServerLightingProvider.enqueue(x, z) for the chunk: on the light thread.
      */
-    private static void checkLight(net.minecraft.world.chunk.light.LightingProvider light, long chunkKey, long[] checks, int n) {
-        final long[] positions = Arrays.copyOf(checks, n);
+    private static void checkLight(net.minecraft.world.chunk.light.LightingProvider light, long chunkKey, LightChecks checks) {
+        if (checks.size == 0) return;
+        final long[] positions = Arrays.copyOf(checks.positions, checks.size);
+        checks.size = 0;
         if (!(light instanceof net.minecraft.server.world.ServerLightingProvider server)) {
             BlockPos.Mutable m = new BlockPos.Mutable();
             for (long p : positions) light.checkBlock(m.set(p));
@@ -533,6 +559,121 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
                 skyLight.checkBlock(m);
             }
         });
+    }
+
+    /** A chunk's light checks so far (see {@link #checkLight}). */
+    private static final class LightChecks {
+        long[] positions = new long[256];
+        int size;
+
+        void add(long pos) {
+            if (size == positions.length) positions = Arrays.copyOf(positions, size * 2);
+            positions[size++] = pos;
+        }
+    }
+
+    /**
+     * Whether {@code positions[from..from+4096)} are all 4096 places of one section, each to get {@code ids[from]}.
+     * {@code cells} (64 longs) marks the places seen: a place twice means another is missing.
+     */
+    private static boolean fillsSection(long[] positions, int[] ids, int from, long[] cells) {
+        long section = positions[from] & PackedPos.SECTION_MASK;
+        int id = ids[from];
+        Arrays.fill(cells, 0L);
+        for (int k = from, end = from + 4096; k < end; k++) {
+            long p = positions[k];
+            if ((p & PackedPos.SECTION_MASK) != section || ids[k] != id) return false;
+            int local = (int) ((p >>> 30) & 0xF00 | (p & 15) << 4 | (p >>> 12) & 15);   // x << 8 | y << 4 | z
+            long bit = 1L << local;
+            if ((cells[local >>> 6] & bit) != 0) return false;
+            cells[local >>> 6] |= bit;
+        }
+        return true;
+    }
+
+    /**
+     * FastAsyncWorldEdit's way for a section an edit fills with one block: a new section of that block put in the old
+     * one's place, instead of 4096 writes into it. The blocks it had are read, for history, the light checks, the
+     * clients and points of interest, as {@link #writeBulkNow} reads them; the heightmaps and the sky light's surface
+     * are brought up to date a column at a time, not a block at a time, to what the block-by-block way leaves.
+     * A section with a block entity in it is left to the block-by-block way (-1). On the server thread.
+     *
+     * @return how many of the section's blocks changed, or -1: not done
+     */
+    private int fillSection(WorldChunk chunk, int si, BlockState st, Block block, long[] positions, int from,
+                            Heightmap[] heightmaps, LightChecks lightChecks, SideEffects.State lighting,
+                            BulkBlockWriter.ChangeSink changes) {
+        ChunkSection old = chunk.getSection(si);
+        if (old.hasAny(BlockState::hasBlockEntity)) return -1;
+        var chunks = world.getChunkManager();
+        boolean poi = PointOfInterestTypes.isPointOfInterest(st) || old.hasAny(PointOfInterestTypes::isPointOfInterest);
+        BlockPos.Mutable bp = new BlockPos.Mutable();
+        BlockState lastOld = null;
+        Block lastOldBlock = null;
+        int changed = 0;
+        for (int k = from, end = from + 4096; k < end; k++) {
+            long p = positions[k];
+            int x = PackedPos.unpackX(p), y = PackedPos.unpackY(p), z = PackedPos.unpackZ(p);
+            BlockState was = old.getBlockState(x & 15, y & 15, z & 15);
+            if (was == st) continue;
+            changed++;
+            bp.set(x, y, z);
+            if (ChunkLightProvider.needsLightUpdate(chunk, bp, was, st)) {
+                if (lighting == SideEffects.State.ON) {
+                    lightChecks.add(bp.asLong());
+                } else if (lighting == SideEffects.State.DELAYED) {
+                    DeferredLighting.add(world, bp);
+                }
+            }
+            chunks.markForUpdate(bp);
+            if (poi) world.onBlockChanged(bp.toImmutable(), was, st);
+            if (changes != null) {
+                if (was != lastOld) {
+                    lastOld = was;
+                    lastOldBlock = BLOCK_OF_STATE.computeIfAbsent(was, FabricWorldAccess::blockOf);
+                }
+                changes.changed(p, lastOldBlock, block);
+            }
+        }
+        if (changed == 0) return 0;
+
+        ChunkSection filled = new ChunkSection(
+            new PalettedContainer<>(net.minecraft.block.Block.STATE_IDS, st, PalettedContainer.PaletteProvider.BLOCK_STATE),
+            old.getBiomeContainer());
+        chunk.getSectionArray()[si] = filled;
+        int bottom = chunk.sectionIndexToCoord(si) << 4, top = bottom + 15;
+        if (old.isEmpty() != filled.isEmpty()) {
+            chunks.getLightingProvider().setSectionStatus(
+                bp.set(chunk.getPos().getStartX(), bottom, chunk.getPos().getStartZ()), filled.isEmpty());
+        }
+        // Heightmaps. The fill's block counts (a solid one): the column's top is at least the section's. It does not
+        // (air): a top the section held goes down to the next block below that counts, which trackUpdate looks for.
+        for (int h = 0; h < heightmaps.length; h++) {
+            Heightmap map = heightmaps[h];
+            boolean counts = HEIGHTMAPS[h].getBlockPredicate().test(st);
+            for (int lx = 0; lx < 16; lx++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    if (counts) {
+                        map.trackUpdate(lx, top, lz, st);
+                    } else {
+                        int below = map.get(lx, lz) - 1;
+                        if (below >= bottom && below <= top) map.trackUpdate(lx, below, lz, st);
+                    }
+                }
+            }
+        }
+        // The sky light's surface (the highest face that stops light) as a block-by-block write leaves it: the section's
+        // top face and the one under it first; then, if the surface is in the section or under it, the face it is on
+        // (each face inside is as the one under the top now) or the section's bottom face.
+        var sky = chunk.getChunkSkyLight();
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                sky.isSkyLightAccessible(chunk, lx, top, lz);
+                int surface = sky.get(lx, lz);
+                if (surface < top) sky.isSkyLightAccessible(chunk, lx, surface <= bottom ? bottom : surface - 1, lz);
+            }
+        }
+        return changed;
     }
 
     /** One block of a run the vanilla way (block entities, block data), what was there recorded first. */

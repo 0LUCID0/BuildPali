@@ -292,11 +292,10 @@ public class BatchQueueImpl implements BatchQueue {
 
     private CompletableFuture<BatchResult> submitSplitBatches(BatchOperation batch, PackedBatchData data) {
         List<CompletableFuture<BatchResult>> partFutures = new ArrayList<>();
-        int partCount = (data.total + MICRO_BATCH_SIZE - 1) / MICRO_BATCH_SIZE;
 
-        for (int part = 0; part < partCount; part++) {
-            int start = part * MICRO_BATCH_SIZE;
-            int end = Math.min(start + MICRO_BATCH_SIZE, data.total);
+        // parts cut between sections, not in one: a section's blocks reach the writer together (see PackedPos.runEnd)
+        for (int start = 0, end; start < data.total; start = end) {
+            end = PackedPos.runEnd(data.positions, start, data.total, MICRO_BATCH_SIZE);
             int len = end - start;
 
             long[] partPos = new long[len];
@@ -485,7 +484,7 @@ public class BatchQueueImpl implements BatchQueue {
                 if (rateLimitBps == 0 || System.nanoTime() - start >= allowed) break;   // paused, or the tick is spent
                 int total = qb.size();
                 if (qb.next < total) {
-                    int end = Math.min(qb.next + MICRO_BATCH_SIZE, total);
+                    int end = PackedPos.runEnd(qb.packedPositions, qb.next, total, MICRO_BATCH_SIZE);
                     try {
                         processBlockRange(qb, qb.next, end, qb.success, qb.failure, qb.stats);
                     } catch (Exception e) {

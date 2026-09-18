@@ -69,7 +69,8 @@ public class ChunkBatcher {
      * As {@link #batchByChunk}, into {@link PackedBatchOperation}s: each chunk's positions and palette ids go straight into
      * arrays, chunks in the order they first came. No object per change (batchByChunk made a chunk key and a copy of each
      * change, and the queue then packed them again), and a block's palette id is looked up once per run of it (a set's
-     * stone), not once per change.
+     * stone), not once per change. In a chunk the changes go a section at a time, from the bottom up, each section's in
+     * the order they came: a bulk writer then gets a section's blocks together, and replaces a whole one at once.
      */
     public static List<BatchOperation> packByChunk(
             List<? extends BatchOperation.BlockChange> changes,
@@ -107,8 +108,8 @@ public class ChunkBatcher {
         List<BatchOperation> batches = new ArrayList<>(chunks.size());
         for (Packing c : chunks.values()) {
             String batchId = sourceId + "-chunk-" + c.cx + "-" + c.cz + "-" + SEQUENCE.getAndIncrement();
-            batches.add(new PackedBatchOperation(batchId, sourceId, basePriority,
-                Arrays.copyOf(c.positions, c.size), Arrays.copyOf(c.ids, c.size)));
+            c.bySection();
+            batches.add(new PackedBatchOperation(batchId, sourceId, basePriority, c.positions, c.ids));
         }
         return batches;
     }
@@ -133,6 +134,34 @@ public class ChunkBatcher {
             positions[size] = pos;
             ids[size] = id;
             size++;
+        }
+
+        /** Trims the arrays and puts the changes in section order (bottom up; a stable sort: repeats keep their order). */
+        void bySection() {
+            int[] start = new int[257];   // a section's y (-128..127, PackedPos' 12-bit y) + 128, then where it starts
+            boolean inOrder = true;
+            int last = 0;
+            for (int i = 0; i < size; i++) {
+                int s = (dev.buildpali.core.logic.pos.PackedPos.unpackY(positions[i]) >> 4) + 128;
+                start[s + 1]++;
+                if (s < last) inOrder = false;
+                last = s;
+            }
+            if (inOrder) {
+                positions = Arrays.copyOf(positions, size);
+                ids = Arrays.copyOf(ids, size);
+                return;
+            }
+            for (int s = 0; s < 256; s++) start[s + 1] += start[s];
+            long[] p = new long[size];
+            int[] d = new int[size];
+            for (int i = 0; i < size; i++) {
+                int at = start[(dev.buildpali.core.logic.pos.PackedPos.unpackY(positions[i]) >> 4) + 128]++;
+                p[at] = positions[i];
+                d[at] = ids[i];
+            }
+            positions = p;
+            ids = d;
         }
     }
 

@@ -3,6 +3,7 @@ package dev.buildpali.core.logic.command.worldedit;
 import dev.buildpali.api.edit.pattern.Pattern;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
+import dev.buildpali.core.logic.pos.PackedPos;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -61,22 +62,16 @@ public class SetSelectionCommand implements SelectionCommand {
         }
 
         SelectionCommandContext.SelectionBounds bounds = context.getBounds();
-        int blockCount = 0;
+        int[] blockCount = {0};
 
-        // Fill selection with pattern
-        for (int x = bounds.minX(); x <= bounds.maxX(); x++) {
-            for (int y = bounds.minY(); y <= bounds.maxY(); y++) {
-                for (int z = bounds.minZ(); z <= bounds.maxZ(); z++) {
-                    context.getSession().setBlockWithPattern(
-                        BlockPos3i.of(x, y, z),
-                        pattern
-                    );
-                    blockCount++;
-                }
-            }
-        }
+        // Fill selection with pattern, a section at a time: a section the fill covers is replaced whole
+        PackedPos.forEachBySection(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ(),
+            (x, y, z) -> {
+                context.getSession().setBlockWithPattern(BlockPos3i.of(x, y, z), pattern);
+                blockCount[0]++;
+            });
 
-        final int count = blockCount;
+        final int count = blockCount[0];
         return context.getSession().commit().thenApply(result ->
             new CommandResult(true, String.format(
                 "Set %d blocks", count

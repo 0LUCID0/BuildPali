@@ -22,8 +22,8 @@ public class ChangeSetImpl implements ChangeSet {
     /** Packed (see BlockChangeTable): a big edit's history was three objects and a hash-table insert per block. */
     private final BlockChangeTable blockChanges;
     private final List<EntityChange> entityChanges;
-    /** Blocks an undo or redo hands a bulk writer at once. */
-    private static final int BULK_RUN = 4096;
+    /** Blocks an undo or redo hands a bulk writer at once, at most (runs end between sections: see PackedPos.runEnd). */
+    private static final int BULK_RUN = 8192;
 
     public ChangeSetImpl(String description, String sourceId) {
         this(description, sourceId, System.currentTimeMillis(), new BlockChangeTable(), new CopyOnWriteArrayList<>());
@@ -111,13 +111,14 @@ public class ChangeSetImpl implements ChangeSet {
         if (world instanceof BulkBlockWriter && ((BulkBlockWriter) world).writesInBulk()) {
             BulkBlockWriter bulk = (BulkBlockWriter) world;
             if (!back) {
-                for (int from = 0; from < s.size; from += BULK_RUN) {
-                    bulk.writeBulk(s.keys, ids, s.palette, from, Math.min(s.size, from + BULK_RUN), null);
+                for (int from = 0, to; from < s.size; from = to) {
+                    to = PackedPos.runEnd(s.keys, from, s.size, BULK_RUN);
+                    bulk.writeBulk(s.keys, ids, s.palette, from, to, null);
                 }
                 return;
             }
-            for (int end = s.size; end > 0; end -= BULK_RUN) {
-                int from = Math.max(0, end - BULK_RUN);
+            for (int end = s.size, from; end > 0; end = from) {
+                from = PackedPos.runStart(s.keys, 0, end, BULK_RUN);
                 long[] runKeys = new long[end - from];
                 int[] runIds = new int[end - from];
                 for (int i = 0; i < runKeys.length; i++) {

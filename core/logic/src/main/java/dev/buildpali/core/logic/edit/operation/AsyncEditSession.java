@@ -137,10 +137,34 @@ public class AsyncEditSession {
 
 
             if (buffer.size() >= bufferSize) {
-                LOGGER.log(Level.INFO, "Auto-flushing buffer: " + buffer.size() + " blocks");
-                flushInternal();
+                flushFull();
             }
         }
+    }
+
+    /**
+     * A full buffer's flush: all but the changes at its end that are in one section, which wait for the rest of that
+     * section. An edit that goes a section at a time (PackedPos.forEachBySection) then hands each section over whole,
+     * and a whole section is written in one go.
+     */
+    private void flushFull() {
+        int n = buffer.size();
+        BlockPos3i last = buffer.get(n - 1).getPosition();
+        int sx = last.getX() >> 4, sy = last.getY() >> 4, sz = last.getZ() >> 4;
+        int from = n - 1;
+        while (from > 0) {
+            BlockPos3i p = buffer.get(from - 1).getPosition();
+            if (p.getX() >> 4 != sx || p.getY() >> 4 != sy || p.getZ() >> 4 != sz) break;
+            from--;
+        }
+        if (from == 0) {   // one section, all of it: nothing to wait for
+            flushInternal();
+            return;
+        }
+        List<PendingChange> rest = new ArrayList<>(buffer.subList(from, n));
+        buffer.subList(from, n).clear();
+        flushInternal();
+        buffer.addAll(rest);
     }
 
     /**

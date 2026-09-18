@@ -592,6 +592,134 @@ public final class EditorInteractionTestHarness {
         return lightQuiet >= 10;
     }
 
+    /** edit.section_fill / edit.section_fill_undo: their step, and what each step saw. */
+    private static int fillStep = 0, fillWait = 0;
+    private static int fillBeforeDiff = -1, fillLightDiff = -1, fillLightChanged = -1, fillWholeA = -1, fillWholeB = -1;
+    private static int fillClientDiff = -1, fillUndoDiffA = -1, fillUndoDiffB = -1, fillUndoWholeA = -1, fillUndoClientDiff = -1;
+    private static int[] fillMapsBefore = {-1, -1}, fillMapsA = {-1, -1}, fillMapsB = {-1, -1}, fillMapsUndone = {-1, -1};
+    private static int[] fillBeforeA = new int[0], fillBeforeB = new int[0];
+    /** A side of the section-aligned fill box: 2 sections. */
+    private static final int FILL = 32;
+
+    /**
+     * Corner of fill box {@code which} (0: fast, 1: vanilla): section-aligned, east of the case grid and above it (open
+     * air around both alike), 48 blocks apart.
+     */
+    private static BlockPos fillBox(int which) {
+        int x = (anchor.getX() + PER_ROW * SPACING + 32 + 15) & ~15;
+        int y = (anchor.getY() + 20 + 15) & ~15;
+        int z = (regionMin(190).getZ() + 15) & ~15;
+        return new BlockPos(x, y, z + which * 48);
+    }
+
+    private static void selectFillBox(BlockPos c) {
+        runCommand("sel pos1 " + xyz(c).replace(',', ' '));
+        runCommand("sel pos2 " + xyz(c.add(FILL - 1, FILL - 1, FILL - 1)).replace(',', ' '));
+    }
+
+    private static void setOneBlock(BlockPos p, String id) {
+        runCommand("sel pos1 " + xyz(p).replace(',', ' '));
+        runCommand("sel pos2 " + xyz(p).replace(',', ' '));
+        runCommand("edit set " + id);
+    }
+
+    /** Sky light × 16 + block light for the fill box and 3 blocks around it. */
+    private static int[] fillLight(BlockPos c) {
+        return onServer(sv -> {
+            var w = sv.getOverworld();
+            int n = FILL + 6;
+            int[] out = new int[n * n * n];
+            int i = 0;
+            BlockPos.Mutable p = new BlockPos.Mutable();
+            for (int dx = -3; dx < FILL + 3; dx++)
+                for (int dy = -3; dy < FILL + 3; dy++)
+                    for (int dz = -3; dz < FILL + 3; dz++) {
+                        p.set(c.getX() + dx, c.getY() + dy, c.getZ() + dz);
+                        out[i++] = w.getLightLevel(LightType.SKY, p) * 16 + w.getLightLevel(LightType.BLOCK, p);
+                    }
+            return out;
+        }, new int[0]);
+    }
+
+    /**
+     * The chunks' own bookkeeping against the blocks, for the columns of the fill box and 3 around it: {heightmap
+     * entries (the four a chunk keeps) that are not the column's top block of that kind, sky-light surfaces that are not
+     * what a fresh look at the chunk finds}.
+     */
+    private static int[] fillMaps(BlockPos c) {
+        return onServer(sv -> {
+            var w = sv.getOverworld();
+            net.minecraft.world.Heightmap.Type[] types = {net.minecraft.world.Heightmap.Type.WORLD_SURFACE,
+                net.minecraft.world.Heightmap.Type.MOTION_BLOCKING, net.minecraft.world.Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
+                net.minecraft.world.Heightmap.Type.OCEAN_FLOOR};
+            java.util.Map<Long, net.minecraft.world.chunk.light.ChunkSkyLight> fresh = new java.util.HashMap<>();
+            BlockPos.Mutable p = new BlockPos.Mutable();
+            int maps = 0, sky = 0;
+            for (int x = c.getX() - 3; x < c.getX() + FILL + 3; x++) {
+                for (int z = c.getZ() - 3; z < c.getZ() + FILL + 3; z++) {
+                    var chunk = w.getChunk(x >> 4, z >> 4);
+                    for (var t : types) {
+                        int top = w.getBottomY();
+                        for (int y = w.getTopY() - 1; y >= w.getBottomY(); y--) {
+                            if (t.getBlockPredicate().test(chunk.getBlockState(p.set(x, y, z)))) {
+                                top = y + 1;
+                                break;
+                            }
+                        }
+                        if (chunk.getHeightmap(t).get(x & 15, z & 15) != top) maps++;
+                    }
+                    var truth = fresh.computeIfAbsent(chunk.getPos().toLong(), k -> {
+                        var l = new net.minecraft.world.chunk.light.ChunkSkyLight(chunk);
+                        l.refreshSurfaceY(chunk);
+                        return l;
+                    });
+                    if (truth.get(x & 15, z & 15) != chunk.getChunkSkyLight().get(x & 15, z & 15)) sky++;
+                }
+            }
+            return new int[]{maps, sky};
+        }, new int[]{-1, -1});
+    }
+
+    /** The fill box's sections holding nothing but {@code only} (a section replaced whole keeps no other block). */
+    private static int fillWholeSections(BlockPos c, Block only) {
+        return onServer(sv -> {
+            var w = sv.getOverworld();
+            int n = 0;
+            for (int dx = 0; dx < FILL; dx += 16)
+                for (int dy = 0; dy < FILL; dy += 16)
+                    for (int dz = 0; dz < FILL; dz += 16) {
+                        var chunk = w.getChunk((c.getX() + dx) >> 4, (c.getZ() + dz) >> 4);
+                        var section = chunk.getSection(chunk.getSectionIndex(c.getY() + dy));
+                        if (!section.hasAny(st -> !st.isOf(only))) n++;
+                    }
+            return n;
+        }, -1);
+    }
+
+    /** Places of the fill box where the client's world has another block than the server's. */
+    private static int fillClientDiff(BlockPos c) {
+        int[] server = onServer(sv -> {
+            var w = sv.getOverworld();
+            int[] out = new int[FILL * FILL * FILL];
+            int i = 0;
+            BlockPos.Mutable p = new BlockPos.Mutable();
+            for (int dx = 0; dx < FILL; dx++)
+                for (int dy = 0; dy < FILL; dy++)
+                    for (int dz = 0; dz < FILL; dz++) out[i++] = Block.getRawIdFromState(w.getBlockState(p.set(c.getX() + dx, c.getY() + dy, c.getZ() + dz)));
+            return out;
+        }, new int[0]);
+        if (server.length == 0 || MC.world == null) return -1;
+        int i = 0, n = 0;
+        BlockPos.Mutable p = new BlockPos.Mutable();
+        for (int dx = 0; dx < FILL; dx++)
+            for (int dy = 0; dy < FILL; dy++)
+                for (int dz = 0; dz < FILL; dz++) {
+                    if (Block.getRawIdFromState(MC.world.getBlockState(p.set(c.getX() + dx, c.getY() + dy, c.getZ() + dz))) != server[i]) n++;
+                    i++;
+                }
+        return n;
+    }
+
     /** isBlock on the integrated server's world (the client's lags behind it). */
     private static boolean isServerBlock(BlockPos p, String id) {
         return onServer(sv -> net.minecraft.registry.Registries.BLOCK.getId(sv.getOverworld().getBlockState(p).getBlock()).toString(), "")
@@ -6715,6 +6843,112 @@ public final class EditorInteractionTestHarness {
                 return (ok ? "PASS " : "FAIL ") + "cells whose sky/block light differs between the fast build and the vanilla one: "
                     + lightBuiltDiff + " (of " + LIGHT_FIELD + ", " + lightBuiltChanged + " changed by the build); after undo, "
                     + "differing from before: fast region " + lightUndoneDiffA + ", vanilla region " + lightUndoneDiffB;
+            }, 0));
+
+        // 섹션 통째 교체: 빠른 편집이 16³ 섹션의 4096칸을 모두 한 블록으로 채우면 새 섹션으로 갈아 끼운다(4096번 쓰는 대신).
+        //     섹션에 맞춘 32³ 상자(섹션 8개)를 빠른 편집으로 A에, 바닐라 배치로 B에 채워 조명(하늘빛·블록빛)을 칸마다
+        //     비교하고, 하이트맵 4종과 하늘빛 표면이 블록과 맞는지, A의 섹션이 통째 교체됐는지(팔레트에 돌뿐), 클라이언트가
+        //     서버와 같은 블록을 받았는지 본다. 상자 안엔 미리 발광석·돌을 하나씩(바닐라로) 둬 빛이 사라지는 쪽도 본다.
+        CASES.add(new Case("edit.section_fill", 190,
+            () -> { },
+            () -> {
+                fillStep = 0;
+                fillWait = 0;
+                runCommand("util fast off");
+                for (int k = 0; k < 2; k++) {
+                    setOneBlock(fillBox(k).add(8, 8, 8), "glowstone");
+                    setOneBlock(fillBox(k).add(20, 20, 20), "stone");
+                }
+            },
+            () -> { },
+            () -> {
+                BlockPos a = fillBox(0), b = fillBox(1);
+                if (fillStep == 0) {   // the glowstone and stone in both: light settled, then A filled fast
+                    if ((!isServerBlock(b.add(20, 20, 20), "minecraft:stone") || bpJobs() > 0) && ++fillWait < 100) return false;
+                    if (!lightSettled()) return false;
+                    fillBeforeA = fillLight(a);
+                    fillBeforeB = fillLight(b);
+                    fillBeforeDiff = diffCount(fillBeforeA, fillBeforeB);
+                    fillMapsBefore = fillMaps(a);
+                    runCommand("util fast on");
+                    selectFillBox(a);
+                    runCommand("edit set stone");
+                    fillStep = 1;
+                    fillWait = 0;
+                    return false;
+                }
+                if (fillStep == 1) {   // A done: B the vanilla way
+                    if ((!isServerBlock(a, "minecraft:stone") || bpJobs() > 0) && ++fillWait < 100) return false;
+                    runCommand("util fast off");
+                    selectFillBox(b);
+                    runCommand("edit set stone");
+                    fillStep = 2;
+                    fillWait = 0;
+                    return false;
+                }
+                if (fillStep == 2) {
+                    if ((!isServerBlock(b, "minecraft:stone") || bpJobs() > 0) && ++fillWait < 100) return false;
+                    if (!lightSettled()) return false;
+                    int[] la = fillLight(a);
+                    fillLightDiff = diffCount(la, fillLight(b));
+                    fillLightChanged = diffCount(la, fillBeforeA);
+                    fillMapsA = fillMaps(a);
+                    fillMapsB = fillMaps(b);
+                    fillWholeA = fillWholeSections(a, Blocks.STONE);
+                    fillWholeB = fillWholeSections(b, Blocks.STONE);
+                    runCommand("util fast on");
+                    fillStep = 3;
+                    fillWait = 0;
+                    return false;
+                }
+                fillClientDiff = fillClientDiff(a);   // the clients' copy: every block, sent as vanilla sends changes
+                return fillClientDiff == 0 || ++fillWait >= 40;
+            },
+            () -> {
+                boolean ok = fillBeforeDiff == 0 && fillLightChanged > 1000 && fillLightDiff == 0 && fillWholeA == 8 && fillWholeB == 0
+                    && fillMapsBefore[0] == 0 && fillMapsBefore[1] == 0 && fillMapsA[0] == 0 && fillMapsA[1] == 0
+                    && fillMapsB[0] == 0 && fillMapsB[1] == 0 && fillClientDiff == 0;
+                return (ok ? "PASS " : "FAIL ") + "32x32x32 of stone (8 sections): replaced whole " + fillWholeA + " of 8 fast, "
+                    + fillWholeB + " the vanilla way; cells whose light differs from the vanilla fill " + fillLightDiff
+                    + " (" + fillLightChanged + " changed; the two sites differed by " + fillBeforeDiff + " before); heightmap/sky-surface"
+                    + " entries off: before " + fillMapsBefore[0] + "/" + fillMapsBefore[1] + ", fast " + fillMapsA[0] + "/" + fillMapsA[1]
+                    + ", vanilla " + fillMapsB[0] + "/" + fillMapsB[1] + "; client blocks differing " + fillClientDiff;
+            }, 0));
+
+        // 섹션 통째 교체의 되돌리기: 두 상자를 빠른 편집으로 되돌리면 빈 섹션 6개는 공기로 통째 교체(발광석·돌이 있던
+        //     2개는 블록 단위). 조명은 채우기 전과 같고, 하이트맵·하늘빛 표면이 맞고, 클라이언트도 같아야 한다.
+        CASES.add(new Case("edit.section_fill_undo", 191,
+            () -> { },
+            () -> {
+                fillStep = 10;
+                fillWait = 0;
+                runCommand("util fast on");
+                runCommand("history undo block 2");
+            },
+            () -> { },
+            () -> {
+                BlockPos a = fillBox(0), b = fillBox(1);
+                if (fillStep == 10) {   // both undone, light settled
+                    if ((isServerBlock(a, "minecraft:stone") || isServerBlock(b, "minecraft:stone") || bpJobs() > 0) && ++fillWait < 100) return false;
+                    if (!lightSettled()) return false;
+                    fillUndoDiffA = diffCount(fillLight(a), fillBeforeA);
+                    fillUndoDiffB = diffCount(fillLight(b), fillBeforeB);
+                    fillMapsUndone = fillMaps(a);
+                    fillUndoWholeA = fillWholeSections(a, Blocks.AIR);
+                    fillStep = 11;
+                    fillWait = 0;
+                    return false;
+                }
+                fillUndoClientDiff = fillClientDiff(a);
+                return fillUndoClientDiff == 0 || ++fillWait >= 40;
+            },
+            () -> {
+                boolean ok = fillUndoDiffA == 0 && fillUndoDiffB == 0 && fillUndoWholeA == 6
+                    && fillMapsUndone[0] == 0 && fillMapsUndone[1] == 0 && fillUndoClientDiff == 0;
+                return (ok ? "PASS " : "FAIL ") + "undo of both fills: air sections replaced whole " + fillUndoWholeA
+                    + " of 6; cells whose light differs from before: fast site " + fillUndoDiffA + ", vanilla site " + fillUndoDiffB
+                    + "; heightmap/sky-surface entries off " + fillMapsUndone[0] + "/" + fillMapsUndone[1]
+                    + "; client blocks differing " + fillUndoClientDiff;
             }, 0));
 
         // 큰 수는 자릿수를 묶어 쓴다: 채팅의 상자 줄과 편집 완료 줄은 1,728 (12³), 좌표는 그대로 (9823 등). GUI 문자열은
