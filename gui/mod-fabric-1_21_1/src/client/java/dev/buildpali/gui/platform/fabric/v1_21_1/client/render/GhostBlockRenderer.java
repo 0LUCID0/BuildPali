@@ -246,28 +246,36 @@ public final class GhostBlockRenderer {
 
         int w = f.clipboardW, h = f.clipboardH, d = f.clipboardD;
 
-        // Render wireframe bounding box (cyan/light-blue)
-        renderPasteBox(matrices, camPos, base, w, h, d);
-        // Render semi-transparent fill (light blue, very transparent)
-        renderPasteFill(matrices, camPos, base, w, h, d);
-    }
-
-    /** Wireframe outline of the paste region (cyan). */
-    private static void renderPasteBox(MatrixStack matrices, Vec3d cam,
-                                        BlockPos base, int w, int h, int d) {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.depthMask(false);
         try {
             RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        } catch (Exception e) { RenderSystem.disableBlend(); return; }
-
-        float x1 = base.getX(), y1 = base.getY(), z1 = base.getZ();
-        float x2 = x1 + w, y2 = y1 + h, z2 = z1 + d;
+        } catch (Exception e) {
+            RenderSystem.disableBlend();
+            return;
+        }
 
         matrices.push();
-        matrices.translate(-cam.x, -cam.y, -cam.z);
+        matrices.translate(-camPos.x, -camPos.y, -camPos.z);
         Matrix4f m = matrices.peek().getPositionMatrix();
+
+        try {
+            // Render wireframe bounding box (cyan/light-blue)
+            renderPasteBox(m, base, w, h, d);
+            // Render semi-transparent fill (light blue, very transparent)
+            renderPasteFill(m, base, w, h, d);
+        } finally {
+            matrices.pop();
+            RenderSystem.depthMask(true);
+            RenderSystem.disableBlend();
+        }
+    }
+
+    /** Wireframe outline of the paste region (cyan). */
+    private static void renderPasteBox(Matrix4f m, BlockPos base, int w, int h, int d) {
+        float x1 = base.getX(), y1 = base.getY(), z1 = base.getZ();
+        float x2 = x1 + w, y2 = y1 + h, z2 = z1 + d;
 
         try {
             Tessellator tess = Tessellator.getInstance();
@@ -291,27 +299,12 @@ public final class GhostBlockRenderer {
             bb.vertex(m,x1,y1,z2).color(r,g,b,a); bb.vertex(m,x1,y2,z2).color(r,g,b,a);
             BufferRenderer.drawWithGlobalProgram(bb.end());
         } catch (Exception ignored) {}
-        matrices.pop();
-        RenderSystem.depthMask(true);
-        RenderSystem.disableBlend();
     }
 
     /** Semi-transparent fill of the paste region (very light blue). */
-    private static void renderPasteFill(MatrixStack matrices, Vec3d cam,
-                                         BlockPos base, int w, int h, int d) {
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.depthMask(false);
-        try {
-            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        } catch (Exception e) { RenderSystem.disableBlend(); return; }
-
+    private static void renderPasteFill(Matrix4f m, BlockPos base, int w, int h, int d) {
         float x1 = base.getX(), y1 = base.getY(), z1 = base.getZ();
         float x2 = x1 + w, y2 = y1 + h, z2 = z1 + d;
-
-        matrices.push();
-        matrices.translate(-cam.x, -cam.y, -cam.z);
-        Matrix4f m = matrices.peek().getPositionMatrix();
 
         float r = PreviewPalette.R, g = PreviewPalette.G, b = PreviewPalette.B, a = PreviewPalette.A_FILL;
         try {
@@ -332,9 +325,6 @@ public final class GhostBlockRenderer {
             bb.vertex(m,x2,y2,z2).color(r,g,b,a); bb.vertex(m,x2,y2,z1).color(r,g,b,a); // east
             BufferRenderer.drawWithGlobalProgram(bb.end());
         } catch (Exception ignored) {}
-        matrices.pop();
-        RenderSystem.depthMask(true);
-        RenderSystem.disableBlend();
     }
 
     // ── 실제 블록 텍스처 렌더링 ───────────────────────────

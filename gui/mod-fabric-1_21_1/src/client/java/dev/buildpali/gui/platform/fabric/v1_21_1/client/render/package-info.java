@@ -46,8 +46,6 @@
  *       <li><strong>Key Methods:</strong> <code>setStateManager()</code>, <code>handleCreativeSearchInput()</code>, <code>clearCreativeSearch()</code>, <code>renderHandSwapButton()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link PlayerInfoRenderer}</strong> - 플레이어 정보 렌더링 책임: 플레이어 위치, 회전, 핫바 정보 표시
- *   </li>
  *   <li><strong>{@link PlayerMannequinRenderer}</strong> - 플레이어 마네킹 렌더러 - 인벤토리 시스템의 3D 시각화 ============================================================ 중요: 마네킹은 인벤토리의 일부입니다! ==========================================...
  *   </li>
  *   <li><strong>{@link RenderBatchManager}</strong> - 렌더링 배치 관리 모듈 같은 종류의 렌더링을 묶어서 드로우 콜을 최소화

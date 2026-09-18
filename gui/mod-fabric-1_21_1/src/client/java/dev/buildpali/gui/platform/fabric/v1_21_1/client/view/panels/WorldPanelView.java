@@ -258,14 +258,14 @@ public class WorldPanelView {
         content.child(separator());
         content.child(sectionHeader("🌲 " + Text.translatable("gui.scatter_modal.title").getString()));
 
-        content.child(infoLabel("지면 마스크 필터 (Surface Mask):"));
+        content.child(infoLabel(Text.translatable("gui.panel.world.surface_mask_label").getString()));
         var maskBox = Components.textBox(Sizing.fill(100), scatterSurfaceMask);
         maskBox.onChanged().subscribe(s -> scatterSurfaceMask = s.trim());
         content.child(w(maskBox));
 
-        content.child(buildSliderRow("분산 밀도 (Density)", 5, 100, scatterDensity, "%", v -> scatterDensity = v));
+        content.child(buildSliderRow(Text.translatable("gui.panel.world.scatter_density_label").getString(), 5, 100, scatterDensity, "%", v -> scatterDensity = v));
 
-        content.child(infoLabel("스캐터 식생 팔레트 (Palette & Weights):"));
+        content.child(infoLabel(Text.translatable("gui.panel.world.scatter_palette_label").getString()));
         for (int i = 0; i < scatterPalette.length; i++) {
             final int idx = i;
             FlowLayout itemRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
@@ -286,14 +286,14 @@ public class WorldPanelView {
 
         // 스캐터 프리셋
         content.child(halfBtnRow(
-            "🌸 야생화 초원", b -> {
+            "🌸 " + Text.translatable("gui.panel.world.preset.meadow").getString(), b -> {
                 scatterPalette = new String[]{"short_grass", "poppy", "dandelion", "cornflower", "oxeye_daisy"};
                 scatterWeights = new int[]{50, 20, 15, 10, 5};
                 maskBox.setText("grass_block,dirt,moss_block");
                 scatterSurfaceMask = "grass_block,dirt,moss_block";
                 if (onRebuild != null) onRebuild.run();
             },
-            "🍂 숲 바닥", b -> {
+            "🍂 " + Text.translatable("gui.panel.world.preset.forest_floor").getString(), b -> {
                 scatterPalette = new String[]{"fern", "large_fern", "red_mushroom", "brown_mushroom", "sweet_berry_bush"};
                 scatterWeights = new int[]{40, 20, 15, 15, 10};
                 maskBox.setText("podzol,coarse_dirt,dirt");
@@ -302,14 +302,14 @@ public class WorldPanelView {
             }
         ));
         content.child(halfBtnRow(
-            "🪨 거친 암석", b -> {
+            "🪨 " + Text.translatable("gui.panel.world.preset.rocky").getString(), b -> {
                 scatterPalette = new String[]{"stone_button", "cobblestone", "andesite", "gravel", "stone"};
                 scatterWeights = new int[]{40, 30, 20, 10, 5};
                 maskBox.setText("stone,cobblestone,gravel");
                 scatterSurfaceMask = "stone,cobblestone,gravel";
                 if (onRebuild != null) onRebuild.run();
             },
-            "🏜️ 사막 덤불", b -> {
+            "🏜️ " + Text.translatable("gui.panel.world.preset.desert").getString(), b -> {
                 scatterPalette = new String[]{"dead_bush", "cactus", "sandstone_slab", "sand", "smooth_sandstone"};
                 scatterWeights = new int[]{50, 25, 15, 5, 5};
                 maskBox.setText("sand,red_sand");
@@ -319,7 +319,7 @@ public class WorldPanelView {
         ));
 
         // 스캐터 실행 버튼
-        content.child(fullWidthBtn("🌱 선택 영역에 절차적 스캐터 배치", b -> {
+        content.child(fullWidthBtn("🌱 " + Text.translatable("gui.panel.world.btn_scatter_execute").getString(), b -> {
             if (scatterPalette.length == 0) return;
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < scatterPalette.length; i++) {

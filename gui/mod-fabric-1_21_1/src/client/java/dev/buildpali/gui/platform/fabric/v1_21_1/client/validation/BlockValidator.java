@@ -27,6 +27,10 @@ public class BlockValidator {
             return isAlphaNumericUnder(trimmed);
         }
 
+        if (trimmed.startsWith(":") || trimmed.endsWith(":")) {
+            return false;
+        }
+
         try {
             // Minecraft Identifier 형식 검사
             Identifier id = Identifier.of(trimmed);

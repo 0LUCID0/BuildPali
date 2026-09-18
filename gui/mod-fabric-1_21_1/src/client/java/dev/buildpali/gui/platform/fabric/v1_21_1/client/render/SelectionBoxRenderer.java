@@ -50,284 +50,229 @@ public final class SelectionBoxRenderer {
 
         Vec3d camPos = context.camera().getPos();
 
-        // 선택 박스
-        if (f.showGizmo && f.hasSelection && f.selectionPos1 != null && f.selectionPos2 != null) {
-            BlockPos renderPos1 = SelectionGrabHandler.getRenderPos1(f);
-            BlockPos renderPos2 = SelectionGrabHandler.getRenderPos2(f);
-            if (renderPos1 == null || renderPos2 == null) {
-                // skip selection box only
-            } else {
-
-                matrices.push();
-                matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-                VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-
-                // Grab 모드 시 메인 박스 강조 (더 밝고 두껍게)
-                boolean grabbing = SelectionGrabHandler.isGrabbing();
-                float boxA = grabbing ? 1.0f : SEL_A;
-                renderBox(matrices, lines, renderPos1, renderPos2, SEL_R, SEL_G, SEL_B, boxA);
-
-                // Face 핸들 (호버/그랩 상태 반영)
-                renderFaceHandles(matrices, lines, renderPos1, renderPos2);
-
-                matrices.pop();
-            }
-        }
-
-        // A selection that is not a plain box (magic select, union, sphere): tint the faces of
-        // exactly the selected blocks, as the box alone would show cells that aren't selected
-        var shapeFaces = SelectionShapeStore.faces();
-        if (f.showGizmo && f.hasSelection && !shapeFaces.isEmpty()) {
-            matrices.push();
-            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-            VertexConsumer quads = consumers.getBuffer(RenderLayer.getDebugQuads());
-            org.joml.Matrix4f m = matrices.peek().getPositionMatrix();
-            for (var face : shapeFaces) shapeFace(quads, m, face, SEL_R, SEL_G, SEL_B, 0.28f);
-            matrices.pop();
-        }
-
-        // Lasso corners joined in click order (closed once there are three), and the ruler
-        if ("lasso_select".equals(f.activeTool) && !f.lassoPoints.isEmpty()) {
-            matrices.push();
-            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-            var pts = f.lassoPoints;
-            for (int i = 0; i < pts.size(); i++) {
-                renderBox(matrices, lines, pts.get(i), pts.get(i), 1f, 0.85f, 0.2f, 0.9f);
-                boolean closing = i == pts.size() - 1;
-                if (closing && pts.size() < 3) break;
-                BlockPos a = pts.get(i), b = pts.get(closing ? 0 : i + 1);
-                segment(matrices, lines, a.getX() + 0.5, a.getY() + 1.02, a.getZ() + 0.5,
-                    b.getX() + 0.5, b.getY() + 1.02, b.getZ() + 0.5, 1f, 0.85f, 0.2f, closing ? 0.5f : 1f);
-            }
-            matrices.pop();
-        }
-        // Path points joined in click order (the path itself will curve smoothly through them)
-        if ("path".equals(f.activeTool) && !f.pathPoints.isEmpty()) {
-            matrices.push();
-            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-            var pts = f.pathPoints;
-            for (int i = 0; i < pts.size(); i++) {
-                renderBox(matrices, lines, pts.get(i), pts.get(i), 0.6f, 1f, 0.4f, 0.9f);
-                if (i + 1 < pts.size()) {
-                    BlockPos a = pts.get(i), b = pts.get(i + 1);
-                    segment(matrices, lines, a.getX() + 0.5, a.getY() + 0.5, a.getZ() + 0.5,
-                        b.getX() + 0.5, b.getY() + 0.5, b.getZ() + 0.5, 0.6f, 1f, 0.4f, 1f);
-                }
-            }
-            matrices.pop();
-        }
-        if (f.rulerA != null && "ruler".equals(f.activeTool)) {
-            matrices.push();
-            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-            renderBox(matrices, lines, f.rulerA, f.rulerA, 0.3f, 1f, 1f, 1f);
-            if (f.rulerB != null) {
-                renderBox(matrices, lines, f.rulerB, f.rulerB, 0.3f, 1f, 1f, 1f);
-                segment(matrices, lines, f.rulerA.getX() + 0.5, f.rulerA.getY() + 0.5, f.rulerA.getZ() + 0.5,
-                    f.rulerB.getX() + 0.5, f.rulerB.getY() + 0.5, f.rulerB.getZ() + 0.5, 0.3f, 1f, 1f, 1f);
-            }
-            matrices.pop();
-        }
-
-        // 3D 직선 (Line): 시작점 박스 + 마우스 호버 지점까지 실시간 직선 연결
-        if ("line".equals(f.activeTool) && f.lineStart != null) {
-            matrices.push();
-            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-            renderBox(matrices, lines, f.lineStart, f.lineStart, 0.2f, 0.9f, 1f, 1f);
-            BlockHitResult h = ViewportRaycastManager.getCurrentHit();
-            if ((h == null || h.getType() == HitResult.Type.MISS)
-                    && MinecraftClient.getInstance() != null
-                    && MinecraftClient.getInstance().crosshairTarget instanceof BlockHitResult cf) {
-                h = cf;
-            }
-            if (h != null && h.getType() != HitResult.Type.MISS) {
-                BlockPos target = h.getBlockPos();
-                renderBox(matrices, lines, target, target, 0.2f, 0.9f, 1f, 0.6f);
-                segment(matrices, lines,
-                        f.lineStart.getX() + 0.5, f.lineStart.getY() + 0.5, f.lineStart.getZ() + 0.5,
-                        target.getX() + 0.5, target.getY() + 0.5, target.getZ() + 0.5,
-                        0.2f, 0.9f, 1f, 1f);
-            }
-            matrices.pop();
-        }
-
-        // 3D 현수선 (Catenary): 시작점 박스 + 마우스 호버 지점까지 실시간 늘어진 곡선 연결
-        if ("catenary".equals(f.activeTool) && f.catenaryStart != null) {
-            matrices.push();
-            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-            renderBox(matrices, lines, f.catenaryStart, f.catenaryStart, 1f, 0.8f, 0.2f, 1f);
-            BlockHitResult h = ViewportRaycastManager.getCurrentHit();
-            if ((h == null || h.getType() == HitResult.Type.MISS)
-                    && MinecraftClient.getInstance() != null
-                    && MinecraftClient.getInstance().crosshairTarget instanceof BlockHitResult cf) {
-                h = cf;
-            }
-            if (h != null && h.getType() != HitResult.Type.MISS) {
-                BlockPos target = h.getBlockPos();
-                renderBox(matrices, lines, target, target, 1f, 0.8f, 0.2f, 0.6f);
-                renderCatenaryCurve(matrices, lines, f.catenaryStart, target, f.catenarySlack, 1f, 0.8f, 0.2f, 1f);
-            }
-            matrices.pop();
-        }
-
-        // Angel Placement: where a right-click in the air would put the held block
-        BlockPos angel = CapabilityState.angelTarget();
-        if (angel != null) {
-            matrices.push();
-            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-            renderBox(matrices, consumers.getBuffer(RenderLayer.LINES), angel, angel, 0.4f, 0.9f, 1f, 0.9f);
-            matrices.pop();
-        }
-
-        // Symmetry: the mirror planes through the origin block's centre (x red, y green, z blue),
-        // so it's clear where brush and shape strokes will be repeated
-        BlockPos mo = MirrorModeManager.origin();
-        if (mo != null && f.anyMirror()) {
-            matrices.push();
-            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-            renderMirrorPlanes(matrices, consumers, mo, f.mirrorX, f.mirrorY, f.mirrorZ, f.symmetryRotation);
-            matrices.pop();
-        }
-
-        // Multi-Selection — 추가 선택 영역들 (보라/주황/청록 등)
-        if (!f.getExtraSelections().isEmpty()) {
-            matrices.push();
-            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-            for (EditorState.SelectionRegion region : f.getExtraSelections()) {
-                if (region.pos1() == null || region.pos2() == null) continue;
-                int c = region.colorArgb();
-                float er = ((c >> 16) & 0xFF) / 255f;
-                float eg = ((c >>  8) & 0xFF) / 255f;
-                float eb = (c         & 0xFF) / 255f;
-                renderBox(matrices, lines, region.pos1(), region.pos2(), er, eg, eb, 0.85f);
-            }
-            matrices.pop();
-        }
-
-
-        // 도형 프리뷰
+        // 도형 표면 고스트 프리뷰 (표면 와이어프레임 계산 및 자체 캐시/매트릭스 적용)
         boolean brushSphere = "left_brush".equals(f.activeTool)
                 && ("sphere".equals(f.brushType) || "replace".equals(f.brushType) || "pattern".equals(f.brushType));
-
         if (f.shapePreviewActive || brushSphere) {
-            // (A) 고스트: 표면 블록 와이어프레임 (반지름 ≤ 16) — 도형/브러시 공용
             GhostPreviewRenderer.render(matrices, consumers, camPos);
-
-            // (B) 바운딩 박스 + 중심 마커
-            BlockHitResult h = ViewportRaycastManager.getCurrentHit();
-            if ((h == null || h.getType() == HitResult.Type.MISS)
-                    && MinecraftClient.getInstance() != null
-                    && MinecraftClient.getInstance().crosshairTarget instanceof BlockHitResult cf) {
-                h = cf;
-            }
-            if (h != null && h.getType() != HitResult.Type.MISS) {
-                BlockPos center = brushSphere ? h.getBlockPos() : h.getBlockPos().offset(h.getSide());
-                int r = brushSphere ? f.brushRadius : f.shapePreviewRadius;
-                matrices.push();
-                matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-                VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-                renderBox(matrices, lines, center.add(-r,-r,-r), center.add(r,r,r),
-                        PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_BBOX);
-                renderBox(matrices, lines, center.add(-1,-1,-1), center.add(1,1,1),
-                        PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_CENTER);
-                matrices.pop();
-            }
         }
 
-        // 빌더 stack 프리뷰: 원본 선택 영역을 방향으로 N번 복제한 고스트 박스
-        int stackN = SelectionGrabHandler.builderStackCount();
-        if (stackN > 0 && f.selectionPos1 != null && f.selectionPos2 != null) {
-            int[] step = SelectionGrabHandler.builderStackStep();
-            matrices.push();
-            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-            for (int i = 1; i <= stackN; i++) {
-                BlockPos p1 = f.selectionPos1.add(step[0] * i, step[1] * i, step[2] * i);
-                BlockPos p2 = f.selectionPos2.add(step[0] * i, step[1] * i, step[2] * i);
+        // 월드 공간 오버레이 렌더링: 카메라 위치 기준 평행이동 매트릭스를 1회만 push/translate 하여 전역 공유
+        matrices.push();
+        matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+        try {
+            // 1. 선택 박스
+            if (f.showGizmo && f.hasSelection && f.selectionPos1 != null && f.selectionPos2 != null) {
+                BlockPos renderPos1 = SelectionGrabHandler.getRenderPos1(f);
+                BlockPos renderPos2 = SelectionGrabHandler.getRenderPos2(f);
+                if (renderPos1 != null && renderPos2 != null) {
+                    VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+
+                    // Grab 모드 시 메인 박스 강조 (더 밝고 두껍게)
+                    boolean grabbing = SelectionGrabHandler.isGrabbing();
+                    float boxA = grabbing ? 1.0f : SEL_A;
+                    renderBox(matrices, lines, renderPos1, renderPos2, SEL_R, SEL_G, SEL_B, boxA);
+
+                    // Face 핸들 (호버/그랩 상태 반영)
+                    renderFaceHandles(matrices, lines, renderPos1, renderPos2);
+                }
+            }
+
+            // 2. A selection that is not a plain box (magic select, union, sphere)
+            var shapeFaces = SelectionShapeStore.faces();
+            if (f.showGizmo && f.hasSelection && !shapeFaces.isEmpty()) {
+                VertexConsumer quads = consumers.getBuffer(RenderLayer.getDebugQuads());
+                org.joml.Matrix4f m = matrices.peek().getPositionMatrix();
+                for (var face : shapeFaces) shapeFace(quads, m, face, SEL_R, SEL_G, SEL_B, 0.28f);
+            }
+
+            // 3. Lasso corners joined in click order
+            if ("lasso_select".equals(f.activeTool) && !f.lassoPoints.isEmpty()) {
+                VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+                var pts = f.lassoPoints;
+                for (int i = 0; i < pts.size(); i++) {
+                    renderBox(matrices, lines, pts.get(i), pts.get(i), 1f, 0.85f, 0.2f, 0.9f);
+                    boolean closing = i == pts.size() - 1;
+                    if (closing && pts.size() < 3) break;
+                    BlockPos a = pts.get(i), b = pts.get(closing ? 0 : i + 1);
+                    segment(matrices, lines, a.getX() + 0.5, a.getY() + 1.02, a.getZ() + 0.5,
+                        b.getX() + 0.5, b.getY() + 1.02, b.getZ() + 0.5, 1f, 0.85f, 0.2f, closing ? 0.5f : 1f);
+                }
+            }
+
+            // 4. Path points joined in click order
+            if ("path".equals(f.activeTool) && !f.pathPoints.isEmpty()) {
+                VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+                var pts = f.pathPoints;
+                for (int i = 0; i < pts.size(); i++) {
+                    renderBox(matrices, lines, pts.get(i), pts.get(i), 0.6f, 1f, 0.4f, 0.9f);
+                    if (i + 1 < pts.size()) {
+                        BlockPos a = pts.get(i), b = pts.get(i + 1);
+                        segment(matrices, lines, a.getX() + 0.5, a.getY() + 0.5, a.getZ() + 0.5,
+                            b.getX() + 0.5, b.getY() + 0.5, b.getZ() + 0.5, 0.6f, 1f, 0.4f, 1f);
+                    }
+                }
+            }
+
+            // 5. Ruler
+            if (f.rulerA != null && "ruler".equals(f.activeTool)) {
+                VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+                renderBox(matrices, lines, f.rulerA, f.rulerA, 0.3f, 1f, 1f, 1f);
+                if (f.rulerB != null) {
+                    renderBox(matrices, lines, f.rulerB, f.rulerB, 0.3f, 1f, 1f, 1f);
+                    segment(matrices, lines, f.rulerA.getX() + 0.5, f.rulerA.getY() + 0.5, f.rulerA.getZ() + 0.5,
+                        f.rulerB.getX() + 0.5, f.rulerB.getY() + 0.5, f.rulerB.getZ() + 0.5, 0.3f, 1f, 1f, 1f);
+                }
+            }
+
+            // 6. 3D 직선 (Line)
+            if ("line".equals(f.activeTool) && f.lineStart != null) {
+                VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+                renderBox(matrices, lines, f.lineStart, f.lineStart, 0.2f, 0.9f, 1f, 1f);
+                BlockHitResult h = ViewportRaycastManager.getCurrentHit();
+                if ((h == null || h.getType() == HitResult.Type.MISS)
+                        && MinecraftClient.getInstance() != null
+                        && MinecraftClient.getInstance().crosshairTarget instanceof BlockHitResult cf) {
+                    h = cf;
+                }
+                if (h != null && h.getType() != HitResult.Type.MISS) {
+                    BlockPos target = h.getBlockPos();
+                    renderBox(matrices, lines, target, target, 0.2f, 0.9f, 1f, 0.6f);
+                    segment(matrices, lines,
+                            f.lineStart.getX() + 0.5, f.lineStart.getY() + 0.5, f.lineStart.getZ() + 0.5,
+                            target.getX() + 0.5, target.getY() + 0.5, target.getZ() + 0.5,
+                            0.2f, 0.9f, 1f, 1f);
+                }
+            }
+
+            // 7. 3D 현수선 (Catenary)
+            if ("catenary".equals(f.activeTool) && f.catenaryStart != null) {
+                VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+                renderBox(matrices, lines, f.catenaryStart, f.catenaryStart, 1f, 0.8f, 0.2f, 1f);
+                BlockHitResult h = ViewportRaycastManager.getCurrentHit();
+                if ((h == null || h.getType() == HitResult.Type.MISS)
+                        && MinecraftClient.getInstance() != null
+                        && MinecraftClient.getInstance().crosshairTarget instanceof BlockHitResult cf) {
+                    h = cf;
+                }
+                if (h != null && h.getType() != HitResult.Type.MISS) {
+                    BlockPos target = h.getBlockPos();
+                    renderBox(matrices, lines, target, target, 1f, 0.8f, 0.2f, 0.6f);
+                    renderCatenaryCurve(matrices, lines, f.catenaryStart, target, f.catenarySlack, 1f, 0.8f, 0.2f, 1f);
+                }
+            }
+
+            // 8. Angel Placement
+            BlockPos angel = CapabilityState.angelTarget();
+            if (angel != null) {
+                renderBox(matrices, consumers.getBuffer(RenderLayer.LINES), angel, angel, 0.4f, 0.9f, 1f, 0.9f);
+            }
+
+            // 9. Symmetry Mirror
+            BlockPos mo = MirrorModeManager.origin();
+            if (mo != null && f.anyMirror()) {
+                renderMirrorPlanes(matrices, consumers, mo, f.mirrorX, f.mirrorY, f.mirrorZ, f.symmetryRotation);
+            }
+
+            // 10. Multi-Selection
+            if (!f.getExtraSelections().isEmpty()) {
+                VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+                for (EditorState.SelectionRegion region : f.getExtraSelections()) {
+                    if (region.pos1() == null || region.pos2() == null) continue;
+                    int c = region.colorArgb();
+                    float er = ((c >> 16) & 0xFF) / 255f;
+                    float eg = ((c >>  8) & 0xFF) / 255f;
+                    float eb = (c         & 0xFF) / 255f;
+                    renderBox(matrices, lines, region.pos1(), region.pos2(), er, eg, eb, 0.85f);
+                }
+            }
+
+            // 11. 도형/브러시 바운딩 박스 + 중심 마커
+            if (f.shapePreviewActive || brushSphere) {
+                BlockHitResult h = ViewportRaycastManager.getCurrentHit();
+                if ((h == null || h.getType() == HitResult.Type.MISS)
+                        && MinecraftClient.getInstance() != null
+                        && MinecraftClient.getInstance().crosshairTarget instanceof BlockHitResult cf) {
+                    h = cf;
+                }
+                if (h != null && h.getType() != HitResult.Type.MISS) {
+                    BlockPos center = brushSphere ? h.getBlockPos() : h.getBlockPos().offset(h.getSide());
+                    int r = brushSphere ? f.brushRadius : f.shapePreviewRadius;
+                    VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+                    renderBox(matrices, lines, center.add(-r,-r,-r), center.add(r,r,r),
+                            PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_BBOX);
+                    renderBox(matrices, lines, center.add(-1,-1,-1), center.add(1,1,1),
+                            PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_CENTER);
+                }
+            }
+
+            // 12. 빌더 stack 프리뷰
+            int stackN = SelectionGrabHandler.builderStackCount();
+            if (stackN > 0 && f.selectionPos1 != null && f.selectionPos2 != null) {
+                int[] step = SelectionGrabHandler.builderStackStep();
+                VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+                for (int i = 1; i <= stackN; i++) {
+                    BlockPos p1 = f.selectionPos1.add(step[0] * i, step[1] * i, step[2] * i);
+                    BlockPos p2 = f.selectionPos2.add(step[0] * i, step[1] * i, step[2] * i);
+                    renderBox(matrices, lines, p1, p2,
+                            PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_BBOX);
+                }
+            }
+
+            // 13. 빌더 clone 프리뷰
+            int[] cloneOffset = SelectionGrabHandler.builderCloneOffset();
+            if (cloneOffset != null && f.selectionPos1 != null && f.selectionPos2 != null) {
+                VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+                BlockPos p1 = f.selectionPos1.add(cloneOffset[0], cloneOffset[1], cloneOffset[2]);
+                BlockPos p2 = f.selectionPos2.add(cloneOffset[0], cloneOffset[1], cloneOffset[2]);
                 renderBox(matrices, lines, p1, p2,
                         PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_BBOX);
             }
-            matrices.pop();
-        }
 
-        // 빌더 clone 프리뷰: 원본은 그 자리에 두고, 드래그한 만큼 떨어진 곳에 사본 고스트 1개
-        int[] cloneOffset = SelectionGrabHandler.builderCloneOffset();
-        if (cloneOffset != null && f.selectionPos1 != null && f.selectionPos2 != null) {
-            matrices.push();
-            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-            BlockPos p1 = f.selectionPos1.add(cloneOffset[0], cloneOffset[1], cloneOffset[2]);
-            BlockPos p2 = f.selectionPos2.add(cloneOffset[0], cloneOffset[1], cloneOffset[2]);
-            renderBox(matrices, lines, p1, p2,
-                    PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_BBOX);
-            matrices.pop();
-        }
-
-        // 빌더 extrude 프리뷰: 밀어낼/깎아낼 층
-        BlockPos[] ext = SelectionGrabHandler.builderExtrudePreview();
-        if (ext != null) {
-            matrices.push();
-            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-            renderBox(matrices, lines, ext[0], ext[1],
-                    PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_BBOX);
-            matrices.pop();
-        }
-
-        // 빌더 rotate 프리뷰: 회전 결과가 들어설 박스 (중심 고정, 90/270 이면 X·Z 교환)
-        BlockPos[] rot = SelectionGrabHandler.builderRotatePreview();
-        if (rot != null) {
-            matrices.push();
-            matrices.translate(-camPos.x, -camPos.y, -camPos.z);
-            VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-            renderBox(matrices, lines, rot[0], rot[1],
-                    PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_BBOX);
-            matrices.pop();
-        }
-
-        // 박스 선택 드래그 프리뷰: pos1 → 현재 커서 히트 (라이브)
-        if ("box_select".equals(f.activeTool) && f.selectionPos1 != null) {
-            BlockHitResult h = ViewportRaycastManager.getCurrentHit();
-            if (h != null && h.getType() != HitResult.Type.MISS) {
-                matrices.push();
-                matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+            // 14. 빌더 extrude 프리뷰
+            BlockPos[] ext = SelectionGrabHandler.builderExtrudePreview();
+            if (ext != null) {
                 VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-                renderBox(matrices, lines, f.selectionPos1, h.getBlockPos(), SEL_R, SEL_G, SEL_B, 1.0f);
-                matrices.pop();
+                renderBox(matrices, lines, ext[0], ext[1],
+                        PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_BBOX);
             }
-        }
 
-        // 클립보드 붙여넣기 프리뷰
-        if (f.clipboardPreviewActive && f.clipboardW > 0) {
-            BlockPos base = GhostBlockRenderer.pasteAnchor();   // same anchor as the ghost and the paste
-            if (base != null) {
-                matrices.push();
-                matrices.translate(-camPos.x, -camPos.y, -camPos.z);
+            // 15. 빌더 rotate 프리뷰
+            BlockPos[] rot = SelectionGrabHandler.builderRotatePreview();
+            if (rot != null) {
                 VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-
-                // 바운딩 박스
-                renderBox(matrices, lines,
-                        base, base.add(f.clipboardW-1, f.clipboardH-1, f.clipboardD-1),
-                        CLB_R, CLB_G, CLB_B, CLB_A);
-
-                // ── 3D 축 화살표 (Gizmo 핸들) ──
-                // X축 (빨간)
-                drawAxisArrow(matrices, lines, base,
-                        f.clipboardW + 2, 0, 0, 1f, 0.2f, 0.2f, 0.9f);
-                // Y축 (초록)
-                drawAxisArrow(matrices, lines, base,
-                        0, f.clipboardH + 2, 0, 0.2f, 1f, 0.2f, 0.9f);
-                // Z축 (파랑)
-                drawAxisArrow(matrices, lines, base,
-                        0, 0, f.clipboardD + 2, 0.2f, 0.4f, 1f, 0.9f);
-
-                matrices.pop();
+                renderBox(matrices, lines, rot[0], rot[1],
+                        PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_BBOX);
             }
+
+            // 16. 박스 선택 드래그 프리뷰
+            if ("box_select".equals(f.activeTool) && f.selectionPos1 != null) {
+                BlockHitResult h = ViewportRaycastManager.getCurrentHit();
+                if (h != null && h.getType() != HitResult.Type.MISS) {
+                    VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+                    renderBox(matrices, lines, f.selectionPos1, h.getBlockPos(), SEL_R, SEL_G, SEL_B, 1.0f);
+                }
+            }
+
+            // 17. 클립보드 붙여넣기 프리뷰 & 3D Gizmo 화살표
+            if (f.clipboardPreviewActive && f.clipboardW > 0) {
+                BlockPos base = GhostBlockRenderer.pasteAnchor();
+                if (base != null) {
+                    VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
+                    renderBox(matrices, lines,
+                            base, base.add(f.clipboardW-1, f.clipboardH-1, f.clipboardD-1),
+                            CLB_R, CLB_G, CLB_B, CLB_A);
+
+                    drawAxisArrow(matrices, lines, base,
+                            f.clipboardW + 2, 0, 0, 1f, 0.2f, 0.2f, 0.9f);
+                    drawAxisArrow(matrices, lines, base,
+                            0, f.clipboardH + 2, 0, 0.2f, 1f, 0.2f, 0.9f);
+                    drawAxisArrow(matrices, lines, base,
+                            0, 0, f.clipboardD + 2, 0.2f, 0.4f, 1f, 0.9f);
+                }
+            }
+        } finally {
+            matrices.pop();
         }
     }
 

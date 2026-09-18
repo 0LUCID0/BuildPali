@@ -17,7 +17,7 @@ import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.Surface;
 import io.wispforest.owo.ui.core.VerticalAlignment;
-import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
@@ -85,6 +85,26 @@ public final class BuildPaliCommandPaletteModal {
         queryBox = Components.textBox(Sizing.fill(queryFillPercent), this.query);
         size(queryBox, Sizing.fill(queryFillPercent), Sizing.fixed(20));
         queryBox.onChanged().subscribe(value -> this.query = value == null ? "" : value.trim());
+        ((Component) (Object) queryBox).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                runQuery();
+                return true;
+            } else if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                closeModal();
+                return true;
+            }
+            return false;
+        });
+        card.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                runQuery();
+                return true;
+            } else if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                closeModal();
+                return true;
+            }
+            return false;
+        });
         inputRow.child(w(queryBox));
 
         var runBtn = Components.button(Text.translatable("gui.palette.run_btn"), b -> runQuery());

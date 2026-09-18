@@ -43,17 +43,17 @@ public class MonitoringPanelView {
         // 작업 큐 전역 제어 버튼 행
         FlowLayout jobBtnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         jobBtnRow.gap(2);
-        var pauseAll = Components.button(Text.literal("⏸ 일시정지"), b -> {
+        var pauseAll = Components.button(Text.literal("⏸ ").append(Text.translatable("gui.panel.monitor.pause_all")), b -> {
             CommandBuilder.sendCommand("job pause all");
             EditorState.get().showToast("Paused all jobs", false);
         });
         size(pauseAll, Sizing.expand(33), Sizing.fixed(18));
-        var resumeAll = Components.button(Text.literal("▶ 재개"), b -> {
+        var resumeAll = Components.button(Text.literal("▶ ").append(Text.translatable("gui.panel.monitor.resume_all")), b -> {
             CommandBuilder.sendCommand("job resume all");
             EditorState.get().showToast("Resumed all jobs", false);
         });
         size(resumeAll, Sizing.expand(33), Sizing.fixed(18));
-        var cancelAll = Components.button(Text.literal("✕ 취소"), b -> {
+        var cancelAll = Components.button(Text.literal("✕ ").append(Text.translatable("gui.panel.monitor.cancel_all")), b -> {
             CommandBuilder.sendCommand("job cancel all");
             EditorState.get().showToast("Cancelled all jobs", false);
         });
@@ -73,7 +73,7 @@ public class MonitoringPanelView {
 
         var activeSeq = ActionSequenceStore.getActiveSequence();
         if (activeSeq != null) {
-            var seqTitleLbl = Components.label(Text.literal("§e" + activeSeq.getName() + " (" + activeSeq.getActions().size() + "단계)§r"));
+            var seqTitleLbl = Components.label(Text.literal("§e" + Text.translatable("gui.panel.monitor.seq_steps", activeSeq.getName(), activeSeq.getActions().size()).getString() + "§r"));
             content.child(w(seqTitleLbl));
 
             FlowLayout cardPreview = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -90,27 +90,27 @@ public class MonitoringPanelView {
                 cardPreview.child(w(actLbl));
             }
             if (actions.size() > 3) {
-                var moreLbl = Components.label(Text.literal("§7... 외 " + (actions.size() - 3) + "개 액션 더보기§r"));
+                var moreLbl = Components.label(Text.literal("§7" + Text.translatable("gui.panel.monitor.more_actions", actions.size() - 3).getString() + "§r"));
                 cardPreview.child(w(moreLbl));
             }
             content.child(cardPreview);
 
             FlowLayout actCtrlRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
             actCtrlRow.gap(2);
-            var stepBtn = Components.button(Text.literal("⏯ 1단계"), b -> {
+            var stepBtn = Components.button(Text.literal("⏯ ").append(Text.translatable("gui.panel.monitor.step_one")), b -> {
                 ActionSequenceStore.executeStep(activeSeq, 0, mainScreen);
                 EditorState.get().showToast("Step 1 executed", false);
             });
             size(stepBtn, Sizing.expand(33), Sizing.fixed(18));
-            var runBtn = Components.button(Text.literal("▶ 전체"), b -> {
+            var runBtn = Components.button(Text.literal("▶ ").append(Text.translatable("gui.panel.monitor.run_all")), b -> {
                 int count = ActionSequenceStore.executeAll(activeSeq, mainScreen);
                 EditorState.get().showToast("Executed " + count + " actions", false);
             });
             size(runBtn, Sizing.expand(33), Sizing.fixed(18));
-            var recBtn = Components.button(Text.literal(ActionSequenceStore.isRecording() ? "⏹ 중지" : "🔴 녹화"), b -> {
+            var recBtn = Components.button(Text.literal(ActionSequenceStore.isRecording() ? ("⏹ " + Text.translatable("gui.panel.monitor.rec_stop").getString()) : ("🔴 " + Text.translatable("gui.panel.monitor.rec_start").getString())), b -> {
                 boolean r = !ActionSequenceStore.isRecording();
                 ActionSequenceStore.setRecording(r);
-                b.setMessage(Text.literal(r ? "⏹ 중지" : "🔴 녹화"));
+                b.setMessage(Text.literal(r ? ("⏹ " + Text.translatable("gui.panel.monitor.rec_stop").getString()) : ("🔴 " + Text.translatable("gui.panel.monitor.rec_start").getString())));
                 EditorState.get().showToast(r ? "Action recording started" : "Action recording stopped", false);
             });
             size(recBtn, Sizing.expand(34), Sizing.fixed(18));

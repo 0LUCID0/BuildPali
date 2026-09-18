@@ -66,7 +66,7 @@ public class OperationsPanelView {
 
         // Quick Crosshair Pick & Common Presets
         content.child(halfBtnRow(
-            "⌖ From: 조준점", b -> {
+            "⌖ " + Text.translatable("gui.panel.edit.pick_from_crosshair").getString(), b -> {
                 BlockPos target = CommandContextHelper.getCrosshairTarget();
                 var mc = MinecraftClient.getInstance();
                 if (target != null && mc.world != null) {
@@ -74,7 +74,7 @@ public class OperationsPanelView {
                     fromBox.setText(id);
                 }
             },
-            "⌖ To: 조준점", b -> {
+            "⌖ " + Text.translatable("gui.panel.edit.pick_to_crosshair").getString(), b -> {
                 BlockPos target = CommandContextHelper.getCrosshairTarget();
                 var mc = MinecraftClient.getInstance();
                 if (target != null && mc.world != null) {
@@ -93,7 +93,7 @@ public class OperationsPanelView {
         ));
 
         final int[] replaceRadius = {0}; // 0 = selection, >0 = sphere at crosshair
-        content.child(buildSliderRow("치환 반경 (0=선택영역)", 0, 32, 0, v -> replaceRadius[0] = v));
+        content.child(buildSliderRow(Text.translatable("gui.panel.edit.replace_radius_label").getString(), 0, 32, 0, v -> replaceRadius[0] = v));
 
         content.child(halfBtnRow(
             Text.translatable("gui.panel.edit.btn_replace").getString(), b -> {

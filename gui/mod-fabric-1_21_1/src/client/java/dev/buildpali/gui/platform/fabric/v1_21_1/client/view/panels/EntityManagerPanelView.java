@@ -104,7 +104,14 @@ public class EntityManagerPanelView {
         content.child(separator());
         content.child(sectionHeader("🧍 " + Text.translatable("gui.entity_pose_modal.title").getString()));
 
-        String[] joints = {"머리", "몸통", "오른팔", "왼팔", "오른다리", "왼다리"};
+        String[] joints = {
+            Text.translatable("gui.panel.entity.joint.head").getString(),
+            Text.translatable("gui.panel.entity.joint.body").getString(),
+            Text.translatable("gui.panel.entity.joint.right_arm").getString(),
+            Text.translatable("gui.panel.entity.joint.left_arm").getString(),
+            Text.translatable("gui.panel.entity.joint.right_leg").getString(),
+            Text.translatable("gui.panel.entity.joint.left_leg").getString()
+        };
         content.child(optionChips(joints, idx -> {
             selectedJoint = idx;
             if (onRebuild != null) onRebuild.run();
@@ -120,7 +127,7 @@ public class EntityManagerPanelView {
             default -> { curPitch = standHeadPitch; curYaw = standHeadYaw; curRoll = standHeadRoll; }
         }
 
-        content.child(buildSliderRow("Pitch (X축)", -180, 180, curPitch, "°", v -> {
+        content.child(buildSliderRow(Text.translatable("gui.panel.entity.slider.pitch").getString(), -180, 180, curPitch, "°", v -> {
             switch (selectedJoint) {
                 case 1 -> standBodyPitch = v;
                 case 2 -> standRArmPitch = v;
@@ -130,7 +137,7 @@ public class EntityManagerPanelView {
                 default -> standHeadPitch = v;
             }
         }));
-        content.child(buildSliderRow("Yaw (Y축)", -180, 180, curYaw, "°", v -> {
+        content.child(buildSliderRow(Text.translatable("gui.panel.entity.slider.yaw").getString(), -180, 180, curYaw, "°", v -> {
             switch (selectedJoint) {
                 case 1 -> standBodyYaw = v;
                 case 2 -> standRArmYaw = v;
@@ -140,7 +147,7 @@ public class EntityManagerPanelView {
                 default -> standHeadYaw = v;
             }
         }));
-        content.child(buildSliderRow("Roll (Z축)", -180, 180, curRoll, "°", v -> {
+        content.child(buildSliderRow(Text.translatable("gui.panel.entity.slider.roll").getString(), -180, 180, curRoll, "°", v -> {
             switch (selectedJoint) {
                 case 1 -> standBodyRoll = v;
                 case 2 -> standRArmRoll = v;
@@ -152,7 +159,7 @@ public class EntityManagerPanelView {
         }));
 
         content.child(halfBtnRow(
-            "🫡 경례", b -> {
+            "🫡 " + Text.translatable("gui.panel.entity.preset.salute").getString(), b -> {
                 standHeadPitch = -5; standHeadYaw = 0; standHeadRoll = 0;
                 standBodyPitch = 0; standBodyYaw = 0; standBodyRoll = 0;
                 standRArmPitch = -115; standRArmYaw = 45; standRArmRoll = 25;
@@ -161,7 +168,7 @@ public class EntityManagerPanelView {
                 standLLegPitch = 0; standLLegYaw = 0; standLLegRoll = 0;
                 if (onRebuild != null) onRebuild.run();
             },
-            "🚶 달리기", b -> {
+            "🚶 " + Text.translatable("gui.panel.entity.preset.run").getString(), b -> {
                 standHeadPitch = 0; standHeadYaw = 0; standHeadRoll = 0;
                 standBodyPitch = 15; standBodyYaw = 0; standBodyRoll = 0;
                 standRArmPitch = -45; standRArmYaw = 0; standRArmRoll = 10;
@@ -172,7 +179,7 @@ public class EntityManagerPanelView {
             }
         ));
         content.child(halfBtnRow(
-            "⚔️ 전투 방어", b -> {
+            "⚔️ " + Text.translatable("gui.panel.entity.preset.combat").getString(), b -> {
                 standHeadPitch = -5; standHeadYaw = -10; standHeadRoll = 0;
                 standBodyPitch = 5; standBodyYaw = -15; standBodyRoll = 0;
                 standRArmPitch = -75; standRArmYaw = 35; standRArmRoll = 0;
@@ -181,7 +188,7 @@ public class EntityManagerPanelView {
                 standLLegPitch = -20; standLLegYaw = 0; standLLegRoll = -5;
                 if (onRebuild != null) onRebuild.run();
             },
-            "🪑 앉기", b -> {
+            "🪑 " + Text.translatable("gui.panel.entity.preset.sit").getString(), b -> {
                 standHeadPitch = 0; standHeadYaw = 0; standHeadRoll = 0;
                 standBodyPitch = 0; standBodyYaw = 0; standBodyRoll = 0;
                 standRArmPitch = -15; standRArmYaw = 0; standRArmRoll = 10;
@@ -193,11 +200,11 @@ public class EntityManagerPanelView {
         ));
 
         content.child(halfBtnRow(
-            (standShowArms ? "■ 팔 보이기" : "□ 팔 보이기"), b -> { standShowArms = !standShowArms; if (onRebuild != null) onRebuild.run(); },
-            (standNoBase ? "■ 밑판 제거" : "□ 밑판 제거"), b -> { standNoBase = !standNoBase; if (onRebuild != null) onRebuild.run(); }
+            (standShowArms ? "■ " : "□ ") + Text.translatable("gui.panel.entity.show_arms").getString(), b -> { standShowArms = !standShowArms; if (onRebuild != null) onRebuild.run(); },
+            (standNoBase ? "■ " : "□ ") + Text.translatable("gui.panel.entity.no_base").getString(), b -> { standNoBase = !standNoBase; if (onRebuild != null) onRebuild.run(); }
         ));
 
-        content.child(fullWidthBtn("✨ 조준점에 포즈 아머스탠드 소환", b -> {
+        content.child(fullWidthBtn("✨ " + Text.translatable("gui.panel.entity.summon_pose").getString(), b -> {
             BlockPos targetPos = CommandContextHelper.getCrosshairTarget();
             if (targetPos == null) targetPos = BlockPos.ORIGIN;
             String poseSnbt = String.format(

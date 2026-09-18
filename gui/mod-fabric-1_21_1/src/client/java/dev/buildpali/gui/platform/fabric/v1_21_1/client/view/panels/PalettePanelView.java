@@ -225,24 +225,24 @@ public class PalettePanelView {
         }
 
         content.child(halfBtnRow(
-            "🏰 성벽 (Stone/Tuff)", b -> {
+            "🏰 " + Text.translatable("gui.panel.palette.preset.castle").getString(), b -> {
                 multiStops[0] = "deepslate_tiles"; multiStops[1] = "deepslate";
                 multiStops[2] = "tuff"; multiStops[3] = "stone"; multiStops[4] = "smooth_stone";
                 if (onRebuild != null) onRebuild.run();
             },
-            "🔥 네더 (Nether)", b -> {
+            "🔥 " + Text.translatable("gui.panel.palette.preset.nether").getString(), b -> {
                 multiStops[0] = "blackstone"; multiStops[1] = "polished_blackstone";
                 multiStops[2] = "basalt"; multiStops[3] = "netherrack"; multiStops[4] = "magma_block";
                 if (onRebuild != null) onRebuild.run();
             }
         ));
         content.child(halfBtnRow(
-            "🏜️ 사막 (Desert)", b -> {
+            "🏜️ " + Text.translatable("gui.panel.palette.preset.desert").getString(), b -> {
                 multiStops[0] = "terracotta"; multiStops[1] = "red_sandstone";
                 multiStops[2] = "sandstone"; multiStops[3] = "smooth_sandstone"; multiStops[4] = "sand";
                 if (onRebuild != null) onRebuild.run();
             },
-            "🌲 숲 절벽 (Cliff)", b -> {
+            "🌲 " + Text.translatable("gui.panel.palette.preset.cliff").getString(), b -> {
                 multiStops[0] = "rooted_dirt"; multiStops[1] = "coarse_dirt";
                 multiStops[2] = "dirt"; multiStops[3] = "moss_block"; multiStops[4] = "grass_block";
                 if (onRebuild != null) onRebuild.run();
@@ -250,11 +250,11 @@ public class PalettePanelView {
         ));
 
         content.child(halfBtnRow(
-            (multiGradientDither ? "■ 디더링 (Dither)" : "□ 디더링 (Dither)"), b -> {
+            (multiGradientDither ? "■ " : "□ ") + Text.translatable("gui.panel.palette.dither").getString(), b -> {
                 multiGradientDither = !multiGradientDither;
                 if (onRebuild != null) onRebuild.run();
             },
-            "🚀 5단계 채우기", b -> {
+            "🚀 " + Text.translatable("gui.panel.palette.apply_gradient").getString(), b -> {
                 StringBuilder sb = new StringBuilder();
                 for (int i = 0; i < 5; i++) {
                     if (i > 0) sb.append(",");
