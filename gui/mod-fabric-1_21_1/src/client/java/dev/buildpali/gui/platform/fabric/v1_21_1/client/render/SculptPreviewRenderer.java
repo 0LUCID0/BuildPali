@@ -261,12 +261,11 @@ public final class SculptPreviewRenderer {
         if (!preview.isEmpty()) {
             for (PreviewBlock pb : preview) {
                 BlockPos p = pb.pos();
-                Box box    = new Box(p.getX(), p.getY(), p.getZ(),
-                                     p.getX() + 1, p.getY() + 1, p.getZ() + 1);
+                double x = p.getX(), y = p.getY(), z = p.getZ();
                 if (pb.add())
-                    WorldRenderer.drawBox(matrices, lines, box, 0.1f, 1.0f, 0.1f, 0.7f);
+                    WorldRenderer.drawBox(matrices, lines, x, y, z, x + 1, y + 1, z + 1, 0.1f, 1.0f, 0.1f, 0.7f);
                 else
-                    WorldRenderer.drawBox(matrices, lines, box, 1.0f, 0.1f, 0.1f, 0.7f);
+                    WorldRenderer.drawBox(matrices, lines, x, y, z, x + 1, y + 1, z + 1, 1.0f, 0.1f, 0.1f, 0.7f);
             }
         }
 

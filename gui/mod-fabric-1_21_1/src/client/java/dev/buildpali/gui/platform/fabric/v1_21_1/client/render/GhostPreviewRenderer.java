@@ -100,9 +100,8 @@ public final class GhostPreviewRenderer {
         // 표면 블록마다 작은 와이어프레임 박스 렌더링 (통일 액센트 색)
         for (BlockPos offset : cachedPositions) {
             BlockPos pos = center.add(offset);
-            Box box = new Box(pos.getX(), pos.getY(), pos.getZ(),
-                              pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1);
-            WorldRenderer.drawBox(matrices, lines, box,
+            double x = pos.getX(), y = pos.getY(), z = pos.getZ();
+            WorldRenderer.drawBox(matrices, lines, x, y, z, x + 1, y + 1, z + 1,
                     PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_GHOST);
         }
 

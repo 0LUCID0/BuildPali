@@ -1,7 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import org.lwjgl.glfw.GLFW;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -87,23 +89,32 @@ public final class BuildPaliScatterStudioModal {
             return false;
         });
 
-        int modalW = Math.min(680, sw - 30);
-        int modalH = Math.min(460, sh - 30);
-
-        FlowLayout root = Containers.verticalFlow(Sizing.fixed(modalW), Sizing.fixed(modalH));
+        FlowLayout root = AdaptiveContainer.autoCard(0.85, 0.85, 540, 720, 380, 500);
         root.surface(Surface.flat(0xF0181A20));
         root.padding(Insets.of(12));
         root.mouseDown().subscribe((x, y, btn) -> true);
+        root.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                if (onClose != null) onClose.run();
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                applyScatter();
+                playClickSound();
+                return true;
+            }
+            return false;
+        });
 
         // 상단 헤더
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         header.verticalAlignment(VerticalAlignment.CENTER);
         header.margins(Insets.bottom(8));
 
-        LabelComponent title = Components.label(Text.literal("🌲 식생 & 절차적 스캐터 스튜디오"));
+        LabelComponent title = Components.label(Text.literal("🌲 " + Text.translatable("gui.scatter_modal.title").getString()));
         title.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
 
-        statusLabel = Components.label(Text.literal("  [노이즈 식생 분산기]"));
+        statusLabel = Components.label(Text.literal("  [" + Text.translatable("gui.scatter_modal.status_desc").getString() + "]"));
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
@@ -124,24 +135,24 @@ public final class BuildPaliScatterStudioModal {
         presetBar.margins(Insets.bottom(8));
         presetBar.gap(4);
 
-        LabelComponent pLbl = Components.label(Text.literal("식생 프리셋: "));
+        LabelComponent pLbl = Components.label(Text.translatable("gui.scatter_modal.preset_label"));
         pLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         presetBar.child(w(pLbl));
 
-        ButtonComponent pMeadow = Components.button(Text.literal("🌸 야생화 초원"), b -> loadPresetMeadow());
-        size(pMeadow, Sizing.fixed(85), Sizing.fixed(18));
+        ButtonComponent pMeadow = Components.button(Text.literal("🌸 " + Text.translatable("gui.panel.world.preset.meadow").getString()), b -> loadPresetMeadow());
+        size(pMeadow, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pMeadow));
 
-        ButtonComponent pForest = Components.button(Text.literal("🍂 숲 바닥"), b -> loadPresetForest());
-        size(pForest, Sizing.fixed(70), Sizing.fixed(18));
+        ButtonComponent pForest = Components.button(Text.literal("🍂 " + Text.translatable("gui.panel.world.preset.forest_floor").getString()), b -> loadPresetForest());
+        size(pForest, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pForest));
 
-        ButtonComponent pRocky = Components.button(Text.literal("🪨 거친 암석"), b -> loadPresetRocky());
-        size(pRocky, Sizing.fixed(75), Sizing.fixed(18));
+        ButtonComponent pRocky = Components.button(Text.literal("🪨 " + Text.translatable("gui.panel.world.preset.rocky").getString()), b -> loadPresetRocky());
+        size(pRocky, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pRocky));
 
-        ButtonComponent pDesert = Components.button(Text.literal("🏜️ 사막 덤불"), b -> loadPresetDesert());
-        size(pDesert, Sizing.fixed(75), Sizing.fixed(18));
+        ButtonComponent pDesert = Components.button(Text.literal("🏜️ " + Text.translatable("gui.panel.world.preset.desert").getString()), b -> loadPresetDesert());
+        size(pDesert, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pDesert));
 
         root.child(presetBar);
@@ -150,7 +161,7 @@ public final class BuildPaliScatterStudioModal {
         itemListContainer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         itemListContainer.gap(3);
 
-        ScrollContainer<FlowLayout> itemScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.fixed(modalH - 240), itemListContainer);
+        ScrollContainer<FlowLayout> itemScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.expand(), itemListContainer);
         itemScroll.surface(Surface.flat(0x20000000));
         itemScroll.padding(Insets.of(6));
         root.child(w(itemScroll));
@@ -161,13 +172,13 @@ public final class BuildPaliScatterStudioModal {
         addBar.margins(Insets.top(4));
         addBar.gap(4);
 
-        ButtonComponent addItemBtn = Components.button(Text.literal("+ 식생 블록 추가"), b -> {
+        ButtonComponent addItemBtn = Components.button(Text.literal("+ " + Text.translatable("gui.scatter_modal.add_item").getString()), b -> {
             if (items.size() < 10) {
                 items.add(new ScatterItem("fern", 10));
                 refreshItems();
             }
         });
-        size(addItemBtn, Sizing.fixed(110), Sizing.fixed(18));
+        size(addItemBtn, Sizing.content(), Sizing.fixed(18));
         addBar.child(w(addItemBtn));
 
         root.child(addBar);
@@ -180,7 +191,7 @@ public final class BuildPaliScatterStudioModal {
         paramCard.gap(8);
         paramCard.verticalAlignment(VerticalAlignment.CENTER);
 
-        LabelComponent dLbl = Components.label(Text.literal("밀도(%):"));
+        LabelComponent dLbl = Components.label(Text.translatable("gui.scatter_modal.density_label"));
         dLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         paramCard.child(w(dLbl));
 
@@ -189,7 +200,7 @@ public final class BuildPaliScatterStudioModal {
         size(densityBox, Sizing.fixed(40), Sizing.fixed(18));
         paramCard.child(w(densityBox));
 
-        LabelComponent sLbl = Components.label(Text.literal("최대 경사각:"));
+        LabelComponent sLbl = Components.label(Text.translatable("gui.scatter_modal.max_slope_label"));
         sLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         paramCard.child(w(sLbl));
 
@@ -198,7 +209,7 @@ public final class BuildPaliScatterStudioModal {
         size(maxSlopeBox, Sizing.fixed(40), Sizing.fixed(18));
         paramCard.child(w(maxSlopeBox));
 
-        LabelComponent mskLbl = Components.label(Text.literal("설치 지면:"));
+        LabelComponent mskLbl = Components.label(Text.translatable("gui.scatter_modal.surface_mask_label"));
         mskLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         paramCard.child(w(mskLbl));
 
@@ -215,17 +226,17 @@ public final class BuildPaliScatterStudioModal {
         footer.margins(Insets.top(8));
         footer.gap(6);
 
-        ButtonComponent scatterBtn = Components.button(Text.literal("✨ 선택 영역 표면에 식생 분산 (Scatter)"), b -> {
+        ButtonComponent scatterBtn = Components.button(Text.literal("✨ " + Text.translatable("gui.scatter_modal.btn_scatter").getString()), b -> {
             applyScatter();
             playClickSound();
         });
-        size(scatterBtn, Sizing.fixed(230), Sizing.fixed(22));
+        size(scatterBtn, Sizing.content(), Sizing.fixed(22));
         footer.child(w(scatterBtn));
 
         FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
         footer.child(w(footerSpacer));
 
-        ButtonComponent closeBottomBtn = Components.button(Text.literal("닫기"), b -> {
+        ButtonComponent closeBottomBtn = Components.button(Text.literal(Text.translatable("gui.modal.close").getString()), b -> {
             if (onClose != null) onClose.run();
         });
         size(closeBottomBtn, Sizing.fixed(60), Sizing.fixed(22));
@@ -265,7 +276,7 @@ public final class BuildPaliScatterStudioModal {
             size(blockBox, Sizing.fixed(200), Sizing.fixed(18));
             row.child(w(blockBox));
 
-            LabelComponent wLbl = Components.label(Text.literal("가중치:"));
+            LabelComponent wLbl = Components.label(Text.translatable("gui.scatter_modal.weight_label"));
             wLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             row.child(w(wLbl));
 
@@ -304,7 +315,7 @@ public final class BuildPaliScatterStudioModal {
         items.add(new ScatterItem("oxeye_daisy", 5));
         surfaceMaskBox.text("grass_block,dirt,moss_block");
         refreshItems();
-        showStatus("🌸 야생화 초원 프리셋 로드됨", 0x55FF55);
+        showStatus("🌸 " + Text.translatable("gui.scatter_modal.preset_loaded.meadow").getString(), 0x55FF55);
     }
 
     private void loadPresetForest() {
@@ -316,7 +327,7 @@ public final class BuildPaliScatterStudioModal {
         items.add(new ScatterItem("sweet_berry_bush", 10));
         surfaceMaskBox.text("podzol,coarse_dirt,dirt");
         refreshItems();
-        showStatus("🍂 숲 바닥 프리셋 로드됨", 0x55FF55);
+        showStatus("🍂 " + Text.translatable("gui.scatter_modal.preset_loaded.forest").getString(), 0x55FF55);
     }
 
     private void loadPresetRocky() {
@@ -327,7 +338,7 @@ public final class BuildPaliScatterStudioModal {
         items.add(new ScatterItem("gravel", 10));
         surfaceMaskBox.text("stone,cobblestone,gravel");
         refreshItems();
-        showStatus("🪨 거친 암석 프리셋 로드됨", 0xAAAAAA);
+        showStatus("🪨 " + Text.translatable("gui.scatter_modal.preset_loaded.rocky").getString(), 0xAAAAAA);
     }
 
     private void loadPresetDesert() {
@@ -337,7 +348,7 @@ public final class BuildPaliScatterStudioModal {
         items.add(new ScatterItem("sandstone_slab", 10));
         surfaceMaskBox.text("sand,red_sand");
         refreshItems();
-        showStatus("🏜️ 사막 덤불 프리셋 로드됨", 0xFFFF55);
+        showStatus("🏜️ " + Text.translatable("gui.scatter_modal.preset_loaded.desert").getString(), 0xFFFF55);
     }
 
     private void applyScatter() {
@@ -351,7 +362,7 @@ public final class BuildPaliScatterStudioModal {
 
         String cmd = "/bp edit overlay " + patternSb;
         mainScreen.sendPaletteCommand(cmd);
-        showStatus("식생 오버레이 분산 명령 전송됨 (" + items.size() + "종)", 0x55FF55);
+        showStatus(Text.translatable("gui.scatter_modal.status.applied", items.size()).getString(), 0x55FF55);
     }
 
     private void showStatus(String msg, int colorRgb) {

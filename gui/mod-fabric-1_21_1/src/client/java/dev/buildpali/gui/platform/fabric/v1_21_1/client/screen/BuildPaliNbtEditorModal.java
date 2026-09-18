@@ -4,6 +4,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import org.lwjgl.glfw.GLFW;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -89,6 +90,18 @@ public final class BuildPaliNbtEditorModal {
         card.padding(Insets.of(12));
         card.gap(8);
         card.mouseDown().subscribe((x, y, btn) -> true);
+        card.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                closeModal();
+                return true;
+            }
+            if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)
+                    && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) {
+                applyCurrentNbt();
+                return true;
+            }
+            return false;
+        });
 
         // 1. 헤더 (아이콘 + 타이틀 + ✖ 닫기)
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
@@ -122,17 +135,17 @@ public final class BuildPaliNbtEditorModal {
         leftCol.padding(Insets.of(8));
         leftCol.gap(6);
 
-        var tmplHeader = Components.label(Text.literal("⚡ Quick Templates:"));
+        var tmplHeader = Components.label(Text.literal("⚡ " + Text.translatable("gui.nbt_editor.quick_templates").getString()));
         tmplHeader.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
         leftCol.child(w(tmplHeader));
 
-        addTemplateButton(leftCol, "Custom Name Tag", "display:{Name:'\"Custom Name\"'}");
-        addTemplateButton(leftCol, "Glowing Item Lore", "display:{Lore:['\"First line\"','\"Second line\"']}");
-        addTemplateButton(leftCol, "Unbreakable: 1b", "Unbreakable:1b");
-        addTemplateButton(leftCol, "Custom Model Data", "CustomModelData:1001");
-        addTemplateButton(leftCol, "Command Block Command", "Command:\"say Hello BuildPali!\",TrackOutput:1b");
-        addTemplateButton(leftCol, "Chest Lock Key", "Lock:\"SecretPassphrase\"");
-        addTemplateButton(leftCol, "Clear to Empty {}", "{}");
+        addTemplateButton(leftCol, Text.translatable("gui.nbt_editor.template.custom_name").getString(), "display:{Name:'\"Custom Name\"'}");
+        addTemplateButton(leftCol, Text.translatable("gui.nbt_editor.template.glowing_lore").getString(), "display:{Lore:['\"First line\"','\"Second line\"']}");
+        addTemplateButton(leftCol, Text.translatable("gui.nbt_editor.template.unbreakable").getString(), "Unbreakable:1b");
+        addTemplateButton(leftCol, Text.translatable("gui.nbt_editor.template.custom_model_data").getString(), "CustomModelData:1001");
+        addTemplateButton(leftCol, Text.translatable("gui.nbt_editor.template.command_block").getString(), "Command:\"say Hello BuildPali!\",TrackOutput:1b");
+        addTemplateButton(leftCol, Text.translatable("gui.nbt_editor.template.chest_lock").getString(), "Lock:\"SecretPassphrase\"");
+        addTemplateButton(leftCol, Text.translatable("gui.nbt_editor.template.clear_empty").getString(), "{}");
 
         body.child(leftCol);
 
@@ -147,7 +160,7 @@ public final class BuildPaliNbtEditorModal {
         rightCol.child(w(nbtTextArea));
 
         // 실시간 구문 검증 라벨
-        statusLabel = Components.label(Text.literal("Checking syntax..."));
+        statusLabel = Components.label(Text.translatable("gui.nbt_editor.status.checking"));
         statusLabel.color(Color.ofArgb(0xFF10B981));
         statusLabel.sizing(Sizing.fill(100), Sizing.content());
         rightCol.child(w(statusLabel));
@@ -169,24 +182,7 @@ public final class BuildPaliNbtEditorModal {
         cancelBtn.renderer(EditorStyle.button());
         footer.child(w(cancelBtn));
 
-        var applyBtn = Components.button(Text.literal("💾 " + Text.translatable("gui.modal.apply").getString()), b -> {
-            String currentText = nbtTextArea.getText();
-            try {
-                StringNbtReader.parse(currentText);
-                playClickSound();
-                if (onApply != null) {
-                    onApply.accept(currentText);
-                }
-                EditorState.get().showToast(Text.translatable("gui.nbt_editor.applied").getString(), false);
-                closeModal();
-            } catch (Exception e) {
-                playClickSound();
-                if (statusLabel != null) {
-                    statusLabel.text(Text.literal("❌ Cannot apply: " + e.getMessage()));
-                    statusLabel.color(Color.ofArgb(0xFFEF4444));
-                }
-            }
-        });
+        var applyBtn = Components.button(Text.literal("💾 " + Text.translatable("gui.modal.apply").getString() + " (Ctrl+Enter)"), b -> applyCurrentNbt());
         size(applyBtn, Sizing.fill(applyFill), Sizing.fixed(22));
         applyBtn.renderer(ButtonComponent.Renderer.flat(
                 0xFF2563EB,
@@ -201,6 +197,26 @@ public final class BuildPaliNbtEditorModal {
 
         validateNbt(initialNbt);
         return overlay;
+    }
+
+    private void applyCurrentNbt() {
+        if (nbtTextArea == null) return;
+        String currentText = nbtTextArea.getText();
+        try {
+            StringNbtReader.parse(currentText);
+            playClickSound();
+            if (onApply != null) {
+                onApply.accept(currentText);
+            }
+            EditorState.get().showToast(Text.translatable("gui.nbt_editor.applied").getString(), false);
+            closeModal();
+        } catch (Exception e) {
+            playClickSound();
+            if (statusLabel != null) {
+                statusLabel.text(Text.literal("❌ " + Text.translatable("gui.nbt_editor.status.cannot_apply", e.getMessage()).getString()));
+                statusLabel.color(Color.ofArgb(0xFFEF4444));
+            }
+        }
     }
 
     private void addTemplateButton(FlowLayout parent, String label, String snippet) {
@@ -241,7 +257,7 @@ public final class BuildPaliNbtEditorModal {
     private void validateNbt(String text) {
         if (statusLabel == null) return;
         if (text == null || text.isBlank()) {
-            statusLabel.text(Text.literal("⚠️ Empty NBT. Enter valid Compound tag (e.g. {})"));
+            statusLabel.text(Text.literal("⚠️ " + Text.translatable("gui.nbt_editor.status.empty_warn").getString()));
             statusLabel.color(Color.ofArgb(0xFFF59E0B));
             return;
         }
@@ -249,12 +265,12 @@ public final class BuildPaliNbtEditorModal {
         try {
             NbtCompound parsed = StringNbtReader.parse(text);
             int keyCount = parsed.getKeys().size();
-            statusLabel.text(Text.literal("✅ Valid SNBT Compound Tag (Keys: " + keyCount + ")"));
+            statusLabel.text(Text.literal("✅ " + Text.translatable("gui.nbt_editor.status.valid_count", keyCount).getString()));
             statusLabel.color(Color.ofArgb(0xFF10B981));
         } catch (Exception e) {
             String msg = e.getMessage();
             if (msg != null && msg.length() > 60) msg = msg.substring(0, 60) + "...";
-            statusLabel.text(Text.literal("❌ Syntax Error: " + msg));
+            statusLabel.text(Text.literal("❌ " + Text.translatable("gui.nbt_editor.status.syntax_error", msg).getString()));
             statusLabel.color(Color.ofArgb(0xFFEF4444));
         }
     }

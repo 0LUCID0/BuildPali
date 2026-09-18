@@ -1,7 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import org.lwjgl.glfw.GLFW;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -56,9 +58,9 @@ public final class BuildPaliJobMonitorModal {
         this.mainScreen = mainScreen;
         this.onClose = onClose;
 
-        jobs.add(new JobEntry(1, "구형 테라포밍 채우기 (//set)", 78, "52,400 b/s", "RUNNING"));
-        jobs.add(new JobEntry(2, "절벽 노이즈 스무딩 브러시 (//smooth)", 34, "28,100 b/s", "RUNNING"));
-        jobs.add(new JobEntry(3, "대규모 성벽 블루프린트 복원 (//paste)", 0, "대기 중", "QUEUED"));
+        jobs.add(new JobEntry(1, Text.translatable("gui.job_monitor.mock.job1").getString(), 78, "52,400 b/s", "RUNNING"));
+        jobs.add(new JobEntry(2, Text.translatable("gui.job_monitor.mock.job2").getString(), 34, "28,100 b/s", "RUNNING"));
+        jobs.add(new JobEntry(3, Text.translatable("gui.job_monitor.mock.job3").getString(), 0, Text.translatable("gui.job_monitor.mock.queued").getString(), "QUEUED"));
     }
 
     public FlowLayout buildModal() {
@@ -88,23 +90,27 @@ public final class BuildPaliJobMonitorModal {
             return false;
         });
 
-        int modalW = Math.min(680, sw - 30);
-        int modalH = Math.min(450, sh - 30);
-
-        FlowLayout root = Containers.verticalFlow(Sizing.fixed(modalW), Sizing.fixed(modalH));
+        FlowLayout root = AdaptiveContainer.autoCard(0.85, 0.85, 520, 720, 360, 480);
         root.surface(Surface.flat(0xF0181A20));
         root.padding(Insets.of(12));
         root.mouseDown().subscribe((x, y, btn) -> true);
+        root.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                if (onClose != null) onClose.run();
+                return true;
+            }
+            return false;
+        });
 
         // 상단 헤더
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         header.verticalAlignment(VerticalAlignment.CENTER);
         header.margins(Insets.bottom(8));
 
-        LabelComponent title = Components.label(Text.literal("⚡ 비동기 작업 큐 & 성능 모니터"));
+        LabelComponent title = Components.label(Text.literal("⚡ " + Text.translatable("gui.job_monitor.title").getString()));
         title.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
 
-        statusLabel = Components.label(Text.literal("  [엔진 대시보드]"));
+        statusLabel = Components.label(Text.literal("  [" + Text.translatable("gui.job_monitor.engine_dashboard").getString() + "]"));
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
@@ -127,18 +133,18 @@ public final class BuildPaliJobMonitorModal {
         statsRow.gap(12);
         statsRow.verticalAlignment(VerticalAlignment.CENTER);
 
-        tpsLabel = Components.label(Text.literal("서버 TPS: 20.0 / 20.0"));
+        tpsLabel = Components.label(Text.translatable("gui.job_monitor.tps", "20.0 / 20.0"));
         tpsLabel.color(Color.ofRgb(0x55FF55));
         statsRow.child(w(tpsLabel));
 
         Runtime rt = Runtime.getRuntime();
         long usedMb = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024);
         long maxMb = rt.maxMemory() / (1024 * 1024);
-        memLabel = Components.label(Text.literal("메모리: " + usedMb + "MB / " + maxMb + "MB"));
+        memLabel = Components.label(Text.translatable("gui.job_monitor.memory", usedMb, maxMb));
         memLabel.color(Color.ofRgb(0x4A90E2));
         statsRow.child(w(memLabel));
 
-        LabelComponent activeThreads = Components.label(Text.literal("활성 작업자 스레드: 4 Core"));
+        LabelComponent activeThreads = Components.label(Text.translatable("gui.job_monitor.threads", 4));
         activeThreads.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         statsRow.child(w(activeThreads));
 
@@ -148,7 +154,7 @@ public final class BuildPaliJobMonitorModal {
         jobListContainer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         jobListContainer.gap(4);
 
-        ScrollContainer<FlowLayout> jobScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.fixed(modalH - 200), jobListContainer);
+        ScrollContainer<FlowLayout> jobScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.expand(), jobListContainer);
         jobScroll.surface(Surface.flat(0x20000000));
         jobScroll.padding(Insets.of(6));
         root.child(w(jobScroll));
@@ -159,40 +165,40 @@ public final class BuildPaliJobMonitorModal {
         footer.margins(Insets.top(8));
         footer.gap(6);
 
-        ButtonComponent pauseAllBtn = Components.button(Text.literal("⏸️ 전체 일시정지"), b -> {
+        ButtonComponent pauseAllBtn = Components.button(Text.literal("⏸️ " + Text.translatable("gui.job_monitor.btn_pause_all").getString()), b -> {
             mainScreen.sendPaletteCommand("/bp job pause all");
             for (JobEntry j : jobs) j.state = "PAUSED";
             refreshJobList();
-            showStatus("전체 작업 일시정지 명령 전송됨", 0xFFFF55);
+            showStatus(Text.translatable("gui.job_monitor.status.paused_all").getString(), 0xFFFF55);
             playClickSound();
         });
-        size(pauseAllBtn, Sizing.fixed(120), Sizing.fixed(22));
+        size(pauseAllBtn, Sizing.content(), Sizing.fixed(22));
         footer.child(w(pauseAllBtn));
 
-        ButtonComponent resumeAllBtn = Components.button(Text.literal("▶️ 전체 재개"), b -> {
+        ButtonComponent resumeAllBtn = Components.button(Text.literal("▶️ " + Text.translatable("gui.job_monitor.btn_resume_all").getString()), b -> {
             mainScreen.sendPaletteCommand("/bp job resume all");
             for (JobEntry j : jobs) j.state = "RUNNING";
             refreshJobList();
-            showStatus("전체 작업 재개 명령 전송됨", 0x55FF55);
+            showStatus(Text.translatable("gui.job_monitor.status.resumed_all").getString(), 0x55FF55);
             playClickSound();
         });
-        size(resumeAllBtn, Sizing.fixed(105), Sizing.fixed(22));
+        size(resumeAllBtn, Sizing.content(), Sizing.fixed(22));
         footer.child(w(resumeAllBtn));
 
-        ButtonComponent cancelAllBtn = Components.button(Text.literal("❌ 전체 취소"), b -> {
+        ButtonComponent cancelAllBtn = Components.button(Text.literal("❌ " + Text.translatable("gui.job_monitor.btn_cancel_all").getString()), b -> {
             mainScreen.sendPaletteCommand("/bp job cancel all");
             jobs.clear();
             refreshJobList();
-            showStatus("전체 작업 취소 및 롤백 명령 전송됨", 0xFF5555);
+            showStatus(Text.translatable("gui.job_monitor.status.cancelled_all").getString(), 0xFF5555);
             playClickSound();
         });
-        size(cancelAllBtn, Sizing.fixed(105), Sizing.fixed(22));
+        size(cancelAllBtn, Sizing.content(), Sizing.fixed(22));
         footer.child(w(cancelAllBtn));
 
         FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
         footer.child(w(footerSpacer));
 
-        ButtonComponent closeBottomBtn = Components.button(Text.literal("닫기"), b -> {
+        ButtonComponent closeBottomBtn = Components.button(Text.literal(Text.translatable("gui.modal.close").getString()), b -> {
             if (onClose != null) onClose.run();
         });
         size(closeBottomBtn, Sizing.fixed(60), Sizing.fixed(22));
@@ -212,7 +218,7 @@ public final class BuildPaliJobMonitorModal {
         jobListContainer.clearChildren();
 
         if (jobs.isEmpty()) {
-            LabelComponent empty = Components.label(Text.literal("현재 실행 중이거나 대기 중인 비동기 작업이 없습니다."));
+            LabelComponent empty = Components.label(Text.translatable("gui.job_monitor.empty_jobs"));
             empty.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             empty.margins(Insets.of(12));
             jobListContainer.child(w(empty));
@@ -253,7 +259,7 @@ public final class BuildPaliJobMonitorModal {
             FlowLayout r1Spacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
             row1.child(w(r1Spacer));
 
-            ButtonComponent pauseBtn = Components.button(Text.literal("PAUSED".equals(job.state) ? "▶ 재개" : "⏸ 정지"), b -> {
+            ButtonComponent pauseBtn = Components.button(Text.literal("PAUSED".equals(job.state) ? ("▶ " + Text.translatable("gui.job_monitor.btn_resume").getString()) : ("⏸ " + Text.translatable("gui.job_monitor.btn_pause").getString())), b -> {
                 if ("PAUSED".equals(job.state)) {
                     mainScreen.sendPaletteCommand("/bp job resume " + job.id);
                     job.state = "RUNNING";
@@ -264,17 +270,17 @@ public final class BuildPaliJobMonitorModal {
                 refreshJobList();
                 playClickSound();
             });
-            size(pauseBtn, Sizing.fixed(60), Sizing.fixed(18));
+            size(pauseBtn, Sizing.content(), Sizing.fixed(18));
             row1.child(w(pauseBtn));
 
-            ButtonComponent cancelBtn = Components.button(Text.literal("✕ 취소"), b -> {
+            ButtonComponent cancelBtn = Components.button(Text.literal("✕ " + Text.translatable("gui.job_monitor.btn_cancel").getString()), b -> {
                 mainScreen.sendPaletteCommand("/bp job cancel " + job.id);
                 jobs.remove(index);
                 refreshJobList();
-                showStatus("작업 #" + job.id + " 취소됨", 0xFF5555);
+                showStatus(Text.translatable("gui.job_monitor.status.job_cancelled", job.id).getString(), 0xFF5555);
                 playClickSound();
             });
-            size(cancelBtn, Sizing.fixed(55), Sizing.fixed(18));
+            size(cancelBtn, Sizing.content(), Sizing.fixed(18));
             row1.child(w(cancelBtn));
 
             card.child(row1);

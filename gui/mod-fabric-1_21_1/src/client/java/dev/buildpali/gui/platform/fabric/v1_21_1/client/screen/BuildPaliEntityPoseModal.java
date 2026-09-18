@@ -1,8 +1,10 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.integration.CommandContextHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
+import org.lwjgl.glfw.GLFW;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.LabelComponent;
@@ -77,23 +79,32 @@ public final class BuildPaliEntityPoseModal {
             return false;
         });
 
-        int modalW = Math.min(700, sw - 30);
-        int modalH = Math.min(480, sh - 30);
-
-        FlowLayout root = Containers.verticalFlow(Sizing.fixed(modalW), Sizing.fixed(modalH));
+        FlowLayout root = AdaptiveContainer.autoCard(0.85, 0.85, 540, 720, 380, 520);
         root.surface(Surface.flat(0xF0181A20));
         root.padding(Insets.of(12));
         root.mouseDown().subscribe((x, y, btn) -> true);
+        root.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                if (onClose != null) onClose.run();
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                spawnOrApplyArmorStand();
+                playClickSound();
+                return true;
+            }
+            return false;
+        });
 
         // 헤더
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         header.verticalAlignment(VerticalAlignment.CENTER);
         header.margins(Insets.bottom(8));
 
-        LabelComponent title = Components.label(Text.literal("🧍 아머스탠드 3축 관절 포징 스튜디오"));
+        LabelComponent title = Components.label(Text.literal("🧍 " + Text.translatable("gui.entity_pose_modal.title").getString()));
         title.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
 
-        statusLabel = Components.label(Text.literal("  [관절 정밀 회전]"));
+        statusLabel = Components.label(Text.literal("  [" + Text.translatable("gui.entity_pose_modal.status_precision").getString() + "]"));
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
@@ -114,28 +125,28 @@ public final class BuildPaliEntityPoseModal {
         presetBar.margins(Insets.bottom(8));
         presetBar.gap(4);
 
-        LabelComponent pLbl = Components.label(Text.literal("포즈 프리셋: "));
+        LabelComponent pLbl = Components.label(Text.translatable("gui.entity_pose_modal.preset_label"));
         pLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         presetBar.child(w(pLbl));
 
-        ButtonComponent pStand = Components.button(Text.literal("🧍 기본 직립"), b -> loadPoseStanding());
-        size(pStand, Sizing.fixed(75), Sizing.fixed(18));
+        ButtonComponent pStand = Components.button(Text.literal("🧍 " + Text.translatable("gui.entity_pose_modal.preset.standing").getString()), b -> loadPoseStanding());
+        size(pStand, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pStand));
 
-        ButtonComponent pRun = Components.button(Text.literal("🏃 달리기"), b -> loadPoseRunning());
-        size(pRun, Sizing.fixed(65), Sizing.fixed(18));
+        ButtonComponent pRun = Components.button(Text.literal("🏃 " + Text.translatable("gui.entity_pose_modal.preset.running").getString()), b -> loadPoseRunning());
+        size(pRun, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pRun));
 
-        ButtonComponent pSword = Components.button(Text.literal("⚔️ 전투 방어"), b -> loadPoseSword());
-        size(pSword, Sizing.fixed(75), Sizing.fixed(18));
+        ButtonComponent pSword = Components.button(Text.literal("⚔️ " + Text.translatable("gui.entity_pose_modal.preset.combat").getString()), b -> loadPoseSword());
+        size(pSword, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pSword));
 
-        ButtonComponent pSalute = Components.button(Text.literal("🫡 경례"), b -> loadPoseSalute());
-        size(pSalute, Sizing.fixed(55), Sizing.fixed(18));
+        ButtonComponent pSalute = Components.button(Text.literal("🫡 " + Text.translatable("gui.entity_pose_modal.preset.salute").getString()), b -> loadPoseSalute());
+        size(pSalute, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pSalute));
 
-        ButtonComponent pSit = Components.button(Text.literal("🪑 앉기"), b -> loadPoseSitting());
-        size(pSit, Sizing.fixed(55), Sizing.fixed(18));
+        ButtonComponent pSit = Components.button(Text.literal("🪑 " + Text.translatable("gui.entity_pose_modal.preset.sitting").getString()), b -> loadPoseSitting());
+        size(pSit, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pSit));
 
         root.child(presetBar);
@@ -148,39 +159,39 @@ public final class BuildPaliEntityPoseModal {
         toggleBar.gap(6);
         toggleBar.verticalAlignment(VerticalAlignment.CENTER);
 
-        ButtonComponent tArms = Components.button(Text.literal(showArms ? "☑ 팔 표시" : "☐ 팔 없음"), b -> {
+        ButtonComponent tArms = Components.button(Text.literal((showArms ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.arms").getString()), b -> {
             showArms = !showArms;
-            b.setMessage(Text.literal(showArms ? "☑ 팔 표시" : "☐ 팔 없음"));
+            b.setMessage(Text.literal((showArms ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.arms").getString()));
         });
-        size(tArms, Sizing.fixed(80), Sizing.fixed(18));
+        size(tArms, Sizing.content(), Sizing.fixed(18));
         toggleBar.child(w(tArms));
 
-        ButtonComponent tPlate = Components.button(Text.literal(noBasePlate ? "☑ 발판 제거" : "☐ 발판 있음"), b -> {
+        ButtonComponent tPlate = Components.button(Text.literal((noBasePlate ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.no_plate").getString()), b -> {
             noBasePlate = !noBasePlate;
-            b.setMessage(Text.literal(noBasePlate ? "☑ 발판 제거" : "☐ 발판 있음"));
+            b.setMessage(Text.literal((noBasePlate ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.no_plate").getString()));
         });
-        size(tPlate, Sizing.fixed(90), Sizing.fixed(18));
+        size(tPlate, Sizing.content(), Sizing.fixed(18));
         toggleBar.child(w(tPlate));
 
-        ButtonComponent tGrav = Components.button(Text.literal(noGravity ? "☑ 중력 끄기" : "☐ 중력 켬"), b -> {
+        ButtonComponent tGrav = Components.button(Text.literal((noGravity ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.no_gravity").getString()), b -> {
             noGravity = !noGravity;
-            b.setMessage(Text.literal(noGravity ? "☑ 중력 끄기" : "☐ 중력 켬"));
+            b.setMessage(Text.literal((noGravity ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.no_gravity").getString()));
         });
-        size(tGrav, Sizing.fixed(85), Sizing.fixed(18));
+        size(tGrav, Sizing.content(), Sizing.fixed(18));
         toggleBar.child(w(tGrav));
 
-        ButtonComponent tSmall = Components.button(Text.literal(isSmall ? "☑ 소형 크기" : "☐ 보통 크기"), b -> {
+        ButtonComponent tSmall = Components.button(Text.literal((isSmall ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.small").getString()), b -> {
             isSmall = !isSmall;
-            b.setMessage(Text.literal(isSmall ? "☑ 소형 크기" : "☐ 보통 크기"));
+            b.setMessage(Text.literal((isSmall ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.small").getString()));
         });
-        size(tSmall, Sizing.fixed(85), Sizing.fixed(18));
+        size(tSmall, Sizing.content(), Sizing.fixed(18));
         toggleBar.child(w(tSmall));
 
-        ButtonComponent tInvis = Components.button(Text.literal(isInvisible ? "☑ 투명화" : "☐ 가시적"), b -> {
+        ButtonComponent tInvis = Components.button(Text.literal((isInvisible ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.invisible").getString()), b -> {
             isInvisible = !isInvisible;
-            b.setMessage(Text.literal(isInvisible ? "☑ 투명화" : "☐ 가시적"));
+            b.setMessage(Text.literal((isInvisible ? "☑ " : "☐ ") + Text.translatable("gui.entity_pose_modal.toggle.invisible").getString()));
         });
-        size(tInvis, Sizing.fixed(75), Sizing.fixed(18));
+        size(tInvis, Sizing.content(), Sizing.fixed(18));
         toggleBar.child(w(tInvis));
 
         root.child(toggleBar);
@@ -189,14 +200,14 @@ public final class BuildPaliEntityPoseModal {
         FlowLayout jointList = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         jointList.gap(4);
 
-        jointList.child(buildJointRow("머리 (Head)", headPitch, headYaw, headRoll, (p, y, r) -> { headPitch = p; headYaw = y; headRoll = r; }));
-        jointList.child(buildJointRow("몸통 (Body)", bodyPitch, bodyYaw, bodyRoll, (p, y, r) -> { bodyPitch = p; bodyYaw = y; bodyRoll = r; }));
-        jointList.child(buildJointRow("오른팔 (Right Arm)", rArmPitch, rArmYaw, rArmRoll, (p, y, r) -> { rArmPitch = p; rArmYaw = y; rArmRoll = r; }));
-        jointList.child(buildJointRow("왼팔 (Left Arm)", lArmPitch, lArmYaw, lArmRoll, (p, y, r) -> { lArmPitch = p; lArmYaw = y; lArmRoll = r; }));
-        jointList.child(buildJointRow("오른다리 (Right Leg)", rLegPitch, rLegYaw, rLegRoll, (p, y, r) -> { rLegPitch = p; rLegYaw = y; rLegRoll = r; }));
-        jointList.child(buildJointRow("왼다리 (Left Leg)", lLegPitch, lLegYaw, lLegRoll, (p, y, r) -> { lLegPitch = p; lLegYaw = y; lLegRoll = r; }));
+        jointList.child(buildJointRow(Text.translatable("gui.panel.entity.joint.head").getString() + " (Head)", headPitch, headYaw, headRoll, (p, y, r) -> { headPitch = p; headYaw = y; headRoll = r; }));
+        jointList.child(buildJointRow(Text.translatable("gui.panel.entity.joint.body").getString() + " (Body)", bodyPitch, bodyYaw, bodyRoll, (p, y, r) -> { bodyPitch = p; bodyYaw = y; bodyRoll = r; }));
+        jointList.child(buildJointRow(Text.translatable("gui.panel.entity.joint.right_arm").getString() + " (Right Arm)", rArmPitch, rArmYaw, rArmRoll, (p, y, r) -> { rArmPitch = p; rArmYaw = y; rArmRoll = r; }));
+        jointList.child(buildJointRow(Text.translatable("gui.panel.entity.joint.left_arm").getString() + " (Left Arm)", lArmPitch, lArmYaw, lArmRoll, (p, y, r) -> { lArmPitch = p; lArmYaw = y; lArmRoll = r; }));
+        jointList.child(buildJointRow(Text.translatable("gui.panel.entity.joint.right_leg").getString() + " (Right Leg)", rLegPitch, rLegYaw, rLegRoll, (p, y, r) -> { rLegPitch = p; rLegYaw = y; rLegRoll = r; }));
+        jointList.child(buildJointRow(Text.translatable("gui.panel.entity.joint.left_leg").getString() + " (Left Leg)", lLegPitch, lLegYaw, lLegRoll, (p, y, r) -> { lLegPitch = p; lLegYaw = y; lLegRoll = r; }));
 
-        ScrollContainer<FlowLayout> jointScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.fixed(modalH - 220), jointList);
+        ScrollContainer<FlowLayout> jointScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.expand(), jointList);
         jointScroll.surface(Surface.flat(0x20000000));
         jointScroll.padding(Insets.of(6));
         root.child(w(jointScroll));
@@ -207,17 +218,17 @@ public final class BuildPaliEntityPoseModal {
         footer.margins(Insets.top(8));
         footer.gap(6);
 
-        ButtonComponent spawnBtn = Components.button(Text.literal("✨ 조준점에 아머스탠드 소환"), b -> {
+        ButtonComponent spawnBtn = Components.button(Text.literal("✨ " + Text.translatable("gui.entity_pose_modal.spawn_btn").getString()), b -> {
             spawnOrApplyArmorStand();
             playClickSound();
         });
-        size(spawnBtn, Sizing.fixed(190), Sizing.fixed(22));
+        size(spawnBtn, Sizing.content(), Sizing.fixed(22));
         footer.child(w(spawnBtn));
 
         FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
         footer.child(w(footerSpacer));
 
-        ButtonComponent closeBottomBtn = Components.button(Text.literal("닫기"), b -> {
+        ButtonComponent closeBottomBtn = Components.button(Text.literal(Text.translatable("gui.modal.close").getString()), b -> {
             if (onClose != null) onClose.run();
         });
         size(closeBottomBtn, Sizing.fixed(60), Sizing.fixed(22));
@@ -290,7 +301,7 @@ public final class BuildPaliEntityPoseModal {
         lArmPitch = -10; lArmYaw = 0; lArmRoll = -10;
         rLegPitch = 0; rLegYaw = 0; rLegRoll = 0;
         lLegPitch = 0; lLegYaw = 0; lLegRoll = 0;
-        showStatus("기본 직립 포즈 로드됨", 0x55FF55);
+        showStatus(Text.translatable("gui.entity_pose_modal.status.standing").getString(), 0x55FF55);
     }
 
     private void loadPoseRunning() {
@@ -300,7 +311,7 @@ public final class BuildPaliEntityPoseModal {
         lArmPitch = 45; lArmYaw = 0; lArmRoll = -10;
         rLegPitch = 45; rLegYaw = 0; rLegRoll = 0;
         lLegPitch = -45; lLegYaw = 0; lLegRoll = 0;
-        showStatus("달리기 포즈 로드됨", 0x55FF55);
+        showStatus(Text.translatable("gui.entity_pose_modal.status.running").getString(), 0x55FF55);
     }
 
     private void loadPoseSword() {
@@ -310,7 +321,7 @@ public final class BuildPaliEntityPoseModal {
         lArmPitch = -45; lArmYaw = -20; lArmRoll = -15;
         rLegPitch = 20; rLegYaw = 0; rLegRoll = 5;
         lLegPitch = -20; lLegYaw = 0; lLegRoll = -5;
-        showStatus("전투 방어 포즈 로드됨", 0x55FF55);
+        showStatus(Text.translatable("gui.entity_pose_modal.status.combat").getString(), 0x55FF55);
     }
 
     private void loadPoseSalute() {
@@ -320,7 +331,7 @@ public final class BuildPaliEntityPoseModal {
         lArmPitch = 0; lArmYaw = 0; lArmRoll = -5;
         rLegPitch = 0; rLegYaw = 0; rLegRoll = 0;
         lLegPitch = 0; lLegYaw = 0; lLegRoll = 0;
-        showStatus("경례 포즈 로드됨", 0x55FF55);
+        showStatus(Text.translatable("gui.entity_pose_modal.status.salute").getString(), 0x55FF55);
     }
 
     private void loadPoseSitting() {
@@ -330,7 +341,7 @@ public final class BuildPaliEntityPoseModal {
         lArmPitch = -15; lArmYaw = 0; lArmRoll = -10;
         rLegPitch = -90; rLegYaw = 10; rLegRoll = 0;
         lLegPitch = -90; lLegYaw = -10; lLegRoll = 0;
-        showStatus("앉기 포즈 로드됨", 0x55FF55);
+        showStatus(Text.translatable("gui.entity_pose_modal.status.sitting").getString(), 0x55FF55);
     }
 
     private void spawnOrApplyArmorStand() {
@@ -357,7 +368,7 @@ public final class BuildPaliEntityPoseModal {
 
         String cmd = String.format("/summon armor_stand %d %d %d %s", target.getX(), target.getY() + 1, target.getZ(), poseSnbt);
         mainScreen.sendPaletteCommand(cmd);
-        showStatus("조준점에 아머스탠드 소환 완료 (" + target.toShortString() + ")", 0x55FF55);
+        showStatus(Text.translatable("gui.entity_pose_modal.status.spawned", target.toShortString()).getString(), 0x55FF55);
     }
 
     private void showStatus(String msg, int colorRgb) {
