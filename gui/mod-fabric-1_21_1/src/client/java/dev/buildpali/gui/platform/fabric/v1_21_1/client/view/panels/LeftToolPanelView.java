@@ -26,6 +26,11 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilde
 
 public class LeftToolPanelView {
 
+    private static final ItemStack ICON_BOOK = new ItemStack(Items.WRITABLE_BOOK);
+    private static final ItemStack ICON_BARRIER = new ItemStack(Items.BARRIER);
+    private static final ItemStack ICON_NETHER_STAR = new ItemStack(Items.NETHER_STAR);
+    private static final ItemStack ICON_OAK_SAPLING = new ItemStack(Items.OAK_SAPLING);
+
     /** 왼쪽 도구 도크: '도구 종류 선택 -> 그 도구의 세부 옵션'. (AXIOM 모델) */
     public static void buildLeftToolView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         BuildPaliOwoMainScreen.LeftToolMenu menu = mainScreen != null ? mainScreen.getLeftToolMenu() : BuildPaliOwoMainScreen.LeftToolMenu.EDIT_CORE;
@@ -63,7 +68,7 @@ public class LeftToolPanelView {
         aRow2.gap(2);
         aRow2.padding(Insets.of(1, 0, 1, 0));
         // 5. 복사 (Copy)
-        aRow2.child(w(MicroIconButton.item(new ItemStack(Items.WRITABLE_BOOK), Text.translatable("gui.panel.actions.copy").getString(), Text.translatable("gui.panel.actions.copy.tip").getString(), false, b -> {
+        aRow2.child(w(MicroIconButton.item(ICON_BOOK, Text.translatable("gui.panel.actions.copy").getString(), Text.translatable("gui.panel.actions.copy.tip").getString(), false, b -> {
             CommandBuilder.sendCopyCommandWithTracking();
         })));
         // 6. 채우기 (Fill)
@@ -77,7 +82,7 @@ public class LeftToolPanelView {
             CommandBuilder.sendSetCommand("air");
         })));
         // 8. 선택 해제 (Clr)
-        aRow2.child(w(MicroIconButton.item(new ItemStack(Items.BARRIER), Text.translatable("gui.panel.actions.clear").getString(), Text.translatable("gui.panel.actions.clear.tip").getString(), false, b -> {
+        aRow2.child(w(MicroIconButton.item(ICON_BARRIER, Text.translatable("gui.panel.actions.clear").getString(), Text.translatable("gui.panel.actions.clear.tip").getString(), false, b -> {
             CommandBuilder.sendClearSelectionCommand();
         })));
         content.child(aRow2);
@@ -102,7 +107,7 @@ public class LeftToolPanelView {
                     if (onRebuild != null) onRebuild.run();
                 })));
         // 2. Magic Select
-        tRow1.child(w(MicroIconButton.item(new ItemStack(Items.NETHER_STAR), Text.translatable("gui.panel.tools.magic").getString(), Text.translatable("gui.panel.tools.magic.tip").getString(),
+        tRow1.child(w(MicroIconButton.item(ICON_NETHER_STAR, Text.translatable("gui.panel.tools.magic").getString(), Text.translatable("gui.panel.tools.magic.tip").getString(),
                 "magic_select".equals(st.activeTool), b -> {
                     if ("magic_select".equals(st.activeTool)) st.deactivateActiveTool();
                     else {
@@ -277,7 +282,7 @@ public class LeftToolPanelView {
                 })));
         // 16. 식생/나무 스탬프 (Tree)
         boolean isTree = "tree_plant".equals(st.activeTool);
-        tRow4.child(w(MicroIconButton.item(new ItemStack(Items.OAK_SAPLING), Text.translatable("gui.panel.tools.tree").getString(), Text.translatable("gui.panel.tools.tree.tip").getString(),
+        tRow4.child(w(MicroIconButton.item(ICON_OAK_SAPLING, Text.translatable("gui.panel.tools.tree").getString(), Text.translatable("gui.panel.tools.tree.tip").getString(),
                 isTree, b -> {
                     if (isTree) st.deactivateActiveTool();
                     else {

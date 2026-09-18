@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
+import dev.buildpali.gui.common.toast.ToastQueue;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import org.slf4j.Logger;
@@ -8,25 +9,47 @@ import org.slf4j.LoggerFactory;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.ConcurrentLinkedDeque;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * 큐 기반 고성능 토스트 알림 관리자 (Toast Notification Manager).
  * <p>Axiom / VS Code 스타일의 스택형 비동기 알림 시스템으로,
  * 비동기 작업(AI, I/O, NBT 검증, 월드 에디트) 시 메시지 유실 없이
  * 순차/스택 형태로 화면에 부드러운 애니메이션과 함께 렌더링합니다.</p>
+ * <p>공통 플랫폼 비종속 큐 로직은 {@link ToastQueue}에 전담/위임합니다.</p>
  */
 public final class ToastNotificationManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-toast");
     private static final ToastNotificationManager INSTANCE = new ToastNotificationManager();
 
-    public static final long DEFAULT_DURATION_MS = 3200L;
-    public static final int MAX_CONCURRENT_TOASTS = 3;
+    public static final long DEFAULT_DURATION_MS = ToastQueue.DEFAULT_DURATION_MS;
+    public static final int MAX_CONCURRENT_TOASTS = ToastQueue.DEFAULT_MAX_CONCURRENT;
 
     public enum ToastType {
-        INFO, SUCCESS, WARNING, ERROR;
+        INFO(ToastQueue.Level.INFO),
+        SUCCESS(ToastQueue.Level.SUCCESS),
+        WARNING(ToastQueue.Level.WARNING),
+        ERROR(ToastQueue.Level.ERROR);
+
+        private final ToastQueue.Level level;
+
+        ToastType(ToastQueue.Level level) {
+            this.level = level;
+        }
+
+        public ToastQueue.Level toLevel() {
+            return level;
+        }
+
+        public static ToastType fromLevel(ToastQueue.Level level) {
+            if (level == null) return INFO;
+            return switch (level) {
+                case SUCCESS -> SUCCESS;
+                case WARNING -> WARNING;
+                case ERROR -> ERROR;
+                default -> INFO;
+            };
+        }
 
         public static ToastType fromString(String str) {
             if (str == null) return INFO;
@@ -46,12 +69,23 @@ public final class ToastNotificationManager {
         long createdAt,
         long durationMs
     ) {
+        public static ToastItem from(ToastQueue.ToastItem item) {
+            return new ToastItem(
+                item.id(),
+                item.message(),
+                ToastType.fromLevel(item.level()),
+                item.createdAt(),
+                item.durationMs()
+            );
+        }
+
         public boolean isExpired(long now) {
             return now - createdAt >= durationMs;
         }
 
         public float getAlpha(long now) {
             long elapsed = now - createdAt;
+            if (elapsed < 0 || elapsed > durationMs) return 0.0f;
             if (elapsed < 180) {
                 return Math.min(1.0f, elapsed / 180f); // 페이드 인
             }
@@ -63,13 +97,16 @@ public final class ToastNotificationManager {
         }
     }
 
-    private final ConcurrentLinkedDeque<ToastItem> activeToasts = new ConcurrentLinkedDeque<>();
-    private final AtomicLong idGenerator = new AtomicLong(1);
+    private final ToastQueue queue = new ToastQueue(MAX_CONCURRENT_TOASTS, DEFAULT_DURATION_MS);
 
     private ToastNotificationManager() {}
 
     public static ToastNotificationManager getInstance() {
         return INSTANCE;
+    }
+
+    public ToastQueue getToastQueue() {
+        return queue;
     }
 
     public void showToast(String message) {
@@ -86,38 +123,31 @@ public final class ToastNotificationManager {
 
     public void showToast(String message, ToastType type, long durationMs) {
         if (message == null || message.trim().isEmpty()) return;
-        long now = System.currentTimeMillis();
-        ToastItem item = new ToastItem(idGenerator.getAndIncrement(), message.trim(), type != null ? type : ToastType.INFO, now, durationMs);
-        activeToasts.addLast(item);
-        LOGGER.info("Toast queued [#{}] [{}] {}", item.id(), item.type(), item.message());
-
-        // 최대 동시 표시 개수 초과 시 가장 오래된 알림 만료 처리
-        while (activeToasts.size() > MAX_CONCURRENT_TOASTS) {
-            activeToasts.pollFirst();
-        }
+        ToastType resolvedType = type != null ? type : ToastType.INFO;
+        ToastQueue.ToastItem item = queue.push(message.trim(), resolvedType.toLevel(), durationMs);
+        LOGGER.info("Toast queued [#{}] [{}] {}", item.id(), resolvedType, item.message());
     }
 
     public void clear() {
-        activeToasts.clear();
+        queue.clear();
     }
 
     public int getActiveToastCount() {
-        return activeToasts.size();
+        return queue.size();
     }
 
     public List<ToastItem> getSnapshot() {
-        return new ArrayList<>(activeToasts);
+        long now = System.currentTimeMillis();
+        return queue.getActiveToasts(now).stream().map(ToastItem::from).toList();
     }
 
     /**
      * 메인 화면 오버레이에서 활성 토스트 목록을 렌더링합니다.
      */
     public void render(DrawContext context, TextRenderer textRenderer, int screenWidth, int screenHeight) {
-        if (activeToasts.isEmpty()) return;
-
         long now = System.currentTimeMillis();
-        // 만료된 토스트 제거
-        activeToasts.removeIf(item -> item.isExpired(now));
+        List<ToastQueue.ToastItem> active = queue.getActiveToasts(now);
+        if (active.isEmpty()) return;
 
         int width = 210;
         int height = 36;
@@ -125,8 +155,8 @@ public final class ToastNotificationManager {
         int marginY = 32; // 하단 상태바 바로 위
 
         int index = 0;
-        for (ToastItem toast : activeToasts) {
-            float alpha = toast.getAlpha(now);
+        for (ToastQueue.ToastItem toast : active) {
+            float alpha = toast.calculateAlpha(now);
             if (alpha <= 0.01f) continue;
 
             int x = screenWidth - width - marginX;
@@ -135,7 +165,8 @@ public final class ToastNotificationManager {
             int bgAlphaInt = (int) (alpha * 240);
             int bgColor = (bgAlphaInt << 24) | (UIThemeManager.getColor("surface") & 0x00FFFFFF);
 
-            int accentRgb = switch (toast.type()) {
+            ToastType toastType = ToastType.fromLevel(toast.level());
+            int accentRgb = switch (toastType) {
                 case SUCCESS -> UIThemeManager.getColor("success");
                 case WARNING -> UIThemeManager.getColor("warning");
                 case ERROR -> UIThemeManager.getColor("danger");
@@ -153,7 +184,7 @@ public final class ToastNotificationManager {
             context.fill(x, y, x + 4, y + height, borderColor);
 
             // 상태 아이콘
-            String icon = switch (toast.type()) {
+            String icon = switch (toastType) {
                 case SUCCESS -> "✓";
                 case WARNING -> "⚠";
                 case ERROR -> "✕";

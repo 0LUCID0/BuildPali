@@ -8,6 +8,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.TabStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import dev.buildpali.gui.integration.GuiEditorPackets;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Handles keyboard and character typing input routing.
@@ -28,13 +29,13 @@ public final class KeyboardInputRouter {
 
     public boolean handleKeyPress(int keyCode, int scanCode, int modifiers) {
         if (PanelContentRenderer.isCreativeSearchActive()) {
-            if (keyCode == 259) {
+            if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
                 PanelContentRenderer.handleCreativeSearchInput("\b");
                 return true;
-            } else if (keyCode == 256) {
+            } else if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
                 PanelContentRenderer.clearCreativeSearch();
                 return true;
-            } else if (keyCode == 257 || keyCode == 335) {
+            } else if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
                 return true;
             }
             if (keyCode >= 32 && keyCode <= 255) {
@@ -42,7 +43,7 @@ public final class KeyboardInputRouter {
             }
         }
 
-        if (keyCode == 256) {
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             if (stateManager.dragStartSlotForSplit != -1) {
                 dragSplitHandler.cancelDragSplit();
                 return true;

@@ -10,6 +10,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -382,8 +383,8 @@ public class ComponentEditor {
             return false;
         }
 
-        // Backspace (259)
-        if (keyCode == 259) {
+        // Backspace
+        if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
             if (focusedField.cursorPos > 0 && !focusedField.value.isEmpty()) {
                 String before = focusedField.value.substring(0, focusedField.cursorPos - 1);
                 String after = focusedField.value.substring(focusedField.cursorPos);
@@ -394,8 +395,8 @@ public class ComponentEditor {
             return true;
         }
 
-        // Delete (261)
-        if (keyCode == 261) {
+        // Delete
+        if (keyCode == GLFW.GLFW_KEY_DELETE) {
             if (focusedField.cursorPos < focusedField.value.length()) {
                 String before = focusedField.value.substring(0, focusedField.cursorPos);
                 String after = focusedField.value.substring(focusedField.cursorPos + 1);
@@ -404,30 +405,30 @@ public class ComponentEditor {
             return true;
         }
 
-        // Left Arrow (263)
-        if (keyCode == 263) {
+        // Left Arrow
+        if (keyCode == GLFW.GLFW_KEY_LEFT) {
             if (focusedField.cursorPos > 0) {
                 focusedField.cursorPos--;
             }
             return true;
         }
 
-        // Right Arrow (262)
-        if (keyCode == 262) {
+        // Right Arrow
+        if (keyCode == GLFW.GLFW_KEY_RIGHT) {
             if (focusedField.cursorPos < focusedField.value.length()) {
                 focusedField.cursorPos++;
             }
             return true;
         }
 
-        // Home (268)
-        if (keyCode == 268) {
+        // Home
+        if (keyCode == GLFW.GLFW_KEY_HOME) {
             focusedField.cursorPos = 0;
             return true;
         }
 
-        // End (269)
-        if (keyCode == 269) {
+        // End
+        if (keyCode == GLFW.GLFW_KEY_END) {
             focusedField.cursorPos = focusedField.value.length();
             return true;
         }

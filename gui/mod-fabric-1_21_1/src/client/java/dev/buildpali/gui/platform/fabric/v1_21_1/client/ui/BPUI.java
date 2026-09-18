@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat;
+import org.lwjgl.glfw.GLFW;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.component.DiscreteSliderComponent;
@@ -47,7 +48,7 @@ public final class BPUI {
             box.onChanged().subscribe(onChanged::accept);
         }
         ((Component) (Object) box).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
-            if (keyCode == 257 || keyCode == 335 || keyCode == 256) {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_ESCAPE) {
                 io.wispforest.owo.ui.util.FocusHandler handler = ((Component) (Object) box).focusHandler();
                 if (handler != null) handler.focus(null, Component.FocusSource.KEYBOARD_CYCLE);
                 return true;

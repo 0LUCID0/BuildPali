@@ -19,6 +19,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
+import dev.buildpali.gui.common.math.DeformFormulaValidator;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformMeshCanvas;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformMathConverter;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformPresetStore;
@@ -351,19 +352,14 @@ public final class BuildPaliDeformStudioModal {
         String y = yBox != null ? yBox.getText().trim() : "";
         String z = zBox != null ? zBox.getText().trim() : "";
 
-        if (x.isEmpty() || y.isEmpty() || z.isEmpty()) {
-            syntaxStatusLabel.text(Text.translatable("gui.deform.syntax.empty"));
-            syntaxStatusLabel.color(Color.ofRgb(0xF5A623));
+        DeformFormulaValidator.Result result = DeformFormulaValidator.validate(x, y, z);
+        if (!result.isValid()) {
+            syntaxStatusLabel.text(Text.translatable(result.messageKey()));
+            syntaxStatusLabel.color(Color.ofRgb(result.status() == DeformFormulaValidator.Status.EMPTY ? 0xF5A623 : 0xFF5555));
             return;
         }
 
-        if (!hasBalancedParentheses(x) || !hasBalancedParentheses(y) || !hasBalancedParentheses(z)) {
-            syntaxStatusLabel.text(Text.translatable("gui.deform.syntax.parentheses"));
-            syntaxStatusLabel.color(Color.ofRgb(0xFF5555));
-            return;
-        }
-
-        syntaxStatusLabel.text(Text.translatable("gui.deform.syntax.valid"));
+        syntaxStatusLabel.text(Text.translatable(result.messageKey()));
         if (latexPreview != null) {
             latexPreview.text(Text.literal(DeformMathConverter.toInlineLatex(x, y, z)));
         }
@@ -386,15 +382,7 @@ public final class BuildPaliDeformStudioModal {
     }
 
     private boolean hasBalancedParentheses(String expr) {
-        int count = 0;
-        for (char c : expr.toCharArray()) {
-            if (c == '(') count++;
-            else if (c == ')') {
-                count--;
-                if (count < 0) return false;
-            }
-        }
-        return count == 0;
+        return DeformFormulaValidator.hasBalancedParentheses(expr);
     }
 
     private void applyDeform() {

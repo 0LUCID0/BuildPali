@@ -78,7 +78,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     private final DockSplitterHandler splitterHandler = new DockSplitterHandler();
     private final DockNavigationCoordinator navigationCoordinator = new DockNavigationCoordinator();
     private final MainScreenLifecycleCoordinator lifecycleCoordinator = new MainScreenLifecycleCoordinator();
-    private final MainScreenInputCoordinator inputCoordinator;
+    private MainScreenInputCoordinator inputCoordinator;
 
     // ── 하위 호환성용 열거형 ──────────────────
     public enum DockContext {
@@ -139,13 +139,19 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
     public BuildPaliOwoMainScreen() {
         super(Text.translatable("gui.screen.ide"));
         this.statusBarManager = new BuildPaliStatusBar();
-        this.inputCoordinator = new MainScreenInputCoordinator(
-            this, modalCoordinator, splitterHandler, dropdownManager,
-            () -> this.headerBarManager,
-            () -> this.activitySidebarManager,
-            () -> this.inputDispatcher,
-            () -> this.allTabManagers
-        );
+    }
+
+    public MainScreenInputCoordinator getInputCoordinator() {
+        if (this.inputCoordinator == null) {
+            this.inputCoordinator = new MainScreenInputCoordinator(
+                this, modalCoordinator, splitterHandler, dropdownManager,
+                () -> this.headerBarManager,
+                () -> this.activitySidebarManager,
+                () -> this.inputDispatcher,
+                () -> this.allTabManagers
+            );
+        }
+        return this.inputCoordinator;
     }
 
     private void ensureSidebarManager() {
@@ -237,7 +243,7 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
                 long window = this.client.getWindow().getHandle();
                 boolean inputFocused = modalCoordinator.isAnyModalOpen()
                                     || AiChatView.isChatInputFocused()
-                                    || (inputCoordinator != null && inputCoordinator.textInputFocused());
+                                    || getInputCoordinator().textInputFocused();
                 if (!inputFocused) {
                     boolean fwd = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_W);
                     boolean bwd = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_S);
@@ -407,32 +413,32 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        return inputCoordinator.handleMouseClicked(mouseX, mouseY, button, this.width, super.mouseClicked(mouseX, mouseY, button));
+        return getInputCoordinator().handleMouseClicked(mouseX, mouseY, button, this.width, super.mouseClicked(mouseX, mouseY, button));
     }
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
-        return inputCoordinator.handleMouseDragged(mouseX, mouseY, button, dx, dy, this.width, super.mouseDragged(mouseX, mouseY, button, dx, dy));
+        return getInputCoordinator().handleMouseDragged(mouseX, mouseY, button, dx, dy, this.width, super.mouseDragged(mouseX, mouseY, button, dx, dy));
     }
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        return inputCoordinator.handleMouseReleased(mouseX, mouseY, button, super.mouseReleased(mouseX, mouseY, button));
+        return getInputCoordinator().handleMouseReleased(mouseX, mouseY, button, super.mouseReleased(mouseX, mouseY, button));
     }
 
     @Override
     public boolean mouseScrolled(double mx, double my, double h, double v) {
-        return inputCoordinator.handleMouseScrolled(mx, my, h, v, super.mouseScrolled(mx, my, h, v));
+        return getInputCoordinator().handleMouseScrolled(mx, my, h, v, super.mouseScrolled(mx, my, h, v));
     }
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        return inputCoordinator.handleKeyPressed(keyCode, scanCode, modifiers, super.keyPressed(keyCode, scanCode, modifiers));
+        return getInputCoordinator().handleKeyPressed(keyCode, scanCode, modifiers, super.keyPressed(keyCode, scanCode, modifiers));
     }
 
     @Override
     public boolean charTyped(char chr, int modifiers) {
-        return inputCoordinator.handleCharTyped(chr, modifiers, super.charTyped(chr, modifiers));
+        return getInputCoordinator().handleCharTyped(chr, modifiers, super.charTyped(chr, modifiers));
     }
 
     @Override

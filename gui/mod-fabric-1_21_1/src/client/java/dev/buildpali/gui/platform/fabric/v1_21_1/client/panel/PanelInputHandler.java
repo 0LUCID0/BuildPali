@@ -7,6 +7,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * 패널 마우스 및 키보드 입력 핸들러
@@ -75,7 +76,7 @@ public class PanelInputHandler {
         boolean shift = Screen.hasShiftDown();
 
         // ESC: 텍스트 포커스 해제
-        if (keyCode == 256) {
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             if (state.aiPromptFocused || state.ioFileNameFocused) {
                 state.aiPromptFocused = false;
                 state.ioFileNameFocused = false;
@@ -86,7 +87,7 @@ public class PanelInputHandler {
         }
 
         // Ctrl+Enter: AI 즉시 실행
-        if (panel.panelType == DockablePanel.PanelType.AI && ctrl && (keyCode == 257 || keyCode == 335)) {
+        if (panel.panelType == DockablePanel.PanelType.AI && ctrl && (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER)) {
             CommandBuilder.sendAiCommand(
                 "",
                 state.aiPrompt.isEmpty() ? "build" : state.aiPrompt);
@@ -95,7 +96,7 @@ public class PanelInputHandler {
         }
 
         // Ctrl+S: IO 저장
-        if (panel.panelType == DockablePanel.PanelType.IO && ctrl && (keyCode == 83)) {
+        if (panel.panelType == DockablePanel.PanelType.IO && ctrl && (keyCode == GLFW.GLFW_KEY_S)) {
             if (state.ioFileName != null && !state.ioFileName.isBlank()) {
                 CommandBuilder.sendSchematicSaveCommand(state.ioFileName);
             }
@@ -191,21 +192,21 @@ public class PanelInputHandler {
         int selEnd = ioField ? state.ioSelectionEnd : state.aiSelectionEnd;
         cursor = Math.max(0, Math.min(cursor, text.length()));
 
-        if (ctrl && keyCode == 65) { // Ctrl+A
+        if (ctrl && keyCode == GLFW.GLFW_KEY_A) { // Ctrl+A
             selStart = 0;
             selEnd = text.length();
             cursor = text.length();
             applyFieldState(ioField, state, text, cursor, selStart, selEnd);
             return true;
         }
-        if (ctrl && keyCode == 67) { // Ctrl+C
+        if (ctrl && keyCode == GLFW.GLFW_KEY_C) { // Ctrl+C
             String selected = extractSelection(text, selStart, selEnd);
             if (!selected.isEmpty() && MinecraftClient.getInstance() != null) {
                 MinecraftClient.getInstance().keyboard.setClipboard(selected);
             }
             return true;
         }
-        if (ctrl && keyCode == 88) { // Ctrl+X
+        if (ctrl && keyCode == GLFW.GLFW_KEY_X) { // Ctrl+X
             String selected = extractSelection(text, selStart, selEnd);
             if (!selected.isEmpty() && MinecraftClient.getInstance() != null) {
                 MinecraftClient.getInstance().keyboard.setClipboard(selected);
@@ -217,7 +218,7 @@ public class PanelInputHandler {
             }
             return true;
         }
-        if (ctrl && keyCode == 86) { // Ctrl+V
+        if (ctrl && keyCode == GLFW.GLFW_KEY_V) { // Ctrl+V
             String clip = MinecraftClient.getInstance() == null ? "" : MinecraftClient.getInstance().keyboard.getClipboard();
             if (clip == null) clip = "";
             if (!ioField) {
@@ -249,7 +250,7 @@ public class PanelInputHandler {
         int normSelEnd = Math.max(selStart, selEnd);
 
         switch (keyCode) {
-            case 259: // backspace
+            case GLFW.GLFW_KEY_BACKSPACE:
                 if (hadSelection) {
                     text = removeSelection(text, normSelStart, normSelEnd);
                     cursor = normSelStart;
@@ -260,7 +261,7 @@ public class PanelInputHandler {
                 selStart = cursor;
                 selEnd = cursor;
                 break;
-            case 261: // delete
+            case GLFW.GLFW_KEY_DELETE:
                 if (hadSelection) {
                     text = removeSelection(text, normSelStart, normSelEnd);
                     cursor = normSelStart;
@@ -270,7 +271,7 @@ public class PanelInputHandler {
                 selStart = cursor;
                 selEnd = cursor;
                 break;
-            case 263: // left
+            case GLFW.GLFW_KEY_LEFT:
                 cursor = Math.max(0, cursor - 1);
                 if (shift) {
                     if (!hadSelection) selStart = Math.min(text.length(), cursor + 1);
@@ -280,7 +281,7 @@ public class PanelInputHandler {
                     selEnd = cursor;
                 }
                 break;
-            case 262: // right
+            case GLFW.GLFW_KEY_RIGHT:
                 cursor = Math.min(text.length(), cursor + 1);
                 if (shift) {
                     if (!hadSelection) selStart = Math.max(0, cursor - 1);
@@ -290,7 +291,7 @@ public class PanelInputHandler {
                     selEnd = cursor;
                 }
                 break;
-            case 268: // home
+            case GLFW.GLFW_KEY_HOME:
                 cursor = 0;
                 if (shift) {
                     if (!hadSelection) selStart = text.length();
@@ -300,7 +301,7 @@ public class PanelInputHandler {
                     selEnd = cursor;
                 }
                 break;
-            case 269: // end
+            case GLFW.GLFW_KEY_END:
                 cursor = text.length();
                 if (shift) {
                     if (!hadSelection) selStart = 0;
@@ -310,8 +311,8 @@ public class PanelInputHandler {
                     selEnd = cursor;
                 }
                 break;
-            case 257: // enter
-            case 335: // keypad enter
+            case GLFW.GLFW_KEY_ENTER:
+            case GLFW.GLFW_KEY_KP_ENTER:
                 if (!ioField && text.length() < 512) {
                     if (hadSelection) {
                         text = removeSelection(text, normSelStart, normSelEnd);

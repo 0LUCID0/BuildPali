@@ -19,6 +19,7 @@ import java.util.function.Consumer;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.*;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * AXIOM 스타일 순수 UI 컴포넌트 빌더 유틸리티 (BPViewBuilder)
@@ -126,7 +127,7 @@ public class BPViewBuilder {
 
         var valueBox = Components.textBox(Sizing.fixed(32), disp.apply(val[0]));
         ((Component) (Object) valueBox).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
-            if (keyCode == 257 || keyCode == 335 || keyCode == 256) {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_ESCAPE) {
                 FocusHandler handler = ((Component) (Object) valueBox).focusHandler();
                 if (handler != null) handler.focus(null, Component.FocusSource.KEYBOARD_CYCLE);
                 return true;
@@ -249,7 +250,7 @@ public class BPViewBuilder {
 
         var valueBox = Components.textBox(Sizing.fixed(32), String.valueOf(table[idx[0]]));
         ((Component) (Object) valueBox).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
-            if (keyCode == 257 || keyCode == 335 || keyCode == 256) {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_ESCAPE) {
                 FocusHandler handler = ((Component) (Object) valueBox).focusHandler();
                 if (handler != null) handler.focus(null, Component.FocusSource.KEYBOARD_CYCLE);
                 return true;

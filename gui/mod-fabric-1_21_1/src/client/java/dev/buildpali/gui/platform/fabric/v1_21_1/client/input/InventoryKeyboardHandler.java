@@ -6,6 +6,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.item.ItemStack;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -36,8 +37,8 @@ public final class InventoryKeyboardHandler {
             if (focusedSlot >= 0) {
                 ItemStack slotStack = client.player.getInventory().getStack(focusedSlot);
 
-                // Ctrl+X (88): 잘라내기
-                if (keyCode == 88) {
+                // Ctrl+X: 잘라내기
+                if (keyCode == GLFW.GLFW_KEY_X) {
                     if (!slotStack.isEmpty()) {
                         stateManager.dragState.set(slotStack.copy());
                         client.player.getInventory().setStack(focusedSlot, ItemStack.EMPTY);
@@ -45,8 +46,8 @@ public final class InventoryKeyboardHandler {
                     return true;
                 }
 
-                // Ctrl+C (67): 복사
-                if (keyCode == 67) {
+                // Ctrl+C: 복사
+                if (keyCode == GLFW.GLFW_KEY_C) {
                     if (!slotStack.isEmpty()) {
                         ItemStack copied = slotStack.copy();
                         copied.setCount(copied.getMaxCount());
@@ -55,8 +56,8 @@ public final class InventoryKeyboardHandler {
                     return true;
                 }
 
-                // Ctrl+V (86): 붙여넣기
-                if (keyCode == 86) {
+                // Ctrl+V: 붙여넣기
+                if (keyCode == GLFW.GLFW_KEY_V) {
                     if (!stateManager.dragState.isEmpty()) {
                         ItemStack toPaste = stateManager.dragState.getStack().copy();
                         client.player.getInventory().setStack(focusedSlot, toPaste);
@@ -66,8 +67,8 @@ public final class InventoryKeyboardHandler {
             }
         }
 
-        // 2. Q 키 (81): 아이템 버리기 (포커싱 기준)
-        if (keyCode == 81) {
+        // 2. Q 키: 아이템 버리기 (포커싱 기준)
+        if (keyCode == GLFW.GLFW_KEY_Q) {
             int focusedSlot = InventoryClickHandler.getFocusedSlot();
             int targetSlot = focusedSlot >= 0
                 ? focusedSlot
@@ -94,12 +95,14 @@ public final class InventoryKeyboardHandler {
             }
         }
 
-        // 3. 핫바 슬롯 선택 및 스왑 (1-9 키)
+        // 3. 핫바 슬롯 선택 및 스왑 (1-9 키 / Keypad 1-9)
         int hotbarSlot = -1;
-        if (keyCode >= 49 && keyCode <= 57) {
-            hotbarSlot = keyCode - 49; // 0-8
+        if (keyCode >= GLFW.GLFW_KEY_1 && keyCode <= GLFW.GLFW_KEY_9) {
+            hotbarSlot = keyCode - GLFW.GLFW_KEY_1; // 0-8
+        } else if (keyCode >= GLFW.GLFW_KEY_KP_1 && keyCode <= GLFW.GLFW_KEY_KP_9) {
+            hotbarSlot = keyCode - GLFW.GLFW_KEY_KP_1; // 0-8
         } else if (keyCode >= 97 && keyCode <= 105) {
-            hotbarSlot = keyCode - 97; // 0-8
+            hotbarSlot = keyCode - 97; // 0-8 (legacy fallback)
         }
 
         if (hotbarSlot >= 0 && hotbarSlot <= 8) {

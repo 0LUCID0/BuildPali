@@ -27,6 +27,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -325,13 +326,13 @@ public final class AiChatView {
         }
 
         // Enter: 전송
-        if (keyCode == 257 || keyCode == 335) {
+        if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
             executeSendMessage(currentOnRebuild);
             return true;
         }
 
         // Tab: 자동완성 적용
-        if (keyCode == 258) {
+        if (keyCode == GLFW.GLFW_KEY_TAB) {
             if (!activeSuggestions.isEmpty()) {
                 applySuggestion(activeSuggestions.get(0));
                 return true;

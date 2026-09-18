@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.deform;
 
+import dev.buildpali.gui.common.math.DeformFormulaValidator;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
@@ -32,6 +33,12 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
  * 실시간 3D 오빗 프리뷰, LaTeX 수식 복사 및 사용자만의 커스텀 프리셋 저장을 지원합니다.</p>
  */
 public final class DeformStudioSection {
+
+    private static final java.util.concurrent.ScheduledExecutorService DEBOUNCER = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "buildpali-deform-section-debounce");
+        t.setDaemon(true);
+        return t;
+    });
 
     private DeformStudioSection() {}
 
@@ -104,16 +111,18 @@ public final class DeformStudioSection {
         latexPreview.color(Color.ofArgb(0xFF93C5FD));
 
         java.util.concurrent.atomic.AtomicInteger debounceSeq = new java.util.concurrent.atomic.AtomicInteger();
-        java.util.concurrent.ScheduledExecutorService debouncer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "buildpali-deform-debounce");
-            t.setDaemon(true);
-            return t;
-        });
 
         java.util.function.Consumer<Boolean> doUpdate = immediate -> {
             String x = boxX.getText().trim();
             String y = boxY.getText().trim();
             String z = boxZ.getText().trim();
+            var valResult = DeformFormulaValidator.validate(x, y, z);
+            if (!valResult.isValid()) {
+                latexPreview.color(Color.ofArgb(0xFFEF4444));
+                latexPreview.text(Text.translatable(valResult.messageKey()));
+                return;
+            }
+            latexPreview.color(Color.ofArgb(0xFF93C5FD));
             latexPreview.text(Text.literal(DeformMathConverter.toInlineLatex(x, y, z)));
             if (immediate) {
                 canvas.updateFormulas(x, y, z);
@@ -121,7 +130,7 @@ public final class DeformStudioSection {
                 return;
             }
             int currentSeq = debounceSeq.incrementAndGet();
-            debouncer.schedule(() -> {
+            DEBOUNCER.schedule(() -> {
                 if (debounceSeq.get() == currentSeq) {
                     MinecraftClient mc = MinecraftClient.getInstance();
                     if (mc != null) {
@@ -263,7 +272,15 @@ public final class DeformStudioSection {
 
         // 6. 기하 변형 적용 버튼
         ButtonComponent applyBtn = Components.button(Text.translatable("gui.deform.apply"), b -> {
-            String expr = boxX.getText().trim() + ";" + boxY.getText().trim() + ";" + boxZ.getText().trim();
+            String x = boxX.getText().trim();
+            String y = boxY.getText().trim();
+            String z = boxZ.getText().trim();
+            var valResult = DeformFormulaValidator.validate(x, y, z);
+            if (!valResult.isValid()) {
+                EditorState.get().showToast(Text.translatable(valResult.messageKey()).getString(), true);
+                return;
+            }
+            String expr = x + ";" + y + ";" + z;
             EditCommandHelper.sendDeformCommand(expr);
             EditorState.get().showToast(Text.translatable("gui.deform.apply.toast", expr).getString(), false);
         });

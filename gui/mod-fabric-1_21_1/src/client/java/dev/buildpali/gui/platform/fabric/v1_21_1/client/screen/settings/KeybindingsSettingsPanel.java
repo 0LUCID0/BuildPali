@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.text.TextColor;
 import net.minecraft.client.MinecraftClient;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
@@ -286,8 +287,10 @@ public final class KeybindingsSettingsPanel implements SettingsCategoryPanel {
     public static boolean handleRebindKey(int keyCode, int modifiers) {
         if (listeningKeyId == null) return false;
         String id = listeningKeyId;
-        if (keyCode == 256) { listeningKeyId = null; refreshButton(id); return true; } // ESC 취소
-        if (keyCode == 340 || keyCode == 344 || keyCode == 341 || keyCode == 345 || keyCode == 342 || keyCode == 346) return true;
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE) { listeningKeyId = null; refreshButton(id); return true; } // ESC 취소
+        if (keyCode == GLFW.GLFW_KEY_LEFT_SHIFT || keyCode == GLFW.GLFW_KEY_RIGHT_SHIFT
+                || keyCode == GLFW.GLFW_KEY_LEFT_CONTROL || keyCode == GLFW.GLFW_KEY_RIGHT_CONTROL
+                || keyCode == GLFW.GLFW_KEY_LEFT_ALT || keyCode == GLFW.GLFW_KEY_RIGHT_ALT) return true;
         boolean ctrl = (modifiers & 0x2) != 0;
         boolean shift = (modifiers & 0x1) != 0;
         boolean alt = (modifiers & 0x4) != 0;

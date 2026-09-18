@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.properties;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * 아이템 속성 텍스트/입력 필드 편집기 (ItemPropertyInputEditor)
@@ -37,14 +38,14 @@ public class ItemPropertyInputEditor {
     public boolean handleKeyPress(int keyCode, int scanCode, Runnable onApply) {
         if (currentEditField == EditField.NONE) return false;
 
-        // Backspace (259)
-        if (keyCode == 259) {
+        // Backspace (GLFW_KEY_BACKSPACE)
+        if (keyCode == GLFW.GLFW_KEY_BACKSPACE) {
             handleBackspace();
             return true;
         }
 
-        // Enter (257, 335) - 적용
-        if (keyCode == 257 || keyCode == 335) {
+        // Enter (GLFW_KEY_ENTER, GLFW_KEY_KP_ENTER) - 적용
+        if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
             if (onApply != null) onApply.run();
             currentEditField = EditField.NONE;
             currentLoreIndex = -1;
