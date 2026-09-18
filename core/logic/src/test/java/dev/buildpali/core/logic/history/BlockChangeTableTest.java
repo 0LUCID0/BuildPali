@@ -78,6 +78,21 @@ class BlockChangeTableTest {
     }
 
     @Test
+    void blocksWhoseEqualsIsTheIdAloneKeepTheirOwnState() {
+        // FabricBlockImpl's equals: the id only. Two stairs apart only in half must still undo to their own state.
+        ChangeSetImpl cs = new ChangeSetImpl("t", "src");
+        Block top = idOnly("minecraft:oak_stairs", "half", "top");
+        Block bottom = idOnly("minecraft:oak_stairs", "half", "bottom");
+        assertEquals(top, bottom, "the lenient equals this guards against");
+        cs.recordBlockChange(new BlockPos3i(0, 64, 0), top, AIR);
+        cs.recordBlockChange(new BlockPos3i(1, 64, 0), bottom, AIR);
+        RecordingBulk world = new RecordingBulk();
+        cs.revert(world);
+        assertSame(top, world.written.get(0).block);
+        assertSame(bottom, world.written.get(1).block);
+    }
+
+    @Test
     void anUndoGoesToABulkWriterInRunsAndARedoWritesTheAfters() {
         ChangeSetImpl cs = new ChangeSetImpl("t", "src");
         for (int i = 0; i < 10_000; i++) cs.recordBlockChange(new BlockPos3i(i, 70, -i), i % 2 == 0 ? AIR : DIRT, STONE);
@@ -114,6 +129,19 @@ class BlockChangeTableTest {
         ChangeSetImpl copy = ChangeSetImpl.fromSerialized("t", "src", 1L, cs.getBlockChangesInternal(), new ArrayList<>());
         assertEquals(1, copy.size());
         assertSame(STONE, copy.getBlockChangesInternal().get(new BlockPos3i(-3, 10, 9)).getBefore());
+    }
+
+    /** A block that, like FabricBlockImpl, is equal to any block with its id. */
+    private static Block idOnly(String id, String prop, String value) {
+        final Map<String, String> props = new HashMap<>();
+        props.put(prop, value);
+        return new Block() {
+            @Override public String getId() { return id; }
+            @Override public Map<String, String> getProperties() { return props; }
+            @Override public Block withProperty(String name, String v) { return this; }
+            @Override public boolean equals(Object o) { return o instanceof Block && id.equals(((Block) o).getId()); }
+            @Override public int hashCode() { return id.hashCode(); }
+        };
     }
 
     private static Block withData(String id, String data) {

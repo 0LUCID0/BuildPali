@@ -82,7 +82,9 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
     // the same for the same state, so a read hands out one per state, and a write remembers the state of each block
     // object it's given (a pattern's stone, a read's block again on undo).
     private static final Map<BlockState, PlatformBlock> BLOCK_OF_STATE = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final Map<Block, BlockState> STATE_OF_BLOCK = new java.util.concurrent.ConcurrentHashMap<>();
+    // By the object itself, not its equals: FabricBlockImpl's equals is the id alone, so keyed by equals every oak_stairs
+    // got the state of the first one written (half=top came back half=bottom, on paste and on undo).
+    private static final Map<Block, BlockState> STATE_OF_BLOCK = Collections.synchronizedMap(new java.util.IdentityHashMap<>());
     /** More than this many block objects remembered (blocks made one per cell, e.g. from a file): start again. */
     private static final int STATE_OF_BLOCK_MAX = 16384;
     private static final Heightmap.Type[] HEIGHTMAPS = {

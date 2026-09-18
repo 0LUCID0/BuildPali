@@ -2,12 +2,14 @@ package dev.buildpali.core.logic.history;
 
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.api.world.impl.SimpleBlock;
 import dev.buildpali.core.logic.pos.PackedPos;
 
 import java.util.AbstractMap;
 import java.util.AbstractSet;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -39,7 +41,10 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
 
     private Block[] palette = new Block[8];
     private int paletteSize;
+    // SimpleBlocks by value (their equals is id + properties); every other block by the object itself: FabricBlockImpl's
+    // equals is the id alone, and by equals the stairs of an edit all became the first one's state on undo.
     private final HashMap<Block, Integer> paletteIds = new HashMap<Block, Integer>();
+    private final IdentityHashMap<Block, Integer> paletteIdentities = new IdentityHashMap<Block, Integer>();
     private Block recent1, recent2;   // runs of one block: a set's stone, a box's air
     private int recentId1 = -1, recentId2 = -1;
 
@@ -141,12 +146,13 @@ final class BlockChangeTable extends AbstractMap<BlockPos3i, ChangeSetImpl.Block
             recentId1 = id;
             return id;
         }
-        Integer id = paletteIds.get(b);
+        Map<Block, Integer> ids = b instanceof SimpleBlock ? paletteIds : paletteIdentities;
+        Integer id = ids.get(b);
         if (id == null) {
             if (paletteSize == palette.length) palette = Arrays.copyOf(palette, paletteSize * 2);
             palette[paletteSize] = b;
             id = paletteSize++;
-            paletteIds.put(b, id);
+            ids.put(b, id);
         }
         recent2 = recent1;
         recentId2 = recentId1;
