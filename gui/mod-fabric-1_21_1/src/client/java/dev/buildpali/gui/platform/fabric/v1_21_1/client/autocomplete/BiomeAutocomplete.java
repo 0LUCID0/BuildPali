@@ -174,23 +174,93 @@ public class BiomeAutocomplete {
         return grouped;
     }
 
+    private static final List<String> FALLBACK_VANILLA_BIOMES = List.of(
+            "minecraft:badlands",
+            "minecraft:bamboo_jungle",
+            "minecraft:beach",
+            "minecraft:birch_forest",
+            "minecraft:cherry_grove",
+            "minecraft:cold_ocean",
+            "minecraft:crimson_forest",
+            "minecraft:dark_forest",
+            "minecraft:deep_cold_ocean",
+            "minecraft:deep_dark",
+            "minecraft:deep_frozen_ocean",
+            "minecraft:deep_lukewarm_ocean",
+            "minecraft:deep_ocean",
+            "minecraft:desert",
+            "minecraft:dripstone_caves",
+            "minecraft:end_barrens",
+            "minecraft:end_highlands",
+            "minecraft:end_midlands",
+            "minecraft:eroded_badlands",
+            "minecraft:flower_forest",
+            "minecraft:forest",
+            "minecraft:frozen_ocean",
+            "minecraft:frozen_peaks",
+            "minecraft:frozen_river",
+            "minecraft:grove",
+            "minecraft:ice_spikes",
+            "minecraft:jagged_peaks",
+            "minecraft:jungle",
+            "minecraft:lukewarm_ocean",
+            "minecraft:lush_caves",
+            "minecraft:mangrove_swamp",
+            "minecraft:meadow",
+            "minecraft:mushroom_fields",
+            "minecraft:nether_wastes",
+            "minecraft:ocean",
+            "minecraft:old_growth_birch_forest",
+            "minecraft:old_growth_pine_taiga",
+            "minecraft:old_growth_spruce_taiga",
+            "minecraft:plains",
+            "minecraft:river",
+            "minecraft:savanna",
+            "minecraft:savanna_plateau",
+            "minecraft:small_end_islands",
+            "minecraft:snowy_beach",
+            "minecraft:snowy_plains",
+            "minecraft:snowy_slopes",
+            "minecraft:snowy_taiga",
+            "minecraft:soul_sand_valley",
+            "minecraft:sparse_jungle",
+            "minecraft:stony_peaks",
+            "minecraft:stony_shore",
+            "minecraft:sunflower_plains",
+            "minecraft:swamp",
+            "minecraft:taiga",
+            "minecraft:the_end",
+            "minecraft:the_void",
+            "minecraft:warm_ocean",
+            "minecraft:warped_forest",
+            "minecraft:windswept_forest",
+            "minecraft:windswept_gravelly_hills",
+            "minecraft:windswept_hills",
+            "minecraft:windswept_savanna",
+            "minecraft:wooded_badlands"
+    );
+
     private static List<String> allBiomeIds() {
         List<String> cached = cachedBiomeIds;
         if (cached == null) {
             synchronized (BiomeAutocomplete.class) {
                 cached = cachedBiomeIds;
                 if (cached == null) {
-                    MinecraftClient client = MinecraftClient.getInstance();
-                    if (client != null && client.world != null) {
-                        cached = client.world.getRegistryManager().get(RegistryKeys.BIOME).getIds().stream()
-                            .map(Identifier::toString)
-                            .sorted(Comparator.naturalOrder())
-                            .collect(Collectors.toList());
-                        cachedBiomeIds = cached;
-                        cachedBiomeIdSet = new HashSet<>(cached);
-                    } else {
-                        return List.of();
+                    try {
+                        MinecraftClient client = MinecraftClient.getInstance();
+                        if (client != null && client.world != null) {
+                            cached = client.world.getRegistryManager().get(RegistryKeys.BIOME).getIds().stream()
+                                .map(Identifier::toString)
+                                .sorted(Comparator.naturalOrder())
+                                .collect(Collectors.toList());
+                        }
+                    } catch (Throwable ignored) {
                     }
+                    if (cached == null || cached.isEmpty()) {
+                        cached = FALLBACK_VANILLA_BIOMES;
+                    }
+                    cachedBiomeIds = cached;
+                    cachedBiomeIdSet = new HashSet<>(cached);
                 }
             }
         }

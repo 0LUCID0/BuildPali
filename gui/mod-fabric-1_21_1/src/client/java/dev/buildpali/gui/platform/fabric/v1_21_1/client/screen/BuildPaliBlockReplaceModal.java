@@ -18,6 +18,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
@@ -214,6 +215,36 @@ public final class BuildPaliBlockReplaceModal {
 
         scopeSection.child(radiusInputRow);
         card.child(scopeSection);
+
+        // 엔터 키 입력 시 즉시 치환 실행
+        card.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                executeReplace();
+                return true;
+            }
+            return false;
+        });
+        ((Component) (Object) fromBox).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                executeReplace();
+                return true;
+            }
+            return false;
+        });
+        ((Component) (Object) toBox).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                executeReplace();
+                return true;
+            }
+            return false;
+        });
+        ((Component) (Object) radiusBox).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                executeReplace();
+                return true;
+            }
+            return false;
+        });
 
         // 3. 하단 실행 바 - 40:60 가중치 비례 동적 Sizing.fill 변수 산출
         int cancelFill = AdaptiveContainer.fillWeightedPercent(innerW, 0.40, 8);

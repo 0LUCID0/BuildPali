@@ -94,7 +94,7 @@ public final class EditorHudRenderer {
 
         // 선택 영역
         if (f.hasSelection) {
-            context.drawTextWithShadow(tr, Text.translatable("gui.hud.selection").getString(), cx, cy, C_ACCENT);
+            context.drawTextWithShadow(tr, Text.translatable("gui.hud.selection"), cx, cy, C_ACCENT);
             cy += LINE_H;
             context.drawTextWithShadow(tr, "§f" + f.selectionSize, cx + 4, cy, C_VALUE);
             cy += LINE_H;
@@ -111,13 +111,13 @@ public final class EditorHudRenderer {
             String mx = f.mirrorX ? "§a[X]" : "§8[X]";
             String my = f.mirrorY ? "§a[Y]" : "§8[Y]";
             String mz = f.mirrorZ ? "§a[Z]" : "§8[Z]";
-            context.drawTextWithShadow(tr, Text.translatable("gui.hud.mirror", mx, my, mz).getString(), cx, cy, C_MIRROR);
+            context.drawTextWithShadow(tr, Text.translatable("gui.hud.mirror", mx, my, mz), cx, cy, C_MIRROR);
             cy += LINE_H;
         }
 
         // 스포이드
         if (f.eyedropperActive) {
-            context.drawTextWithShadow(tr, Text.translatable("gui.hud.eyedropper").getString(), cx, cy, C_EYEDROP);
+            context.drawTextWithShadow(tr, Text.translatable("gui.hud.eyedropper"), cx, cy, C_EYEDROP);
             cy += LINE_H;
         }
 

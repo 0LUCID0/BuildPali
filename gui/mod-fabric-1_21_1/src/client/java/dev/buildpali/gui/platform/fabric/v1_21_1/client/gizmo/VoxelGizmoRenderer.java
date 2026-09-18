@@ -60,8 +60,9 @@ public final class VoxelGizmoRenderer {
         try {
             Tessellator tess = Tessellator.getInstance();
 
-            // 1. 코너 마커 (노란색 큐브)
             BufferBuilder bb = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+
+            // 1. 코너 마커 (노란색 큐브)
             float yr = 1.0f, yg = 0.85f, yb = 0.0f, ya = 0.9f;
             float cs = 0.15f; // 코너 크기
             drawCube(bb, m, minX, minY, minZ, cs, yr, yg, yb, ya);
@@ -72,70 +73,66 @@ public final class VoxelGizmoRenderer {
             drawCube(bb, m, maxX, minY, maxZ, cs, yr, yg, yb, ya);
             drawCube(bb, m, minX, maxY, maxZ, cs, yr, yg, yb, ya);
             drawCube(bb, m, maxX, maxY, maxZ, cs, yr, yg, yb, ya);
-            BufferRenderer.drawWithGlobalProgram(bb.end());
 
             // 2. 6개 면 큐브 핸들 (Axiom 스타일 큐브)
-            BufferBuilder bb2 = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
             float hs = 0.25f; // 핸들 큐브 크기
             float grabA = (grabbed != SelectionGrabHandler.Face.NONE) ? 1.0f : 0.8f;
 
             // X_MAX (+X): 빨간색
             float xMaxA = isFaceActive(SelectionGrabHandler.Face.X_MAX, hovered, grabbed) ? 1.0f : 0.65f * grabA;
-            drawCube(bb2, m, maxX, (float)cy, (float)cz, hs, 0.9f, 0.2f, 0.2f, xMaxA);
+            drawCube(bb, m, maxX, (float)cy, (float)cz, hs, 0.9f, 0.2f, 0.2f, xMaxA);
 
             // X_MIN (-X): 빨간색
             float xMinA = isFaceActive(SelectionGrabHandler.Face.X_MIN, hovered, grabbed) ? 1.0f : 0.65f * grabA;
-            drawCube(bb2, m, minX, (float)cy, (float)cz, hs, 0.9f, 0.2f, 0.2f, xMinA);
+            drawCube(bb, m, minX, (float)cy, (float)cz, hs, 0.9f, 0.2f, 0.2f, xMinA);
 
             // Y_MAX (+Y): 초록색
             float yMaxA = isFaceActive(SelectionGrabHandler.Face.Y_MAX, hovered, grabbed) ? 1.0f : 0.65f * grabA;
-            drawCube(bb2, m, (float)cx, maxY, (float)cz, hs, 0.2f, 0.9f, 0.2f, yMaxA);
+            drawCube(bb, m, (float)cx, maxY, (float)cz, hs, 0.2f, 0.9f, 0.2f, yMaxA);
 
             // Y_MIN (-Y): 초록색
             float yMinA = isFaceActive(SelectionGrabHandler.Face.Y_MIN, hovered, grabbed) ? 1.0f : 0.65f * grabA;
-            drawCube(bb2, m, (float)cx, minY, (float)cz, hs, 0.2f, 0.9f, 0.2f, yMinA);
+            drawCube(bb, m, (float)cx, minY, (float)cz, hs, 0.2f, 0.9f, 0.2f, yMinA);
 
             // Z_MAX (+Z): 파란색
             float zMaxA = isFaceActive(SelectionGrabHandler.Face.Z_MAX, hovered, grabbed) ? 1.0f : 0.65f * grabA;
-            drawCube(bb2, m, (float)cx, (float)cy, maxZ, hs, 0.2f, 0.2f, 0.9f, zMaxA);
+            drawCube(bb, m, (float)cx, (float)cy, maxZ, hs, 0.2f, 0.2f, 0.9f, zMaxA);
 
             // Z_MIN (-Z): 파란색
             float zMinA = isFaceActive(SelectionGrabHandler.Face.Z_MIN, hovered, grabbed) ? 1.0f : 0.65f * grabA;
-            drawCube(bb2, m, (float)cx, (float)cy, minZ, hs, 0.2f, 0.2f, 0.9f, zMinA);
+            drawCube(bb, m, (float)cx, (float)cy, minZ, hs, 0.2f, 0.2f, 0.9f, zMinA);
 
             float axisLenX = (float) Math.max(1.2, ((maxX - minX) / 2.0) + 0.8);
             float axisLenY = (float) Math.max(1.2, ((maxY - minY) / 2.0) + 0.8);
             float axisLenZ = (float) Math.max(1.2, ((maxZ - minZ) / 2.0) + 0.8);
             drawCube(
-                    bb2, m,
+                    bb, m,
                     (float) cx + axisLenX, (float) cy, (float) cz,
                     0.16f, 1.0f, 0.2f, 0.2f,
                     hoveredAxis == SelectionGrabHandler.Axis.X || grabbedAxis == SelectionGrabHandler.Axis.X ? 1.0f : 0.7f
             );
             drawCube(
-                    bb2, m,
+                    bb, m,
                     (float) cx, (float) cy + axisLenY, (float) cz,
                     0.16f, 0.2f, 1.0f, 0.2f,
                     hoveredAxis == SelectionGrabHandler.Axis.Y || grabbedAxis == SelectionGrabHandler.Axis.Y ? 1.0f : 0.7f
             );
             drawCube(
-                    bb2, m,
+                    bb, m,
                     (float) cx, (float) cy, (float) cz + axisLenZ,
                     0.16f, 0.2f, 0.2f, 1.0f,
                     hoveredAxis == SelectionGrabHandler.Axis.Z || grabbedAxis == SelectionGrabHandler.Axis.Z ? 1.0f : 0.7f
             );
 
-            BufferRenderer.drawWithGlobalProgram(bb2.end());
-
             // 3. 중앙 지표 (흰색 큐브 또는 VoxelObject 활성 시 청록색 피벗)
-            BufferBuilder bb3 = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
             if (f.activeVoxelObject != null) {
                 // VoxelObject active pivot: cyan/magenta indicator
-                drawCube(bb3, m, (float)cx, (float)cy, (float)cz, 0.22f, 0.0f, 0.9f, 0.9f, 0.95f);
+                drawCube(bb, m, (float)cx, (float)cy, (float)cz, 0.22f, 0.0f, 0.9f, 0.9f, 0.95f);
             } else {
-                drawCube(bb3, m, (float)cx, (float)cy, (float)cz, 0.12f, 1.0f, 1.0f, 1.0f, 0.85f);
+                drawCube(bb, m, (float)cx, (float)cy, (float)cz, 0.12f, 1.0f, 1.0f, 1.0f, 0.85f);
             }
-            BufferRenderer.drawWithGlobalProgram(bb3.end());
+
+            BufferRenderer.drawWithGlobalProgram(bb.end());
 
         } catch (Exception ignored) {
         } finally {

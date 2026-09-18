@@ -17,6 +17,7 @@ import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Util;
+import org.lwjgl.glfw.GLFW;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -198,6 +199,22 @@ public final class BuildPaliExportModal {
 
         optBox.child(checkRow);
         card.child(optBox);
+
+        // 엔터 키 입력 시 즉시 익스포트 실행
+        card.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                executeExport();
+                return true;
+            }
+            return false;
+        });
+        ((Component) (Object) fileNameBox).keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                executeExport();
+                return true;
+            }
+            return false;
+        });
 
         // 3. 하단 액션 버튼 - 40:60 가중치 비례 동적 Sizing.fill 변수 산출
         int cancelFill = AdaptiveContainer.fillWeightedPercent(innerW, 0.40, 8);

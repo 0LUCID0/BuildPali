@@ -88,10 +88,8 @@ public final class SelectionGizmoRenderer {
             drawCornerCube(bb, m, maxX, minY, maxZ, cs, yr, yg, yb, ya);
             drawCornerCube(bb, m, minX, maxY, maxZ, cs, yr, yg, yb, ya);
             drawCornerCube(bb, m, maxX, maxY, maxZ, cs, yr, yg, yb, ya);
-            BufferRenderer.drawWithGlobalProgram(bb.end());
 
             // ── Face handle arrows ────────────────────────────────────────
-            BufferBuilder bb2 = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
             float hs = 0.4f; // handle size
             // +X red
             float xMaxBright = isFaceActive(SelectionGrabHandler.Face.X_MAX, hovered, grabbed) ? 1.3f : 1.0f;
@@ -101,12 +99,12 @@ public final class SelectionGizmoRenderer {
             float zMaxBright = isFaceActive(SelectionGrabHandler.Face.Z_MAX, hovered, grabbed) ? 1.3f : 1.0f;
             float zMinBright = isFaceActive(SelectionGrabHandler.Face.Z_MIN, hovered, grabbed) ? 1.3f : 1.0f;
             float grabA = grabbed != SelectionGrabHandler.Face.NONE ? 1.0f : 0.85f;
-            drawArrow(bb2, m, maxX, (float)cy, (float)cz, hs, 0, Math.min(1f,1f*xMaxBright), 0.1f, 0.1f, grabA);
-            drawArrow(bb2, m, minX, (float)cy, (float)cz, hs, 0, Math.min(1f,0.6f*xMinBright), 0.1f, 0.1f, grabA);
-            drawArrow(bb2, m, (float)cx, maxY, (float)cz, hs, 1, 0.1f, Math.min(1f,1f*yMaxBright), 0.1f, grabA);
-            drawArrow(bb2, m, (float)cx, minY, (float)cz, hs, 1, 0.1f, Math.min(1f,0.6f*yMinBright), 0.1f, grabA);
-            drawArrow(bb2, m, (float)cx, (float)cy, maxZ, hs, 2, 0.1f, 0.1f, Math.min(1f,1f*zMaxBright), grabA);
-            drawArrow(bb2, m, (float)cx, (float)cy, minZ, hs, 2, 0.1f, 0.1f, Math.min(1f,0.6f*zMinBright), grabA);
+            drawArrow(bb, m, maxX, (float)cy, (float)cz, hs, 0, Math.min(1f,1f*xMaxBright), 0.1f, 0.1f, grabA);
+            drawArrow(bb, m, minX, (float)cy, (float)cz, hs, 0, Math.min(1f,0.6f*xMinBright), 0.1f, 0.1f, grabA);
+            drawArrow(bb, m, (float)cx, maxY, (float)cz, hs, 1, 0.1f, Math.min(1f,1f*yMaxBright), 0.1f, grabA);
+            drawArrow(bb, m, (float)cx, minY, (float)cz, hs, 1, 0.1f, Math.min(1f,0.6f*yMinBright), 0.1f, grabA);
+            drawArrow(bb, m, (float)cx, (float)cy, maxZ, hs, 2, 0.1f, 0.1f, Math.min(1f,1f*zMaxBright), grabA);
+            drawArrow(bb, m, (float)cx, (float)cy, minZ, hs, 2, 0.1f, 0.1f, Math.min(1f,0.6f*zMinBright), grabA);
 
             float axisLenX = (float) Math.max(1.2, ((maxX - minX) / 2.0) + 0.8);
             float axisLenY = (float) Math.max(1.2, ((maxY - minY) / 2.0) + 0.8);
@@ -115,25 +113,25 @@ public final class SelectionGizmoRenderer {
 
             // ── Axis stems (connecting center to axis handles) ───────────
             float stemThickness = 0.035f;
-            drawStemLine(bb2, m, (float)cx, (float)cy, (float)cz, (float)cx + axisLenX, (float)cy, (float)cz, stemThickness, 1.0f, 0.2f, 0.2f, 0.75f);
-            drawStemLine(bb2, m, (float)cx, (float)cy, (float)cz, (float)cx, (float)cy + axisLenY, (float)cz, stemThickness, 0.2f, 1.0f, 0.2f, 0.75f);
-            drawStemLine(bb2, m, (float)cx, (float)cy, (float)cz, (float)cx, (float)cy, (float)cz + axisLenZ, stemThickness, 0.2f, 0.2f, 1.0f, 0.75f);
+            drawStemLine(bb, m, (float)cx, (float)cy, (float)cz, (float)cx + axisLenX, (float)cy, (float)cz, stemThickness, 1.0f, 0.2f, 0.2f, 0.75f);
+            drawStemLine(bb, m, (float)cx, (float)cy, (float)cz, (float)cx, (float)cy + axisLenY, (float)cz, stemThickness, 0.2f, 1.0f, 0.2f, 0.75f);
+            drawStemLine(bb, m, (float)cx, (float)cy, (float)cz, (float)cx, (float)cy, (float)cz + axisLenZ, stemThickness, 0.2f, 0.2f, 1.0f, 0.75f);
 
             // ── Axis handles ──────────────────────────────────────────────
             drawAxisHandle(
-                    bb2, m,
+                    bb, m,
                     (float) cx + axisLenX, (float) cy, (float) cz, axisHandleSize,
                     1.0f, 0.2f, 0.2f,
                     hoveredAxis == SelectionGrabHandler.Axis.X || grabbedAxis == SelectionGrabHandler.Axis.X
             );
             drawAxisHandle(
-                    bb2, m,
+                    bb, m,
                     (float) cx, (float) cy + axisLenY, (float) cz, axisHandleSize,
                     0.2f, 1.0f, 0.2f,
                     hoveredAxis == SelectionGrabHandler.Axis.Y || grabbedAxis == SelectionGrabHandler.Axis.Y
             );
             drawAxisHandle(
-                    bb2, m,
+                    bb, m,
                     (float) cx, (float) cy, (float) cz + axisLenZ, axisHandleSize,
                     0.2f, 0.2f, 1.0f,
                     hoveredAxis == SelectionGrabHandler.Axis.Z || grabbedAxis == SelectionGrabHandler.Axis.Z
@@ -146,22 +144,22 @@ public final class SelectionGizmoRenderer {
                 float ringRadius = (float) Math.max(1.8, Math.max(axisLenX, Math.max(axisLenY, axisLenZ)) * 0.75);
                 float ringThickness = 0.04f;
                 // X축 회전 링 (YZ 평면 - 빨강)
-                drawRotationRing(bb2, m, (float)cx, (float)cy, (float)cz, ringRadius, ringThickness, 0,
+                drawRotationRing(bb, m, (float)cx, (float)cy, (float)cz, ringRadius, ringThickness, 0,
                         1.0f, 0.25f, 0.25f, (hoveredAxis == SelectionGrabHandler.Axis.X || grabbedAxis == SelectionGrabHandler.Axis.X) ? 1.0f : 0.65f);
                 // Y축 회전 링 (XZ 평면 - 초록)
-                drawRotationRing(bb2, m, (float)cx, (float)cy, (float)cz, ringRadius, ringThickness, 1,
+                drawRotationRing(bb, m, (float)cx, (float)cy, (float)cz, ringRadius, ringThickness, 1,
                         0.25f, 1.0f, 0.25f, (hoveredAxis == SelectionGrabHandler.Axis.Y || grabbedAxis == SelectionGrabHandler.Axis.Y) ? 1.0f : 0.65f);
                 // Z축 회전 링 (XY 평면 - 파랑)
-                drawRotationRing(bb2, m, (float)cx, (float)cy, (float)cz, ringRadius, ringThickness, 2,
+                drawRotationRing(bb, m, (float)cx, (float)cy, (float)cz, ringRadius, ringThickness, 2,
                         0.25f, 0.45f, 1.0f, (hoveredAxis == SelectionGrabHandler.Axis.Z || grabbedAxis == SelectionGrabHandler.Axis.Z) ? 1.0f : 0.65f);
             }
-            BufferRenderer.drawWithGlobalProgram(bb2.end());
 
             // ── Center marker (white) ─────────────────────────────────────
-            BufferBuilder bb3 = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
             float ws = 0.15f;
-            drawCornerCube(bb3, m, (float)cx, (float)cy, (float)cz, ws, 1f, 1f, 1f, 0.9f);
-            BufferRenderer.drawWithGlobalProgram(bb3.end());
+            drawCornerCube(bb, m, (float)cx, (float)cy, (float)cz, ws, 1f, 1f, 1f, 0.9f);
+
+            // 단일 드로우콜로 통합 디스패치
+            BufferRenderer.drawWithGlobalProgram(bb.end());
 
         } catch (Exception ignored) {
         } finally {

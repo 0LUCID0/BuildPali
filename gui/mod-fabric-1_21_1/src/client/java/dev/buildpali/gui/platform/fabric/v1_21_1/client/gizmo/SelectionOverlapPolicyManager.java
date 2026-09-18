@@ -1,7 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelConfig;
 import net.minecraft.text.Text;
 
 public final class SelectionOverlapPolicyManager {
@@ -37,8 +37,6 @@ public final class SelectionOverlapPolicyManager {
 
     public static void persist(EditorState.OverlapResolutionPolicy policy) {
         EditorState.get().overlapResolutionPolicy = policy;
-        PanelConfig.SettingsData settings = PanelConfig.loadSettings();
-        settings.overlapResolutionPolicy = policy.name();
-        PanelConfig.saveSettings(settings);
+        EditorConfigPersistenceManager.autoSaveSettings();
     }
 }
