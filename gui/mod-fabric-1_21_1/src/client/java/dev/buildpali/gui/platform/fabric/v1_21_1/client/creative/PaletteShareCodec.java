@@ -1,24 +1,41 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.creative;
 
+import com.google.gson.Gson;
 import net.minecraft.block.Block;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
- * 문자열 기반 팔레트 공유
+ * 문자열 기반 팔레트 공유 코덱 (PaletteShareCodec).
  *
- * 기능 9: String Import/Export
- * - 폴더나 핫바 블록 배열을 Base64 코드로 변환
- * - 다른 유저와 복사/붙여넣기로 공유
+ * 기능:
+ * - 폴더나 핫바 블록 배열을 Base64 JSON 코드로 변환 및 공유
+ * - 일반형(BPPAL:...) 및 압축 딕셔너리형(BPPALC:...) 양방향 지원
+ * - Gson 기반 견고한 직렬화/역직렬화 및 SLF4J 로깅
  */
 public class PaletteShareCodec {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger("buildpali-palette-codec");
+    private static final Gson GSON = new Gson();
     private static final String CODEC_VERSION = "v1";
     private static final String PREFIX = "BPPAL"; // BuildPali Palette
-    private static final java.util.regex.Pattern COMMA_PATTERN = java.util.regex.Pattern.compile(",");
+
+    private static class PalettePayload {
+        String version;
+        List<String> blocks;
+    }
+
+    private static class CompressedPalettePayload {
+        String v;
+        List<String> d;
+        List<Integer> i;
+    }
 
     /**
      * 블록 리스트를 공유 코드로 인코딩
@@ -29,33 +46,20 @@ public class PaletteShareCodec {
         }
 
         try {
-            // 블록 ID 리스트 생성
-            List<String> blockIds = new ArrayList<>();
+            PalettePayload payload = new PalettePayload();
+            payload.version = CODEC_VERSION;
+            payload.blocks = new ArrayList<>();
             for (Block block : blocks) {
-                String id = Registries.BLOCK.getId(block).toString();
-                blockIds.add(id);
+                if (block != null) {
+                    payload.blocks.add(Registries.BLOCK.getId(block).toString());
+                }
             }
 
-            // JSON 형식으로 직렬화
-            StringBuilder json = new StringBuilder();
-            json.append("{\"version\":\"").append(CODEC_VERSION).append("\",");
-            json.append("\"blocks\":[");
-
-            for (int i = 0; i < blockIds.size(); i++) {
-                if (i > 0) json.append(",");
-                json.append("\"").append(blockIds.get(i)).append("\"");
-            }
-
-            json.append("]}");
-
-            // Base64 인코딩
-            String base64 = Base64.getEncoder().encodeToString(json.toString().getBytes("UTF-8"));
-
-            // 프리픽스 추가
+            String json = GSON.toJson(payload);
+            String base64 = Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8));
             return PREFIX + ":" + base64;
-
         } catch (Exception e) {
-            System.err.println("Failed to encode palette: " + e.getMessage());
+            LOGGER.error("Failed to encode palette", e);
             return "";
         }
     }
@@ -69,52 +73,38 @@ public class PaletteShareCodec {
         }
 
         try {
-            // 프리픽스 확인
             if (!code.startsWith(PREFIX + ":")) {
                 return Collections.emptyList();
             }
 
             String base64 = code.substring((PREFIX + ":").length());
-
-            // Base64 디코딩
             byte[] decoded = Base64.getDecoder().decode(base64);
-            String json = new String(decoded, "UTF-8");
+            String json = new String(decoded, StandardCharsets.UTF_8);
 
-            // JSON 파싱 (간단한 파서)
+            PalettePayload payload = GSON.fromJson(json, PalettePayload.class);
+            if (payload == null || payload.blocks == null) {
+                return Collections.emptyList();
+            }
+
             List<Block> blocks = new ArrayList<>();
-
-            // "blocks" 배열 추출
-            int blocksStart = json.indexOf("\"blocks\":[");
-            if (blocksStart < 0) return Collections.emptyList();
-
-            int arrayStart = json.indexOf('[', blocksStart);
-            int arrayEnd = json.indexOf(']', arrayStart);
-            if (arrayStart < 0 || arrayEnd < 0) return Collections.emptyList();
-
-            String arrayContent = json.substring(arrayStart + 1, arrayEnd);
-
-            // 블록 ID 추출
-            String[] parts = COMMA_PATTERN.split(arrayContent);
-            for (String part : parts) {
-                String trimmed = part.trim();
-                if (trimmed.startsWith("\"") && trimmed.endsWith("\"")) {
-                    String blockId = trimmed.substring(1, trimmed.length() - 1);
-
+            for (String blockId : payload.blocks) {
+                if (blockId != null && !blockId.isBlank()) {
                     try {
-                        Identifier identifier = Identifier.tryParse(blockId);
+                        Identifier identifier = Identifier.tryParse(blockId.trim());
                         if (identifier != null) {
                             Block block = Registries.BLOCK.get(identifier);
-                            blocks.add(block);
+                            if (block != null) {
+                                blocks.add(block);
+                            }
                         }
-                    } catch (Exception ignored) {
+                    } catch (Throwable ignored) {
                     }
                 }
             }
 
             return blocks;
-
         } catch (Exception e) {
-            System.err.println("Failed to decode palette: " + e.getMessage());
+            LOGGER.error("Failed to decode palette", e);
             return Collections.emptyList();
         }
     }
@@ -129,7 +119,7 @@ public class PaletteShareCodec {
 
         List<Block> blocks = new ArrayList<>();
         for (ItemStack item : items) {
-            if (!item.isEmpty()) {
+            if (item != null && !item.isEmpty()) {
                 Block block = Block.getBlockFromItem(item.getItem());
                 if (block != null) {
                     blocks.add(block);
@@ -145,24 +135,24 @@ public class PaletteShareCodec {
      */
     public static String encodeCollection(CustomCollectionManager.BlockCollection collection) {
         if (collection == null) return "";
-
         return encode(collection.getBlocks());
     }
 
     /**
-     * 공유 코드 유효성 검사
+     * 공유 코드 유효성 검사 (일반 및 압축 코드 모두 지원)
      */
     public static boolean isValidCode(String code) {
         if (code == null || code.trim().isEmpty()) {
             return false;
         }
 
-        if (!code.startsWith(PREFIX + ":")) {
+        if (!code.startsWith(PREFIX + ":") && !code.startsWith(PREFIX + "C:")) {
             return false;
         }
 
         try {
-            String base64 = code.substring((PREFIX + ":").length());
+            int prefixLen = code.startsWith(PREFIX + "C:") ? (PREFIX + "C:").length() : (PREFIX + ":").length();
+            String base64 = code.substring(prefixLen);
             Base64.getDecoder().decode(base64);
             return true;
         } catch (Exception e) {
@@ -171,7 +161,7 @@ public class PaletteShareCodec {
     }
 
     /**
-     * 압축된 코드 생성 (긴 팔레트용)
+     * 압축된 코드 생성 (긴 팔레트용 딕셔너리 기반 인덱싱)
      */
     public static String encodeCompressed(List<Block> blocks) {
         if (blocks == null || blocks.isEmpty()) {
@@ -179,50 +169,27 @@ public class PaletteShareCodec {
         }
 
         try {
-            // 블록 ID를 짧은 인덱스로 변환
-            Map<String, Integer> blockIndex = new HashMap<>();
+            Map<String, Integer> blockIndex = new LinkedHashMap<>();
             List<Integer> indices = new ArrayList<>();
 
             for (Block block : blocks) {
-                String id = Registries.BLOCK.getId(block).toString();
-
-                if (!blockIndex.containsKey(id)) {
-                    blockIndex.put(id, blockIndex.size());
+                if (block != null) {
+                    String id = Registries.BLOCK.getId(block).toString();
+                    Integer idx = blockIndex.computeIfAbsent(id, k -> blockIndex.size());
+                    indices.add(idx);
                 }
-
-                indices.add(blockIndex.get(id));
             }
 
-            // 딕셔너리 + 인덱스 리스트 생성
-            StringBuilder compressed = new StringBuilder();
-            compressed.append("{\"v\":\"").append(CODEC_VERSION).append("\",");
-            compressed.append("\"d\":["); // dictionary
+            CompressedPalettePayload payload = new CompressedPalettePayload();
+            payload.v = CODEC_VERSION;
+            payload.d = new ArrayList<>(blockIndex.keySet());
+            payload.i = indices;
 
-            // 딕셔너리를 인덱스 순으로 정렬
-            List<Map.Entry<String, Integer>> sortedDict = new ArrayList<>(blockIndex.entrySet());
-            sortedDict.sort(Comparator.comparingInt(Map.Entry::getValue));
-
-            for (int i = 0; i < sortedDict.size(); i++) {
-                if (i > 0) compressed.append(",");
-                compressed.append("\"").append(sortedDict.get(i).getKey()).append("\"");
-            }
-
-            compressed.append("],\"i\":["); // indices
-
-            for (int i = 0; i < indices.size(); i++) {
-                if (i > 0) compressed.append(",");
-                compressed.append(indices.get(i));
-            }
-
-            compressed.append("]}");
-
-            // Base64 인코딩
-            String base64 = Base64.getEncoder().encodeToString(compressed.toString().getBytes("UTF-8"));
-
+            String json = GSON.toJson(payload);
+            String base64 = Base64.getEncoder().encodeToString(json.getBytes(StandardCharsets.UTF_8));
             return PREFIX + "C:" + base64; // C = Compressed
-
         } catch (Exception e) {
-            System.err.println("Failed to encode compressed palette: " + e.getMessage());
+            LOGGER.error("Failed to encode compressed palette", e);
             return "";
         }
     }
@@ -238,57 +205,32 @@ public class PaletteShareCodec {
         try {
             String base64 = code.substring((PREFIX + "C:").length());
             byte[] decoded = Base64.getDecoder().decode(base64);
-            String json = new String(decoded, "UTF-8");
+            String json = new String(decoded, StandardCharsets.UTF_8);
 
-            // 딕셔너리 추출
-            int dictStart = json.indexOf("\"d\":[");
-            int dictArrayStart = json.indexOf('[', dictStart);
-            int dictArrayEnd = json.indexOf(']', dictArrayStart);
-
-            String dictContent = json.substring(dictArrayStart + 1, dictArrayEnd);
-            List<String> dictionary = new ArrayList<>();
-
-            for (String part : COMMA_PATTERN.split(dictContent)) {
-                String trimmed = part.trim();
-                if (trimmed.startsWith("\"") && trimmed.endsWith("\"")) {
-                    dictionary.add(trimmed.substring(1, trimmed.length() - 1));
-                }
+            CompressedPalettePayload payload = GSON.fromJson(json, CompressedPalettePayload.class);
+            if (payload == null || payload.d == null || payload.i == null) {
+                return Collections.emptyList();
             }
 
-            // 인덱스 추출
-            int indicesStart = json.indexOf("\"i\":[");
-            int indicesArrayStart = json.indexOf('[', indicesStart);
-            int indicesArrayEnd = json.indexOf(']', indicesArrayStart);
-
-            String indicesContent = json.substring(indicesArrayStart + 1, indicesArrayEnd);
-            List<Integer> indices = new ArrayList<>();
-
-            for (String part : COMMA_PATTERN.split(indicesContent)) {
-                try {
-                    indices.add(Integer.parseInt(part.trim()));
-                } catch (NumberFormatException ignored) {
-                }
-            }
-
-            // 블록 복원
             List<Block> blocks = new ArrayList<>();
-            for (int index : indices) {
-                if (index >= 0 && index < dictionary.size()) {
+            for (int index : payload.i) {
+                if (index >= 0 && index < payload.d.size()) {
                     try {
-                        Identifier identifier = Identifier.tryParse(dictionary.get(index));
+                        Identifier identifier = Identifier.tryParse(payload.d.get(index));
                         if (identifier != null) {
                             Block block = Registries.BLOCK.get(identifier);
-                            blocks.add(block);
+                            if (block != null) {
+                                blocks.add(block);
+                            }
                         }
-                    } catch (Exception ignored) {
+                    } catch (Throwable ignored) {
                     }
                 }
             }
 
             return blocks;
-
         } catch (Exception e) {
-            System.err.println("Failed to decode compressed palette: " + e.getMessage());
+            LOGGER.error("Failed to decode compressed palette", e);
             return Collections.emptyList();
         }
     }
@@ -310,4 +252,3 @@ public class PaletteShareCodec {
         return Collections.emptyList();
     }
 }
-

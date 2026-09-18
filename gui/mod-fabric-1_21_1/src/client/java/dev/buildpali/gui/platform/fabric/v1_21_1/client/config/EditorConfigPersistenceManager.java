@@ -30,6 +30,14 @@ public final class EditorConfigPersistenceManager {
     private static final Path CONFIG_PATH = Paths.get("config", "buildpali-editor-settings.json");
     private static boolean initialized = false;
 
+    private static final java.util.concurrent.ScheduledExecutorService AUTO_SAVE_EXECUTOR =
+        java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "buildpali-settings-autosave");
+            t.setDaemon(true);
+            return t;
+        });
+    private static final java.util.concurrent.atomic.AtomicInteger AUTO_SAVE_SEQ = new java.util.concurrent.atomic.AtomicInteger();
+
     /** 단축키 직렬화용 DTO */
     public static class KeyConfigDto {
         public boolean useCtrl;
@@ -155,10 +163,16 @@ public final class EditorConfigPersistenceManager {
     }
 
     /**
-     * 일반 환경설정(슬라이더, 체크박스 등) 변경 시 호출되어 디스크에 즉시 자동 저장합니다.
+     * 일반 환경설정(슬라이더, 체크박스 등) 변경 시 호출되어 디스크에 350ms 디바운스 후 안전하게 비동기 자동 저장합니다.
+     * 슬라이더 연속 드래그 시 렌더 스레드 블로킹 및 프레임 드랍을 원천 차단합니다.
      */
-    public static synchronized void autoSaveSettings() {
-        saveSettings();
+    public static void autoSaveSettings() {
+        int seq = AUTO_SAVE_SEQ.incrementAndGet();
+        AUTO_SAVE_EXECUTOR.schedule(() -> {
+            if (AUTO_SAVE_SEQ.get() == seq) {
+                saveSettings();
+            }
+        }, 350, java.util.concurrent.TimeUnit.MILLISECONDS);
     }
 
     /** Puts the theme settings into the editor's palette (EditorStyle). */

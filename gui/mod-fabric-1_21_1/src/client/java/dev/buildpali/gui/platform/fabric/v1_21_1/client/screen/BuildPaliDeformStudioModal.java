@@ -19,6 +19,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
+import dev.buildpali.gui.common.layout.ResponsiveLayoutMath;
 import dev.buildpali.gui.common.math.DeformFormulaValidator;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformMeshCanvas;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformMathConverter;
@@ -81,8 +82,8 @@ public final class BuildPaliDeformStudioModal {
             return false;
         });
 
-        int modalW = Math.min(620, sw - 30);
-        int modalH = Math.min(420, sh - 30);
+        int modalW = ResponsiveLayoutMath.resolveResponsiveWidth(sw, 0.72, 320, 620);
+        int modalH = Math.min(420, Math.max(260, sh - 30));
 
         FlowLayout root = Containers.verticalFlow(Sizing.fixed(modalW), Sizing.fixed(modalH));
         root.surface(Surface.flat(0xF0181A20));
@@ -143,7 +144,7 @@ public final class BuildPaliDeformStudioModal {
         xBox = Components.textBox(Sizing.fill(100));
         xBox.text("x");
         xBox.onChanged().subscribe(val -> validateFormulas());
-        size(xBox, Sizing.fixed(460), Sizing.fixed(20));
+        size(xBox, Sizing.fill(100), Sizing.fixed(20));
         xRow.child(w(xLbl));
         xRow.child(w(xBox));
         formulaCard.child(xRow);
@@ -158,7 +159,7 @@ public final class BuildPaliDeformStudioModal {
         yBox = Components.textBox(Sizing.fill(100));
         yBox.text("y");
         yBox.onChanged().subscribe(val -> validateFormulas());
-        size(yBox, Sizing.fixed(460), Sizing.fixed(20));
+        size(yBox, Sizing.fill(100), Sizing.fixed(20));
         yRow.child(w(yLbl));
         yRow.child(w(yBox));
         formulaCard.child(yRow);
@@ -173,7 +174,7 @@ public final class BuildPaliDeformStudioModal {
         zBox = Components.textBox(Sizing.fill(100));
         zBox.text("z");
         zBox.onChanged().subscribe(val -> validateFormulas());
-        size(zBox, Sizing.fixed(460), Sizing.fixed(20));
+        size(zBox, Sizing.fill(100), Sizing.fixed(20));
         zRow.child(w(zLbl));
         zRow.child(w(zBox));
         formulaCard.child(zRow);

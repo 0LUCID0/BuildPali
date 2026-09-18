@@ -2,9 +2,11 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.registry.RegistryKeys;
@@ -17,6 +19,15 @@ import net.minecraft.text.Text;
 public class BiomeAutocomplete {
     private static final int DEFAULT_SUGGESTION_LIMIT = 10;
     private static final int DEFAULT_EMPTY_RESULT_LIMIT = 5;
+
+    private static volatile List<String> cachedBiomeIds = null;
+    private static volatile Set<String> cachedBiomeIdSet = null;
+
+    /** 레지스트리 캐시 무효화 (월드 전환 시) */
+    public static void invalidateCache() {
+        cachedBiomeIds = null;
+        cachedBiomeIdSet = null;
+    }
 
     /**
      * Biome 제안 조회 (부분 매칭).
@@ -98,8 +109,10 @@ public class BiomeAutocomplete {
             return false;
         }
 
+        allBiomeIds(); // ensure cache populated
         String normalized = normalizeBiomeInput(biomeId).toLowerCase(Locale.ROOT);
-        return allBiomeIds().contains(normalized);
+        Set<String> set = cachedBiomeIdSet;
+        return set != null && set.contains(normalized);
     }
 
     /**
@@ -162,14 +175,25 @@ public class BiomeAutocomplete {
     }
 
     private static List<String> allBiomeIds() {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client != null && client.world != null) {
-            return client.world.getRegistryManager().get(RegistryKeys.BIOME).getIds().stream()
-                .map(Identifier::toString)
-                .sorted(Comparator.naturalOrder())
-                .collect(Collectors.toList());
+        List<String> cached = cachedBiomeIds;
+        if (cached == null) {
+            synchronized (BiomeAutocomplete.class) {
+                cached = cachedBiomeIds;
+                if (cached == null) {
+                    MinecraftClient client = MinecraftClient.getInstance();
+                    if (client != null && client.world != null) {
+                        cached = client.world.getRegistryManager().get(RegistryKeys.BIOME).getIds().stream()
+                            .map(Identifier::toString)
+                            .sorted(Comparator.naturalOrder())
+                            .collect(Collectors.toList());
+                        cachedBiomeIds = cached;
+                        cachedBiomeIdSet = new HashSet<>(cached);
+                    } else {
+                        return List.of();
+                    }
+                }
+            }
         }
-
-        return List.of();
+        return cached;
     }
 }

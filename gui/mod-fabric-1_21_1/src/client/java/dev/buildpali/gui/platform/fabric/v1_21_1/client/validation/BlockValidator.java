@@ -73,6 +73,22 @@ public class BlockValidator {
         return true;
     }
 
+    private static Boolean registryAvailableCache = null;
+
+    private static boolean isRegistryAvailable() {
+        if (registryAvailableCache != null) {
+            return registryAvailableCache;
+        }
+        try {
+            boolean available = Registries.BLOCK != null && Registries.BLOCK.getIds() != null && !Registries.BLOCK.getIds().isEmpty();
+            registryAvailableCache = available;
+            return available;
+        } catch (Throwable t) {
+            registryAvailableCache = false;
+            return false;
+        }
+    }
+
     /**
      * Block ID 정규화.
      * "stone" -> "minecraft:stone"
@@ -91,20 +107,25 @@ public class BlockValidator {
             return trimmed;
         }
 
-        // 1. 바닐라 레지스트리 확인 (minecraft:name)
-        Identifier mcId = Identifier.tryParse("minecraft:" + trimmed);
-        if (mcId != null && Registries.BLOCK.containsId(mcId)) {
-            return mcId.toString();
-        }
+        if (isRegistryAvailable()) {
+            try {
+                // 1. 바닐라 레지스트리 확인 (minecraft:name)
+                Identifier mcId = Identifier.tryParse("minecraft:" + trimmed);
+                if (mcId != null && Registries.BLOCK.containsId(mcId)) {
+                    return mcId.toString();
+                }
 
-        // 2. 모드 블록 탐색 (경로 일치하는 첫 번째 모드 블록)
-        for (Identifier id : Registries.BLOCK.getIds()) {
-            if (id.getPath().equalsIgnoreCase(trimmed)) {
-                return id.toString();
+                // 2. 모드 블록 탐색 (경로 일치하는 첫 번째 모드 블록)
+                for (Identifier id : Registries.BLOCK.getIds()) {
+                    if (id.getPath().equalsIgnoreCase(trimmed)) {
+                        return id.toString();
+                    }
+                }
+            } catch (Throwable ignored) {
             }
         }
 
-        // 3. 레지스트리에 없으면 기본 minecraft: 접두사 부여
+        // 3. 레지스트리에 없거나 사용 불가하면 기본 minecraft: 접두사 부여
         return "minecraft:" + trimmed;
     }
 

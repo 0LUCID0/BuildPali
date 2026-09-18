@@ -104,7 +104,7 @@ public final class ShapeSectionRenderer implements WorldEditorSectionRenderer {
         // 도형 선택
         sy = skipSectionHeader(sy);
         int cols3 = 3;
-        String[] shapeLabels = WorldEditorPanelState.SHAPE_TYPE_LABELS;
+        String[] shapeLabels = WorldEditorPanelState.getShapeTypeLabels();
         for (int i = 0; i < shapeLabels.length; i++) {
             int row = i / cols3, col = i % cols3;
             int bx = cx + col * ((cw + ROW_GAP) / cols3);
@@ -118,7 +118,7 @@ public final class ShapeSectionRenderer implements WorldEditorSectionRenderer {
         // 재질 선택
         sy = skipSectionHeader(sy);
         int cols5 = 5;
-        String[] matLabels = WorldEditorPanelState.MATERIAL_LABELS;
+        String[] matLabels = WorldEditorPanelState.getMaterialLabels();
         for (int i = 0; i < matLabels.length; i++) {
             int row = i / cols5, col = i % cols5;
             int bx = cx + col * ((cw + ROW_GAP) / cols5);

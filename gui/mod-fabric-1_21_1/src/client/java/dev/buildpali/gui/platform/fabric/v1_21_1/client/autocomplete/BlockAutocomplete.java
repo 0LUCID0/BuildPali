@@ -2,9 +2,11 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.validation.BlockValidator;
 import net.minecraft.registry.Registries;
@@ -17,6 +19,15 @@ import net.minecraft.text.Text;
 public class BlockAutocomplete {
     private static final int DEFAULT_SUGGESTION_LIMIT = 10;
     private static final int DEFAULT_EMPTY_RESULT_LIMIT = 5;
+
+    private static volatile List<String> cachedBlockIds = null;
+    private static volatile Set<String> cachedBlockIdSet = null;
+
+    /** 레지스트리 캐시 무효화 (월드 조인/데이터팩 리로드 시) */
+    public static void invalidateCache() {
+        cachedBlockIds = null;
+        cachedBlockIdSet = null;
+    }
 
     /**
      * Block 제안 조회 (부분 매칭).
@@ -90,8 +101,10 @@ public class BlockAutocomplete {
             return false;
         }
 
+        allBlockIds(); // ensure cache populated
         String normalized = normalizeBlockInput(blockId).toLowerCase(Locale.ROOT);
-        return allBlockIds().contains(normalized);
+        Set<String> set = cachedBlockIdSet;
+        return set != null && set.contains(normalized);
     }
 
     /**
@@ -178,9 +191,28 @@ public class BlockAutocomplete {
     }
 
     private static List<String> allBlockIds() {
-        return Registries.BLOCK.getIds().stream()
-            .map(Identifier::toString)
-            .sorted(Comparator.naturalOrder())
-            .collect(Collectors.toList());
+        List<String> cached = cachedBlockIds;
+        if (cached == null) {
+            synchronized (BlockAutocomplete.class) {
+                cached = cachedBlockIds;
+                if (cached == null) {
+                    try {
+                        if (Registries.BLOCK != null && Registries.BLOCK.getIds() != null && !Registries.BLOCK.getIds().isEmpty()) {
+                            cached = Registries.BLOCK.getIds().stream()
+                                .map(Identifier::toString)
+                                .sorted(Comparator.naturalOrder())
+                                .collect(Collectors.toList());
+                        } else {
+                            cached = List.of();
+                        }
+                    } catch (Throwable t) {
+                        cached = List.of();
+                    }
+                    cachedBlockIds = cached;
+                    cachedBlockIdSet = new HashSet<>(cached);
+                }
+            }
+        }
+        return cached;
     }
 }
