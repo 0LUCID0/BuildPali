@@ -10,6 +10,7 @@ import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 
@@ -18,7 +19,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.siz
  *
  * <p>바닐라 Screen 전환 없이 3D 뷰포트 위에서 직접 동작하여
  * 카메라 시점 및 도크 패널을 파괴하지 않고, 8방향 퀵 도구(선택, 브러시, 도형, 패턴, 마스크, 히스토리 등)를
- * 마우스 제스처로 즉시 활성화하는 차세대 인스크린 원형 메뉴입니다.</p>
+ * 마우스 제스처 또는 숫자키(1~8)로 즉시 활성화하는 차세대 인스크린 원형 메뉴입니다.</p>
  */
 public final class BuildPaliRadialMenuModal {
 
@@ -31,9 +32,9 @@ public final class BuildPaliRadialMenuModal {
 
     private static final String[] PANEL_KEYS = {"sel", "shape", "ops", "brush", "pat", "mask", "hist", "set"};
     private static final String[] ICONS = {"📦", "🔷", "🛠", "🖌", "🧱", "🎭", "⏪", "⚙"};
-    private static final String[] LABELS = {
-            "Selection", "Shape", "Edit Core", "Brush",
-            "Pattern", "Mask", "History", "Settings"
+    private static final String[] LABEL_KEYS = {
+            "gui.radial.sel", "gui.radial.shape", "gui.radial.ops", "gui.radial.brush",
+            "gui.radial.pat", "gui.radial.mask", "gui.radial.hist", "gui.radial.set"
     };
 
     private static final int[] OFFSET_X = new int[8];
@@ -73,6 +74,27 @@ public final class BuildPaliRadialMenuModal {
 
         final int centerX = sw / 2;
         final int centerY = sh / 2;
+
+        // 키보드 내비게이션 (Esc: 닫기, 1~8: 즉시 선택, Enter: 호버 선택)
+        overlay.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                closeModal();
+                return true;
+            }
+            if (keyCode >= GLFW.GLFW_KEY_1 && keyCode <= GLFW.GLFW_KEY_8) {
+                activateItem(keyCode - GLFW.GLFW_KEY_1);
+                return true;
+            }
+            if (keyCode >= GLFW.GLFW_KEY_KP_1 && keyCode <= GLFW.GLFW_KEY_KP_8) {
+                activateItem(keyCode - GLFW.GLFW_KEY_KP_1);
+                return true;
+            }
+            if ((keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) && hoveredIndex >= 0 && hoveredIndex < 8) {
+                activateItem(hoveredIndex);
+                return true;
+            }
+            return false;
+        });
 
         // 마우스 호버 및 클릭 감지
         overlay.mouseDown().subscribe((mx, my, btn) -> {
@@ -123,8 +145,8 @@ public final class BuildPaliRadialMenuModal {
                 int iconW = tr.getWidth(icon);
                 context.drawText(tr, icon, ix - iconW / 2, iy - 10, 0xFFFFFFFF, false);
 
-                // 라벨 텍스트
-                String label = LABELS[i];
+                // 라벨 텍스트 (다국어화)
+                String label = Text.translatable(LABEL_KEYS[i]).getString();
                 int lblW = tr.getWidth(label);
                 int lblColor = hovered ? 0xFFFFFFFF : 0xFFD1D5DB;
                 context.drawText(tr, label, ix - lblW / 2, iy + 2, lblColor, false);
@@ -161,6 +183,7 @@ public final class BuildPaliRadialMenuModal {
     }
 
     private void activateItem(int index) {
+        if (index < 0 || index >= PANEL_KEYS.length) return;
         playClickSound();
         String panelKey = PANEL_KEYS[index];
         closeModal();

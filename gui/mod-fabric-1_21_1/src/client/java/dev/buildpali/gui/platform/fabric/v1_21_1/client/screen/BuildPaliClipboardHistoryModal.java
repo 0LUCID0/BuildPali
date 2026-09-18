@@ -17,6 +17,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -80,17 +81,49 @@ public final class BuildPaliClipboardHistoryModal {
         card.gap(8);
         card.mouseDown().subscribe((x, y, btn) -> true);
 
+        // 키보드 내비게이션 (Esc: 닫기, Enter: 복원, 위/아래 방향키: 스냅샷 탐색)
+        card.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                closeModal();
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                applySelectedSnapshot();
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_UP) {
+                if (selectedIndex > 0) {
+                    selectedIndex--;
+                    playClickSound();
+                    rebuildList();
+                    rebuildDetail();
+                }
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_DOWN) {
+                int total = ClipboardHistoryStore.getEntries().size();
+                if (selectedIndex < total - 1) {
+                    selectedIndex++;
+                    playClickSound();
+                    rebuildList();
+                    rebuildDetail();
+                }
+                return true;
+            }
+            return false;
+        });
+
         // 1. 헤더 (아이콘 + 타이틀 + 전체 비우기 + ✖ 닫기)
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
         header.verticalAlignment(VerticalAlignment.CENTER);
 
         int titleFill = AdaptiveContainer.fillRemainingPercent(innerW, 80 + 20 + 12, 50, 85);
-        var titleLbl = Components.label(Text.literal("📋 " + Text.translatable("gui.clipboard_history.title").getString()));
+        var titleLbl = Components.label(Text.translatable("gui.clipboard_history.title"));
         titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         titleLbl.sizing(Sizing.fill(titleFill), Sizing.content());
         header.child(w(titleLbl));
 
-        var clearBtn = Components.button(Text.literal("🗑 Clear All"), b -> {
+        var clearBtn = Components.button(Text.translatable("gui.clipboard_history.btn_clear_all"), b -> {
             playClickSound();
             ClipboardHistoryStore.clear();
             rebuildList();
@@ -107,12 +140,12 @@ public final class BuildPaliClipboardHistoryModal {
         header.child(w(closeBtn));
         card.child(header);
 
-        // 2. 바디 2열 레이아웃 (좌: 히스토리 목록, 우: 세부 정보 및 동작)
+        // 2. 바디 2열 레이아웃 (좌: 히스토리 목록 42%, 우: 세부 정보 및 동작 58%)
         FlowLayout body = Containers.horizontalFlow(Sizing.fill(100), Sizing.expand());
         body.gap(8);
 
         // ── 좌측: 스냅샷 목록 ──
-        FlowLayout leftCol = Containers.verticalFlow(Sizing.fixed(320), Sizing.fill(100));
+        FlowLayout leftCol = Containers.verticalFlow(Sizing.fill(42), Sizing.fill(100));
         leftCol.surface(Surface.flat(0xFF1E1E24));
         leftCol.padding(Insets.of(6));
         leftCol.gap(4);
@@ -127,7 +160,7 @@ public final class BuildPaliClipboardHistoryModal {
         body.child(leftCol);
 
         // ── 우측: 세부 정보 & 액션 버튼 ──
-        FlowLayout rightCol = Containers.verticalFlow(Sizing.expand(), Sizing.fill(100));
+        FlowLayout rightCol = Containers.verticalFlow(Sizing.fill(58), Sizing.fill(100));
         rightCol.surface(Surface.flat(0xFF1E1E24));
         rightCol.padding(Insets.of(10));
         rightCol.gap(8);
@@ -151,7 +184,7 @@ public final class BuildPaliClipboardHistoryModal {
 
         List<ClipboardHistoryStore.ClipboardEntry> entries = ClipboardHistoryStore.getEntries();
         if (entries.isEmpty()) {
-            var emptyLbl = Components.label(Text.literal("No clipboard history recorded yet."));
+            var emptyLbl = Components.label(Text.translatable("gui.clipboard_history.empty_list"));
             emptyLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             listContainer.child(w(emptyLbl));
             return;
@@ -192,7 +225,7 @@ public final class BuildPaliClipboardHistoryModal {
             detailContainer.horizontalAlignment(HorizontalAlignment.CENTER);
             detailContainer.verticalAlignment(VerticalAlignment.CENTER);
 
-            var emptyLbl = Components.label(Text.literal("Select a snapshot from the history list."));
+            var emptyLbl = Components.label(Text.translatable("gui.clipboard_history.empty_detail"));
             emptyLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             detailContainer.child(w(emptyLbl));
             return;
@@ -204,7 +237,7 @@ public final class BuildPaliClipboardHistoryModal {
         var entry = entries.get(selectedIndex);
 
         // 1. 헤더 라벨
-        var titleLbl = Components.label(Text.literal("Snapshot at " + entry.formattedTime()));
+        var titleLbl = Components.label(Text.translatable("gui.clipboard_history.snapshot_title", entry.formattedTime()));
         titleLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         detailContainer.child(w(titleLbl));
 
@@ -214,10 +247,10 @@ public final class BuildPaliClipboardHistoryModal {
         metaCard.padding(Insets.of(8));
         metaCard.gap(4);
 
-        metaCard.child(w(Components.label(Text.literal("§7Dimensions: §f" + entry.width() + " × " + entry.height() + " × " + entry.depth()))));
-        metaCard.child(w(Components.label(Text.literal("§7Total Blocks: §b" + entry.blockCount()))));
-        metaCard.child(w(Components.label(Text.literal("§7Captured: §f" + entry.formattedTime()))));
-        metaCard.child(w(Components.label(Text.literal("§7Target Mode: §aDetached 3D Camera Crosshair Raycast"))));
+        metaCard.child(w(Components.label(Text.translatable("gui.clipboard_history.meta_dim", entry.width(), entry.height(), entry.depth()))));
+        metaCard.child(w(Components.label(Text.translatable("gui.clipboard_history.meta_blocks", entry.blockCount()))));
+        metaCard.child(w(Components.label(Text.translatable("gui.clipboard_history.meta_captured", entry.formattedTime()))));
+        metaCard.child(w(Components.label(Text.translatable("gui.clipboard_history.meta_target_mode"))));
         detailContainer.child(metaCard);
 
         // 여백 확장
@@ -229,20 +262,14 @@ public final class BuildPaliClipboardHistoryModal {
         actions.gap(6);
         actions.verticalAlignment(VerticalAlignment.CENTER);
 
-        var restoreBtn = Components.button(Text.literal("🔄 Set as Active Clip"), b -> {
-            playClickSound();
-            ClipboardGhostStore.setBlocks(entry.blocks(), true);
-            EditorState.get().armPastePlacement();
-            EditorState.get().showToast("Restored snapshot (" + entry.blockCount() + " blocks)", false);
-            closeModal();
-        });
+        var restoreBtn = Components.button(Text.translatable("gui.clipboard_history.btn_restore"), b -> applySelectedSnapshot());
         int actionBtnFill = AdaptiveContainer.fillColumnsPercent(100, 2, 6);
         size(restoreBtn, Sizing.fill(actionBtnFill), Sizing.fixed(22));
         restoreBtn.renderer(EditorStyle.button());
-        tooltip(restoreBtn, Text.literal("Restore this snapshot into current clipboard"));
+        tooltip(restoreBtn, Text.translatable("gui.clipboard_history.tip_restore"));
         actions.child(w(restoreBtn));
 
-        var pasteBtn = Components.button(Text.literal("📍 Paste at Crosshair"), b -> {
+        var pasteBtn = Components.button(Text.translatable("gui.clipboard_history.btn_paste_target"), b -> {
             playClickSound();
             ClipboardGhostStore.setBlocks(entry.blocks(), true);
             CommandBuilder.sendPasteCommand();
@@ -255,10 +282,22 @@ public final class BuildPaliClipboardHistoryModal {
                 0xFF1D4ED8
         ));
         UIButtonStyler.markCustomRenderer(pasteBtn);
-        tooltip(pasteBtn, Text.literal("Paste directly at 3D camera crosshair target"));
+        tooltip(pasteBtn, Text.translatable("gui.clipboard_history.tip_paste"));
         actions.child(w(pasteBtn));
 
         detailContainer.child(actions);
+    }
+
+    private void applySelectedSnapshot() {
+        List<ClipboardHistoryStore.ClipboardEntry> entries = ClipboardHistoryStore.getEntries();
+        if (selectedIndex >= 0 && selectedIndex < entries.size()) {
+            var entry = entries.get(selectedIndex);
+            playClickSound();
+            ClipboardGhostStore.setBlocks(entry.blocks(), true);
+            EditorState.get().armPastePlacement();
+            EditorState.get().showToast(Text.translatable("gui.clipboard_history.toast.restored", entry.blockCount()).getString(), false);
+            closeModal();
+        }
     }
 
     public void closeModal() {

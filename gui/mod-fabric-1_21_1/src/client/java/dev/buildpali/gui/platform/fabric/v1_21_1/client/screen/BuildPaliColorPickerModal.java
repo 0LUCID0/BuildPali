@@ -14,6 +14,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.function.Consumer;
 
@@ -103,6 +104,21 @@ public final class BuildPaliColorPickerModal {
         card.padding(Insets.of(12));
         card.gap(8);
         card.mouseDown().subscribe((x, y, btn) -> true);
+        card.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                closeModal();
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                playClickSound();
+                if (onColorSelected != null) {
+                    onColorSelected.accept(getCurrentArgb());
+                }
+                closeModal();
+                return true;
+            }
+            return false;
+        });
 
         // 1. 헤더 (타이틀 + ✖ 닫기)
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
@@ -349,7 +365,7 @@ public final class BuildPaliColorPickerModal {
         cancelBtn.renderer(EditorStyle.button());
         actions.child(w(cancelBtn));
 
-        var applyBtn = Components.button(Text.literal(Text.translatable("gui.modal.apply").getString()), b -> {
+        var applyBtn = Components.button(Text.translatable("gui.modal.apply"), b -> {
             playClickSound();
             if (onColorSelected != null) {
                 onColorSelected.accept(getCurrentArgb());

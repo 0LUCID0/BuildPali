@@ -115,18 +115,18 @@ public final class VerificationRenderer {
         // Wrong blocks — RED
         for (BlockPos p : wrongPositions) {
             if (drawn++ >= MAX_HIGHLIGHTS) break;
+            double px = p.getX(), py = p.getY(), pz = p.getZ();
             WorldRenderer.drawBox(matrices, lines,
-                new Box(p.getX(), p.getY(), p.getZ(),
-                        p.getX()+1, p.getY()+1, p.getZ()+1),
+                px, py, pz, px + 1.0, py + 1.0, pz + 1.0,
                 1.0f, 0.15f, 0.15f, 0.95f);
         }
 
         // Missing blocks — ORANGE
         for (BlockPos p : missingPositions) {
             if (drawn++ >= MAX_HIGHLIGHTS) break;
+            double px = p.getX(), py = p.getY(), pz = p.getZ();
             WorldRenderer.drawBox(matrices, lines,
-                new Box(p.getX(), p.getY(), p.getZ(),
-                        p.getX()+1, p.getY()+1, p.getZ()+1),
+                px, py, pz, px + 1.0, py + 1.0, pz + 1.0,
                 1.0f, 0.60f, 0.10f, 0.85f);
         }
 
@@ -134,9 +134,9 @@ public final class VerificationRenderer {
         if (showCorrect) {
             for (BlockPos p : correctPositions) {
                 if (drawn++ >= MAX_HIGHLIGHTS) break;
+                double px = p.getX(), py = p.getY(), pz = p.getZ();
                 WorldRenderer.drawBox(matrices, lines,
-                    new Box(p.getX(), p.getY(), p.getZ(),
-                            p.getX()+1, p.getY()+1, p.getZ()+1),
+                    px, py, pz, px + 1.0, py + 1.0, pz + 1.0,
                     0.20f, 0.90f, 0.20f, 0.50f);
             }
         }

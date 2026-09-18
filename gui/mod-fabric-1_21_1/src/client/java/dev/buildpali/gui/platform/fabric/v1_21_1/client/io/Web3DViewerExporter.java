@@ -131,6 +131,7 @@ public final class Web3DViewerExporter {
         return "#6C757D";
     }
 
+    @SuppressWarnings("text-blocks")
     private static String generateHtml(String title, List<?> voxels) {
         StringBuilder jsonBuilder = new StringBuilder("[");
         for (int i = 0; i < voxels.size(); i++) {
@@ -221,6 +222,6 @@ public final class Web3DViewerExporter {
     </script>
 </body>
 </html>
-        """.formatted(title, title, voxels.size(), jsonBuilder.toString());
+""".formatted(title, title, voxels.size(), jsonBuilder.toString());
     }
 }

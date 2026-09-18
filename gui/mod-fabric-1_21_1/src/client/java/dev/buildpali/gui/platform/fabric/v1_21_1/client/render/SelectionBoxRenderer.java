@@ -431,9 +431,9 @@ public final class SelectionBoxRenderer {
             quad(quads, m, cx - e, cy + e, cz, cx + e, cy + e, cz, cx + e, cy - e, cz, cx - e, cy - e, cz, 0.3f, 0.5f, 1f, 0.12f);
         }
         VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-        if (x) WorldRenderer.drawBox(matrices, lines, new Box(cx, cy - e, cz - e, cx, cy + e, cz + e), 1f, 0.3f, 0.3f, 0.8f);
-        if (y) WorldRenderer.drawBox(matrices, lines, new Box(cx - e, cy, cz - e, cx + e, cy, cz + e), 0.3f, 1f, 0.3f, 0.8f);
-        if (z) WorldRenderer.drawBox(matrices, lines, new Box(cx - e, cy - e, cz, cx + e, cy + e, cz), 0.3f, 0.5f, 1f, 0.8f);
+        if (x) WorldRenderer.drawBox(matrices, lines, cx, cy - e, cz - e, cx, cy + e, cz + e, 1f, 0.3f, 0.3f, 0.8f);
+        if (y) WorldRenderer.drawBox(matrices, lines, cx - e, cy, cz - e, cx + e, cy, cz + e, 0.3f, 1f, 0.3f, 0.8f);
+        if (z) WorldRenderer.drawBox(matrices, lines, cx - e, cy - e, cz, cx + e, cy + e, cz, 0.3f, 0.5f, 1f, 0.8f);
         if (rotation > 1) {   // the axis the copies turn about
             segment(matrices, lines, cx, cy - e, cz, cx, cy + e, cz, 1f, 0.85f, 0.2f, 1f);
         }
@@ -445,7 +445,7 @@ public final class SelectionBoxRenderer {
                                    float r, float g, float bl, float al) {
         double x1 = Math.min(a.getX(), b.getX()), y1 = Math.min(a.getY(), b.getY()), z1 = Math.min(a.getZ(), b.getZ());
         double x2 = Math.max(a.getX(), b.getX()) + 1.0, y2 = Math.max(a.getY(), b.getY()) + 1.0, z2 = Math.max(a.getZ(), b.getZ()) + 1.0;
-        WorldRenderer.drawBox(m, lines, new Box(x1, y1, z1, x2, y2, z2), r, g, bl, al);
+        WorldRenderer.drawBox(m, lines, x1, y1, z1, x2, y2, z2, r, g, bl, al);
     }
 
     /**
@@ -482,13 +482,13 @@ public final class SelectionBoxRenderer {
         if (face == grabbed) {
             // 그랩 중 — 흰 테두리로 강조
             alpha = 1.0f;
-            WorldRenderer.drawBox(m, lines, new Box(x1-0.05, y1-0.05, z1-0.05, x2+0.05, y2+0.05, z2+0.05), 1f, 1f, 1f, 1f);
+            WorldRenderer.drawBox(m, lines, x1 - 0.05, y1 - 0.05, z1 - 0.05, x2 + 0.05, y2 + 0.05, z2 + 0.05, 1f, 1f, 1f, 1f);
         } else if (face == hovered) {
             alpha = 1.0f; // 호버 — 밝게
         } else {
             alpha = 0.75f;
         }
-        WorldRenderer.drawBox(m, lines, new Box(x1, y1, z1, x2, y2, z2), r, g, b, alpha);
+        WorldRenderer.drawBox(m, lines, x1, y1, z1, x2, y2, z2, r, g, b, alpha);
     }
 
 }

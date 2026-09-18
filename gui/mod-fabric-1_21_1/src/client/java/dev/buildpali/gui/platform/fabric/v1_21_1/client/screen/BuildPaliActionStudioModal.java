@@ -1,9 +1,10 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ActionSequenceStore;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ActionSequenceStore.ActionCard;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ActionSequenceStore.ActionCategory;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ActionSequenceStore.ActionSequence;
+import dev.buildpali.gui.common.macro.ActionSequenceStore;
+import dev.buildpali.gui.common.macro.ActionSequenceStore.ActionCard;
+import dev.buildpali.gui.common.macro.ActionSequenceStore.ActionCategory;
+import dev.buildpali.gui.common.macro.ActionSequenceStore.ActionSequence;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -17,6 +18,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.UUID;
 
@@ -74,23 +76,30 @@ public final class BuildPaliActionStudioModal {
             return false;
         });
 
-        int modalW = Math.min(780, sw - 30);
-        int modalH = Math.min(480, sh - 30);
-
-        FlowLayout root = Containers.verticalFlow(Sizing.fixed(modalW), Sizing.fixed(modalH));
+        // 적응형 다이얼로그 카드 (680~860px 너비, 420~560px 높이)
+        FlowLayout root = AdaptiveContainer.autoCard(0.85, 0.85, 680, 860, 420, 560);
         root.surface(Surface.flat(0xF0181A20));
         root.padding(Insets.of(12));
         root.mouseDown().subscribe((x, y, btn) -> true);
+
+        // 키보드 내비게이션 (Esc: 닫기)
+        root.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                if (onClose != null) onClose.run();
+                return true;
+            }
+            return false;
+        });
 
         // 상단 헤더
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         header.verticalAlignment(VerticalAlignment.CENTER);
         header.margins(Insets.bottom(8));
 
-        LabelComponent title = Components.label(Text.literal("🎬 GUI 액션 시퀀서 & 매크로 스튜디오"));
+        LabelComponent title = Components.label(Text.translatable("gui.action_studio.title"));
         title.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
 
-        statusLabel = Components.label(Text.literal("  [시각적 블록 시퀀서]"));
+        statusLabel = Components.label(Text.translatable("gui.action_studio.status_seq"));
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
@@ -105,16 +114,16 @@ public final class BuildPaliActionStudioModal {
         header.child(w(closeBtn));
         root.child(header);
 
-        // 본문
-        FlowLayout body = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(modalH - 95));
+        // 본문: 좌우 2열 분할 레이아웃
+        FlowLayout body = Containers.horizontalFlow(Sizing.fill(100), Sizing.expand());
         body.gap(8);
 
-        // ── 좌측 시퀀스 사이드바 ──
-        FlowLayout leftSidebar = Containers.verticalFlow(Sizing.fixed(220), Sizing.fill(100));
+        // ── 좌측 시퀀스 사이드바 (32% 너비) ──
+        FlowLayout leftSidebar = Containers.verticalFlow(Sizing.fill(32), Sizing.fill(100));
         leftSidebar.surface(Surface.flat(0x40000000));
         leftSidebar.padding(Insets.of(6));
 
-        LabelComponent sidebarHeader = Components.label(Text.literal("📁 저장된 시퀀스"));
+        LabelComponent sidebarHeader = Components.label(Text.translatable("gui.action_studio.sidebar_header"));
         sidebarHeader.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         sidebarHeader.margins(Insets.bottom(4));
         leftSidebar.child(w(sidebarHeader));
@@ -122,31 +131,31 @@ public final class BuildPaliActionStudioModal {
         sequenceListContainer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         sequenceListContainer.gap(3);
 
-        ScrollContainer<FlowLayout> seqScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.fill(100), sequenceListContainer);
+        ScrollContainer<FlowLayout> seqScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.expand(), sequenceListContainer);
         leftSidebar.child(w(seqScroll));
 
         FlowLayout leftActions = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         leftActions.margins(Insets.top(4));
         leftActions.gap(4);
 
-        ButtonComponent newSeqBtn = Components.button(Text.literal("+ 새 시퀀스"), b -> {
+        ButtonComponent newSeqBtn = Components.button(Text.translatable("gui.action_studio.new_seq"), b -> {
             ActionSequenceStore.createNewSequence("새 시퀀스 #" + (ActionSequenceStore.getSequences().size() + 1));
             refreshSequenceList();
             refreshActionTimeline();
-            showStatus("새 시퀀스 생성됨", 0x55FF55);
+            showStatus(Text.translatable("gui.action_studio.status_seq_created").getString(), 0x55FF55);
         });
-        size(newSeqBtn, Sizing.fixed(100), Sizing.fixed(18));
+        size(newSeqBtn, Sizing.fill(48), Sizing.fixed(18));
 
-        ButtonComponent delSeqBtn = Components.button(Text.literal("🗑️ 삭제"), b -> {
+        ButtonComponent delSeqBtn = Components.button(Text.translatable("gui.action_studio.delete_seq"), b -> {
             ActionSequence active = ActionSequenceStore.getActiveSequence();
             if (active != null) {
                 ActionSequenceStore.deleteSequence(active.getId());
                 refreshSequenceList();
                 refreshActionTimeline();
-                showStatus("시퀀스 삭제됨", 0xFF5555);
+                showStatus(Text.translatable("gui.action_studio.status_seq_deleted").getString(), 0xFF5555);
             }
         });
-        size(delSeqBtn, Sizing.fixed(100), Sizing.fixed(18));
+        size(delSeqBtn, Sizing.fill(48), Sizing.fixed(18));
 
         leftActions.child(w(newSeqBtn));
         leftActions.child(w(delSeqBtn));
@@ -154,8 +163,8 @@ public final class BuildPaliActionStudioModal {
 
         body.child(leftSidebar);
 
-        // ── 우측 액션 카드 타임라인 ──
-        FlowLayout rightContent = Containers.verticalFlow(Sizing.fill(100), Sizing.fill(100));
+        // ── 우측 액션 카드 타임라인 (68% 너비) ──
+        FlowLayout rightContent = Containers.verticalFlow(Sizing.fill(68), Sizing.fill(100));
         rightContent.surface(Surface.flat(0x30000000));
         rightContent.padding(Insets.of(6));
 
@@ -176,7 +185,7 @@ public final class BuildPaliActionStudioModal {
         actionCardListContainer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         actionCardListContainer.gap(4);
 
-        ScrollContainer<FlowLayout> actionScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.fill(100), actionCardListContainer);
+        ScrollContainer<FlowLayout> actionScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.expand(), actionCardListContainer);
         rightContent.child(w(actionScroll));
 
         // 액션 추가 빠른 바
@@ -185,28 +194,28 @@ public final class BuildPaliActionStudioModal {
         addBar.margins(Insets.top(4));
         addBar.gap(3);
 
-        LabelComponent addLabel = Components.label(Text.literal("블록 추가: "));
+        LabelComponent addLabel = Components.label(Text.translatable("gui.action_studio.add_label"));
         addLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         addBar.child(w(addLabel));
 
-        ButtonComponent addCopy = Components.button(Text.literal("✂️ 복사"), b -> addActionCard(ActionCategory.CLIPBOARD, "클립보드 복사", "선택 영역 복사", "/bp clip copy"));
-        size(addCopy, Sizing.fixed(60), Sizing.fixed(16));
+        ButtonComponent addCopy = Components.button(Text.translatable("gui.action_studio.add_copy"), b -> addActionCard(ActionCategory.CLIPBOARD, "클립보드 복사", "선택 영역 복사", "/bp clip copy"));
+        size(addCopy, Sizing.content(), Sizing.fixed(16));
         addBar.child(w(addCopy));
 
-        ButtonComponent addRot = Components.button(Text.literal("🔄 90°회전"), b -> addActionCard(ActionCategory.TRANSFORM, "Y축 90° 회전", "클립보드 90도 회전", "/bp clip rotate 90"));
-        size(addRot, Sizing.fixed(72), Sizing.fixed(16));
+        ButtonComponent addRot = Components.button(Text.translatable("gui.action_studio.add_rot"), b -> addActionCard(ActionCategory.TRANSFORM, "Y축 90° 회전", "클립보드 90도 회전", "/bp clip rotate 90"));
+        size(addRot, Sizing.content(), Sizing.fixed(16));
         addBar.child(w(addRot));
 
-        ButtonComponent addPaste = Components.button(Text.literal("📋 붙여넣기"), b -> addActionCard(ActionCategory.CLIPBOARD, "공기 제외 붙여넣기", "조준점에 붙여넣기", "/bp clip paste -a"));
-        size(addPaste, Sizing.fixed(75), Sizing.fixed(16));
+        ButtonComponent addPaste = Components.button(Text.translatable("gui.action_studio.add_paste"), b -> addActionCard(ActionCategory.CLIPBOARD, "공기 제외 붙여넣기", "조준점에 붙여넣기", "/bp clip paste -a"));
+        size(addPaste, Sizing.content(), Sizing.fixed(16));
         addBar.child(w(addPaste));
 
-        ButtonComponent addReplace = Components.button(Text.literal("🧱 치환"), b -> addActionCard(ActionCategory.BLOCK_EDIT, "블록 치환", "돌을 조약돌로 치환", "/bp edit replace stone cobblestone"));
-        size(addReplace, Sizing.fixed(60), Sizing.fixed(16));
+        ButtonComponent addReplace = Components.button(Text.translatable("gui.action_studio.add_replace"), b -> addActionCard(ActionCategory.BLOCK_EDIT, "블록 치환", "돌을 조약돌로 치환", "/bp edit replace stone cobblestone"));
+        size(addReplace, Sizing.content(), Sizing.fixed(16));
         addBar.child(w(addReplace));
 
-        ButtonComponent addCustom = Components.button(Text.literal("+ 커스텀"), b -> addActionCard(ActionCategory.CUSTOM, "사용자 정의 작업", "커스텀 빌드 명령", "/bp help"));
-        size(addCustom, Sizing.fixed(65), Sizing.fixed(16));
+        ButtonComponent addCustom = Components.button(Text.translatable("gui.action_studio.add_custom"), b -> addActionCard(ActionCategory.CUSTOM, "사용자 정의 작업", "커스텀 빌드 명령", "/bp help"));
+        size(addCustom, Sizing.content(), Sizing.fixed(16));
         addBar.child(w(addCustom));
 
         rightContent.child(addBar);
@@ -219,51 +228,51 @@ public final class BuildPaliActionStudioModal {
         footer.margins(Insets.top(8));
         footer.gap(6);
 
-        recordBtn = Components.button(Text.literal("🔴 GUI 녹화 시작"), b -> {
+        recordBtn = Components.button(Text.translatable("gui.action_studio.rec_start"), b -> {
             boolean rec = !ActionSequenceStore.isRecording();
             ActionSequenceStore.setRecording(rec);
             updateRecordButton();
             if (rec) {
-                showStatus("🔴 GUI 액션 녹화 중... (버튼/도구 조작 자동 기록)", 0xFF5555);
+                showStatus(Text.translatable("gui.action_studio.status_recording").getString(), 0xFF5555);
             } else {
-                showStatus("녹화 완료됨", 0x55FF55);
+                showStatus(Text.translatable("gui.action_studio.status_rec_done").getString(), 0x55FF55);
                 refreshActionTimeline();
             }
         });
-        size(recordBtn, Sizing.fixed(125), Sizing.fixed(22));
+        size(recordBtn, Sizing.content(), Sizing.fixed(22));
         updateRecordButton();
         footer.child(w(recordBtn));
 
-        ButtonComponent stepBtn = Components.button(Text.literal("⏯️ 1단계씩 실행 (Step)"), b -> {
+        ButtonComponent stepBtn = Components.button(Text.translatable("gui.action_studio.btn_step"), b -> {
             ActionSequence active = ActionSequenceStore.getActiveSequence();
             if (active != null && !active.getActions().isEmpty()) {
                 if (stepDebugIndex >= active.getActions().size()) {
                     stepDebugIndex = 0;
                 }
-                boolean success = ActionSequenceStore.executeStep(active, stepDebugIndex, mainScreen);
-                showStatus("단계 [" + (stepDebugIndex + 1) + "/" + active.getActions().size() + "] 실행됨" + (success ? "" : " (비활성 건너뜀)"), 0xFFFF55);
+                boolean success = ActionSequenceStore.executeStep(active, stepDebugIndex, mainScreen::sendPaletteCommand);
+                showStatus(Text.translatable("gui.action_studio.status_step", stepDebugIndex + 1, active.getActions().size()).getString() + (success ? "" : " (건너뜀)"), 0xFFFF55);
                 stepDebugIndex = (stepDebugIndex + 1) % active.getActions().size();
                 playClickSound();
             }
         });
-        size(stepBtn, Sizing.fixed(145), Sizing.fixed(22));
+        size(stepBtn, Sizing.content(), Sizing.fixed(22));
         footer.child(w(stepBtn));
 
-        ButtonComponent runAllBtn = Components.button(Text.literal("▶ 전체 실행 (Run All)"), b -> {
+        ButtonComponent runAllBtn = Components.button(Text.translatable("gui.action_studio.btn_run_all"), b -> {
             ActionSequence active = ActionSequenceStore.getActiveSequence();
             if (active != null) {
-                int count = ActionSequenceStore.executeAll(active, mainScreen);
-                showStatus("총 " + count + "개 활성 액션 카드 일괄 실행 완료!", 0x55FF55);
+                int count = ActionSequenceStore.executeAll(active, mainScreen::sendPaletteCommand);
+                showStatus(Text.translatable("gui.action_studio.status_all", count).getString(), 0x55FF55);
                 playClickSound();
             }
         });
-        size(runAllBtn, Sizing.fixed(140), Sizing.fixed(22));
+        size(runAllBtn, Sizing.content(), Sizing.fixed(22));
         footer.child(w(runAllBtn));
 
         FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
         footer.child(w(footerSpacer));
 
-        ButtonComponent closeBottomBtn = Components.button(Text.literal("닫기"), b -> {
+        ButtonComponent closeBottomBtn = Components.button(Text.translatable("gui.action_studio.btn_close"), b -> {
             if (onClose != null) onClose.run();
         });
         size(closeBottomBtn, Sizing.fixed(60), Sizing.fixed(22));
@@ -287,16 +296,16 @@ public final class BuildPaliActionStudioModal {
         }
         active.addAction(new ActionCard(UUID.randomUUID().toString(), cat, title, detail, command, true));
         refreshActionTimeline();
-        showStatus("액션 카드 추가됨: " + title, 0x55FF55);
+        showStatus(Text.translatable("gui.action_studio.status_card_added", title).getString(), 0x55FF55);
         playClickSound();
     }
 
     private void updateRecordButton() {
         if (recordBtn == null) return;
         if (ActionSequenceStore.isRecording()) {
-            recordBtn.setMessage(Text.literal("⏹️ 녹화 중지"));
+            recordBtn.setMessage(Text.translatable("gui.action_studio.rec_stop"));
         } else {
-            recordBtn.setMessage(Text.literal("🔴 GUI 녹화 시작"));
+            recordBtn.setMessage(Text.translatable("gui.action_studio.rec_start"));
         }
     }
 
@@ -316,7 +325,7 @@ public final class BuildPaliActionStudioModal {
 
             LabelComponent nameLbl = Components.label(Text.literal((isSelected ? "▶ " : "  ") + seq.getName()));
             nameLbl.color(Color.ofArgb(isSelected ? 0xFFFFFFFF : EditorStyle.get(EditorStyle.Token.TEXT)));
-            size(nameLbl, Sizing.fixed(160), Sizing.fixed(16));
+            size(nameLbl, Sizing.fill(100), Sizing.fixed(16));
 
             item.mouseDown().subscribe((x, y, btn) -> {
                 if (btn == 0) {
@@ -341,12 +350,12 @@ public final class BuildPaliActionStudioModal {
 
         var active = ActionSequenceStore.getActiveSequence();
         if (active == null) {
-            activeTitleLabel.text(Text.literal("선택된 시퀀스 없음"));
-            activeDescLabel.text(Text.literal(""));
+            activeTitleLabel.text(Text.translatable("gui.action_studio.no_seq_selected"));
+            activeDescLabel.text(Text.empty());
             return;
         }
 
-        activeTitleLabel.text(Text.literal(active.getName() + " (" + active.getActions().size() + "개 액션)"));
+        activeTitleLabel.text(Text.literal(active.getName() + " (" + active.getActions().size() + ")"));
         activeDescLabel.text(Text.literal("  - " + active.getDescription()));
 
         var actions = active.getActions();
@@ -374,7 +383,7 @@ public final class BuildPaliActionStudioModal {
             cardRow.child(w(badge));
 
             // 3. 타이틀 및 상세
-            FlowLayout textCol = Containers.verticalFlow(Sizing.fixed(240), Sizing.content());
+            FlowLayout textCol = Containers.verticalFlow(Sizing.fill(70), Sizing.content());
             LabelComponent cardTitle = Components.label(Text.literal((index + 1) + ". " + card.getTitle()));
             cardTitle.color(Color.ofArgb(card.isEnabled() ? EditorStyle.get(EditorStyle.Token.TEXT) : EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 

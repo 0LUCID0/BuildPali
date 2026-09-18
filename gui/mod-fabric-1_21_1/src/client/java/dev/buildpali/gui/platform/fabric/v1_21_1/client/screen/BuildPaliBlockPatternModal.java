@@ -28,6 +28,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.state.property.Property;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
@@ -99,6 +100,17 @@ public final class BuildPaliBlockPatternModal {
         card.padding(Insets.of(10));
         card.gap(6);
         card.mouseDown().subscribe((x, y, btn) -> true);
+        card.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                closeModal();
+                return true;
+            }
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
+                applyPattern();
+                return true;
+            }
+            return false;
+        });
 
         // ── 1. 상단 헤더 ──────────────────────────────────────────
         FlowLayout header = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
