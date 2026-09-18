@@ -69,4 +69,20 @@ class BlockAutocompleteTest {
         String[] variants = BlockAutocomplete.getColorVariants("wool");
         assertNotNull(variants);
     }
+
+    @Test
+    @DisplayName("suggest: 퍼지 매칭(FuzzyMatcher)을 통한 약어 검색 제안 검증")
+    void testFuzzyMatchSuggest() {
+        String[] suggestions = BlockAutocomplete.suggest("stbr");
+        assertNotNull(suggestions);
+        assertTrue(suggestions.length > 0);
+        boolean foundStoneBricks = false;
+        for (String s : suggestions) {
+            if (s.contains("stone_bricks")) {
+                foundStoneBricks = true;
+                break;
+            }
+        }
+        assertTrue(foundStoneBricks, "약어 stbr 검색 시 stone_bricks가 제안되어야 함");
+    }
 }

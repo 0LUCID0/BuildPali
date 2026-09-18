@@ -34,49 +34,36 @@ public class BiomeAutocomplete {
      * 예: "for" -> ["forest", "flower_forest", ...]
      */
     public static String[] suggest(String partial) {
-        List<String> matched = new ArrayList<>();
         List<String> allBiomes = allBiomeIds();
 
-        if (partial == null || partial.isEmpty()) {
-            for (int i = 0; i < Math.min(DEFAULT_EMPTY_RESULT_LIMIT, allBiomes.size()); i++) {
-                matched.add(allBiomes.get(i));
-            }
-            return matched.toArray(new String[0]);
+        if (partial == null || partial.trim().isEmpty()) {
+            return allBiomes.stream().limit(DEFAULT_EMPTY_RESULT_LIMIT).toArray(String[]::new);
         }
 
-        String lowerPartial = partial.toLowerCase(Locale.ROOT);
-        boolean hasNamespace = partial.contains(":");
+        String lowerPartial = partial.trim().toLowerCase(Locale.ROOT);
+        boolean hasNamespace = lowerPartial.contains(":");
+        String searchKey = hasNamespace ? lowerPartial.substring(lowerPartial.indexOf(":") + 1) : lowerPartial;
 
-        // namespace 포함 여부에 따라 다르게 처리
+        List<String> candidates = allBiomes;
         if (hasNamespace) {
-            // "minecraft:for" 형식
-            String searchKey = lowerPartial.substring(lowerPartial.indexOf(":") + 1);
-            for (String biome : allBiomes) {
-                if (biome.toLowerCase(Locale.ROOT).contains(searchKey)) {
-                    matched.add(biome);
-                }
-            }
-        } else {
-            // "for" 형식 (shorthand)
-            for (String biome : allBiomes) {
-                String name = biome.substring(biome.indexOf(":") + 1);  // "plains" 부분만
-                if (name.toLowerCase(Locale.ROOT).contains(lowerPartial)) {
-                    matched.add(biome);
-                }
+            String ns = lowerPartial.substring(0, lowerPartial.indexOf(":") + 1);
+            List<String> nsFiltered = allBiomes.stream()
+                .filter(b -> b.toLowerCase(Locale.ROOT).startsWith(ns))
+                .toList();
+            if (!nsFiltered.isEmpty()) {
+                candidates = nsFiltered;
             }
         }
+
+        List<String> ranked = dev.buildpali.gui.common.search.FuzzyMatcher.rankMatches(candidates, searchKey, DEFAULT_SUGGESTION_LIMIT);
 
         // 결과가 없으면 사용자 입력을 정규화해서 반환
-        if (matched.isEmpty()) {
+        if (ranked.isEmpty()) {
             String normalized = normalizeBiomeInput(partial);
-            matched.add(normalized);
+            return new String[] { normalized };
         }
 
-        if (matched.size() > DEFAULT_SUGGESTION_LIMIT) {
-            matched = matched.subList(0, DEFAULT_SUGGESTION_LIMIT);
-        }
-
-        return matched.toArray(new String[0]);
+        return ranked.toArray(String[]::new);
     }
 
     /**

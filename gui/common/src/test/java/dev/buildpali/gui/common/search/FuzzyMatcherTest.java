@@ -66,4 +66,19 @@ class FuzzyMatcherTest {
         int noMatch = FuzzyMatcher.scoreAny("xyz", "Apple", "Banana", "Cherry");
         assertEquals(Integer.MIN_VALUE, noMatch);
     }
+
+    @Test
+    @DisplayName("rankMatches: 퍼지 점수순 랭킹 및 상위 개수 제한 검증")
+    void testRankMatches() {
+        var list = java.util.List.of("minecraft:stone", "minecraft:stone_bricks", "minecraft:cobblestone", "minecraft:smooth_stone");
+        var ranked = FuzzyMatcher.rankMatches(list, "stbr", 2);
+        assertFalse(ranked.isEmpty());
+        assertEquals("minecraft:stone_bricks", ranked.get(0));
+
+        var emptyQ = FuzzyMatcher.rankMatches(list, "", 2);
+        assertEquals(2, emptyQ.size());
+
+        var noMatch = FuzzyMatcher.rankMatches(list, "zzz", 5);
+        assertTrue(noMatch.isEmpty());
+    }
 }

@@ -34,49 +34,36 @@ public class BlockAutocomplete {
      * 예: "oak_" -> ["oak_log", "oak_wood", "oak_planks", ...]
      */
     public static String[] suggest(String partial) {
-        List<String> matched = new ArrayList<>();
         List<String> allBlocks = allBlockIds();
 
-        if (partial == null || partial.isEmpty()) {
-            for (int i = 0; i < Math.min(DEFAULT_EMPTY_RESULT_LIMIT, allBlocks.size()); i++) {
-                matched.add(allBlocks.get(i));
-            }
-            return matched.toArray(new String[0]);
+        if (partial == null || partial.trim().isEmpty()) {
+            return allBlocks.stream().limit(DEFAULT_EMPTY_RESULT_LIMIT).toArray(String[]::new);
         }
 
-        String lowerPartial = partial.toLowerCase(Locale.ROOT);
-        boolean hasNamespace = partial.contains(":");
+        String lowerPartial = partial.trim().toLowerCase(Locale.ROOT);
+        boolean hasNamespace = lowerPartial.contains(":");
+        String searchKey = hasNamespace ? lowerPartial.substring(lowerPartial.indexOf(":") + 1) : lowerPartial;
 
-        // namespace 포함 여부에 따라 다르게 처리
+        List<String> candidates = allBlocks;
         if (hasNamespace) {
-            // "minecraft:oak_" 형식
-            String searchKey = lowerPartial.substring(lowerPartial.indexOf(":") + 1);
-            for (String block : allBlocks) {
-                if (block.toLowerCase(Locale.ROOT).contains(searchKey)) {
-                    matched.add(block);
-                }
-            }
-        } else {
-            // "oak_" 형식 (shorthand)
-            for (String block : allBlocks) {
-                String name = block.substring(block.indexOf(":") + 1);  // "log" 부분만
-                if (name.toLowerCase(Locale.ROOT).contains(lowerPartial)) {
-                    matched.add(block);
-                }
+            String ns = lowerPartial.substring(0, lowerPartial.indexOf(":") + 1);
+            List<String> nsFiltered = allBlocks.stream()
+                .filter(b -> b.toLowerCase(Locale.ROOT).startsWith(ns))
+                .toList();
+            if (!nsFiltered.isEmpty()) {
+                candidates = nsFiltered;
             }
         }
+
+        List<String> ranked = dev.buildpali.gui.common.search.FuzzyMatcher.rankMatches(candidates, searchKey, DEFAULT_SUGGESTION_LIMIT);
 
         // 결과가 없으면 사용자 입력을 정규화해서 반환
-        if (matched.isEmpty()) {
+        if (ranked.isEmpty()) {
             String normalized = normalizeBlockInput(partial);
-            matched.add(normalized);
+            return new String[] { normalized };
         }
 
-        if (matched.size() > DEFAULT_SUGGESTION_LIMIT) {
-            matched = matched.subList(0, DEFAULT_SUGGESTION_LIMIT);
-        }
-
-        return matched.toArray(new String[0]);
+        return ranked.toArray(String[]::new);
     }
 
     /**
@@ -190,23 +177,76 @@ public class BlockAutocomplete {
         return variants.toArray(new String[0]);
     }
 
+    private static final List<String> DEFAULT_FALLBACK_BLOCKS = List.of(
+        "minecraft:air",
+        "minecraft:andesite",
+        "minecraft:black_wool",
+        "minecraft:blue_wool",
+        "minecraft:brown_wool",
+        "minecraft:cyan_wool",
+        "minecraft:deepslate",
+        "minecraft:diamond_ore",
+        "minecraft:diorite",
+        "minecraft:dirt",
+        "minecraft:gold_ore",
+        "minecraft:granite",
+        "minecraft:grass_block",
+        "minecraft:gray_wool",
+        "minecraft:green_wool",
+        "minecraft:iron_ore",
+        "minecraft:light_blue_wool",
+        "minecraft:light_gray_wool",
+        "minecraft:lime_wool",
+        "minecraft:magenta_wool",
+        "minecraft:oak_log",
+        "minecraft:oak_planks",
+        "minecraft:orange_wool",
+        "minecraft:pink_wool",
+        "minecraft:purple_wool",
+        "minecraft:red_wool",
+        "minecraft:sand",
+        "minecraft:stone",
+        "minecraft:stone_bricks",
+        "minecraft:white_wool",
+        "minecraft:yellow_wool"
+    );
+
+    private static boolean isMinecraftBootstrapped() {
+        try {
+            for (java.lang.reflect.Field field : net.minecraft.Bootstrap.class.getDeclaredFields()) {
+                if (field.getType() == boolean.class && java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                    field.setAccessible(true);
+                    return field.getBoolean(null);
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
     private static List<String> allBlockIds() {
         List<String> cached = cachedBlockIds;
         if (cached == null) {
             synchronized (BlockAutocomplete.class) {
                 cached = cachedBlockIds;
                 if (cached == null) {
-                    try {
-                        if (Registries.BLOCK != null && Registries.BLOCK.getIds() != null && !Registries.BLOCK.getIds().isEmpty()) {
-                            cached = Registries.BLOCK.getIds().stream()
-                                .map(Identifier::toString)
-                                .sorted(Comparator.naturalOrder())
-                                .collect(Collectors.toList());
-                        } else {
-                            cached = List.of();
+                    if (!isMinecraftBootstrapped()) {
+                        cached = DEFAULT_FALLBACK_BLOCKS;
+                    } else {
+                        try {
+                            if (Registries.BLOCK != null && Registries.BLOCK.getIds() != null && !Registries.BLOCK.getIds().isEmpty()) {
+                                cached = Registries.BLOCK.getIds().stream()
+                                    .map(Identifier::toString)
+                                    .sorted(Comparator.naturalOrder())
+                                    .collect(Collectors.toList());
+                            } else {
+                                cached = DEFAULT_FALLBACK_BLOCKS;
+                            }
+                        } catch (Throwable t) {
+                            cached = DEFAULT_FALLBACK_BLOCKS;
                         }
-                    } catch (Throwable t) {
-                        cached = List.of();
+                    }
+                    if (cached == null || cached.isEmpty()) {
+                        cached = DEFAULT_FALLBACK_BLOCKS;
                     }
                     cachedBlockIds = cached;
                     cachedBlockIdSet = new HashSet<>(cached);

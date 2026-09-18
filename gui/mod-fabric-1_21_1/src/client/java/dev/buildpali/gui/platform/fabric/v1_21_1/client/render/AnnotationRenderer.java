@@ -33,14 +33,17 @@ public final class AnnotationRenderer {
         TextRenderer tr = mc.textRenderer;
         Vec3d cam = ctx.camera().getPos();
         MatrixStack m = ctx.matrixStack();
+        var rot = ctx.camera().getRotation();
+        final double maxDistSq = MAX_DISTANCE * MAX_DISTANCE;
         for (var a : list) {
             if (!dim.equals(a.dimension())) continue;
             double dx = a.x() + 0.5 - cam.x, dy = a.y() + 1.35 - cam.y, dz = a.z() + 0.5 - cam.z;
-            double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (dist > MAX_DISTANCE) continue;
+            double distSq = dx * dx + dy * dy + dz * dz;
+            if (distSq > maxDistSq) continue;
+            double dist = Math.sqrt(distSq);
             m.push();
             m.translate(dx, dy, dz);
-            m.multiply(ctx.camera().getRotation());
+            m.multiply(rot);
             // name-tag size and up: a note should read from across a build, not only up close
             float s = 0.025f * (float) Math.max(1.5, dist / 8.0);
             m.scale(s, -s, s);

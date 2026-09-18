@@ -57,6 +57,32 @@ public final class FuzzyMatcher {
         return best;
     }
 
+    /**
+     * 후보 컬렉션에 대해 퍼지 점수를 매겨 상위 {@code limit}개의 매칭 항목을 점수 내림차순으로 반환한다.
+     *
+     * @param candidates 후보 문자열 컬렉션
+     * @param query 사용자가 입력한 검색어
+     * @param limit 최대 반환 개수
+     * @return 정렬된 매칭 결과 목록
+     */
+    public static java.util.List<String> rankMatches(java.util.Collection<String> candidates, String query, int limit) {
+        if (candidates == null || candidates.isEmpty() || limit <= 0) {
+            return java.util.Collections.emptyList();
+        }
+        if (query == null || query.isBlank()) {
+            return candidates.stream().limit(limit).toList();
+        }
+        String q = query.trim();
+        record ScoredItem(String item, int score) {}
+        return candidates.stream()
+            .map(item -> new ScoredItem(item, score(item, q)))
+            .filter(si -> si.score > Integer.MIN_VALUE)
+            .sorted((a, b) -> Integer.compare(b.score, a.score))
+            .limit(limit)
+            .map(ScoredItem::item)
+            .toList();
+    }
+
     // ── 내부 헬퍼 ────────────────────────────────────────────
 
     private static int matchInitials(String target, String query) {

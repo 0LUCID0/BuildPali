@@ -34,8 +34,13 @@ public final class AnnotationStore {
 
     private AnnotationStore() {}
 
+    private static volatile List<Annotation> cachedList = null;
+
     public static synchronized List<Annotation> list() {
-        return Collections.unmodifiableList(new ArrayList<>(annotations()));
+        if (cachedList == null) {
+            cachedList = List.copyOf(annotations());
+        }
+        return cachedList;
     }
 
     /** Pins {@code text} (at most 64 characters) to {@code pos}; replaces a note already there. */
@@ -48,13 +53,17 @@ public final class AnnotationStore {
         List<Annotation> list = annotations();
         list.removeIf(a -> a.x() == pos.getX() && a.y() == pos.getY() && a.z() == pos.getZ() && a.dimension().equals(dim));
         list.add(new Annotation(t, pos.getX(), pos.getY(), pos.getZ(), dim));
+        cachedList = null;
         write();
         return true;
     }
 
     public static synchronized boolean remove(Annotation a) {
         boolean removed = annotations().remove(a);
-        if (removed) write();
+        if (removed) {
+            cachedList = null;
+            write();
+        }
         return removed;
     }
 

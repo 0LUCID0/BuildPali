@@ -44,7 +44,7 @@ public class BlockHistoryManager {
         public HotbarSnapshot(ItemStack[] items, String description) {
             this.items = new ItemStack[items.length];
             for (int i = 0; i < items.length; i++) {
-                this.items[i] = items[i].copy();
+                this.items[i] = (items[i] != null && !items[i].isEmpty()) ? items[i].copy() : ItemStack.EMPTY;
             }
             this.timestamp = System.currentTimeMillis();
             this.description = description;
@@ -54,8 +54,9 @@ public class BlockHistoryManager {
          * 핫바 복원
          */
         public void restore(ItemStack[] targetHotbar) {
+            if (targetHotbar == null) return;
             for (int i = 0; i < Math.min(items.length, targetHotbar.length); i++) {
-                targetHotbar[i] = items[i].copy();
+                targetHotbar[i] = (items[i] != null && !items[i].isEmpty()) ? items[i].copy() : ItemStack.EMPTY;
             }
         }
     }

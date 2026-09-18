@@ -1,6 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
@@ -78,7 +77,8 @@ public final class BrushCircleRenderer {
         matrices.push();
         matrices.translate(-camPos.x, -camPos.y, -camPos.z);
 
-        Matrix4f pos  = matrices.peek().getPositionMatrix();
+        MatrixStack.Entry entry = matrices.peek();
+        Matrix4f pos  = entry.getPositionMatrix();
         VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
 
         // 원 중심 (블록 위 면)
@@ -95,8 +95,8 @@ public final class BrushCircleRenderer {
             float x2 = (float)(cx + CIRCLE_COS[nextIdx] * radius);
             float z2 = (float)(cz + CIRCLE_SIN[nextIdx] * radius);
 
-            lines.vertex(pos, x1, (float)cy, z1).color(r, g, b, a).normal(matrices.peek(), 0, 1, 0);
-            lines.vertex(pos, x2, (float)cy, z2).color(r, g, b, a).normal(matrices.peek(), 0, 1, 0);
+            lines.vertex(pos, x1, (float)cy, z1).color(r, g, b, a).normal(entry, 0, 1, 0);
+            lines.vertex(pos, x2, (float)cy, z2).color(r, g, b, a).normal(entry, 0, 1, 0);
         }
 
         // 반지름 눈금 (4방향)
@@ -107,16 +107,16 @@ public final class BrushCircleRenderer {
             float oz = (float)(cz + sin * radius);
             float dx = cos * 0.4f;
             float dz = sin * 0.4f;
-            lines.vertex(pos, ox - dx, (float)cy, oz - dz).color(r, g, b, 1f).normal(matrices.peek(), 0, 1, 0);
-            lines.vertex(pos, ox + dx, (float)cy, oz + dz).color(r, g, b, 1f).normal(matrices.peek(), 0, 1, 0);
+            lines.vertex(pos, ox - dx, (float)cy, oz - dz).color(r, g, b, 1f).normal(entry, 0, 1, 0);
+            lines.vertex(pos, ox + dx, (float)cy, oz + dz).color(r, g, b, 1f).normal(entry, 0, 1, 0);
         }
 
         // 중심 십자
         float crossSize = 0.3f;
-        lines.vertex(pos, (float)cx - crossSize, (float)cy, (float)cz).color(r, g, b, 0.7f).normal(matrices.peek(), 1, 0, 0);
-        lines.vertex(pos, (float)cx + crossSize, (float)cy, (float)cz).color(r, g, b, 0.7f).normal(matrices.peek(), 1, 0, 0);
-        lines.vertex(pos, (float)cx, (float)cy, (float)cz - crossSize).color(r, g, b, 0.7f).normal(matrices.peek(), 0, 0, 1);
-        lines.vertex(pos, (float)cx, (float)cy, (float)cz + crossSize).color(r, g, b, 0.7f).normal(matrices.peek(), 0, 0, 1);
+        lines.vertex(pos, (float)cx - crossSize, (float)cy, (float)cz).color(r, g, b, 0.7f).normal(entry, 1, 0, 0);
+        lines.vertex(pos, (float)cx + crossSize, (float)cy, (float)cz).color(r, g, b, 0.7f).normal(entry, 1, 0, 0);
+        lines.vertex(pos, (float)cx, (float)cy, (float)cz - crossSize).color(r, g, b, 0.7f).normal(entry, 0, 0, 1);
+        lines.vertex(pos, (float)cx, (float)cy, (float)cz + crossSize).color(r, g, b, 0.7f).normal(entry, 0, 0, 1);
 
         matrices.pop();
     }
