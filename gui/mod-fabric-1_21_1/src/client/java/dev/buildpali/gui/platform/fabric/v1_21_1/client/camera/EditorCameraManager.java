@@ -11,6 +11,7 @@ import net.minecraft.util.math.Vec3d;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * 📷 BuildPali 에디터 카메라 관리자 (Axiom 스타일 독립 Freecam / 6DOF 비행 엔진)
@@ -265,7 +266,7 @@ public final class EditorCameraManager {
 
         // there is no /bp tp: this sent "/bp tp ..." to chat and the player never moved
         GuiEditorPackets.teleport(tx, ty, tz, yaw, pitch);
-        showFeedback(client, Text.translatable("gui.editor_cam.tp_success", tx, ty, tz).getString());
+        showFeedback(client, GuiText.tr("gui.editor_cam.tp_success", tx, ty, tz).getString());
     }
 
     /**

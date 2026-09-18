@@ -35,6 +35,7 @@ import java.util.List;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * 현대적 LLM + 마인크래프트 통합 옴니채팅 UI (1:1 귓속말 및 길드/파티/마을 그룹 채널 완벽 지원)
@@ -908,7 +909,7 @@ public final class AiChatView {
             FlowLayout codeHeader = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
             codeHeader.verticalAlignment(VerticalAlignment.CENTER);
 
-            var codeTitle = Components.label(Text.translatable("gui.ai.chat.commands_count", msg.commands.size()));
+            var codeTitle = Components.label(GuiText.tr("gui.ai.chat.commands_count", msg.commands.size()));
             codeTitle.color(Color.ofArgb(0xFF94A3B8));
             codeHeader.child(w(codeTitle));
 

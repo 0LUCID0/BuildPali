@@ -26,6 +26,7 @@ import java.util.function.Consumer;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * 🏷 NBT & BlockState 심층 인스펙터 & 편집기 모달 (BuildPaliNbtEditorModal)
@@ -265,7 +266,7 @@ public final class BuildPaliNbtEditorModal {
         try {
             NbtCompound parsed = StringNbtReader.parse(text);
             int keyCount = parsed.getKeys().size();
-            statusLabel.text(Text.literal("✅ " + Text.translatable("gui.nbt_editor.status.valid_count", keyCount).getString()));
+            statusLabel.text(Text.literal("✅ " + GuiText.tr("gui.nbt_editor.status.valid_count", keyCount).getString()));
             statusLabel.color(Color.ofArgb(0xFF10B981));
         } catch (Exception e) {
             String msg = e.getMessage();

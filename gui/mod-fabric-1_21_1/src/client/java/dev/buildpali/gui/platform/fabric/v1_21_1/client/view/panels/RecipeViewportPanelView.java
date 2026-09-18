@@ -17,6 +17,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 public class RecipeViewportPanelView {
 
@@ -83,7 +84,7 @@ public class RecipeViewportPanelView {
             card.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG));
             card.padding(Insets.of(4));
             card.gap(2);
-            card.child(Components.label(Text.literal("§6" + Text.translatable("gui.panel.recipes.target_at", target.getX(), target.getY(), target.getZ()).getString())));
+            card.child(Components.label(Text.literal("§6" + GuiText.tr("gui.panel.recipes.target_at", target.getX(), target.getY(), target.getZ()).getString())));
             content.child(card);
         } else {
             content.child(infoLabel(Text.translatable("gui.panel.common.no_target").getString()));

@@ -23,6 +23,7 @@ import java.util.List;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.SlotPositionCalculator;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * Handles mouse click, drag, scroll, and release routing.
@@ -319,7 +320,7 @@ public final class MouseInputRouter {
             EditorState est = EditorState.get();
             if ("catenary".equals(est.activeTool) && est.catenaryStart != null) {
                 est.catenarySlack = Math.clamp(est.catenarySlack + (vertical > 0 ? 0.05 : -0.05), 1.0, 5.0);
-                est.showToast(Text.translatable("gui.toast.catenary_wheel", est.catenarySlack).getString(), false);
+                est.showToast(GuiText.tr("gui.toast.catenary_wheel", est.catenarySlack).getString(), false);
                 return true;
             }
             cameraController.handleDolly(client, -vertical);

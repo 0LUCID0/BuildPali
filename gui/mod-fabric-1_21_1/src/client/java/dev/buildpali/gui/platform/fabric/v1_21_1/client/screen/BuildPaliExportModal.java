@@ -25,6 +25,7 @@ import java.time.format.DateTimeFormatter;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * 📦 통합 3D & 스키매틱 다중 포맷 익스포트 모달 (BuildPaliExportModal)
@@ -277,7 +278,7 @@ public final class BuildPaliExportModal {
         if (selectedFormat == ExportFormat.THREE_JS_HTML) {
             var res = Web3DViewerExporter.exportCurrentSelection(rawName);
             if (res.success) {
-                EditorState.get().showToast(Text.translatable("gui.export_modal.toast.success_3d", res.blockCount).getString(), false);
+                EditorState.get().showToast(GuiText.tr("gui.export_modal.toast.success_3d", res.blockCount).getString(), false);
                 if (openAfterExport && res.filePath != null) {
                     Util.getOperatingSystem().open(res.filePath.toFile());
                 }

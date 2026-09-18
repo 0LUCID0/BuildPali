@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.List;
 import dev.buildpali.api.object.VoxelObject;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * 에디터 선택 영역 및 다중 선택 상태.
@@ -67,7 +68,7 @@ public class EditorSelectionState extends EditorSettingsState {
             int dx = Math.abs(selectionPos2.getX() - selectionPos1.getX()) + 1;
             int dy = Math.abs(selectionPos2.getY() - selectionPos1.getY()) + 1;
             int dz = Math.abs(selectionPos2.getZ() - selectionPos1.getZ()) + 1;
-            this.selectionSize = dx + " × " + dy + " × " + dz + " (" + Text.translatable("gui.server_parser.blocks_count", (dx*dy*dz)).getString() + ")";
+            this.selectionSize = dx + " × " + dy + " × " + dz + " (" + GuiText.tr("gui.server_parser.blocks_count", (dx*dy*dz)).getString() + ")";
             this.hasSelection = true;
         }
     }
@@ -109,7 +110,7 @@ public class EditorSelectionState extends EditorSettingsState {
     public record SelectionRegion(BlockPos pos1, BlockPos pos2, String name, int colorArgb) {
         public static SelectionRegion of(BlockPos p1, BlockPos p2, int index) {
             return new SelectionRegion(p1, p2,
-                Text.translatable("gui.selection.extra_name", (index + 2)).getString(),
+                GuiText.tr("gui.selection.extra_name", (index + 2)).getString(),
                 SELECTION_COLORS[index % SELECTION_COLORS.length]);
         }
     }

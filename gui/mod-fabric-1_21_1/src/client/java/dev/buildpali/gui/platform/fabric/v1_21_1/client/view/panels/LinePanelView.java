@@ -9,6 +9,7 @@ import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 public class LinePanelView {
 
@@ -18,7 +19,7 @@ public class LinePanelView {
         if (st.lineStart == null) {
             content.child(infoLabel(Text.translatable("gui.panel.line.hint_start").getString()));
         } else {
-            content.child(infoLabel(Text.translatable("gui.panel.line.hint_end",
+            content.child(infoLabel(GuiText.tr("gui.panel.line.hint_end",
                     st.lineStart.getX(), st.lineStart.getY(), st.lineStart.getZ()).getString()));
             content.child(fullWidthBtn(Text.translatable("gui.panel.line.reset").getString(), b -> {
                 st.lineStart = null;
@@ -40,7 +41,7 @@ public class LinePanelView {
         if (st.catenaryStart == null) {
             content.child(infoLabel(Text.translatable("gui.panel.catenary.hint_start").getString()));
         } else {
-            content.child(infoLabel(Text.translatable("gui.panel.catenary.hint_end",
+            content.child(infoLabel(GuiText.tr("gui.panel.catenary.hint_end",
                     st.catenaryStart.getX(), st.catenaryStart.getY(), st.catenaryStart.getZ()).getString()));
             content.child(fullWidthBtn(Text.translatable("gui.panel.catenary.reset").getString(), b -> {
                 st.catenaryStart = null;

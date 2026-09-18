@@ -133,7 +133,8 @@ final class SessionBrushContext implements BrushTool.BrushContext {
     @Override
     public void sendMessage(String message) {
         if (player != null && message != null) {
-            player.sendMessage(Text.literal(message), false);
+            // the brushes' own English sentences: their block counts grouped like every message's
+            player.sendMessage(Text.literal(dev.buildpali.core.platform.fabric.v1_21_1.service.LocalizationService.groupBlockCounts(message)), false);
         }
     }
 

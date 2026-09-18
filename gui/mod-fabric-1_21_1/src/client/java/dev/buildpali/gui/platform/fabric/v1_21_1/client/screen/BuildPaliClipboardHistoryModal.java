@@ -24,6 +24,7 @@ import java.util.List;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * 📋 클립보드 스냅샷 히스토리 모달 (BuildPaliClipboardHistoryModal)
@@ -247,8 +248,8 @@ public final class BuildPaliClipboardHistoryModal {
         metaCard.padding(Insets.of(8));
         metaCard.gap(4);
 
-        metaCard.child(w(Components.label(Text.translatable("gui.clipboard_history.meta_dim", entry.width(), entry.height(), entry.depth()))));
-        metaCard.child(w(Components.label(Text.translatable("gui.clipboard_history.meta_blocks", entry.blockCount()))));
+        metaCard.child(w(Components.label(GuiText.tr("gui.clipboard_history.meta_dim", entry.width(), entry.height(), entry.depth()))));
+        metaCard.child(w(Components.label(GuiText.tr("gui.clipboard_history.meta_blocks", entry.blockCount()))));
         metaCard.child(w(Components.label(Text.translatable("gui.clipboard_history.meta_captured", entry.formattedTime()))));
         metaCard.child(w(Components.label(Text.translatable("gui.clipboard_history.meta_target_mode"))));
         detailContainer.child(metaCard);
@@ -295,7 +296,7 @@ public final class BuildPaliClipboardHistoryModal {
             playClickSound();
             ClipboardGhostStore.setBlocks(entry.blocks(), true);
             EditorState.get().armPastePlacement();
-            EditorState.get().showToast(Text.translatable("gui.clipboard_history.toast.restored", entry.blockCount()).getString(), false);
+            EditorState.get().showToast(GuiText.tr("gui.clipboard_history.toast.restored", entry.blockCount()).getString(), false);
             closeModal();
         }
     }

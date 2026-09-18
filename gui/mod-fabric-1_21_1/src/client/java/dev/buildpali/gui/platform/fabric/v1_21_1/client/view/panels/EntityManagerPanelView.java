@@ -18,6 +18,7 @@ import java.util.Locale;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 public class EntityManagerPanelView {
 
@@ -47,7 +48,7 @@ public class EntityManagerPanelView {
             card.surface(EditorStyle.surface(EditorStyle.Token.SECTION_BG));
             card.padding(Insets.of(4));
             card.gap(2);
-            card.child(Components.label(Text.literal("§6" + Text.translatable("gui.panel.entity.target_pos", target.getX(), target.getY(), target.getZ()).getString())));
+            card.child(Components.label(Text.literal("§6" + GuiText.tr("gui.panel.entity.target_pos", target.getX(), target.getY(), target.getZ()).getString())));
             content.child(card);
         } else {
             content.child(infoLabel(Text.translatable("gui.panel.common.no_target").getString()));

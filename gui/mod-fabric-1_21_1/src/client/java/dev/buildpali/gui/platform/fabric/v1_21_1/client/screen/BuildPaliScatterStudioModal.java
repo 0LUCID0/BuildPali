@@ -22,6 +22,7 @@ import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * 🌲 식생 & 절차적 오브젝트 스캐터 스튜디오 모달 (BuildPaliScatterStudioModal)
@@ -362,7 +363,7 @@ public final class BuildPaliScatterStudioModal {
 
         String cmd = "/bp edit overlay " + patternSb;
         mainScreen.sendPaletteCommand(cmd);
-        showStatus(Text.translatable("gui.scatter_modal.status.applied", items.size()).getString(), 0x55FF55);
+        showStatus(GuiText.tr("gui.scatter_modal.status.applied", items.size()).getString(), 0x55FF55);
     }
 
     private void showStatus(String msg, int colorRgb) {

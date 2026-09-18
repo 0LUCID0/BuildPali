@@ -35,6 +35,7 @@ import java.util.List;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * 🧱 크리에이티브 인벤토리 수준의 전방위 블록 탐색 & 패턴 편집기 모달
@@ -297,14 +298,14 @@ public final class BuildPaliBlockPatternModal {
                     model.loadFromPatternString(currentPresets[slotIdx]);
                     playClickSound();
                     rebuildEntriesList();
-                    EditorState.get().showToast(Text.translatable("gui.pattern.storage.loaded", slotIdx + 1).getString(), false);
+                    EditorState.get().showToast(GuiText.tr("gui.pattern.storage.loaded", slotIdx + 1).getString(), false);
                 } else {
                     String pat = model.toPatternString();
                     EditorConfigPersistenceManager.setUserPatternPreset(slotIdx, pat);
                     playClickSound();
                     b.setMessage(Text.literal("★#" + (slotIdx + 1)));
-                    tooltip(b, Text.translatable("gui.pattern.storage.tip_saved", slotIdx + 1, pat.replace(",", "\n• ")));
-                    EditorState.get().showToast(Text.translatable("gui.pattern.storage.saved", slotIdx + 1).getString(), false);
+                    tooltip(b, GuiText.tr("gui.pattern.storage.tip_saved", slotIdx + 1, pat.replace(",", "\n• ")));
+                    EditorState.get().showToast(GuiText.tr("gui.pattern.storage.saved", slotIdx + 1).getString(), false);
                 }
             });
             size(slotBtn, Sizing.content(), Sizing.fixed(18));
@@ -315,8 +316,8 @@ public final class BuildPaliBlockPatternModal {
             ));
 
             Text tip = hasData
-                ? Text.translatable("gui.pattern.storage.tip_saved", slotIdx + 1, saved.replace(",", "\n• "))
-                : Text.translatable("gui.pattern.storage.tip_empty", slotIdx + 1);
+                ? GuiText.tr("gui.pattern.storage.tip_saved", slotIdx + 1, saved.replace(",", "\n• "))
+                : GuiText.tr("gui.pattern.storage.tip_empty", slotIdx + 1);
             tooltip(slotBtn, tip);
             myPresetsRow.child(w(slotBtn));
         }
@@ -333,7 +334,7 @@ public final class BuildPaliBlockPatternModal {
             }
             EditorConfigPersistenceManager.setUserPatternPreset(target, model.toPatternString());
             playClickSound();
-            EditorState.get().showToast(Text.translatable("gui.pattern.storage.saved_auto", target + 1).getString(), false);
+            EditorState.get().showToast(GuiText.tr("gui.pattern.storage.saved_auto", target + 1).getString(), false);
             rebuildEntriesList();
         });
         size(saveBtn, Sizing.fixed(18), Sizing.fixed(18));

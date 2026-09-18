@@ -10,6 +10,7 @@ import net.minecraft.client.render.RenderTickCounter;
 
 import java.util.List;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * HUD overlay showing schematic verification progress (top-right corner).
@@ -97,7 +98,7 @@ public final class SchematicProgressHud {
             y += lineH;
         }
         if (top.size() > 5)
-            ctx.drawText(tr, Text.translatable("gui.schematic_hud.more_types", (top.size() - 5)).getString(),
+            ctx.drawText(tr, GuiText.tr("gui.schematic_hud.more_types", (top.size() - 5)).getString(),
                 panelX + pad + 4, y, 0xFFAAAAAA, true);
     }
 }

@@ -33,12 +33,12 @@ public final class ServerResponseParser {
 
     /** "Set N blocks in X.Xs" / "Changed N blocks" */
     private static final Pattern BLOCKS_CHANGED = Pattern.compile(
-        "(?:Set|Changed|Filled|Replaced|Applied)\\s+(\\d+)\\s+blocks?(?:\\s+in\\s+([\\d.]+)s)?",
+        "(?:Set|Changed|Filled|Replaced|Applied)\\s+(\\d[\\d,]*)\\s+blocks?(?:\\s+in\\s+([\\d.]+)s)?",
         Pattern.CASE_INSENSITIVE);
 
     /** "Selection: (x, y, z) → (x, y, z) [N blocks]" */
     private static final Pattern SELECTION_INFO = Pattern.compile(
-        "Selection.*?\\(([-\\d]+),\\s*([-\\d]+),\\s*([-\\d]+)\\).*?\\(([-\\d]+),\\s*([-\\d]+),\\s*([-\\d]+)\\).*?(\\d+)\\s+blocks?",
+        "Selection.*?\\(([-\\d]+),\\s*([-\\d]+),\\s*([-\\d]+)\\).*?\\(([-\\d]+),\\s*([-\\d]+),\\s*([-\\d]+)\\).*?(\\d[\\d,]*)\\s+blocks?",
         Pattern.CASE_INSENSITIVE);
 
     /** "Pos1: (x, y, z)" */
@@ -53,7 +53,7 @@ public final class ServerResponseParser {
 
     /** Undo / Redo 응답 */
     private static final Pattern UNDO_REDO = Pattern.compile(
-        "(Undo|Redo)(?:ne)?[:\\s]+(.+?)(?:\\s+\\(([\\d]+)\\s+blocks?\\))?$",
+        "(Undo|Redo)(?:ne)?[:\\s]+(.+?)(?:\\s+\\(([\\d,]+)\\s+blocks?\\))?$",
         Pattern.CASE_INSENSITIVE);
 
     /** "/bp" 명령 결과 (BuildPali 전용) */
@@ -118,9 +118,9 @@ public final class ServerResponseParser {
         // 1. 블록 수 변경 결과
         Matcher m = BLOCKS_CHANGED.matcher(text);
         if (m.find()) {
-            int count = Integer.parseInt(m.group(1));
+            int count = Integer.parseInt(m.group(1).replace(",", ""));   // counts come grouped: 1,000,000
             String time = m.group(2) != null ? m.group(2) + "s" : "?";
-            String msg = Text.translatable("gui.server_parser.blocks_changed", count, time).getString();
+            String msg = GuiText.tr("gui.server_parser.blocks_changed", count, time).getString();
             f.addHistory(msg, count);
             f.showToast("§f" + msg, false);
             f.completeJob(); // 작업 큐 다음으로
@@ -132,11 +132,11 @@ public final class ServerResponseParser {
         if (m.find()) {
             int x1 = Integer.parseInt(m.group(1)), y1 = Integer.parseInt(m.group(2)), z1 = Integer.parseInt(m.group(3));
             int x2 = Integer.parseInt(m.group(4)), y2 = Integer.parseInt(m.group(5)), z2 = Integer.parseInt(m.group(6));
-            int blocks = Integer.parseInt(m.group(7));
+            int blocks = Integer.parseInt(m.group(7).replace(",", ""));
             f.updatePos1(new BlockPos(x1, y1, z1));
             f.updatePos2(new BlockPos(x2, y2, z2));
             f.selectionSize = (Math.abs(x2-x1)+1) + " × " + (Math.abs(y2-y1)+1) + " × " + (Math.abs(z2-z1)+1)
-                + " (" + Text.translatable("gui.server_parser.blocks_count", blocks).getString() + ")";
+                + " (" + GuiText.tr("gui.server_parser.blocks_count", blocks).getString() + ")";
             f.hasSelection = true;
             return;
         }

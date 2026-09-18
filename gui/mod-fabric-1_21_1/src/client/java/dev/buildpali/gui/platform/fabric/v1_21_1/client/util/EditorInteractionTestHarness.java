@@ -6597,6 +6597,37 @@ public final class EditorInteractionTestHarness {
                     + " stone; after one undo " + bigDiff + " cells differ from before";
             }, 0));
 
+        // 큰 수는 자릿수를 묶어 쓴다: 채팅의 상자 줄과 편집 완료 줄은 1,728 (12³), 좌표는 그대로 (9823 등). GUI 문자열은
+        //     %d·%,d 가 있으면 바닐라 Text.translatable 이 통째로 원문을 보여서 "%d블록" 이었다 — GuiText 는 형식대로 쓴다.
+        CASES.add(new Case("chat.number_grouping", 188,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(188);
+                orderMark = CHAT.size();
+                orderWait = 0;
+                runCommand("sel pos1 " + xyz(r).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(REGION - 1, REGION - 1, REGION - 1)).replace(',', ' '));
+                runCommand("edit set stone");
+            },
+            () -> { },
+            () -> chatSince(orderMark, "§f1,728§a") || ++orderWait > 150,
+            () -> {
+                BlockPos r = regionMin(188);
+                boolean boxLine = chatSince(orderMark, "1,728");
+                boolean doneLine = chatSince(orderMark, "§f1,728§a");
+                boolean coordsPlain = chatSince(orderMark, spaced(r)) && !chatSince(orderMark, String.format(java.util.Locale.ROOT, "%,d", r.getX()) + ", ");
+                String count = GuiText.tr("gui.server_parser.blocks_count", 1_000_000).getString();
+                String region = GuiText.tr("gui.panel.sel.vol_format", 100, 100, 100, 1_000_000L).getString();
+                String pos = GuiText.tr("gui.toast.sel.pos1", 10992, 64, 60240).getString();
+                String vanilla = net.minecraft.text.Text.translatable("gui.server_parser.blocks_count", 5).getString();
+                boolean gui = count.contains("1,000,000") && !count.contains("%") && region.contains("100×100×100")
+                    && region.contains("(1,000,000)") && pos.contains("10992, 64, 60240");
+                boolean ok = boxLine && doneLine && coordsPlain && gui && vanilla.contains("%");
+                return (ok ? "PASS " : "FAIL ") + "chat: box 1,728 " + boxLine + ", done 1,728 " + doneLine + ", coordinates plain "
+                    + coordsPlain + "; GUI: \"" + count + "\", \"" + region.replaceAll("§.", "") + "\", \"" + pos.replaceAll("§.", "")
+                    + "\"; vanilla translatable of the same key \"" + vanilla + "\" (raw, as it was)";
+            }, 1));
+
         // pos 메시지 순서: 입력한 pos1·pos2 는 곧바로, 순서대로 나온다(1초씩 늦게 나와서 둘이 만든 상자 줄과 편집 완료 줄보다
         //     뒤였다). 완드로 연달아 찍으면 첫 줄만 채팅에, 나머지는 액션바에 나오고, 마지막 위치는 다음 명령보다 먼저
         //     (명령이 없으면 멈추고 1초 뒤에) 채팅에 남는다.

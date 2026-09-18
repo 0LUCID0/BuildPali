@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * 선택 영역 3D 웹 프리뷰어 HTML 내보내기 (Web3DViewerExporter)
@@ -103,7 +104,7 @@ public final class Web3DViewerExporter {
             }
             // 브라우저로 파일 열기
             Util.getOperatingSystem().open(targetFile.toFile());
-            return new ExportResult(true, targetFile, voxels.size(), Text.translatable("gui.web3d.success", voxels.size()).getString());
+            return new ExportResult(true, targetFile, voxels.size(), GuiText.tr("gui.web3d.success", voxels.size()).getString());
         } catch (IOException e) {
             return new ExportResult(false, null, 0, Text.translatable("gui.web3d.save_failed", e.getMessage()).getString());
         }

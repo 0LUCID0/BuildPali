@@ -59,8 +59,8 @@ public final class MacroManager {
         if (!currentRecording.isEmpty()) {
             macros.put(recordingName,
                 new MacroEntry(recordingName, new ArrayList<>(currentRecording),
-                    Text.translatable("gui.macro.recorded_desc", currentRecording.size()).getString()));
-            notify(Text.translatable("gui.macro.complete", recordingName, currentRecording.size()).getString());
+                    GuiText.tr("gui.macro.recorded_desc", currentRecording.size()).getString()));
+            notify(GuiText.tr("gui.macro.complete", recordingName, currentRecording.size()).getString());
         }
         currentRecording.clear();
     }
@@ -85,7 +85,7 @@ public final class MacroManager {
         if (client == null || client.player == null
                 || client.player.networkHandler == null) return;
 
-        notify(Text.translatable("gui.macro.playing", name, macro.commands().size()).getString());
+        notify(GuiText.tr("gui.macro.playing", name, macro.commands().size()).getString());
 
         // 각 명령 전송 (비동기 큐로 전송하면 더 좋지만 동기로 처리)
         for (String cmd : macro.commands()) {

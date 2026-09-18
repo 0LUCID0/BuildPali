@@ -3,6 +3,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 import java.util.Random;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * 에디터 뷰포트 도구 및 브러시/도형/클립보드 상태.
@@ -88,7 +89,7 @@ public class EditorToolState extends EditorSelectionState {
         this.selectionPosToolActive = true;
         this.selectionPosToolIndex  = (posIndex == 2) ? 2 : 1;
         this.activeTool             = "sel_pos" + this.selectionPosToolIndex;
-        showToast(Text.translatable("gui.tool_state.pos_active", this.selectionPosToolIndex).getString(), false);
+        showToast(GuiText.tr("gui.tool_state.pos_active", this.selectionPosToolIndex).getString(), false);
     }
 
     public void deactivateSelectionPosTool() {
@@ -118,7 +119,7 @@ public class EditorToolState extends EditorSelectionState {
         this.brushRadius = this.meshDeformRadius;
         this.brushType   = this.meshDeformOp;
         this.activeTool  = "mesh_deform";
-        showToast(Text.translatable("gui.tool_state.mesh_deform", this.meshDeformOp, this.meshDeformRadius).getString(), false);
+        showToast(GuiText.tr("gui.tool_state.mesh_deform", this.meshDeformOp, this.meshDeformRadius).getString(), false);
     }
 
     public void deactivateMeshDeformTool() {
@@ -309,7 +310,7 @@ public class EditorToolState extends EditorSelectionState {
         this.brushRadius = Math.max(1, radius);
         this.brushActive = true;
         this.activeTool  = "left_brush";
-        showToast(Text.translatable("gui.tool_state.brush_paint", this.brushType, this.brushRadius).getString(), false);
+        showToast(GuiText.tr("gui.tool_state.brush_paint", this.brushType, this.brushRadius).getString(), false);
     }
 
     /**

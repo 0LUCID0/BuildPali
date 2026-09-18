@@ -6,6 +6,7 @@ import java.util.List;
 import dev.buildpali.api.object.VoxelObject;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * 에디터 확장 기능 상태 싱글톤.
@@ -32,7 +33,7 @@ public final class EditorState extends EditorToolState {
     public void setActiveVoxelObject(VoxelObject obj) {
         super.setActiveVoxelObject(obj);
         if (obj != null) {
-            showToast(Text.translatable("gui.state.voxel_active", obj.name(), obj.blockCount()).getString(), false);
+            showToast(GuiText.tr("gui.state.voxel_active", obj.name(), obj.blockCount()).getString(), false);
         }
     }
 

@@ -18,6 +18,7 @@ import net.minecraft.text.Text;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 public class MonitoringPanelView {
 
@@ -73,7 +74,7 @@ public class MonitoringPanelView {
 
         var activeSeq = ActionSequenceStore.getActiveSequence();
         if (activeSeq != null) {
-            var seqTitleLbl = Components.label(Text.literal("§e" + Text.translatable("gui.panel.monitor.seq_steps", activeSeq.getName(), activeSeq.getActions().size()).getString() + "§r"));
+            var seqTitleLbl = Components.label(Text.literal("§e" + GuiText.tr("gui.panel.monitor.seq_steps", activeSeq.getName(), activeSeq.getActions().size()).getString() + "§r"));
             content.child(w(seqTitleLbl));
 
             FlowLayout cardPreview = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -90,7 +91,7 @@ public class MonitoringPanelView {
                 cardPreview.child(w(actLbl));
             }
             if (actions.size() > 3) {
-                var moreLbl = Components.label(Text.literal("§7" + Text.translatable("gui.panel.monitor.more_actions", actions.size() - 3).getString() + "§r"));
+                var moreLbl = Components.label(Text.literal("§7" + GuiText.tr("gui.panel.monitor.more_actions", actions.size() - 3).getString() + "§r"));
                 cardPreview.child(w(moreLbl));
             }
             content.child(cardPreview);

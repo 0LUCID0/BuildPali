@@ -16,6 +16,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.too
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * 하단 전용 상태 표시줄 관리자 (Bottom Status Bar Manager).
@@ -74,7 +75,7 @@ public class BuildPaliStatusBar {
             // a magic / union / sphere selection: count its blocks, not its box's
             int cut = volumeText.indexOf(" (");
             String dims = cut > 0 ? volumeText.substring(0, cut) : volumeText;
-            volumeText = dims + " (" + Text.translatable("gui.server_parser.blocks_count", shaped).getString() + ")";
+            volumeText = dims + " (" + GuiText.tr("gui.server_parser.blocks_count", shaped).getString() + ")";
         }
         var selLabel = Components.label(Text.literal("📐 " + shortText(volumeText, 14)));
         selLabel.color(Color.ofArgb(state.hasSelection ? 0xFFA5B4FC : 0xFF71717A));
@@ -126,7 +127,7 @@ public class BuildPaliStatusBar {
             int pz = (int) Math.floor(client.player.getZ());
             var coordLabel = Components.label(Text.literal(String.format("📍 %d,%d,%d", px, py, pz)));
             coordLabel.color(Color.ofArgb(0xFFCBD5E1));
-            tooltip(coordLabel, Text.translatable("gui.statusbar.coords_tooltip", px, py, pz));
+            tooltip(coordLabel, GuiText.tr("gui.statusbar.coords_tooltip", px, py, pz));
             rightGroup.child(w(coordLabel));
         }
 

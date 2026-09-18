@@ -4,6 +4,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * Handles selection manipulation, coordinates, and boolean selection operations.
@@ -20,12 +21,12 @@ public final class SelectionCommandHelper {
 
     public static void sendExpandCommand(int amount) {
         GuiEditorPackets.op("expand", Math.max(1, amount));
-        EditorState.get().showToast(Text.translatable("gui.toast.sel.expand", amount).getString(), false);
+        EditorState.get().showToast(GuiText.tr("gui.toast.sel.expand", amount).getString(), false);
     }
 
     public static void sendContractCommand(int amount) {
         GuiEditorPackets.op("contract", Math.max(1, amount));
-        EditorState.get().showToast(Text.translatable("gui.toast.sel.contract", amount).getString(), false);
+        EditorState.get().showToast(GuiText.tr("gui.toast.sel.contract", amount).getString(), false);
     }
 
     public static void sendClearSelectionCommand() {
@@ -57,7 +58,7 @@ public final class SelectionCommandHelper {
         if (target != null) {
             CommandContextHelper.sendCommand("sel pos1 " + target.getX() + " " + target.getY() + " " + target.getZ());
             EditorState.get().updatePos1(target);
-            EditorState.get().showToast(Text.translatable("gui.toast.sel.pos1", target.getX(), target.getY(), target.getZ()).getString(), false);
+            EditorState.get().showToast(GuiText.tr("gui.toast.sel.pos1", target.getX(), target.getY(), target.getZ()).getString(), false);
         } else {
             EditorState.get().showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
         }
@@ -68,7 +69,7 @@ public final class SelectionCommandHelper {
         if (target != null) {
             CommandContextHelper.sendCommand("sel pos2 " + target.getX() + " " + target.getY() + " " + target.getZ());
             EditorState.get().updatePos2(target);
-            EditorState.get().showToast(Text.translatable("gui.toast.sel.pos2", target.getX(), target.getY(), target.getZ()).getString(), false);
+            EditorState.get().showToast(GuiText.tr("gui.toast.sel.pos2", target.getX(), target.getY(), target.getZ()).getString(), false);
         } else {
             EditorState.get().showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
         }
@@ -107,17 +108,17 @@ public final class SelectionCommandHelper {
 
     public static void sendSelInsetCommand(int amount) {
         GuiEditorPackets.bpCommand("sel inset " + Math.max(1, amount));
-        EditorState.get().showToast(Text.translatable("gui.toast.sel.inset", amount).getString(), false);
+        EditorState.get().showToast(GuiText.tr("gui.toast.sel.inset", amount).getString(), false);
     }
 
     public static void sendSelOutsetCommand(int amount) {
         GuiEditorPackets.bpCommand("sel outset " + Math.max(1, amount));
-        EditorState.get().showToast(Text.translatable("gui.toast.sel.outset", amount).getString(), false);
+        EditorState.get().showToast(GuiText.tr("gui.toast.sel.outset", amount).getString(), false);
     }
 
     public static void sendSelShiftCommand(int amount, String direction) {
         GuiEditorPackets.op("sel_shift", "", amount, direction, "");
-        EditorState.get().showToast(Text.translatable("gui.toast.sel.shift", amount, direction).getString(), false);
+        EditorState.get().showToast(GuiText.tr("gui.toast.sel.shift", amount, direction).getString(), false);
     }
 
     public static void sendSelTrimCommand(String mask) {

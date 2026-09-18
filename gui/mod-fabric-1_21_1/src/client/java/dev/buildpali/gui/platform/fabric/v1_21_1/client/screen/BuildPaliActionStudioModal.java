@@ -24,6 +24,7 @@ import java.util.UUID;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * 🎬 GUI 액션 시퀀스 & 매크로 스튜디오 모달 (BuildPaliActionStudioModal)
@@ -250,7 +251,7 @@ public final class BuildPaliActionStudioModal {
                     stepDebugIndex = 0;
                 }
                 boolean success = ActionSequenceStore.executeStep(active, stepDebugIndex, mainScreen::sendPaletteCommand);
-                showStatus(Text.translatable("gui.action_studio.status_step", stepDebugIndex + 1, active.getActions().size()).getString() + (success ? "" : " (건너뜀)"), 0xFFFF55);
+                showStatus(GuiText.tr("gui.action_studio.status_step", stepDebugIndex + 1, active.getActions().size()).getString() + (success ? "" : " (건너뜀)"), 0xFFFF55);
                 stepDebugIndex = (stepDebugIndex + 1) % active.getActions().size();
                 playClickSound();
             }
@@ -262,7 +263,7 @@ public final class BuildPaliActionStudioModal {
             ActionSequence active = ActionSequenceStore.getActiveSequence();
             if (active != null) {
                 int count = ActionSequenceStore.executeAll(active, mainScreen::sendPaletteCommand);
-                showStatus(Text.translatable("gui.action_studio.status_all", count).getString(), 0x55FF55);
+                showStatus(GuiText.tr("gui.action_studio.status_all", count).getString(), 0x55FF55);
                 playClickSound();
             }
         });

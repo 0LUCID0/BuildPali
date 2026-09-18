@@ -4,6 +4,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.client.MinecraftClient;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * Handles generation and dispatching of 3D geometric shape commands.
@@ -25,7 +26,7 @@ public final class ShapeCommandHelper {
             return;
         }
         place(shapeType, material, radius, height, at);
-        EditorState.get().pushJob(Text.translatable("gui.job.shape.generate", shapeType, (int) radius).getString());
+        EditorState.get().pushJob(GuiText.tr("gui.job.shape.generate", shapeType, (int) radius).getString());
         EditorState.get().showToast(Text.translatable("gui.toast.shape.generated", shapeType, "").getString(), false);
     }
 
@@ -36,8 +37,8 @@ public final class ShapeCommandHelper {
                                         double radius, double height,
                                         int x, int y, int z) {
         place(shapeType, material, radius, height, new BlockPos(x, y, z));
-        EditorState.get().pushJob(Text.translatable("gui.job.shape.placed", shapeType, x, y, z).getString());
-        EditorState.get().showToast(Text.translatable("gui.toast.shape.placed", shapeType, x, y, z).getString(), false);
+        EditorState.get().pushJob(GuiText.tr("gui.job.shape.placed", shapeType, x, y, z).getString());
+        EditorState.get().showToast(GuiText.tr("gui.toast.shape.placed", shapeType, x, y, z).getString(), false);
     }
 
     /** {@code shapeType} as the tool names it ("sphere", "hsphere" hollow, ...); height 0 = the panel's height. */
@@ -85,6 +86,6 @@ public final class ShapeCommandHelper {
             return;
         }
         place(type.startsWith("h") ? type : "h" + type, material, radius, 0, at);
-        EditorState.get().showToast(Text.translatable("gui.toast.shape.hollow", shapeType, thickness).getString(), false);
+        EditorState.get().showToast(GuiText.tr("gui.toast.shape.hollow", shapeType, thickness).getString(), false);
     }
 }

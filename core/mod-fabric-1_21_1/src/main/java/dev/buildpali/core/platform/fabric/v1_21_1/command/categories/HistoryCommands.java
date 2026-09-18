@@ -44,7 +44,7 @@ public final class HistoryCommands {
     private static String top(java.util.Map<String, Integer> counts) {
         if (counts.isEmpty()) return "-";
         return counts.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(8)
-            .map(e -> e.getKey() + " " + e.getValue()).collect(java.util.stream.Collectors.joining(", "));
+            .map(e -> e.getKey() + " " + String.format(java.util.Locale.ROOT, "%,d", e.getValue())).collect(java.util.stream.Collectors.joining(", "));
     }
 
     /** /bp history rollback: the named player (online, or known to the server) by UUID. */

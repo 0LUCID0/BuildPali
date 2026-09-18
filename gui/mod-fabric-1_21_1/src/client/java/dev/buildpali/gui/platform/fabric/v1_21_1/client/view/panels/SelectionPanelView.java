@@ -18,6 +18,7 @@ import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 public class SelectionPanelView {
 
@@ -38,7 +39,7 @@ public class SelectionPanelView {
             int h = Math.abs(est.selectionPos2.getY() - est.selectionPos1.getY()) + 1;
             int d = Math.abs(est.selectionPos2.getZ() - est.selectionPos1.getZ()) + 1;
             long vol = (long) w * h * d;
-            content.child(infoLabel(Text.translatable("gui.panel.sel.vol_format", w, h, d, vol).getString()));
+            content.child(infoLabel(GuiText.tr("gui.panel.sel.vol_format", w, h, d, vol).getString()));
         }
 
         // 불리언 연산 (Axiom 스타일)
@@ -201,7 +202,7 @@ public class SelectionPanelView {
             statsCard.padding(Insets.of(6));
             statsCard.gap(3);
 
-            statsCard.child(Components.label(Text.literal("§6" + Text.translatable("gui.panel.sel.vol_format", w, h, d, vol).getString())));
+            statsCard.child(Components.label(Text.literal("§6" + GuiText.tr("gui.panel.sel.vol_format", w, h, d, vol).getString())));
             statsCard.child(Components.label(Text.literal("§7Pos1: §f" + st.selectionPos1.getX() + ", " + st.selectionPos1.getY() + ", " + st.selectionPos1.getZ())));
             statsCard.child(Components.label(Text.literal("§7Pos2: §f" + st.selectionPos2.getX() + ", " + st.selectionPos2.getY() + ", " + st.selectionPos2.getZ())));
             int cx = (st.selectionPos1.getX() + st.selectionPos2.getX()) / 2;

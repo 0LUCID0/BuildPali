@@ -19,6 +19,7 @@ import java.util.function.Consumer;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * 🎛️ Category 8: BuildPali 5대 서브모듈 통합 매트릭스 & 마스터 대시보드
@@ -59,7 +60,7 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         String realAiVer = getModVersion("buildpali-ai");
 
         // 1. Core 모듈 카드 (Cat 3 점프)
-        String coreSummary = Text.translatable("gui.settings.module.core_desc",
+        String coreSummary = GuiText.tr("gui.settings.module.core_desc",
                 state.wandItemId != null ? state.wandItemId : "minecraft:wooden_axe",
                 state.tickTimeBudgetMs,
                 state.rayTraceDistance,
@@ -67,7 +68,7 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         bodyDashboard.child(buildModuleCard("🧩 Core Engine (:core)", realCoreVer, 0xFF3B82F6, coreSummary, 3));
 
         // 2. AI 모듈 카드 (Cat 6 점프)
-        String aiSummary = Text.translatable("gui.settings.module.ai_desc",
+        String aiSummary = GuiText.tr("gui.settings.module.ai_desc",
                 state.useLocalLlm ? "Local" : "Cloud",
                 state.aiTemperature,
                 state.aiEnableChainOfThought ? "ON" : "OFF",
@@ -75,7 +76,7 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         bodyDashboard.child(buildModuleCard("🤖 AI Copilot (:ai)", realAiVer, 0xFFA855F7, aiSummary, 6));
 
         // 3. Terrain 모듈 카드 (Cat 4 점프)
-        String terrainSummary = Text.translatable("gui.settings.module.terrain_desc",
+        String terrainSummary = GuiText.tr("gui.settings.module.terrain_desc",
                 "Procedural",
                 state.seaLevelY,
                 (int) Math.round(state.hydraulicErosionIntensity * 100),
@@ -83,14 +84,14 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         bodyDashboard.child(buildModuleCard("⛰ Terrain Sculptor (:terrain)", realTerrainVer, 0xFF10B981, terrainSummary, 4));
 
         // 4. 3D I/O 모듈 카드 (Cat 5 점프)
-        String modelsSummary = Text.translatable("gui.settings.module.models_desc",
+        String modelsSummary = GuiText.tr("gui.settings.module.models_desc",
                 "Schematic/NBT",
                 state.maxVoxelResolution,
                 state.asyncIo ? "ON" : "OFF").getString();
         bodyDashboard.child(buildModuleCard("📦 3D Model & I/O (:3dio)", real3dioVer, 0xFFF59E0B, modelsSummary, 5));
 
         // 5. GUI 모듈 카드 (Cat 1 점프)
-        String guiSummary = Text.translatable("gui.settings.module.gui_desc",
+        String guiSummary = GuiText.tr("gui.settings.module.gui_desc",
                 "Theme",
                 state.panelGlassOpacity,
                 "Standard").getString();

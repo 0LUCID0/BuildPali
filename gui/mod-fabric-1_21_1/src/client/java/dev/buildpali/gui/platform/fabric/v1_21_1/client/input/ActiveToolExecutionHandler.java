@@ -9,6 +9,7 @@ import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import dev.buildpali.gui.integration.CommandBuilder;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * AXIOM 스타일 활성 도구 실행 핸들러 (ActiveToolExecutionHandler)
@@ -88,7 +89,7 @@ public final class ActiveToolExecutionHandler {
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 if (state.lineStart == null) {
                     state.lineStart = bhr.getBlockPos();
-                    state.showToast(Text.translatable("gui.toast.line_start", state.lineStart.getX(), state.lineStart.getY(), state.lineStart.getZ()).getString(), false);
+                    state.showToast(GuiText.tr("gui.toast.line_start", state.lineStart.getX(), state.lineStart.getY(), state.lineStart.getZ()).getString(), false);
                 } else {
                     BlockPos end = bhr.getBlockPos();
                     String pat = state.linePattern == null || state.linePattern.isBlank() ? "stone" : state.linePattern.trim();
@@ -107,7 +108,7 @@ public final class ActiveToolExecutionHandler {
                 if (bhr == null || bhr.getType() == HitResult.Type.MISS) return false;
                 if (state.catenaryStart == null) {
                     state.catenaryStart = bhr.getBlockPos();
-                    state.showToast(Text.translatable("gui.toast.catenary_start", state.catenaryStart.getX(), state.catenaryStart.getY(), state.catenaryStart.getZ()).getString(), false);
+                    state.showToast(GuiText.tr("gui.toast.catenary_start", state.catenaryStart.getX(), state.catenaryStart.getY(), state.catenaryStart.getZ()).getString(), false);
                 } else {
                     BlockPos end = bhr.getBlockPos();
                     String pat = state.catenaryPattern == null || state.catenaryPattern.isBlank() ? "chain" : state.catenaryPattern.trim();
@@ -115,7 +116,7 @@ public final class ActiveToolExecutionHandler {
                     GuiEditorPackets.configureBrush("catenary", pat + " " + String.format(java.util.Locale.ROOT, "%.2f", state.catenarySlack), state.catenaryThickness, 1, "");
                     GuiEditorPackets.applyBrush(state.catenaryStart, "");
                     GuiEditorPackets.applyBrush(end, "");
-                    state.showToast(Text.translatable("gui.toast.catenary_done", state.catenarySlack).getString(), false);
+                    state.showToast(GuiText.tr("gui.toast.catenary_done", state.catenarySlack).getString(), false);
                     state.catenaryStart = null;
                 }
                 return true;

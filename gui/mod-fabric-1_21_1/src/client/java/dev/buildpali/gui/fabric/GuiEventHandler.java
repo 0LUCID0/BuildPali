@@ -20,6 +20,7 @@ import dev.buildpali.gui.GuiManager;
 import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AsyncUIDispatcher;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * Fabric 이벤트 핸들러 — 키 바인딩 및 틱 이벤트.
@@ -227,7 +228,7 @@ public class GuiEventHandler {
                 EditorState f = EditorState.get();
                 if (f.hasSelection && f.selectionPos1 != null && f.selectionPos2 != null) {
                     f.addExtraSelection(f.selectionPos1, f.selectionPos2);
-                    f.showToast(Text.translatable("gui.toast.sel.added", f.getExtraSelectionCount() + 1).getString(), false);
+                    f.showToast(GuiText.tr("gui.toast.sel.added", f.getExtraSelectionCount() + 1).getString(), false);
                 }
             }
 

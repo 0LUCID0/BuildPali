@@ -23,6 +23,7 @@ import org.lwjgl.glfw.GLFW;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * 🔄 시각적 블록 치환 & 마스크 스튜디오 모달 (BuildPaliBlockReplaceModal)
@@ -320,7 +321,7 @@ public final class BuildPaliBlockReplaceModal {
             } catch (Exception ignored) {}
 
             EditCommandHelper.sendReplaceNearCommand(radius, from, to);
-            EditorState.get().showToast(Text.translatable("gui.replace_modal.toast.radius", radius).getString(), false);
+            EditorState.get().showToast(GuiText.tr("gui.replace_modal.toast.radius", radius).getString(), false);
             closeModal();
         } else {
             // 선택 영역 내 치환

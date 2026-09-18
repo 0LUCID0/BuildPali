@@ -20,7 +20,7 @@ public final class HistorySummary {
         if (cs instanceof CompoundChangeSet) {
             CompoundChangeSet c = (CompoundChangeSet) cs;
             int n = c.getChildren().size();
-            String inner = n == 1 ? describe(c.getChildren().get(0)) : n + " steps, " + c.size() + " blocks";
+            String inner = n == 1 ? describe(c.getChildren().get(0)) : n + " steps, " + grouped(c.size()) + " blocks";
             return meaningful(c.getDescription()) ? c.getDescription() + ": " + inner : inner;
         }
         if (cs instanceof ChangeSetImpl) {
@@ -36,18 +36,23 @@ public final class HistorySummary {
                 placed.put(id, k == null ? 1 : k + 1);
                 total++;
             }
-            if (total == 0) return cs.size() + " changes";
+            if (total == 0) return grouped(cs.size()) + " changes";
             String top = null;
             int topCount = 0;
             for (Map.Entry<String, Integer> e : placed.entrySet()) {
                 if (e.getValue() > topCount) { top = e.getKey(); topCount = e.getValue(); }
             }
-            if ("air".equals(top) && topCount == total) return "removed " + total + " blocks";
-            if (placed.size() == 1) return "placed " + top + " \u00d7" + total;
-            return "changed " + total + " blocks (" + placed.size() + " kinds, mostly " + top + ")";
+            if ("air".equals(top) && topCount == total) return "removed " + grouped(total) + " blocks";
+            if (placed.size() == 1) return "placed " + top + " \u00d7" + grouped(total);
+            return "changed " + grouped(total) + " blocks (" + placed.size() + " kinds, mostly " + top + ")";
         }
         String d = cs.getDescription();
-        return meaningful(d) ? d + " (" + cs.size() + ")" : cs.size() + " changes";
+        return meaningful(d) ? d + " (" + grouped(cs.size()) + ")" : grouped(cs.size()) + " changes";
+    }
+
+    /** 1,000,000: counts in a summary grouped like the messages around them. */
+    static String grouped(long n) {
+        return String.format(java.util.Locale.ROOT, "%,d", n);
     }
 
     private static boolean meaningful(String d) {

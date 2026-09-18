@@ -2,6 +2,7 @@ package dev.buildpali.gui.integration;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * Handles brush and terrain sculpt commands.
@@ -102,7 +103,7 @@ public final class BrushCommandHelper {
     public static void sendGravityBrushCommand(String material, int radius) {
         // the gravity brush drops what is there; it takes no block
         CommandContextHelper.sendCommand(String.format("brush gravity %d", clamp(radius, 20)));
-        EditorState.get().showToast(Text.translatable("gui.toast.brush.gravity", material, radius).getString(), false);
+        EditorState.get().showToast(GuiText.tr("gui.toast.brush.gravity", material, radius).getString(), false);
     }
 
     public static void sendFlattenBrushCommand(int radius, double height) {

@@ -10,6 +10,7 @@ import dev.buildpali.gui.integration.GuiEditorPackets;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * Client-side Sculpt Mode handler.
@@ -198,7 +199,7 @@ public final class SculptModeHandler {
             if (mc.player != null) {
                 String str = String.format(java.util.Locale.ROOT, "%.1f", sculptStrength);
                 mc.player.sendMessage(
-                    Text.translatable("gui.sculpt.hud_status", newRadius, str),
+                    GuiText.tr("gui.sculpt.hud_status", newRadius, str),
                     true
                 );
             }
@@ -210,7 +211,7 @@ public final class SculptModeHandler {
             if (mc.player != null) {
                 EditorState state = EditorState.get();
                 mc.player.sendMessage(
-                    Text.translatable("gui.sculpt.hud_status", state.brushRadius, str),
+                    GuiText.tr("gui.sculpt.hud_status", state.brushRadius, str),
                     true
                 );
             }

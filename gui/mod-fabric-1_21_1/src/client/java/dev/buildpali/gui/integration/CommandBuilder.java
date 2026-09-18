@@ -5,6 +5,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * High-level bridge and facade between GUI and Core command system.
@@ -586,7 +587,7 @@ public class CommandBuilder {
 
     public static void sendUpCommand(int height) {
         sendCommand("up " + Math.max(1, height));
-        EditorState.get().showToast(Text.translatable("gui.toast.nav_up", Math.max(1, height)).getString(), false);
+        EditorState.get().showToast(GuiText.tr("gui.toast.nav_up", Math.max(1, height)).getString(), false);
     }
 
     public static void sendCeilCommand() {

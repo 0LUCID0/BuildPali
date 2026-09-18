@@ -3,6 +3,7 @@ package dev.buildpali.gui.integration;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * Whole-selection edit operations. The editor GUI is AXIOM-style: these apply to
@@ -150,7 +151,7 @@ public final class EditCommandHelper {
 
     public static void sendFloraCommand(double density) {
         GuiEditorPackets.bpCommand("edit flora " + density);
-        EditorState.get().showToast(Text.translatable("gui.toast.edit.flora", density).getString(), false);
+        EditorState.get().showToast(GuiText.tr("gui.toast.edit.flora", density).getString(), false);
     }
 
     public static void sendForestCommand(String treeType, double density) {
@@ -200,7 +201,7 @@ public final class EditCommandHelper {
 
     public static void sendSetLightCommand(String type, int level) {
         GuiEditorPackets.bpCommand("util set" + type + "light " + Math.clamp(level, 0, 15));
-        EditorState.get().showToast(Text.translatable("gui.toast.edit.setlight", type, level).getString(), false);
+        EditorState.get().showToast(GuiText.tr("gui.toast.edit.setlight", type, level).getString(), false);
     }
 
     public static void sendRemoveLightingCommand() {
@@ -210,16 +211,16 @@ public final class EditCommandHelper {
 
     public static void sendButcherCommand(int radius) {
         GuiEditorPackets.bpCommand("util butcher " + radius);
-        EditorState.get().showToast(Text.translatable("gui.toast.edit.butcher", radius).getString(), false);
+        EditorState.get().showToast(GuiText.tr("gui.toast.edit.butcher", radius).getString(), false);
     }
 
     public static void sendRemoveNearCommand(String block, int radius) {
         GuiEditorPackets.bpCommand("util removenear " + CommandContextHelper.sanitizeCommandToken(block) + " " + radius);
-        EditorState.get().showToast(Text.translatable("gui.toast.edit.removenear", block, radius).getString(), false);
+        EditorState.get().showToast(GuiText.tr("gui.toast.edit.removenear", block, radius).getString(), false);
     }
 
     public static void sendReplaceNearCommand(int radius, String from, String to) {
         GuiEditorPackets.bpCommand("util replacenear " + radius + " " + CommandContextHelper.sanitizeCommandToken(from) + " " + CommandContextHelper.sanitizeCommandToken(to));
-        EditorState.get().showToast(Text.translatable("gui.toast.edit.replacenear", from, to, radius).getString(), false);
+        EditorState.get().showToast(GuiText.tr("gui.toast.edit.replacenear", from, to, radius).getString(), false);
     }
 }

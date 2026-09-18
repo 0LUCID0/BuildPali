@@ -9,6 +9,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.*;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * 선택 영역 복셀 분석기 (SelectionVoxelAnalyzer)
@@ -76,7 +77,7 @@ public final class SelectionVoxelAnalyzer {
         int originalVol = (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
         int croppedVol = (cropMaxX - cropMinX + 1) * (cropMaxY - cropMinY + 1) * (cropMaxZ - cropMinZ + 1);
 
-        state.showToast(Text.translatable("gui.selection.crop_success", originalVol, croppedVol, solidCount).getString(), false);
+        state.showToast(GuiText.tr("gui.selection.crop_success", originalVol, croppedVol, solidCount).getString(), false);
         return true;
     }
 

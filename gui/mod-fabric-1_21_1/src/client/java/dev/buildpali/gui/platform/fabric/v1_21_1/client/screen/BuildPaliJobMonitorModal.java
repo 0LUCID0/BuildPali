@@ -21,6 +21,7 @@ import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
  * ⚡ 비동기 작업 큐 & 성능 대시보드 모달 (BuildPaliJobMonitorModal)
@@ -140,11 +141,11 @@ public final class BuildPaliJobMonitorModal {
         Runtime rt = Runtime.getRuntime();
         long usedMb = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024);
         long maxMb = rt.maxMemory() / (1024 * 1024);
-        memLabel = Components.label(Text.translatable("gui.job_monitor.memory", usedMb, maxMb));
+        memLabel = Components.label(GuiText.tr("gui.job_monitor.memory", usedMb, maxMb));
         memLabel.color(Color.ofRgb(0x4A90E2));
         statsRow.child(w(memLabel));
 
-        LabelComponent activeThreads = Components.label(Text.translatable("gui.job_monitor.threads", 4));
+        LabelComponent activeThreads = Components.label(GuiText.tr("gui.job_monitor.threads", 4));
         activeThreads.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         statsRow.child(w(activeThreads));
 
