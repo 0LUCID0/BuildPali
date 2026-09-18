@@ -104,21 +104,21 @@ public final class BuildPaliBlockReplaceModal {
         fromSection.padding(Insets.of(8));
         fromSection.gap(5);
 
-        var fromLbl = Components.label(Text.literal("1. Target Block / Mask (From):"));
+        var fromLbl = Components.label(Text.translatable("gui.replace_modal.from_label"));
         fromLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
         fromSection.child(w(fromLbl));
 
         fromBox = Components.textBox(Sizing.fill(100), "");
-        fromBox.setSuggestion("e.g. stone,dirt or !#air (leave empty for all blocks)");
+        fromBox.setSuggestion(Text.translatable("gui.replace_modal.from_suggestion").getString());
         fromSection.child(w(fromBox));
 
         // 퀵 프리셋 버튼들
         FlowLayout fromBtns = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         fromBtns.gap(4);
-        addQuickButton(fromBtns, "All (*)", "");
-        addQuickButton(fromBtns, "Air Only (#air)", "#air");
-        addQuickButton(fromBtns, "Non-Air (!#air)", "!#air");
-        addQuickButton(fromBtns, "Natural Terrains", "stone,dirt,grass_block");
+        addQuickButton(fromBtns, Text.translatable("gui.replace_modal.all").getString(), "");
+        addQuickButton(fromBtns, Text.translatable("gui.replace_modal.air_only").getString(), "#air");
+        addQuickButton(fromBtns, Text.translatable("gui.replace_modal.non_air").getString(), "!#air");
+        addQuickButton(fromBtns, Text.translatable("gui.replace_modal.natural_terrains").getString(), "stone,dirt,grass_block");
         fromSection.child(fromBtns);
         card.child(fromSection);
 
@@ -128,7 +128,7 @@ public final class BuildPaliBlockReplaceModal {
         toSection.padding(Insets.of(8));
         toSection.gap(5);
 
-        var toLbl = Components.label(Text.literal("2. Replacement Pattern (To):"));
+        var toLbl = Components.label(Text.translatable("gui.replace_modal.to_label"));
         toLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
         toSection.child(w(toLbl));
 
@@ -144,7 +144,7 @@ public final class BuildPaliBlockReplaceModal {
         addQuickToButton(toBtns, "Glass", "glass");
         addQuickToButton(toBtns, "Oak Planks", "oak_planks");
 
-        var currentPatBtn = Components.button(Text.literal("Use Current Pattern"), b -> {
+        var currentPatBtn = Components.button(Text.translatable("gui.replace_modal.use_current_pattern"), b -> {
             playClickSound();
             var state = WorldEditorPanelState.get();
             if (state != null) {
@@ -165,7 +165,7 @@ public final class BuildPaliBlockReplaceModal {
         scopeSection.padding(Insets.of(8));
         scopeSection.gap(6);
 
-        var scopeLbl = Components.label(Text.literal("3. Execution Scope:"));
+        var scopeLbl = Components.label(Text.translatable("gui.replace_modal.scope_label"));
         scopeLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
         scopeSection.child(w(scopeLbl));
 
@@ -175,36 +175,41 @@ public final class BuildPaliBlockReplaceModal {
 
         int modeBtnFill = AdaptiveContainer.fillColumnsPercent(innerW, 2, 8);
 
-        var selBoxModeBtn = Components.button(Text.literal("📦 Current Selection Box"), b -> {
+        final ButtonComponent[] btnRefs = new ButtonComponent[2];
+
+        var selBoxModeBtn = Components.button(Text.translatable("gui.replace_modal.scope_selection"), b -> {
             playClickSound();
             isRadiusMode = false;
+            updateModeButtonStyles(btnRefs[0], btnRefs[1]);
         });
         size(selBoxModeBtn, Sizing.fill(modeBtnFill), Sizing.fixed(20));
-        selBoxModeBtn.renderer(EditorStyle.button());
+        btnRefs[0] = selBoxModeBtn;
         modeRow.child(w(selBoxModeBtn));
 
-        var radiusModeBtn = Components.button(Text.literal("🎯 Near Crosshair Target (Sphere)"), b -> {
+        var radiusModeBtn = Components.button(Text.translatable("gui.replace_modal.scope_radius"), b -> {
             playClickSound();
             isRadiusMode = true;
+            updateModeButtonStyles(btnRefs[0], btnRefs[1]);
         });
         size(radiusModeBtn, Sizing.fill(modeBtnFill), Sizing.fixed(20));
-        radiusModeBtn.renderer(EditorStyle.button());
+        btnRefs[1] = radiusModeBtn;
         modeRow.child(w(radiusModeBtn));
 
+        updateModeButtonStyles(selBoxModeBtn, radiusModeBtn);
         scopeSection.child(modeRow);
 
         FlowLayout radiusInputRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         radiusInputRow.verticalAlignment(VerticalAlignment.CENTER);
         radiusInputRow.gap(6);
 
-        var radLbl = Components.label(Text.literal("Sphere Radius (Blocks):"));
+        var radLbl = Components.label(Text.translatable("gui.replace_modal.radius_label"));
         radLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         radiusInputRow.child(w(radLbl));
 
         radiusBox = Components.textBox(Sizing.fixed(60), "10");
         radiusInputRow.child(w(radiusBox));
 
-        var targetHint = Components.label(Text.literal("§8(Centered on detached 3D camera crosshair raycast)"));
+        var targetHint = Components.label(Text.translatable("gui.replace_modal.crosshair_hint"));
         radiusInputRow.child(w(targetHint));
 
         scopeSection.child(radiusInputRow);
@@ -237,6 +242,18 @@ public final class BuildPaliBlockReplaceModal {
         overlay.child(card);
 
         return overlay;
+    }
+
+    private void updateModeButtonStyles(ButtonComponent selBtn, ButtonComponent radBtn) {
+        if (!isRadiusMode) {
+            selBtn.renderer(ButtonComponent.Renderer.flat(0xFF1E3A8A, 0xFF2563EB, 0xFF1D4ED8));
+            radBtn.renderer(EditorStyle.button());
+        } else {
+            selBtn.renderer(EditorStyle.button());
+            radBtn.renderer(ButtonComponent.Renderer.flat(0xFF1E3A8A, 0xFF2563EB, 0xFF1D4ED8));
+        }
+        UIButtonStyler.markCustomRenderer(selBtn);
+        UIButtonStyler.markCustomRenderer(radBtn);
     }
 
     private void addQuickButton(FlowLayout parent, String label, String value) {
@@ -272,17 +289,17 @@ public final class BuildPaliBlockReplaceModal {
             } catch (Exception ignored) {}
 
             EditCommandHelper.sendReplaceNearCommand(radius, from, to);
-            EditorState.get().showToast("Replaced blocks in radius " + radius, false);
+            EditorState.get().showToast(Text.translatable("gui.replace_modal.toast.radius", radius).getString(), false);
             closeModal();
         } else {
             // 선택 영역 내 치환
             if (!EditorState.get().hasSelection) {
-                EditorState.get().showToast("No selection active. Please select an area first.", true);
+                EditorState.get().showToast(Text.translatable("gui.replace_modal.toast.no_selection").getString(), true);
                 return;
             }
 
             GuiEditorPackets.op("replace", to, 1, "", from);
-            EditorState.get().showToast("Replaced blocks in selection", false);
+            EditorState.get().showToast(Text.translatable("gui.replace_modal.toast.selection").getString(), false);
             closeModal();
         }
     }

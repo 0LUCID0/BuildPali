@@ -11,6 +11,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * 사용자 커스텀 폴더 시스템
  *
@@ -21,6 +24,7 @@ import java.util.*;
  */
 public class CustomCollectionManager {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(CustomCollectionManager.class);
     private static final Map<String, BlockCollection> collections = new LinkedHashMap<>();
     private static Path collectionsDirectory;
 
@@ -74,7 +78,7 @@ public class CustomCollectionManager {
                         Block block = Registries.BLOCK.get(identifier);
                         result.add(block);
                     }
-                } catch (Exception ignored) {
+                } catch (Throwable ignored) {
                 }
             }
             return result;
@@ -105,7 +109,7 @@ public class CustomCollectionManager {
             Files.createDirectories(collectionsDirectory);
             loadCollections();
         } catch (IOException e) {
-            System.err.println("Failed to initialize collections directory: " + e.getMessage());
+            LOGGER.error("Failed to initialize collections directory: {}", e.getMessage(), e);
         }
     }
 
@@ -141,17 +145,21 @@ public class CustomCollectionManager {
      * 컬렉션 삭제
      */
     public static boolean deleteCollection(String name) {
-        BlockCollection removed = collections.remove(name);
-        if (removed != null) {
+        BlockCollection collection = collections.remove(name);
+        if (collection == null) return false;
+
+        if (collectionsDirectory != null) {
             try {
-                Path file = collectionsDirectory.resolve(sanitizeFileName(name) + ".collection");
+                Path file = collectionsDirectory.resolve(name + ".collection");
                 Files.deleteIfExists(file);
                 return true;
             } catch (IOException e) {
+                LOGGER.error("Failed to delete collection file: {}", e.getMessage(), e);
                 return false;
             }
         }
-        return false;
+
+        return true;
     }
 
     /**
@@ -182,15 +190,16 @@ public class CustomCollectionManager {
         return removed;
     }
 
+
+
     /**
-     * 컬렉션 저장
+     * 컬렉션 파일로 저장
      */
     private static boolean saveCollection(BlockCollection collection) {
         if (collectionsDirectory == null) return false;
 
+        Path file = collectionsDirectory.resolve(collection.name + ".collection");
         try {
-            Path file = collectionsDirectory.resolve(sanitizeFileName(collection.name) + ".collection");
-
             try (BufferedWriter writer = Files.newBufferedWriter(file)) {
                 writer.write("# Collection: " + collection.name);
                 writer.newLine();
@@ -212,7 +221,7 @@ public class CustomCollectionManager {
 
             return true;
         } catch (IOException e) {
-            System.err.println("Failed to save collection " + collection.name + ": " + e.getMessage());
+            LOGGER.error("Failed to save collection {}: {}", collection.name, e.getMessage(), e);
             return false;
         }
     }
@@ -232,13 +241,13 @@ public class CustomCollectionManager {
                         try {
                             loadCollectionFromFile(path);
                         } catch (IOException e) {
-                            System.err.println("Failed to load collection from " + path + ": " + e.getMessage());
+                            LOGGER.error("Failed to load collection from {}: {}", path, e.getMessage(), e);
                         }
                     });
             }
 
         } catch (IOException e) {
-            System.err.println("Failed to load collections: " + e.getMessage());
+            LOGGER.error("Failed to load collections: {}", e.getMessage(), e);
         }
     }
 

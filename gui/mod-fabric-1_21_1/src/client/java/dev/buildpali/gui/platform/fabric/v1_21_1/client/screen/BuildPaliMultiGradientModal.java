@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.component.ButtonComponent;
@@ -27,6 +28,34 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
  */
 public final class BuildPaliMultiGradientModal {
 
+    public enum AxisMode {
+        Y("gui.multi_gradient.axis.y", "y"),
+        X("gui.multi_gradient.axis.x", "x"),
+        Z("gui.multi_gradient.axis.z", "z"),
+        SPHERE("gui.multi_gradient.axis.sphere", "radial");
+
+        private final String translationKey;
+        private final String commandArg;
+
+        AxisMode(String translationKey, String commandArg) {
+            this.translationKey = translationKey;
+            this.commandArg = commandArg;
+        }
+
+        public String getTranslationKey() {
+            return translationKey;
+        }
+
+        public String getCommandArg() {
+            return commandArg;
+        }
+
+        public AxisMode next() {
+            AxisMode[] vals = values();
+            return vals[(ordinal() + 1) % vals.length];
+        }
+    }
+
     public static class GradientStop {
         public String blockId;
         public int positionPercent; // 0 ~ 100
@@ -46,7 +75,7 @@ public final class BuildPaliMultiGradientModal {
     private LabelComponent statusLabel;
 
     private final List<GradientStop> stops = new ArrayList<>();
-    private String selectedAxis = "Y (수직 축)";
+    private AxisMode selectedAxis = AxisMode.Y;
     private boolean useNoiseDithering = true;
     private boolean ignoreFirstBackdropClick = true;
 
@@ -89,10 +118,8 @@ public final class BuildPaliMultiGradientModal {
             return false;
         });
 
-        int modalW = Math.min(680, sw - 30);
-        int modalH = Math.min(460, sh - 30);
-
-        FlowLayout root = Containers.verticalFlow(Sizing.fixed(modalW), Sizing.fixed(modalH));
+        // 반응형 적응형 카드 레이아웃 적용
+        FlowLayout root = AdaptiveContainer.autoCard(0.85, 0.85, 520, 700, 360, 520);
         root.surface(Surface.flat(0xF0181A20));
         root.padding(Insets.of(12));
         root.mouseDown().subscribe((x, y, btn) -> true);
@@ -102,10 +129,10 @@ public final class BuildPaliMultiGradientModal {
         header.verticalAlignment(VerticalAlignment.CENTER);
         header.margins(Insets.bottom(8));
 
-        LabelComponent title = Components.label(Text.literal("🌈 다단계 컬러 램프 그라디언트 믹서"));
+        LabelComponent title = Components.label(Text.translatable("gui.multi_gradient.title"));
         title.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
 
-        statusLabel = Components.label(Text.literal("  [멀티스탑 블록 램프]"));
+        statusLabel = Components.label(Text.translatable("gui.multi_gradient.status.default"));
         statusLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
@@ -126,7 +153,7 @@ public final class BuildPaliMultiGradientModal {
         previewSection.padding(Insets.of(6));
         previewSection.margins(Insets.bottom(8));
 
-        LabelComponent previewHeader = Components.label(Text.literal("실시간 컬러 램프 스펙트럼 미리보기:"));
+        LabelComponent previewHeader = Components.label(Text.translatable("gui.multi_gradient.preview.header"));
         previewHeader.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         previewHeader.margins(Insets.bottom(4));
         previewSection.child(w(previewHeader));
@@ -137,11 +164,11 @@ public final class BuildPaliMultiGradientModal {
 
         root.child(previewSection);
 
-        // 본문: 스탑 목록 및 슬라이더 (스크롤)
+        // 본문: 스탑 목록 및 슬라이더 (스크롤: 반응형 확장)
         stopListContainer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         stopListContainer.gap(4);
 
-        ScrollContainer<FlowLayout> stopScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.fixed(modalH - 240), stopListContainer);
+        ScrollContainer<FlowLayout> stopScroll = Containers.verticalScroll(Sizing.fill(100), Sizing.expand(), stopListContainer);
         stopScroll.surface(Surface.flat(0x20000000));
         stopScroll.padding(Insets.of(6));
         root.child(w(stopScroll));
@@ -152,34 +179,34 @@ public final class BuildPaliMultiGradientModal {
         presetBar.margins(Insets.top(6));
         presetBar.gap(4);
 
-        ButtonComponent addStopBtn = Components.button(Text.literal("+ 스탑 추가"), b -> {
+        ButtonComponent addStopBtn = Components.button(Text.translatable("gui.multi_gradient.stops.add"), b -> {
             if (stops.size() < 8) {
                 stops.add(new GradientStop("stone", 50));
                 refreshStops();
                 refreshPreview();
             }
         });
-        size(addStopBtn, Sizing.fixed(80), Sizing.fixed(18));
+        size(addStopBtn, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(addStopBtn));
 
-        LabelComponent presetLbl = Components.label(Text.literal("프리셋: "));
+        LabelComponent presetLbl = Components.label(Text.translatable("gui.multi_gradient.presets.label"));
         presetLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         presetBar.child(w(presetLbl));
 
-        ButtonComponent pCastle = Components.button(Text.literal("🏰 성벽"), b -> loadPresetCastle());
-        size(pCastle, Sizing.fixed(55), Sizing.fixed(18));
+        ButtonComponent pCastle = Components.button(Text.translatable("gui.multi_gradient.preset.castle"), b -> loadPresetCastle());
+        size(pCastle, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pCastle));
 
-        ButtonComponent pNether = Components.button(Text.literal("🔥 네더"), b -> loadPresetNether());
-        size(pNether, Sizing.fixed(55), Sizing.fixed(18));
+        ButtonComponent pNether = Components.button(Text.translatable("gui.multi_gradient.preset.nether"), b -> loadPresetNether());
+        size(pNether, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pNether));
 
-        ButtonComponent pDesert = Components.button(Text.literal("🏜️ 사막"), b -> loadPresetDesert());
-        size(pDesert, Sizing.fixed(55), Sizing.fixed(18));
+        ButtonComponent pDesert = Components.button(Text.translatable("gui.multi_gradient.preset.desert"), b -> loadPresetDesert());
+        size(pDesert, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pDesert));
 
-        ButtonComponent pForest = Components.button(Text.literal("🌲 숲절벽"), b -> loadPresetForest());
-        size(pForest, Sizing.fixed(60), Sizing.fixed(18));
+        ButtonComponent pForest = Components.button(Text.translatable("gui.multi_gradient.preset.forest"), b -> loadPresetForest());
+        size(pForest, Sizing.content(), Sizing.fixed(18));
         presetBar.child(w(pForest));
 
         root.child(presetBar);
@@ -190,25 +217,22 @@ public final class BuildPaliMultiGradientModal {
         optionsBar.margins(Insets.top(6));
         optionsBar.gap(8);
 
-        LabelComponent axisLbl = Components.label(Text.literal("적용 축:"));
+        LabelComponent axisLbl = Components.label(Text.translatable("gui.multi_gradient.axis.label"));
         axisLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
         optionsBar.child(w(axisLbl));
 
-        ButtonComponent axisBtn = Components.button(Text.literal(selectedAxis), b -> {
-            if (selectedAxis.startsWith("Y")) selectedAxis = "X (수평 동서)";
-            else if (selectedAxis.startsWith("X")) selectedAxis = "Z (수평 남북)";
-            else if (selectedAxis.startsWith("Z")) selectedAxis = "Sphere (구형 방사)";
-            else selectedAxis = "Y (수직 축)";
-            b.setMessage(Text.literal(selectedAxis));
+        ButtonComponent axisBtn = Components.button(Text.translatable(selectedAxis.getTranslationKey()), b -> {
+            selectedAxis = selectedAxis.next();
+            b.setMessage(Text.translatable(selectedAxis.getTranslationKey()));
         });
-        size(axisBtn, Sizing.fixed(120), Sizing.fixed(20));
+        size(axisBtn, Sizing.content(), Sizing.fixed(20));
         optionsBar.child(w(axisBtn));
 
-        ButtonComponent ditherBtn = Components.button(Text.literal(useNoiseDithering ? "☑ 노이즈 디더링 혼합" : "☐ 직선 밴드"), b -> {
+        ButtonComponent ditherBtn = Components.button(Text.translatable(useNoiseDithering ? "gui.multi_gradient.dither.on" : "gui.multi_gradient.dither.off"), b -> {
             useNoiseDithering = !useNoiseDithering;
-            b.setMessage(Text.literal(useNoiseDithering ? "☑ 노이즈 디더링 혼합" : "☐ 직선 밴드"));
+            b.setMessage(Text.translatable(useNoiseDithering ? "gui.multi_gradient.dither.on" : "gui.multi_gradient.dither.off"));
         });
-        size(ditherBtn, Sizing.fixed(140), Sizing.fixed(20));
+        size(ditherBtn, Sizing.content(), Sizing.fixed(20));
         optionsBar.child(w(ditherBtn));
 
         root.child(optionsBar);
@@ -219,17 +243,17 @@ public final class BuildPaliMultiGradientModal {
         footer.margins(Insets.top(8));
         footer.gap(6);
 
-        ButtonComponent applyBtn = Components.button(Text.literal("🚀 선택 영역에 그라디언트 채우기"), b -> {
+        ButtonComponent applyBtn = Components.button(Text.translatable("gui.multi_gradient.apply"), b -> {
             applyGradient();
             playClickSound();
         });
-        size(applyBtn, Sizing.fixed(200), Sizing.fixed(22));
+        size(applyBtn, Sizing.content(), Sizing.fixed(22));
         footer.child(w(applyBtn));
 
         FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
         footer.child(w(footerSpacer));
 
-        ButtonComponent closeBottomBtn = Components.button(Text.literal("닫기"), b -> {
+        ButtonComponent closeBottomBtn = Components.button(Text.translatable("gui.multi_gradient.close"), b -> {
             if (onClose != null) onClose.run();
         });
         size(closeBottomBtn, Sizing.fixed(60), Sizing.fixed(22));
@@ -273,7 +297,7 @@ public final class BuildPaliMultiGradientModal {
             size(blockBox, Sizing.fixed(180), Sizing.fixed(18));
             row.child(w(blockBox));
 
-            LabelComponent posLbl = Components.label(Text.literal("위치:"));
+            LabelComponent posLbl = Components.label(Text.translatable("gui.multi_gradient.position"));
             posLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             row.child(w(posLbl));
 
@@ -353,7 +377,7 @@ public final class BuildPaliMultiGradientModal {
         stops.add(new GradientStop("smooth_stone", 100));
         refreshStops();
         refreshPreview();
-        showStatus("🏰 성벽 프리셋 로드됨", 0x55FF55);
+        showStatus(Text.translatable("gui.multi_gradient.status.preset_castle"), 0x55FF55);
     }
 
     private void loadPresetNether() {
@@ -365,7 +389,7 @@ public final class BuildPaliMultiGradientModal {
         stops.add(new GradientStop("magma_block", 100));
         refreshStops();
         refreshPreview();
-        showStatus("🔥 네더 프리셋 로드됨", 0xFF5555);
+        showStatus(Text.translatable("gui.multi_gradient.status.preset_nether"), 0xFF5555);
     }
 
     private void loadPresetDesert() {
@@ -376,7 +400,7 @@ public final class BuildPaliMultiGradientModal {
         stops.add(new GradientStop("sand", 100));
         refreshStops();
         refreshPreview();
-        showStatus("🏜️ 사막 협곡 프리셋 로드됨", 0xFFFF55);
+        showStatus(Text.translatable("gui.multi_gradient.status.preset_desert"), 0xFFFF55);
     }
 
     private void loadPresetForest() {
@@ -388,7 +412,7 @@ public final class BuildPaliMultiGradientModal {
         stops.add(new GradientStop("grass_block", 100));
         refreshStops();
         refreshPreview();
-        showStatus("🌲 숲 절벽 프리셋 로드됨", 0x55FF55);
+        showStatus(Text.translatable("gui.multi_gradient.status.preset_forest"), 0x55FF55);
     }
 
     private void applyGradient() {
@@ -398,15 +422,15 @@ public final class BuildPaliMultiGradientModal {
             if (i > 0) sb.append(",");
             sb.append(stops.get(i).blockId);
         }
-        String axisFlag = selectedAxis.startsWith("Y") ? "y" : selectedAxis.startsWith("X") ? "x" : selectedAxis.startsWith("Z") ? "z" : "radial";
+        String axisFlag = selectedAxis.getCommandArg();
         String cmd = "/bp edit gradient " + axisFlag + " " + sb + (useNoiseDithering ? " -d" : "");
         mainScreen.sendPaletteCommand(cmd);
-        showStatus("그라디언트 적용 명령 전송됨: " + sb, 0x55FF55);
+        showStatus(Text.translatable("gui.multi_gradient.status.applied", sb.toString()), 0x55FF55);
     }
 
-    private void showStatus(String msg, int colorRgb) {
+    private void showStatus(Text text, int colorRgb) {
         if (statusLabel != null) {
-            statusLabel.text(Text.literal("  " + msg));
+            statusLabel.text(Text.literal("  ").append(text));
             statusLabel.color(Color.ofRgb(colorRgb));
         }
     }
@@ -418,3 +442,4 @@ public final class BuildPaliMultiGradientModal {
         }
     }
 }
+

@@ -7,11 +7,15 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Shared context and transport utility for client-side command dispatching.
  */
 public final class CommandContextHelper {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(CommandContextHelper.class);
     public static final String COMMAND_PREFIX = "/bp ";
 
     private CommandContextHelper() {}
@@ -60,13 +64,13 @@ public final class CommandContextHelper {
     public static void sendCommand(String command) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client == null || client.player == null) {
-            System.err.println("Cannot send command: no player connected");
+            LOGGER.warn("Cannot send command: no player connected");
             return;
         }
 
         ClientPlayNetworkHandler networkHandler = client.getNetworkHandler();
         if (networkHandler == null) {
-            System.err.println("Cannot send command: not connected to server");
+            LOGGER.warn("Cannot send command: not connected to server");
             return;
         }
 

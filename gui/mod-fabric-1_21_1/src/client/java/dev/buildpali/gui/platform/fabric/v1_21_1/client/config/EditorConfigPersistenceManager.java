@@ -38,6 +38,8 @@ public final class EditorConfigPersistenceManager {
         });
     private static final java.util.concurrent.atomic.AtomicInteger AUTO_SAVE_SEQ = new java.util.concurrent.atomic.AtomicInteger();
 
+    private static final String[] USER_PATTERN_PRESETS = new String[4];
+
     /** 단축키 직렬화용 DTO */
     public static class KeyConfigDto {
         public boolean useCtrl;
@@ -60,6 +62,18 @@ public final class EditorConfigPersistenceManager {
         public int version = 1;
         public EditorSettingsState settings = new EditorSettingsState();
         public Map<String, KeyConfigDto> keybindings = new LinkedHashMap<>();
+        public String[] userPatternPresets = new String[4];
+    }
+
+    public static synchronized String[] getUserPatternPresets() {
+        return USER_PATTERN_PRESETS.clone();
+    }
+
+    public static synchronized void setUserPatternPreset(int index, String pattern) {
+        if (index >= 0 && index < USER_PATTERN_PRESETS.length) {
+            USER_PATTERN_PRESETS[index] = pattern;
+            autoSaveSettings();
+        }
     }
 
     private EditorConfigPersistenceManager() {}
@@ -123,6 +137,13 @@ public final class EditorConfigPersistenceManager {
             // 3. 백엔드 AI 설정 동기화
             syncWithAiBackend(target);
 
+            // 4. 커스텀 패턴 프리셋 복원
+            if (dto.userPatternPresets != null) {
+                for (int i = 0; i < Math.min(4, dto.userPatternPresets.length); i++) {
+                    USER_PATTERN_PRESETS[i] = dto.userPatternPresets[i];
+                }
+            }
+
             LOGGER.info("Successfully loaded editor settings from {}", CONFIG_PATH);
         } catch (Exception e) {
             LOGGER.error("Failed to load editor settings config", e);
@@ -141,6 +162,7 @@ public final class EditorConfigPersistenceManager {
 
             EditorSettingsFileDto dto = new EditorSettingsFileDto();
             copySettings(EditorState.get(), dto.settings);
+            dto.userPatternPresets = USER_PATTERN_PRESETS.clone();
 
             BuildPaliKeybindingManager keyManager = BuildPaliKeybindingManager.get();
             for (Map.Entry<String, BuildPaliKeybindingManager.KeyEntry> entry : keyManager.getKeybindings().entrySet()) {
@@ -193,6 +215,7 @@ public final class EditorConfigPersistenceManager {
         EditorState.get().resetDefaults();
         syncStyle();
         BuildPaliKeybindingManager.get().resetAllDefaults();
+        java.util.Arrays.fill(USER_PATTERN_PRESETS, null);
         saveSettings();
         LOGGER.info("Editor settings reset to defaults and saved.");
     }

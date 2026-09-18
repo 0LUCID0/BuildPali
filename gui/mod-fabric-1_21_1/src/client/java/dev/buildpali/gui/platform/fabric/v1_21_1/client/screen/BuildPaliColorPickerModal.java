@@ -1,5 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.common.math.ColorMath;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
@@ -153,7 +154,7 @@ public final class BuildPaliColorPickerModal {
                     int px = cx + sx * blockW;
                     int px2 = (sx == stepsX - 1) ? cx + cw : px + blockW;
 
-                    int col = hsvToRgb(hue, sVal, vVal) | 0xFF000000;
+                    int col = ColorMath.hsvToRgb(hue, sVal, vVal) | 0xFF000000;
                     context.fill(px, py, px2, py2, col);
                 }
             }
@@ -191,7 +192,7 @@ public final class BuildPaliColorPickerModal {
                 float hVal = ((float) i / (steps - 1)) * 360f;
                 int py = cy + i * blockH;
                 int py2 = (i == steps - 1) ? cy + ch : py + blockH;
-                int col = hsvToRgb(hVal, 1.0f, 1.0f) | 0xFF000000;
+                int col = ColorMath.hsvToRgb(hVal, 1.0f, 1.0f) | 0xFF000000;
                 context.fill(cx, py, cx + cw, py2, col);
             }
 
@@ -232,7 +233,7 @@ public final class BuildPaliColorPickerModal {
             }
 
             // 알파 그래디언트
-            int baseRgb = hsvToRgb(hue, saturation, value);
+            int baseRgb = ColorMath.hsvToRgb(hue, saturation, value);
             int steps = 20;
             int blockH = ch / steps;
             for (int i = 0; i < steps; i++) {
@@ -412,21 +413,14 @@ public final class BuildPaliColorPickerModal {
 
     private void parseAndApplyHex(String hex) {
         if (hex == null) return;
-        String clean = hex.trim().replace("#", "");
-        try {
-            if (clean.length() == 6) {
-                int rgb = Integer.parseInt(clean, 16);
-                setFromRgb((alpha << 24) | rgb);
-            } else if (clean.length() == 8) {
-                long argb = Long.parseLong(clean, 16);
-                alpha = (int) ((argb >> 24) & 0xFF);
-                setFromRgb((int) argb);
-            }
-        } catch (NumberFormatException ignored) {}
+        int parsed = ColorMath.parseHex(hex, -1);
+        if (parsed != -1) {
+            setFromRgb(parsed);
+        }
     }
 
     public int getCurrentArgb() {
-        int rgb = hsvToRgb(hue, saturation, value);
+        int rgb = ColorMath.hsvToRgb(hue, saturation, value);
         return (alpha << 24) | (rgb & 0x00FFFFFF);
     }
 
@@ -440,55 +434,14 @@ public final class BuildPaliColorPickerModal {
         int g = (argb >> 8) & 0xFF;
         int b = argb & 0xFF;
 
-        float[] hsv = rgbToHsv(r, g, b);
+        float[] hsv = ColorMath.rgbToHsv(r, g, b);
         this.hue = hsv[0];
         this.saturation = hsv[1];
         this.value = hsv[2];
     }
 
     private static String formatHex(int argb) {
-        return String.format("#%02X%06X", (argb >> 24) & 0xFF, argb & 0x00FFFFFF);
-    }
-
-    // ── 순수 수학적 RGB <-> HSV 변환 (AWT 비의존) ──
-    private static float[] rgbToHsv(int r, int g, int b) {
-        float rf = r / 255f, gf = g / 255f, bf = b / 255f;
-        float max = Math.max(rf, Math.max(gf, bf));
-        float min = Math.min(rf, Math.min(gf, bf));
-        float delta = max - min;
-        float h = 0;
-        if (delta > 0.00001f) {
-            if (max == rf) {
-                h = (gf - bf) / delta + (gf < bf ? 6 : 0);
-            } else if (max == gf) {
-                h = (bf - rf) / delta + 2;
-            } else {
-                h = (rf - gf) / delta + 4;
-            }
-            h /= 6f;
-        }
-        float s = (max <= 0.00001f) ? 0 : (delta / max);
-        float v = max;
-        return new float[]{h * 360f, s, v};
-    }
-
-    private static int hsvToRgb(float h, float s, float v) {
-        h = (h % 360f + 360f) % 360f;
-        float c = v * s;
-        float x = c * (1 - Math.abs((h / 60f) % 2 - 1));
-        float m = v - c;
-        float r = 0, g = 0, b = 0;
-        if (h < 60) { r = c; g = x; b = 0; }
-        else if (h < 120) { r = x; g = c; b = 0; }
-        else if (h < 180) { r = 0; g = c; b = x; }
-        else if (h < 240) { r = 0; g = x; b = c; }
-        else if (h < 300) { r = x; g = 0; b = c; }
-        else { r = c; g = 0; b = x; }
-
-        int ri = Math.round((r + m) * 255);
-        int gi = Math.round((g + m) * 255);
-        int bi = Math.round((b + m) * 255);
-        return (ri << 16) | (gi << 8) | bi;
+        return ColorMath.formatHex(argb);
     }
 
     private static void drawRectBorder(OwoUIDrawContext context, int x, int y, int w, int h, int color) {

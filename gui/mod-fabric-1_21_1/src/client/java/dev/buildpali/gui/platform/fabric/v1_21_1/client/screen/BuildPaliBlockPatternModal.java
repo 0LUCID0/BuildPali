@@ -5,6 +5,7 @@ import net.minecraft.block.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.util.Identifier;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockCatalogRegistry;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
@@ -57,7 +58,6 @@ public final class BuildPaliBlockPatternModal {
 
     private BlockCatalogRegistry.Category selectedCategory = BlockCatalogRegistry.Category.ALL;
     private String searchQuery = "";
-    private static final String[] USER_PRESETS = new String[4];
 
     public BuildPaliBlockPatternModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
         this.mainScreen = mainScreen;
@@ -272,23 +272,26 @@ public final class BuildPaliBlockPatternModal {
         myPresetsRow.gap(3);
         myPresetsRow.child(w(Components.label(Text.translatable("gui.pattern.storage.header"))));
 
+        String[] userPresets = EditorConfigPersistenceManager.getUserPatternPresets();
         for (int slot = 0; slot < 4; slot++) {
             final int slotIdx = slot;
-            String saved = USER_PRESETS[slotIdx];
+            String saved = userPresets[slotIdx];
             boolean hasData = saved != null && !saved.isBlank();
             String label = hasData ? ("★#" + (slotIdx + 1)) : ("＋#" + (slotIdx + 1));
 
             var slotBtn = Components.button(Text.literal(label), b -> {
-                if (USER_PRESETS[slotIdx] != null && !USER_PRESETS[slotIdx].isBlank()) {
-                    model.loadFromPatternString(USER_PRESETS[slotIdx]);
+                String[] currentPresets = EditorConfigPersistenceManager.getUserPatternPresets();
+                if (currentPresets[slotIdx] != null && !currentPresets[slotIdx].isBlank()) {
+                    model.loadFromPatternString(currentPresets[slotIdx]);
                     playClickSound();
                     rebuildEntriesList();
                     EditorState.get().showToast(Text.translatable("gui.pattern.storage.loaded", slotIdx + 1).getString(), false);
                 } else {
-                    USER_PRESETS[slotIdx] = model.toPatternString();
+                    String pat = model.toPatternString();
+                    EditorConfigPersistenceManager.setUserPatternPreset(slotIdx, pat);
                     playClickSound();
                     b.setMessage(Text.literal("★#" + (slotIdx + 1)));
-                    tooltip(b, Text.translatable("gui.pattern.storage.tip_saved", slotIdx + 1, USER_PRESETS[slotIdx].replace(",", "\n• ")));
+                    tooltip(b, Text.translatable("gui.pattern.storage.tip_saved", slotIdx + 1, pat.replace(",", "\n• ")));
                     EditorState.get().showToast(Text.translatable("gui.pattern.storage.saved", slotIdx + 1).getString(), false);
                 }
             });
@@ -308,14 +311,15 @@ public final class BuildPaliBlockPatternModal {
 
         // 현재 조합 즉시 저장 버튼
         var saveBtn = Components.button(Text.literal("💾"), b -> {
+            String[] currentPresets = EditorConfigPersistenceManager.getUserPatternPresets();
             int target = 0;
             for (int i = 0; i < 4; i++) {
-                if (USER_PRESETS[i] == null || USER_PRESETS[i].isBlank()) {
+                if (currentPresets[i] == null || currentPresets[i].isBlank()) {
                     target = i;
                     break;
                 }
             }
-            USER_PRESETS[target] = model.toPatternString();
+            EditorConfigPersistenceManager.setUserPatternPreset(target, model.toPatternString());
             playClickSound();
             EditorState.get().showToast(Text.translatable("gui.pattern.storage.saved_auto", target + 1).getString(), false);
             rebuildEntriesList();

@@ -236,14 +236,8 @@ public class BuildPaliModalCoordinator {
 
     public void closeSchematicBrowserModal() {
         schematicBrowserModal = null;
-        if (schematicBrowserOverlay != null && schematicBrowserOverlay.parent() != null) {
-            schematicBrowserOverlay.parent().removeChild(schematicBrowserOverlay);
-        }
+        cleanupModalOverlay(schematicBrowserOverlay);
         schematicBrowserOverlay = null;
-
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
     }
 
     public boolean isSchematicBrowserModalOpen() {
@@ -270,14 +264,8 @@ public class BuildPaliModalCoordinator {
 
     public void closeKeybindCheatSheetModal() {
         keybindCheatSheetModal = null;
-        if (keybindCheatSheetOverlay != null && keybindCheatSheetOverlay.parent() != null) {
-            keybindCheatSheetOverlay.parent().removeChild(keybindCheatSheetOverlay);
-        }
+        cleanupModalOverlay(keybindCheatSheetOverlay);
         keybindCheatSheetOverlay = null;
-
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
     }
 
     public boolean isKeybindCheatSheetModalOpen() {
@@ -310,14 +298,8 @@ public class BuildPaliModalCoordinator {
 
     public void closeColorPickerModal() {
         colorPickerModal = null;
-        if (colorPickerOverlay != null && colorPickerOverlay.parent() != null) {
-            colorPickerOverlay.parent().removeChild(colorPickerOverlay);
-        }
+        cleanupModalOverlay(colorPickerOverlay);
         colorPickerOverlay = null;
-
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
     }
 
     public boolean isColorPickerModalOpen() {
@@ -345,14 +327,8 @@ public class BuildPaliModalCoordinator {
 
     public void closeNbtEditorModal() {
         nbtEditorModal = null;
-        if (nbtEditorOverlay != null && nbtEditorOverlay.parent() != null) {
-            nbtEditorOverlay.parent().removeChild(nbtEditorOverlay);
-        }
+        cleanupModalOverlay(nbtEditorOverlay);
         nbtEditorOverlay = null;
-
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
     }
 
     public boolean isNbtEditorModalOpen() {
@@ -375,14 +351,8 @@ public class BuildPaliModalCoordinator {
 
     public void closeBlockReplaceModal() {
         blockReplaceModal = null;
-        if (blockReplaceOverlay != null && blockReplaceOverlay.parent() != null) {
-            blockReplaceOverlay.parent().removeChild(blockReplaceOverlay);
-        }
+        cleanupModalOverlay(blockReplaceOverlay);
         blockReplaceOverlay = null;
-
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
     }
 
     public boolean isBlockReplaceModalOpen() {
@@ -405,14 +375,8 @@ public class BuildPaliModalCoordinator {
 
     public void closeExportModal() {
         exportModal = null;
-        if (exportOverlay != null && exportOverlay.parent() != null) {
-            exportOverlay.parent().removeChild(exportOverlay);
-        }
+        cleanupModalOverlay(exportOverlay);
         exportOverlay = null;
-
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
     }
 
     public boolean isExportModalOpen() {
@@ -435,14 +399,8 @@ public class BuildPaliModalCoordinator {
 
     public void closeRadialMenuModal() {
         radialMenuModal = null;
-        if (radialMenuOverlay != null && radialMenuOverlay.parent() != null) {
-            radialMenuOverlay.parent().removeChild(radialMenuOverlay);
-        }
+        cleanupModalOverlay(radialMenuOverlay);
         radialMenuOverlay = null;
-
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
     }
 
     public boolean isRadialMenuModalOpen() {
@@ -465,14 +423,8 @@ public class BuildPaliModalCoordinator {
 
     public void closeClipboardHistoryModal() {
         clipboardHistoryModal = null;
-        if (clipboardHistoryOverlay != null && clipboardHistoryOverlay.parent() != null) {
-            clipboardHistoryOverlay.parent().removeChild(clipboardHistoryOverlay);
-        }
+        cleanupModalOverlay(clipboardHistoryOverlay);
         clipboardHistoryOverlay = null;
-
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
     }
 
     public boolean isClipboardHistoryModalOpen() {
@@ -495,14 +447,8 @@ public class BuildPaliModalCoordinator {
 
     public void closeActionStudioModal() {
         actionStudioModal = null;
-        if (actionStudioOverlay != null && actionStudioOverlay.parent() != null) {
-            actionStudioOverlay.parent().removeChild(actionStudioOverlay);
-        }
+        cleanupModalOverlay(actionStudioOverlay);
         actionStudioOverlay = null;
-
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
     }
 
     public boolean isActionStudioModalOpen() {
@@ -525,14 +471,8 @@ public class BuildPaliModalCoordinator {
 
     public void closeMultiGradientModal() {
         multiGradientModal = null;
-        if (multiGradientOverlay != null && multiGradientOverlay.parent() != null) {
-            multiGradientOverlay.parent().removeChild(multiGradientOverlay);
-        }
+        cleanupModalOverlay(multiGradientOverlay);
         multiGradientOverlay = null;
-
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
     }
 
     public boolean isMultiGradientModalOpen() {
@@ -555,14 +495,8 @@ public class BuildPaliModalCoordinator {
 
     public void closeDeformStudioModal() {
         deformStudioModal = null;
-        if (deformStudioOverlay != null && deformStudioOverlay.parent() != null) {
-            deformStudioOverlay.parent().removeChild(deformStudioOverlay);
-        }
+        cleanupModalOverlay(deformStudioOverlay);
         deformStudioOverlay = null;
-
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
     }
 
     public boolean isDeformStudioModalOpen() {
@@ -585,14 +519,8 @@ public class BuildPaliModalCoordinator {
 
     public void closeJobMonitorModal() {
         jobMonitorModal = null;
-        if (jobMonitorOverlay != null && jobMonitorOverlay.parent() != null) {
-            jobMonitorOverlay.parent().removeChild(jobMonitorOverlay);
-        }
+        cleanupModalOverlay(jobMonitorOverlay);
         jobMonitorOverlay = null;
-
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
     }
 
     public boolean isJobMonitorModalOpen() {
@@ -615,14 +543,8 @@ public class BuildPaliModalCoordinator {
 
     public void closeEntityPoseModal() {
         entityPoseModal = null;
-        if (entityPoseOverlay != null && entityPoseOverlay.parent() != null) {
-            entityPoseOverlay.parent().removeChild(entityPoseOverlay);
-        }
+        cleanupModalOverlay(entityPoseOverlay);
         entityPoseOverlay = null;
-
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
     }
 
     public boolean isEntityPoseModalOpen() {
@@ -645,14 +567,8 @@ public class BuildPaliModalCoordinator {
 
     public void closeScatterStudioModal() {
         scatterStudioModal = null;
-        if (scatterStudioOverlay != null && scatterStudioOverlay.parent() != null) {
-            scatterStudioOverlay.parent().removeChild(scatterStudioOverlay);
-        }
+        cleanupModalOverlay(scatterStudioOverlay);
         scatterStudioOverlay = null;
-
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
     }
 
     public boolean isScatterStudioModalOpen() {

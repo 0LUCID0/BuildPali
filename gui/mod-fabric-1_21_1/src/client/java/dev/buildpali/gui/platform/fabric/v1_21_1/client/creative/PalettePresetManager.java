@@ -12,6 +12,9 @@ import java.nio.file.Path;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * 건축 팔레트 프리셋 저장소
  *
@@ -21,6 +24,7 @@ import java.util.stream.Collectors;
  */
 public class PalettePresetManager {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(PalettePresetManager.class);
     private static final int MAX_BLOCKS_PER_PRESET = 15;
     private static final int MAX_PRESETS = 50;
 
@@ -67,7 +71,7 @@ public class PalettePresetManager {
             Files.createDirectories(presetsDirectory);
             loadPresets();
         } catch (IOException e) {
-            System.err.println("Failed to initialize palette preset directory: " + e.getMessage());
+            LOGGER.error("Failed to initialize palette preset directory: {}", e.getMessage(), e);
         }
     }
 
@@ -150,7 +154,7 @@ public class PalettePresetManager {
 
             return true;
         } catch (IOException e) {
-            System.err.println("Failed to save preset " + preset.name + ": " + e.getMessage());
+            LOGGER.error("Failed to save preset {}: {}", preset.name, e.getMessage(), e);
             return false;
         }
     }
@@ -170,13 +174,13 @@ public class PalettePresetManager {
                         try {
                             loadPresetFromFile(path);
                         } catch (IOException e) {
-                            System.err.println("Failed to load preset from " + path + ": " + e.getMessage());
+                            LOGGER.error("Failed to load preset from {}: {}", path, e.getMessage(), e);
                         }
                     });
             }
 
         } catch (IOException e) {
-            System.err.println("Failed to load presets: " + e.getMessage());
+            LOGGER.error("Failed to load presets: {}", e.getMessage(), e);
         }
     }
 

@@ -3,6 +3,9 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.ui;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.client.MinecraftClient;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
@@ -13,6 +16,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
  */
 public final class AsyncUIDispatcher {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(AsyncUIDispatcher.class);
     private static final Queue<Runnable> UI_TASK_QUEUE = new ConcurrentLinkedQueue<>();
 
     private AsyncUIDispatcher() {}
@@ -29,7 +33,7 @@ public final class AsyncUIDispatcher {
             try {
                 task.run();
             } catch (Throwable t) {
-                t.printStackTrace();
+                LOGGER.error("Failed to execute async UI task on render thread", t);
             }
         } else {
             UI_TASK_QUEUE.offer(task);
@@ -47,7 +51,7 @@ public final class AsyncUIDispatcher {
             try {
                 task.run();
             } catch (Throwable t) {
-                t.printStackTrace();
+                LOGGER.error("Failed to drain async UI task", t);
             }
             processed++;
         }

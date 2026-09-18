@@ -18,8 +18,8 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Util;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
@@ -50,6 +50,8 @@ public final class BuildPaliExportModal {
             this.extension = extension;
         }
     }
+
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
 
     private ExportFormat selectedFormat = ExportFormat.THREE_JS_HTML;
     private FlowLayout overlay;
@@ -121,10 +123,10 @@ public final class BuildPaliExportModal {
         infoBox.gap(4);
 
         EditorState state = EditorState.get();
-        String selInfo = state.hasSelection
-                ? "Active Selection: " + (state.selectionSize.isEmpty() ? "Ready" : state.selectionSize)
-                : "⚠️ No selection active. Please select a region before exporting.";
-        var selLbl = Components.label(Text.literal(selInfo));
+        Text selInfo = state.hasSelection
+                ? Text.translatable("gui.export_modal.active_selection", (state.selectionSize.isEmpty() ? Text.translatable("gui.export_modal.ready").getString() : state.selectionSize))
+                : Text.translatable("gui.export_modal.no_selection_warning");
+        var selLbl = Components.label(selInfo);
         selLbl.color(Color.ofArgb(state.hasSelection ? 0xFF10B981 : 0xFFEF4444));
         infoBox.child(w(selLbl));
         card.child(infoBox);
@@ -135,7 +137,7 @@ public final class BuildPaliExportModal {
         formatBox.padding(Insets.of(8));
         formatBox.gap(5);
 
-        var fmtLbl = Components.label(Text.literal("Select Export Format:"));
+        var fmtLbl = Components.label(Text.translatable("gui.export_modal.select_format"));
         fmtLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
         formatBox.child(w(fmtLbl));
 
@@ -161,11 +163,11 @@ public final class BuildPaliExportModal {
         nameRow.verticalAlignment(VerticalAlignment.CENTER);
         nameRow.gap(6);
 
-        var nameLbl = Components.label(Text.literal("File Name:"));
+        var nameLbl = Components.label(Text.translatable("gui.export_modal.file_name"));
         nameLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         nameRow.child(w(nameLbl));
 
-        String defaultName = "buildpali_export_" + new SimpleDateFormat("yyyyMMdd_HHmmss").format(new Date());
+        String defaultName = "buildpali_export_" + LocalDateTime.now().format(DATE_FORMATTER);
         int nameFill = AdaptiveContainer.fillRemainingPercent(innerW - 16, 70 + 6, 50, 85);
         fileNameBox = Components.textBox(Sizing.fill(nameFill), defaultName);
         size(fileNameBox, Sizing.fill(nameFill), Sizing.fixed(20));
@@ -176,19 +178,19 @@ public final class BuildPaliExportModal {
         FlowLayout checkRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         checkRow.gap(8);
 
-        var openBtn = Components.button(Text.literal((openAfterExport ? "☑ " : "☐ ") + "Open file/browser after export"), b -> {
+        var openBtn = Components.button(Text.literal((openAfterExport ? "☑ " : "☐ ") + Text.translatable("gui.export_modal.open_after_export").getString()), b -> {
             playClickSound();
             openAfterExport = !openAfterExport;
-            b.setMessage(Text.literal((openAfterExport ? "☑ " : "☐ ") + "Open file/browser after export"));
+            b.setMessage(Text.literal((openAfterExport ? "☑ " : "☐ ") + Text.translatable("gui.export_modal.open_after_export").getString()));
         });
         size(openBtn, Sizing.content(), Sizing.fixed(18));
         openBtn.renderer(EditorStyle.button());
         checkRow.child(w(openBtn));
 
-        var tileBtn = Components.button(Text.literal((includeTileEntities ? "☑ " : "☐ ") + "Include Tile Entity Data"), b -> {
+        var tileBtn = Components.button(Text.literal((includeTileEntities ? "☑ " : "☐ ") + Text.translatable("gui.export_modal.include_tile_entities").getString()), b -> {
             playClickSound();
             includeTileEntities = !includeTileEntities;
-            b.setMessage(Text.literal((includeTileEntities ? "☑ " : "☐ ") + "Include Tile Entity Data"));
+            b.setMessage(Text.literal((includeTileEntities ? "☑ " : "☐ ") + Text.translatable("gui.export_modal.include_tile_entities").getString()));
         });
         size(tileBtn, Sizing.content(), Sizing.fixed(18));
         tileBtn.renderer(EditorStyle.button());
@@ -228,7 +230,7 @@ public final class BuildPaliExportModal {
 
     private void updateFormatButtons(FlowLayout formatBox) {
         formatBox.clearChildren();
-        var fmtLbl = Components.label(Text.literal("Select Export Format:"));
+        var fmtLbl = Components.label(Text.translatable("gui.export_modal.select_format"));
         fmtLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
         formatBox.child(w(fmtLbl));
 
@@ -248,7 +250,7 @@ public final class BuildPaliExportModal {
     private void executeExport() {
         playClickSound();
         if (!EditorState.get().hasSelection) {
-            EditorState.get().showToast("Please select a region first!", true);
+            EditorState.get().showToast(Text.translatable("gui.export_modal.toast.select_first").getString(), true);
             return;
         }
 
@@ -258,19 +260,19 @@ public final class BuildPaliExportModal {
         if (selectedFormat == ExportFormat.THREE_JS_HTML) {
             var res = Web3DViewerExporter.exportCurrentSelection(rawName);
             if (res.success) {
-                EditorState.get().showToast("Exported 3D Web Viewer (" + res.blockCount + " blocks)", false);
+                EditorState.get().showToast(Text.translatable("gui.export_modal.toast.success_3d", res.blockCount).getString(), false);
                 if (openAfterExport && res.filePath != null) {
                     Util.getOperatingSystem().open(res.filePath.toFile());
                 }
                 closeModal();
             } else {
-                EditorState.get().showToast("Export failed: " + res.message, true);
+                EditorState.get().showToast(Text.translatable("gui.export_modal.toast.failed_3d", res.message).getString(), true);
             }
         } else {
             // 스키매틱 / 구조물 블록 포맷 저장 패킷 발행
             String fullPath = rawName + selectedFormat.extension;
             GuiEditorPackets.schemSaveSelection(fullPath);
-            EditorState.get().showToast("Exported " + fullPath, false);
+            EditorState.get().showToast(Text.translatable("gui.export_modal.toast.success_file", fullPath).getString(), false);
             closeModal();
         }
     }

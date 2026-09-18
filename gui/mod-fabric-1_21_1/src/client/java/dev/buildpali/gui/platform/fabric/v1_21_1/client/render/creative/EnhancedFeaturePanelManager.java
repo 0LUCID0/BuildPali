@@ -13,6 +13,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.CustomCollectio
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.GradientBuilder;
 import net.minecraft.registry.Registries;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * 향상된 기능 패널 관리 클래스
  *
@@ -23,6 +26,7 @@ import net.minecraft.registry.Registries;
  */
 public class EnhancedFeaturePanelManager {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(EnhancedFeaturePanelManager.class);
     private final boolean[] panelOpen = new boolean[10];
 
     // 그라데이션 빌더 상태
@@ -35,8 +39,7 @@ public class EnhancedFeaturePanelManager {
     public void togglePanel(int panelIndex) {
         if (panelIndex >= 0 && panelIndex < 10) {
             panelOpen[panelIndex] = !panelOpen[panelIndex];
-            System.out.println("[BuildPali] Panel " + panelIndex + ": " +
-                (panelOpen[panelIndex] ? "OPEN" : "CLOSED"));
+            LOGGER.debug("Panel {}: {}", panelIndex, (panelOpen[panelIndex] ? "OPEN" : "CLOSED"));
         }
     }
 
@@ -211,19 +214,19 @@ public class EnhancedFeaturePanelManager {
                 String[] colorNames = {"Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink"};
                 int[] colors = {0xFFFF0000, 0xFFFF8800, 0xFFFFFF00, 0xFF00FF00, 0xFF00FFFF, 0xFF0088FF, 0xFF8800FF, 0xFFFF00FF};
 
-                System.out.println("[BuildPali] Selected color: " + colorNames[i] + " (RGB: " + Integer.toHexString(colors[i]) + ")");
+                LOGGER.debug("Selected color: {} (RGB: {})", colorNames[i], Integer.toHexString(colors[i]));
 
                 int r = (colors[i] >> 16) & 0xFF;
                 int g = (colors[i] >> 8) & 0xFF;
                 int b = colors[i] & 0xFF;
 
-                System.out.println("[BuildPali] Apply color filter: R=" + r + ", G=" + g + ", B=" + b);
+                LOGGER.debug("Apply color filter: R={}, G={}, B={}", r, g, b);
 
                 try {
                     var filteredBlocks = ColorFilterSystem
                         .getSortedBlocksByColor(r, g, b, null);
 
-                    System.out.println("[BuildPali] Found similar color blocks: " + filteredBlocks.size());
+                    LOGGER.debug("Found similar color blocks: {}", filteredBlocks.size());
 
                     for (int j = 0; j < Math.min(10, filteredBlocks.size()); j++) {
                         var block = filteredBlocks.get(j);
@@ -231,12 +234,12 @@ public class EnhancedFeaturePanelManager {
                         var targetData = new ColorFilterSystem.BlockColorData(r, g, b, null);
                         double similarity = targetData.getSimilarity(colorData);
 
-                        System.out.println("[BuildPali]   " + (j+1) + ". " +
-                            block.getName().getString() +
-                            " (similarity: " + String.format("%.1f%%", similarity * 100) + ")");
+                        LOGGER.debug("  {}. {} (similarity: {})", (j+1),
+                            block.getName().getString(),
+                            String.format("%.1f%%", similarity * 100));
                     }
                 } catch (Exception e) {
-                    System.err.println("[BuildPali] Color filter error: " + e.getMessage());
+                    LOGGER.error("Color filter error: {}", e.getMessage(), e);
                 }
 
                 return true;
@@ -266,7 +269,7 @@ public class EnhancedFeaturePanelManager {
             String collectionName = "Collection_" + System.currentTimeMillis();
             CustomCollectionManager
                 .createCollection(collectionName, "New Collection", "#808080");
-            System.out.println("[BuildPali] Created collection: " + collectionName);
+            LOGGER.info("Created collection: {}", collectionName);
             return true;
         }
 
@@ -293,9 +296,9 @@ public class EnhancedFeaturePanelManager {
                 if (!handStack.isEmpty() && handStack.getItem() instanceof BlockItem) {
                     Block block = ((BlockItem)handStack.getItem()).getBlock();
                     gradientStartBlock = block;
-                    System.out.println("[BuildPali] Set start block: " + block.getName().getString());
+                    LOGGER.info("Set start block: {}", block.getName().getString());
                 } else {
-                    System.out.println("[BuildPali] Please hold a block item in main hand!");
+                    LOGGER.info("Please hold a block item in main hand!");
                 }
             }
             return true;
@@ -312,9 +315,9 @@ public class EnhancedFeaturePanelManager {
                 if (!handStack.isEmpty() && handStack.getItem() instanceof BlockItem) {
                     Block block = ((BlockItem)handStack.getItem()).getBlock();
                     gradientEndBlock = block;
-                    System.out.println("[BuildPali] Set end block: " + block.getName().getString());
+                    LOGGER.info("Set end block: {}", block.getName().getString());
                 } else {
-                    System.out.println("[BuildPali] Please hold a block item in main hand!");
+                    LOGGER.info("Please hold a block item in main hand!");
                 }
             }
             return true;
@@ -331,20 +334,19 @@ public class EnhancedFeaturePanelManager {
             mouseY >= currentY && mouseY < currentY + buttonHeight) {
 
             if (gradientStartBlock == null || gradientEndBlock == null) {
-                System.out.println("[BuildPali] Please set both start and end blocks!");
+                LOGGER.warn("Please set both start and end blocks!");
                 return true;
             }
 
-            System.out.println("[BuildPali] Starting gradient generation...");
-            System.out.println("[BuildPali] Start: " + gradientStartBlock.getName().getString());
-            System.out.println("[BuildPali] End: " + gradientEndBlock.getName().getString());
+            LOGGER.info("Starting gradient generation... Start: {}, End: {}",
+                    gradientStartBlock.getName().getString(), gradientEndBlock.getName().getString());
 
             try {
                 GradientBuilder.GradientResult result =
                     GradientBuilder.buildGradient(
                         gradientStartBlock, gradientEndBlock, 9, null);
 
-                System.out.println("[BuildPali] Gradient generation complete! Block count: " + result.blocks.size());
+                LOGGER.info("Gradient generation complete! Block count: {}", result.blocks.size());
 
                 MinecraftClient client = MinecraftClient.getInstance();
                 if (client.player != null) {
@@ -353,13 +355,12 @@ public class EnhancedFeaturePanelManager {
                         ItemStack stack = new ItemStack(block);
                         stack.setCount(64);
                         client.player.getInventory().setStack(i, stack);
-                        System.out.println("[BuildPali]   Slot " + i + ": " + block.getName().getString());
+                        LOGGER.debug("  Slot {}: {}", i, block.getName().getString());
                     }
-                    System.out.println("[BuildPali] Gradient blocks placed in hotbar!");
+                    LOGGER.info("Gradient blocks placed in hotbar!");
                 }
             } catch (Exception e) {
-                System.err.println("[BuildPali] Gradient generation failed: " + e.getMessage());
-                e.printStackTrace();
+                LOGGER.error("Gradient generation failed: {}", e.getMessage(), e);
             }
 
             return true;
@@ -384,7 +385,7 @@ public class EnhancedFeaturePanelManager {
 
         if (mouseX >= buttonX && mouseX < buttonX + buttonWidth &&
             mouseY >= currentY && mouseY < currentY + buttonHeight) {
-            System.out.println("[BuildPali] Clipboard copy button clicked");
+            LOGGER.debug("Clipboard copy button clicked");
 
             MinecraftClient client = MinecraftClient.getInstance();
             if (client.player != null) {
@@ -403,8 +404,8 @@ public class EnhancedFeaturePanelManager {
 
                 client.keyboard.setClipboard(base64);
 
-                System.out.println("[BuildPali] Palette code copied to clipboard: " + base64.substring(0, Math.min(50, base64.length())) + "...");
-                System.out.println("[BuildPali] Block count: " + blockIds.size());
+                LOGGER.info("Palette code copied to clipboard: {}... (Block count: {})",
+                        base64.substring(0, Math.min(50, base64.length())), blockIds.size());
             }
 
             return true;

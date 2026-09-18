@@ -4,6 +4,9 @@ import net.minecraft.client.MinecraftClient;
 
 import java.nio.file.Path;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * 개선된 크리에이티브 탭 통합 관리자
  *
@@ -21,6 +24,7 @@ import java.nio.file.Path;
  */
 public class EnhancedCreativeTabManager {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(EnhancedCreativeTabManager.class);
     // 싱글톤 인스턴스
     private static EnhancedCreativeTabManager instance;
 
@@ -71,10 +75,10 @@ public class EnhancedCreativeTabManager {
             CustomCollectionManager.createDefaultCollections();
 
             initialized = true;
-            System.out.println("[BuildPali] Enhanced Creative Tab initialized with 10 features!");
+            LOGGER.info("Enhanced Creative Tab initialized with 10 features!");
 
         } catch (Exception e) {
-            System.err.println("[BuildPali] Failed to initialize Enhanced Creative Tab: " + e.getMessage());
+            LOGGER.error("Failed to initialize Enhanced Creative Tab: {}", e.getMessage(), e);
         }
     }
 

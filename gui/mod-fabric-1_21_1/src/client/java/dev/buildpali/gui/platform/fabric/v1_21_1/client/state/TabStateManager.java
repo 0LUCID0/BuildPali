@@ -10,6 +10,9 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.dock.DockLayoutStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.dock.DockZoneManager;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -19,6 +22,7 @@ import java.util.Set;
  * 탭 상태 관리자.
  */
 public class TabStateManager {
+    private static final Logger LOGGER = LoggerFactory.getLogger(TabStateManager.class);
     private static final String DEV_MONITORING_PROPERTY = "buildpali.gui.debugConsole";
     public static final Set<DockablePanel.PanelType> LEFT_CANONICAL_TYPES = DockZoneManager.LEFT_CANONICAL_TYPES;
     public static final Set<DockablePanel.PanelType> RIGHT_CANONICAL_TYPES = DockZoneManager.RIGHT_CANONICAL_TYPES;
@@ -37,7 +41,7 @@ public class TabStateManager {
         try {
             EnhancedCreativeTabManager.getInstance().initialize();
         } catch (Exception e) {
-            System.err.println("Failed to initialize Enhanced Creative Tab: " + e.getMessage());
+            LOGGER.error("Failed to initialize Enhanced Creative Tab: {}", e.getMessage(), e);
         }
     }
 
