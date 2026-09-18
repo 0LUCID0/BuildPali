@@ -53,7 +53,9 @@ public final class ClipboardGhostStore {
         }
         BLOCKS.set(map);
         if (!map.isEmpty()) {
-            ClipboardHistoryStore.push(map);
+            try {
+                ClipboardHistoryStore.push(map);
+            } catch (Throwable ignored) {}
         }
         // The preview used to switch on only after a GUI copy (which knew the selection's
         // size), so a loaded blueprint or a CLI copy never showed; the map is the truth.
@@ -72,11 +74,15 @@ public final class ClipboardGhostStore {
         int d = map.isEmpty() ? 0 : Math.max(maxZ + 1, maxZ - minZ + 1);
         final int fw = w, fh = h, fd = d;
         Runnable apply = () -> {
-            if (fw > 0) EditorState.get().setClipboard(fw, fh, fd);
-            else EditorState.get().clearClipboard();
+            try {
+                if (fw > 0) EditorState.get().setClipboard(fw, fh, fd);
+                else EditorState.get().clearClipboard();
+            } catch (Throwable ignored) {}
         };
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc != null) mc.execute(apply); else apply.run();
+        try {
+            MinecraftClient mc = MinecraftClient.getInstance();
+            if (mc != null) mc.execute(apply); else apply.run();
+        } catch (Throwable ignored) {}
     }
 
     /** Returns the current clipboard ghost-block map (never null; may be empty). */
