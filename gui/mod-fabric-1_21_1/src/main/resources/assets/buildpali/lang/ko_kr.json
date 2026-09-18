@@ -2335,5 +2335,10 @@
   "gui.deform.latex.copy.tooltip": "표준 LaTeX 수식 코드를 클립보드로 복사",
   "gui.deform.latex.copied_toast": "LaTeX 수식 코드가 복사되었습니다.",
   "gui.deform.apply": "🚀 기하 변형 적용 (Apply Deform)",
-  "gui.deform.apply.toast": "디폼 수식 적용: %s"
+  "gui.deform.apply.toast": "디폼 수식 적용: %s",
+  "gui.deform.syntax.valid": "✔ 수식 문법 정상",
+  "gui.deform.syntax.empty": "⚠ 수식이 비어있습니다.",
+  "gui.deform.syntax.parentheses": "❌ 괄호 '('와 ')'의 개수가 일치하지 않습니다.",
+  "gui.deform.presets.loaded_toast": "프리셋 '%s' 로드됨",
+  "gui.deform.close": "닫기"
 }

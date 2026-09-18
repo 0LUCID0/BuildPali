@@ -30,6 +30,19 @@ public class BuildPaliModalCoordinator {
         UIButtonStyler.apply(rootComponent);
     }
 
+    /**
+     * 모달 오버레이를 부모 UI 트리에서 안전하게 언마운트하고,
+     * 모달 닫힘 후 마인크래프트 OpenGL 렌더 상태(DepthTest, Blend 등)를 확실히 복원합니다.
+     */
+    public static void cleanupModalOverlay(FlowLayout overlay) {
+        if (overlay != null && overlay.parent() != null) {
+            overlay.parent().removeChild(overlay);
+        }
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+    }
+
     public void closeSettingsModal() {
         // 재진입 가드: 필드를 먼저 비워, 모달의 onClose 콜백이 다시 이 메서드를 호출해도 재귀하지 않게 한다.
         BuildPaliSettingsModal modal = settingsModal;
@@ -37,15 +50,8 @@ public class BuildPaliModalCoordinator {
         if (modal != null) {
             modal.closeModal();
         }
-        if (settingsModalOverlay != null && settingsModalOverlay.parent() != null) {
-            settingsModalOverlay.parent().removeChild(settingsModalOverlay);
-        }
+        cleanupModalOverlay(settingsModalOverlay);
         settingsModalOverlay = null;
-
-        // 모달 닫힘 시 OpenGL 상태 확실히 복원
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
     }
 
     public void openCommandPaletteModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent, String initialQuery) {
@@ -68,9 +74,7 @@ public class BuildPaliModalCoordinator {
             commandPaletteModal.closeModal();
             commandPaletteModal = null;
         }
-        if (commandPaletteOverlay != null && commandPaletteOverlay.parent() != null) {
-            commandPaletteOverlay.parent().removeChild(commandPaletteOverlay);
-        }
+        cleanupModalOverlay(commandPaletteOverlay);
         commandPaletteOverlay = null;
     }
 
@@ -154,15 +158,8 @@ public class BuildPaliModalCoordinator {
 
     public void closePatternModal() {
         patternModal = null;
-        if (patternModalOverlay != null && patternModalOverlay.parent() != null) {
-            patternModalOverlay.parent().removeChild(patternModalOverlay);
-        }
+        cleanupModalOverlay(patternModalOverlay);
         patternModalOverlay = null;
-
-        // 모달 닫힘 시 OpenGL 상태 확실히 복원
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
     }
 
     public boolean isPatternModalOpen() {
@@ -209,14 +206,8 @@ public class BuildPaliModalCoordinator {
 
     public void closeDecisionModal() {
         decisionModal = null;
-        if (decisionModalOverlay != null && decisionModalOverlay.parent() != null) {
-            decisionModalOverlay.parent().removeChild(decisionModalOverlay);
-        }
+        cleanupModalOverlay(decisionModalOverlay);
         decisionModalOverlay = null;
-
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
     }
 
     public boolean isDecisionModalOpen() {

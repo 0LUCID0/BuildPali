@@ -16,6 +16,7 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformMeshCanvas;
@@ -194,8 +195,9 @@ public final class BuildPaliDeformStudioModal {
         size(lod9Btn, Sizing.fixed(24), Sizing.fixed(16));
         ButtonComponent lod13Btn = Components.button(Text.literal("13²"), b -> canvas.setGridSize(13));
         size(lod13Btn, Sizing.fixed(28), Sizing.fixed(16));
-        ButtonComponent resetAngleBtn = Components.button(Text.literal("⟲ 각도 리셋"), b -> canvas.resetView());
+        ButtonComponent resetAngleBtn = Components.button(Text.translatable("gui.deform.reset_view"), b -> canvas.resetView());
         size(resetAngleBtn, Sizing.fixed(56), Sizing.fixed(16));
+        tooltip(resetAngleBtn, Text.translatable("gui.deform.reset_view.tooltip"));
         canvasBar.child(w(lodLbl));
         canvasBar.child(w(lod7Btn));
         canvasBar.child(w(lod9Btn));
@@ -217,15 +219,16 @@ public final class BuildPaliDeformStudioModal {
         ));
         latexPreview.color(Color.ofArgb(0xFF93C5FD));
 
-        ButtonComponent copyLatexBtn = Components.button(Text.literal("📋 LaTeX 복사"), b -> {
+        ButtonComponent copyLatexBtn = Components.button(Text.translatable("gui.deform.latex.copy"), b -> {
             String fullLatex = DeformMathConverter.toSystemLatex(xBox.getText(), yBox.getText(), zBox.getText());
             MinecraftClient mc = MinecraftClient.getInstance();
             if (mc != null && mc.keyboard != null) {
                 mc.keyboard.setClipboard(fullLatex);
             }
-            showStatus("LaTeX 수식이 클립보드에 복사되었습니다.", 0x55FF55);
+            showStatus(Text.translatable("gui.deform.latex.copied_toast").getString(), 0x55FF55);
         });
         size(copyLatexBtn, Sizing.fixed(78), Sizing.fixed(16));
+        tooltip(copyLatexBtn, Text.translatable("gui.deform.latex.copy.tooltip"));
 
         latexCard.child(w(latexPreview));
         FlowLayout lSp = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
@@ -234,7 +237,7 @@ public final class BuildPaliDeformStudioModal {
         root.child(latexCard);
 
         // 문법 검증 상태
-        syntaxStatusLabel = Components.label(Text.literal("✔ 수식 문법 정상"));
+        syntaxStatusLabel = Components.label(Text.translatable("gui.deform.syntax.valid"));
         syntaxStatusLabel.color(Color.ofRgb(0x55FF55));
         syntaxStatusLabel.margins(Insets.of(2, 4, 2, 2));
         root.child(w(syntaxStatusLabel));
@@ -245,11 +248,11 @@ public final class BuildPaliDeformStudioModal {
         presetBar.margins(Insets.top(4));
         presetBar.gap(4);
 
-        LabelComponent presetLbl = Components.label(Text.literal("📁 내 프리셋: "));
+        LabelComponent presetLbl = Components.label(Text.translatable("gui.deform.presets"));
         presetLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         presetBar.child(w(presetLbl));
 
-        TextBoxComponent presetNameInput = Components.textBox(Sizing.fixed(90), "내 수식");
+        TextBoxComponent presetNameInput = Components.textBox(Sizing.fixed(90), Text.translatable("gui.deform.presets.default_name").getString());
         size(presetNameInput, Sizing.fixed(90), Sizing.fixed(18));
         presetBar.child(w(presetNameInput));
 
@@ -262,7 +265,7 @@ public final class BuildPaliDeformStudioModal {
                 userPresetChips.clearChildren();
                 var list = DeformPresetStore.getPresets();
                 if (list.isEmpty()) {
-                    LabelComponent emptyLbl = Components.label(Text.literal("저장된 프리셋 없음"));
+                    LabelComponent emptyLbl = Components.label(Text.translatable("gui.deform.presets.empty"));
                     emptyLbl.color(Color.ofArgb(0xFF64748B));
                     userPresetChips.child(w(emptyLbl));
                 } else {
@@ -278,6 +281,7 @@ public final class BuildPaliDeformStudioModal {
                             this.run();
                         });
                         size(delB, Sizing.fixed(16), Sizing.fixed(18));
+                        tooltip(delB, Text.translatable("gui.deform.presets.delete"));
                         chip.child(w(loadB));
                         chip.child(w(delB));
                         userPresetChips.child(chip);
@@ -286,15 +290,16 @@ public final class BuildPaliDeformStudioModal {
             }
         };
 
-        ButtonComponent savePresetBtn = Components.button(Text.literal("＋ 저장"), b -> {
+        ButtonComponent savePresetBtn = Components.button(Text.translatable("gui.deform.presets.save"), b -> {
             String name = presetNameInput.getText().trim();
-            if (name.isEmpty()) name = "수식 #" + (DeformPresetStore.count() + 1);
+            if (name.isEmpty()) name = Text.translatable("gui.deform.presets.default_name").getString() + " #" + (DeformPresetStore.count() + 1);
             DeformPresetStore.savePreset(name, xBox.getText(), yBox.getText(), zBox.getText());
-            showStatus("프리셋 '" + name + "' 저장됨", 0x55FF55);
+            showStatus(Text.translatable("gui.deform.presets.saved_toast", name).getString(), 0x55FF55);
             presetNameInput.setText("");
             refreshPresets.run();
         });
         size(savePresetBtn, Sizing.fixed(42), Sizing.fixed(18));
+        tooltip(savePresetBtn, Text.translatable("gui.deform.presets.save.tooltip"));
         presetBar.child(w(savePresetBtn));
 
         presetBar.child(w(userPresetChips));
@@ -308,7 +313,7 @@ public final class BuildPaliDeformStudioModal {
         footer.margins(Insets.top(8));
         footer.gap(6);
 
-        ButtonComponent applyBtn = Components.button(Text.literal("🚀 기하 변형 적용 (Apply Deform)"), b -> {
+        ButtonComponent applyBtn = Components.button(Text.translatable("gui.deform.apply"), b -> {
             applyDeform();
             playClickSound();
         });
@@ -318,7 +323,7 @@ public final class BuildPaliDeformStudioModal {
         FlowLayout footerSpacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
         footer.child(w(footerSpacer));
 
-        ButtonComponent closeBottomBtn = Components.button(Text.literal("닫기"), b -> {
+        ButtonComponent closeBottomBtn = Components.button(Text.translatable("gui.deform.close"), b -> {
             if (onClose != null) onClose.run();
         });
         size(closeBottomBtn, Sizing.fixed(60), Sizing.fixed(22));
@@ -336,7 +341,7 @@ public final class BuildPaliDeformStudioModal {
         if (yBox != null) yBox.text(yExpr);
         if (zBox != null) zBox.text(zExpr);
         validateFormulas();
-        showStatus("프리셋 로드됨", 0x55FF55);
+        showStatus(Text.translatable("gui.deform.presets.loaded_toast", xExpr).getString(), 0x55FF55);
         playClickSound();
     }
 
@@ -347,18 +352,18 @@ public final class BuildPaliDeformStudioModal {
         String z = zBox != null ? zBox.getText().trim() : "";
 
         if (x.isEmpty() || y.isEmpty() || z.isEmpty()) {
-            syntaxStatusLabel.text(Text.literal("⚠ 수식이 비어있습니다."));
+            syntaxStatusLabel.text(Text.translatable("gui.deform.syntax.empty"));
             syntaxStatusLabel.color(Color.ofRgb(0xF5A623));
             return;
         }
 
         if (!hasBalancedParentheses(x) || !hasBalancedParentheses(y) || !hasBalancedParentheses(z)) {
-            syntaxStatusLabel.text(Text.literal("❌ 괄호 '('와 ')'의 개수가 일치하지 않습니다."));
+            syntaxStatusLabel.text(Text.translatable("gui.deform.syntax.parentheses"));
             syntaxStatusLabel.color(Color.ofRgb(0xFF5555));
             return;
         }
 
-        syntaxStatusLabel.text(Text.literal("✔ 수식 문법 정상"));
+        syntaxStatusLabel.text(Text.translatable("gui.deform.syntax.valid"));
         if (latexPreview != null) {
             latexPreview.text(Text.literal(DeformMathConverter.toInlineLatex(x, y, z)));
         }

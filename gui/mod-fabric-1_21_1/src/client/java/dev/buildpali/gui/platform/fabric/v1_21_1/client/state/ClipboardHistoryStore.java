@@ -27,21 +27,33 @@ public final class ClipboardHistoryStore {
 
     private static final int MAX_ENTRIES = 12;
     private static final List<ClipboardEntry> ENTRIES = new CopyOnWriteArrayList<>();
+    private static final java.time.format.DateTimeFormatter TIME_FORMATTER =
+            java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss").withZone(java.time.ZoneId.systemDefault());
 
     private ClipboardHistoryStore() {}
 
     public static void push(Map<BlockPos, Integer> blocks) {
         if (blocks == null || blocks.isEmpty()) return;
 
-        int w = 0, h = 0, d = 0;
+        int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE;
+        int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
+        int minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
+
         for (BlockPos p : blocks.keySet()) {
-            w = Math.max(w, p.getX() + 1);
-            h = Math.max(h, p.getY() + 1);
-            d = Math.max(d, p.getZ() + 1);
+            if (p.getX() < minX) minX = p.getX();
+            if (p.getX() > maxX) maxX = p.getX();
+            if (p.getY() < minY) minY = p.getY();
+            if (p.getY() > maxY) maxY = p.getY();
+            if (p.getZ() < minZ) minZ = p.getZ();
+            if (p.getZ() > maxZ) maxZ = p.getZ();
         }
 
+        int w = maxX - minX + 1;
+        int h = maxY - minY + 1;
+        int d = maxZ - minZ + 1;
+
         long now = System.currentTimeMillis();
-        String timeStr = new SimpleDateFormat("HH:mm:ss").format(new Date(now));
+        String timeStr = TIME_FORMATTER.format(java.time.Instant.ofEpochMilli(now));
 
         // 복제하여 저장
         Map<BlockPos, Integer> copy = Collections.unmodifiableMap(new HashMap<>(blocks));

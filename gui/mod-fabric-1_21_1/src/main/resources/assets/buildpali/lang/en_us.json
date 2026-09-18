@@ -2335,6 +2335,11 @@
   "gui.deform.latex.copy.tooltip": "Copy standard LaTeX formula code to clipboard",
   "gui.deform.latex.copied_toast": "LaTeX formula code copied to clipboard.",
   "gui.deform.apply": "🚀 Apply Geometric Deformation",
-  "gui.deform.apply.toast": "Applied deform formula: %s"
+  "gui.deform.apply.toast": "Applied deform formula: %s",
+  "gui.deform.syntax.valid": "✔ Formula syntax valid",
+  "gui.deform.syntax.empty": "⚠ Formula cannot be empty.",
+  "gui.deform.syntax.parentheses": "❌ Mismatched parentheses '(' and ')'.",
+  "gui.deform.presets.loaded_toast": "Loaded preset '%s'",
+  "gui.deform.close": "Close"
 }
 
