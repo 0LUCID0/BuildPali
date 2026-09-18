@@ -136,6 +136,19 @@ public class HistoryAwareBatchQueue extends BatchQueueImpl {
         }
     }
 
+    /** A bulk write's changes go straight into the edit's change set (its tracker found once, not per block). */
+    @Override
+    protected BulkBlockWriter.ChangeSink changeSink(String batchId) {
+        if (!historyEnabled) return null;
+        for (SourceChangeTracker tracker : sourceTrackers.values()) {
+            if (tracker.containsBatch(batchId)) {
+                final ChangeSetImpl changes = tracker.changeSet;
+                return changes::recordPacked;
+            }
+        }
+        return null;
+    }
+
     // ==================== 내부 처리 메서드 ====================
 
     private void revertAndRemoveTracker(String sourceId) {

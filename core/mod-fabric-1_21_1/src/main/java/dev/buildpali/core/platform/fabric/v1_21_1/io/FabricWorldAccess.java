@@ -44,12 +44,16 @@ import net.minecraft.world.chunk.PalettedContainer;
 import net.minecraft.world.chunk.WorldChunk;
 import net.minecraft.world.chunk.light.ChunkLightProvider;
 import net.minecraft.world.poi.PointOfInterestTypes;
+import dev.buildpali.core.logic.edit.operation.BulkBlockWriter;
+import dev.buildpali.core.logic.pos.PackedPos;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.util.math.Box;
 
 /**
  * Minimal WorldAccess adapter for Fabric server worlds.
  * Provides get/set using block resource IDs and preserves state properties where possible.
  */
-public class FabricWorldAccess implements WorldAccess {
+public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
     private final ServerWorld world;
     /** What placements set off — see SideEffects. Reads don't care. */
     private final SideEffects.Settings effects;
@@ -172,12 +176,11 @@ public class FabricWorldAccess implements WorldAccess {
     private static void drain(long budgetNs) {
         if (WITH_WRITES.isEmpty()) return;
         long end = System.nanoTime() + budgetNs;
-        int n = 0;
         for (FabricWorldAccess a : WITH_WRITES) {
             Runnable r;
             while ((r = a.writes.poll()) != null) {
                 r.run();
-                if ((++n & 63) == 0 && System.nanoTime() > end) return;
+                if (System.nanoTime() > end) return;   // after every task: a bulk run is thousands of blocks
             }
             WITH_WRITES.remove(a);
             if (!a.writes.isEmpty()) WITH_WRITES.add(a);   // one came in after the last poll
@@ -339,6 +342,165 @@ public class FabricWorldAccess implements WorldAccess {
     /** Blocks put in the world through this access so far. */
     public long placedCount() {
         return placed.get();
+    }
+
+    @Override
+    public boolean writesInBulk() {
+        return fast;
+    }
+
+    /**
+     * FastAsyncWorldEdit's way for a whole run of blocks (see {@link BulkBlockWriter}): off the server thread (an undo)
+     * the run is one queued task; on it, {@link #writeBulkNow}.
+     */
+    @Override
+    public int writeBulk(long[] positions, int[] ids, Block[] palette, int from, int to, BulkBlockWriter.ChangeSink changes) {
+        int n = to - from;
+        if (n <= 0) return 0;
+        var srv = world.getServer();
+        if (srv != null && !srv.isOnThread()) {
+            boolean first = pending.getAndAdd(n) == 0;
+            writes.add(() -> {
+                try {
+                    writeBulkNow(positions, ids, palette, from, to, changes);
+                } finally {
+                    pending.addAndGet(-n);
+                }
+            });
+            WITH_WRITES.add(this);
+            if (first) srv.execute(() -> drain(budgetNanos()));
+            return n;
+        }
+        return writeBulkNow(positions, ids, palette, from, to, changes);
+    }
+
+    /**
+     * The run, block by block into its section as {@link #placeFast} does, but with what no block needs for itself done
+     * once: the chunk and section looked up as the run enters them, each palette entry's state worked out once, no
+     * block objects made (the one before is the state's), the chunk marked for saving and our copies of it outdated
+     * once, and mobs asked to re-path once for the run (vanilla asks every loaded mob, for every block). A block entity
+     * on either side, or a block carrying its data, goes vanilla's way. On the server thread.
+     */
+    private int writeBulkNow(long[] positions, int[] ids, Block[] palette, int from, int to, BulkBlockWriter.ChangeSink changes) {
+        int bottom = world.getBottomY(), top = world.getTopY();
+        SideEffects.State lighting = effects.get(SideEffects.Effect.LIGHTING);
+        var light = world.getChunkManager().getLightingProvider();
+        var chunks = world.getChunkManager();
+        BlockState[] states = new BlockState[palette.length];
+        boolean[] carriesData = new boolean[palette.length];
+        BlockPos.Mutable bp = new BlockPos.Mutable();
+        long chunkKey = Long.MIN_VALUE;
+        WorldChunk chunk = null;
+        boolean chunkChanged = false;
+        ChunkSection section = null;
+        int sectionIndex = Integer.MIN_VALUE;
+        BlockState lastOld = null;
+        Block lastOldBlock = null;
+        int handled = 0, wrote = 0;
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+        for (int i = from; i < to; i++) {
+            handled++;
+            long p = positions[i];
+            int id = ids[i];
+            Block block = id >= 0 && id < palette.length ? palette[id] : null;
+            if (block == null) continue;   // nothing to put there
+            int x = PackedPos.unpackX(p), y = PackedPos.unpackY(p), z = PackedPos.unpackZ(p);
+            if (y < bottom || y >= top) continue;
+            BlockState st = states[id];
+            if (st == null) {
+                carriesData[id] = FabricBlockStates.blockEntityNbt(block) != null;
+                BlockState cached = STATE_OF_BLOCK.get(block);
+                st = cached != null ? cached : stateOf(block, new BlockPos3i(x, y, z));
+                if (cached == null && !carriesData[id]) {
+                    if (STATE_OF_BLOCK.size() > STATE_OF_BLOCK_MAX) STATE_OF_BLOCK.clear();
+                    STATE_OF_BLOCK.put(block, st);
+                }
+                states[id] = st;
+            }
+            if (carriesData[id]) {
+                writeOneVanilla(p, x, y, z, block, changes);
+                continue;
+            }
+            long ck = ChunkPos.toLong(x >> 4, z >> 4);
+            if (ck != chunkKey) {
+                if (chunkChanged) chunkWritten(chunk, chunkKey);
+                chunk = world.getChunk(x >> 4, z >> 4);
+                chunkKey = ck;
+                chunkChanged = false;
+                sectionIndex = Integer.MIN_VALUE;
+            }
+            int si = chunk.getSectionIndex(y);
+            if (si != sectionIndex) {
+                section = chunk.getSection(si);
+                sectionIndex = si;
+            }
+            int lx = x & 15, ly = y & 15, lz = z & 15;
+            BlockState old = section.getBlockState(lx, ly, lz);
+            if (old == st) {
+                wrote++;   // already so: nothing to write, nothing to undo
+                continue;
+            }
+            if (old.hasBlockEntity() || st.hasBlockEntity()) {
+                writeOneVanilla(p, x, y, z, block, changes);
+                continue;
+            }
+            boolean wasEmpty = section.isEmpty();
+            section.setBlockState(lx, ly, lz, st);
+            for (Heightmap.Type type : HEIGHTMAPS) chunk.getHeightmap(type).trackUpdate(lx, y, lz, st);
+            bp.set(x, y, z);
+            if (wasEmpty != section.isEmpty()) light.setSectionStatus(bp, section.isEmpty());
+            if (ChunkLightProvider.needsLightUpdate(chunk, bp, old, st)) {
+                chunk.getChunkSkyLight().isSkyLightAccessible(chunk, lx, y, lz);
+                if (lighting == SideEffects.State.ON) light.checkBlock(bp);
+                else if (lighting == SideEffects.State.DELAYED) DeferredLighting.add(world, bp);
+            }
+            chunks.markForUpdate(bp);
+            if (PointOfInterestTypes.isPointOfInterest(old) || PointOfInterestTypes.isPointOfInterest(st)) {
+                world.onBlockChanged(bp.toImmutable(), old, st);   // a bed, a workstation, a portal
+            }
+            chunkChanged = true;
+            wrote++;
+            if (changes != null) {
+                if (old != lastOld) {
+                    lastOld = old;
+                    lastOldBlock = BLOCK_OF_STATE.computeIfAbsent(old, FabricWorldAccess::blockOf);
+                }
+                changes.changed(p, lastOldBlock, block);
+            }
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (z < minZ) minZ = z;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+            if (z > maxZ) maxZ = z;
+        }
+        if (chunkChanged) chunkWritten(chunk, chunkKey);
+        placed.addAndGet(wrote);
+        if (minX <= maxX && effects.on(SideEffects.Effect.ENTITY_AI)) repathMobs(minX, minY, minZ, maxX, maxY, maxZ);
+        return handled;
+    }
+
+    /** One block of a run the vanilla way (block entities, block data), what was there recorded first. */
+    private void writeOneVanilla(long p, int x, int y, int z, Block block, BulkBlockWriter.ChangeSink changes) {
+        BlockPos3i pos = new BlockPos3i(x, y, z);
+        Block before = changes != null ? getBlock(pos) : null;
+        setBlock(pos, block);
+        if (changes != null) changes.changed(p, before, block);
+    }
+
+    /** A chunk a run wrote into: saved with the world, and our copies of it out of date. */
+    private void chunkWritten(WorldChunk chunk, long key) {
+        chunk.setNeedsSaving(true);
+        if (copying) chunkVersions.merge(key, 1L, Long::sum);
+    }
+
+    /** Mobs near a run that are walking a path look for a new one: the run may have walled it off or opened a shorter. */
+    private void repathMobs(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        Box around = new Box(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1).expand(32);
+        for (MobEntity mob : world.getEntitiesByClass(MobEntity.class, around, m -> m.getNavigation().getCurrentPath() != null)) {
+            mob.getNavigation().recalculatePath();
+        }
     }
 
     /**

@@ -431,6 +431,12 @@ public final class EditorInteractionTestHarness {
     public static void register() {
         if (!Boolean.getBoolean("buildpali.editorTest")) return;
         LOGGER.info("[EditorTest] Editor Interaction Regression Harness ENABLED (-Dbuildpali.editorTest=true)");
+        // A run goes on with the window in the background: focus lost opened the pause menu, and a paused integrated
+        // server stops ticking — an edit mid-way stopped where it was (the bench's 4M set "froze" for minutes).
+        // Set in memory each tick, for the harness's run.
+        ClientTickEvents.END_CLIENT_TICK.register(c -> {
+            if (c.options != null) c.options.pauseOnLostFocus = false;
+        });
         ClientTickEvents.END_CLIENT_TICK.register(EditorInteractionTestHarness::tick);
         // a refused command only tells the player, in chat: keep the game messages for the cases to read
         net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {

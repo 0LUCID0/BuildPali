@@ -109,6 +109,28 @@ public final class GlobalBlockPalette {
         return toBlock.get(id);
     }
 
+    private static volatile Block[] snapshot = new Block[0];
+    private static volatile int snapshotBlocks = 0;
+
+    /**
+     * Every block by id, as an array ({@code blocks()[id]}): what a bulk write indexes, instead of a map lookup (and an
+     * Integer) per block. Made again when blocks were added since (an id is taken a moment before its block is stored,
+     * so a slot can still be empty: read it with {@link #getBlock} then).
+     */
+    public static Block[] blocks() {
+        Block[] s = snapshot;
+        int stored = toBlock.size();
+        if (stored == snapshotBlocks && s.length >= nextId.get()) return s;
+        int n = nextId.get();
+        Block[] fresh = new Block[n];
+        for (Map.Entry<Integer, Block> e : toBlock.entrySet()) {
+            if (e.getKey() < n) fresh[e.getKey()] = e.getValue();
+        }
+        snapshot = fresh;
+        snapshotBlocks = stored;
+        return fresh;
+    }
+
     public static String getCanonical(int id) {
         Block b = toBlock.get(id);
         return b == null ? null : b.getId();
@@ -118,6 +140,8 @@ public final class GlobalBlockPalette {
         toId.clear();
         toBlock.clear();
         nextId.set(1);
+        snapshot = new Block[0];
+        snapshotBlocks = 0;
     }
 }
 

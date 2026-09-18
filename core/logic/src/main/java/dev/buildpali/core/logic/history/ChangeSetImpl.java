@@ -6,11 +6,12 @@ import dev.buildpali.api.region.Region;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.EntityData;
+import dev.buildpali.core.logic.edit.operation.BulkBlockWriter;
+import dev.buildpali.core.logic.pos.PackedPos;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 public class ChangeSetImpl implements ChangeSet {
@@ -18,17 +19,20 @@ public class ChangeSetImpl implements ChangeSet {
     private final String description;
     private final String sourceId;
     private final long timestampMillis;
-    private final Map<BlockPos3i, BlockChange> blockChanges;
+    /** Packed (see BlockChangeTable): a big edit's history was three objects and a hash-table insert per block. */
+    private final BlockChangeTable blockChanges;
     private final List<EntityChange> entityChanges;
+    /** Blocks an undo or redo hands a bulk writer at once. */
+    private static final int BULK_RUN = 4096;
 
     public ChangeSetImpl(String description, String sourceId) {
-        this(description, sourceId, System.currentTimeMillis(), new ConcurrentHashMap<>(), new CopyOnWriteArrayList<>());
+        this(description, sourceId, System.currentTimeMillis(), new BlockChangeTable(), new CopyOnWriteArrayList<>());
     }
 
     private ChangeSetImpl(String description,
                           String sourceId,
                           long timestampMillis,
-                          Map<BlockPos3i, BlockChange> blockChanges,
+                          BlockChangeTable blockChanges,
                           List<EntityChange> entityChanges) {
         this.description = Objects.requireNonNull(description);
         this.sourceId = sourceId != null ? sourceId : "unknown";
@@ -42,35 +46,33 @@ public class ChangeSetImpl implements ChangeSet {
                                                long timestampMillis,
                                                Map<BlockPos3i, BlockChange> blocks,
                                                List<EntityChange> entities) {
-        return new ChangeSetImpl(description, sourceId, timestampMillis,
-                new ConcurrentHashMap<>(blocks), new CopyOnWriteArrayList<>(entities));
+        BlockChangeTable table = new BlockChangeTable();
+        for (Map.Entry<BlockPos3i, BlockChange> e : blocks.entrySet()) {
+            BlockPos3i p = e.getKey();
+            table.record(PackedPos.pack(p.getX(), p.getY(), p.getZ()), e.getValue().before, e.getValue().after);
+        }
+        return new ChangeSetImpl(description, sourceId, timestampMillis, table, new CopyOnWriteArrayList<>(entities));
     }
 
     public boolean isEmpty() {
         return blockChanges.isEmpty() && entityChanges.isEmpty();
     }
 
+    /** A block changed; a position changed before keeps its first before and takes the new after. */
     public void recordBlockChange(BlockPos3i pos, Block before, Block after) {
-        // 빠른 경로: 새로운 위치면 putIfAbsent 사용 (락 경합 감소)
-        BlockChange newChange = new BlockChange(before, after);
-        BlockChange existing = blockChanges.putIfAbsent(pos, newChange);
+        blockChanges.record(PackedPos.pack(pos.getX(), pos.getY(), pos.getZ()), before, after);
+    }
 
-        if (existing != null) {
-            // 이미 변경이 기록됨 - 원래 before 유지, after만 업데이트
-            // 같은 위치에 대한 갱신은 드물기 때문에 이 경우만 compute 사용
-            blockChanges.compute(pos, (key, oldChange) -> {
-                if (oldChange == null) {
-                    return newChange;
-                }
-                return new BlockChange(oldChange.before, after);
-            });
-        }
+    /** As {@link #recordBlockChange}, at a PackedPos position (a bulk write's). */
+    public void recordPacked(long packedPos, Block before, Block after) {
+        blockChanges.record(packedPos, before, after);
     }
 
     public void recordEntityChange(EntityChange change) {
         entityChanges.add(change);
     }
 
+    /** The block changes as a read-only map (made on the fly from the packed table). */
     public Map<BlockPos3i, BlockChange> getBlockChangesInternal() {
         return blockChanges;
     }
@@ -86,16 +88,30 @@ public class ChangeSetImpl implements ChangeSet {
 
     @Override
     public void apply(WorldAccess world) {
-        blockChanges.forEach((pos, change) -> world.setBlock(pos, change.after));
+        write(world, false);
         entityChanges.forEach(change -> change.apply(world));
     }
 
     @Override
     public void revert(WorldAccess world) {
-        blockChanges.forEach((pos, change) -> world.setBlock(pos, change.before));
+        write(world, true);
         for (int i = entityChanges.size() - 1; i >= 0; i--) {
             entityChanges.get(i).revert(world);
         }
+    }
+
+    /** Every recorded block's before ({@code back}) or after: a run at a time to a bulk writer, else block by block. */
+    private void write(WorldAccess world, boolean back) {
+        BlockChangeTable.Snapshot s = blockChanges.snapshot();
+        int[] ids = back ? s.before : s.after;
+        if (world instanceof BulkBlockWriter && ((BulkBlockWriter) world).writesInBulk()) {
+            BulkBlockWriter bulk = (BulkBlockWriter) world;
+            for (int from = 0; from < s.size; from += BULK_RUN) {
+                bulk.writeBulk(s.keys, ids, s.palette, from, Math.min(s.size, from + BULK_RUN), null);
+            }
+            return;
+        }
+        for (int e = 0; e < s.size; e++) world.setBlock(s.pos(e), s.palette[ids[e]]);
     }
 
     @Override
@@ -114,22 +130,11 @@ public class ChangeSetImpl implements ChangeSet {
     }
 
     public Region getAffectedRegion() {
-        if (blockChanges.isEmpty()) {
+        int[] b = blockChanges.bounds();
+        if (b == null) {
             return new SimpleRegion(BlockPos3i.ZERO, BlockPos3i.ZERO);
         }
-        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
-        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
-        for (BlockPos3i pos : blockChanges.keySet()) {
-            minX = Math.min(minX, pos.getX());
-            minY = Math.min(minY, pos.getY());
-            minZ = Math.min(minZ, pos.getZ());
-            maxX = Math.max(maxX, pos.getX());
-            maxY = Math.max(maxY, pos.getY());
-            maxZ = Math.max(maxZ, pos.getZ());
-        }
-        BlockPos3i min = new BlockPos3i(minX, minY, minZ);
-        BlockPos3i max = new BlockPos3i(maxX, maxY, maxZ);
-        return new SimpleRegion(min, max);
+        return new SimpleRegion(new BlockPos3i(b[0], b[1], b[2]), new BlockPos3i(b[3], b[4], b[5]));
     }
 
     public static final class BlockChange {

@@ -44,21 +44,52 @@ public class BatchQueueImpl implements BatchQueue {
     private final AtomicInteger maxConcurrent = new AtomicInteger(4);
     private final AtomicInteger msBudgetPerTick = new AtomicInteger(25);
     private final AtomicBoolean running = new AtomicBoolean(true);
-    private final Thread workerThread;
+    /**
+     * Moves queued batches on to the server thread; started by a submit, gone after {@link #IDLE_EXIT_MS} with nothing
+     * to move. Each job makes a queue, and each queue's thread used to poll on for the rest of the session (with a JVM
+     * shutdown hook holding the queue): a thread and a queue more for every edit. Guarded by {@code lifecycle}.
+     */
+    private Thread workerThread;
+    /** Stops the worker at JVM exit; registered only while a worker runs. */
+    private Thread shutdownHook;
+    private final Object lifecycle = new Object();
+    private static final long IDLE_EXIT_MS = 10_000L;
 
     private volatile int rateLimitBps = Integer.MAX_VALUE;
 
     public BatchQueueImpl(Scheduler scheduler, WorldAccess worldAccess) {
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
         this.worldAccess = Objects.requireNonNull(worldAccess, "worldAccess");
-        this.workerThread = new Thread(this::processQueue, "BatchQueue-Worker");
-        this.workerThread.setDaemon(true);
-        this.workerThread.start();
-        try {
-            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+    }
+
+    /** A worker to move what was just queued, unless one is running (or the queue was shut down). */
+    private void ensureWorker() {
+        synchronized (lifecycle) {
+            if (!running.get() || workerThread != null) return;
+            Thread worker = new Thread(this::processQueue, "BatchQueue-Worker");
+            worker.setDaemon(true);
+            workerThread = worker;
+            Thread hook = new Thread(() -> {
                 try { shutdown(); } catch (Throwable ignored) {}
-            }));
-        } catch (Throwable ignored) {}
+            });
+            try {
+                Runtime.getRuntime().addShutdownHook(hook);
+                shutdownHook = hook;
+            } catch (Throwable ignored) {}   // the JVM is already stopping
+            worker.start();
+        }
+    }
+
+    /** The worker is leaving: forget it and its hook, so a later submit starts another. Under {@code lifecycle}. */
+    private void workerGone() {
+        workerThread = null;
+        Thread hook = shutdownHook;
+        shutdownHook = null;
+        if (hook != null && Thread.currentThread() != hook) {
+            try {
+                Runtime.getRuntime().removeShutdownHook(hook);
+            } catch (Throwable ignored) {}   // the JVM is already stopping
+        }
     }
 
     private static final Logger LOG = new Logger();
@@ -71,10 +102,10 @@ public class BatchQueueImpl implements BatchQueue {
         LOG.info("Submitting batch with ID: " + batch.getBatchId() + ", Total blocks: " + packedData.total);
         blocksSubmitted.addAndGet(packedData.total);
 
-        if (packedData.total <= MICRO_BATCH_SIZE) {
-            return submitSingleBatch(batch, packedData);
-        }
-        return submitSplitBatches(batch, packedData);
+        CompletableFuture<BatchResult> result = packedData.total <= MICRO_BATCH_SIZE
+            ? submitSingleBatch(batch, packedData) : submitSplitBatches(batch, packedData);
+        ensureWorker();
+        return result;
     }
 
     @Override
@@ -167,13 +198,47 @@ public class BatchQueueImpl implements BatchQueue {
         this.msBudgetPerTick.set(budget);
     }
 
+    /** Stops the queue for good: its worker, if one runs, and no new one after. */
     public void shutdown() {
         running.set(false);
-        workerThread.interrupt();
+        synchronized (lifecycle) {
+            Thread worker = workerThread;
+            if (worker != null) worker.interrupt();
+            workerGone();
+        }
+    }
+
+    /** Whether a worker thread is running for this queue (tests). */
+    boolean hasWorker() {
+        synchronized (lifecycle) {
+            return workerThread != null;
+        }
     }
 
     protected void onBlockChange(String batchId, BlockPos3i pos, Block before, Block after) {
         LOG.debug("Block changed in batch: " + batchId + ", Position: " + pos + ", From: " + before + ", To: " + after);
+    }
+
+    /**
+     * The palette a bulk write indexes, with every id in {@code ids[start, end)} filled: the shared snapshot, unless it
+     * was taken between an id being handed out and its block being stored (then a copy with those slots looked up).
+     */
+    private static Block[] paletteFor(int[] ids, int start, int end) {
+        Block[] palette = GlobalBlockPalette.blocks();
+        Block[] filled = palette;
+        for (int i = start; i < end; i++) {
+            int id = ids[i];
+            if (id >= 0 && id < filled.length && filled[id] != null) continue;
+            if (filled == palette) filled = java.util.Arrays.copyOf(palette, Math.max(palette.length, id + 1));
+            if (id >= filled.length) filled = java.util.Arrays.copyOf(filled, id + 1);
+            if (id >= 0) filled[id] = GlobalBlockPalette.getBlock(id);
+        }
+        return filled;
+    }
+
+    /** Where a bulk write of {@code batchId}'s blocks says what it changed: null, no one keeps them here. */
+    protected BulkBlockWriter.ChangeSink changeSink(String batchId) {
+        return null;
     }
 
     private PackedBatchData packBatchData(BatchOperation batch) {
@@ -286,17 +351,32 @@ public class BatchQueueImpl implements BatchQueue {
     }
 
     private void processQueue() {
+        long idleSince = System.currentTimeMillis();
         while (running.get()) {
             try {
                 if (activeCount.get() >= maxConcurrent.get()) {
                     synchronized (workerLock) {
                         try { workerLock.wait(20); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
                     }
+                    idleSince = System.currentTimeMillis();
                     continue;
                 }
 
                 QueuedBatch qb = queue.poll(50, TimeUnit.MILLISECONDS);
-                if (qb == null) continue;
+                if (qb == null) {
+                    if (activeCount.get() > 0) {
+                        idleSince = System.currentTimeMillis();
+                    } else if (System.currentTimeMillis() - idleSince > IDLE_EXIT_MS) {
+                        synchronized (lifecycle) {   // a submit offers first, then asks for a worker under this lock
+                            if (queue.isEmpty()) {
+                                if (workerThread == Thread.currentThread()) workerGone();
+                                return;
+                            }
+                        }
+                    }
+                    continue;
+                }
+                idleSince = System.currentTimeMillis();
                 if (qb.batch.isCancelled()) {
                     qb.complete(true, 0, 0, 0);
                     continue;
@@ -308,6 +388,9 @@ public class BatchQueueImpl implements BatchQueue {
             } catch (Exception e) {
                 LOG.error("Error processing batch", e);
             }
+        }
+        synchronized (lifecycle) {
+            if (workerThread == Thread.currentThread()) workerGone();
         }
     }
 
@@ -400,6 +483,21 @@ public class BatchQueueImpl implements BatchQueue {
             ? ((ChunkedBatchOperation) qb.batch).parent.getBatchId() : qb.batch.getBatchId();
         int successCount = 0;
         int failureCount = 0;
+
+        if (worldAccess instanceof BulkBlockWriter && ((BulkBlockWriter) worldAccess).writesInBulk()) {
+            try {
+                successCount = ((BulkBlockWriter) worldAccess).writeBulk(positions, blockIds, paletteFor(blockIds, start, end),
+                    start, end, changeSink(batchId));
+            } catch (Exception e) {
+                LOG.error("Bulk write failed", e);
+            }
+            failureCount = (end - start) - successCount;
+            success.addAndGet(successCount);
+            blocksWritten.addAndGet(successCount);
+            failure.addAndGet(failureCount);
+            if (stats != null && successCount > 0) stats.addCompletedBatch(successCount);
+            return;
+        }
 
         for (int i = start; i < end; i++) {
             long packedPos = positions[i];
