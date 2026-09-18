@@ -363,6 +363,9 @@ public final class HelpRegistry {
         flow("sys info").related("sys threads", "sys report");
         flow("sys gui").related("sys menu");
         flow("sys trace").related("sys report");
+        flow("sys bridge connect").next("sys bridge status").related("sys bridge disconnect");
+        flow("sys bridge disconnect").related("sys bridge connect");
+        flow("sys bridge status").related("sys bridge connect", "sys bridge disconnect");
         flow("sys cs list").next("sys cs run");
         flow("sys cs run").next("sys cs again");
         flow("sys job status").related("sys job list");
