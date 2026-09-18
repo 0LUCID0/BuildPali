@@ -37,6 +37,15 @@ public interface Scheduler {
     CompletableFuture<Void> runLater(Runnable task, int delayTicks);
 
     /**
+     * Run a task on the main thread at the end of the current tick (the next one, if this one's end has passed), however
+     * busy the server is: a task handed to the server's queue in a tick with no time to spare waits up to 3 ticks. For
+     * work that paces itself tick by tick. Default: {@link #runLater(Runnable, int)} one tick on.
+     */
+    default CompletableFuture<Void> runAtTickEnd(Runnable task) {
+        return runLater(task, 1);
+    }
+
+    /**
      * Run a task repeatedly with a fixed delay.
      */
     void runRepeating(Runnable task, int intervalTicks);

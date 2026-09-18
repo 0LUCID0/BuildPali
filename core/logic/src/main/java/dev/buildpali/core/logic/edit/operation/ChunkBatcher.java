@@ -66,6 +66,77 @@ public class ChunkBatcher {
     }
 
     /**
+     * As {@link #batchByChunk}, into {@link PackedBatchOperation}s: each chunk's positions and palette ids go straight into
+     * arrays, chunks in the order they first came. No object per change (batchByChunk made a chunk key and a copy of each
+     * change, and the queue then packed them again), and a block's palette id is looked up once per run of it (a set's
+     * stone), not once per change.
+     */
+    public static List<BatchOperation> packByChunk(
+            List<? extends BatchOperation.BlockChange> changes,
+            String sourceId,
+            int basePriority) {
+
+        Objects.requireNonNull(changes, "changes");
+        Objects.requireNonNull(sourceId, "sourceId");
+
+        Map<Long, Packing> chunks = new LinkedHashMap<>();
+        long lastKey = Long.MIN_VALUE;
+        Packing last = null;
+        dev.buildpali.api.world.Block lastBlock = null;
+        int lastId = 0;
+        for (BatchOperation.BlockChange change : changes) {
+            BlockPos3i p = change.getPosition();
+            int cx = p.getX() >> 4, cz = p.getZ() >> 4;
+            long key = ((long) cx << 32) ^ (cz & 0xFFFFFFFFL);
+            if (last == null || key != lastKey) {
+                last = chunks.get(key);
+                if (last == null) {
+                    last = new Packing(cx, cz);
+                    chunks.put(key, last);
+                }
+                lastKey = key;
+            }
+            dev.buildpali.api.world.Block block = change.getBlock();
+            if (block != lastBlock || lastBlock == null) {
+                lastBlock = block;
+                lastId = dev.buildpali.core.logic.palette.GlobalBlockPalette.getOrCreateId(block);
+            }
+            last.add(dev.buildpali.core.logic.pos.PackedPos.pack(p.getX(), p.getY(), p.getZ()), lastId);
+        }
+
+        List<BatchOperation> batches = new ArrayList<>(chunks.size());
+        for (Packing c : chunks.values()) {
+            String batchId = sourceId + "-chunk-" + c.cx + "-" + c.cz + "-" + SEQUENCE.getAndIncrement();
+            batches.add(new PackedBatchOperation(batchId, sourceId, basePriority,
+                Arrays.copyOf(c.positions, c.size), Arrays.copyOf(c.ids, c.size)));
+        }
+        return batches;
+    }
+
+    /** One chunk's changes being packed. */
+    private static final class Packing {
+        final int cx, cz;
+        long[] positions = new long[256];
+        int[] ids = new int[256];
+        int size;
+
+        Packing(int cx, int cz) {
+            this.cx = cx;
+            this.cz = cz;
+        }
+
+        void add(long pos, int id) {
+            if (size == positions.length) {
+                positions = Arrays.copyOf(positions, size * 2);
+                ids = Arrays.copyOf(ids, size * 2);
+            }
+            positions[size] = pos;
+            ids[size] = id;
+            size++;
+        }
+    }
+
+    /**
      * Groups block changes into fixed-size batches.
      *
      * @param changes input block changes

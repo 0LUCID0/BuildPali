@@ -53,9 +53,9 @@ public final class SessionEditRunner {
         Scheduler scheduler = new FabricScheduler(player.getServer());
         WorldAccess worldAccess = FabricWorldAccess.forPlayer(world, playerId);
         HistoryService history = CommandServices.getHistoryService();
-        BatchQueue batchQueue = history != null
+        BatchQueue batchQueue = ShapeCommandExecutor.withTickBudget(history != null
             ? new HistoryAwareBatchQueue(scheduler, worldAccess, history, true)
-            : new BatchQueueImpl(scheduler, worldAccess);
+            : new BatchQueueImpl(scheduler, worldAccess));
         // patterns see the block they replace and the player (hand, #clipboard, ^type)
         PatternBindings.bindFor(player);
         return new AsyncEditSession(playerId, batchQueue).setPatternEnvironment(worldAccess::getBlock,

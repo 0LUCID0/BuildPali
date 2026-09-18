@@ -78,6 +78,29 @@ class BlockChangeTableTest {
     }
 
     @Test
+    void aPositionWrittenTwiceUndoesToItsFirstBeforeAndRedoesToItsLastAfter() {
+        ChangeSetImpl cs = new ChangeSetImpl("t", "src");
+        BlockPos3i p = new BlockPos3i(-17, 70, 33);
+        cs.recordBlockChange(p, AIR, STONE);
+        cs.recordBlockChange(new BlockPos3i(-16, 70, 33), AIR, STONE);
+        cs.recordBlockChange(p, STONE, DIRT);   // a second shape over the same cell
+        assertEquals(2, cs.size());
+        RecordingBulk world = new RecordingBulk();
+        cs.revert(world);
+        assertEquals(2, world.written.size(), "one write per position");
+        assertEquals(p, world.written.get(1).pos, "an undo goes newest first");
+        assertSame(AIR, world.written.get(1).block);
+        world.written.clear();
+        cs.apply(world);
+        assertSame(DIRT, world.written.get(0).block);
+        // negative coordinates share a section's bits correctly: 16 cells of one section, 16 of the next
+        ChangeSetImpl run = new ChangeSetImpl("t", "src");
+        for (int x = -16; x < 16; x++) run.recordBlockChange(new BlockPos3i(x, -1, -1), AIR, STONE);
+        for (int x = -16; x < 16; x++) run.recordBlockChange(new BlockPos3i(x, -1, -1), STONE, DIRT);
+        assertEquals(32, run.size());
+    }
+
+    @Test
     void blocksWhoseEqualsIsTheIdAloneKeepTheirOwnState() {
         // FabricBlockImpl's equals: the id only. Two stairs apart only in half must still undo to their own state.
         ChangeSetImpl cs = new ChangeSetImpl("t", "src");
@@ -88,8 +111,8 @@ class BlockChangeTableTest {
         cs.recordBlockChange(new BlockPos3i(1, 64, 0), bottom, AIR);
         RecordingBulk world = new RecordingBulk();
         cs.revert(world);
-        assertSame(top, world.written.get(0).block);
-        assertSame(bottom, world.written.get(1).block);
+        assertSame(bottom, world.written.get(0).block);
+        assertSame(top, world.written.get(1).block);
     }
 
     @Test
@@ -100,9 +123,11 @@ class BlockChangeTableTest {
         cs.revert(world);
         assertEquals(10_000, world.written.size());
         assertTrue(world.runs >= 3, "runs of at most 4096: " + world.runs);
-        assertEquals(new BlockPos3i(0, 70, 0), world.written.get(0).pos);
-        assertSame(AIR, world.written.get(0).block);
-        assertSame(DIRT, world.written.get(1).block);
+        // newest first: a column goes back top down, each heightmap search stopping one block lower
+        assertEquals(new BlockPos3i(9_999, 70, -9_999), world.written.get(0).pos);
+        assertSame(DIRT, world.written.get(0).block);
+        assertSame(AIR, world.written.get(1).block);
+        assertEquals(new BlockPos3i(0, 70, 0), world.written.get(9_999).pos);
         world.written.clear();
         cs.apply(world);
         assertEquals(10_000, world.written.size());
@@ -119,7 +144,7 @@ class BlockChangeTableTest {
         cs.revert(world);
         assertEquals(0, world.runs);
         assertEquals(2, world.written.size());
-        assertSame(DIRT, world.written.get(1).block);
+        assertSame(DIRT, world.written.get(0).block, "newest first here too");
     }
 
     @Test

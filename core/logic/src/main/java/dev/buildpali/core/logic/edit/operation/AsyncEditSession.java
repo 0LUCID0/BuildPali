@@ -135,9 +135,6 @@ public class AsyncEditSession {
         synchronized (buffer) {
             buffer.add(new PendingChange(pos, block));
 
-            if (buffer.size() % 100 == 0) {
-                LOGGER.log(Level.FINE, "Buffer size: " + buffer.size());
-            }
 
             if (buffer.size() >= bufferSize) {
                 LOGGER.log(Level.INFO, "Auto-flushing buffer: " + buffer.size() + " blocks");
@@ -450,7 +447,8 @@ public class AsyncEditSession {
         // Create batches synchronously to avoid race condition
         List<BatchOperation> batches;
         if (chunkBatching) {
-            batches = ChunkBatcher.batchByChunk(
+            // packed per chunk as the queue runs them: no object per change on the way
+            batches = ChunkBatcher.packByChunk(
                 toFlush,
                 sourceId,
                 basePriority

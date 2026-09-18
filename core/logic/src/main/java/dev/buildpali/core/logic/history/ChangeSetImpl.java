@@ -100,18 +100,39 @@ public class ChangeSetImpl implements ChangeSet {
         }
     }
 
-    /** Every recorded block's before ({@code back}) or after: a run at a time to a bulk writer, else block by block. */
+    /**
+     * Every recorded block's before ({@code back}) or after: a run at a time to a bulk writer, else block by block.
+     * An undo goes newest first: a column recorded bottom up (a set's loop, y before z) comes back top down, so each
+     * removal's heightmap update finds the new surface one block below instead of searching an emptied column.
+     */
     private void write(WorldAccess world, boolean back) {
         BlockChangeTable.Snapshot s = blockChanges.snapshot();
         int[] ids = back ? s.before : s.after;
         if (world instanceof BulkBlockWriter && ((BulkBlockWriter) world).writesInBulk()) {
             BulkBlockWriter bulk = (BulkBlockWriter) world;
-            for (int from = 0; from < s.size; from += BULK_RUN) {
-                bulk.writeBulk(s.keys, ids, s.palette, from, Math.min(s.size, from + BULK_RUN), null);
+            if (!back) {
+                for (int from = 0; from < s.size; from += BULK_RUN) {
+                    bulk.writeBulk(s.keys, ids, s.palette, from, Math.min(s.size, from + BULK_RUN), null);
+                }
+                return;
+            }
+            for (int end = s.size; end > 0; end -= BULK_RUN) {
+                int from = Math.max(0, end - BULK_RUN);
+                long[] runKeys = new long[end - from];
+                int[] runIds = new int[end - from];
+                for (int i = 0; i < runKeys.length; i++) {
+                    runKeys[i] = s.keys[end - 1 - i];
+                    runIds[i] = ids[end - 1 - i];
+                }
+                bulk.writeBulk(runKeys, runIds, s.palette, 0, runKeys.length, null);
             }
             return;
         }
-        for (int e = 0; e < s.size; e++) world.setBlock(s.pos(e), s.palette[ids[e]]);
+        if (back) {
+            for (int e = s.size - 1; e >= 0; e--) world.setBlock(s.pos(e), s.palette[ids[e]]);
+        } else {
+            for (int e = 0; e < s.size; e++) world.setBlock(s.pos(e), s.palette[ids[e]]);
+        }
     }
 
     @Override

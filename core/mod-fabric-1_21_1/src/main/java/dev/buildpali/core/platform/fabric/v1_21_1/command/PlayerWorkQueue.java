@@ -316,7 +316,15 @@ public class PlayerWorkQueue {
 
     // ========== Progress Tracking ==========
 
+    /**
+     * Jobs whose end came before their registration. A job registers through a server task queued as it starts, which a
+     * busy server runs up to 3 ticks later; an edit's batches run at a tick's end, outside the task queue, so a quick
+     * job could end (and remove itself) first, and the late registration left a "set 0% (0/0)" job listed for good.
+     */
+    private final java.util.Set<String> endedBeforeRegistered = ConcurrentHashMap.newKeySet();
+
     public void registerJob(String jobId, String jobName) {
+        if (endedBeforeRegistered.remove(jobId)) return;   // it has already ended
         activeJobProgress.put(jobId, new JobProgress(jobName));
         try {
             var progressDisplay = BuildPaliCoreFabricMod.getProgressDisplay();
@@ -330,11 +338,10 @@ public class PlayerWorkQueue {
 
     public void updateJobProgress(String jobId, double progress, int completed, int total) {
         JobProgress jp = activeJobProgress.get(jobId);
-        if (jp != null) {
-            jp.progress = progress;
-            jp.completed = completed;
-            jp.total = total;
-        }
+        if (jp == null) return;   // not registered yet, or ended: an update then would list it again
+        jp.progress = progress;
+        jp.completed = completed;
+        jp.total = total;
         try {
             var progressDisplay = BuildPaliCoreFabricMod.getProgressDisplay();
             if (progressDisplay != null) {
@@ -344,7 +351,10 @@ public class PlayerWorkQueue {
     }
 
     public void removeJob(String jobId) {
-        activeJobProgress.remove(jobId);
+        if (activeJobProgress.remove(jobId) == null) {
+            if (endedBeforeRegistered.size() > 256) endedBeforeRegistered.clear();   // ids of jobs that never registered
+            endedBeforeRegistered.add(jobId);
+        }
         try {
             var progressDisplay = BuildPaliCoreFabricMod.getProgressDisplay();
             if (progressDisplay != null) {

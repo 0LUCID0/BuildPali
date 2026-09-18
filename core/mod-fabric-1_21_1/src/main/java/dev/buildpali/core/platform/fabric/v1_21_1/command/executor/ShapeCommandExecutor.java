@@ -53,6 +53,8 @@ public final class ShapeCommandExecutor {
     private static final java.util.regex.Pattern WHITESPACE_PATTERN = java.util.regex.Pattern.compile("\\s+");
     private static final java.util.regex.Pattern ME_WORD_PATTERN = java.util.regex.Pattern.compile("\\bme\\b");
 
+    private static final java.util.concurrent.atomic.AtomicLong SESSION_SEQUENCE = new java.util.concurrent.atomic.AtomicLong();
+
     private ShapeCommandExecutor() {}
 
     public static int execute(CommandContext<ServerCommandSource> ctx, String command) {
@@ -130,7 +132,8 @@ public final class ShapeCommandExecutor {
 
         CompletableFuture.runAsync(() -> {
             final long startTime = System.currentTimeMillis();
-            String sessionId = "shape-" + System.currentTimeMillis() + "-" + player.getName().getString();
+            // numbered: two quick jobs started in the same millisecond had one id (and one entry in the job list)
+            String sessionId = "shape-" + SESSION_SEQUENCE.incrementAndGet() + "-" + System.currentTimeMillis() + "-" + player.getName().getString();
 
             LOGGER.log(Level.INFO, "=== Shape Command Started ===");
             LOGGER.log(Level.INFO, "Command: " + command);
@@ -167,7 +170,8 @@ public final class ShapeCommandExecutor {
                 workQueue.registerPauseFlag(sessionId, isPaused);
                 workQueue.registerBatchQueue(sessionId, batchQueue);
 
-                scheduler.runSync(() -> player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.start", "job", jobName), true));
+                // now, not as a server task: a quick job's end (run at a tick's end) came before it, "started" after "done"
+                player.sendMessage(BuildPaliCoreFabricMod.msg("actionbar.start", "job", jobName), true);
 
                 final AtomicBoolean wasPausedRef = new AtomicBoolean(false);
                 final AtomicReference<ScheduledFuture<?>> speedFutureRef = new AtomicReference<>();
@@ -394,9 +398,17 @@ public final class ShapeCommandExecutor {
     }
 
     private static BatchQueue createBatchQueue(Scheduler scheduler, WorldAccess worldAccess, HistoryService historyService) {
-        if (historyService != null) {
-            return new HistoryAwareBatchQueue(scheduler, worldAccess, historyService, true);
-        }
-        return new BatchQueueImpl(scheduler, worldAccess);
+        BatchQueueImpl queue = historyService != null
+            ? new HistoryAwareBatchQueue(scheduler, worldAccess, historyService, true)
+            : new BatchQueueImpl(scheduler, worldAccess);
+        return withTickBudget(queue);
+    }
+
+    /** The server-thread time per tick edits may use: the config's tickTimeBudgetMs (it never reached the queue). */
+    public static BatchQueueImpl withTickBudget(BatchQueueImpl queue) {
+        Supplier<BuildPaliConfig> config = CommandServices.getConfigSupplier();
+        BuildPaliConfig c = config != null ? config.get() : null;
+        if (c != null) queue.setMsBudgetPerTick(c.getTickTimeBudgetMs());
+        return queue;
     }
 }

@@ -22,8 +22,6 @@ import java.util.concurrent.atomic.AtomicReference;
 public class BatchQueueImpl implements BatchQueue {
 
     private static final int MICRO_BATCH_SIZE = 8192;
-    private static final int MIN_BATCH_SIZE = 2048;
-    private static final long SAFETY_CUTOFF_NANOS = 45L * 1_000_000L;
     private static final long PROGRESS_UPDATE_INTERVAL_MS = 200L;
     private static final double EMA_ALPHA = 0.25;
     private static final int WARMUP_TICKS = 3;
@@ -41,8 +39,10 @@ public class BatchQueueImpl implements BatchQueue {
     /** The edit feeding this queue has handed it everything (AsyncEditSession.commit): blocksSubmitted is its size. */
     private volatile boolean submissionsDone;
     private final Object workerLock = new Object();
-    private final AtomicInteger maxConcurrent = new AtomicInteger(4);
-    private final AtomicInteger msBudgetPerTick = new AtomicInteger(25);
+    /** Batches handed to the pump at once. It was 4, each its own server task: the pipeline moved 4 per few ticks. */
+    private final AtomicInteger maxConcurrent = new AtomicInteger(256);
+    /** Server-thread time per tick for the pump, shared by every queue (see {@link #pump}). */
+    private final AtomicInteger msBudgetPerTick = new AtomicInteger(40);
     private final AtomicBoolean running = new AtomicBoolean(true);
     /**
      * Moves queued batches on to the server thread; started by a submit, gone after {@link #IDLE_EXIT_MS} with nothing
@@ -56,6 +56,19 @@ public class BatchQueueImpl implements BatchQueue {
     private static final long IDLE_EXIT_MS = 10_000L;
 
     private volatile int rateLimitBps = Integer.MAX_VALUE;
+
+    // ---- The pump: batches placed on the server thread, at each tick's end, within a budget ----
+    // Each batch was its own server.execute() task, and a task queued in a busy tick waits up to 3 ticks
+    // (MinecraftServer.canExecute): with 4 batches in flight, an edit moved at a few batches per 3 ticks while the
+    // server thread sat mostly idle (a 1M set spent 3% of its 2.4 s writing). Now one task per tick runs every ready
+    // batch, a range at a time, until the tick's budget is spent, and the rest goes on at the next tick's end.
+    private final java.util.concurrent.ConcurrentLinkedQueue<QueuedBatch> ready = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private final AtomicBoolean pumpScheduled = new AtomicBoolean(false);
+    // the budget is the server's, not one queue's: every queue's pump in a tick shares it (server thread; the lock is
+    // for schedulers that run tasks on other threads, as tests do)
+    private static final Object BUDGET_LOCK = new Object();
+    private static int budgetTick = Integer.MIN_VALUE;
+    private static long budgetUsedNanos;
 
     public BatchQueueImpl(Scheduler scheduler, WorldAccess worldAccess) {
         this.scheduler = Objects.requireNonNull(scheduler, "scheduler");
@@ -216,7 +229,7 @@ public class BatchQueueImpl implements BatchQueue {
     }
 
     protected void onBlockChange(String batchId, BlockPos3i pos, Block before, Block after) {
-        LOG.debug("Block changed in batch: " + batchId + ", Position: " + pos + ", From: " + before + ", To: " + after);
+        if (LOG.debugEnabled) LOG.debug("Block changed in batch: " + batchId + ", Position: " + pos + ", From: " + before + ", To: " + after);
     }
 
     /**
@@ -242,19 +255,30 @@ public class BatchQueueImpl implements BatchQueue {
     }
 
     private PackedBatchData packBatchData(BatchOperation batch) {
-        List<BatchOperation.BlockChange> changes = new ArrayList<>();
+        if (batch instanceof PackedBatchOperation) {   // already packed (an edit's chunk batches): take its arrays
+            PackedBatchOperation p = (PackedBatchOperation) batch;
+            return new PackedBatchData(p.positions, p.ids, p.positions.length);
+        }
+        List<BatchOperation.BlockChange> changes = new ArrayList<>(Math.max(16, batch.getBlockCount()));
         batch.getBlockChanges().forEach(changes::add);
 
         int total = changes.size();
         long[] packedPositions = new long[total];
         int[] blockIds = new int[total];
 
+        Block last = null;
+        int lastId = 0;
         for (int i = 0; i < total; i++) {
             BatchOperation.BlockChange ch = changes.get(i);
             BlockPos3i pos = ch.getPosition();
             packedPositions[i] = PackedPos.pack(pos.getX(), pos.getY(), pos.getZ());
-            blockIds[i] = GlobalBlockPalette.getOrCreateId(ch.getBlock());
-            LOG.debug("Packed block at position: " + pos + ", Block ID: " + blockIds[i]);
+            Block b = ch.getBlock();
+            if (b != last || last == null) {   // a palette key string per change was most of packing
+                last = b;
+                lastId = GlobalBlockPalette.getOrCreateId(b);
+            }
+            blockIds[i] = lastId;
+            if (LOG.debugEnabled) LOG.debug("Packed block at position: " + pos + ", Block ID: " + blockIds[i]);
         }
         return new PackedBatchData(packedPositions, blockIds, total);
     }
@@ -344,6 +368,7 @@ public class BatchQueueImpl implements BatchQueue {
         }
         for (QueuedBatch qb : toRemove) {
             activeBatches.remove(qb.batch.getBatchId());
+            ready.remove(qb);
             activeCount.decrementAndGet();
             qb.complete(markCancelled, 0, 0, 0);
         }
@@ -412,62 +437,76 @@ public class BatchQueueImpl implements BatchQueue {
         qb.ticksElapsed.set(0);
         qb.emaBps.set(0.0);
 
-        scheduler.runSync(() -> {
-            try {
-                long deadline = System.nanoTime() + SAFETY_CUTOFF_NANOS;
-                processBlocks(qb, 0, startTime, stats, new AtomicInteger(0), new AtomicInteger(0), deadline);
-            } catch (Exception e) {
-                finishBatch(qb, startTime, stats, 0, qb.size(), false);
-            }
-        });
+        qb.startTime = startTime;
+        qb.stats = stats;
+        qb.next = 0;
+        ready.add(qb);
+        kick();
     }
 
-    private void processBlocks(QueuedBatch qb, int startIndex, long batchStartTime,
-                               BatchStatsTracker.SourceStats stats, AtomicInteger successCount,
-                               AtomicInteger failureCount, long tickDeadline) {
+    /** The pump at this tick's end, unless it's already due. */
+    private void kick() {
+        if (pumpScheduled.compareAndSet(false, true)) scheduler.runAtTickEnd(this::pump);
+    }
 
-        if (qb.batch.isCancelled()) {
-            finishBatch(qb, batchStartTime, stats, successCount.get(), failureCount.get(), true);
-            return;
-        }
-        if (startIndex >= qb.size()) {
-            finishBatch(qb, batchStartTime, stats, successCount.get(), failureCount.get(), false);
-            return;
-        }
-        if (rateLimitBps == 0 || System.nanoTime() > tickDeadline) {
-            deferProcessingAt(qb, startIndex, batchStartTime, stats, successCount, failureCount);
-            return;
-        }
-
-        qb.ticksElapsed.incrementAndGet();
-        long startNano = System.nanoTime();
-        long targetBudgetNanos = msBudgetPerTick.get() * 1_000_000L;
-
-        int idx = startIndex;
-        int total = qb.size();
-
-        while (idx < total) {
-            if (qb.batch.isCancelled()) {
-                finishBatch(qb, batchStartTime, stats, successCount.get(), failureCount.get(), true);
-                return;
+    /** This tick's budget left, in nanoseconds. A scheduler with no ticks (getCurrentTick 0) gives each run a full one. */
+    private long budgetLeft() {
+        long budget = msBudgetPerTick.get() * 1_000_000L;
+        int tick = scheduler.getCurrentTick();
+        synchronized (BUDGET_LOCK) {
+            if (tick == 0 || tick != budgetTick) {
+                budgetTick = tick;
+                budgetUsedNanos = 0;
             }
-
-            int batchSize = (total - idx) >= MICRO_BATCH_SIZE ? MICRO_BATCH_SIZE : Math.max(MIN_BATCH_SIZE, total - idx);
-            int end = Math.min(idx + batchSize, total);
-
-            processBlockRange(qb, idx, end, successCount, failureCount, stats);
-            idx = end;
-
-            updateProgressDisplay(qb, successCount.get() + failureCount.get());
-
-            long elapsed = System.nanoTime() - startNano;
-            if (elapsed >= targetBudgetNanos || System.nanoTime() >= tickDeadline || elapsed >= SAFETY_CUTOFF_NANOS) {
-                deferProcessingAt(qb, idx, batchStartTime, stats, successCount, failureCount);
-                return;
-            }
+            return budget - budgetUsedNanos;
         }
+    }
 
-        finishBatch(qb, batchStartTime, stats, successCount.get(), failureCount.get(), false);
+    private static void spend(long nanos) {
+        synchronized (BUDGET_LOCK) {
+            budgetUsedNanos += nanos;
+        }
+    }
+
+    /** Ready batches, a range at a time, oldest first, while this tick's budget lasts. On the server thread. */
+    private void pump() {
+        long start = System.nanoTime();
+        try {
+            long allowed = budgetLeft();
+            QueuedBatch qb;
+            while ((qb = ready.peek()) != null) {
+                if (qb.batch.isCancelled()) {
+                    ready.poll();
+                    if (activeBatches.containsKey(qb.batch.getBatchId())) {   // cancelActiveBatches may have ended it
+                        finishBatch(qb, qb.startTime, qb.stats, qb.success.get(), qb.failure.get(), true);
+                    }
+                    continue;
+                }
+                if (rateLimitBps == 0 || System.nanoTime() - start >= allowed) break;   // paused, or the tick is spent
+                int total = qb.size();
+                if (qb.next < total) {
+                    int end = Math.min(qb.next + MICRO_BATCH_SIZE, total);
+                    try {
+                        processBlockRange(qb, qb.next, end, qb.success, qb.failure, qb.stats);
+                    } catch (Exception e) {
+                        LOG.error("Error processing batch", e);
+                        qb.failure.addAndGet(total - qb.next);
+                        end = total;
+                    }
+                    qb.next = end;
+                    qb.ticksElapsed.incrementAndGet();
+                    updateProgressDisplay(qb, qb.success.get() + qb.failure.get());
+                }
+                if (qb.next >= total) {
+                    ready.poll();
+                    finishBatch(qb, qb.startTime, qb.stats, qb.success.get(), qb.failure.get(), false);
+                }
+            }
+        } finally {
+            spend(System.nanoTime() - start);
+            pumpScheduled.set(false);
+            if (!ready.isEmpty()) kick();   // the rest at the next tick's end
+        }
     }
 
     private void processBlockRange(QueuedBatch qb, int start, int end,
@@ -531,18 +570,6 @@ public class BatchQueueImpl implements BatchQueue {
         if (stats != null && successCount > 0) {
             stats.addCompletedBatch(successCount);
         }
-    }
-
-    private void deferProcessingAt(QueuedBatch qb, int resumeIndex, long batchStartTime,
-                                   BatchStatsTracker.SourceStats stats, AtomicInteger success, AtomicInteger failure) {
-        scheduler.runLater(() -> {
-            if (qb.batch.isCancelled()) {
-                finishBatch(qb, batchStartTime, stats, success.get(), failure.get(), true);
-                return;
-            }
-            long newDeadline = System.nanoTime() + SAFETY_CUTOFF_NANOS;
-            processBlocks(qb, resumeIndex, batchStartTime, stats, success, failure, newDeadline);
-        }, 1);
     }
 
     private void updateProgressDisplay(QueuedBatch qb, int processed) {
@@ -632,6 +659,12 @@ public class BatchQueueImpl implements BatchQueue {
         volatile long lastDisplayMillis = 0L;
         volatile boolean warmupDone = false;
         final AtomicReference<Double> emaBps = new AtomicReference<>(0.0);
+        // the pump's place in it
+        volatile int next;
+        volatile long startTime;
+        volatile BatchStatsTracker.SourceStats stats;
+        final AtomicInteger success = new AtomicInteger();
+        final AtomicInteger failure = new AtomicInteger();
 
         QueuedBatch(BatchOperation batch, long[] positions, int[] blockIds) {
             this.batch = batch;
@@ -671,7 +704,8 @@ public class BatchQueueImpl implements BatchQueue {
     }
 
     private static class Logger {
-        private final boolean debugEnabled = Boolean.parseBoolean(System.getProperty("buildpali.debug", "false"));
+        /** Checked before building a debug line: the line was built per block with debug off (a position's toString each). */
+        final boolean debugEnabled = Boolean.parseBoolean(System.getProperty("buildpali.debug", "false"));
 
         private void log(String level, String message) {
             System.out.println(level + ": " + message);

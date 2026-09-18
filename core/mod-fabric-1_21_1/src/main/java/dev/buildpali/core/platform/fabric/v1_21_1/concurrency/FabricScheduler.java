@@ -60,10 +60,18 @@ public class FabricScheduler implements Scheduler {
             }
             tickHandlerRegistered = true;
 
-            // Register tick event just to track tick count
+            // the tick count, and the tasks due at this tick's end
             ServerTickEvents.END_SERVER_TICK.register(s -> {
                 currentTick.incrementAndGet();
+                // only those already queued: a task queueing another runs it next tick
+                for (int n = TICK_END.size(); n > 0; n--) {
+                    Runnable r = TICK_END.poll();
+                    if (r == null) break;
+                    r.run();
+                }
             });
+            // a stopped server's are dropped, not run in the next one
+            net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(s -> TICK_END.clear());
         }
     }
 
@@ -117,6 +125,27 @@ public class FabricScheduler implements Scheduler {
             }, delayMs, TimeUnit.MILLISECONDS);
         }
 
+        return future;
+    }
+
+    /**
+     * Tasks run at the end of the tick they were queued in (see {@link #runAtTickEnd}). server.execute() lets a task
+     * queued in a busy tick wait 3 ticks (MinecraftServer.canExecute): an edit handed the server one batch per task
+     * moved at that pace, a few batches every 3 ticks, with the server thread mostly idle for it.
+     */
+    private static final java.util.concurrent.ConcurrentLinkedQueue<Runnable> TICK_END = new java.util.concurrent.ConcurrentLinkedQueue<>();
+
+    @Override
+    public CompletableFuture<Void> runAtTickEnd(Runnable task) {
+        CompletableFuture<Void> future = new CompletableFuture<>();
+        TICK_END.add(() -> {
+            try {
+                task.run();
+                future.complete(null);
+            } catch (Throwable t) {
+                future.completeExceptionally(t);
+            }
+        });
         return future;
     }
 

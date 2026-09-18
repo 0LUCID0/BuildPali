@@ -25,6 +25,7 @@ import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtString;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Map;
 import java.util.HashMap;
@@ -390,10 +391,18 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
         var chunks = world.getChunkManager();
         BlockState[] states = new BlockState[palette.length];
         boolean[] carriesData = new boolean[palette.length];
+        boolean[] poi = new boolean[palette.length];
         BlockPos.Mutable bp = new BlockPos.Mutable();
         long chunkKey = Long.MIN_VALUE;
         WorldChunk chunk = null;
         boolean chunkChanged = false;
+        // the chunk's heightmaps, looked up once per chunk (Chunk.getHeightmap was a map lookup per block, four times)
+        Heightmap[] heightmaps = new Heightmap[HEIGHTMAPS.length];
+        // the chunk's light checks, handed to the light engine as one task (see checkLight)
+        long[] lightChecks = new long[256];
+        int lightCount = 0;
+        BlockState lastOldPoi = null;
+        boolean oldIsPoi = false;
         ChunkSection section = null;
         int sectionIndex = Integer.MIN_VALUE;
         BlockState lastOld = null;
@@ -419,6 +428,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
                     STATE_OF_BLOCK.put(block, st);
                 }
                 states[id] = st;
+                poi[id] = PointOfInterestTypes.isPointOfInterest(st);
             }
             if (carriesData[id]) {
                 writeOneVanilla(p, x, y, z, block, changes);
@@ -427,10 +437,13 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
             long ck = ChunkPos.toLong(x >> 4, z >> 4);
             if (ck != chunkKey) {
                 if (chunkChanged) chunkWritten(chunk, chunkKey);
+                if (lightCount > 0) checkLight(light, chunkKey, lightChecks, lightCount);
+                lightCount = 0;
                 chunk = world.getChunk(x >> 4, z >> 4);
                 chunkKey = ck;
                 chunkChanged = false;
                 sectionIndex = Integer.MIN_VALUE;
+                for (int h = 0; h < HEIGHTMAPS.length; h++) heightmaps[h] = chunk.getHeightmap(HEIGHTMAPS[h]);
             }
             int si = chunk.getSectionIndex(y);
             if (si != sectionIndex) {
@@ -449,16 +462,24 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
             }
             boolean wasEmpty = section.isEmpty();
             section.setBlockState(lx, ly, lz, st);
-            for (Heightmap.Type type : HEIGHTMAPS) chunk.getHeightmap(type).trackUpdate(lx, y, lz, st);
+            for (Heightmap map : heightmaps) map.trackUpdate(lx, y, lz, st);
             bp.set(x, y, z);
             if (wasEmpty != section.isEmpty()) light.setSectionStatus(bp, section.isEmpty());
             if (ChunkLightProvider.needsLightUpdate(chunk, bp, old, st)) {
                 chunk.getChunkSkyLight().isSkyLightAccessible(chunk, lx, y, lz);
-                if (lighting == SideEffects.State.ON) light.checkBlock(bp);
-                else if (lighting == SideEffects.State.DELAYED) DeferredLighting.add(world, bp);
+                if (lighting == SideEffects.State.ON) {
+                    if (lightCount == lightChecks.length) lightChecks = Arrays.copyOf(lightChecks, lightCount * 2);
+                    lightChecks[lightCount++] = bp.asLong();
+                } else if (lighting == SideEffects.State.DELAYED) {
+                    DeferredLighting.add(world, bp);
+                }
             }
             chunks.markForUpdate(bp);
-            if (PointOfInterestTypes.isPointOfInterest(old) || PointOfInterestTypes.isPointOfInterest(st)) {
+            if (old != lastOldPoi) {
+                lastOldPoi = old;
+                oldIsPoi = PointOfInterestTypes.isPointOfInterest(old);
+            }
+            if (oldIsPoi || poi[id]) {
                 world.onBlockChanged(bp.toImmutable(), old, st);   // a bed, a workstation, a portal
             }
             chunkChanged = true;
@@ -478,9 +499,40 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
             if (z > maxZ) maxZ = z;
         }
         if (chunkChanged) chunkWritten(chunk, chunkKey);
+        if (lightCount > 0) checkLight(light, chunkKey, lightChecks, lightCount);
         placed.addAndGet(wrote);
         if (minX <= maxX && effects.on(SideEffects.Effect.ENTITY_AI)) repathMobs(minX, minY, minZ, maxX, maxY, maxZ);
         return handled;
+    }
+
+    /**
+     * A chunk's light checks as one task for the light engine. Vanilla's checkBlock hands the light thread a task per
+     * block (a lambda, a mailbox message and a wake-up each): a quarter of a bulk write's time. The same checks are made
+     * by the engine's own block and sky light providers, at the same stage (after the chunk's pending light updates), in
+     * a task of ServerLightingProvider.enqueue(x, z) for the chunk: on the light thread.
+     */
+    private static void checkLight(net.minecraft.world.chunk.light.LightingProvider light, long chunkKey, long[] checks, int n) {
+        final long[] positions = Arrays.copyOf(checks, n);
+        if (!(light instanceof net.minecraft.server.world.ServerLightingProvider server)) {
+            BlockPos.Mutable m = new BlockPos.Mutable();
+            for (long p : positions) light.checkBlock(m.set(p));
+            return;
+        }
+        final Thread caller = Thread.currentThread();
+        server.enqueue(ChunkPos.getPackedX(chunkKey), ChunkPos.getPackedZ(chunkKey)).thenRun(() -> {
+            BlockPos.Mutable m = new BlockPos.Mutable();
+            if (Thread.currentThread() == caller) {   // done before we got here: then vanilla's way, from this thread
+                for (long p : positions) server.checkBlock(m.set(p));
+                return;
+            }
+            var blockLight = server.get(net.minecraft.world.LightType.BLOCK);
+            var skyLight = server.get(net.minecraft.world.LightType.SKY);
+            for (long p : positions) {
+                m.set(p);
+                blockLight.checkBlock(m);
+                skyLight.checkBlock(m);
+            }
+        });
     }
 
     /** One block of a run the vanilla way (block entities, block data), what was there recorded first. */

@@ -541,6 +541,75 @@ public final class EditorInteractionTestHarness {
         return -1;
     }
 
+    /** light.fast_matches_vanilla: its step, and each region's light before, built and undone. */
+    private static int lightStep = 0, lightWait = 0, lightQuiet = 0;
+    private static int lightBuiltDiff = -1, lightBuiltChanged = -1, lightUndoneDiffA = -1, lightUndoneDiffB = -1;
+    private static int[] lightBeforeA = new int[0], lightBeforeB = new int[0];
+    /** The light field: the region and 3 blocks around it, 3 below and 2 above. */
+    private static final int LIGHT_FIELD = (REGION + 6) * (REGION + 5) * (REGION + 6);
+
+    /** A stone slab over the region, a stone cube in it and a glowstone: shade, and a light source. */
+    private static void lightShapes(BlockPos r) {
+        runCommand("sel pos1 " + xyz(r.add(0, 9, 0)).replace(',', ' '));
+        runCommand("sel pos2 " + xyz(r.add(REGION - 1, 9, REGION - 1)).replace(',', ' '));
+        runCommand("edit set stone");
+        runCommand("sel pos1 " + xyz(r.add(2, 1, 2)).replace(',', ' '));
+        runCommand("sel pos2 " + xyz(r.add(4, 3, 4)).replace(',', ' '));
+        runCommand("edit set stone");
+        runCommand("sel pos1 " + xyz(r.add(8, 2, 8)).replace(',', ' '));
+        runCommand("sel pos2 " + xyz(r.add(8, 2, 8)).replace(',', ' '));
+        runCommand("edit set glowstone");
+    }
+
+    /** Sky light × 16 + block light for every cell of the light field around region corner {@code r}. */
+    private static int[] lightField(BlockPos r) {
+        return onServer(sv -> {
+            var w = sv.getOverworld();
+            int[] out = new int[LIGHT_FIELD];
+            int i = 0;
+            BlockPos.Mutable p = new BlockPos.Mutable();
+            for (int dx = -3; dx < REGION + 3; dx++)
+                for (int dy = -3; dy < REGION + 2; dy++)
+                    for (int dz = -3; dz < REGION + 3; dz++) {
+                        p.set(r.getX() + dx, r.getY() + dy, r.getZ() + dz);
+                        out[i++] = w.getLightLevel(LightType.SKY, p) * 16 + w.getLightLevel(LightType.BLOCK, p);
+                    }
+            return out;
+        }, new int[0]);
+    }
+
+    private static int diffCount(int[] a, int[] b) {
+        if (a.length != b.length) return Math.max(a.length, b.length);
+        int n = 0;
+        for (int i = 0; i < a.length; i++) if (a[i] != b[i]) n++;
+        return n;
+    }
+
+    /** No light updates waiting for 10 ticks in a row. */
+    private static boolean lightSettled() {
+        boolean pending = onServer(sv -> sv.getOverworld().getChunkManager().getLightingProvider().hasUpdates(), true);
+        lightQuiet = pending ? 0 : lightQuiet + 1;
+        return lightQuiet >= 10;
+    }
+
+    /** isBlock on the integrated server's world (the client's lags behind it). */
+    private static boolean isServerBlock(BlockPos p, String id) {
+        return onServer(sv -> net.minecraft.registry.Registries.BLOCK.getId(sv.getOverworld().getBlockState(p).getBlock()).toString(), "")
+            .equals(id);
+    }
+
+    /** BuildPali's running and waiting jobs, server-wide. */
+    private static int bpJobs() {
+        try {
+            Class<?> q = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue");
+            int active = ((java.util.concurrent.atomic.AtomicInteger) q.getMethod("getServerActiveJobs").invoke(null)).get();
+            int waiting = ((java.util.Queue<?>) q.getMethod("getServerWaitingQueue").invoke(null)).size();
+            return active + waiting;
+        } catch (ReflectiveOperationException e) {
+            return 0;
+        }
+    }
+
     /** chat.pos_feedback_order: where its messages start, its step, and what each step saw. */
     private static int orderMark = 0, orderBarMark = 0, orderStep = 0, orderWait = 0;
     private static long orderT0;
@@ -6595,6 +6664,57 @@ public final class EditorInteractionTestHarness {
                 boolean ok = bigBefore.size() == 10240 && bigStone == 10240 && bigDiff == 0;
                 return (ok ? "PASS " : "FAIL ") + "set stone on a 16x40x16 column in one chunk: " + bigStone + " of " + bigBefore.size()
                     + " stone; after one undo " + bigDiff + " cells differ from before";
+            }, 0));
+
+        // 빠른 편집의 조명 = 바닐라 조명: 같은 모양(석판·돌 큐브·발광석)을 빠른 편집으로 영역 189에, 바닐라 배치로 멀리
+        //     떨어진 영역 201에 짓고 조명이 가라앉은 뒤 모든 칸의 하늘빛·블록빛을 비교한다(빠른 편집은 조명 검사를 청크마다
+        //     한 작업으로 묶어 조명 스레드에 넘긴다). 되돌린 뒤엔 두 영역 모두 짓기 전 조명으로 돌아와야 한다.
+        CASES.add(new Case("light.fast_matches_vanilla", 189,
+            () -> { },
+            () -> {
+                BlockPos a = regionMin(189), b = regionMin(201);
+                lightBeforeA = lightField(a);
+                lightBeforeB = lightField(b);
+                lightStep = 0;
+                lightWait = 0;
+                runCommand("util fast on");
+                lightShapes(a);
+            },
+            () -> { },
+            () -> {
+                BlockPos a = regionMin(189), b = regionMin(201);
+                if (lightStep == 0) {   // A built fast; the setting is read when a job runs, so B waits for A
+                    if ((!isServerBlock(a.add(8, 2, 8), "minecraft:glowstone") || bpJobs() > 0) && ++lightWait < 200) return false;
+                    runCommand("util fast off");
+                    lightShapes(b);
+                    lightStep = 1;
+                    lightWait = 0;
+                    return false;
+                }
+                if (lightStep == 1) {   // B built the vanilla way; light settled
+                    if ((!isServerBlock(b.add(8, 2, 8), "minecraft:glowstone") || bpJobs() > 0) && ++lightWait < 200) return false;
+                    if (!lightSettled()) return false;
+                    int[] fa = lightField(a), fb = lightField(b);
+                    lightBuiltDiff = diffCount(fa, fb);
+                    lightBuiltChanged = diffCount(fa, lightBeforeA);
+                    runCommand("util fast on");
+                    runCommand("history undo block 6");
+                    lightStep = 2;
+                    lightWait = 0;
+                    return false;
+                }
+                if ((isServerBlock(a.add(8, 2, 8), "minecraft:glowstone") || isServerBlock(b.add(8, 2, 8), "minecraft:glowstone") || bpJobs() > 0)
+                        && ++lightWait < 200) return false;
+                if (!lightSettled()) return false;
+                lightUndoneDiffA = diffCount(lightField(a), lightBeforeA);
+                lightUndoneDiffB = diffCount(lightField(b), lightBeforeB);
+                return true;
+            },
+            () -> {
+                boolean ok = lightBuiltChanged > 100 && lightBuiltDiff == 0 && lightUndoneDiffA == 0 && lightUndoneDiffB == 0;
+                return (ok ? "PASS " : "FAIL ") + "cells whose sky/block light differs between the fast build and the vanilla one: "
+                    + lightBuiltDiff + " (of " + LIGHT_FIELD + ", " + lightBuiltChanged + " changed by the build); after undo, "
+                    + "differing from before: fast region " + lightUndoneDiffA + ", vanilla region " + lightUndoneDiffB;
             }, 0));
 
         // 큰 수는 자릿수를 묶어 쓴다: 채팅의 상자 줄과 편집 완료 줄은 1,728 (12³), 좌표는 그대로 (9823 등). GUI 문자열은
