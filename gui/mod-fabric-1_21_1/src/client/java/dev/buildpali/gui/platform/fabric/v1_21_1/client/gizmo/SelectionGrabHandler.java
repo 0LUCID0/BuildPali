@@ -6,7 +6,6 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.modal.DecisionModalScreen;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.text.Text;
@@ -768,21 +767,21 @@ public final class SelectionGrabHandler {
             return CollisionCheckResult.skipped();
         }
 
-        Box srcBox = new Box(
-                Math.min(srcPos1.getX(), srcPos2.getX()),
-                Math.min(srcPos1.getY(), srcPos2.getY()),
-                Math.min(srcPos1.getZ(), srcPos2.getZ()),
-                Math.max(srcPos1.getX(), srcPos2.getX()) + 1,
-                Math.max(srcPos1.getY(), srcPos2.getY()) + 1,
-                Math.max(srcPos1.getZ(), srcPos2.getZ()) + 1
-        );
+        int srcMinX = Math.min(srcPos1.getX(), srcPos2.getX());
+        int srcMaxX = Math.max(srcPos1.getX(), srcPos2.getX());
+        int srcMinY = Math.min(srcPos1.getY(), srcPos2.getY());
+        int srcMaxY = Math.max(srcPos1.getY(), srcPos2.getY());
+        int srcMinZ = Math.min(srcPos1.getZ(), srcPos2.getZ());
+        int srcMaxZ = Math.max(srcPos1.getZ(), srcPos2.getZ());
 
         int collisions = 0;
         BlockPos.Mutable mutable = new BlockPos.Mutable();
         for (int x = minX; x <= maxX; x++) {
             for (int y = minY; y <= maxY; y++) {
                 for (int z = minZ; z <= maxZ; z++) {
-                    if (srcBox.contains(x + 0.5, y + 0.5, z + 0.5)) {
+                    if (x >= srcMinX && x <= srcMaxX
+                            && y >= srcMinY && y <= srcMaxY
+                            && z >= srcMinZ && z <= srcMaxZ) {
                         continue;
                     }
                     mutable.set(x, y, z);

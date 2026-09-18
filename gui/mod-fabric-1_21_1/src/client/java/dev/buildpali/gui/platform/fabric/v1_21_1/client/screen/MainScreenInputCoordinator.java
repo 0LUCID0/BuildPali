@@ -18,7 +18,11 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.EditorKeyActions;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.dock.DockZoneManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.focus.FocusManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionOverlapPolicyManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
+import net.minecraft.text.Text;
 import net.minecraft.client.gui.widget.EditBoxWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 
@@ -222,6 +226,27 @@ public final class MainScreenInputCoordinator {
         if (keyCode == GLFW.GLFW_KEY_K && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) { // Ctrl+K
             screen.openCommandPalette();
             return true;
+        }
+
+        if (keyCode == GLFW.GLFW_KEY_G && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) { // Ctrl+G: Cycle grid snap
+            if (!textInputFocused() && !AiChatView.isChatInputFocused() && !modalCoordinator.isAnyModalOpen()) {
+                EditorState s = EditorState.get();
+                s.selectedGridSnap = (s.selectedGridSnap + 1) % 4;
+                EditorConfigPersistenceManager.autoSaveSettings();
+                String[] snapLabels = new String[] { "1.0 Block", "0.5 Block", "2.0 Blocks", "4.0 Blocks" };
+                s.showToast(Text.translatable("gui.gizmo.toast.grid_snap", snapLabels[s.selectedGridSnap]).getString(), false);
+                return true;
+            }
+        }
+
+        if (keyCode == GLFW.GLFW_KEY_O && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0) { // Ctrl+O: Cycle overlap policy
+            if (!textInputFocused() && !AiChatView.isChatInputFocused() && !modalCoordinator.isAnyModalOpen()) {
+                EditorState s = EditorState.get();
+                var nextPolicy = SelectionOverlapPolicyManager.next(s.overlapResolutionPolicy);
+                SelectionOverlapPolicyManager.persist(nextPolicy);
+                s.showToast(Text.translatable("gui.gizmo.toast.overlap_policy", SelectionOverlapPolicyManager.label(nextPolicy)).getString(), false);
+                return true;
+            }
         }
 
         if (keyCode == GLFW.GLFW_KEY_F1 || (keyCode == GLFW.GLFW_KEY_SLASH && (modifiers & GLFW.GLFW_MOD_SHIFT) != 0)) {

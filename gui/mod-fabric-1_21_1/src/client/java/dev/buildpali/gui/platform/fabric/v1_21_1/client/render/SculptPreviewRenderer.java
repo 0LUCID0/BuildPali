@@ -17,7 +17,6 @@ import net.minecraft.registry.Registries;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
@@ -283,8 +282,7 @@ public final class SculptPreviewRenderer {
 
         switch (shape != null ? shape.toLowerCase(Locale.ROOT) : "sphere") {
             case "cube" -> {
-                Box box = new Box(cx - r, cy - r, cz - r, cx + r, cy + r, cz + r);
-                WorldRenderer.drawBox(matrices, lines, box, cr, cg, cb, ca);
+                WorldRenderer.drawBox(matrices, lines, cx - r, cy - r, cz - r, cx + r, cy + r, cz + r, cr, cg, cb, ca);
             }
             case "cylinder" -> {
                 // Top, bottom, center horizontal rings
@@ -303,8 +301,7 @@ public final class SculptPreviewRenderer {
                 drawCircleRing(matrices, lines, cx, cy, cz, r, 1, cr, cg, cb, ca); // XY (vertical)
                 drawCircleRing(matrices, lines, cx, cy, cz, r, 2, cr, cg, cb, ca); // YZ (vertical)
                 // Subtle bounding box
-                Box box = new Box(cx - r, cy - r, cz - r, cx + r, cy + r, cz + r);
-                WorldRenderer.drawBox(matrices, lines, box, cr, cg, cb, 0.15f);
+                WorldRenderer.drawBox(matrices, lines, cx - r, cy - r, cz - r, cx + r, cy + r, cz + r, cr, cg, cb, 0.15f);
             }
         }
     }

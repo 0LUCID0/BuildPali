@@ -2546,5 +2546,10 @@
   "gui.action_studio.status_step": "단계 [%d/%d] 실행됨",
   "gui.action_studio.status_all": "총 %d개 활성 액션 카드 일괄 실행 완료!",
   "gui.action_studio.status_card_added": "액션 카드 추가됨: %s",
-  "gui.action_studio.no_seq_selected": "선택된 시퀀스 없음"
+  "gui.action_studio.no_seq_selected": "선택된 시퀀스 없음",
+  "gui.gizmo.overlap.always_allow": "항상 허용",
+  "gui.gizmo.overlap.always_cancel": "항상 취소",
+  "gui.gizmo.overlap.ask": "확인 묻기",
+  "gui.gizmo.toast.grid_snap": "그리드 스냅: %s",
+  "gui.gizmo.toast.overlap_policy": "겹침 정책: %s"
 }

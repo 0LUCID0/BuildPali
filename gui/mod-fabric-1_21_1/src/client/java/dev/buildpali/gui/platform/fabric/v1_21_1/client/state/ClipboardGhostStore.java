@@ -44,7 +44,9 @@ public final class ClipboardGhostStore {
      *                  to the blocks, or off when empty); false for a drag snapshot
      */
     public static void setBlocks(Map<BlockPos, Integer> blocks, boolean clipboard) {
-        Map<BlockPos, Integer> map = blocks != null ? blocks : Collections.emptyMap();
+        Map<BlockPos, Integer> map = (blocks != null && !blocks.isEmpty())
+                ? Map.copyOf(blocks)
+                : Collections.emptyMap();
         if (!clipboard) {
             DRAG.set(map);
             return;
@@ -55,12 +57,19 @@ public final class ClipboardGhostStore {
         }
         // The preview used to switch on only after a GUI copy (which knew the selection's
         // size), so a loaded blueprint or a CLI copy never showed; the map is the truth.
-        int w = 0, h = 0, d = 0;
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
         for (BlockPos p : map.keySet()) {
-            w = Math.max(w, p.getX() + 1);
-            h = Math.max(h, p.getY() + 1);
-            d = Math.max(d, p.getZ() + 1);
+            minX = Math.min(minX, p.getX());
+            minY = Math.min(minY, p.getY());
+            minZ = Math.min(minZ, p.getZ());
+            maxX = Math.max(maxX, p.getX());
+            maxY = Math.max(maxY, p.getY());
+            maxZ = Math.max(maxZ, p.getZ());
         }
+        int w = map.isEmpty() ? 0 : Math.max(maxX + 1, maxX - minX + 1);
+        int h = map.isEmpty() ? 0 : Math.max(maxY + 1, maxY - minY + 1);
+        int d = map.isEmpty() ? 0 : Math.max(maxZ + 1, maxZ - minZ + 1);
         final int fw = w, fh = h, fd = d;
         Runnable apply = () -> {
             if (fw > 0) EditorState.get().setClipboard(fw, fh, fd);

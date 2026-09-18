@@ -63,6 +63,8 @@ public final class BuildPaliKeybindCheatSheetModal {
         SHORTCUTS.add(new ShortcutItem("edit", "Flip Selection on Facing Axis", "F"));
         SHORTCUTS.add(new ShortcutItem("edit", "Focus Selection Pivot Center", "G"));
         SHORTCUTS.add(new ShortcutItem("edit", "Deselect Selection Box", "Ctrl + D"));
+        SHORTCUTS.add(new ShortcutItem("edit", "Cycle 3D Grid Snap Unit", "Ctrl + G"));
+        SHORTCUTS.add(new ShortcutItem("edit", "Cycle Overlap Resolution Policy", "Ctrl + O"));
 
         // 3. 전역 및 인터페이스
         SHORTCUTS.add(new ShortcutItem("system", "Cycle Active Panel Focus", "F6"));

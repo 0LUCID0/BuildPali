@@ -2546,6 +2546,11 @@
   "gui.action_studio.status_step": "Executed step [%d/%d]",
   "gui.action_studio.status_all": "Executed all %d action cards!",
   "gui.action_studio.status_card_added": "Action card added: %s",
-  "gui.action_studio.no_seq_selected": "No sequence selected"
+  "gui.action_studio.no_seq_selected": "No sequence selected",
+  "gui.gizmo.overlap.always_allow": "Always Allow",
+  "gui.gizmo.overlap.always_cancel": "Always Cancel",
+  "gui.gizmo.overlap.ask": "Ask",
+  "gui.gizmo.toast.grid_snap": "Grid Snap: %s",
+  "gui.gizmo.toast.overlap_policy": "Overlap Policy: %s"
 }
 
