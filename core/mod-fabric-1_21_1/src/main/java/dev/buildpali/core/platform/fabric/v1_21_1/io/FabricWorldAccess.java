@@ -96,7 +96,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
     // world.getBlockState() off the server thread hands the chunk lookup to it and waits, every call: edit replace
     // read a million blocks that way (61 s for 1M, set took 9). A read copies its chunk on the server thread once
     // and reads the copy; a write of ours to that chunk (versions) makes the next read copy it again.
-    private record ChunkCopy(long version, int bottomSection,
+    private record ChunkCopy(long key, long version, int bottomSection,
                              List<PalettedContainer<BlockState>> sections,
                              Map<BlockPos, NbtCompound> blockEntities) {}
     private final Map<Long, ChunkCopy> chunkCopies = Collections.synchronizedMap(new java.util.LinkedHashMap<>(64, 0.75f, true) {
@@ -109,6 +109,21 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
     private final Map<Long, Long> chunkVersions = new java.util.concurrent.ConcurrentHashMap<>();
     /** Set before the first copy is taken: from then on every write counts (before, there's nothing to outdate). */
     private volatile boolean copying = false;
+    /** The copy the last read used: most reads are in the chunk the one before was in. */
+    private volatile ChunkCopy lastCopy;
+
+    // ---- Reading ahead (prefetch) ----
+    // A walk reading a whole box (edit replace) still waited on the server once per chunk, and a busy server runs a task
+    // up to 3 ticks late: most of a 1M replace. Told the box, the chunks are copied ahead of the walk, in its order,
+    // COPY_GROUP to a server task, READ_AHEAD chunks ahead. Only chunks already loaded: loading one stays with the
+    // walk's own read (a group loading chunks could hold a tick up).
+    private static final int READ_AHEAD = 64;
+    private static final int COPY_GROUP = 16;
+    private long[] aheadOrder = new long[0];
+    private final Map<Long, Integer> aheadIndex = new HashMap<>();
+    private int aheadAsked;
+    private final Map<Long, java.util.concurrent.CompletableFuture<ChunkCopy>> copiesComing =
+        new java.util.concurrent.ConcurrentHashMap<>();
 
     /** Physics on: for reading, and for writers with no player to ask. */
     public FabricWorldAccess(ServerWorld world) {
@@ -200,25 +215,94 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
         return ChunkPos.toLong(x >> 4, z >> 4);
     }
 
-    /** The chunk around {@code bp} as it is now, copied on the server thread (or our copy, if no write of ours has passed it). */
+    /**
+     * The chunk around {@code bp} as it is now, copied on the server thread: our copy if no write of ours has passed it,
+     * one read ahead ({@link #prefetch}), or one taken now.
+     */
     private ChunkCopy chunkCopy(BlockPos bp) {
         long key = chunkKey(bp.getX(), bp.getZ());
+        long version = chunkVersions.getOrDefault(key, 0L);
+        ChunkCopy last = lastCopy;
+        if (last != null && last.key() == key && last.version() == version) return last;
         ChunkCopy copy = chunkCopies.get(key);
-        if (copy != null && copy.version() == chunkVersions.getOrDefault(key, 0L)) return copy;
-        int cx = bp.getX() >> 4, cz = bp.getZ() >> 4;
-        copying = true;
-        copy = world.getServer().submit(() -> {
-            WorldChunk chunk = world.getChunk(cx, cz);
-            List<PalettedContainer<BlockState>> sections = new ArrayList<>();
-            for (ChunkSection s : chunk.getSectionArray()) sections.add(s.getBlockStateContainer().copy());
-            Map<BlockPos, NbtCompound> bes = new HashMap<>();
-            for (Map.Entry<BlockPos, BlockEntity> e : chunk.getBlockEntities().entrySet()) {
-                bes.put(e.getKey(), e.getValue().createNbtWithId(world.getRegistryManager()));
+        if (copy == null || copy.version() != version) {
+            copy = null;
+            java.util.concurrent.CompletableFuture<ChunkCopy> coming = copiesComing.remove(key);
+            if (coming != null) {
+                synchronized (aheadIndex) {   // the next chunks asked for before this one is waited on
+                    Integer at = aheadIndex.get(key);
+                    if (at != null) askAhead(at);
+                }
+                ChunkCopy ahead = coming.join();
+                if (ahead != null && ahead.version() == chunkVersions.getOrDefault(key, 0L)) copy = ahead;
             }
-            return new ChunkCopy(chunkVersions.getOrDefault(key, 0L), world.getBottomSectionCoord(), sections, bes);
-        }).join();
-        chunkCopies.put(key, copy);
+            if (copy == null) {
+                int cx = bp.getX() >> 4, cz = bp.getZ() >> 4;
+                copying = true;
+                copy = world.getServer().submit(() -> copyOf(world.getChunk(cx, cz), key)).join();
+            }
+            chunkCopies.put(key, copy);
+        }
+        lastCopy = copy;
         return copy;
+    }
+
+    /** The chunk's blocks and block entities, at our current version of it. On the server thread. */
+    private ChunkCopy copyOf(WorldChunk chunk, long key) {
+        List<PalettedContainer<BlockState>> sections = new ArrayList<>();
+        for (ChunkSection s : chunk.getSectionArray()) sections.add(s.getBlockStateContainer().copy());
+        Map<BlockPos, NbtCompound> bes = new HashMap<>();
+        for (Map.Entry<BlockPos, BlockEntity> e : chunk.getBlockEntities().entrySet()) {
+            bes.put(e.getKey(), e.getValue().createNbtWithId(world.getRegistryManager()));
+        }
+        return new ChunkCopy(key, chunkVersions.getOrDefault(key, 0L), world.getBottomSectionCoord(), sections, bes);
+    }
+
+    /** Copies the box's chunks ahead of a walk reading it (see the fields above). Off the server thread only. */
+    @Override
+    public void prefetch(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        var srv = world.getServer();
+        if (srv == null || srv.isOnThread()) return;   // on it, reads are straight from the world
+        long columns = (long) ((maxX >> 4) - (minX >> 4) + 1) * ((maxZ >> 4) - (minZ >> 4) + 1);
+        if (columns <= 0 || columns > 1_000_000) return;
+        long[] order = new long[(int) columns];
+        int k = 0;
+        for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {
+            for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) order[k++] = ChunkPos.toLong(cx, cz);
+        }
+        copying = true;   // from the first copy on, our writes outdate copies
+        synchronized (aheadIndex) {
+            aheadOrder = order;
+            aheadIndex.clear();
+            for (int i = 0; i < order.length; i++) aheadIndex.put(order[i], i);
+            aheadAsked = 0;
+            askAhead(0);
+        }
+    }
+
+    /** Copies asked for, a group at a time, up to READ_AHEAD chunks past the walk's {@code at}-th. Holding aheadIndex. */
+    private void askAhead(int at) {
+        var srv = world.getServer();
+        while (aheadAsked < aheadOrder.length && aheadAsked <= at + READ_AHEAD) {
+            long[] group = Arrays.copyOfRange(aheadOrder, aheadAsked, Math.min(aheadOrder.length, aheadAsked + COPY_GROUP));
+            aheadAsked += group.length;
+            List<java.util.concurrent.CompletableFuture<ChunkCopy>> futures = new ArrayList<>(group.length);
+            for (long key : group) {
+                java.util.concurrent.CompletableFuture<ChunkCopy> f = new java.util.concurrent.CompletableFuture<>();
+                copiesComing.put(key, f);
+                futures.add(f);
+            }
+            srv.execute(() -> {
+                for (int j = 0; j < group.length; j++) {
+                    ChunkCopy copy = null;
+                    try {
+                        WorldChunk chunk = world.getChunkManager().getWorldChunk(ChunkPos.getPackedX(group[j]), ChunkPos.getPackedZ(group[j]));
+                        if (chunk != null) copy = copyOf(chunk, group[j]);   // not loaded: the walk's read loads it
+                    } catch (Throwable ignored) {}
+                    futures.get(j).complete(copy);
+                }
+            });
+        }
     }
 
     /** The biome at {@code pos}, for biome masks ($plains). */

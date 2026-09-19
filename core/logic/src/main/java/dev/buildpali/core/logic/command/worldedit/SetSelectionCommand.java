@@ -63,6 +63,9 @@ public class SetSelectionCommand implements SelectionCommand {
 
         SelectionCommandContext.SelectionBounds bounds = context.getBounds();
         int[] blockCount = {0};
+        if (pattern.readsCurrentBlock() && context.getWorldAccess() != null) {   // ^type reads each block it replaces
+            context.getWorldAccess().prefetch(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ());
+        }
 
         // Fill selection with pattern, a section at a time: a section the fill covers is replaced whole
         PackedPos.forEachBySection(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ(),

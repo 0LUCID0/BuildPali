@@ -89,6 +89,8 @@ public class ReplaceSelectionCommand implements SelectionCommand {
 
         SelectionCommandContext.SelectionBounds bounds = context.getBounds();
         int[] replacedCount = {0};
+        // the walk reads every block: the world copies its chunks ahead of it (a wait per chunk was most of a replace)
+        context.getWorldAccess().prefetch(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ());
 
         // a section at a time (see PackedPos.forEachBySection): a section whose every block matches is replaced whole
         PackedPos.forEachBySection(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX(), bounds.maxY(), bounds.maxZ(),

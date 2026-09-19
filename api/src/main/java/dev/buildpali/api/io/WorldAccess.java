@@ -66,6 +66,14 @@ public interface WorldAccess {
     void flush();
 
     /**
+     * About to read the blocks of this box, chunk column by chunk column (x, then z; the order a cuboid walked a
+     * section at a time reads them). A world whose reads wait on something per chunk (a server thread) can fetch the
+     * chunks ahead of the reads. By default, nothing.
+     */
+    default void prefetch(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+    }
+
+    /**
      * Spawn an entity in the world.
      */
     default void spawnEntity(EntityData entity) {
