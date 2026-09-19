@@ -47,10 +47,12 @@ public class RecipeViewportPanelView {
             card.gap(2);
 
             card.child(Components.label(Text.literal("§6" + block.getName().getString() + " §8(" + id.getPath() + ")")));
-            card.child(Components.label(Text.literal("§7Pos: §f" + target.getX() + ", " + target.getY() + ", " + target.getZ())));
-            card.child(Components.label(Text.literal("§7Hardness: §f" + block.getHardness() + " §7| Blast: §f" + block.getBlastResistance())));
-            card.child(Components.label(Text.literal("§7Opaque: §f" + state.isOpaque() + " §7| Solid: §f" + state.isSolidBlock(mc.world, target))));
-            card.child(Components.label(Text.literal("§7Luminance: §e" + state.getLuminance())));
+            card.child(Components.label(Text.literal("§7" + GuiText.tr("gui.panel.viewport3d.pos", target.getX(), target.getY(), target.getZ()).getString())));
+            card.child(Components.label(Text.literal("§7" + Text.translatable("gui.panel.viewport3d.hardness", "§f" + block.getHardness() + "§7",
+                "§f" + block.getBlastResistance()).getString())));
+            card.child(Components.label(Text.literal("§7" + Text.translatable("gui.panel.viewport3d.opaque", "§f" + yesNo(state.isOpaque()) + "§7",
+                "§f" + yesNo(state.isSolidBlock(mc.world, target))).getString())));
+            card.child(Components.label(Text.literal("§7" + Text.translatable("gui.panel.viewport3d.light", "§e" + state.getLuminance()).getString())));
             content.child(card);
 
             content.child(separator());
@@ -89,54 +91,49 @@ public class RecipeViewportPanelView {
         } else {
             content.child(infoLabel(Text.translatable("gui.panel.common.no_target").getString()));
         }
+        content.child(infoLabel(GuiText.tr("gui.panel.recipes.material", material()).getString()));
 
         content.child(separator());
         content.child(sectionHeader("🏛 " + Text.translatable("gui.panel.recipes.pillar_title").getString()));
         content.child(buildSliderRow(Text.translatable("gui.panel.recipes.height").getString(), 3, 24, recipePillarHeight, v -> recipePillarHeight = v));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_pillar").getString(), b -> {
-            if (target != null) {
-                CommandBuilder.sendCommand("gen cylinder 1 " + recipePillarHeight + " -p " + target.getX() + "," + target.getY() + "," + target.getZ());
-                EditorState.get().showToast(Text.translatable("gui.toast.recipe_built", "Pillar").getString(), false);
-            } else {
-                EditorState.get().showToast(Text.translatable("gui.panel.common.no_target").getString(), true);
-            }
-        }));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_pillar").getString(), b -> build("pillar", recipePillarHeight, 0)));
 
         content.child(separator());
         content.child(sectionHeader("⛩ " + Text.translatable("gui.panel.recipes.arch_title").getString()));
         content.child(buildSliderRow(Text.translatable("gui.panel.recipes.span").getString(), 3, 15, recipeArchSpan, v -> recipeArchSpan = v));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_arch").getString(), b -> {
-            if (target != null) {
-                CommandBuilder.sendCommand("gen torus " + (recipeArchSpan / 2) + " 1 -p " + target.getX() + "," + target.getY() + "," + target.getZ());
-                EditorState.get().showToast(Text.translatable("gui.toast.recipe_built", "Arch").getString(), false);
-            } else {
-                EditorState.get().showToast(Text.translatable("gui.panel.common.no_target").getString(), true);
-            }
-        }));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_arch").getString(), b -> build("arch", recipeArchSpan, 0)));
 
         content.child(separator());
         content.child(sectionHeader("🌀 " + Text.translatable("gui.panel.recipes.spiral_title").getString()));
         content.child(buildSliderRow(Text.translatable("gui.panel.recipes.radius").getString(), 2, 8, recipeSpiralRadius, v -> recipeSpiralRadius = v));
         content.child(buildSliderRow(Text.translatable("gui.panel.recipes.height").getString(), 4, 30, recipeSpiralHeight, v -> recipeSpiralHeight = v));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_spiral").getString(), b -> {
-            if (target != null) {
-                CommandBuilder.sendCommand("gen spiral " + recipeSpiralRadius + " " + recipeSpiralHeight + " -p " + target.getX() + "," + target.getY() + "," + target.getZ());
-                EditorState.get().showToast(Text.translatable("gui.toast.recipe_built", "Spiral Staircase").getString(), false);
-            } else {
-                EditorState.get().showToast(Text.translatable("gui.panel.common.no_target").getString(), true);
-            }
-        }));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_spiral").getString(), b -> build("spiral", recipeSpiralRadius, recipeSpiralHeight)));
 
         content.child(separator());
         content.child(sectionHeader("🏰 " + Text.translatable("gui.panel.recipes.wall_title").getString()));
         content.child(buildSliderRow(Text.translatable("gui.panel.recipes.length").getString(), 5, 50, recipeWallLength, v -> recipeWallLength = v));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_wall").getString(), b -> {
-            if (target != null) {
-                CommandBuilder.sendCommand("gen wall " + recipeWallLength + " -p " + target.getX() + "," + target.getY() + "," + target.getZ());
-                EditorState.get().showToast(Text.translatable("gui.toast.recipe_built", "Fortress Wall").getString(), false);
-            } else {
-                EditorState.get().showToast(Text.translatable("gui.panel.common.no_target").getString(), true);
-            }
-        }));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.recipes.build_wall").getString(), b -> build("wall", recipeWallLength, 0)));
+    }
+
+    private static String yesNo(boolean v) {
+        return Text.translatable(v ? "gui.common.yes" : "gui.common.no").getString();
+    }
+
+    /** The editor's block (the palette's pick), stone when none is picked. */
+    private static String material() {
+        String block = EditorState.get().brushBlock;
+        return block == null || block.isBlank() ? "minecraft:stone" : block;
+    }
+
+    /** Builds {@code kind} on the block aimed at when clicked. */
+    private static void build(String kind, int a, int b) {
+        BlockPos at = CommandContextHelper.getCrosshairTarget();
+        if (at == null) {
+            EditorState.get().showToast(Text.translatable("gui.panel.common.no_target").getString(), true);
+            return;
+        }
+        CommandBuilder.sendRecipeCommand(kind, a, b, material(), at);
+        EditorState.get().showToast(Text.translatable("gui.toast.recipe_built",
+            Text.translatable("gui.panel.recipes." + kind + "_title")).getString(), false);
     }
 }

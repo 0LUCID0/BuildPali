@@ -887,6 +887,9 @@ public final class EditorInteractionTestHarness {
 
     private record Result(String name, boolean applied, boolean restored, String detail) {}
 
+    /** The way the player looked when gen.recipe_arch_wall built (arches and walls follow it). */
+    private static String recipeFacing = "north";
+
     private static BlockPos regionMin(int idx) {
         return anchor.add((idx % PER_ROW) * SPACING, 0, (idx / PER_ROW) * SPACING);
     }
@@ -3048,6 +3051,10 @@ public final class EditorInteractionTestHarness {
                     for (boolean rerun : new boolean[]{false, true}) {
                         CommandBuilder.sendHistoryRestoreCommand(rerun, 60, 0, new BlockPos(0, 64, 0));
                         CommandBuilder.sendHistoryRestoreCommand(rerun, 60, 0, null);
+                    }
+                    // the recipe structures
+                    for (String kind : new String[]{"pillar", "arch", "spiral", "wall"}) {
+                        CommandBuilder.sendRecipeCommand(kind, 5, 8, "minecraft:stone_bricks", new BlockPos(0, 64, 0));
                     }
                 } finally {
                     GuiEditorPackets.auditTap = null;
@@ -8459,6 +8466,70 @@ public final class EditorInteractionTestHarness {
                         + " there put the gold back"
                     : "FAIL goldBack=" + goldBack + " emeraldKept=" + emeraldKept;
             }, 4));
+
+        // 레시피 구조물 — Gemini 의 버튼은 없는 gen cylinder / torus / spiral / wall -p 를 보냈다. 이제 /bp gen
+        //     recipe: 조준한 블록 위에 3x3 받침·머리와 한 칸 기둥몸의 기둥, 가운데 기둥을 돌며 재료의 계단(참나무
+        //     판자 → 참나무 계단)이 네 방향을 보는 나선 계단.
+        CASES.add(new Case("gen.recipe_pillar_spiral", 198,
+            () -> {},
+            () -> {
+                BlockPos r = regionMin(198);
+                CommandBuilder.sendRecipeCommand("pillar", 6, 0, "minecraft:stone_bricks", r.add(2, 0, 2));
+                CommandBuilder.sendRecipeCommand("spiral", 2, 6, "minecraft:oak_planks", r.add(8, 0, 3));
+            },
+            () -> {
+                BlockPos r = regionMin(198);
+                boolean base = serverHas(r.add(1, 1, 1), "minecraft:stone_bricks") && serverHas(r.add(3, 1, 3), "minecraft:stone_bricks");
+                boolean shaft = serverHas(r.add(2, 3, 2), "minecraft:stone_bricks") && !serverHas(r.add(3, 3, 2), "minecraft:stone_bricks");
+                boolean capital = serverHas(r.add(1, 6, 3), "minecraft:stone_bricks");
+                boolean column = serverHas(r.add(8, 1, 3), "minecraft:oak_planks") && serverHas(r.add(8, 6, 3), "minecraft:oak_planks");
+                String facings = onServer(server -> {
+                    var w = server.getOverworld();
+                    java.util.Set<String> out = new java.util.TreeSet<>();
+                    for (BlockPos q : BlockPos.iterate(r.add(6, 1, 1), r.add(10, 6, 5))) {
+                        var st = w.getBlockState(q);
+                        if (st.isOf(net.minecraft.block.Blocks.OAK_STAIRS)) {
+                            out.add(st.get(net.minecraft.state.property.Properties.HORIZONTAL_FACING).asString());
+                        }
+                    }
+                    return String.join(",", out);
+                }, "");
+                boolean turns = facings.split(",").length == 4;
+                return (base && shaft && capital && column && turns)
+                    ? "PASS a pillar with its 3x3 base and capital on a one-block shaft; a spiral round an oak column whose"
+                        + " oak stairs face " + facings
+                    : "FAIL base=" + base + " shaft=" + shaft + " capital=" + capital + " column=" + column + " stairs=" + facings;
+            }, 2));
+
+        // 아치와 성벽은 보는 방향을 따른다: 아치는 가로질러(다리 둘, 아래는 비어 있고, 꼭대기 쐐기돌), 성벽은
+        //     앞으로 다섯 칸, 한 칸 걸러 총안.
+        CASES.add(new Case("gen.recipe_arch_wall", 199,
+            () -> {},
+            () -> {
+                BlockPos r = regionMin(199);
+                recipeFacing = MC.player.getHorizontalFacing().asString();
+                CommandBuilder.sendRecipeCommand("arch", 7, 0, "minecraft:stone_bricks", r.add(6, 0, 6));
+                CommandBuilder.sendRecipeCommand("wall", 5, 0, "minecraft:cobblestone", r.add(6, 0, 6));
+            },
+            () -> {
+                BlockPos c = regionMin(199).add(6, 1, 6);
+                net.minecraft.util.math.Direction f = net.minecraft.util.math.Direction.byName(recipeFacing);
+                if (f == null) return "FAIL facing " + recipeFacing;
+                net.minecraft.util.math.Direction right = f.rotateYClockwise();
+                boolean legs = serverHas(c.offset(right, 3), "minecraft:stone_bricks")
+                    && serverHas(c.offset(right, -3).up(2), "minecraft:stone_bricks");
+                boolean open = serverHas(c.offset(right, 1).up(2), "minecraft:air") && serverHas(c.offset(right, -1), "minecraft:air");
+                boolean keystone = serverHas(c.up(6), "minecraft:stone_bricks");
+                boolean wall = serverHas(c.offset(f, 4).up(3), "minecraft:cobblestone") && serverHas(c.offset(f, 1), "minecraft:cobblestone");
+                boolean merlons = serverHas(c.offset(f, 2).up(4), "minecraft:cobblestone")
+                    && serverHas(c.offset(f, 1).up(4), "minecraft:air") && serverHas(c.offset(f, 4).up(4), "minecraft:cobblestone");
+                boolean notBehind = serverHas(c.offset(f, -1), "minecraft:air");
+                return (legs && open && keystone && wall && merlons && notBehind)
+                    ? "PASS facing " + recipeFacing + ": an arch across it on two legs, open underneath, keystone on top; a wall"
+                        + " five blocks ahead with merlons on every other block"
+                    : "FAIL facing=" + recipeFacing + " legs=" + legs + " open=" + open + " keystone=" + keystone
+                        + " wall=" + wall + " merlons=" + merlons + " notBehind=" + notBehind;
+            }, 2));
 
         // 작업 모니터 — Gemini 의 모달은 가짜 작업 세 개와 고정 TPS 20.0 을 보여 주고, 버튼은 없는 명령을 보냈다.
         //     이제 서버의 작업 목록: 바닐라 배치로 큰 상자를 채우는 작업을 서버에서 멈춰 두고 모니터를 열면, 그 작업이

@@ -11,6 +11,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgume
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.CurveCommandHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.GenExecutionHelper;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.MeshDeformCommandHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.RecipeCommandHandler;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
@@ -62,6 +63,37 @@ public final class GenCommands {
         return feature
             ? VanillaGeneration.placeFeature(player, id, at)
             : VanillaGeneration.placeStructure(player, id, at);
+    }
+
+    /** {@code <pattern> [x y z [facing]]} after a recipe's sizes {@code a} (and {@code b}). */
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<ServerCommandSource, String> recipeTail(
+            String kind, String a, String b, boolean faces) {
+        var tail = CommandManager.argument("pattern", PatternArgumentType.pattern())
+            .executes(ctx -> placeRecipe(ctx, kind, a, b, null, null));
+        var z = CommandManager.argument("z", IntegerArgumentType.integer())
+            .executes(ctx -> placeRecipe(ctx, kind, a, b, GenExecutionHelper.getCoords(ctx), null));
+        if (faces) {
+            z.then(CommandManager.argument("facing", StringArgumentType.word())
+                .suggests((ctx, builder) -> {
+                    for (String f : new String[]{"north", "south", "east", "west"}) builder.suggest(f);
+                    return builder.buildFuture();
+                })
+                .executes(ctx -> placeRecipe(ctx, kind, a, b, GenExecutionHelper.getCoords(ctx),
+                    StringArgumentType.getString(ctx, "facing"))));
+        }
+        return tail.then(CommandManager.argument("x", IntegerArgumentType.integer())
+            .then(CommandManager.argument("y", IntegerArgumentType.integer()).then(z)));
+    }
+
+    private static int placeRecipe(CommandContext<ServerCommandSource> ctx, String kind, String a, String b,
+                                   int[] coords, String facing) {
+        if (facing != null && !java.util.List.of("north", "south", "east", "west").contains(facing)) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.gen.recipe.facing", "facing", facing));
+            return 0;
+        }
+        return RecipeCommandHandler.place(ctx, kind, IntegerArgumentType.getInteger(ctx, a),
+            b == null ? 0 : IntegerArgumentType.getInteger(ctx, b), PatternArgumentType.getPattern(ctx, "pattern"),
+            coords == null ? null : new BlockPos(coords[0], coords[1], coords[2]), facing);
     }
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> bp, CommandDispatcher<ServerCommandSource> dispatcher) {
@@ -303,6 +335,26 @@ public final class GenCommands {
                             .executes(ctx -> GenExecutionHelper.executeCaves(ctx,
                                 DoubleArgumentType.getDouble(ctx, "density"),
                                 GenExecutionHelper.getCoords(ctx))))))));
+
+        // /bp gen recipe pillar <height> <pattern> [x y z], arch <span> <pattern> [x y z [facing]],
+        //     spiral <radius> <height> <pattern> [x y z], wall <length> <pattern> [x y z [facing]] — the
+        //     editor's recipe structures, one undoable edit
+        LiteralArgumentBuilder<ServerCommandSource> recipe = CommandManager.literal("recipe")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "recipe"));
+        recipe.then(CommandManager.literal("pillar")
+            .then(CommandManager.argument("height", IntegerArgumentType.integer(3, 64))
+                .then(recipeTail("pillar", "height", null, false))));
+        recipe.then(CommandManager.literal("arch")
+            .then(CommandManager.argument("span", IntegerArgumentType.integer(3, 63))
+                .then(recipeTail("arch", "span", null, true))));
+        recipe.then(CommandManager.literal("spiral")
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(2, 16))
+                .then(CommandManager.argument("height", IntegerArgumentType.integer(2, 128))
+                    .then(recipeTail("spiral", "radius", "height", false)))));
+        recipe.then(CommandManager.literal("wall")
+            .then(CommandManager.argument("length", IntegerArgumentType.integer(2, 256))
+                .then(recipeTail("wall", "length", null, true))));
+        gen.then(recipe);
 
         // ========== CURVE (Catmull-Rom spline) ==========
 

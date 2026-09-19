@@ -233,7 +233,7 @@ public final class HelpRegistry {
         // ---- gen
         for (String g : new String[]{"maze", "generate", "generatebiome", "heightmap", "layers"}) flow("gen " + g).prev("sel");
         for (String g : new String[]{"maze", "generate", "generatebiome", "heightmap", "layers", "image", "feature", "structure",
-                "surface", "blob", "ores", "tree", "ore", "noise", "caves"}) {
+                "surface", "blob", "ores", "tree", "ore", "noise", "caves", "recipe"}) {
             flow("gen " + g).next("history undo");
         }
         flow("gen generate").related("gen generatebiome", "util calc");

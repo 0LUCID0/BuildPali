@@ -152,6 +152,20 @@ public class CommandBuilder {
             + (at == null ? " sel" : " " + Math.max(0, radius) + " " + at.getX() + " " + at.getY() + " " + at.getZ()));
     }
 
+    /**
+     * One of /bp gen recipe's structures (pillar, arch, spiral, wall) in {@code material}, standing
+     * on {@code at}; an arch or a wall faces the way the player looks. {@code b} is a spiral's height.
+     */
+    public static void sendRecipeCommand(String kind, int a, int b, String material, BlockPos at) {
+        var player = net.minecraft.client.MinecraftClient.getInstance().player;
+        String facing = player == null ? "north" : player.getHorizontalFacing().asString();
+        String block = material == null || material.isBlank() ? "stone" : CommandContextHelper.patternToken(material);
+        BlockPos base = at.up();
+        sendCommand("gen recipe " + kind + " " + a + ("spiral".equals(kind) ? " " + b : "") + " " + block
+            + " " + base.getX() + " " + base.getY() + " " + base.getZ()
+            + ("arch".equals(kind) || "wall".equals(kind) ? " " + facing : ""));
+    }
+
     public static void sendCopyCommandWithTracking() {
         GuiEditorPackets.op("copy");
         EditorState f = EditorState.get();
