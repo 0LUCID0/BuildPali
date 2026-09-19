@@ -141,7 +141,9 @@ public final class EditorCameraManager {
                                   boolean up, boolean down, boolean boost, float dt) {
         if (!active) return;
 
-        float speed = flightSpeed * (boost ? 2.5f : 1.0f) * 15.0f * dt;
+        // boost: the settings' sprint multiplier (2.0-8.0, 2.5 by default)
+        float boostBy = (float) Math.max(1.0, Math.min(8.0, EditorState.get().shiftSpeedMultiplier));
+        float speed = flightSpeed * (boost ? boostBy : 1.0f) * 15.0f * dt;
 
         float yawRad = (float) Math.toRadians(yaw);
         float pitchRad = (float) Math.toRadians(pitch);

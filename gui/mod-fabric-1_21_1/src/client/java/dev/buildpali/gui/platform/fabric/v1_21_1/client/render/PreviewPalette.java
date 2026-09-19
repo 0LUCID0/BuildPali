@@ -1,13 +1,35 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.render;
 
 /**
- * Single accent color for every in-world editor preview — tool outline, ghost
- * fill, bounding box, selection box, clipboard. Only the alpha varies, so the
- * whole editor speaks one visual language (matches the GUI accent {@code #4A9EFF}).
+ * Colours of the in-world editor previews. The selection box and the ghosts (shape, brush and
+ * paste previews, their boxes) take the theme settings' two colours, #4A9EFF, the GUI accent, by
+ * default; the brush circle and sculpt preview keep the accent. Only the alpha varies by use.
  */
 public final class PreviewPalette {
 
     private PreviewPalette() {}
+
+    /** The selection box colour (theme settings), red / green / blue 0-1. */
+    public static float selectionR() { return channel(sel(), 16); }
+    public static float selectionG() { return channel(sel(), 8); }
+    public static float selectionB() { return channel(sel(), 0); }
+
+    /** The ghost preview colour (theme settings), red / green / blue 0-1. */
+    public static float ghostR() { return channel(ghost(), 16); }
+    public static float ghostG() { return channel(ghost(), 8); }
+    public static float ghostB() { return channel(ghost(), 0); }
+
+    private static int sel() {
+        return dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().selectionBoxColor;
+    }
+
+    private static int ghost() {
+        return dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState.get().hologramColor;
+    }
+
+    private static float channel(int argb, int shift) {
+        return ((argb >> shift) & 0xFF) / 255f;
+    }
 
     /** GUI accent (#4A9EFF). */
     public static final float R = 0.290f;

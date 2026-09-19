@@ -28,27 +28,12 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
  */
 public final class BuildingSettingsPanel implements SettingsCategoryPanel {
 
-    private String[] getModeOptions() {
-        return new String[] {
-            Text.translatable("gui.settings.build.mode.opt1").getString(),
-            Text.translatable("gui.settings.build.mode.opt2").getString()
-        };
-    }
-
     private String[] getSnapOptions() {
         return new String[] {
             Text.translatable("gui.settings.build.snap.opt1").getString(),
             Text.translatable("gui.settings.build.snap.opt2").getString(),
             Text.translatable("gui.settings.build.snap.opt3").getString(),
             Text.translatable("gui.settings.build.snap.opt4").getString()
-        };
-    }
-
-    private String[] getPatternOptions() {
-        return new String[] {
-            Text.translatable("gui.settings.build.pattern.opt1").getString(),
-            Text.translatable("gui.settings.build.pattern.opt2").getString(),
-            Text.translatable("gui.settings.build.pattern.opt3").getString()
         };
     }
 
@@ -63,23 +48,6 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         // ── 아코디언 섹션 1: 블록 배치 & 3D 그리드 스냅 ──
         AccordionSection accSnap = new AccordionSection(Text.translatable("gui.settings.build.sec.snap").getString(), true);
         FlowLayout bodySnap = accSnap.getBody();
-
-        // 1-1. 기본 배치 방식 토글 (콤보박스)
-        FlowLayout modeRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        modeRow.verticalAlignment(VerticalAlignment.CENTER);
-        modeRow.gap(6);
-        var modeLbl = Components.label(Text.translatable("gui.settings.build.mode.label")).color(Color.ofArgb(0xFFCCCCCC));
-        tooltip(modeLbl, Text.translatable("gui.settings.build.mode.tip"));
-        modeRow.child(modeLbl);
-        var modeCombo = createCombobox(getModeOptions(), state.selectedBuildMode, idx -> state.selectedBuildMode = idx);
-        tooltip(modeCombo, Text.translatable("gui.settings.build.mode.combo_tip"));
-        modeRow.child(w(modeCombo));
-        bodySnap.child(modeRow);
-
-        // 1-2. 고정 설치 거리 슬라이더
-        var reachRow = buildSliderRow(Text.translatable("gui.settings.build.reach.label").getString(), 1, 50, (int) Math.round(state.fixedPlaceDistance), Text.translatable("gui.settings.build.reach.unit").getString(), v -> state.fixedPlaceDistance = v);
-        tooltip(reachRow, Text.translatable("gui.settings.build.reach.tip"));
-        bodySnap.child(reachRow);
 
         // 1-3. 3D 그리드 스냅 단위 (콤보박스)
         FlowLayout snapRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -105,26 +73,12 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         tooltip(brushSlider, Text.translatable("gui.settings.build.brush_radius.tip"));
         bodyBrush.child(brushSlider);
 
-        // 2-2. 패턴 채우기 모드 (콤보박스)
-        FlowLayout patternRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        patternRow.verticalAlignment(VerticalAlignment.CENTER);
-        patternRow.gap(6);
-        var patternLbl = Components.label(Text.translatable("gui.settings.build.pattern.label")).color(Color.ofArgb(0xFFCCCCCC));
-        tooltip(patternLbl, Text.translatable("gui.settings.build.pattern.tip"));
-        patternRow.child(patternLbl);
-        var patternCombo = createCombobox(getPatternOptions(), state.selectedPattern, idx -> state.selectedPattern = idx);
-        tooltip(patternCombo, Text.translatable("gui.settings.build.pattern.combo_tip"));
-        patternRow.child(w(patternCombo));
-        bodyBrush.child(patternRow);
 
         panel.child(accBrush.getContainer());
 
         // ── 아코디언 섹션 3: 히스토리 & Undo 백업 한도 ──
         AccordionSection accHistory = new AccordionSection(Text.translatable("gui.settings.build.sec.history").getString(), false);
         FlowLayout bodyHistory = accHistory.getBody();
-        var undoLbl = Components.label(Text.translatable("gui.settings.build.undo.label")).color(Color.ofArgb(0xFFCCCCCC));
-        tooltip(undoLbl, Text.translatable("gui.settings.build.undo.tip"));
-        bodyHistory.child(undoLbl);
         
         FlowLayout ghostRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
         ghostRow.verticalAlignment(VerticalAlignment.CENTER);
@@ -181,6 +135,10 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         // ── 아코디언 섹션 4: 🧩 Core 모듈 엔진 & 성능 예산 (Core Engine & Performance) ──
         AccordionSection accCore = new AccordionSection(Text.translatable("gui.settings.core.sec.engine").getString(), true);
         FlowLayout bodyCore = accCore.getBody();
+        // what the core and AI modules read from their config files: applied when the settings close
+        var fileNote = Components.label(Text.translatable("gui.settings.file_note")).color(Color.ofArgb(0xFF999999));
+        fileNote.horizontalSizing(Sizing.fill(100));
+        bodyCore.child(fileNote);
 
         // 4-1. 완드 도구 아이템 ID (Wand Item ID)
         FlowLayout wandRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -310,45 +268,6 @@ public final class BuildingSettingsPanel implements SettingsCategoryPanel {
         fallbackRow.child(w(fallbackInput));
         bodyCore.child(fallbackRow);
 
-        // 4-12 ~ 4-14. 작업 피드백 체크박스 그룹
-        FlowLayout progRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        progRow.verticalAlignment(VerticalAlignment.CENTER);
-        progRow.gap(6);
-        var progCheck = Components.checkbox(Text.translatable("gui.settings.core.progress_bar.check"));
-        progCheck.checked(state.showProgressBar);
-        progCheck.onChanged(val -> {
-            state.showProgressBar = val;
-            EditorConfigPersistenceManager.syncWithCoreBackend(state);
-        });
-        tooltip(progCheck, Text.translatable("gui.settings.core.progress_bar.tip"));
-        progRow.child(w(progCheck));
-        bodyCore.child(progRow);
-
-        FlowLayout actionRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        actionRow.verticalAlignment(VerticalAlignment.CENTER);
-        actionRow.gap(6);
-        var actionCheck = Components.checkbox(Text.translatable("gui.settings.core.actionbar.check"));
-        actionCheck.checked(state.showActionBarProgress);
-        actionCheck.onChanged(val -> {
-            state.showActionBarProgress = val;
-            EditorConfigPersistenceManager.syncWithCoreBackend(state);
-        });
-        tooltip(actionCheck, Text.translatable("gui.settings.core.actionbar.tip"));
-        actionRow.child(w(actionCheck));
-        bodyCore.child(actionRow);
-
-        FlowLayout soundRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        soundRow.verticalAlignment(VerticalAlignment.CENTER);
-        soundRow.gap(6);
-        var soundCheck = Components.checkbox(Text.translatable("gui.settings.core.sound.check"));
-        soundCheck.checked(state.playSoundOnComplete);
-        soundCheck.onChanged(val -> {
-            state.playSoundOnComplete = val;
-            EditorConfigPersistenceManager.syncWithCoreBackend(state);
-        });
-        tooltip(soundCheck, Text.translatable("gui.settings.core.sound.tip"));
-        soundRow.child(w(soundCheck));
-        bodyCore.child(soundRow);
 
         panel.child(accCore.getContainer());
 

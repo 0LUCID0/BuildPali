@@ -52,6 +52,7 @@ public final class GhostBlockRenderer {
 
     private static void render(WorldRenderContext context) {
         EditorState f = EditorState.get();
+        if (!f.ghostPreview) return;   // the building settings' "Live ghost preview" is off
 
         // ── 도형 / 구·교체·패턴 브러시 반투명 고스트 미리보기 ──
         boolean brushSphere = "left_brush".equals(f.activeTool)
@@ -280,7 +281,7 @@ public final class GhostBlockRenderer {
         try {
             Tessellator tess = Tessellator.getInstance();
             BufferBuilder bb = tess.begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
-            float r = PreviewPalette.R, g = PreviewPalette.G, b = PreviewPalette.B, a = PreviewPalette.A_GHOST;
+            float r = PreviewPalette.ghostR(), g = PreviewPalette.ghostG(), b = PreviewPalette.ghostB(), a = PreviewPalette.A_GHOST;
             // 12 edges of the box
             // Bottom square
             bb.vertex(m,x1,y1,z1).color(r,g,b,a); bb.vertex(m,x2,y1,z1).color(r,g,b,a);
@@ -306,7 +307,7 @@ public final class GhostBlockRenderer {
         float x1 = base.getX(), y1 = base.getY(), z1 = base.getZ();
         float x2 = x1 + w, y2 = y1 + h, z2 = z1 + d;
 
-        float r = PreviewPalette.R, g = PreviewPalette.G, b = PreviewPalette.B, a = PreviewPalette.A_FILL;
+        float r = PreviewPalette.ghostR(), g = PreviewPalette.ghostG(), b = PreviewPalette.ghostB(), a = PreviewPalette.A_FILL;
         try {
             Tessellator tess = Tessellator.getInstance();
             BufferBuilder bb = tess.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
@@ -465,7 +466,7 @@ public final class GhostBlockRenderer {
         Vec3d camPos = context.camera().getPos();
 
         // Pos1 = 빨강, Pos2 = 파랑
-        float r = PreviewPalette.R, g = PreviewPalette.G, b = PreviewPalette.B;
+        float r = PreviewPalette.ghostR(), g = PreviewPalette.ghostG(), b = PreviewPalette.ghostB();
         float a = PreviewPalette.A_GHOST;
 
         RenderSystem.enableBlend();
@@ -549,12 +550,12 @@ public final class GhostBlockRenderer {
             // 기둥 — 서버가 log 를 놓을 정확한 좌표 (통일 액센트)
             for (int[] p : shape.trunk) {
                 renderBlock(bb, matrix, p[0], p[1], p[2],
-                        PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_GHOST);
+                        PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_GHOST);
             }
             // 캐노피 — 서버가 leaf 를 놓을 정확한 좌표
             for (int[] p : shape.leaves) {
                 renderBlock(bb, matrix, p[0], p[1], p[2],
-                        PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_FILL + 0.10f);
+                        PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_FILL + 0.10f);
             }
 
             BuiltBuffer built = bb.end();

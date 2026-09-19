@@ -44,11 +44,6 @@
  *       <li><strong>Key Methods:</strong> <code>buildPanel()</code>, <code>isListening()</code>, <code>handleRebindKey()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link Models3DioSettingsPanel}</strong> - Category 5: 3D 모델, 스키매틱 변환 & I/O 입출력 설정 패널 (EditorState 영구 바인딩)
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>buildPanel()</code></li>
- *     </ul>
- *   </li>
  *   <li><strong>{@link ModuleInfoSettingsPanel}</strong> - ℹ Category 8: BuildPali 서브모듈 동적 버전 및 런타임 매트릭스 패널
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>buildPanel()</code></li>
@@ -60,11 +55,6 @@
  *     </ul>
  *   </li>
  *   <li><strong>{@link SettingsCategoryPanel}</strong> - ⚙ 설정창 개별 카테고리 패널 인터페이스 (SRP)
- *   </li>
- *   <li><strong>{@link TerrainSettingsPanel}</strong> - ⛰ Category 4: 지형 생성, 절차적 노이즈 알고리즘 & 수면 설정 패널 (EditorState 영구 바인딩)
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>buildPanel()</code></li>
- *     </ul>
  *   </li>
  *   <li><strong>{@link UiThemeSettingsPanel}</strong> - Category 1: 2D IDE 패널 + 3D 월드 커스텀 Hex/팔레트 색상 피커 패널
  *     <ul>

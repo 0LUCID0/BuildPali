@@ -46,15 +46,17 @@ public final class BuildPaliSettingsModal {
     private Map<String, BuildPaliKeybindingManager.KeySnapshot> originalKeySnapshot;
     private final java.util.List<ButtonComponent> catButtons = new java.util.ArrayList<>();
 
+    /** The pages, in the order of the list on the left. */
+    public static final int CAT_KEYS = 0, CAT_THEME = 1, CAT_CAMERA = 2, CAT_BUILD = 3, CAT_AI = 4, CAT_BRIDGE = 5,
+            CAT_ABOUT = 6;
+
     private static final String[][] CATEGORY_KEYWORDS = {
             {"keymap", "hotkey", "blender", "worldedit", "vscode", "binding", "onboarding", "keys"},
-            {"ui", "theme", "scale", "color", "hex", "dark", "light"},
-            {"camera", "fov", "speed", "noclip", "freecam", "orbit", "isometric", "pivot"},
-            {"building", "snap", "brush", "pattern", "gizmo", "overlap", "ghost"},
-            {"terrain", "noise", "seed", "perlin", "simplex", "sealevel", "erosion"},
-            {"3d", "model", "schematic", "schem", "nbt", "litematica", "obj", "voxel", "io"},
-            {"ai", "agent", "llm", "ollama", "qwen", "claude", "gpt", "api", "url", "prompt"},
-            {"performance", "gpu", "instancing", "fps", "thread", "worker", "gc", "memory", "culling"},
+            {"ui", "theme", "scale", "color", "hex", "dark", "light", "selection", "ghost"},
+            {"camera", "speed", "freecam", "flight", "ctrl"},
+            {"building", "snap", "brush", "gizmo", "overlap", "ghost", "wand", "history", "undo", "clipboard"},
+            {"ai", "agent", "llm", "ollama", "qwen", "claude", "gemini", "gpt", "api", "key", "url", "prompt"},
+            {"bridge", "websocket", "external", "editor"},
             {"module", "version", "buildpali", "license", "info", "about"}
     };
 
@@ -62,8 +64,6 @@ public final class BuildPaliSettingsModal {
     private final SettingsCategoryPanel uiThemePanel = new UiThemeSettingsPanel();
     private final SettingsCategoryPanel cameraPanel = new CameraSettingsPanel();
     private final SettingsCategoryPanel buildingPanel = new BuildingSettingsPanel();
-    private final SettingsCategoryPanel terrainPanel = new TerrainSettingsPanel();
-    private final SettingsCategoryPanel models3DioPanel = new Models3DioSettingsPanel();
     private final SettingsCategoryPanel aiAgentPanel = new AiAgentSettingsPanel();
     private final SettingsCategoryPanel performancePanel = new PerformanceSettingsPanel();
     private final SettingsCategoryPanel moduleInfoPanel = new ModuleInfoSettingsPanel(this::setCategory);
@@ -79,7 +79,7 @@ public final class BuildPaliSettingsModal {
     public BuildPaliSettingsModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose, int initialCategory) {
         this.mainScreen = mainScreen;
         this.onClose = onClose;
-        this.selectedCategory = Math.max(0, Math.min(initialCategory, 8));
+        this.selectedCategory = Math.max(0, Math.min(initialCategory, CAT_ABOUT));
     }
 
     public FlowLayout buildModal() {
@@ -147,15 +147,13 @@ public final class BuildPaliSettingsModal {
         catPanel.gap(1);
         catButtons.clear();
 
-        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.keys").getString(), 0)));
-        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.theme").getString(), 1)));
-        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.camera").getString(), 2)));
-        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.build").getString(), 3)));
-        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.terrain").getString(), 4)));
-        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.schematic").getString(), 5)));
-        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.ai").getString(), 6)));
-        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.perf").getString(), 7)));
-        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.about").getString(), 8)));
+        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.keys").getString(), CAT_KEYS)));
+        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.theme").getString(), CAT_THEME)));
+        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.camera").getString(), CAT_CAMERA)));
+        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.build").getString(), CAT_BUILD)));
+        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.ai").getString(), CAT_AI)));
+        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.perf").getString(), CAT_BRIDGE)));
+        catPanel.child(w(catBtn(Text.translatable("gui.settings.cat.about").getString(), CAT_ABOUT)));
 
         var catScroll = Containers.verticalScroll(Sizing.fixed(130), Sizing.fill(100), catPanel);
         catScroll.scrollStep(24);
@@ -333,15 +331,13 @@ public final class BuildPaliSettingsModal {
         detailPanel.clearChildren();
 
         switch (selectedCategory) {
-            case 0 -> detailPanel.child(keybindingsPanel.buildPanel(mainScreen));
-            case 1 -> detailPanel.child(uiThemePanel.buildPanel(mainScreen));
-            case 2 -> detailPanel.child(cameraPanel.buildPanel(mainScreen));
-            case 3 -> detailPanel.child(buildingPanel.buildPanel(mainScreen));
-            case 4 -> detailPanel.child(terrainPanel.buildPanel(mainScreen));
-            case 5 -> detailPanel.child(models3DioPanel.buildPanel(mainScreen));
-            case 6 -> detailPanel.child(aiAgentPanel.buildPanel(mainScreen));
-            case 7 -> detailPanel.child(performancePanel.buildPanel(mainScreen));
-            case 8 -> detailPanel.child(moduleInfoPanel.buildPanel(mainScreen));
+            case CAT_KEYS -> detailPanel.child(keybindingsPanel.buildPanel(mainScreen));
+            case CAT_THEME -> detailPanel.child(uiThemePanel.buildPanel(mainScreen));
+            case CAT_CAMERA -> detailPanel.child(cameraPanel.buildPanel(mainScreen));
+            case CAT_BUILD -> detailPanel.child(buildingPanel.buildPanel(mainScreen));
+            case CAT_AI -> detailPanel.child(aiAgentPanel.buildPanel(mainScreen));
+            case CAT_BRIDGE -> detailPanel.child(performancePanel.buildPanel(mainScreen));
+            case CAT_ABOUT -> detailPanel.child(moduleInfoPanel.buildPanel(mainScreen));
         }
 
         if (!searchFilter.isEmpty()) {

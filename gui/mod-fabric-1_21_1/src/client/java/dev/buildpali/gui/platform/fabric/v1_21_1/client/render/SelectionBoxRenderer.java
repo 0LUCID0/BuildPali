@@ -32,9 +32,8 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager;
 public final class SelectionBoxRenderer {
 
     // 통일 액센트 — 색은 하나, 알파만 다름
-    private static final float SEL_R = PreviewPalette.R, SEL_G = PreviewPalette.G, SEL_B = PreviewPalette.B, SEL_A = PreviewPalette.A_OUTLINE;
-    private static final float PRV_R = PreviewPalette.R, PRV_G = PreviewPalette.G, PRV_B = PreviewPalette.B, PRV_A = PreviewPalette.A_BBOX;
-    private static final float CLB_R = PreviewPalette.R, CLB_G = PreviewPalette.G, CLB_B = PreviewPalette.B, CLB_A = PreviewPalette.A_OUTLINE;
+    private static final float SEL_A = PreviewPalette.A_OUTLINE;
+    private static final float CLB_A = PreviewPalette.A_OUTLINE;
 
     private SelectionBoxRenderer() {}
 
@@ -53,7 +52,7 @@ public final class SelectionBoxRenderer {
         // 도형 표면 고스트 프리뷰 (표면 와이어프레임 계산 및 자체 캐시/매트릭스 적용)
         boolean brushSphere = "left_brush".equals(f.activeTool)
                 && ("sphere".equals(f.brushType) || "replace".equals(f.brushType) || "pattern".equals(f.brushType));
-        if (f.shapePreviewActive || brushSphere) {
+        if (f.ghostPreview && (f.shapePreviewActive || brushSphere)) {
             GhostPreviewRenderer.render(matrices, consumers, camPos);
         }
 
@@ -71,7 +70,7 @@ public final class SelectionBoxRenderer {
                     // Grab 모드 시 메인 박스 강조 (더 밝고 두껍게)
                     boolean grabbing = SelectionGrabHandler.isGrabbing();
                     float boxA = grabbing ? 1.0f : SEL_A;
-                    renderBox(matrices, lines, renderPos1, renderPos2, SEL_R, SEL_G, SEL_B, boxA);
+                    renderBox(matrices, lines, renderPos1, renderPos2, PreviewPalette.selectionR(), PreviewPalette.selectionG(), PreviewPalette.selectionB(), boxA);
 
                     // Face 핸들 (호버/그랩 상태 반영)
                     renderFaceHandles(matrices, lines, renderPos1, renderPos2);
@@ -83,7 +82,7 @@ public final class SelectionBoxRenderer {
             if (f.showGizmo && f.hasSelection && !shapeFaces.isEmpty()) {
                 VertexConsumer quads = consumers.getBuffer(RenderLayer.getDebugQuads());
                 org.joml.Matrix4f m = matrices.peek().getPositionMatrix();
-                for (var face : shapeFaces) shapeFace(quads, m, face, SEL_R, SEL_G, SEL_B, 0.28f);
+                for (var face : shapeFaces) shapeFace(quads, m, face, PreviewPalette.selectionR(), PreviewPalette.selectionG(), PreviewPalette.selectionB(), 0.28f);
             }
 
             // 3. Lasso corners joined in click order
@@ -200,9 +199,9 @@ public final class SelectionBoxRenderer {
                     int r = brushSphere ? f.brushRadius : f.shapePreviewRadius;
                     VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
                     renderBox(matrices, lines, center.add(-r,-r,-r), center.add(r,r,r),
-                            PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_BBOX);
+                            PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_BBOX);
                     renderBox(matrices, lines, center.add(-1,-1,-1), center.add(1,1,1),
-                            PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_CENTER);
+                            PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_CENTER);
                 }
             }
 
@@ -215,7 +214,7 @@ public final class SelectionBoxRenderer {
                     BlockPos p1 = f.selectionPos1.add(step[0] * i, step[1] * i, step[2] * i);
                     BlockPos p2 = f.selectionPos2.add(step[0] * i, step[1] * i, step[2] * i);
                     renderBox(matrices, lines, p1, p2,
-                            PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_BBOX);
+                            PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_BBOX);
                 }
             }
 
@@ -226,7 +225,7 @@ public final class SelectionBoxRenderer {
                 BlockPos p1 = f.selectionPos1.add(cloneOffset[0], cloneOffset[1], cloneOffset[2]);
                 BlockPos p2 = f.selectionPos2.add(cloneOffset[0], cloneOffset[1], cloneOffset[2]);
                 renderBox(matrices, lines, p1, p2,
-                        PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_BBOX);
+                        PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_BBOX);
             }
 
             // 14. 빌더 extrude 프리뷰
@@ -234,7 +233,7 @@ public final class SelectionBoxRenderer {
             if (ext != null) {
                 VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
                 renderBox(matrices, lines, ext[0], ext[1],
-                        PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_BBOX);
+                        PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_BBOX);
             }
 
             // 15. 빌더 rotate 프리뷰
@@ -242,7 +241,7 @@ public final class SelectionBoxRenderer {
             if (rot != null) {
                 VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
                 renderBox(matrices, lines, rot[0], rot[1],
-                        PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_BBOX);
+                        PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_BBOX);
             }
 
             // 16. 박스 선택 드래그 프리뷰
@@ -250,7 +249,7 @@ public final class SelectionBoxRenderer {
                 BlockHitResult h = ViewportRaycastManager.getCurrentHit();
                 if (h != null && h.getType() != HitResult.Type.MISS) {
                     VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
-                    renderBox(matrices, lines, f.selectionPos1, h.getBlockPos(), SEL_R, SEL_G, SEL_B, 1.0f);
+                    renderBox(matrices, lines, f.selectionPos1, h.getBlockPos(), PreviewPalette.selectionR(), PreviewPalette.selectionG(), PreviewPalette.selectionB(), 1.0f);
                 }
             }
 
@@ -261,7 +260,7 @@ public final class SelectionBoxRenderer {
                     VertexConsumer lines = consumers.getBuffer(RenderLayer.LINES);
                     renderBox(matrices, lines,
                             base, base.add(f.clipboardW-1, f.clipboardH-1, f.clipboardD-1),
-                            CLB_R, CLB_G, CLB_B, CLB_A);
+                            PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), CLB_A);
 
                     drawAxisArrow(matrices, lines, base,
                             f.clipboardW + 2, 0, 0, 1f, 0.2f, 0.2f, 0.9f);

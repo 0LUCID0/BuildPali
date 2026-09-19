@@ -1197,6 +1197,68 @@ public final class EditorInteractionTestHarness {
         }
     }
 
+    private static String settingsApplyResult = "";
+    private static byte[] coreConfigWas;
+    private static int historyMaxWas;
+
+    /**
+     * settings.pages_apply, first step: every settings page builds; the building page's history
+     * limit is changed through the same sync the page uses (the file is put back in the verify).
+     */
+    private static String settingsPagesCheck() {
+        StringBuilder bad = new StringBuilder();
+        Object[] pages = {
+            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.KeybindingsSettingsPanel(),
+            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.UiThemeSettingsPanel(),
+            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.CameraSettingsPanel(),
+            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel(),
+            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AiAgentSettingsPanel(),
+            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.PerformanceSettingsPanel(),
+            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.ModuleInfoSettingsPanel(i -> { })};
+        int built = 0;
+        for (Object page : pages) {
+            try {
+                var root = ((dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.SettingsCategoryPanel) page).buildPanel(null);
+                if (descendants(root).size() > 1) built++;
+                else bad.append(' ').append(page.getClass().getSimpleName()).append(" is empty;");
+            } catch (Throwable t) {
+                bad.append(' ').append(page.getClass().getSimpleName()).append(" threw ").append(t).append(';');
+            }
+        }
+        var core = java.nio.file.Paths.get("config", "buildpali-core.json");
+        coreConfigWas = readOrNull(core);
+        var st = EditorState.get();
+        historyMaxWas = st.historyMaxSize;
+        st.historyMaxSize = 37;
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(st);
+        try {
+            if (!java.nio.file.Files.readString(core).contains("\"historyMaxSize\": 37")) bad.append(" the core config file doesn't say 37;");
+        } catch (java.io.IOException e) {
+            bad.append(" no core config file;");
+        }
+        return bad.length() == 0 ? "PASS built " + built + " of " + pages.length + " pages" : "FAIL" + bad;
+    }
+
+    /** settings.pages_apply, last step: the server reads 37 after the reload; then all is put back. */
+    private static String settingsApplyVerify() {
+        Integer onServer = onServer(sv -> {
+            try {
+                Object cfg = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod").getMethod("getConfig").invoke(null);
+                return (Integer) cfg.getClass().getMethod("getHistoryMaxSize").invoke(cfg);
+            } catch (Throwable t) {
+                return -1;
+            }
+        }, -1);
+        EditorState.get().historyMaxSize = historyMaxWas;
+        putBack(java.nio.file.Paths.get("config", "buildpali-core.json"), coreConfigWas);
+        runCommand("sys reload");   // the server back on the restored file
+        boolean pagesOk = settingsApplyResult.startsWith("PASS");
+        return pagesOk && onServer == 37
+            ? settingsApplyResult + "; a changed history limit went to buildpali-core.json and, after the automatic"
+                + " /bp sys reload, the server's config reads 37"
+            : "FAIL pages: " + settingsApplyResult + "; server history limit " + onServer + " (want 37)";
+    }
+
     /** An owo button on the editor screen whose label contains {@code part}, or null. */
     private static io.wispforest.owo.ui.component.ButtonComponent findButtonContaining(String part) {
         try {
@@ -7929,7 +7991,7 @@ public final class EditorInteractionTestHarness {
                     case 6 -> {
                         styleMagentaImported = dockShare(false);
                         EditorStyle.resetOverrides();
-                        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.openSettingsModal(1);
+                        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.openSettingsModal(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_THEME);
                     }
                     case 10 -> {   // the settings window's light preset button, pressed as a click does
                         var light = findButton(Text.translatable("gui.settings.theme.preset.light").getString());
@@ -8688,6 +8750,15 @@ public final class EditorInteractionTestHarness {
             () -> {},
             () -> aiKeyResult = aiProviderKeyCheck(),
             () -> aiKeyResult,
+            0));
+
+        // 설정 창 — 74개 중 41개가 저장만 되고 효과가 없었고, 코어·AI 설정은 파일에 쓰기만 하고 다시 읽히지
+        //     않았다. 이제 효과 없는 줄은 빠졌고(지형·3D 페이지는 통째로), 남은 페이지는 모두 만들어지며, 코어 설정을
+        //     바꾸면 파일이 바뀌고 /bp sys reload 로 서버가 새 값을 쓴다(싱글플레이). 설정 파일은 끝나고 되돌린다.
+        CASES.add(new Case("settings.pages_apply", 201,
+            () -> settingsApplyResult = settingsPagesCheck(),
+            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.applyPendingReloads(),
+            () -> settingsApplyVerify(),
             0));
 
         // 작업 모니터 — Gemini 의 모달은 가짜 작업 세 개와 고정 TPS 20.0 을 보여 주고, 버튼은 없는 명령을 보냈다.

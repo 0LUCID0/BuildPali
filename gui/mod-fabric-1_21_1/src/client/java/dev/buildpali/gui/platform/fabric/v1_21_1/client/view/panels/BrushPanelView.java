@@ -321,7 +321,7 @@ public class BrushPanelView {
                     if (onRebuild != null) onRebuild.run();
                 }));
         symmetrySection(content, onRebuild);
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));
     }
 
     public static void textSection(FlowLayout content, Runnable onRebuild) {

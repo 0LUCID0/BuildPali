@@ -144,7 +144,6 @@ public class IoPanelView {
             if (onRebuild != null) onRebuild.run();
         }));
 
-        content.child(fullWidthBtn(Text.translatable("gui.panel.io.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(5)));
     }
 
     private static void fillBlueprintList(FlowLayout list, java.util.List<SchematicListStore.Entry> entries,

@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal;
+
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -65,37 +67,26 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
                 state.tickTimeBudgetMs,
                 state.rayTraceDistance,
                 state.historyMaxUndoCount).getString();
-        bodyDashboard.child(buildModuleCard("🧩 Core Engine (:core)", realCoreVer, 0xFF3B82F6, coreSummary, 3));
+        bodyDashboard.child(buildModuleCard("🧩 Core Engine (:core)", realCoreVer, 0xFF3B82F6, coreSummary, BuildPaliSettingsModal.CAT_BUILD));
 
         // 2. AI 모듈 카드 (Cat 6 점프)
         String aiSummary = GuiText.tr("gui.settings.module.ai_desc",
                 state.useLocalLlm ? "Local" : "Cloud",
                 state.aiTemperature,
-                state.aiEnableChainOfThought ? "ON" : "OFF",
-                state.maxGeneratedBlocksPerStep).getString();
-        bodyDashboard.child(buildModuleCard("🤖 AI Copilot (:ai)", realAiVer, 0xFFA855F7, aiSummary, 6));
+                state.aiEnableChainOfThought ? "ON" : "OFF").getString();
+        bodyDashboard.child(buildModuleCard("🤖 AI Copilot (:ai)", realAiVer, 0xFFA855F7, aiSummary, BuildPaliSettingsModal.CAT_AI));
 
         // 3. Terrain 모듈 카드 (Cat 4 점프)
-        String terrainSummary = GuiText.tr("gui.settings.module.terrain_desc",
-                "Procedural",
-                state.seaLevelY,
-                (int) Math.round(state.hydraulicErosionIntensity * 100),
-                state.terrainBrushRadius).getString();
-        bodyDashboard.child(buildModuleCard("⛰ Terrain Sculptor (:terrain)", realTerrainVer, 0xFF10B981, terrainSummary, 4));
+        String terrainSummary = Text.translatable("gui.settings.module.terrain_desc").getString();
+        bodyDashboard.child(buildModuleCard("⛰ Terrain Sculptor (:terrain)", realTerrainVer, 0xFF10B981, terrainSummary, -1));
 
         // 4. 3D I/O 모듈 카드 (Cat 5 점프)
-        String modelsSummary = GuiText.tr("gui.settings.module.models_desc",
-                "Schematic/NBT",
-                state.maxVoxelResolution,
-                state.asyncIo ? "ON" : "OFF").getString();
-        bodyDashboard.child(buildModuleCard("📦 3D Model & I/O (:3dio)", real3dioVer, 0xFFF59E0B, modelsSummary, 5));
+        String modelsSummary = Text.translatable("gui.settings.module.models_desc").getString();
+        bodyDashboard.child(buildModuleCard("📦 3D Model & I/O (:3dio)", real3dioVer, 0xFFF59E0B, modelsSummary, -1));
 
         // 5. GUI 모듈 카드 (Cat 1 점프)
-        String guiSummary = GuiText.tr("gui.settings.module.gui_desc",
-                "Theme",
-                state.panelGlassOpacity,
-                "Standard").getString();
-        bodyDashboard.child(buildModuleCard("🎨 GUI & Workspace (:gui)", realGuiVer, 0xFF06B6D4, guiSummary, 1));
+        String guiSummary = GuiText.tr("gui.settings.module.gui_desc", state.panelGlassOpacity).getString();
+        bodyDashboard.child(buildModuleCard("🎨 GUI & Workspace (:gui)", realGuiVer, 0xFF06B6D4, guiSummary, BuildPaliSettingsModal.CAT_THEME));
 
         // 전체 동기화 버튼
         var syncAllBtn = Components.button(Text.translatable("gui.settings.module.sync_all"), b -> {
@@ -145,28 +136,33 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         titleLbl.color(Color.ofArgb(accentColor));
         header.child(w(titleLbl));
 
-        var verLbl = Components.label(Text.literal("v" + version));
+        boolean installed = version != null;
+        if (!installed) targetCategory = -1;
+        var verLbl = Components.label(Text.literal(installed ? "v" + version : ""));
         verLbl.color(Color.ofArgb(0xFF9CA3AF));
         header.child(w(verLbl));
 
         FlowLayout spacer = Containers.horizontalFlow(Sizing.expand(), Sizing.fill());
         header.child(spacer);
 
-        var statusBadge = Components.label(Text.literal("[ ACTIVE ]"));
-        statusBadge.color(Color.ofArgb(0xFF10B981));
+        var statusBadge = Components.label(Text.translatable(installed ? "gui.settings.module.active" : "gui.settings.module.not_installed"));
+        statusBadge.color(Color.ofArgb(installed ? 0xFF10B981 : 0xFF9CA3AF));
         header.child(w(statusBadge));
 
-        var jumpBtn = Components.button(Text.translatable("gui.settings.module.jump_btn"), b -> {
-            if (categoryNavigator != null) {
-                MinecraftClient.getInstance().getSoundManager().play(
-                        PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-                categoryNavigator.accept(targetCategory);
-            }
-        });
-        size(jumpBtn, Sizing.content(), Sizing.fixed(16));
-        jumpBtn.renderer(ButtonComponent.Renderer.flat(0xFF27272A, 0xFF3F3F46, 0xFF18181B));
-        jumpBtn.textShadow(false);
-        header.child(w(jumpBtn));
+        final int target = targetCategory;
+        if (target >= 0) {   // terrain and 3D/IO have no settings page
+            var jumpBtn = Components.button(Text.translatable("gui.settings.module.jump_btn"), b -> {
+                if (categoryNavigator != null) {
+                    MinecraftClient.getInstance().getSoundManager().play(
+                            PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                    categoryNavigator.accept(target);
+                }
+            });
+            size(jumpBtn, Sizing.content(), Sizing.fixed(16));
+            jumpBtn.renderer(ButtonComponent.Renderer.flat(0xFF27272A, 0xFF3F3F46, 0xFF18181B));
+            jumpBtn.textShadow(false);
+            header.child(w(jumpBtn));
+        }
 
         card.child(header);
 
@@ -177,9 +173,10 @@ public final class ModuleInfoSettingsPanel implements SettingsCategoryPanel {
         return card;
     }
 
+    /** The module's version, or null when it isn't installed. */
     private String getModVersion(String modId) {
         return FabricLoader.getInstance().getModContainer(modId)
                 .map(c -> c.getMetadata().getVersion().getFriendlyString())
-                .orElse("0.1.0");
+                .orElse(null);
     }
 }

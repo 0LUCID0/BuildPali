@@ -174,7 +174,7 @@ public final class BuildPaliKeybindCheatSheetModal {
             playClickSound();
             closeModal();
             if (mainScreen != null) {
-                mainScreen.openSettingsModal(0); // 0 = Keybindings tab
+                mainScreen.openSettingsModal(BuildPaliSettingsModal.CAT_KEYS);
             }
         });
         size(fullSettingsBtn, Sizing.content(), Sizing.fixed(22));

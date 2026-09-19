@@ -35,7 +35,7 @@ public class HistoryClipboardPanelView {
             Text.translatable("gui.panel.hist.snapshot").getString(), b -> CommandBuilder.sendSnapshotCommand(snapBox.getText()),
             Text.translatable("gui.panel.hist.restore").getString(), b -> CommandBuilder.sendRestoreCommand(snapBox.getText())
         ));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));
     }
 
     private static void historyTimeline(FlowLayout content, Runnable onRebuild) {
@@ -165,7 +165,7 @@ public class HistoryClipboardPanelView {
         content.child(fullWidthBtn("📋 " + Text.translatable("gui.clipboard_history.open_btn").getString(), b -> {
             if (mainScreen != null) mainScreen.openClipboardHistoryModal();
         }));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(3)));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));
         IoPanelView.clipboardInstallSection(content, onRebuild);
     }
 

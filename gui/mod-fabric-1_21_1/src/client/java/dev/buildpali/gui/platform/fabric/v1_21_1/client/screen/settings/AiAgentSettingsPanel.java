@@ -41,14 +41,6 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         };
     }
 
-    private String[] getAgentModeOptions() {
-        return new String[] {
-            Text.translatable("gui.settings.ai.role.opt1").getString(),
-            Text.translatable("gui.settings.ai.role.opt2").getString(),
-            Text.translatable("gui.settings.ai.role.opt3").getString()
-        };
-    }
-
     @Override
     public FlowLayout buildPanel(BuildPaliOwoMainScreen mainScreen) {
         FlowLayout panel = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -60,6 +52,10 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         // ── 아코디언 섹션 1: LLM 프로바이더 & API 키 / 로컬 엔드포인트 ──
         AccordionSection accModel = new AccordionSection(Text.translatable("gui.settings.ai.sec.model").getString(), true);
         FlowLayout bodyModel = accModel.getBody();
+        // what the core and AI modules read from their config files: applied when the settings close
+        var fileNote = Components.label(Text.translatable("gui.settings.file_note")).color(Color.ofArgb(0xFF999999));
+        fileNote.horizontalSizing(Sizing.fill(100));
+        bodyModel.child(fileNote);
 
         // 1-1. LLM 모델 선택 (콤보박스)
         FlowLayout modelRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -82,17 +78,6 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         modelRow.child(w(modelCombo));
         bodyModel.child(modelRow);
 
-        // 1-2. 자연어 에이전트 모드 (콤보박스)
-        FlowLayout modeRow = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        modeRow.verticalAlignment(VerticalAlignment.CENTER);
-        modeRow.gap(6);
-        var modeLbl = Components.label(Text.translatable("gui.settings.ai.role.label")).color(Color.ofArgb(0xFFCCCCCC));
-        tooltip(modeLbl, Text.translatable("gui.settings.ai.role.tip"));
-        modeRow.child(modeLbl);
-        var modeCombo = createCombobox(getAgentModeOptions(), state.selectedAgentRole, idx -> state.selectedAgentRole = idx);
-        tooltip(modeCombo, Text.translatable("gui.settings.ai.role.combo_tip"));
-        modeRow.child(w(modeCombo));
-        bodyModel.child(modeRow);
 
         // 1-3. 클라우드 API Key vs 로컬 호스트 엔드포인트 동적 용기
         dynamicConfigContainer = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
@@ -102,55 +87,6 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
 
         panel.child(accModel.getContainer());
 
-        // ── 아코디언 섹션 2: 자동 조형 안전 제약 & 한도 ──
-        AccordionSection accSafety = new AccordionSection(Text.translatable("gui.settings.ai.sec.safety").getString(), true);
-        FlowLayout bodySafety = accSafety.getBody();
-
-        // 2-1. 1회 최대 생성 블록 한도 슬라이더 (실제 바인딩)
-        int initialLimit = state.maxGeneratedBlocksPerStep > 0 ? state.maxGeneratedBlocksPerStep : 250;
-        var blockLimitSlider = buildSliderRow(Text.translatable("gui.settings.ai.block_limit.label").getString(), 10, 1000, initialLimit, Text.translatable("gui.settings.ai.block_limit.unit").getString(), v -> state.maxGeneratedBlocksPerStep = v);
-        tooltip(blockLimitSlider, Text.translatable("gui.settings.ai.block_limit.tip"));
-        bodySafety.child(blockLimitSlider);
-
-        // 2-2. 안전 승인 단계 체크박스
-        FlowLayout approveRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        approveRow.verticalAlignment(VerticalAlignment.CENTER);
-        approveRow.gap(6);
-        var approveCheck = Components.checkbox(Text.translatable("gui.settings.ai.preview_check"));
-        approveCheck.checked(state.requirePreviewApproval);
-        approveCheck.onChanged(val -> state.requirePreviewApproval = val);
-        tooltip(approveCheck, Text.translatable("gui.settings.ai.preview_tip"));
-        approveRow.child(w(approveCheck));
-        bodySafety.child(approveRow);
-
-        // 2-3. 자동 스냅샷 Undo 체크박스
-        FlowLayout snapRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        snapRow.verticalAlignment(VerticalAlignment.CENTER);
-        snapRow.gap(6);
-        var snapCheck = Components.checkbox(Text.translatable("gui.settings.ai.undo_check"));
-        snapCheck.checked(state.autoSnapshotUndo);
-        snapCheck.onChanged(val -> state.autoSnapshotUndo = val);
-        tooltip(snapCheck, Text.translatable("gui.settings.ai.undo_tip"));
-        snapRow.child(w(snapCheck));
-        bodySafety.child(snapRow);
-
-        panel.child(accSafety.getContainer());
-
-        // ── 아코디언 섹션 3: 컨텍스트 윈도우 & 월드 분석 ──
-        AccordionSection accScan = new AccordionSection(Text.translatable("gui.settings.ai.sec.context").getString(), false);
-        FlowLayout bodyScan = accScan.getBody();
-        
-        FlowLayout biomeRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        biomeRow.verticalAlignment(VerticalAlignment.CENTER);
-        biomeRow.gap(6);
-        var biomeCheck = Components.checkbox(Text.translatable("gui.settings.ai.biome_check"));
-        biomeCheck.checked(state.autoScanBiome);
-        biomeCheck.onChanged(val -> state.autoScanBiome = val);
-        tooltip(biomeCheck, Text.translatable("gui.settings.ai.biome_tip"));
-        biomeRow.child(w(biomeCheck));
-        bodyScan.child(biomeRow);
-
-        panel.child(accScan.getContainer());
 
         // ── 아코디언 섹션 4: 🧠 LLM 추론 파라미터 & 프롬프트 제어 (Inference & Prompt Controls) ──
         AccordionSection accInference = new AccordionSection(Text.translatable("gui.settings.ai.sec.reasoning").getString(), true);

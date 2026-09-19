@@ -127,6 +127,9 @@ public final class EditorConfigPersistenceManager {
             target.aiApiKey = oldKey != null ? oldKey : readAiApiKey();
             // the local server was used whenever useLocalLlm was on, whatever the list showed
             if (target.useLocalLlm) target.selectedAiModel = 3;
+            // the colour pickers' old defaults, which the renderers never drew: the accent they did draw
+            if (target.selectionBoxColor == 0xFF00E5FF) target.selectionBoxColor = 0xFF4A9EFF;
+            if (target.hologramColor == 0xFF55FF55) target.hologramColor = 0xFF4A9EFF;
             syncStyle(target);   // the editor's colours follow the saved theme
 
             // 2. 단축키 복원
@@ -183,6 +186,7 @@ public final class EditorConfigPersistenceManager {
             // 백엔드 AI 및 Core 모듈 설정 동기화
             syncWithAiBackend(EditorState.get());
             syncWithCoreBackend(EditorState.get());
+            applyPendingReloads();
 
             LOGGER.info("Successfully saved editor settings to {}", CONFIG_PATH);
         } catch (Exception e) {
@@ -241,19 +245,6 @@ public final class EditorConfigPersistenceManager {
         dest.maxSelectionVolume = src.maxSelectionVolume;
         dest.unknownMappingPolicy = src.unknownMappingPolicy;
         dest.unknownMappingFallback = src.unknownMappingFallback != null ? src.unknownMappingFallback : "minecraft:air";
-        dest.showProgressBar = src.showProgressBar;
-        dest.showActionBarProgress = src.showActionBarProgress;
-        dest.playSoundOnComplete = src.playSoundOnComplete;
-
-        // Terrain Module
-        dest.terrainBrushRadius = src.terrainBrushRadius;
-        dest.terrainBrushFalloff = src.terrainBrushFalloff;
-        dest.terrainNoiseScale = src.terrainNoiseScale;
-        dest.terrainOctaves = src.terrainOctaves;
-
-        // 3D I/O Module
-        dest.schematicDirectory = src.schematicDirectory != null ? src.schematicDirectory : "config/buildpali/schematics";
-        dest.exportPrettyJson = src.exportPrettyJson;
 
         // AI Module
         dest.useLocalLlm = src.useLocalLlm;
@@ -266,51 +257,16 @@ public final class EditorConfigPersistenceManager {
         dest.localModelsCacheTtlSeconds = src.localModelsCacheTtlSeconds;
 
         dest.flightSpeed = src.flightSpeed;
-        dest.fixedPlaceDistance = src.fixedPlaceDistance;
-        dest.hydraulicErosionIntensity = src.hydraulicErosionIntensity;
-        dest.seaLevelY = src.seaLevelY;
-
-        dest.noclipActive = src.noclipActive;
         dest.shiftSpeedMultiplier = src.shiftSpeedMultiplier;
-        dest.selectedCamMode = src.selectedCamMode;
-        dest.selectedPivotAlgo = src.selectedPivotAlgo;
-        dest.selectedLens = src.selectedLens;
-
-        dest.selectedBuildMode = src.selectedBuildMode;
         dest.selectedGridSnap = src.selectedGridSnap;
-        dest.selectedPattern = src.selectedPattern;
         dest.ghostPreview = src.ghostPreview;
         dest.gizmoRenderStyle = src.gizmoRenderStyle;
         dest.overlapResolutionPolicy = src.overlapResolutionPolicy;
 
-        dest.selectedNoiseAlgo = src.selectedNoiseAlgo;
-        dest.isFixedSeed = src.isFixedSeed;
-        dest.fixedSeedValue = src.fixedSeedValue != null ? src.fixedSeedValue : "12345";
-
-        dest.selectedSchemFormat = src.selectedSchemFormat;
-        dest.includeAir = src.includeAir;
-        dest.includeEntities = src.includeEntities;
-        dest.selectedVoxelAlgo = src.selectedVoxelAlgo;
-        dest.maxVoxelResolution = src.maxVoxelResolution;
-        dest.asyncIo = src.asyncIo;
-
         dest.selectedAiModel = src.selectedAiModel;
-        dest.selectedAgentRole = src.selectedAgentRole;
         dest.aiModel = src.aiModel != null ? src.aiModel : "";
         dest.localLlmUrl = src.localLlmUrl != null ? src.localLlmUrl : "http://localhost:11434/api/chat";
         dest.localLlmModel = src.localLlmModel != null ? src.localLlmModel : "qwen2.5-coder:7b";
-        dest.maxGeneratedBlocksPerStep = src.maxGeneratedBlocksPerStep;
-        dest.requirePreviewApproval = src.requirePreviewApproval;
-        dest.autoSnapshotUndo = src.autoSnapshotUndo;
-        dest.autoScanBiome = src.autoScanBiome;
-
-        dest.selectedGpuAccel = src.selectedGpuAccel;
-        dest.selectedFpsLimit = src.selectedFpsLimit;
-        dest.selectedThreads = src.selectedThreads;
-        dest.occlusionCulling = src.occlusionCulling;
-        dest.memoryLockMb = src.memoryLockMb;
-        dest.autoGcCleanup = src.autoGcCleanup;
-        dest.verboseLogging = src.verboseLogging;
 
         dest.panelGlassOpacity = src.panelGlassOpacity;
         // the theme tab: these were saved in the file but never read back
@@ -318,11 +274,10 @@ public final class EditorConfigPersistenceManager {
         dest.uiAccentColor = src.uiAccentColor;
         dest.styleOverrides = src.styleOverrides != null ? src.styleOverrides : "";
         dest.styleName = src.styleName != null ? src.styleName : "";
+        dest.selectionBoxColor = src.selectionBoxColor;
+        dest.hologramColor = src.hologramColor;
     }
 
-    /**
-     * GUI 모달의 AI 설정을 백엔드 AiConfig 파일 및 런타임과 양방향 연동합니다.
-     */
     /** The AI module's config file (it holds the cloud API key). */
     private static final Path AI_CONFIG_PATH = Paths.get("config", "buildpali", "ai", "config.json");
 
@@ -376,6 +331,10 @@ public final class EditorConfigPersistenceManager {
         return u;
     }
 
+    /**
+     * Writes the AI settings into the AI module's config file; a change there is picked up by
+     * {@code /bp ai reload}, which {@link #applyPendingReloads()} sends.
+     */
     public static void syncWithAiBackend(EditorSettingsState state) {
         if (state == null) return;
         try {
@@ -404,10 +363,7 @@ public final class EditorConfigPersistenceManager {
             obj.addProperty("baseUrl", state.aiBaseUrl != null ? state.aiBaseUrl : "https://api.openai.com/v1/chat/completions");
             obj.addProperty("localModelsCacheTtlSeconds", state.localModelsCacheTtlSeconds);
 
-            if (aiPath.getParent() != null) Files.createDirectories(aiPath.getParent());
-            try (Writer w = Files.newBufferedWriter(aiPath, StandardCharsets.UTF_8)) {
-                GSON.toJson(obj, w);
-            }
+            if (writeIfChanged(aiPath, obj)) aiDirty = true;
             LOGGER.debug("Synchronized AI settings to {}", aiPath);
         } catch (Throwable t) {
             LOGGER.debug("Could not sync AI settings: {}", t.getMessage());
@@ -416,6 +372,42 @@ public final class EditorConfigPersistenceManager {
 
     /**
      * GUI 모달의 Core 모듈 설정을 buildpali-core.json 파일 및 런타임과 양방향 연동합니다.
+     */
+    /** Settings written to a module's file since it last read it (set by the syncs, cleared by the reload). */
+    private static volatile boolean coreDirty, aiDirty;
+
+    /** Writes {@code obj} to {@code path} unless the file already says the same; whether it wrote. */
+    private static boolean writeIfChanged(Path path, JsonObject obj) throws java.io.IOException {
+        String json = GSON.toJson(obj);
+        if (Files.exists(path) && json.equals(Files.readString(path, StandardCharsets.UTF_8))) return false;
+        if (path.getParent() != null) Files.createDirectories(path.getParent());
+        Files.writeString(path, json, StandardCharsets.UTF_8);
+        return true;
+    }
+
+    /**
+     * Has the core and AI modules read their config files again when the settings changed them
+     * ({@code /bp sys reload}, {@code /bp ai reload}), so a changed setting applies without a
+     * restart. Only in single-player: on a server those files are the server's, not these.
+     */
+    public static void applyPendingReloads() {
+        if (!coreDirty && !aiDirty) return;
+        var mc = net.minecraft.client.MinecraftClient.getInstance();
+        if (mc == null || !mc.isIntegratedServerRunning() || mc.player == null) return;
+        boolean core = coreDirty, ai = aiDirty;
+        coreDirty = false;
+        aiDirty = false;
+        mc.execute(() -> {
+            if (core) dev.buildpali.gui.integration.GuiEditorPackets.bpCommand("sys reload");
+            if (ai && dev.buildpali.gui.platform.fabric.v1_21_1.client.util.ModuleAvailabilityRegistry.isAiLoaded()) {
+                dev.buildpali.gui.integration.GuiEditorPackets.bpCommand("ai reload");
+            }
+        });
+    }
+
+    /**
+     * Writes the core settings into config/buildpali-core.json; a change there is picked up by
+     * {@code /bp sys reload}, which {@link #applyPendingReloads()} sends.
      */
     public static void syncWithCoreBackend(EditorSettingsState state) {
         if (state == null) return;
@@ -436,9 +428,6 @@ public final class EditorConfigPersistenceManager {
             obj.addProperty("historyMaxUndoCount", state.historyMaxUndoCount);
             obj.addProperty("clipboardMaxBlocks", state.clipboardMaxBlocks);
             obj.addProperty("maxSelectionVolume", state.maxSelectionVolume);
-            obj.addProperty("showProgressBar", state.showProgressBar);
-            obj.addProperty("showActionBarProgress", state.showActionBarProgress);
-            obj.addProperty("playSoundOnComplete", state.playSoundOnComplete);
 
             String[] policies = {"WARN_AND_FALLBACK", "STRICT_FAIL", "SILENT_FALLBACK"};
             int pIdx = Math.clamp(state.unknownMappingPolicy, 0, 2);
@@ -449,10 +438,7 @@ public final class EditorConfigPersistenceManager {
             int mIdx = Math.clamp(state.historyPersistenceMode, 0, 2);
             obj.addProperty("historyPersistenceMode", modes[mIdx]);
 
-            if (corePath.getParent() != null) Files.createDirectories(corePath.getParent());
-            try (Writer w = Files.newBufferedWriter(corePath, StandardCharsets.UTF_8)) {
-                GSON.toJson(obj, w);
-            }
+            if (writeIfChanged(corePath, obj)) coreDirty = true;
             LOGGER.debug("Synchronized Core settings to {}", corePath);
         } catch (Throwable t) {
             LOGGER.debug("Could not sync Core settings: {}", t.getMessage());

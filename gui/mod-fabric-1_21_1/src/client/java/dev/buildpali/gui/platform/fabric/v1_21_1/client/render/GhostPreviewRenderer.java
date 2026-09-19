@@ -102,7 +102,7 @@ public final class GhostPreviewRenderer {
             BlockPos pos = center.add(offset);
             double x = pos.getX(), y = pos.getY(), z = pos.getZ();
             WorldRenderer.drawBox(matrices, lines, x, y, z, x + 1, y + 1, z + 1,
-                    PreviewPalette.R, PreviewPalette.G, PreviewPalette.B, PreviewPalette.A_GHOST);
+                    PreviewPalette.ghostR(), PreviewPalette.ghostG(), PreviewPalette.ghostB(), PreviewPalette.A_GHOST);
         }
 
         matrices.pop();

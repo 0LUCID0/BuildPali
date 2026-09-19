@@ -106,7 +106,7 @@ public final class AiChatView {
             tabBar.child(w(newChatBtn));
 
             var aiSetBtn = Components.button(Text.literal("⚙"), b -> {
-                BuildPaliOwoMainScreen.openSettings(6);
+                BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_AI);
             });
             size(aiSetBtn, Sizing.fixed(18), Sizing.fixed(18));
             aiSetBtn.renderer(ButtonComponent.Renderer.flat(0xFF2B2B36, 0xFFA855F7, 0xFF1E1E24));
