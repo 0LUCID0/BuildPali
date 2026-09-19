@@ -109,6 +109,7 @@ public final class EditorConfigPersistenceManager {
         if (target == null) return;
         if (!Files.exists(CONFIG_PATH)) {
             LOGGER.info("Editor settings config not found, using defaults: {}", CONFIG_PATH);
+            target.aiApiKey = readAiApiKey();
             return;
         }
 
@@ -121,6 +122,11 @@ public final class EditorConfigPersistenceManager {
 
             // 1. EditorSettingsState 복원
             copySettings(dto.settings, target);
+            // the key is the AI module's; older files kept a copy here, which moves over on this sync
+            String oldKey = oldEditorFileKey();
+            target.aiApiKey = oldKey != null ? oldKey : readAiApiKey();
+            // the local server was used whenever useLocalLlm was on, whatever the list showed
+            if (target.useLocalLlm) target.selectedAiModel = 3;
             syncStyle(target);   // the editor's colours follow the saved theme
 
             // 2. 단축키 복원
@@ -290,8 +296,8 @@ public final class EditorConfigPersistenceManager {
 
         dest.selectedAiModel = src.selectedAiModel;
         dest.selectedAgentRole = src.selectedAgentRole;
-        dest.aiApiKey = src.aiApiKey != null ? src.aiApiKey : "sk-...";
-        dest.localLlmUrl = src.localLlmUrl != null ? src.localLlmUrl : "http://localhost:11434";
+        dest.aiModel = src.aiModel != null ? src.aiModel : "";
+        dest.localLlmUrl = src.localLlmUrl != null ? src.localLlmUrl : "http://localhost:11434/api/chat";
         dest.localLlmModel = src.localLlmModel != null ? src.localLlmModel : "qwen2.5-coder:7b";
         dest.maxGeneratedBlocksPerStep = src.maxGeneratedBlocksPerStep;
         dest.requirePreviewApproval = src.requirePreviewApproval;
@@ -317,10 +323,63 @@ public final class EditorConfigPersistenceManager {
     /**
      * GUI 모달의 AI 설정을 백엔드 AiConfig 파일 및 런타임과 양방향 연동합니다.
      */
+    /** The AI module's config file (it holds the cloud API key). */
+    private static final Path AI_CONFIG_PATH = Paths.get("config", "buildpali", "ai", "config.json");
+
+    /** The cloud providers' OpenAI-style chat endpoints and a model each (index = selectedAiModel). */
+    public static final String[] PROVIDER_URLS = {
+        "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        "https://api.anthropic.com/v1/chat/completions",
+        "https://api.openai.com/v1/chat/completions",
+    };
+    public static final String[] PROVIDER_MODELS = {"gemini-3.8-flash", "claude-sonnet-5", "gpt-5.6-terra"};
+
+    /** The key the AI module has saved, or "". */
+    public static String readAiApiKey() {
+        try (Reader r = Files.newBufferedReader(AI_CONFIG_PATH, StandardCharsets.UTF_8)) {
+            JsonObject o = GSON.fromJson(r, JsonObject.class);
+            return o != null && o.has("openAiApiKey") && !o.get("openAiApiKey").isJsonNull() ? o.get("openAiApiKey").getAsString() : "";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** A real key an older editor settings file still holds (aiApiKey is no longer written there), or null. */
+    private static String oldEditorFileKey() {
+        try (Reader r = Files.newBufferedReader(CONFIG_PATH, StandardCharsets.UTF_8)) {
+            JsonObject o = GSON.fromJson(r, JsonObject.class);
+            JsonObject s = o != null && o.has("settings") ? o.getAsJsonObject("settings") : null;
+            String k = s != null && s.has("aiApiKey") && !s.get("aiApiKey").isJsonNull() ? s.get("aiApiKey").getAsString() : "";
+            return k.isBlank() || k.startsWith("sk-...") ? null : k;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * The local server's chat endpoint: a bare host gets its chat path (LM Studio on port 1234
+     * speaks the OpenAI API, Ollama its own /api/chat), since the AI module posts to the URL as given.
+     */
+    public static String localEndpoint(String url) {
+        String u = url == null ? "" : url.trim();
+        if (u.isEmpty()) return "http://localhost:11434/api/chat";
+        try {
+            java.net.URI uri = java.net.URI.create(u);
+            String path = uri.getPath();
+            if (path == null || path.isEmpty() || path.equals("/")) {
+                String base = u.endsWith("/") ? u.substring(0, u.length() - 1) : u;
+                return base + (uri.getPort() == 1234 ? "/v1/chat/completions" : "/api/chat");
+            }
+        } catch (IllegalArgumentException ignored) {
+            // not a URL: left for the AI module to report
+        }
+        return u;
+    }
+
     public static void syncWithAiBackend(EditorSettingsState state) {
         if (state == null) return;
         try {
-            Path aiPath = Paths.get("config", "buildpali", "ai", "config.json");
+            Path aiPath = AI_CONFIG_PATH;
             JsonObject obj = new JsonObject();
             if (Files.exists(aiPath)) {
                 try (Reader r = Files.newBufferedReader(aiPath, StandardCharsets.UTF_8)) {
@@ -328,12 +387,15 @@ public final class EditorConfigPersistenceManager {
                     if (existing != null) obj = existing;
                 }
             }
+            state.useLocalLlm = state.selectedAiModel == 3;
             obj.addProperty("useLocalLlm", state.useLocalLlm);
-            obj.addProperty("localLlmUrl", state.localLlmUrl != null ? state.localLlmUrl : "http://localhost:11434");
+            obj.addProperty("localLlmUrl", localEndpoint(state.localLlmUrl));
             obj.addProperty("localLlmModel", state.localLlmModel != null ? state.localLlmModel : "qwen2.5-coder:7b");
-            if (state.aiApiKey != null && !state.aiApiKey.startsWith("sk-...")) {
-                obj.addProperty("openAiApiKey", state.aiApiKey);
+            // only a key typed in: an empty box must not wipe the saved one
+            if (state.aiApiKey != null && !state.aiApiKey.isBlank() && !state.aiApiKey.startsWith("sk-...")) {
+                obj.addProperty("openAiApiKey", state.aiApiKey.trim());
             }
+            if (state.aiModel != null && !state.aiModel.isBlank()) obj.addProperty("model", state.aiModel.trim());
             obj.addProperty("temperature", state.aiTemperature);
             obj.addProperty("maxTokens", state.aiMaxTokens);
             obj.addProperty("autoExecute", state.aiAutoExecute);

@@ -6,12 +6,16 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager;
 import io.wispforest.owo.ui.component.Components;
+import io.wispforest.owo.ui.component.LabelComponent;
+import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.Color;
 import io.wispforest.owo.ui.core.Insets;
 import io.wispforest.owo.ui.core.Sizing;
 import io.wispforest.owo.ui.core.VerticalAlignment;
+import net.minecraft.text.OrderedText;
+import net.minecraft.text.Style;
 import net.minecraft.text.Text;
 
 import java.util.function.Consumer;
@@ -26,6 +30,7 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
 
     private FlowLayout dynamicConfigContainer;
+    private TextBoxComponent baseInput;
 
     private String[] getModelOptions() {
         return new String[] {
@@ -65,7 +70,13 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         modelRow.child(modelLbl);
         var modelCombo = createCombobox(getModelOptions(), state.selectedAiModel, idx -> {
             state.selectedAiModel = idx;
+            if (idx < 3) {   // a cloud provider: its endpoint and a model of theirs, both editable
+                state.aiBaseUrl = EditorConfigPersistenceManager.PROVIDER_URLS[idx];
+                state.aiModel = EditorConfigPersistenceManager.PROVIDER_MODELS[idx];
+                if (baseInput != null) baseInput.setText(state.aiBaseUrl);
+            }
             rebuildDynamicConfig();
+            EditorConfigPersistenceManager.syncWithAiBackend(state);
         });
         tooltip(modelCombo, Text.translatable("gui.settings.ai.model.combo_tip"));
         modelRow.child(w(modelCombo));
@@ -145,20 +156,6 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         AccordionSection accInference = new AccordionSection(Text.translatable("gui.settings.ai.sec.reasoning").getString(), true);
         FlowLayout bodyInf = accInference.getBody();
 
-        // 4-1. 로컬 LLM 우선 사용 체크박스
-        FlowLayout localRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        localRow.verticalAlignment(VerticalAlignment.CENTER);
-        localRow.gap(6);
-        var localCheck = Components.checkbox(Text.translatable("gui.settings.ai.use_local.check"));
-        localCheck.checked(state.useLocalLlm);
-        localCheck.onChanged(val -> {
-            state.useLocalLlm = val;
-            EditorConfigPersistenceManager.syncWithAiBackend(state);
-        });
-        tooltip(localCheck, Text.translatable("gui.settings.ai.use_local.tip"));
-        localRow.child(w(localCheck));
-        bodyInf.child(localRow);
-
         // 4-2. 창의성 / 추론 온도 슬라이더 (Temperature: 0.0 ~ 1.0)
         var tempSlider = buildSliderRow(Text.translatable("gui.settings.ai.temp.label").getString(), 0, 100, (int) Math.round(state.aiTemperature * 100), "%", v -> {
             state.aiTemperature = v / 100.0;
@@ -223,7 +220,8 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
         var baseLbl = Components.label(Text.translatable("gui.settings.ai.base_url.label")).color(Color.ofArgb(0xFFCCCCCC));
         tooltip(baseLbl, Text.translatable("gui.settings.ai.base_url.tip"));
         baseRow.child(baseLbl);
-        var baseInput = Components.textBox(Sizing.fill(100), state.aiBaseUrl != null ? state.aiBaseUrl : "https://api.openai.com/v1/chat/completions");
+        baseInput = Components.textBox(Sizing.fill(100), state.aiBaseUrl != null ? state.aiBaseUrl : "https://api.openai.com/v1/chat/completions");
+        baseInput.setMaxLength(256);
         baseInput.onChanged().subscribe(val -> {
             state.aiBaseUrl = val.trim();
             EditorConfigPersistenceManager.syncWithAiBackend(state);
@@ -291,24 +289,58 @@ public final class AiAgentSettingsPanel implements SettingsCategoryPanel {
             });
             modelNameRow.child(w(nameInput));
             dynamicConfigContainer.child(modelNameRow);
-        } else { // ☁ Cloud LLM (Gemini, Claude, OpenAI)
+        } else { // a cloud provider through its OpenAI-style API
+            // the key: typed in hidden, never shown back; the line under it says whether one is saved
             FlowLayout keyRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
             keyRow.verticalAlignment(VerticalAlignment.CENTER);
             keyRow.gap(6);
             var keyLbl = Components.label(Text.translatable("gui.settings.ai.key.label")).color(Color.ofArgb(0xFFCCCCCC));
             tooltip(keyLbl, Text.translatable("gui.settings.ai.key.tip"));
             keyRow.child(keyLbl);
-            var keyInput = Components.textBox(Sizing.fixed(140), state.aiApiKey);
-            keyInput.setMaxLength(64);
+            var keyInput = Components.textBox(Sizing.fixed(140), "");
+            keyInput.setMaxLength(512);
+            keyInput.setRenderTextProvider((text, first) -> OrderedText.styledForwardsVisitedString("\u2022".repeat(text.length()), Style.EMPTY));
+            LabelComponent keyStatus = Components.label(keyStatusText(state.aiApiKey));
             keyInput.onChanged().subscribe(val -> {
-                state.aiApiKey = val;
+                String typed = val.trim();
+                if (typed.isEmpty()) return;   // clearing the box keeps the saved key
+                state.aiApiKey = typed;
                 EditorConfigPersistenceManager.syncWithAiBackend(state);
+                keyStatus.text(keyStatusText(typed));
             });
             keyRow.child(w(keyInput));
             dynamicConfigContainer.child(keyRow);
+            dynamicConfigContainer.child(keyStatus);
+
+            // the model, as the provider names it
+            FlowLayout cloudModelRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+            cloudModelRow.verticalAlignment(VerticalAlignment.CENTER);
+            cloudModelRow.gap(6);
+            var cloudModelLbl = Components.label(Text.translatable("gui.settings.ai.cloud_model.label")).color(Color.ofArgb(0xFFCCCCCC));
+            tooltip(cloudModelLbl, Text.translatable("gui.settings.ai.cloud_model.tip"));
+            cloudModelRow.child(cloudModelLbl);
+            int provider = Math.max(0, Math.min(2, state.selectedAiModel));
+            var cloudModelInput = Components.textBox(Sizing.fixed(140),
+                state.aiModel == null || state.aiModel.isBlank() ? EditorConfigPersistenceManager.PROVIDER_MODELS[provider] : state.aiModel);
+            cloudModelInput.setMaxLength(64);
+            cloudModelInput.onChanged().subscribe(val -> {
+                state.aiModel = val.trim();
+                EditorConfigPersistenceManager.syncWithAiBackend(state);
+            });
+            cloudModelRow.child(w(cloudModelInput));
+            dynamicConfigContainer.child(cloudModelRow);
         }
     }
 
+
+    /** "Saved key: ...abcd" or "No key saved": the key itself is never shown. */
+    private static Text keyStatusText(String key) {
+        if (key == null || key.isBlank() || key.startsWith("sk-...")) {
+            return Text.translatable("gui.settings.ai.key.none").styled(st -> st.withColor(0xAA5555));
+        }
+        String tail = key.length() > 4 ? key.substring(key.length() - 4) : "";
+        return Text.translatable("gui.settings.ai.key.saved", tail).styled(st -> st.withColor(0x55AA55));
+    }
 
     private FlowLayout createCombobox(String[] options, int currentIndex, Consumer<Integer> onSelect) {
         return BPViewBuilder.buildDropdown(options, currentIndex, onSelect);

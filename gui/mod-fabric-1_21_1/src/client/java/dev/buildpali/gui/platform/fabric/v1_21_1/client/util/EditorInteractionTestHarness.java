@@ -1087,6 +1087,116 @@ public final class EditorInteractionTestHarness {
             java.util.List.<net.minecraft.entity.Entity>of());
     }
 
+    private static String aiKeyResult = "FAIL not run";
+
+    /** Every component under {@code root}. */
+    private static java.util.List<io.wispforest.owo.ui.core.Component> descendants(io.wispforest.owo.ui.core.Component root) {
+        java.util.List<io.wispforest.owo.ui.core.Component> out = new java.util.ArrayList<>();
+        java.util.ArrayDeque<io.wispforest.owo.ui.core.Component> todo = new java.util.ArrayDeque<>();
+        todo.add(root);
+        while (!todo.isEmpty()) {
+            var c = todo.poll();
+            out.add(c);
+            if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) todo.addAll(pc.children());
+        }
+        return out;
+    }
+
+    private static io.wispforest.owo.ui.component.ButtonComponent buttonUnder(io.wispforest.owo.ui.core.Component root, String part) {
+        for (var c : descendants(root)) {
+            if (c instanceof io.wispforest.owo.ui.component.ButtonComponent b && b.getMessage().getString().contains(part)) return b;
+        }
+        return null;
+    }
+
+    private static byte[] readOrNull(java.nio.file.Path f) {
+        try {
+            return java.nio.file.Files.exists(f) ? java.nio.file.Files.readAllBytes(f) : null;
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
+    private static void putBack(java.nio.file.Path f, byte[] was) {
+        try {
+            if (was == null) java.nio.file.Files.deleteIfExists(f);
+            else java.nio.file.Files.write(f, was);
+        } catch (java.io.IOException e) {
+            LOGGER.warn("[EditorTest] could not restore {}: {}", f, e.toString());
+        }
+    }
+
+    /**
+     * settings.ai_provider_key: the real AI settings panel, built off screen, driven through its
+     * provider list and key box; the files it writes are put back afterwards.
+     */
+    private static String aiProviderKeyCheck() {
+        var aiFile = java.nio.file.Paths.get("config", "buildpali", "ai", "config.json");
+        var editorFile = java.nio.file.Paths.get("config", "buildpali-editor-settings.json");
+        byte[] aiWas = readOrNull(aiFile), editorWas = readOrNull(editorFile);
+        var st = EditorState.get();
+        int providerWas = st.selectedAiModel;
+        boolean localWas = st.useLocalLlm;
+        String urlWas = st.aiBaseUrl, modelWas = st.aiModel, keyWas = st.aiApiKey, localUrlWas = st.localLlmUrl;
+        StringBuilder bad = new StringBuilder();
+        try {
+            var panel = new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AiAgentSettingsPanel().buildPanel(null);
+            // the provider list: open it, pick Claude
+            var list = buttonUnder(panel, "\u25be");
+            if (list == null) return "FAIL no provider list";
+            list.onPress();
+            var claude = buttonUnder(panel, net.minecraft.text.Text.translatable("gui.settings.ai.model.opt2").getString());
+            if (claude == null) return "FAIL no Claude entry in the provider list";
+            claude.onPress();
+            // the key box: the empty text box the cloud rows show
+            io.wispforest.owo.ui.component.TextBoxComponent keyBox = null;
+            for (var c : descendants(panel)) {
+                if (c instanceof io.wispforest.owo.ui.component.TextBoxComponent tb && tb.getText().isEmpty()) { keyBox = tb; break; }
+            }
+            if (keyBox == null) return "FAIL no key box after picking Claude";
+            String key = "sk-ant-api03-" + "x".repeat(91) + "TAIL";   // 108 characters
+            keyBox.setText(key);
+            String typed = keyBox.getText();
+            if (!typed.equals(key)) bad.append(" key box kept ").append(typed.length()).append(" of ").append(key.length()).append(" characters;");
+            var ai = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(aiFile)).getAsJsonObject();
+            if (!key.equals(ai.get("openAiApiKey").getAsString())) bad.append(" AI config key differs;");
+            if (!ai.get("baseUrl").getAsString().equals("https://api.anthropic.com/v1/chat/completions")) bad.append(" baseUrl ").append(ai.get("baseUrl")).append(';');
+            if (!ai.has("model") || !ai.get("model").getAsString().startsWith("claude-")) bad.append(" model ").append(ai.get("model")).append(';');
+            if (ai.get("useLocalLlm").getAsBoolean()) bad.append(" still local;");
+            // an emptied box keeps the saved key
+            keyBox.setText("");
+            var ai2 = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(aiFile)).getAsJsonObject();
+            if (!key.equals(ai2.get("openAiApiKey").getAsString())) bad.append(" emptying the box wiped the key;");
+            // the editor's own settings file never holds it
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.saveSettings();
+            if (java.nio.file.Files.readString(editorFile).contains("TAIL")) bad.append(" the editor settings file holds the key;");
+            // a bare local host gets its chat path
+            String ollama = dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.localEndpoint("http://localhost:11434");
+            String lmStudio = dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.localEndpoint("http://localhost:1234/");
+            String given = dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.localEndpoint("http://box:8080/api/chat");
+            if (!ollama.equals("http://localhost:11434/api/chat") || !lmStudio.equals("http://localhost:1234/v1/chat/completions")
+                    || !given.equals("http://box:8080/api/chat")) {
+                bad.append(" local endpoints ").append(ollama).append(", ").append(lmStudio).append(", ").append(given).append(';');
+            }
+            return bad.length() == 0
+                ? "PASS picking Claude set the Anthropic endpoint and a claude- model; the 108-character key went whole into"
+                    + " the AI config, stayed when the box was emptied, and isn't in the editor settings file; bare local hosts"
+                    + " get /api/chat (Ollama) or /v1/chat/completions (LM Studio)"
+                : "FAIL" + bad;
+        } catch (Throwable t) {
+            return "FAIL " + t;
+        } finally {
+            st.selectedAiModel = providerWas;
+            st.useLocalLlm = localWas;
+            st.aiBaseUrl = urlWas;
+            st.aiModel = modelWas;
+            st.aiApiKey = keyWas;
+            st.localLlmUrl = localUrlWas;
+            putBack(aiFile, aiWas);
+            putBack(editorFile, editorWas);
+        }
+    }
+
     /** An owo button on the editor screen whose label contains {@code part}, or null. */
     private static io.wispforest.owo.ui.component.ButtonComponent findButtonContaining(String part) {
         try {
@@ -8568,6 +8678,17 @@ public final class EditorInteractionTestHarness {
                     : "FAIL facing=" + recipeFacing + " legs=" + legs + " open=" + open + " keystone=" + keystone
                         + " wall=" + wall + " merlons=" + merlons + " notBehind=" + notBehind;
             }, 2));
+
+        // AI 설정 — API 키 칸이 64자에서 잘렸고(요즘 키는 100자가 넘는다) 가려지지 않았고, 키가 편집기 설정 파일에도
+        //     평문으로 들어갔고, 제공자 목록은 아무것도 바꾸지 않았다(늘 OpenAI 주소로). 이제 실제 설정 패널에서
+        //     Claude 를 고르고 108자 키를 넣으면 AI 설정 파일에 Anthropic 주소·모델·키 전체가 들어가고, 편집기 설정
+        //     파일에는 키가 없고, 칸을 비워도 키는 남는다. 로컬 주소는 호스트만 줘도 대화 경로가 붙는다.
+        //     개발 환경의 두 설정 파일은 끝나고 원래대로 되돌린다.
+        CASES.add(new Case("settings.ai_provider_key", 200,
+            () -> {},
+            () -> aiKeyResult = aiProviderKeyCheck(),
+            () -> aiKeyResult,
+            0));
 
         // 작업 모니터 — Gemini 의 모달은 가짜 작업 세 개와 고정 TPS 20.0 을 보여 주고, 버튼은 없는 명령을 보냈다.
         //     이제 서버의 작업 목록: 바닐라 배치로 큰 상자를 채우는 작업을 서버에서 멈춰 두고 모니터를 열면, 그 작업이

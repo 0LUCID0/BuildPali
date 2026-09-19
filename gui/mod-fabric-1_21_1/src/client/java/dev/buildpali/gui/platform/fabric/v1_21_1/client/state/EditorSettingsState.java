@@ -98,10 +98,14 @@ public class EditorSettingsState {
     public boolean asyncIo = true;
 
     // AI Agent
-    public int selectedAiModel = 0;
+    /** The provider: 0 Google Gemini, 1 Anthropic Claude, 2 OpenAI (their OpenAI-style APIs), 3 a local server. */
+    public int selectedAiModel = 3;
     public int selectedAgentRole = 0;
-    public String aiApiKey = "sk-...";
-    public String localLlmUrl = "http://localhost:11434";
+    /** The cloud API key: kept in the AI module's config only, never in the editor's settings file. */
+    public transient String aiApiKey = "";
+    /** The cloud model id, as the provider names it. */
+    public String aiModel = "";
+    public String localLlmUrl = "http://localhost:11434/api/chat";
     public String localLlmModel = "qwen2.5-coder:7b";
     public int maxGeneratedBlocksPerStep = 250; // 1회 최대 생성 블록 한도 (10 ~ 1000)
     public boolean requirePreviewApproval = true;
@@ -191,10 +195,10 @@ public class EditorSettingsState {
         maxVoxelResolution = 128;
         asyncIo = true;
 
-        selectedAiModel = 0;
+        selectedAiModel = 3;
         selectedAgentRole = 0;
-        aiApiKey = "sk-...";
-        localLlmUrl = "http://localhost:11434";
+        aiModel = "";
+        localLlmUrl = "http://localhost:11434/api/chat";
         localLlmModel = "qwen2.5-coder:7b";
         maxGeneratedBlocksPerStep = 250;
         requirePreviewApproval = true;
