@@ -303,6 +303,27 @@ public final class GuiEditorPackets {
         send("op", "cap_tinker", sneaking ? "sneak" : "", "", 1, 1, pos, "");
     }
 
+    /**
+     * Entity panel: count what {@code filter} (all|monsters|animals|items|displays) takes within
+     * {@code radius} blocks of {@code center} (null: the player), or in the selection.
+     */
+    public static void entityCount(String filter, int radius, BlockPos center, boolean inSelection) {
+        send("op", "entity_count", filter, inSelection ? "sel" : "", 1, radius, center == null ? BlockPos.ORIGIN : center, "");
+    }
+
+    /** Entity panel: remove (no drops) what {@link #entityCount} would count. */
+    public static void entityRemove(String filter, int radius, BlockPos center, boolean inSelection) {
+        send("op", "entity_remove", filter, inSelection ? "sel" : "", 1, radius, center == null ? BlockPos.ORIGIN : center, "");
+    }
+
+    /** Summon {@code type} at {@code at} with {@code nbt} (SNBT, 256 characters at most), as the player's /summon. */
+    public static boolean entitySummon(String type, BlockPos at, String nbt) {
+        String n = nbt == null ? "" : nbt.trim();
+        if (n.length() > 256 || type == null || type.length() > 32) return false;
+        send("op", "entity_summon", type, n, 1, 1, at == null ? BlockPos.ORIGIN : at, "");
+        return true;
+    }
+
     /** Ask for the player's jobs and the server's tick time (answered at once). */
     public static void jobList() {
         send("op", "job_list", "", "", 1, 1, BlockPos.ORIGIN, "");

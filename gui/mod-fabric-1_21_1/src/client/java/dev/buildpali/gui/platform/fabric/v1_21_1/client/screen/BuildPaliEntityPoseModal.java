@@ -366,9 +366,9 @@ public final class BuildPaliEntityPoseModal {
                 lLegPitch, lLegYaw, lLegRoll
         );
 
-        String cmd = String.format("/summon armor_stand %d %d %d %s", target.getX(), target.getY() + 1, target.getZ(), poseSnbt);
-        mainScreen.sendPaletteCommand(cmd);
-        showStatus(Text.translatable("gui.entity_pose_modal.status.spawned", target.toShortString()).getString(), 0x55FF55);
+        // the editor packet, as the player's own /summon (their permission applies)
+        dev.buildpali.gui.integration.GuiEditorPackets.entitySummon("minecraft:armor_stand", target.up(), poseSnbt);
+        showStatus(Text.translatable("gui.entity_pose_modal.status.spawned", target.up().toShortString()).getString(), 0x55FF55);
     }
 
     private void showStatus(String msg, int colorRgb) {

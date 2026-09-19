@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
 import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.integration.CommandContextHelper;
+import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
@@ -58,20 +59,29 @@ public class EntityManagerPanelView {
 
         content.child(infoLabel(Text.translatable("gui.panel.entity.filter_label").getString()));
         String[] filters = {"all", "monsters", "animals", "items", "displays"};
-        content.child(optionChips(filters, idx -> {
+        String[] filterNames = new String[filters.length];
+        for (int i = 0; i < filters.length; i++) {
+            filterNames[i] = Text.translatable("gui.panel.entity.filter." + filters[i]).getString();
+        }
+        content.child(optionChips(filterNames, idx -> {
             entityFilterType = filters[idx];
-            EditorState.get().showToast(Text.translatable("gui.panel.entity.filter_selected", entityFilterType).getString(), false);
+            EditorState.get().showToast(Text.translatable("gui.panel.entity.filter_selected", filterNames[idx]).getString(), false);
         }));
 
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.entity.actions_header").getString()));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.entity.count_btn").getString(), b -> CommandBuilder.sendCommand("entity count " + entityScanRadius),
-            Text.translatable("gui.panel.entity.kill_radius_btn").getString(), b -> CommandBuilder.sendCommand("entity kill " + entityFilterType + " " + entityScanRadius)
+            // around the aimed block (the player when nothing is aimed at)
+            Text.translatable("gui.panel.entity.count_btn").getString(),
+                b -> GuiEditorPackets.entityCount(entityFilterType, entityScanRadius, CommandContextHelper.getCrosshairTarget(), false),
+            Text.translatable("gui.panel.entity.kill_radius_btn").getString(),
+                b -> GuiEditorPackets.entityRemove(entityFilterType, entityScanRadius, CommandContextHelper.getCrosshairTarget(), false)
         ));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.entity.kill_sel_btn").getString(), b -> CommandBuilder.sendCommand("entity kill sel"),
-            Text.translatable("gui.panel.entity.kill_items_btn").getString(), b -> CommandBuilder.sendCommand("kill @e[type=item,distance=.." + entityScanRadius + "]")
+            Text.translatable("gui.panel.entity.kill_sel_btn").getString(),
+                b -> GuiEditorPackets.entityRemove(entityFilterType, entityScanRadius, null, true),
+            Text.translatable("gui.panel.entity.kill_items_btn").getString(),
+                b -> GuiEditorPackets.entityRemove("items", entityScanRadius, CommandContextHelper.getCrosshairTarget(), false)
         ));
 
         if (target != null) {
@@ -79,11 +89,11 @@ public class EntityManagerPanelView {
             content.child(sectionHeader(Text.translatable("gui.panel.entity.spawn_header").getString()));
             FlowLayout spawnRow1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
             spawnRow1.gap(2);
-            var villagerBtn = Components.button(Text.literal("Villager"), b -> CommandBuilder.sendCommand("summon villager " + target.getX() + " " + (target.getY() + 1) + " " + target.getZ()));
+            var villagerBtn = Components.button(Text.translatable("entity.minecraft.villager"), b -> GuiEditorPackets.entitySummon("minecraft:villager", target.up(), ""));
             size(villagerBtn, Sizing.expand(33), Sizing.fixed(20));
-            var zombieBtn = Components.button(Text.literal("Zombie"), b -> CommandBuilder.sendCommand("summon zombie " + target.getX() + " " + (target.getY() + 1) + " " + target.getZ()));
+            var zombieBtn = Components.button(Text.translatable("entity.minecraft.zombie"), b -> GuiEditorPackets.entitySummon("minecraft:zombie", target.up(), ""));
             size(zombieBtn, Sizing.expand(33), Sizing.fixed(20));
-            var armorStandBtn = Components.button(Text.literal("Armor Stand"), b -> CommandBuilder.sendCommand("summon armor_stand " + target.getX() + " " + (target.getY() + 1) + " " + target.getZ()));
+            var armorStandBtn = Components.button(Text.translatable("entity.minecraft.armor_stand"), b -> GuiEditorPackets.entitySummon("minecraft:armor_stand", target.up(), ""));
             size(armorStandBtn, Sizing.expand(34), Sizing.fixed(20));
             spawnRow1.child(w(villagerBtn));
             spawnRow1.child(w(zombieBtn));
@@ -92,9 +102,12 @@ public class EntityManagerPanelView {
 
             FlowLayout spawnRow2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
             spawnRow2.gap(2);
-            var displayBtn = Components.button(Text.literal("Block Display"), b -> CommandBuilder.sendCommand("summon block_display " + target.getX() + " " + (target.getY() + 1) + " " + target.getZ()));
+            // a block display shows stone until it is given another block (the display tools edit it)
+            var displayBtn = Components.button(Text.translatable("entity.minecraft.block_display"),
+                b -> GuiEditorPackets.entitySummon("minecraft:block_display", target.up(), "{block_state:{Name:\"minecraft:stone\"}}"));
             size(displayBtn, Sizing.expand(50), Sizing.fixed(20));
-            var textDisplayBtn = Components.button(Text.literal("Text Display"), b -> CommandBuilder.sendCommand("summon text_display " + target.getX() + " " + (target.getY() + 1) + " " + target.getZ()));
+            var textDisplayBtn = Components.button(Text.translatable("entity.minecraft.text_display"),
+                b -> GuiEditorPackets.entitySummon("minecraft:text_display", target.up(), "{text:'\"BuildPali\"',billboard:\"center\"}"));
             size(textDisplayBtn, Sizing.expand(50), Sizing.fixed(20));
             spawnRow2.child(w(displayBtn));
             spawnRow2.child(w(textDisplayBtn));
@@ -226,9 +239,9 @@ public class EntityManagerPanelView {
                 standRLegPitch, standRLegYaw, standRLegRoll,
                 standLLegPitch, standLLegYaw, standLLegRoll
             );
-            String cmd = String.format(Locale.ROOT, "summon armor_stand %d %d %d %s", targetPos.getX(), targetPos.getY() + 1, targetPos.getZ(), poseSnbt);
-            CommandBuilder.sendCommand(cmd);
-            EditorState.get().showToast("Posed armor stand summoned", false);
+            boolean sent = GuiEditorPackets.entitySummon("minecraft:armor_stand", targetPos.up(), poseSnbt);
+            EditorState.get().showToast(Text.translatable(sent ? "gui.entity_pose_modal.status.spawned" : "gui.toast.pattern_too_long",
+                targetPos.up().toShortString()).getString(), !sent);
         }));
     }
 }

@@ -140,6 +140,92 @@ public final class ServerEditorActionHandler {
         if ("rule".equals(what)) sendWorldRules(player);
     }
 
+    /** What the entity panel's filter takes (never a player): all | monsters | animals | items | displays. */
+    private static boolean entityMatches(net.minecraft.entity.Entity e, String filter) {
+        if (e instanceof net.minecraft.entity.player.PlayerEntity) return false;
+        net.minecraft.entity.SpawnGroup group = e.getType().getSpawnGroup();
+        return switch (filter) {
+            case "monsters" -> group == net.minecraft.entity.SpawnGroup.MONSTER;
+            case "animals" -> group == net.minecraft.entity.SpawnGroup.CREATURE
+                || group == net.minecraft.entity.SpawnGroup.AMBIENT || group == net.minecraft.entity.SpawnGroup.AXOLOTLS
+                || group == net.minecraft.entity.SpawnGroup.WATER_CREATURE || group == net.minecraft.entity.SpawnGroup.WATER_AMBIENT
+                || group == net.minecraft.entity.SpawnGroup.UNDERGROUND_WATER_CREATURE;
+            case "items" -> e instanceof net.minecraft.entity.ItemEntity;
+            case "displays" -> e instanceof net.minecraft.entity.decoration.DisplayEntity;
+            default -> true;
+        };
+    }
+
+    /**
+     * The entity panel. entity_count / entity_remove: the entities its filter (brushType) takes
+     * within amount blocks of center (the aimed block), or in the selection when block is "sel";
+     * removing takes them away without drops, as WorldEdit's butcher does. entity_summon: the
+     * vanilla /summon of type brushType at center with block as its NBT, run by the player, so
+     * their permission and vanilla's checks apply.
+     */
+    private static void handleEntity(ServerPlayerEntity player, String action, EditorActionPayload p) {
+        var server = player.getServer();
+        if (server == null) return;
+        String kind = p.brushType() == null || p.brushType().isBlank() ? "all" : p.brushType().trim();
+        BlockPos center = p.center() != null && !p.center().equals(BlockPos.ORIGIN) ? p.center() : player.getBlockPos();
+        if ("entity_summon".equals(action)) {
+            net.minecraft.util.Identifier typeId = net.minecraft.util.Identifier.tryParse(kind);
+            if (typeId == null || !net.minecraft.registry.Registries.ENTITY_TYPE.containsId(typeId)
+                    || !net.minecraft.registry.Registries.ENTITY_TYPE.get(typeId).isSummonable()) return;
+            String nbt = p.block() == null ? "" : p.block().trim();
+            if (!nbt.isEmpty()) {
+                try {
+                    net.minecraft.nbt.StringNbtReader.parse(nbt);
+                } catch (Exception e) {
+                    player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())), false);
+                    return;
+                }
+            }
+            server.getCommandManager().executeWithPrefix(player.getCommandSource(), String.format(java.util.Locale.ROOT,
+                "/summon %s %d %d %d%s", typeId, center.getX(), center.getY(), center.getZ(), nbt.isEmpty() ? "" : " " + nbt));
+            return;
+        }
+        if (!java.util.Set.of("all", "monsters", "animals", "items", "displays").contains(kind)) return;
+        net.minecraft.util.math.Box box;
+        java.util.function.Predicate<net.minecraft.entity.Entity> inside;
+        boolean inSelection = "sel".equals(p.block());
+        int radius = Math.max(1, Math.min(256, p.amount()));
+        if (inSelection) {
+            SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+            if (sel == null || !sel.isComplete()) {
+                player.sendMessage(BuildPaliCoreFabricMod.msg("error.no_selection"), false);
+                return;
+            }
+            BlockPos3i mn = sel.getMin(), mx = sel.getMax();
+            box = new net.minecraft.util.math.Box(mn.getX(), mn.getY(), mn.getZ(), mx.getX() + 1, mx.getY() + 1, mx.getZ() + 1);
+            inside = e -> true;
+        } else {
+            net.minecraft.util.math.Vec3d c = net.minecraft.util.math.Vec3d.ofCenter(center);
+            box = new net.minecraft.util.math.Box(center).expand(radius);
+            inside = e -> e.squaredDistanceTo(c) <= (double) radius * radius;
+        }
+        java.util.List<net.minecraft.entity.Entity> found = ((ServerWorld) player.getWorld())
+            .getOtherEntities(null, box, e -> inside.test(e) && entityMatches(e, kind));
+        String filterName = BuildPaliCoreFabricMod.getLocalizedString("msg.entity.filter." + kind);
+        String where = inSelection ? BuildPaliCoreFabricMod.getLocalizedString("msg.entity.where.sel")
+            : BuildPaliCoreFabricMod.getLocalizedString("msg.entity.where.radius", "radius", String.valueOf(radius));
+        if ("entity_remove".equals(action)) {
+            for (var e : found) e.discard();
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.entity.removed", "count", String.valueOf(found.size()),
+                "filter", filterName, "where", where), false);
+            return;
+        }
+        // count: the total, then the kinds, most first
+        java.util.Map<net.minecraft.entity.EntityType<?>, Integer> byType = new java.util.HashMap<>();
+        for (var e : found) byType.merge(e.getType(), 1, Integer::sum);
+        net.minecraft.text.MutableText out = BuildPaliCoreFabricMod.msg("msg.entity.count", "count", String.valueOf(found.size()),
+            "filter", filterName, "where", where);
+        byType.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(10).forEach(en -> out
+            .append(Text.literal("\n §7" + en.getValue() + " × "))
+            .append(Text.translatable(en.getKey().getTranslationKey()).formatted(net.minecraft.util.Formatting.WHITE)));
+        player.sendMessage(out, false);
+    }
+
     /** The job monitor's rows and the server's tick time. */
     private static void sendJobs(ServerPlayerEntity player) {
         var queue = dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.getOrCreate(player.getUuidAsString());
@@ -241,6 +327,11 @@ public final class ServerEditorActionHandler {
                         if (srv != null) srv.getCommandManager().executeWithPrefix(player.getCommandSource(),
                             String.format(java.util.Locale.ROOT, "/tp @s %.3f %.3f %.3f %.2f %.2f", x, y, z, yaw, pitch));
                     } catch (NumberFormatException ignored) { }
+                    return;
+                }
+                // Entity panel: count, remove, summon
+                if (action.startsWith("entity_")) {
+                    handleEntity(player, action, p);
                     return;
                 }
                 // Job monitor: the player's jobs now (not after them: the list is about them)
@@ -577,7 +668,8 @@ public final class ServerEditorActionHandler {
         return switch (op) {
             case "rotate_sel", "extrude_sel", "flip_sel", "state_flip", "sign_text", "autoshade",
                  "palette_replace", "distort", "shatter", "display_spawn", "display_edit", "display_delete",
-                 "cap_reach", "cap_replace", "cap_angel", "cap_tinker", "cap_force", "cap_flag" -> "buildpali.edit";
+                 "cap_reach", "cap_replace", "cap_angel", "cap_tinker", "cap_force", "cap_flag",
+                 "entity_count", "entity_remove", "entity_summon" -> "buildpali.edit";
             case "clentaminate" -> "buildpali.brush";
             case "paste_at" -> "buildpali.clip";
             case "text" -> "buildpali.shape";

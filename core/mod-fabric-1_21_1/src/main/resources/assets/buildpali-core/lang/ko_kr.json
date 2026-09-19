@@ -1302,5 +1302,14 @@
     "help.cmd.schem.move": "블루프린트를 다른 폴더로 옮기기",
     "help.cmd.schem.snapshot": "스냅샷 (3DIO 모듈 필요)",
     "help.cmd.schem.unload": "loadall 묶음에서 블루프린트 하나 또는 전부 빼기",
-    "help.cmd.schem.verify": "블루프린트대로 지어졌는지 확인 (3DIO 모듈 필요)"
+    "help.cmd.schem.verify": "블루프린트대로 지어졌는지 확인 (3DIO 모듈 필요)",
+  "msg.entity.count": "{prefix} §7{where} 엔티티({filter}): §a{count}개",
+  "msg.entity.removed": "{prefix} §a{where} 엔티티({filter}) §f{count}§a개를 없앴습니다",
+  "msg.entity.where.radius": "반경 {radius}블록 안",
+  "msg.entity.where.sel": "선택 영역 안",
+  "msg.entity.filter.all": "플레이어 외 전부",
+  "msg.entity.filter.monsters": "몬스터",
+  "msg.entity.filter.animals": "동물",
+  "msg.entity.filter.items": "떨어진 아이템",
+  "msg.entity.filter.displays": "디스플레이 엔티티"
 }

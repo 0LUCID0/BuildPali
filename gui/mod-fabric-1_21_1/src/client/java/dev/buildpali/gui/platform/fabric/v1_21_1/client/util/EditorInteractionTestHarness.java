@@ -1070,6 +1070,13 @@ public final class EditorInteractionTestHarness {
         return MC.player != null && MC.player.getPos().distanceTo(Vec3d.ofCenter(pos)) < dist;
     }
 
+    /** The non-player entities in and around region {@code idx}, read on the server. */
+    private static java.util.List<net.minecraft.entity.Entity> regionEntities(int idx) {
+        return onServer(sv -> new java.util.ArrayList<>(sv.getOverworld().getOtherEntities(null,
+            new Box(regionMin(idx)).expand(14), e -> !(e instanceof net.minecraft.entity.player.PlayerEntity))),
+            java.util.List.<net.minecraft.entity.Entity>of());
+    }
+
     /** The owo button on the editor screen whose label is {@code label}, or null. */
     /** A boolean game rule by name (BuildPali's own rules aren't reachable from the gui module's classes). */
     private static boolean ruleOn(MinecraftServer sv, String name) {
@@ -8251,6 +8258,41 @@ public final class EditorInteractionTestHarness {
                     return "SOFT biome check errored: " + t;
                 }
             }, 1));
+
+        // 엔티티 패널 — Gemini 의 소환·세기·없애기 버튼은 없는 /bp entity·summon·kill 을 보냈다. 이제 패킷: 갑옷 거치대
+        //     둘(하나는 팔과 고개 숙인 자세)과 블록 디스플레이 하나를 소환하고, 조준점 둘레에서 '디스플레이'만 없애면
+        //     거치대 둘은 남고 자세가 맞아야 한다.
+        CASES.add(new Case("entities.panel_ops", 194,
+            () -> onServer(sv -> {
+                BlockPos r = regionMin(194);
+                for (var e : sv.getOverworld().getOtherEntities(null, new Box(r).expand(14),
+                        e -> !(e instanceof net.minecraft.entity.player.PlayerEntity))) e.discard();
+                return true;
+            }, false),
+            () -> {
+                BlockPos r = regionMin(194);
+                GuiEditorPackets.entitySummon("minecraft:armor_stand", r.add(3, 1, 3), "{ShowArms:1b,NoGravity:1b,Pose:{Head:[-30f,0f,0f]}}");
+                GuiEditorPackets.entitySummon("minecraft:armor_stand", r.add(8, 1, 8), "{NoGravity:1b}");
+                GuiEditorPackets.entitySummon("minecraft:block_display", r.add(5, 1, 5), "{block_state:{Name:\"minecraft:gold_block\"}}");
+            },
+            () -> GuiEditorPackets.entityRemove("displays", 6, regionMin(194).add(5, 1, 5), false),
+            () -> regionEntities(194).size() == 3,
+            () -> {
+                var left = regionEntities(194);
+                long stands = left.stream().filter(e -> e instanceof net.minecraft.entity.decoration.ArmorStandEntity).count();
+                long displays = left.stream().filter(e -> e instanceof net.minecraft.entity.decoration.DisplayEntity).count();
+                boolean posed = left.stream().anyMatch(e -> e instanceof net.minecraft.entity.decoration.ArmorStandEntity a
+                    && a.shouldShowArms() && Math.abs(a.getHeadRotation().getPitch() + 30f) < 0.01f);
+                onServer(sv -> {
+                    for (var e : sv.getOverworld().getOtherEntities(null, new Box(regionMin(194)).expand(14),
+                            e -> !(e instanceof net.minecraft.entity.player.PlayerEntity))) e.discard();
+                    return true;
+                }, false);
+                return (stands == 2 && displays == 0 && posed)
+                    ? "PASS summoned two armor stands and a block display from the panel; removing displays around"
+                        + " the aimed block took only the display, and the posed stand has its arms and bowed head"
+                    : "FAIL stands=" + stands + " displays=" + displays + " posed=" + posed;
+            }, 0));
 
         // 작업 모니터 — Gemini 의 모달은 가짜 작업 세 개와 고정 TPS 20.0 을 보여 주고, 버튼은 없는 명령을 보냈다.
         //     이제 서버의 작업 목록: 바닐라 배치로 큰 상자를 채우는 작업을 서버에서 멈춰 두고 모니터를 열면, 그 작업이

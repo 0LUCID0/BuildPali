@@ -1283,5 +1283,14 @@
   "help.cmd.schem.move": "Move a blueprint to another folder",
   "help.cmd.schem.snapshot": "Snapshots (needs the 3DIO module)",
   "help.cmd.schem.unload": "Take one blueprint, or all, out of the loadall pool",
-  "help.cmd.schem.verify": "Check a build against its blueprint (needs the 3DIO module)"
+  "help.cmd.schem.verify": "Check a build against its blueprint (needs the 3DIO module)",
+  "msg.entity.count": "{prefix} §7Entities ({filter}) {where}: §a{count}",
+  "msg.entity.removed": "{prefix} §aRemoved §f{count}§a entities ({filter}) {where}",
+  "msg.entity.where.radius": "within {radius} blocks",
+  "msg.entity.where.sel": "in the selection",
+  "msg.entity.filter.all": "all but players",
+  "msg.entity.filter.monsters": "monsters",
+  "msg.entity.filter.animals": "animals",
+  "msg.entity.filter.items": "dropped items",
+  "msg.entity.filter.displays": "display entities"
 }
