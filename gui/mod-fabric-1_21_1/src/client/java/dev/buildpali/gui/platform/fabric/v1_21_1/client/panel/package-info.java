@@ -36,12 +36,6 @@
  *       <li><strong>Key Methods:</strong> <code>show()</code>, <code>hide()</code>, <code>isVisible()</code>, <code>render()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link ItemPropertiesHelper}</strong>
- *     <ul>
- *       <li><strong>Key State / Fields:</strong> <code>countInput</code>, <code>damageInput</code>, <code>displayNameInput</code>, <code>nbtInput</code></li>
- *       <li><strong>Key Methods:</strong> <code>reloadItemData()</code>, <code>computeItemHash()</code>, <code>checkForExternalChanges()</code>, <code>applyChanges()</code></li>
- *     </ul>
- *   </li>
  *   <li><strong>{@link ItemPropertiesPanel}</strong> - 아이템 속성 패널 (ItemPropertiesPanel) 책임: SRP 원칙에 따라 순수 뷰포트 레이아웃 및 렌더링을 전담하며, 유효성 검증(Validator), 스크롤(ScrollHandler), 입력 편집(InputEditor), 데이터 동기화(DataSync)를 각각의 전문 ...
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>show()</code>, <code>showWithSize()</code>, <code>hide()</code>, <code>updatePosition()</code></li>
@@ -50,7 +44,7 @@
  *   <li><strong>{@link PanelConfig}</strong> - 패널 및 탭 설정 영속성 관리
  *     <ul>
  *       <li><strong>Key State / Fields:</strong> <code>x</code>, <code>y</code>, <code>width</code>, <code>height</code></li>
- *       <li><strong>Key Methods:</strong> <code>load()</code>, <code>save()</code>, <code>saveWelcomeConfig()</code>, <code>loadSettings()</code></li>
+ *       <li><strong>Key Methods:</strong> <code>load()</code>, <code>save()</code>, <code>loadSettings()</code></li>
  *     </ul>
  *   </li>
  *   <li><strong>{@link PanelCreativeToolRenderer}</strong> - Handles rendering creative tool sub-panels (history, state inspector, palette, etc.).
@@ -65,8 +59,6 @@
  *       <li><strong>Key Methods:</strong> <code>renderMonitoringContent()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link PanelRenderer}</strong> - 좌/우 단일 독 패널 렌더링 헬퍼
- *   </li>
  *   <li><strong>{@link PanelScrollManager}</strong> - 패널 스크롤 관리 클래스 책임: - 패널별 가로/세로 스크롤 오프셋 변수 보유 및 관리 - 마우스 휠 스크롤 감지 및 변위 적용 - 스크롤바 영역 클릭 및 드래그 제어
  *     <ul>
  *       <li><strong>Key State / Fields:</strong> <code>inventoryScrollX</code>, <code>inventoryScrollY</code>, <code>creativeScrollX</code>, <code>creativeScrollY</code></li>
@@ -77,8 +69,6 @@
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>renderModuleUnavailable()</code></li>
  *     </ul>
- *   </li>
- *   <li><strong>{@link PropertiesPanelManager}</strong> - 속성 패널 관리 모듈
  *   </li>
  *   <li><strong>{@link WorldEditorPanelRenderer}</strong> - 월드 에디터 도킹 패널 렌더러 파사드 (SOLID 리팩터링).  SRP — 정적 API 노출 + 섹션 렌더러 위임만 담당. DIP — 상위 계층(DockablePanel)이 인터페이스 뒤 구현체에 의존. OCP — 새 섹션 추가 시 구현체와 파사드 필드 하나만 추가.   원본은 2...
  *     <ul>

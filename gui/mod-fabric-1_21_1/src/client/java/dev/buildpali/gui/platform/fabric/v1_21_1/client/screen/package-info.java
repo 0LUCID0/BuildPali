@@ -114,11 +114,6 @@
  *       <li><strong>Key Methods:</strong> <code>dispose()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link WelcomeOverlayBuilder}</strong>
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>setup()</code></li>
- *     </ul>
- *   </li>
  * </ul>
  */
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;

@@ -176,11 +176,6 @@ public class PanelConfig {
         }
     }
 
-    public static void saveWelcomeConfig(boolean isConfigured, String cameraMode, String placeMode) {
-        Config config = load();
-        save(config);
-    }
-
     public static SettingsData loadSettings() {
         Config config = load();
         if (config.settings == null) {

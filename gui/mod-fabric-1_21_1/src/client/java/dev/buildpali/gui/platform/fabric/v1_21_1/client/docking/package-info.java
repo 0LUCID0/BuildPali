@@ -22,12 +22,6 @@
  *       <li><strong>Key Methods:</strong> <code>isMouseOver()</code>, <code>updateLastInteraction()</code>, <code>setDockedPanel()</code>, <code>removeDockedPanel()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link FloatingWindowManager}</strong> - BuildPali 차세대 플로팅 윈도우 스튜디오 매니저 (FloatingWindowManager) AXIOM / Blender처럼 3D 뷰포트 위에서 사용자가 마우스로 드래그 이동/리사이징/최소화할 수 있는 다중 플로팅 윈도우 레이어를 독립적으로 총괄 관리한다.
- *     <ul>
- *       <li><strong>Key State / Fields:</strong> <code>id</code>, <code>title</code>, <code>x</code>, <code>y</code></li>
- *       <li><strong>Key Methods:</strong> <code>getInstance()</code>, <code>createFloatingWindow()</code>, <code>updateDragging()</code>, <code>endDragging()</code></li>
- *     </ul>
- *   </li>
  *   <li><strong>{@link ResizeEdge}</strong> - 패널 리사이징 모서리 타입
  *   </li>
  * </ul>

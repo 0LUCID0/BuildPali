@@ -84,6 +84,13 @@ public final class SculptModeHandler {
      */
     private static boolean wasHoldingClick = false;
 
+    /** Sculpt edits sent so far (the editor test harness undoes that many). */
+    private static int fired;
+
+    public static int firedCount() {
+        return fired;
+    }
+
     public static void onClientTick(MinecraftClient mc) {
         if (!active) return;
         if (mc.player == null || mc.world == null) return;
@@ -248,6 +255,7 @@ public final class SculptModeHandler {
                                           int radius,
                                           String material,
                                           boolean remove) {
+        fired++;
         if (useMeshDeform) {
             // ── 메시 변형: 구조화된 C2S 패킷 전송 ─────────────────────────────
             String mode = getBrushMode();

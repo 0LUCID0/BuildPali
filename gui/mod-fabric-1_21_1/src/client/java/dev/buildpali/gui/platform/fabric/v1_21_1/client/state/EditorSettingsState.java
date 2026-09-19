@@ -17,16 +17,9 @@ public class EditorSettingsState {
         ALWAYS_CANCEL
     }
 
-    public enum CameraControlMode { SCROLL_SPEED, ORBIT, STANDARD }
-    public enum BlockPlaceMode { STANDARD, DISTANCE_LOCKED, DRAG_LINE }
-
     public GizmoRenderStyle gizmoRenderStyle = GizmoRenderStyle.ARROW;
     public OverlapResolutionPolicy overlapResolutionPolicy = OverlapResolutionPolicy.ASK;
 
-    public CameraControlMode activeCameraMode = CameraControlMode.STANDARD;
-    public boolean editorCameraActive = false;
-    public BlockPlaceMode activePlaceMode = BlockPlaceMode.STANDARD;
-    public boolean isControlConfigured = false;
     public double flightSpeed = 1.0;
 
     // ── Core Module Settings (written to config/buildpali-core.json) ──

@@ -48,11 +48,6 @@
  *   </li>
  *   <li><strong>{@link PlayerMannequinRenderer}</strong> - 플레이어 마네킹 렌더러 - 인벤토리 시스템의 3D 시각화 ============================================================ 중요: 마네킹은 인벤토리의 일부입니다! ==========================================...
  *   </li>
- *   <li><strong>{@link RenderBatchManager}</strong> - 렌더링 배치 관리 모듈 같은 종류의 렌더링을 묶어서 드로우 콜을 최소화
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>addRectangle()</code>, <code>addText()</code>, <code>renderAllBatches()</code>, <code>clearBatches()</code></li>
- *     </ul>
- *   </li>
  *   <li><strong>{@link RenderCacheManager}</strong> - 렌더링 캐시 관리 모듈 정적 콘텐츠를 캐시하여 불필요한 재렌더링 방지
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>put()</code>, <code>get()</code>, <code>isValid()</code>, <code>markDirty()</code></li>

@@ -1259,6 +1259,74 @@ public final class EditorInteractionTestHarness {
             : "FAIL pages: " + settingsApplyResult + "; server history limit " + onServer + " (want 37)";
     }
 
+    private static String hotbarHistoryResult = "FAIL not run";
+
+    /** creative.hotbar_history: BlockHistoryManager's hotbar snapshots, with the game loaded. */
+    private static String hotbarHistoryCheck() {
+        try {
+            var m = new dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.BlockHistoryManager();
+            net.minecraft.item.ItemStack E = net.minecraft.item.ItemStack.EMPTY;
+            StringBuilder bad = new StringBuilder();
+            if (m.canUndo() || m.canRedo()) bad.append(" undo/redo before any snapshot;");
+            m.saveHotbarSnapshot(new net.minecraft.item.ItemStack[]{E, null}, "Initial");
+            if (m.getHotbarSnapshotCount() != 1 || m.canUndo()) bad.append(" first snapshot;");
+            m.saveHotbarSnapshot(new net.minecraft.item.ItemStack[]{null, E}, "Modified 1");
+            if (!m.canUndo() || m.canRedo()) bad.append(" second snapshot;");
+            var back = m.undoHotbar();
+            if (back == null || !"Initial".equals(back.description) || !m.canRedo()) bad.append(" undo;");
+            var fwd = m.redoHotbar();
+            if (fwd == null || !"Modified 1".equals(fwd.description)) bad.append(" redo;");
+            m.undoHotbar();
+            m.saveHotbarSnapshot(new net.minecraft.item.ItemStack[]{E, E}, "Branch 2");
+            if (m.getHotbarSnapshotCount() != 2 || m.canRedo() || !"Branch 2".equals(m.getCurrentSnapshot().description)) {
+                bad.append(" a snapshot after undo didn't cut the redo branch;");
+            }
+            var snap = new dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.BlockHistoryManager.HotbarSnapshot(
+                new net.minecraft.item.ItemStack[]{E, null}, "Test");
+            net.minecraft.item.ItemStack[] target = new net.minecraft.item.ItemStack[2];
+            snap.restore(target);
+            if (target[0] != E || target[1] != E) bad.append(" restore left ").append(java.util.Arrays.toString(target)).append(';');
+            snap.restore(null);
+            m.recordUsage(net.minecraft.block.Blocks.STONE, "placed");
+            m.clearHistory();
+            m.clearHotbarHistory();
+            if (!m.getAllHistory().isEmpty() || m.getHotbarSnapshotCount() != 0 || m.getCurrentSnapshot() != null) bad.append(" clear;");
+            return bad.length() == 0
+                ? "PASS hotbar snapshots save, undo, redo and cut the redo branch; restore fills nulls with EMPTY and takes"
+                    + " a null target; clearing empties both histories"
+                : "FAIL" + bad;
+        } catch (Throwable t) {
+            return "FAIL " + t;
+        }
+    }
+
+    private static boolean toolsAttackCancelled;
+    private static double camSpeedWas = 1.0;
+    /** The screen the tool cases closed (the editor), put back when they end. */
+    private static net.minecraft.client.gui.screen.Screen toolsScreenWas;
+    private static int sculptFiredBefore, sculptFired;
+
+    /**
+     * A 7x7 stone floor one above the region's bottom, the player 2 above its near edge looking at
+     * its centre (r + 6,1,6) from within reach, no screen open.
+     */
+    private static void toolsPrep(int idx) {
+        BlockPos r = regionMin(idx);
+        toolsScreenWas = MC.currentScreen;
+        MC.setScreen(null);
+        GuiEditorPackets.selectPos(1, r.add(3, 1, 3));
+        GuiEditorPackets.selectPos(2, r.add(9, 1, 9));
+        GuiEditorPackets.op("set", "stone");
+        BlockPos stand = r.add(6, 3, 3), target = r.add(6, 1, 6);
+        double ex = stand.getX() + 0.5, ey = stand.getY() + 1.62, ez = stand.getZ() + 0.5;
+        double dx = target.getX() + 0.5 - ex, dy = target.getY() + 1.0 - ey, dz = target.getZ() + 0.5 - ez;
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+        teleportLooking(stand, yaw, pitch);
+        MC.player.setYaw(yaw);
+        MC.player.setPitch(pitch);
+    }
+
     /** An owo button on the editor screen whose label contains {@code part}, or null. */
     private static io.wispforest.owo.ui.component.ButtonComponent findButtonContaining(String part) {
         try {
@@ -2964,6 +3032,8 @@ public final class EditorInteractionTestHarness {
             () -> {},
             () -> {
                 camPlayerStart = MC.player.getPos();
+                camSpeedWas = EditorState.get().flightSpeed;
+                EditorState.get().flightSpeed = 1.0;   // the saved speed drifts with the scroll cases before this
                 EditorCameraManager.enable(MC);
                 EditorCameraManager
                         .moveFlight(false, false, false, false, true, false, false, 1.0f);   // straight up
@@ -2974,6 +3044,7 @@ public final class EditorInteractionTestHarness {
                 double rise = cam.y - MC.player.getEyePos().y;
                 double playerMoved = MC.player.getPos().distanceTo(camPlayerStart);
                 EditorCameraManager.disable(MC);
+                EditorState.get().flightSpeed = camSpeedWas;
                 boolean follows = cam.distanceTo(want) < 0.5 && rise > 5;
                 return (follows && playerMoved < 0.5)
                     ? "PASS the free camera flew " + String.format("%.1f", rise) + " blocks up and the view went with it; the player stayed"
@@ -8760,6 +8831,80 @@ public final class EditorInteractionTestHarness {
             () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.applyPendingReloads(),
             () -> settingsApplyVerify(),
             0));
+
+        // 핫바 스냅샷 기록(BlockHistoryManager) — 단위 테스트는 ItemStack 이 게임 초기화를 요구해 늘 실패했다(3건).
+        //     게임이 뜬 여기서 같은 검사를 한다: 저장·Undo·Redo·분기 절단, null·크기 불일치에 안전한 복원, 비우기.
+        CASES.add(new Case("creative.hotbar_history", 204,
+            () -> {},
+            () -> hotbarHistoryResult = hotbarHistoryCheck(),
+            () -> hotbarHistoryResult,
+            0));
+
+        // 클릭 도구 — 옛 초기화 클래스가 진입점에서 빠진 뒤(2026-05-29) 클릭 교체·선택 지점·지형 변형·바이옴·
+        //     나무 도구와 조각 모드의 틱 핸들러가 등록되지 않았다. 클릭 교체를 켜고 돌 바닥을 조준해 누르면 바닥이
+        //     금이 되고, 그동안 바닐라 공격(블록 부수기)은 막혀야 한다.
+        CASES.add(new Case("tools.click_replace", 202,
+            () -> toolsPrep(202),
+            () -> {
+                var f = EditorState.get();
+                f.clickReplaceMaterial = "gold_block";
+                f.clickReplaceActive = true;
+                toolsAttackCancelled = !MC.interactionManager.attackBlock(regionMin(202).add(6, 1, 6), net.minecraft.util.math.Direction.UP);
+                MC.options.attackKey.setPressed(true);
+            },
+            () -> {
+                MC.options.attackKey.setPressed(false);
+                EditorState.get().clickReplaceActive = false;
+                MC.setScreen(toolsScreenWas);
+            },
+            () -> {
+                BlockPos r = regionMin(202);
+                boolean gold = serverHas(r.add(6, 1, 6), "minecraft:gold_block") && serverHas(r.add(3, 1, 9), "minecraft:gold_block");
+                return gold && toolsAttackCancelled
+                    ? "PASS with click-replace on, a vanilla attack on the aimed block was cancelled and the click replaced the"
+                        + " stone floor with gold"
+                    : "FAIL gold=" + gold + " vanillaAttackCancelled=" + toolsAttackCancelled;
+            }, 2));
+
+        // 조각 모드(V, Alt+2): 켜고 돌 바닥을 조준해 누르고 있으면 지형이 솟아야 하고(메시 변형 raise), 바닐라 공격은
+        //     막혀 조준한 블록이 부서지지 않아야 한다. 보낸 조각 편집 수만큼 되돌린다.
+        CASES.add(new Case("tools.sculpt_mode", 203,
+            () -> {
+                toolsPrep(203);
+                sculptFiredBefore = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler.firedCount();
+            },
+            () -> {
+                if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler.isActive()) {
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler.toggle();
+                }
+                toolsAttackCancelled = !MC.interactionManager.attackBlock(regionMin(203).add(6, 1, 6), net.minecraft.util.math.Direction.UP);
+                MC.options.attackKey.setPressed(true);
+            },
+            () -> {
+                MC.options.attackKey.setPressed(false);
+                if (dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler.isActive()) {
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler.toggle();
+                }
+                sculptFired = dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler.firedCount() - sculptFiredBefore;
+                MC.setScreen(toolsScreenWas);
+            },
+            () -> {
+                BlockPos r = regionMin(203);
+                int raised = onServer(sv -> {
+                    int n = 0;
+                    for (BlockPos q : BlockPos.iterate(r.add(2, 2, 2), r.add(10, 6, 10))) {
+                        if (!sv.getOverworld().getBlockState(q).isAir()) n++;
+                    }
+                    return n;
+                }, -1);
+                boolean floorKept = serverHas(r.add(6, 1, 6), "minecraft:stone");
+                runCommand("history undo all " + (sculptFired + 1));   // the sculpt edits and the floor
+                return raised > 0 && floorKept && toolsAttackCancelled && sculptFired > 0
+                    ? "PASS sculpt mode sent " + sculptFired + " edits while the button was held and raised " + raised
+                        + " blocks over the floor; the vanilla attack was cancelled and the aimed block stayed"
+                    : "FAIL sculptEdits=" + sculptFired + " raised=" + raised + " floorKept=" + floorKept
+                        + " vanillaAttackCancelled=" + toolsAttackCancelled;
+            }, 0));
 
         // 작업 모니터 — Gemini 의 모달은 가짜 작업 세 개와 고정 TPS 20.0 을 보여 주고, 버튼은 없는 명령을 보냈다.
         //     이제 서버의 작업 목록: 바닐라 배치로 큰 상자를 채우는 작업을 서버에서 멈춰 두고 모니터를 열면, 그 작업이

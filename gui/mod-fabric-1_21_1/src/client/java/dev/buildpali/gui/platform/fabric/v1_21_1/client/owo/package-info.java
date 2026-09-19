@@ -14,11 +14,6 @@
  *
  * <h2>📋 Components, Key State & Methods</h2>
  * <ul>
- *   <li><strong>{@link OwoBlockField}</strong> - 블록 ID 자동완성 필드.  입력하면 BlockAutocomplete 제안이 드롭다운으로 표시됨. Axiom의 블록 검색 필드와 동일한 UX.   사용법   FlowLayout blockInput = OwoBlockField.create("stone", value -> fillBl...
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>create()</code></li>
- *     </ul>
- *   </li>
  *   <li><strong>{@link OwoCompat}</strong> - owo mixin bridge helpers.  Some owo widgets do not expose Component APIs at compile-time, so we centralize the runtime bridge casts here.
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>w()</code>, <code>ws()</code>, <code>size()</code>, <code>tooltip()</code></li>

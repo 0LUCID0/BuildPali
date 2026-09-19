@@ -24,11 +24,6 @@
  *       <li><strong>Key Methods:</strong> <code>acquireStringBuilder()</code>, <code>releaseStringBuilder()</code>, <code>releaseArrayList()</code>, <code>releaseHashMap()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link PoolingBenchmark}</strong> - 객체 풀링 성능 벤치마크 풀링 전후 성능 비교를 위한 도구
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>start()</code>, <code>recordAllocation()</code>, <code>recordPooledAllocation()</code>, <code>end()</code></li>
- *     </ul>
- *   </li>
  * </ul>
  */
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.pool;

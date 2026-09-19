@@ -24,11 +24,6 @@
  *       <li><strong>Key Methods:</strong> <code>setFovMultiplier()</code>, <code>getFovMultiplier()</code>, <code>reset()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link MannequinAngleCalculator}</strong> - 마네킹 각도 계산 유틸리티 책임: 마네킹의 yaw/pitch 각도 계산
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>calculateYaw()</code>, <code>calculatePitch()</code></li>
- *     </ul>
- *   </li>
  * </ul>
  */
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.camera;

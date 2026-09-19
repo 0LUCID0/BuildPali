@@ -72,7 +72,6 @@ public final class EditorCameraManager {
         if (active) return; // 이미 활성화된 경우 위치 재설정 방지 (리사이즈 등)
 
         active = true;
-        EditorState.get().editorCameraActive = true;
 
         savedPlayerPos = client.player.getPos();
         savedPlayerYaw = client.player.getYaw();
@@ -103,7 +102,6 @@ public final class EditorCameraManager {
         if (!active) return;
 
         active = false;
-        EditorState.get().editorCameraActive = false;
         orbitPivot = null;
 
         LOGGER.info("Editor Camera Mode deactivated");

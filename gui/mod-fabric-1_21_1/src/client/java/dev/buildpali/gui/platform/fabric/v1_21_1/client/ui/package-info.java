@@ -29,11 +29,6 @@
  *       <li><strong>Key Methods:</strong> <code>button()</code>, <code>textBox()</code>, <code>label()</code>, <code>discreteSlider()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link FloatingTooltipManager}</strong> - 플로팅 레이블(툴팁) 통합 관리자 아이콘 버튼 호버 시 화면 최상단 레이어에 부드러운 다크 툴팁 패널을 렌더링한다.
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>setTooltip()</code>, <code>clear()</code>, <code>render()</code></li>
- *     </ul>
- *   </li>
  *   <li><strong>{@link GuiColors}</strong> - GUI 색상 상수 (WCAG AA 대비율 기준 충족) 하드코딩된 색상 값을 의미있는 이름으로 관리
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>argb()</code>, <code>rgb()</code>, <code>withAlpha()</code>, <code>lighten()</code></li>
@@ -57,11 +52,6 @@
  *   <li><strong>{@link UIFeedbackRenderer}</strong> - UI 피드백 렌더링 모듈 (로딩, 진행, 알림) Axiom 스타일의 세련된 피드백 시스템
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>renderSpinner()</code>, <code>showToast()</code>, <code>shouldShowToast()</code>, <code>getCurrentToastMessage()</code></li>
- *     </ul>
- *   </li>
- *   <li><strong>{@link UIIconLibrary}</strong> - UI 아이콘 라이브러리 - 일관된 아이콘 심볼 관리 Minecraft 호환 문자 아이콘 활용
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>getSymbol()</code>, <code>registerCustomIcon()</code>, <code>getCustomIcon()</code>, <code>debugPrintIcons()</code></li>
  *     </ul>
  *   </li>
  *   <li><strong>{@link UIImageButtonFactory}</strong> - Shared themed image-button factory for owo screens.
@@ -88,11 +78,6 @@
  *     <ul>
  *       <li><strong>Key State / Fields:</strong> <code>x</code>, <code>y</code>, <code>width</code>, <code>height</code></li>
  *       <li><strong>Key Methods:</strong> <code>endViewport()</code></li>
- *     </ul>
- *   </li>
- *   <li><strong>{@link VirtualScrollContainer}</strong> - 가상 스크롤 뷰 컨테이너 (VirtualScrollContainer) 대규모 데이터(5,000개 이상의 블록, 스키매틱 목록, NBT 트리)를 렌더링할 때 화면에 실제로 보이는 슬롯(예: 15~20개)만 인스턴스화하고 스크롤 시 데이터를 재활용하는 객체 풀링(Object Pooli...
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>setData()</code>, <code>scroll()</code>, <code>setScrollOffset()</code>, <code>getContainer()</code></li>
  *     </ul>
  *   </li>
  *   <li><strong>{@link WidgetTooltipManager}</strong> - 위젯 툴팁 관리자 - 마우스 오버 시 도움말 표시 Axiom 스타일의 일관된 툴팁 구현

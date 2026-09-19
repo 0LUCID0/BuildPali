@@ -41,11 +41,6 @@
  *       <li><strong>Key Methods:</strong> <code>isCoreLoaded()</code>, <code>isAiLoaded()</code>, <code>isTerrainLoaded()</code>, <code>is3dioLoaded()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link PivotCalculator}</strong> - Voxel 기반 3D 피봇(Pivot Point) 정밀 계산기 선택 영역(AABB), 조준 블록, 연결된 블록 뭉치(Cluster)의 3D 공간 중심축을 산출한다.
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>calculateSelectionPivot()</code>, <code>calculateRaycastPivot()</code>, <code>calculateClusterPivot()</code></li>
- *     </ul>
- *   </li>
  *   <li><strong>{@link ServerResponseParser}</strong> - BuildPali 서버 응답 메시지 파싱.  파싱 대상 메시지 예시    "Set 1024 blocks in 0.12s" "Replaced 512 stone with granite" "Selection: (100, 64, 200) → (116, 72, 216) [1024 block...
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>register()</code>, <code>parseOverlayMessage()</code></li>

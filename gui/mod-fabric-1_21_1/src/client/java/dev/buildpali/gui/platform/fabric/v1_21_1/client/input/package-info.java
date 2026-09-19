@@ -24,11 +24,6 @@
  *       <li><strong>Key Methods:</strong> <code>eyedrop()</code>, <code>eyedropAndFill()</code>, <code>eyedropAndSend()</code>, <code>toggleMode()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link BuildPaliGuiInput}</strong>
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>tick()</code></li>
- *     </ul>
- *   </li>
  *   <li><strong>{@link ClickInteractionHandler}</strong> - Handles click-based interactions for eyedropper and click-replace modes.    Eyedropper active + left click  → sample block → set as material   Click-replace ...
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>register()</code></li>
@@ -37,13 +32,6 @@
  *   <li><strong>{@link CountSelectionHandler}</strong> - 아이템 개수 선택 모드 핸들러 (CountSelectionHandler) 책임: 마우스 휠 스크롤을 통한 아이템 개수 조절 및 분할 스택 적용 전담
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>adjustSelectedCount()</code>, <code>applySelectedCount()</code></li>
- *     </ul>
- *   </li>
- *   <li><strong>{@link CreativePanelClickHandler}</strong> - 크리에이티브 패널 클릭 핸들러 책임: 크리에이티브 패널 아이템 클릭 처리
- *   </li>
- *   <li><strong>{@link DockingInputHandler}</strong> - 도킹 시스템 입력 처리 책임: - 플로팅 패널 드래그 처리 - 플로팅 패널 리사이징 처리 - 플로팅 패널 닫기 처리 - Z-order 관리 (클릭한 패널을 맨 앞으로)
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>handleMouseClick()</code>, <code>handleMouseMove()</code>, <code>handleMouseRelease()</code>, <code>handleScroll()</code></li>
  *     </ul>
  *   </li>
  *   <li><strong>{@link GuiInputDispatcher}</strong> - GUI 입력 디스패처 (GuiInputDispatcher) 책임: SRP(단일 책임 원칙)에 따라 입력 이벤트를 MouseInputRouter 및 KeyboardInputRouter로 라우팅하는 최상위 디스패처.

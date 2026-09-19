@@ -37,6 +37,24 @@ public class GuiClientInitializer implements ClientModInitializer {
         GhostBlockRenderer.register();
         // 브러시 반경 원형 HUD
         BrushCircleRenderer.register();
+
+        // These were registered only by the old BuildPaliGuiClientMod, dropped from the entry points on
+        // 2026-05-29: since then sculpt mode (V, Alt+2) did nothing, the selection gizmo's handles were
+        // invisible, Alt+1..9 and the click tools (click-replace, selection points, mesh deform, biome,
+        // tree) had no handler, and schematic verification drew nothing.
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler.onClientTick(mc);
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.render.SculptPreviewRenderer.onClientTick(mc);
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressTracker.onClientTick();
+        });
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGizmoRenderer.register();
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.VerificationRenderer.register();
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud.register();
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.render.SculptPreviewRenderer.register();
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ToolHotbarBinding.register();
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ClickInteractionHandler.register();
+        // a click tool's clicks aren't also a vanilla break or place
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ToolClickGuard.register();
         ServerResponseParser.register();
 
         // 자동화 테스트 하네스 러너 (-Dbuildpali.testHarness=true)

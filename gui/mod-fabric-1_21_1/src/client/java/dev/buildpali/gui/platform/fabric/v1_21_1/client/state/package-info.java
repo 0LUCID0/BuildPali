@@ -27,7 +27,7 @@
  *   </li>
  *   <li><strong>{@link EditorSettingsState}</strong> - 에디터 모달 설정 및 전역 환경설정 상태. 단일 책임 원칙(SRP)에 따라 모달 설정 상태와 기본값 복원 책임을 전담합니다.
  *     <ul>
- *       <li><strong>Key State / Fields:</strong> <code>gizmoRenderStyle</code>, <code>overlapResolutionPolicy</code>, <code>activeCameraMode</code>, <code>activePlaceMode</code></li>
+ *       <li><strong>Key State / Fields:</strong> <code>gizmoRenderStyle</code>, <code>overlapResolutionPolicy</code></li>
  *       <li><strong>Key Methods:</strong> <code>resetDefaults()</code></li>
  *     </ul>
  *   </li>
