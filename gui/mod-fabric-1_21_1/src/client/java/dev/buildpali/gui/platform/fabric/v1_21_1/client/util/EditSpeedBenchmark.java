@@ -81,6 +81,14 @@ public final class EditSpeedBenchmark {
     /** Every block of each box before the edits, as raw state ids (x, then y, then z): what an undo must bring back. */
     private static final java.util.Map<Box, int[]> BEFORE = new java.util.HashMap<>();
 
+    /**
+     * -PeditorTestFlag=bench_fresh: boxes in terrain never generated (not forceloaded, nothing read before the
+     * step), so the edit generates its own chunks: what an edit out in unexplored land costs against the same edit
+     * where the chunks exist. Their "before" is air (they are high in the sky).
+     */
+    private static final java.util.Set<Box> FRESH = new java.util.HashSet<>();
+    private static final boolean FRESH_MODE = Boolean.getBoolean("buildpali.editorTest.bench_fresh");
+
     private static int stage = -1;
     /** When the chunk wait began, and how many polls in a row found every chunk generated and the light idle. */
     private static long readySince;
@@ -139,8 +147,12 @@ public final class EditSpeedBenchmark {
                     (System.nanoTime() - readySince) / 1e9));
                 onServer(server, () -> {
                     ServerWorld w = server.getOverworld();
-                    for (Step s : STEPS) for (BlockPos p : s.box().samples()) ORIGINAL.putIfAbsent(p, id(w, p));
-                    for (Step s : STEPS) BEFORE.computeIfAbsent(s.box(), b -> states(w, b));
+                    // a fresh box read now would be generated now, before its step
+                    for (Step s : STEPS) {
+                        if (FRESH.contains(s.box())) continue;
+                        for (BlockPos p : s.box().samples()) ORIGINAL.putIfAbsent(p, id(w, p));
+                    }
+                    for (Step s : STEPS) if (!FRESH.contains(s.box())) BEFORE.computeIfAbsent(s.box(), b -> states(w, b));
                 });
                 long notAir = ORIGINAL.values().stream().filter(v -> !v.equals("minecraft:air")).count();
                 NOTES.add("samples not air before the edits: " + notAir + (notAir > 0 ? " (terrain, or a run cut short: the times may be off)" : ""));
@@ -258,6 +270,30 @@ public final class EditSpeedBenchmark {
             STEPS.add(new Step(name, "warm-up replace 1M", warmBig, false, engines[e][2], "minecraft:dirt", true, null, 0));
             STEPS.add(new Step(name, "warm-up undo", warmBig, false, engines[e][3], "minecraft:stone", true, null, 0));
             STEPS.add(new Step(name, "warm-up undo", warmBig, false, engines[e][3], null, true, null, 0));
+            if (FRESH_MODE) {
+                // the same 1M set, and a replace (which reads every block first), where the chunks exist and where they
+                // were never generated, in turn. The boxes are air, so the replace is air to stone.
+                String replaceAir = engines[e][2].replace("stone dirt", "air stone");
+                for (int r = 1; r <= repeats; r++) {
+                    STEPS.add(new Step(name, "set 1M, chunks generated", a, true, engines[e][1], "minecraft:stone", false, null, r));
+                    STEPS.add(new Step(name, "undo set 1M, chunks generated", a, false, engines[e][3], null, false, null, r));
+                    // far out: 30k blocks past the boxes, a new place each run (strip) and each repeat. The engines'
+                    // boxes are 512 apart, so a repeat steps 2048 (at 1024, BPvanilla's landed on WorldEdit's last
+                    // ones), and the replace's box is 256 past the set's
+                    Box f = new Box(x0 + 30_000 + r * 2_048, 211, bz, x0 + 30_099 + r * 2_048, 310, bz + 99);
+                    FRESH.add(f);
+                    STEPS.add(new Step(name, "set 1M, chunks never generated", f, true, engines[e][1], "minecraft:stone", false, null, r));
+                    STEPS.add(new Step(name, "undo set 1M, chunks never generated", f, false, engines[e][3], null, false, null, r));
+                    STEPS.add(new Step(name, "replace 1M, chunks generated", a, true, replaceAir, "minecraft:stone", false, null, r));
+                    STEPS.add(new Step(name, "undo replace 1M, chunks generated", a, false, engines[e][3], null, false, null, r));
+                    Box g = new Box(x0 + 30_256 + r * 2_048, 211, bz, x0 + 30_355 + r * 2_048, 310, bz + 99);
+                    FRESH.add(g);
+                    STEPS.add(new Step(name, "replace 1M, chunks never generated", g, true, replaceAir, "minecraft:stone", false, null, r));
+                    STEPS.add(new Step(name, "undo replace 1M, chunks never generated", g, false, engines[e][3], null, false, null, r));
+                }
+                FORCELOAD.add(new int[]{x0, bz, x0 + 175, bz + 211});
+                continue;
+            }
             for (int r = 1; r <= repeats; r++) {
                 STEPS.add(new Step(name, "set 1M", a, true, engines[e][1], "minecraft:stone", false, null, r));
                 STEPS.add(new Step(name, "replace 1M", a, false, engines[e][2], "minecraft:dirt", false, null, r));
@@ -355,7 +391,9 @@ public final class EditSpeedBenchmark {
             for (int y = b.y1(); y <= b.y2(); y++) {
                 for (int z = b.z1(); z <= b.z2(); z++, i++) {
                     BlockState st = w.getBlockState(p.set(x, y, z));
-                    if (want != null ? st.getBlock() != want : Block.getRawIdFromState(st) != before[i]) wrong++;
+                    boolean ok = want != null ? st.getBlock() == want
+                        : before != null ? Block.getRawIdFromState(st) == before[i] : st.isAir();
+                    if (!ok) wrong++;
                 }
             }
         }

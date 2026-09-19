@@ -836,7 +836,7 @@ public final class EditorInteractionTestHarness {
         if (client.interactionManager != null) client.interactionManager.setGameMode(GameMode.CREATIVE);
 
         // -PeditorTestFlag=bench: the edit speed benchmark instead of the cases
-        if (Boolean.getBoolean("buildpali.editorTest.bench")) {
+        if (Boolean.getBoolean("buildpali.editorTest.bench") || Boolean.getBoolean("buildpali.editorTest.bench_fresh")) {
             LOGGER.info("[EditorTest] edit speed benchmark instead of the cases");
             phase = Phase.BENCH;
             waitTicks = 40;

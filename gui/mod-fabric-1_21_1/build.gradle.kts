@@ -52,7 +52,7 @@ loom {
                 vmArg("-Dbuildpali.editorTest." + project.property("editorTestFlag") + "=true")
                 // the speed bench: the heap at its full size from the start, as servers run. Grown on the way, the
                 // first 4M edit paid for it (set 4M 1,142 ms against 933/897 after; 840 against 806/745 pre-sized).
-                if (project.property("editorTestFlag") == "bench") {
+                if (project.property("editorTestFlag") == "bench" || project.property("editorTestFlag") == "bench_fresh") {
                     vmArg("-Xms8g")
                     vmArg("-Xmx8g")
                 }
