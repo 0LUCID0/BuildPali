@@ -133,6 +133,25 @@ public class CommandBuilder {
         GuiEditorPackets.op("cut");
     }
 
+    /** Whose edits of the last {@code minutes} changed blocks within {@code radius} of {@code at} (FAWE's //history find). */
+    public static void sendHistoryFindCommand(int radius, int minutes, BlockPos at) {
+        sendCommand("history find " + Math.max(0, radius) + " " + Math.max(1, minutes)
+            + (at == null ? "" : " " + at.getX() + " " + at.getY() + " " + at.getZ()));
+    }
+
+    /**
+     * Your own edits of the last {@code minutes}, put back as they were ({@code rerun} false) or as
+     * they left the blocks ({@code rerun} true: what a rollback took back): within {@code radius}
+     * of {@code at} (0: that block alone), or in the selection when {@code at} is null.
+     */
+    public static void sendHistoryRestoreCommand(boolean rerun, int minutes, int radius, BlockPos at) {
+        var player = net.minecraft.client.MinecraftClient.getInstance().player;
+        if (player == null) return;
+        String who = player.getGameProfile().getName();
+        sendCommand("history " + (rerun ? "rerun " : "rollback ") + who + " " + Math.max(1, minutes)
+            + (at == null ? " sel" : " " + Math.max(0, radius) + " " + at.getX() + " " + at.getY() + " " + at.getZ()));
+    }
+
     public static void sendCopyCommandWithTracking() {
         GuiEditorPackets.op("copy");
         EditorState f = EditorState.get();

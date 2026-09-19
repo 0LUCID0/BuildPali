@@ -192,7 +192,8 @@ public final class HelpRegistry {
         flow("history undo").next("history redo").related("history list", "history info");
         flow("history list").next("history undo").related("history find");
         flow("history find").next("history rollback");
-        flow("history rollback").next("history undo");
+        flow("history rollback").next("history undo").related("history rerun");
+        flow("history rerun").next("history undo").related("history rollback");
         flow("history clear").related("history clearall");
         flow("history block").related("history undo");
         flow("history sel undo").next("history sel redo").related("sel undo");

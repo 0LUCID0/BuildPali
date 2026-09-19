@@ -3042,6 +3042,13 @@ public final class EditorInteractionTestHarness {
                     EditCommandHelper.sendRemoveNearCommand("stone", 5);
                     SelectionCommandHelper.sendSelTrimCommand("stone");
                     SelectionCommandHelper.sendSelExpandVertCommand();
+                    // the block history rows
+                    CommandBuilder.sendHistoryFindCommand(0, 10080, new BlockPos(0, 64, 0));
+                    CommandBuilder.sendHistoryFindCommand(5, 60, new BlockPos(0, 64, 0));
+                    for (boolean rerun : new boolean[]{false, true}) {
+                        CommandBuilder.sendHistoryRestoreCommand(rerun, 60, 0, new BlockPos(0, 64, 0));
+                        CommandBuilder.sendHistoryRestoreCommand(rerun, 60, 0, null);
+                    }
                 } finally {
                     GuiEditorPackets.auditTap = null;
                     st.fastMode = fastBefore;
@@ -8426,6 +8433,32 @@ public final class EditorInteractionTestHarness {
                     : "FAIL listed=" + clipModalListed + " goldPasted=" + goldPasted + " noDiamond=" + noDiamond
                         + " preview blocks=" + clipGhostAfterSelect + " entries=" + ClipboardHistoryStore.getEntries().size());
             }, 3));
+
+        // 블록 히스토리 — Gemini 의 버튼은 없는 /bp hist inspect|rollback|restore|scan 을 보냈다. 이제 history
+        //     rollback / rerun 을 조준한 블록에(반경 0: 그 블록만): 금과 옆의 에메랄드를 놓고 금 자리만 롤백하면 금만
+        //     사라지고, 같은 자리를 다시 적용(rerun)하면 금이 돌아와야 한다 — 롤백 자체를 다시 적용하지 않고.
+        CASES.add(new Case("history.block_rollback_rerun", 197,
+            () -> {
+                BlockPos r = regionMin(197);
+                GuiEditorPackets.selectPos(1, r.add(5, 1, 5));
+                GuiEditorPackets.selectPos(2, r.add(5, 1, 5));
+                GuiEditorPackets.op("set", "gold_block");
+                GuiEditorPackets.selectPos(1, r.add(6, 1, 5));
+                GuiEditorPackets.selectPos(2, r.add(6, 1, 5));
+                GuiEditorPackets.op("set", "emerald_block");
+            },
+            () -> CommandBuilder.sendHistoryRestoreCommand(false, 60, 0, regionMin(197).add(5, 1, 5)),
+            () -> CommandBuilder.sendHistoryRestoreCommand(true, 60, 0, regionMin(197).add(5, 1, 5)),
+            () -> serverHas(regionMin(197).add(5, 1, 5), "minecraft:air"),
+            () -> {
+                BlockPos r = regionMin(197);
+                boolean goldBack = serverHas(r.add(5, 1, 5), "minecraft:gold_block");
+                boolean emeraldKept = serverHas(r.add(6, 1, 5), "minecraft:emerald_block");
+                return (goldBack && emeraldKept)
+                    ? "PASS rolling back the aimed block (radius 0) took the gold and left the emerald beside it; a rerun"
+                        + " there put the gold back"
+                    : "FAIL goldBack=" + goldBack + " emeraldKept=" + emeraldKept;
+            }, 4));
 
         // 작업 모니터 — Gemini 의 모달은 가짜 작업 세 개와 고정 TPS 20.0 을 보여 주고, 버튼은 없는 명령을 보냈다.
         //     이제 서버의 작업 목록: 바닐라 배치로 큰 상자를 채우는 작업을 서버에서 멈춰 두고 모니터를 열면, 그 작업이

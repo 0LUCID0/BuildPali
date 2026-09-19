@@ -190,20 +190,20 @@ public class HistoryClipboardPanelView {
             content.child(sectionHeader(Text.translatable("gui.panel.block_hist.actions_header").getString()));
 
             content.child(fullWidthBtn(Text.translatable("gui.panel.block_hist.inspect").getString(), b -> {
-                CommandBuilder.sendCommand("hist inspect " + target.getX() + " " + target.getY() + " " + target.getZ());
+                CommandBuilder.sendHistoryFindCommand(0, 60 * 24 * 7, target);   // every edit of that block, a week back
             }));
 
             content.child(halfBtnRow(
                 Text.translatable("gui.panel.block_hist.rollback_1h").getString(), b -> {
-                    CommandBuilder.sendCommand("hist rollback " + target.getX() + " " + target.getY() + " " + target.getZ() + " 1h");
+                    CommandBuilder.sendHistoryRestoreCommand(false, 60, 0, target);
                 },
                 Text.translatable("gui.panel.block_hist.restore_1h").getString(), b -> {
-                    CommandBuilder.sendCommand("hist restore " + target.getX() + " " + target.getY() + " " + target.getZ() + " 1h");
+                    CommandBuilder.sendHistoryRestoreCommand(true, 60, 0, target);
                 }
             ));
 
             content.child(fullWidthBtn(Text.translatable("gui.panel.block_hist.scan_radius").getString(), b -> {
-                CommandBuilder.sendCommand("hist scan 5");
+                CommandBuilder.sendHistoryFindCommand(5, 60, target);
             }));
         } else {
             content.child(infoLabel(Text.translatable("gui.panel.common.no_target").getString()));
@@ -212,8 +212,8 @@ public class HistoryClipboardPanelView {
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.block_hist.region_header").getString()));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.block_hist.rollback_sel").getString(), b -> CommandBuilder.sendCommand("hist rollback region 1h"),
-            Text.translatable("gui.panel.block_hist.restore_sel").getString(), b -> CommandBuilder.sendCommand("hist restore region 1h")
+            Text.translatable("gui.panel.block_hist.rollback_sel").getString(), b -> CommandBuilder.sendHistoryRestoreCommand(false, 60, 0, null),
+            Text.translatable("gui.panel.block_hist.restore_sel").getString(), b -> CommandBuilder.sendHistoryRestoreCommand(true, 60, 0, null)
         ));
     }
 }

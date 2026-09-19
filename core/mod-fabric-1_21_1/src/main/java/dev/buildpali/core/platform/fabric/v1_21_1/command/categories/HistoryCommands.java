@@ -1,5 +1,9 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
 
+import dev.buildpali.api.world.BlockPos3i;
+
+import net.minecraft.command.argument.BlockPosArgumentType;
+
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -47,8 +51,12 @@ public final class HistoryCommands {
             .map(e -> e.getKey() + " " + String.format(java.util.Locale.ROOT, "%,d", e.getValue())).collect(java.util.stream.Collectors.joining(", "));
     }
 
-    /** /bp history rollback: the named player (online, or known to the server) by UUID. */
-    private static int rollback(CommandContext<ServerCommandSource> ctx, int minutes, int radius) {
+    /**
+     * /bp history rollback | rerun: the named player (online, or known to the server) by UUID, over
+     * {@code area}: null everywhere; else a radius around you or a block, or the selection.
+     */
+    private static int restore(CommandContext<ServerCommandSource> ctx, boolean rerun, int minutes,
+                               java.util.function.Function<ServerPlayerEntity, java.util.function.Predicate<BlockPos3i>> area) {
         ServerPlayerEntity caller = ctx.getSource().getPlayer();
         if (caller == null) return 0;
         String name = StringArgumentType.getString(ctx, "player");
@@ -67,7 +75,54 @@ public final class HistoryCommands {
             ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("error.no_permission"));
             return 0;
         }
-        return HistoryRollback.rollback(caller, id.toString(), name, minutes, radius) > 0 ? 1 : 0;
+        java.util.function.Predicate<BlockPos3i> where = area == null ? p -> true : area.apply(caller);
+        if (where == null) return 0;   // no selection: the caller was told
+        return HistoryRollback.apply(caller, id.toString(), name, minutes, where, rerun) > 0 ? 1 : 0;
+    }
+
+    /** rollback / rerun <player> [minutes] [radius [x y z] | sel]. */
+    private static LiteralArgumentBuilder<ServerCommandSource> areaRestore(String name, boolean rerun) {
+        return CommandManager.literal(name)
+            .then(CommandManager.argument("player", StringArgumentType.word())
+                .suggests((ctx, b) -> CommandSource.suggestMatching(
+                    ctx.getSource().getServer().getPlayerManager().getPlayerNames(), b))
+                .executes(ctx -> restore(ctx, rerun, 60, null))
+                .then(CommandManager.argument("minutes", IntegerArgumentType.integer(1, 60 * 24 * 7))
+                    .executes(ctx -> restore(ctx, rerun, IntegerArgumentType.getInteger(ctx, "minutes"), null))
+                    // the selection's blocks
+                    .then(CommandManager.literal("sel")
+                        .executes(ctx -> restore(ctx, rerun, IntegerArgumentType.getInteger(ctx, "minutes"), HistoryCommands::inSelection)))
+                    // within radius of you (0: the block you stand in)
+                    .then(CommandManager.argument("radius", IntegerArgumentType.integer(0, 1000))
+                        .executes(ctx -> {
+                            int r = IntegerArgumentType.getInteger(ctx, "radius");
+                            return restore(ctx, rerun, IntegerArgumentType.getInteger(ctx, "minutes"), player -> {
+                                BlockPos3i at = BlockPos3i.of(player.getBlockX(), player.getBlockY(), player.getBlockZ());
+                                return p -> HistoryRollback.near(p, at, r);
+                            });
+                        })
+                        // ... or of a block (the editor's aimed block; radius 0: that block alone)
+                        .then(CommandManager.argument("pos", BlockPosArgumentType.blockPos())
+                            .executes(ctx -> {
+                                int r = IntegerArgumentType.getInteger(ctx, "radius");
+                                var b = BlockPosArgumentType.getBlockPos(ctx, "pos");
+                                BlockPos3i at = BlockPos3i.of(b.getX(), b.getY(), b.getZ());
+                                return restore(ctx, rerun, IntegerArgumentType.getInteger(ctx, "minutes"),
+                                    player -> p -> HistoryRollback.near(p, at, r));
+                            })))));
+    }
+
+    /** The caller's selection as an area, or null (and they're told) when there is none. */
+    private static java.util.function.Predicate<BlockPos3i> inSelection(ServerPlayerEntity player) {
+        var sel = BuildPaliCoreFabricMod.getPlayerSelection(player.getUuidAsString());
+        if (sel == null || !sel.isComplete()) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("error.no_selection"), false);
+            return null;
+        }
+        var region = sel.getActiveRegion();
+        BlockPos3i mn = sel.getMin(), mx = sel.getMax();
+        return p -> p.getX() >= mn.getX() && p.getX() <= mx.getX() && p.getY() >= mn.getY() && p.getY() <= mx.getY()
+            && p.getZ() >= mn.getZ() && p.getZ() <= mx.getZ() && (region == null || region.contains(p));
     }
 
     /** /bp history list: yours, or (with the permission) a named player's. */
@@ -97,10 +152,16 @@ public final class HistoryCommands {
 
     /** /bp history find: everyone's edits with the permission, your own without. */
     private static int findHistory(CommandContext<ServerCommandSource> ctx, int radius, int minutes) {
+        return findHistory(ctx, radius, minutes, null);
+    }
+
+    /** ... around {@code at} (null: around you). */
+    private static int findHistory(CommandContext<ServerCommandSource> ctx, int radius, int minutes, net.minecraft.util.math.BlockPos at) {
         ServerPlayerEntity caller = ctx.getSource().getPlayer();
         if (caller == null) return 0;
         boolean everyone = BuildPaliCoreFabricMod.hasPermission(ctx.getSource(), "buildpali.history.find.others", 3);
-        return HistoryBrowse.showFind(caller, radius, minutes, everyone) > 0 ? 1 : 0;
+        BlockPos3i center = at == null ? null : BlockPos3i.of(at.getX(), at.getY(), at.getZ());
+        return HistoryBrowse.showFind(caller, radius, minutes, everyone, center) > 0 ? 1 : 0;
     }
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
@@ -278,16 +339,10 @@ public final class HistoryCommands {
         // /bp history rollback <player> [minutes] [radius] — FastAsyncWorldEdit's //history rollback: that player's
         //     edits from the last minutes (60), near you with a radius, put back as they were; yours to undo.
         //     Another player's edits need buildpali.history.rollback.others (level 3)
-        history.then(CommandManager.literal("rollback")
-            .then(CommandManager.argument("player", StringArgumentType.word())
-                .suggests((ctx, b) -> CommandSource.suggestMatching(
-                    ctx.getSource().getServer().getPlayerManager().getPlayerNames(), b))
-                .executes(ctx -> rollback(ctx, 60, -1))
-                .then(CommandManager.argument("minutes", IntegerArgumentType.integer(1, 60 * 24 * 7))
-                    .executes(ctx -> rollback(ctx, IntegerArgumentType.getInteger(ctx, "minutes"), -1))
-                    .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 1000))
-                        .executes(ctx -> rollback(ctx, IntegerArgumentType.getInteger(ctx, "minutes"),
-                            IntegerArgumentType.getInteger(ctx, "radius")))))));
+        history.then(areaRestore("rollback", false));
+        // /bp history rerun <player> [minutes] [radius [x y z] | sel] — FastAsyncWorldEdit's //history rerun: the
+        //     same area as that player's edits left it (what a rollback took back, put again); yours to undo
+        history.then(areaRestore("rerun", true));
 
         // /bp history list [page] | list <player> [page] — FastAsyncWorldEdit's //history list: the entries, newest
         //     first. Another player's need buildpali.history.list.others (level 3), like rolling them back
@@ -308,11 +363,15 @@ public final class HistoryCommands {
         //     buildpali.history.find.others (level 3) it looks through your own edits only
         history.then(CommandManager.literal("find")
             .executes(ctx -> findHistory(ctx, 5, 60))
-            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 1000))
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(0, 1000))
                 .executes(ctx -> findHistory(ctx, IntegerArgumentType.getInteger(ctx, "radius"), 60))
                 .then(CommandManager.argument("minutes", IntegerArgumentType.integer(1, 60 * 24 * 7))
                     .executes(ctx -> findHistory(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
-                        IntegerArgumentType.getInteger(ctx, "minutes"))))));
+                        IntegerArgumentType.getInteger(ctx, "minutes")))
+                    // around a block instead of you (the editor's aimed block)
+                    .then(CommandManager.argument("pos", BlockPosArgumentType.blockPos())
+                        .executes(ctx -> findHistory(ctx, IntegerArgumentType.getInteger(ctx, "radius"),
+                            IntegerArgumentType.getInteger(ctx, "minutes"), BlockPosArgumentType.getBlockPos(ctx, "pos")))))));
 
         // /bp history snap list|use|sel|before|after — WorldEdit's /snap: which snapshot a restore uses
         history.then(CommandManager.literal("snap")

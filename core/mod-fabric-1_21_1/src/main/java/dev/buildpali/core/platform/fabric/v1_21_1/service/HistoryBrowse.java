@@ -119,7 +119,13 @@ public final class HistoryBrowse {
 
     /** {@code history find}: the hits in chat, each with a rollback of just those blocks to click into the chat box. */
     public static int showFind(ServerPlayerEntity viewer, int radius, int minutes, boolean everyone) {
-        BlockPos3i at = BlockPos3i.of(viewer.getBlockX(), viewer.getBlockY(), viewer.getBlockZ());
+        return showFind(viewer, radius, minutes, everyone, null);
+    }
+
+    /** As above, around {@code center} (null: the viewer); each rollback link names that centre. */
+    public static int showFind(ServerPlayerEntity viewer, int radius, int minutes, boolean everyone, BlockPos3i center) {
+        BlockPos3i at = center != null ? center : BlockPos3i.of(viewer.getBlockX(), viewer.getBlockY(), viewer.getBlockZ());
+        String place = center == null ? "" : " " + center.getX() + " " + center.getY() + " " + center.getZ();
         String me = viewer.getUuidAsString();
         List<Hit> hits = find(at, radius, minutes, s -> everyone || s.equals(me));
         if (hits.isEmpty()) {
@@ -132,7 +138,7 @@ public final class HistoryBrowse {
             "radius", String.valueOf(radius), "minutes", String.valueOf(minutes));
         for (Hit h : hits) {
             String name = nameOf(viewer.getServer(), h.sourceId());
-            String cmd = "/bp history rollback " + name + " " + minutes + " " + radius;
+            String cmd = "/bp history rollback " + name + " " + minutes + " " + radius + place;
             out.append(Text.literal("\n")).append(BuildPaliCoreFabricMod.msg("msg.history.find.entry",
                 "player", name, "entries", String.valueOf(h.entries()), "blocks", String.valueOf(h.blocks()),
                 "age", age(now - h.newest())));

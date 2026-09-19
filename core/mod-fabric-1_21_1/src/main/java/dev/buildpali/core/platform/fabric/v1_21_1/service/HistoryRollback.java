@@ -46,39 +46,70 @@ public final class HistoryRollback {
         return dx * dx + dy * dy + dz * dz <= (long) radius * radius;
     }
 
+    /** When each caller last rolled back each player ("caller:target" -> ms): a rerun stops there. */
+    private static final Map<String, Long> LAST_ROLLBACK = new java.util.concurrent.ConcurrentHashMap<>();
+
     /**
      * @param radius blocks from the caller, or negative for everywhere
      * @return the entries rolled back (0: nothing matched, and the caller was told)
      */
     public static int rollback(ServerPlayerEntity caller, String targetId, String targetName, int minutes, int radius) {
+        BlockPos3i at = BlockPos3i.of(caller.getBlockX(), caller.getBlockY(), caller.getBlockZ());
+        return apply(caller, targetId, targetName, minutes, p -> near(p, at, radius), false);
+    }
+
+    /**
+     * Rollback ({@code rerun} false): {@code targetId}'s entries of the last {@code minutes}, their
+     * blocks that {@code where} takes put back as they were before them (the oldest entry's
+     * "before" wins). Rerun (FastAsyncWorldEdit's //history rerun): the same blocks as those edits
+     * left them (the newest "after" wins) - the undoing of a rollback, place by place. A rerun only
+     * reads entries from before the caller's last rollback of that player, so the rollback itself
+     * (in the caller's own history when it was their own edits) isn't what gets re-run.
+     * Either goes through the caller's session: undoable, the target's history untouched.
+     *
+     * @return the entries used (0: nothing matched, and the caller was told)
+     */
+    public static int apply(ServerPlayerEntity caller, String targetId, String targetName, int minutes,
+                            java.util.function.Predicate<BlockPos3i> where, boolean rerun) {
         var history = CommandServices.getHistoryService();
         if (history == null) return 0;
-        long since = System.currentTimeMillis() - minutes * 60_000L;
-        BlockPos3i at = BlockPos3i.of(caller.getBlockX(), caller.getBlockY(), caller.getBlockZ());
+        long now = System.currentTimeMillis();
+        long since = now - minutes * 60_000L;
+        String key = caller.getUuidAsString() + ":" + targetId;
+        long until = rerun ? LAST_ROLLBACK.getOrDefault(key, Long.MAX_VALUE) : Long.MAX_VALUE;
         Block air = new FabricBlockImpl("minecraft:air");
 
-        Map<BlockPos3i, Block> restore = new LinkedHashMap<>();
+        Map<BlockPos3i, Block> put = new LinkedHashMap<>();
         int entries = 0;
         List<ChangeSet> list = history.undoList(targetId, 100_000);   // newest first
         for (ChangeSet cs : list) {
-            if (cs.getTimestampMillis() < since) break;
+            long t = cs.getTimestampMillis();
+            if (t < since) break;
+            if (t >= until) continue;
             boolean[] touched = {false};
             forEachChange(cs, (p, change) -> {
-                if (!near(p, at, radius)) return;
-                Block before = change.getBefore();
-                restore.put(p, before != null ? before : air);   // an older entry's "before" wins
+                if (!where.test(p)) return;
+                if (rerun) {
+                    Block after = change.getAfter();
+                    put.putIfAbsent(p, after != null ? after : air);   // the newest "after" wins
+                } else {
+                    Block before = change.getBefore();
+                    put.put(p, before != null ? before : air);   // an older entry's "before" wins
+                }
                 touched[0] = true;
             });
             if (touched[0]) entries++;
         }
-        if (restore.isEmpty()) {
-            caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.rollback.none",
+        String kind = rerun ? "rerun" : "rollback";
+        if (put.isEmpty()) {
+            caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history." + kind + ".none",
                 "player", targetName, "minutes", String.valueOf(minutes)), false);
             return 0;
         }
-        SessionEditRunner.apply(caller, session -> restore.forEach(session::setBlock));
-        int blocks = restore.size(), count = entries;
-        caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history.rollback.done",
+        if (!rerun) LAST_ROLLBACK.put(key, now);
+        SessionEditRunner.apply(caller, session -> put.forEach(session::setBlock));
+        int blocks = put.size(), count = entries;
+        caller.sendMessage(BuildPaliCoreFabricMod.msg("msg.history." + kind + ".done",
             "player", targetName, "entries", String.valueOf(count), "blocks", String.valueOf(blocks)), false);
         return count;
     }
