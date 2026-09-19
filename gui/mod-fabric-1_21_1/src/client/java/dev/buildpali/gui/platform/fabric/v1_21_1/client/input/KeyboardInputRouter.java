@@ -64,11 +64,6 @@ public final class KeyboardInputRouter {
             return true;
         }
 
-        DockablePanel focusedEditorPanel = getFocusedWorldEditorPanel();
-        if (focusedEditorPanel != null && focusedEditorPanel.handleWorldEditorKeyPress(keyCode, scanCode, modifiers)) {
-            return true;
-        }
-
         return keyboardHandler.handleInventoryKeyPress(keyCode, scanCode, modifiers);
     }
 
@@ -82,24 +77,6 @@ public final class KeyboardInputRouter {
             return true;
         }
 
-        DockablePanel focusedEditorPanel = getFocusedWorldEditorPanel();
-        if (focusedEditorPanel != null && focusedEditorPanel.handleWorldEditorCharTyped(chr)) {
-            return true;
-        }
         return false;
-    }
-
-    private DockablePanel getFocusedWorldEditorPanel() {
-        if (tabStateManager == null) return null;
-        String[] order = {"left", "right"};
-        for (String key : order) {
-            TabManager manager = tabStateManager.getTabManager(key);
-            if (manager == null || !manager.isFocused()) continue;
-            DockablePanel panel = manager.getActivePanel();
-            if (panel != null && panel.isWorldEditorPanel()) {
-                return panel;
-            }
-        }
-        return null;
     }
 }

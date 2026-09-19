@@ -93,15 +93,6 @@ public class PanelScrollManager {
             case CUSTOM_COLLECTION:
             case PROPERTY_FILTER:
                 return handleCreativeToolScroll(scrollAmount);
-            case SHAPE:
-            case SELECTION:
-            case CLIPBOARD:
-            case HISTORY:
-            case TERRAIN:
-            case IO:
-            case AI:
-            case SETTINGS:
-                return handleWorldEditorScroll(scrollAmount);
             default:
                 return false;
         }
@@ -237,18 +228,6 @@ public class PanelScrollManager {
 
         if (maxScrollY > 0) {
             creativeToolScrollY = Math.max(0, Math.min(maxScrollY, creativeToolScrollY - scrollAmount));
-            return true;
-        }
-        return false;
-    }
-
-    private boolean handleWorldEditorScroll(int scrollAmount) {
-        WorldEditorPanelState state = panel.getOrCreateWorldEditorState();
-        int contentH = panel.getWorldEditorContentHeight();
-        int viewportHeight = panel.height - ViewportRenderer.SCROLLBAR_HEIGHT;
-        int maxScrollY = Math.max(0, contentH - viewportHeight);
-        if (maxScrollY > 0) {
-            state.scrollY = Math.max(0, Math.min(maxScrollY, state.scrollY - scrollAmount));
             return true;
         }
         return false;

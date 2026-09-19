@@ -78,8 +78,6 @@
  *       <li><strong>Key Methods:</strong> <code>handleMouseClick()</code>, <code>handleMouseDrag()</code>, <code>handleMouseScroll()</code>, <code>handleMouseRelease()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link PanelClickHandler}</strong> - 패널 클릭 핸들러 책임: 각종 패널 클릭 처리
- *   </li>
  *   <li><strong>{@link SculptModeHandler}</strong> - Client-side Sculpt Mode handler.  Sculpt mode lets the player paint blocks onto the world in real-time by holding the left or right mouse button while lookin...
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>isActive()</code>, <code>setActive()</code>, <code>toggle()</code>, <code>onClientTick()</code></li>

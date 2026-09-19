@@ -1327,6 +1327,7 @@ public final class EditorInteractionTestHarness {
         MC.player.setPitch(pitch);
     }
 
+    private static boolean annotCamWas;
     /** An owo button on the editor screen whose label contains {@code part}, or null. */
     private static io.wispforest.owo.ui.component.ButtonComponent findButtonContaining(String part) {
         try {
@@ -3307,6 +3308,9 @@ public final class EditorInteractionTestHarness {
                         CommandBuilder.sendSelResizeCommand(true, dir);    // Ctrl+numpad
                         CommandBuilder.sendSelResizeCommand(false, dir);   // Shift+numpad
                     }
+                    // schematic verification (the IO panel, with the 3D I/O module); stop resets the state
+                    CommandBuilder.sendVerifyStartCommand("audit");
+                    CommandBuilder.sendVerifyStopCommand();
                     CommandBuilder.sendCommand("edit replace stone dirt");
                     for (String c : new String[]{"edit line stone", "edit set minecraft:stone", "ai history list", "ai approve",
                             "ai reject", "sel chunk", "sel shift 1", "sel inset 1", "sel outset 1", "sel info", "sel store",
@@ -3820,6 +3824,10 @@ public final class EditorInteractionTestHarness {
         CASES.add(new Case("annotations.pin_and_draw", 96,
             () -> {},
             () -> {
+                // the player's view: the editor camera (on whenever the editor screen opens) would not
+                // follow the teleport below, so the note was only in view if an earlier case turned it off
+                annotCamWas = EditorCameraManager.isActive();
+                if (annotCamWas) EditorCameraManager.disable(MC);
                 AnnotationStore.setVisible(true);
                 if (!Boolean.getBoolean("buildpali.editorTest.noteControl")) {   // negative control: no note
                     AnnotationStore.add("HARNESS NOTE", regionMin(96).add(6, 1, 6));
@@ -3836,6 +3844,7 @@ public final class EditorInteractionTestHarness {
             () -> {
                 int[] without = grabPixels(null);
                 MC.options.getCloudRenderMode().setValue(cloudsBefore);
+                if (annotCamWas) EditorCameraManager.enable(MC);
                 int changed = 0;
                 int fw = MC.getFramebuffer().textureWidth, fh = MC.getFramebuffer().textureHeight;
                 if (annotShot != null && without != null && annotShot.length == without.length && without.length == fw * fh) {

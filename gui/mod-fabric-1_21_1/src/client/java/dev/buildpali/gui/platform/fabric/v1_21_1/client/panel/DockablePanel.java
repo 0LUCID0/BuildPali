@@ -118,11 +118,9 @@ public class DockablePanel {
     private final ComponentEditor componentEditor = new ComponentEditor();
 
     // 월드 에디터 패널 상태
-    private WorldEditorPanelState worldEditorState;
 
     // 책임 위임용 서브 컴포넌트 객체들
     private final PanelScrollManager scrollManager;
-    private final DockablePanelContentRenderer contentRenderer;
     private final PanelInputHandler inputHandler;
 
     @SuppressWarnings("this-escape")
@@ -135,7 +133,6 @@ public class DockablePanel {
         this.panelType = panelType;
 
         this.scrollManager = new PanelScrollManager(this);
-        this.contentRenderer = new DockablePanelContentRenderer(this, this.scrollManager);
         this.inputHandler = new PanelInputHandler(this, this.scrollManager);
     }
 
@@ -153,9 +150,6 @@ public class DockablePanel {
         return scrollManager;
     }
 
-    public DockablePanelContentRenderer getContentRenderer() {
-        return contentRenderer;
-    }
 
     public PanelInputHandler getInputHandler() {
         return inputHandler;
@@ -226,40 +220,12 @@ public class DockablePanel {
     }
 
     /**
-     * 월드 에디터 상태 lazy init
-     */
-    public WorldEditorPanelState getOrCreateWorldEditorState() {
-        if (worldEditorState == null) {
-            worldEditorState = new WorldEditorPanelState();
-        }
-        return worldEditorState;
-    }
-
-    /**
      * 월드 에디터 패널 여부 확인
      */
     public boolean isWorldEditorPanel() {
         return switch (panelType) {
             case INVENTORY, CREATIVE -> false;
             default -> true;
-        };
-    }
-
-    /**
-     * 패널 타입별 콘텐츠 높이 (스크롤 계산용)
-     */
-    public int getWorldEditorContentHeight() {
-        return switch (panelType) {
-            case SHAPE     -> WorldEditorPanelRenderer.SHAPE_CONTENT_H;
-            case SELECTION -> WorldEditorPanelRenderer.SELECTION_CONTENT_H;
-            case CLIPBOARD -> WorldEditorPanelRenderer.CLIPBOARD_CONTENT_H;
-            case HISTORY   -> WorldEditorPanelRenderer.HISTORY_CONTENT_H;
-            case TERRAIN   -> WorldEditorPanelRenderer.TERRAIN_CONTENT_H;
-            case IO        -> WorldEditorPanelRenderer.IO_CONTENT_H;
-            case AI        -> WorldEditorPanelRenderer.AI_CONTENT_H;
-            case SETTINGS  -> WorldEditorPanelRenderer.SETTINGS_CONTENT_H;
-            case OBJECT    -> WorldEditorPanelRenderer.OBJECT_CONTENT_H;
-            default        -> 400;
         };
     }
 
@@ -338,8 +304,6 @@ public class DockablePanel {
             updatePropertiesFromFocus();
         }
 
-        // 실제 내부 콘텐츠는 렌더러로 전면 위임
-        contentRenderer.render(context, mouseX, mouseY, textRenderer);
     }
 
     // ========== 스크롤 처리 위임 ==========
@@ -372,22 +336,6 @@ public class DockablePanel {
 
     public boolean handlePropertiesClick(double mouseX, double mouseY) {
         return inputHandler.handlePropertiesClick(mouseX, mouseY);
-    }
-
-    public boolean handleWorldEditorClick(double mouseX, double mouseY) {
-        return inputHandler.handleWorldEditorClick(mouseX, mouseY);
-    }
-
-    public boolean handleWorldEditorKeyPress(int keyCode, int scanCode, int modifiers) {
-        return inputHandler.handleWorldEditorKeyPress(keyCode, scanCode, modifiers);
-    }
-
-    public boolean handleWorldEditorCharTyped(char chr) {
-        return inputHandler.handleWorldEditorCharTyped(chr);
-    }
-
-    public boolean handleWorldEditorMouseDrag(double mouseX, double mouseY, int button) {
-        return inputHandler.handleWorldEditorMouseDrag(mouseX, mouseY, button);
     }
 
     public int getClickedSlot(double mouseX, double mouseY) {
@@ -477,15 +425,6 @@ public class DockablePanel {
             case ENTITY_MANAGER: return ENTITY_MANAGER_CONTENT_HEIGHT;
             case MONITORING: return MONITORING_CONTENT_HEIGHT;
             case PROPERTIES: return 500;
-            case SHAPE:     return WorldEditorPanelRenderer.SHAPE_CONTENT_H;
-            case SELECTION: return WorldEditorPanelRenderer.SELECTION_CONTENT_H;
-            case CLIPBOARD: return WorldEditorPanelRenderer.CLIPBOARD_CONTENT_H;
-            case HISTORY:   return WorldEditorPanelRenderer.HISTORY_CONTENT_H;
-            case TERRAIN:   return WorldEditorPanelRenderer.TERRAIN_CONTENT_H;
-            case IO:        return WorldEditorPanelRenderer.IO_CONTENT_H;
-            case AI:        return WorldEditorPanelRenderer.AI_CONTENT_H;
-            case SETTINGS:  return WorldEditorPanelRenderer.SETTINGS_CONTENT_H;
-            case OBJECT:    return WorldEditorPanelRenderer.OBJECT_CONTENT_H;
             default: return 400;
         }
     }

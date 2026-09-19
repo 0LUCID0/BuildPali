@@ -107,6 +107,7 @@ public class IoPanelView {
                     }
                 }
             ));
+            verifySection(content, selected, onRebuild);
         }
 
         if (entries.isEmpty()) {
@@ -144,6 +145,37 @@ public class IoPanelView {
             if (onRebuild != null) onRebuild.run();
         }));
 
+    }
+
+    /**
+     * Schematic verification (the 3D I/O module): the world against the selected schematic from
+     * Pos1, or where the player stands; wrong blocks outlined red, missing ones orange, progress
+     * top right. It was only on the old panel layer, which the editor no longer draws.
+     */
+    private static void verifySection(FlowLayout content, String selected, Runnable onRebuild) {
+        if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.util.ModuleAvailabilityRegistry.is3dioLoaded()) return;
+        var st = EditorState.get();
+        content.child(infoLabel(Text.translatable("gui.io.section.verify").getString()));
+        if (!st.verifyActive) {
+            content.child(infoLabel(Text.translatable("gui.panel.io.verify_hint").getString()));
+            content.child(fullWidthBtn(Text.translatable("gui.io.btn.verify_start").getString(), b -> {
+                CommandBuilder.sendVerifyStartCommand(selected);
+                if (onRebuild != null) onRebuild.run();
+            }));
+            return;
+        }
+        String stats = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.VerificationRenderer.getStatsSummary();
+        content.child(infoLabel(st.verifyFileName + (stats.isEmpty() ? "" : "  " + stats)));
+        boolean hud = dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud.isVisible();
+        content.child(halfBtnRow(
+            Text.translatable("gui.io.btn.verify_stop").getString(), b -> {
+                CommandBuilder.sendVerifyStopCommand();
+                if (onRebuild != null) onRebuild.run();
+            },
+            Text.translatable(hud ? "gui.io.hud_on" : "gui.io.hud_off").getString(), b -> {
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud.setVisible(!hud);
+                if (onRebuild != null) onRebuild.run();
+            }));
     }
 
     private static void fillBlueprintList(FlowLayout list, java.util.List<SchematicListStore.Entry> entries,

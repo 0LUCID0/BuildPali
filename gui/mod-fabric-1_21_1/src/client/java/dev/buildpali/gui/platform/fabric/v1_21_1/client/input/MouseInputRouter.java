@@ -68,12 +68,6 @@ public final class MouseInputRouter {
 
         if (handlePropertiesPanelClick(mouseX, mouseY, tabManagers)) return true;
 
-        if (button == 0) {
-            if (PanelClickHandler.handleWorldEditorPanelClicks(mouseX, mouseY,
-                tabManagers.toArray(new TabManager[0]),
-                this::setAllTabManagersFocused)) return true;
-        }
-
         if (FunctionalBlocksPanel.isCloseButtonClicked(mouseX, mouseY)) {
             FunctionalBlocksPanel.hide();
             return true;
@@ -196,16 +190,6 @@ public final class MouseInputRouter {
                 GuiLayoutConstants.LEFT_PANEL_WIDTH, GuiLayoutConstants.RIGHT_PANEL_WIDTH);
             dragHandler.updateDraggedTabPosition(mouseX, mouseY);
             return true;
-        }
-
-        if (tabManagers != null) {
-            for (TabManager manager : tabManagers) {
-                if (manager == null) continue;
-                DockablePanel panel = manager.getActivePanel();
-                if (panel != null && panel.handleWorldEditorMouseDrag(mouseX, mouseY, button)) {
-                    return true;
-                }
-            }
         }
 
         if (stateManager.isDraggingMannequin) {
@@ -366,16 +350,6 @@ public final class MouseInputRouter {
                 mouseX, mouseY
             );
             return true;
-        }
-
-        if (tabManagers != null) {
-            for (TabManager manager : tabManagers) {
-                if (manager == null) continue;
-                DockablePanel panel = manager.getActivePanel();
-                if (panel != null && panel.isWorldEditorPanel()) {
-                    panel.handleWorldEditorMouseDrag(mouseX, mouseY, -1);
-                }
-            }
         }
 
         if (tabManagers != null) {
