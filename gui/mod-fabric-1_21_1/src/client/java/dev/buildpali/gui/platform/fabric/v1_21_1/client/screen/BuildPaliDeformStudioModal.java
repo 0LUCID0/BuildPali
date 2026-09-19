@@ -63,7 +63,7 @@ public final class BuildPaliDeformStudioModal {
             sh = win.getScaledHeight();
         }
 
-        overlay = Containers.verticalFlow(Sizing.fixed(sw), Sizing.fixed(sh));
+        overlay = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer.screenOverlay();
         overlay.positioning(Positioning.absolute(0, 0));
         overlay.surface(Surface.BLANK);
         overlay.horizontalAlignment(HorizontalAlignment.CENTER);

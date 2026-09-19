@@ -79,7 +79,7 @@ public final class BuildPaliBlockPatternModal {
         int sw = 854, sh = 480;
         var win = MinecraftClient.getInstance().getWindow();
         if (win != null) { sw = win.getScaledWidth(); sh = win.getScaledHeight(); }
-        overlay = Containers.verticalFlow(Sizing.fixed(sw), Sizing.fixed(sh));
+        overlay = AdaptiveContainer.screenOverlay();
         overlay.positioning(Positioning.absolute(0, 0));
         overlay.surface(Surface.BLANK); // ScreenDimRenderer가 에디터 FBO 딤 베이킹 합성 전담
         overlay.horizontalAlignment(HorizontalAlignment.CENTER);

@@ -93,7 +93,7 @@ public final class BuildPaliSettingsModal {
         int sw = 854, sh = 480;
         var win = MinecraftClient.getInstance().getWindow();
         if (win != null) { sw = win.getScaledWidth(); sh = win.getScaledHeight(); }
-        modalOverlay = Containers.verticalFlow(Sizing.fixed(sw), Sizing.fixed(sh));
+        modalOverlay = AdaptiveContainer.screenOverlay();
         modalOverlay.positioning(Positioning.absolute(0, 0));
         modalOverlay.surface(Surface.BLANK);
         modalOverlay.horizontalAlignment(HorizontalAlignment.CENTER);

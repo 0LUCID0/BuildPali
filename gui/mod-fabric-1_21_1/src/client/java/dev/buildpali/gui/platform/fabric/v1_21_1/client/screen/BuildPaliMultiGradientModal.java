@@ -99,7 +99,7 @@ public final class BuildPaliMultiGradientModal {
             sh = win.getScaledHeight();
         }
 
-        overlay = Containers.verticalFlow(Sizing.fixed(sw), Sizing.fixed(sh));
+        overlay = AdaptiveContainer.screenOverlay();
         overlay.positioning(Positioning.absolute(0, 0));
         overlay.surface(Surface.BLANK);
         overlay.horizontalAlignment(HorizontalAlignment.CENTER);

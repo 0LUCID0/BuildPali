@@ -62,7 +62,7 @@ public final class BuildPaliCommandPaletteModal {
         int cardW = AdaptiveContainer.resolveResponsiveWidth(0.55, 240, 580);
         int innerW = Math.max(120, cardW - 20); // 좌우 패딩 10px씩 제외
 
-        FlowLayout card = AdaptiveContainer.fluidCard(cardW);
+        FlowLayout card = AdaptiveContainer.fluidCard(0.55, 240, 580);
         card.surface(Surface.flat(0xFA1E1E22));
         card.padding(Insets.of(10));
         card.gap(8);

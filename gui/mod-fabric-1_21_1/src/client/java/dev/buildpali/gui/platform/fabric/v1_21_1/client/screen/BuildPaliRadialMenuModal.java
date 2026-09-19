@@ -65,7 +65,7 @@ public final class BuildPaliRadialMenuModal {
             sh = win.getScaledHeight();
         }
 
-        overlay = Containers.verticalFlow(Sizing.fixed(sw), Sizing.fixed(sh));
+        overlay = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer.screenOverlay();
         overlay.positioning(Positioning.absolute(0, 0));
         overlay.surface(Surface.BLANK); // ScreenDimRenderer handles dimming
         overlay.horizontalAlignment(HorizontalAlignment.CENTER);
@@ -114,7 +114,7 @@ public final class BuildPaliRadialMenuModal {
         });
 
         // 원형 서피스 렌더러
-        FlowLayout radialWheel = Containers.verticalFlow(Sizing.fixed(sw), Sizing.fixed(sh));
+        FlowLayout radialWheel = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer.screenOverlay();
         radialWheel.surface((context, component) -> {
             var mc = MinecraftClient.getInstance();
             if (mc == null) return;

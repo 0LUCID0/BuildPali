@@ -86,7 +86,7 @@ public final class BuildPaliDecisionModal {
         overlay.alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
         overlay.surface(Surface.flat(0x77000000));
 
-        FlowLayout card = AdaptiveContainer.fluidCard(cardW);
+        FlowLayout card = AdaptiveContainer.fluidCard(0.38, 300, 440);
         card.padding(Insets.of(pad));
         card.gap(10);
         card.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));

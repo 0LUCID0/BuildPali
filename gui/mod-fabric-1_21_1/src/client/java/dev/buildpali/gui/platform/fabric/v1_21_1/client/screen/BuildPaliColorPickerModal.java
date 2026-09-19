@@ -80,7 +80,7 @@ public final class BuildPaliColorPickerModal {
             sh = win.getScaledHeight();
         }
 
-        overlay = Containers.verticalFlow(Sizing.fixed(sw), Sizing.fixed(sh));
+        overlay = AdaptiveContainer.screenOverlay();
         overlay.positioning(Positioning.absolute(0, 0));
         overlay.surface(Surface.BLANK); // ScreenDimRenderer가 딤 베이킹 합성 전담
         overlay.horizontalAlignment(HorizontalAlignment.CENTER);

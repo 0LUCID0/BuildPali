@@ -1358,6 +1358,24 @@ public final class EditorInteractionTestHarness {
         }
     }
 
+    private static Object modalOverlayBefore;
+    private static int modalScaleWas;
+
+    /** The export modal's backdrop on the editor screen, or null. */
+    private static io.wispforest.owo.ui.container.FlowLayout exportOverlay() {
+        if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return null;
+        try {
+            var cf = BuildPaliOwoMainScreen.class.getDeclaredField("modalCoordinator");
+            cf.setAccessible(true);
+            Object coord = cf.get(scr);
+            var of = coord.getClass().getDeclaredField("exportOverlay");
+            of.setAccessible(true);
+            return (io.wispforest.owo.ui.container.FlowLayout) of.get(coord);
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
+    }
+
     /** An owo button on the editor screen whose label contains {@code part}, or null. */
     private static io.wispforest.owo.ui.component.ButtonComponent findButtonContaining(String part) {
         try {
@@ -8997,6 +9015,42 @@ public final class EditorInteractionTestHarness {
                     scr.resize(MC, resizeWas[0], resizeWas[1]);
                     scr.closeSettingsModal();
                 }
+                return out;
+            }, 0));
+
+        // 창 크기 변경(모든 모달) — 모달 배경과 카드는 열 때의 창 크기로 고정돼, 연 채로 창 크기가 바뀌면 배경이 창을
+        //     다 덮지 못하거나(그 밖의 클릭이 아래 UI 로 샜다) 카드가 창보다 컸다. GUI 배율을 바꿔 진짜 크기 변경을
+        //     일으키면, 열려 있던 내보내기 모달의 배경이 새 창 크기가 되고 카드가 그 안에 들어와야 한다(같은 모달).
+        CASES.add(new Case("ui.modals_follow_resize", 207,
+            () -> {
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.openExportModal();
+            },
+            () -> {
+                modalOverlayBefore = exportOverlay();
+                var opt = MC.options.getGuiScale();
+                modalScaleWas = opt.getValue();
+                double now = MC.getWindow().getScaleFactor();
+                opt.setValue(now > 1 ? 1 : 2);
+                MC.onResolutionChanged();
+            },
+            () -> {
+                var overlay = exportOverlay();
+                int sw = MC.getWindow().getScaledWidth(), sh = MC.getWindow().getScaledHeight();
+                String out;
+                if (overlay == null || overlay.parent() == null) {
+                    out = "FAIL the export modal closed on resize";
+                } else {
+                    var card = overlay.children().isEmpty() ? null : overlay.children().get(0);
+                    int cw = card == null ? -1 : card.width(), ch = card == null ? -1 : card.height();
+                    boolean ok = overlay == modalOverlayBefore && overlay.width() == sw && overlay.height() == sh
+                        && cw > 0 && cw <= sw && ch <= sh;
+                    out = (ok ? "PASS " : "FAIL ") + "after the GUI scale changed the window to " + sw + "x" + sh
+                        + ", the open export modal's backdrop is " + overlay.width() + "x" + overlay.height()
+                        + " and its card " + cw + "x" + ch + " (same modal " + (overlay == modalOverlayBefore) + ")";
+                }
+                MC.options.getGuiScale().setValue(modalScaleWas);
+                MC.onResolutionChanged();
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.closeExportModal();
                 return out;
             }, 0));
 

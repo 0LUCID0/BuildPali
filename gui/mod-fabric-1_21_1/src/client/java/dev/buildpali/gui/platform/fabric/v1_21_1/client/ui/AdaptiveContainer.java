@@ -27,6 +27,18 @@ public final class AdaptiveContainer {
      * @return 0px 붕괴가 원천 차단된 FlowLayout 카드
      */
     public static FlowLayout autoCard(double widthRatio, double heightRatio, int minW, int maxW, int minH, int maxH) {
+        FlowLayout card = Containers.verticalFlow(Sizing.fixed(1), Sizing.fixed(1));
+        Runnable size = () -> {
+            int[] wh = autoCardSize(widthRatio, heightRatio, minW, maxW, minH, maxH);
+            card.sizing(Sizing.fixed(wh[0]), Sizing.fixed(wh[1]));
+        };
+        size.run();
+        RESIZERS.put(card, size);
+        return card;
+    }
+
+    /** {@link #autoCard}'s width and height for the current window. */
+    private static int[] autoCardSize(double widthRatio, double heightRatio, int minW, int maxW, int minH, int maxH) {
         int screenW = getScreenWidth();
         int screenH = getScreenHeight();
 
@@ -36,7 +48,32 @@ public final class AdaptiveContainer {
         // 세로 화면 보호: min 제약이 세로 화면을 넘기면 화면 안으로 강제 축소
         targetH = Math.min(targetH, Math.max(120, screenH - 16));
 
-        return Containers.verticalFlow(Sizing.fixed(targetW), Sizing.fixed(targetH));
+        return new int[]{targetW, targetH};
+    }
+
+    /**
+     * Modal backdrops and cards, each with how it sizes itself from the window: they are sized once,
+     * when the modal opens, and a window resize keeps the open modal (and what is typed in it), so
+     * {@link #relayoutAll()} sizes them again for the new window. Weak keys: a closed modal's
+     * components go with it.
+     */
+    private static final java.util.Map<io.wispforest.owo.ui.core.Component, Runnable> RESIZERS =
+        java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** A full-window modal backdrop (it follows the window's size). */
+    public static FlowLayout screenOverlay() {
+        FlowLayout overlay = Containers.verticalFlow(Sizing.fixed(getScreenWidth()), Sizing.fixed(getScreenHeight()));
+        RESIZERS.put(overlay, () -> overlay.sizing(Sizing.fixed(getScreenWidth()), Sizing.fixed(getScreenHeight())));
+        return overlay;
+    }
+
+    /** After the window changed size: every open modal's backdrop and card sized for the new window. */
+    public static void relayoutAll() {
+        java.util.List<Runnable> all;
+        synchronized (RESIZERS) {
+            all = new java.util.ArrayList<>(RESIZERS.values());
+        }
+        for (Runnable r : all) r.run();
     }
 
     public static FlowLayout fluidCard(int targetW) {
@@ -49,9 +86,10 @@ public final class AdaptiveContainer {
      * 화면 너비의 최대 90%까지 적응형으로 확장되며, 최소 12px 이상의 안전 여백을 항상 보장한다.
      */
     public static FlowLayout fluidCard(double widthRatio, int minW, int maxW) {
-        int screenW = getScreenWidth();
-        int targetW = resolveResponsiveWidth(screenW, widthRatio, minW, maxW);
-        return fluidCard(targetW);
+        FlowLayout card = fluidCard(resolveResponsiveWidth(getScreenWidth(), widthRatio, minW, maxW));
+        RESIZERS.put(card, () -> card.sizing(Sizing.fixed(resolveResponsiveWidth(getScreenWidth(), widthRatio, minW, maxW)),
+            Sizing.content()));
+        return card;
     }
 
     /**

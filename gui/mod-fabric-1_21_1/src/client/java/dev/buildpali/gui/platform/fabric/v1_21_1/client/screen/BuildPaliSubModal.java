@@ -29,7 +29,7 @@ public final class BuildPaliSubModal {
         int sw = 854, sh = 480;
         var win = MinecraftClient.getInstance().getWindow();
         if (win != null) { sw = win.getScaledWidth(); sh = win.getScaledHeight(); }
-        subModalOverlay = Containers.verticalFlow(Sizing.fixed(sw), Sizing.fixed(sh));
+        subModalOverlay = dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer.screenOverlay();
         subModalOverlay.positioning(Positioning.absolute(0, 0));
         subModalOverlay.surface(Surface.flat(0x99000000)); // 2차 서브 모달 75% 어두운 백드롭
         subModalOverlay.horizontalAlignment(HorizontalAlignment.CENTER);

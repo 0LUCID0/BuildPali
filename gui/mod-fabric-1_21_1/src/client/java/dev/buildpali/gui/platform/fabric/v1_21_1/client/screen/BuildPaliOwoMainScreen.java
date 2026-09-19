@@ -31,6 +31,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -378,6 +379,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         if (!restored) {
             activateRightPanel(DockablePanel.PanelType.PROPERTIES);
         }
+
+        // a resize keeps the open modals: their backdrops and cards follow the new window size
+        AdaptiveContainer.relayoutAll();
 
         if (openSettingsOnInit) {
             openSettingsOnInit = false;
