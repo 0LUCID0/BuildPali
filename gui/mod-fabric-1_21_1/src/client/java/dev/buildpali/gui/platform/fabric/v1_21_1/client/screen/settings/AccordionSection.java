@@ -100,6 +100,22 @@ public final class AccordionSection {
         }
     }
 
+    /** Which of the shown sections are open, by title (kept when the settings are laid out again). */
+    public static java.util.Map<String, Boolean> expandedByTitle() {
+        java.util.Map<String, Boolean> out = new java.util.HashMap<>();
+        for (AccordionSection sec : ACTIVE_SECTIONS) out.put(sec.title, sec.expanded);
+        return out;
+    }
+
+    /** Opens or closes the shown sections as {@code open} says (titles it doesn't name stay as they are). */
+    public static void restoreExpanded(java.util.Map<String, Boolean> open) {
+        if (open == null) return;
+        for (AccordionSection sec : ACTIVE_SECTIONS) {
+            Boolean was = open.get(sec.title);
+            if (was != null) sec.setExpanded(was);
+        }
+    }
+
     public static void clearActiveSections() {
         ACTIVE_SECTIONS.clear();
     }

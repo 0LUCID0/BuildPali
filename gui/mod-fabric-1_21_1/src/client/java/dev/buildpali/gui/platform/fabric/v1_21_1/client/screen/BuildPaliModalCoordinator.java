@@ -31,6 +31,23 @@ public class BuildPaliModalCoordinator {
     }
 
     /**
+     * The open settings modal laid out again for a new window size: the same modal, so its page,
+     * search, scroll position, open sections and key baseline stay (closing and opening a new one
+     * went back to the first page with everything reset).
+     */
+    public void relayoutSettingsModal(FlowLayout rootComponent) {
+        if (settingsModal == null || rootComponent == null) return;
+        double scrolled = settingsModal.detailScrollOffset();
+        java.util.Map<String, Boolean> open = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AccordionSection.expandedByTitle();
+        cleanupModalOverlay(settingsModalOverlay);
+        settingsModalOverlay = settingsModal.buildModal();
+        rootComponent.child(settingsModalOverlay);
+        UIButtonStyler.apply(rootComponent);
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AccordionSection.restoreExpanded(open);
+        settingsModal.restoreDetailScroll(scrolled);
+    }
+
+    /**
      * 모달 오버레이를 부모 UI 트리에서 안전하게 언마운트하고,
      * 모달 닫힘 후 마인크래프트 OpenGL 렌더 상태(DepthTest, Blend 등)를 확실히 복원합니다.
      */

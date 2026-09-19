@@ -383,8 +383,9 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
             openSettingsOnInit = false;
             openSettingsModal();
         } else if (modalCoordinator.isSettingsOpen()) {
-            modalCoordinator.closeSettingsModal();
-            openSettingsModal();
+            // a resize: the same modal laid out for the new size, not a new one on the first page
+            modalCoordinator.relayoutSettingsModal(uiAdapter != null ? uiAdapter.rootComponent : null);
+            if (uiAdapter != null) uiAdapter.inflateAndMount();
         }
 
         engageEditorCameraMode();

@@ -1328,6 +1328,36 @@ public final class EditorInteractionTestHarness {
     }
 
     private static boolean annotCamWas;
+    private static String resizeResult = "";
+    private static int[] resizeWas = {0, 0};
+    private static String resizeCollapsed;
+    private static Object resizeModalBefore;
+
+    /** The settings modal open on the editor screen, or null. */
+    private static dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal openSettings() {
+        if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return null;
+        try {
+            var cf = BuildPaliOwoMainScreen.class.getDeclaredField("modalCoordinator");
+            cf.setAccessible(true);
+            Object coord = cf.get(scr);
+            var mf = coord.getClass().getDeclaredField("settingsModal");
+            mf.setAccessible(true);
+            return (dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal) mf.get(coord);
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
+    }
+
+    private static int settingsPage(Object modal) {
+        try {
+            var f = modal.getClass().getDeclaredField("selectedCategory");
+            f.setAccessible(true);
+            return f.getInt(modal);
+        } catch (ReflectiveOperationException e) {
+            return -1;
+        }
+    }
+
     /** An owo button on the editor screen whose label contains {@code part}, or null. */
     private static io.wispforest.owo.ui.component.ButtonComponent findButtonContaining(String part) {
         try {
@@ -8916,6 +8946,58 @@ public final class EditorInteractionTestHarness {
                         + " blocks over the floor; the vanilla attack was cancelled and the aimed block stayed"
                     : "FAIL sculptEdits=" + sculptFired + " raised=" + raised + " floorKept=" + floorKept
                         + " vanillaAttackCancelled=" + toolsAttackCancelled;
+            }, 0));
+
+        // 창 크기 변경 — 설정 창을 연 채 창 크기를 바꾸면, init() 이 설정 창을 닫고 새로 열어 첫 페이지로 돌아갔고
+        //     검색·스크롤·펼친 섹션·저장 안 한 단축키 기준점이 사라졌다. 건축 페이지를 스크롤하고 섹션 하나를 접은 뒤
+        //     화면 크기를 바꾸면, 같은 페이지·같은 스크롤·같은 섹션 상태로 새 크기에 맞춰져야 한다. 크기는 되돌린다.
+        CASES.add(new Case("settings.survives_resize", 206,
+            () -> {
+                resizeResult = "FAIL not run";
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    resizeWas = new int[]{scr.width, scr.height};
+                    scr.openSettingsModal(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD);
+                }
+            },
+            () -> {
+                var modal = openSettings();
+                if (modal == null) { resizeResult = "FAIL no settings modal open"; return; }
+                modal.restoreDetailScroll(80);
+                var open = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AccordionSection.expandedByTitle();
+                resizeCollapsed = open.entrySet().stream().filter(java.util.Map.Entry::getValue).map(java.util.Map.Entry::getKey)
+                    .findFirst().orElse(null);
+                if (resizeCollapsed != null) {
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AccordionSection.restoreExpanded(
+                        java.util.Map.of(resizeCollapsed, false));
+                }
+                resizeModalBefore = modal;
+            },
+            () -> {
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.resize(MC, resizeWas[0] - 40, resizeWas[1] - 20);
+            },
+            () -> {
+                var modal = openSettings();
+                String out;
+                if (modal == null) {
+                    out = "FAIL the settings modal closed on resize";
+                } else {
+                    int page = settingsPage(modal);
+                    double scrolled = modal.detailScrollOffset();
+                    Boolean sectionOpen = resizeCollapsed == null ? null
+                        : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AccordionSection.expandedByTitle().get(resizeCollapsed);
+                    boolean ok = modal == resizeModalBefore
+                        && page == dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD
+                        && scrolled > 0 && (resizeCollapsed == null || Boolean.FALSE.equals(sectionOpen));
+                    out = (ok ? "PASS " : "FAIL ") + "after a resize the settings stayed on page " + page + " (building "
+                        + dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD + "), same modal "
+                        + (modal == resizeModalBefore) + ", scrolled " + Math.round(scrolled) + ", section '" + resizeCollapsed
+                        + "' open=" + sectionOpen;
+                }
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    scr.resize(MC, resizeWas[0], resizeWas[1]);
+                    scr.closeSettingsModal();
+                }
+                return out;
             }, 0));
 
         // 작업 모니터 — Gemini 의 모달은 가짜 작업 세 개와 고정 TPS 20.0 을 보여 주고, 버튼은 없는 명령을 보냈다.

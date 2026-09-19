@@ -82,8 +82,13 @@ public final class BuildPaliSettingsModal {
         this.selectedCategory = Math.max(0, Math.min(initialCategory, CAT_ABOUT));
     }
 
+    /**
+     * The modal's UI, for the current window size. Built again when the window is resized: the page,
+     * the search, the scroll position, the open sections and the key baseline (what "unsaved key
+     * changes" compare against) are this object's and carry over.
+     */
     public FlowLayout buildModal() {
-        originalKeySnapshot = BuildPaliKeybindingManager.get().takeSnapshot();
+        if (originalKeySnapshot == null) originalKeySnapshot = BuildPaliKeybindingManager.get().takeSnapshot();
 
         int sw = 854, sh = 480;
         var win = MinecraftClient.getInstance().getWindow();
@@ -121,7 +126,7 @@ public final class BuildPaliSettingsModal {
 
         header.child(Components.label(Text.literal(" ")).sizing(Sizing.fill(), Sizing.content()));
 
-        var searchBox = Components.textBox(Sizing.fixed(130), "");
+        var searchBox = Components.textBox(Sizing.fixed(130), searchFilter);
         searchBox.setMaxLength(30);
         searchBox.onChanged().subscribe(this::filterCategories);
         tooltip(searchBox, Text.translatable("gui.settings.search_tooltip"));
@@ -166,7 +171,7 @@ public final class BuildPaliSettingsModal {
         detailPanel = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         rebuildDetailPanel();
 
-        var detailScroll = Containers.verticalScroll(Sizing.expand(), Sizing.fill(100), detailPanel);
+        detailScroll = Containers.verticalScroll(Sizing.expand(), Sizing.fill(100), detailPanel);
         detailScroll.scrollStep(24);
         bodySplit.child(detailScroll);
         card.child(bodySplit);
@@ -231,11 +236,40 @@ public final class BuildPaliSettingsModal {
         card.child(footer);
         modalOverlay.child(card);
         UIButtonStyler.apply(modalOverlay);
+        if (!searchFilter.isEmpty()) filterCategories(searchFilter);   // laid out again mid-search
 
         return modalOverlay;
     }
 
     private final BuildPaliSubModal subModalHelper = new BuildPaliSubModal();
+
+    /** The page's scroll container (its position is kept when the modal is laid out again). */
+    private io.wispforest.owo.ui.container.ScrollContainer<?> detailScroll;
+
+    /** How far the page is scrolled, or 0. */
+    public double detailScrollOffset() {
+        try {
+            var f = io.wispforest.owo.ui.container.ScrollContainer.class.getDeclaredField("scrollOffset");
+            f.setAccessible(true);
+            return detailScroll == null ? 0 : f.getDouble(detailScroll);
+        } catch (ReflectiveOperationException e) {
+            return 0;
+        }
+    }
+
+    /** Scrolls the page to {@code offset} at once (owo clamps it to the page once laid out). */
+    public void restoreDetailScroll(double offset) {
+        if (detailScroll == null || offset <= 0) return;
+        try {
+            for (String name : new String[]{"scrollOffset", "currentScrollPosition"}) {
+                var f = io.wispforest.owo.ui.container.ScrollContainer.class.getDeclaredField(name);
+                f.setAccessible(true);
+                f.setDouble(detailScroll, offset);
+            }
+        } catch (ReflectiveOperationException ignored) {
+            // an owo without these fields: the page starts at the top
+        }
+    }
 
     public void openSubModal(String titleText, FlowLayout content) {
         if (modalOverlay != null) {
