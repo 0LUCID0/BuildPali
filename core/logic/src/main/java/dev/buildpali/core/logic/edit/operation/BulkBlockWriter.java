@@ -22,6 +22,15 @@ public interface BulkBlockWriter {
      */
     int writeBulk(long[] positions, int[] ids, Block[] palette, int from, int to, ChangeSink changes);
 
+    /**
+     * Whether the chunks of {@code positions[from, to)} are loaded, so writing there won't load them first. One that
+     * isn't is asked for (loaded, or generated, in the background) and false comes back until it is; one that can't be
+     * had counts as loaded (the write loads it). Asked as a batch starts, it loads the batch's chunks ahead. Any thread.
+     */
+    default boolean chunksLoaded(long[] positions, int from, int to) {
+        return true;
+    }
+
     /** Where a bulk write says what it changed. */
     interface ChangeSink {
         void changed(long packedPos, Block before, Block after);

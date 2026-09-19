@@ -439,6 +439,11 @@ public class BatchQueueImpl implements BatchQueue {
         qb.startTime = startTime;
         qb.stats = stats;
         qb.next = 0;
+        // chunks of the batch not loaded are asked for now, to load in the background in the edit's order; the pump
+        // waits for them
+        if (worldAccess instanceof BulkBlockWriter && qb.packedPositions != null) {
+            ((BulkBlockWriter) worldAccess).chunksLoaded(qb.packedPositions, 0, qb.size());
+        }
         ready.add(qb);
         kick();
     }
@@ -485,6 +490,10 @@ public class BatchQueueImpl implements BatchQueue {
                 int total = qb.size();
                 if (qb.next < total) {
                     int end = PackedPos.runEnd(qb.packedPositions, qb.next, total, MICRO_BATCH_SIZE);
+                    if (worldAccess instanceof BulkBlockWriter
+                            && !((BulkBlockWriter) worldAccess).chunksLoaded(qb.packedPositions, qb.next, end)) {
+                        break;   // a chunk it writes is still loading: at a later tick's end, in the same order
+                    }
                     try {
                         processBlockRange(qb, qb.next, end, qb.success, qb.failure, qb.stats);
                     } catch (Exception e) {

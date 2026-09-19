@@ -13,6 +13,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
 import dev.buildpali.api.world.Block;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.api.world.impl.SimpleBlock;
+import net.minecraft.server.world.ChunkTicketType;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.registry.Registries;
@@ -27,6 +28,7 @@ import net.minecraft.nbt.NbtString;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.Objects;
@@ -41,6 +43,7 @@ import net.minecraft.util.Clearable;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.chunk.ChunkSection;
+import net.minecraft.world.chunk.ChunkStatus;
 import net.minecraft.world.chunk.PalettedContainer;
 import net.minecraft.world.chunk.WorldChunk;
 import net.minecraft.world.chunk.light.ChunkLightProvider;
@@ -115,8 +118,8 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
     // ---- Reading ahead (prefetch) ----
     // A walk reading a whole box (edit replace) still waited on the server once per chunk, and a busy server runs a task
     // up to 3 ticks late: most of a 1M replace. Told the box, the chunks are copied ahead of the walk, in its order,
-    // COPY_GROUP to a server task, READ_AHEAD chunks ahead. Only chunks already loaded: loading one stays with the
-    // walk's own read (a group loading chunks could hold a tick up).
+    // COPY_GROUP to a server task, READ_AHEAD chunks ahead. A chunk not loaded is loaded as below and copied when ready
+    // (it was left to the walk's own read, which loaded it on the server thread, one at a time).
     private static final int READ_AHEAD = 64;
     private static final int COPY_GROUP = 16;
     private long[] aheadOrder = new long[0];
@@ -124,6 +127,37 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
     private int aheadAsked;
     private final Map<Long, java.util.concurrent.CompletableFuture<ChunkCopy>> copiesComing =
         new java.util.concurrent.ConcurrentHashMap<>();
+
+    // ---- Chunks an edit writes, loaded ahead (chunksLoaded) ----
+    // A write into a chunk not loaded loaded it there and then, on the server thread, one chunk at a time and the tick
+    // waiting: a 1M set where the land was never generated took 1.8 s, 0.3 s where it was. Asked for as the edit's
+    // batches start, such chunks are held by EDIT_TICKET and loaded (or generated) by the chunk workers,
+    // LOADING_AT_ONCE at a time in the edit's order, while ticks go on; the writes into one wait for it a tick at a
+    // time. The ticket outlives the writes, then lets the chunk unload. One whose load hasn't finished LOAD_WAIT_NS
+    // after it started is left to the write to load; an answer older than ANSWER_KEPT_NS is asked again.
+    private static final ChunkTicketType<ChunkPos> EDIT_TICKET =
+        ChunkTicketType.create("buildpali_edit", Comparator.comparingLong(ChunkPos::toLong), 20 * 30);
+    private static final int LOADING_AT_ONCE = 128;
+    private static final long LOAD_WAIT_NS = 20_000_000_000L;
+    private static final long ANSWER_KEPT_NS = 5_000_000_000L;
+    /** A chunk asked for: its load under way from {@code started}, loaded (or given up on) at {@code doneAt}. */
+    private static final class Loading {
+        volatile long started, doneAt;
+
+        void finish() {
+            if (doneAt == 0) doneAt = System.nanoTime();
+        }
+    }
+    private final Map<Long, Loading> loading = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.concurrent.ConcurrentLinkedQueue<Long> toLoad = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private final java.util.concurrent.atomic.AtomicInteger loadsUnderWay = new java.util.concurrent.atomic.AtomicInteger();
+    /** A queued write (off the server thread) that waits for its chunks to load before it is placed. */
+    private record ChunkWait(long[] positions, int from, int to, Runnable write) implements Runnable {
+        @Override
+        public void run() {
+            write.run();
+        }
+    }
 
     /** Physics on: for reading, and for writers with no player to ask. */
     public FabricWorldAccess(ServerWorld world) {
@@ -194,9 +228,13 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
     private static void drain(long budgetNs) {
         if (WITH_WRITES.isEmpty()) return;
         long end = System.nanoTime() + budgetNs;
+        next:
         for (FabricWorldAccess a : WITH_WRITES) {
             Runnable r;
-            while ((r = a.writes.poll()) != null) {
+            while ((r = a.writes.peek()) != null) {
+                // its chunks still loading: this access's writes go on at a later tick, in order
+                if (r instanceof ChunkWait w && !a.chunksLoaded(w.positions(), w.from(), w.to())) continue next;
+                a.writes.poll();
                 r.run();
                 if (System.nanoTime() > end) return;   // after every task: a bulk run is thousands of blocks
             }
@@ -293,16 +331,125 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
                 futures.add(f);
             }
             srv.execute(() -> {
+                var cm = world.getChunkManager();
                 for (int j = 0; j < group.length; j++) {
-                    ChunkCopy copy = null;
+                    long key = group[j];
+                    java.util.concurrent.CompletableFuture<ChunkCopy> f = futures.get(j);
                     try {
-                        WorldChunk chunk = world.getChunkManager().getWorldChunk(ChunkPos.getPackedX(group[j]), ChunkPos.getPackedZ(group[j]));
-                        if (chunk != null) copy = copyOf(chunk, group[j]);   // not loaded: the walk's read loads it
-                    } catch (Throwable ignored) {}
-                    futures.get(j).complete(copy);
+                        int cx = ChunkPos.getPackedX(key), cz = ChunkPos.getPackedZ(key);
+                        WorldChunk chunk = cm.getWorldChunk(cx, cz);
+                        if (chunk != null) {
+                            f.complete(copyOf(chunk, key));
+                            continue;
+                        }
+                        loadUnderTicket(cx, cz).whenCompleteAsync((loaded, e) -> {
+                            ChunkCopy copy = null;
+                            try {
+                                WorldChunk c = cm.getWorldChunk(cx, cz);
+                                if (c != null) copy = copyOf(c, key);
+                            } catch (Throwable ignored) {}
+                            f.complete(copy);   // null: the walk's read loads it
+                        }, srv);
+                    } catch (Throwable t) {
+                        f.complete(null);
+                    }
                 }
             });
         }
+    }
+
+    /** See the fields above ("Chunks an edit writes, loaded ahead"). */
+    @Override
+    public boolean chunksLoaded(long[] positions, int from, int to) {
+        var srv = world.getServer();
+        if (srv == null) return true;
+        boolean onThread = srv.isOnThread(), all = true, queued = false;
+        long last = Long.MIN_VALUE;
+        for (int i = from; i < to; i++) {
+            long key = chunkKey(PackedPos.unpackX(positions[i]), PackedPos.unpackZ(positions[i]));
+            if (key == last) continue;   // a run's blocks come a section at a time
+            last = key;
+            long now = System.nanoTime();
+            Loading l = loading.get(key);
+            if (l != null && l.doneAt != 0 && now - l.doneAt > ANSWER_KEPT_NS) {   // it may have unloaded since
+                loading.remove(key, l);
+                l = null;
+            }
+            if (l == null) {
+                if (onThread && world.getChunkManager().getWorldChunk(ChunkPos.getPackedX(key), ChunkPos.getPackedZ(key)) != null) {
+                    continue;
+                }
+                Loading asked = new Loading();
+                l = loading.putIfAbsent(key, asked);
+                if (l == null) {
+                    l = asked;
+                    if (!onThread) {
+                        toLoad.add(key);
+                        queued = true;
+                    }
+                }
+            }
+            if (l.doneAt != 0) continue;
+            if (onThread && l.started == 0) startLoading(key, l);   // its writes are next: not behind the queue
+            if (l.doneAt != 0) continue;
+            if (l.started != 0 && now - l.started > LOAD_WAIT_NS) {   // left to the write
+                l.finish();
+                continue;
+            }
+            all = false;
+        }
+        if (queued) srv.execute(this::startLoads);
+        return all;
+    }
+
+    /** Chunks asked for, loading while fewer than LOADING_AT_ONCE are under way. On the server thread. */
+    private void startLoads() {
+        Long key;
+        while (loadsUnderWay.get() < LOADING_AT_ONCE && (key = toLoad.poll()) != null) {
+            Loading l = loading.get(key);
+            if (l != null && l.started == 0) startLoading(key, l);
+        }
+        if (loading.size() > 4096) {   // answers no one came back for (a cancelled edit's)
+            long now = System.nanoTime();
+            loading.values().removeIf(l -> l.doneAt != 0 && now - l.doneAt > ANSWER_KEPT_NS);
+        }
+    }
+
+    /** The chunk loaded (or generated) by the chunk workers, under EDIT_TICKET; {@code l} finishes when it's there. On the server thread. */
+    private void startLoading(long key, Loading l) {
+        l.started = System.nanoTime();
+        try {
+            var cm = world.getChunkManager();
+            int cx = ChunkPos.getPackedX(key), cz = ChunkPos.getPackedZ(key);
+            if (cm.getWorldChunk(cx, cz) != null) {
+                l.finish();
+                return;
+            }
+            var future = loadUnderTicket(cx, cz);
+            loadsUnderWay.incrementAndGet();
+            future.whenComplete((chunk, e) -> {
+                l.finish();
+                loadsUnderWay.decrementAndGet();
+                var srv = world.getServer();
+                if (srv != null && !toLoad.isEmpty()) srv.execute(this::startLoads);
+            });
+        } catch (Throwable t) {
+            l.finish();
+        }
+    }
+
+    /**
+     * The chunk held at FULL by EDIT_TICKET and loaded (or generated) by the chunk workers; the future completes when
+     * it's there, or can't be. On the server thread.
+     */
+    private java.util.concurrent.CompletableFuture<?> loadUnderTicket(int cx, int cz) {
+        var cm = world.getChunkManager();
+        ChunkPos pos = new ChunkPos(cx, cz);
+        cm.addTicket(EDIT_TICKET, pos, 0, pos);
+        // asked from off the server thread: on it, the call waits there for the chunk (and holds the tick up)
+        return java.util.concurrent.CompletableFuture.supplyAsync(
+                () -> cm.getChunkFutureSyncOnMainThread(cx, cz, ChunkStatus.FULL, true), net.minecraft.util.Util.getMainWorkerExecutor())
+            .thenCompose(f -> f);
     }
 
     /** The biome at {@code pos}, for biome masks ($plains). */
@@ -447,13 +594,14 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
         var srv = world.getServer();
         if (srv != null && !srv.isOnThread()) {
             boolean first = pending.getAndAdd(n) == 0;
-            writes.add(() -> {
+            chunksLoaded(positions, from, to);   // its chunks not loaded start loading; the drain waits for them
+            writes.add(new ChunkWait(positions, from, to, () -> {
                 try {
                     writeBulkNow(positions, ids, palette, from, to, changes);
                 } finally {
                     pending.addAndGet(-n);
                 }
-            });
+            }));
             WITH_WRITES.add(this);
             if (first) srv.execute(() -> drain(budgetNanos()));
             return n;
