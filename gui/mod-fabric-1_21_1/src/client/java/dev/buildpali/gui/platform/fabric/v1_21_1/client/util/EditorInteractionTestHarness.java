@@ -3303,7 +3303,10 @@ public final class EditorInteractionTestHarness {
                     // the /bp text panels, modals and key handlers send themselves, outside the helpers
                     // above (GuiEventHandler, SelectionSectionRenderer, AiSectionRenderer, the clipboard
                     // history modal, the selection / operations / clipboard panels), with sample arguments
-                    for (String dir : new String[]{"west", "east", "north", "south", "up", "down"}) CommandBuilder.sendCommand("sel expand 2 " + dir);
+                    for (String dir : new String[]{"west", "east", "north", "south", "up", "down"}) {
+                        CommandBuilder.sendSelResizeCommand(true, dir);    // Ctrl+numpad
+                        CommandBuilder.sendSelResizeCommand(false, dir);   // Shift+numpad
+                    }
                     CommandBuilder.sendCommand("edit replace stone dirt");
                     for (String c : new String[]{"edit line stone", "edit set minecraft:stone", "ai history list", "ai approve",
                             "ai reject", "sel chunk", "sel shift 1", "sel inset 1", "sel outset 1", "sel info", "sel store",

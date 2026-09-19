@@ -166,6 +166,11 @@ public class CommandBuilder {
             + ("arch".equals(kind) || "wall".equals(kind) ? " " + facing : ""));
     }
 
+    /** The selection one block bigger ({@code grow}) or smaller toward {@code direction}. */
+    public static void sendSelResizeCommand(boolean grow, String direction) {
+        sendCommand("sel " + (grow ? "expand" : "contract") + " 1 " + direction);
+    }
+
     public static void sendCopyCommandWithTracking() {
         GuiEditorPackets.op("copy");
         EditorState f = EditorState.get();

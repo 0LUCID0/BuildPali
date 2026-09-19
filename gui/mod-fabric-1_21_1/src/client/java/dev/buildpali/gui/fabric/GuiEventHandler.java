@@ -65,6 +65,13 @@ public class GuiEventHandler {
     /** F4 — 에디터 카메라 (Freecam / 6DOF Flight) 토글 */
     private static KeyBinding editorCameraBinding;
 
+    /** Numpad 4 / 6 / 8 / 2 / + / -: the selection's west, east, north, south, up and down faces. */
+    private static final int[] SEL_RESIZE_KEYS = {GLFW.GLFW_KEY_KP_4, GLFW.GLFW_KEY_KP_6, GLFW.GLFW_KEY_KP_8,
+        GLFW.GLFW_KEY_KP_2, GLFW.GLFW_KEY_KP_ADD, GLFW.GLFW_KEY_KP_SUBTRACT};
+    private static final String[] SEL_RESIZE_DIRS = {"west", "east", "north", "south", "up", "down"};
+    /** Ticks each resize key has been held (0 = up). */
+    private static final int[] selResizeHeld = new int[SEL_RESIZE_KEYS.length];
+
     public static void initialize() {
         // 메인 GUI 열기 (B)
         openGuiBinding = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -263,23 +270,19 @@ public class GuiEventHandler {
             }
         }
 
-        // 선택 영역 키보드 확장/축소
-        // Ctrl+방향키 = 확장, Shift+방향키 = 축소
-        if (ctrl || shift) {
-            int amount = ctrl ? 1 : -1; // ctrl=확장, shift=축소
-            // Numpad 방향키로 선택 영역 조절
-            if (InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_KP_4))
-                CommandBuilder.sendCommand("sel expand " + amount + " west");
-            if (InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_KP_6))
-                CommandBuilder.sendCommand("sel expand " + amount + " east");
-            if (InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_KP_8))
-                CommandBuilder.sendCommand("sel expand " + amount + " north");
-            if (InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_KP_2))
-                CommandBuilder.sendCommand("sel expand " + amount + " south");
-            if (InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_KP_ADD))
-                CommandBuilder.sendCommand("sel expand " + amount + " up");
-            if (InputUtil.isKeyPressed(client.getWindow().getHandle(), GLFW.GLFW_KEY_KP_SUBTRACT))
-                CommandBuilder.sendCommand("sel expand " + amount + " down");
+        // 선택 영역 키보드 확장/축소: Ctrl+숫자패드 = 한 칸 확장, Shift+숫자패드 = 한 칸 축소. 누른 순간 한 번,
+        // 계속 누르면 반 초 뒤부터 0.15초마다. (축소는 "sel expand -1" 이라 명령이 거부됐고, 누르는 동안
+        // 매 틱 = 초당 20번 보냈다.)
+        long window = client.getWindow().getHandle();
+        for (int i = 0; i < SEL_RESIZE_KEYS.length; i++) {
+            if (!(ctrl || shift) || !InputUtil.isKeyPressed(window, SEL_RESIZE_KEYS[i])) {
+                selResizeHeld[i] = 0;
+                continue;
+            }
+            int held = selResizeHeld[i]++;
+            if (held == 0 || (held >= 10 && (held - 10) % 3 == 0)) {
+                CommandBuilder.sendSelResizeCommand(ctrl, SEL_RESIZE_DIRS[i]);
+            }
         }
 
         // 미러 모드 (Alt 누른 상태) — alt already declared above, reuse it
