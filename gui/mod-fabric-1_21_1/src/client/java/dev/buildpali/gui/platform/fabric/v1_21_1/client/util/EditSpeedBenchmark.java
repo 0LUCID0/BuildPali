@@ -27,6 +27,11 @@ import net.minecraft.util.Identifier;
  * while it ran (an edit done inside one tick freezes the server for all of it). Boxes are far from the player, so the
  * client draws none of it, and in forceloaded chunks. The world seed and boxes go in editor-bench-report.txt, for the
  * FastAsyncWorldEdit side on a Paper server with the same terrain.
+ *
+ * <p>Each step runs {@code -Dbuildpali.bench.repeats} times (3): a run's time swings by whole server ticks and with
+ * the machine's load, so the report gives each step's median and range, then every run. The warm-up edits a
+ * section-aligned 32³ box the way the timed steps do (whole sections, a replace reading ahead): the first timed step
+ * used to be where that code got compiled.
  */
 public final class EditSpeedBenchmark {
     private EditSpeedBenchmark() {}
@@ -61,10 +66,11 @@ public final class EditSpeedBenchmark {
      * {@code setup}, run before it (untimed): the engine's first step switches BuildPali's fast edits on or off.
      */
     private record Step(String engine, String name, Box box, boolean select, String command, String expect, boolean warmup,
-                        String setup) {}
+                        String setup, int run) {}
 
     /** {@code wrong}: blocks in the box that aren't what the step should have left, counted after it (-1: not counted). */
-    private record Timing(String engine, String name, long blocks, double ms, double longestGapMs, int ticks, boolean ok, long wrong) {}
+    private record Timing(String engine, String name, int run, long blocks, double ms, double longestGapMs, int ticks, boolean ok,
+                          long wrong) {}
 
     private static final List<Step> STEPS = new ArrayList<>();
     private static final List<Timing> RESULTS = new ArrayList<>();
@@ -174,11 +180,11 @@ public final class EditSpeedBenchmark {
                 // part of an edit passed on 16 samples)
                 long[] wrong = {-1};
                 onServer(server, () -> wrong[0] = wrongBlocks(server.getOverworld(), s));
-                Timing t = new Timing(s.engine(), s.name(), s.box().volume(), ms, longestGap / 1e6, ticks, finished, wrong[0]);
+                Timing t = new Timing(s.engine(), s.name(), s.run(), s.box().volume(), ms, longestGap / 1e6, ticks, finished, wrong[0]);
                 if (!s.warmup()) RESULTS.add(t);
-                if (!s.warmup() && !s.engine().equals("WorldEdit")) ETA_ROWS.add(etaRow(s, ms));
-                LOGGER.info("[Bench] {} {} ({} blocks): {} ms, longest tick gap {} ms over {} ticks, {} wrong{}", s.engine(), s.name(),
-                    s.box().volume(), String.format("%.0f", ms), String.format("%.0f", longestGap / 1e6), ticks, wrong[0],
+                if (!s.warmup() && s.run() == 1 && !s.engine().equals("WorldEdit")) ETA_ROWS.add(etaRow(s, ms));
+                LOGGER.info("[Bench] {} {} #{} ({} blocks): {} ms, longest tick gap {} ms over {} ticks, {} wrong{}", s.engine(), s.name(),
+                    s.run(), s.box().volume(), String.format("%.0f", ms), String.format("%.0f", longestGap / 1e6), ticks, wrong[0],
                     finished ? "" : " — TIMED OUT");
                 stepIdx++;
                 stage = 1;
@@ -215,21 +221,31 @@ public final class EditSpeedBenchmark {
         };
         // -Dbuildpali.bench.engines=BuildPali: just those (a profiling run needn't wait on WorldEdit too)
         String only = System.getProperty("buildpali.bench.engines", "");
+        int repeats = Math.max(1, Math.min(10, Integer.getInteger("buildpali.bench.repeats", 3)));
+        NOTES.add("each step " + repeats + " times (-Dbuildpali.bench.repeats); the set, replace and undos of a box in turn, "
+            + "each round leaving it as it was");
         for (int e = 0; e < engines.length; e++) {
             String name = engines[e][0];
             if (!only.isEmpty() && !java.util.Arrays.asList(only.split(",")).contains(name)) continue;
             int x0 = bx + e * 512;
-            Box warm = new Box(x0, 211, bz, x0 + 9, 220, bz + 9);
+            // 2x2x2 whole sections: warms up what the timed steps run (a 10³ box had no whole section in it)
+            Box warm = new Box(x0, 224, bz, x0 + 31, 255, bz + 31);
             Box a = new Box(x0 + 32, 211, bz, x0 + 131, 310, bz + 99);
             Box b = new Box(x0 + 160, 211, bz, x0 + 359, 310, bz + 199);
-            STEPS.add(new Step(name, "warm-up set 1k", warm, true, engines[e][1], "minecraft:stone", true, engines[e][4]));
-            STEPS.add(new Step(name, "warm-up undo", warm, false, engines[e][3], null, true, null));
-            STEPS.add(new Step(name, "set 1M", a, true, engines[e][1], "minecraft:stone", false, null));
-            STEPS.add(new Step(name, "replace 1M", a, false, engines[e][2], "minecraft:dirt", false, null));
-            STEPS.add(new Step(name, "undo replace 1M", a, false, engines[e][3], "minecraft:stone", false, null));
-            STEPS.add(new Step(name, "undo set 1M", a, false, engines[e][3], null, false, null));
-            STEPS.add(new Step(name, "set 4M", b, true, engines[e][1], "minecraft:stone", false, null));
-            STEPS.add(new Step(name, "undo set 4M", b, false, engines[e][3], null, false, null));
+            STEPS.add(new Step(name, "warm-up set 32k", warm, true, engines[e][1], "minecraft:stone", true, engines[e][4], 0));
+            STEPS.add(new Step(name, "warm-up replace", warm, false, engines[e][2], "minecraft:dirt", true, null, 0));
+            STEPS.add(new Step(name, "warm-up undo", warm, false, engines[e][3], "minecraft:stone", true, null, 0));
+            STEPS.add(new Step(name, "warm-up undo", warm, false, engines[e][3], null, true, null, 0));
+            for (int r = 1; r <= repeats; r++) {
+                STEPS.add(new Step(name, "set 1M", a, true, engines[e][1], "minecraft:stone", false, null, r));
+                STEPS.add(new Step(name, "replace 1M", a, false, engines[e][2], "minecraft:dirt", false, null, r));
+                STEPS.add(new Step(name, "undo replace 1M", a, false, engines[e][3], "minecraft:stone", false, null, r));
+                STEPS.add(new Step(name, "undo set 1M", a, false, engines[e][3], null, false, null, r));
+            }
+            for (int r = 1; r <= repeats; r++) {
+                STEPS.add(new Step(name, "set 4M", b, true, engines[e][1], "minecraft:stone", false, null, r));
+                STEPS.add(new Step(name, "undo set 4M", b, false, engines[e][3], null, false, null, r));
+            }
             // kept loaded: vanilla takes 256 chunks per forceload, so two strips
             FORCELOAD.add(new int[]{x0, bz, x0 + 175, bz + 199});
             FORCELOAD.add(new int[]{x0 + 176, bz, x0 + 359, bz + 199});
@@ -367,6 +383,13 @@ public final class EditSpeedBenchmark {
             firstEta < 0 ? "never" : String.format("%.1f s", firstEta / 1000.0), errs, topPct, back);
     }
 
+    /** The middle of sorted {@code v} (the mean of the two middle ones for an even count). */
+    private static double median(double[] v) {
+        if (v.length == 0) return 0;
+        int m = v.length / 2;
+        return v.length % 2 == 1 ? v[m] : (v[m - 1] + v[m]) / 2;
+    }
+
     /** BuildPali's running and waiting jobs, server-wide. */
     private static int bpJobs() {
         try {
@@ -407,13 +430,29 @@ public final class EditSpeedBenchmark {
         sb.append("BuildPali edit speed benchmark (integrated server)\n");
         sb.append("==================================================\n");
         for (String n : NOTES) sb.append("  ").append(n).append('\n');
-        sb.append(String.format("  %-10s %-16s %10s %10s %12s %6s %10s  %s%n", "engine", "step", "blocks", "ms", "longest gap", "ticks", "wrong", "done"));
+        // per step: the median of its runs and how far they spread (max - min against the median)
+        sb.append(String.format("  %-10s %-16s %10s %4s %8s %8s %8s %7s %6s %12s %10s  %s%n", "engine", "step", "blocks", "runs",
+            "median", "min", "max", "spread", "ticks", "longest gap", "wrong", "done"));
+        java.util.Map<String, List<Timing>> bySteps = new java.util.LinkedHashMap<>();
+        for (Timing t : RESULTS) bySteps.computeIfAbsent(t.engine() + "|" + t.name(), k -> new ArrayList<>()).add(t);
+        for (List<Timing> runs : bySteps.values()) {
+            Timing first = runs.get(0);
+            double[] ms = runs.stream().mapToDouble(Timing::ms).sorted().toArray();
+            double[] tk = runs.stream().mapToDouble(Timing::ticks).sorted().toArray();
+            double med = median(ms);
+            sb.append(String.format("  %-10s %-16s %,10d %4d %,8.0f %,8.0f %,8.0f %6.0f%% %6.0f %9.0f ms %,10d  %s%n", first.engine(),
+                first.name(), first.blocks(), runs.size(), med, ms[0], ms[ms.length - 1], med > 0 ? 100 * (ms[ms.length - 1] - ms[0]) / med : 0,
+                median(tk), runs.stream().mapToDouble(Timing::longestGapMs).max().orElse(0), runs.stream().mapToLong(Timing::wrong).sum(),
+                runs.stream().allMatch(Timing::ok) ? "yes" : "TIMED OUT"));
+        }
+        sb.append("  each run:\n");
+        sb.append(String.format("  %-10s %-16s %3s %10s %10s %12s %6s %10s  %s%n", "engine", "step", "#", "blocks", "ms", "longest gap", "ticks", "wrong", "done"));
         for (Timing t : RESULTS) {
-            sb.append(String.format("  %-10s %-16s %,10d %,10.0f %9.0f ms %6d %,10d  %s%n", t.engine(), t.name(), t.blocks(), t.ms(),
+            sb.append(String.format("  %-10s %-16s %3d %,10d %,10.0f %9.0f ms %6d %,10d  %s%n", t.engine(), t.name(), t.run(), t.blocks(), t.ms(),
                 t.longestGapMs(), t.ticks(), t.wrong(), t.ok() ? "yes" : "TIMED OUT"));
         }
         if (!ETA_ROWS.isEmpty()) {
-            sb.append("  BuildPali's action bar: its ETA against what was really left, a quarter / half / three quarters in\n");
+            sb.append("  BuildPali's action bar (first run of each step): its ETA against what was really left, a quarter / half / three quarters in\n");
             sb.append(String.format("  %-10s %-16s %5s %12s %8s %8s %8s %7s %5s%n", "engine", "step", "bars", "first ETA at", "25%", "50%", "75%", "top", "back"));
             for (String row : ETA_ROWS) sb.append(row).append('\n');
         }
