@@ -524,6 +524,7 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.HISTORY_LIST_ID, SelectionCustomPayloads.HISTORY_LIST_CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.WORLD_RULES_ID, SelectionCustomPayloads.WORLD_RULES_CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.JOBS_ID, SelectionCustomPayloads.JOBS_CODEC);
+            PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.CLIP_HISTORY_ID, SelectionCustomPayloads.CLIP_HISTORY_CODEC);
             PayloadTypeRegistry.playS2C().register(dev.buildpali.core.platform.fabric.v1_21_1.network.NbtViewPayload.ID,
                 dev.buildpali.core.platform.fabric.v1_21_1.network.NbtViewPayload.CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.SCHEM_THUMB_ID, SelectionCustomPayloads.SCHEM_THUMB_CODEC);

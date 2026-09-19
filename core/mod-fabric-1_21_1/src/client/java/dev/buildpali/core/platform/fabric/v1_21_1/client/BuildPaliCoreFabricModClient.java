@@ -153,6 +153,23 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
             LOGGER.warn("Could not register nbt-view receiver: {}", e.getMessage());
         }
 
+        // ── Clipboard history S2C receiver ──
+        try {
+            ClientPlayNetworking.registerGlobalReceiver(
+                SelectionCustomPayloads.CLIP_HISTORY_ID,
+                (payload, context) -> {
+                    try {
+                        Class<?> storeClass = Class.forName(
+                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardHistoryStore");
+                        storeClass.getMethod("set", java.util.List.class, int.class)
+                            .invoke(null, payload.rows(), payload.cursor());
+                    } catch (Exception ignored) {}
+                }
+            );
+        } catch (Exception e) {
+            LOGGER.warn("Could not register clipboard-history receiver: {}", e.getMessage());
+        }
+
         // ── Jobs S2C receiver (the job monitor) ──
         try {
             ClientPlayNetworking.registerGlobalReceiver(

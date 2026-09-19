@@ -37,11 +37,23 @@ public final class GuiEditorPackets {
 
     private static void send(String tool, String action, String brushType, String block,
                              int radius, int amount, BlockPos center, String mask) {
+        // the payload's limits (tool, action 16; brushType 32; block 256; mask 128): a longer one
+        // fails to encode, and a packet that fails to encode disconnects the client
+        if (len(tool) > 16 || len(action) > 16 || len(brushType) > 32 || len(block) > 256 || len(mask) > 128) {
+            org.slf4j.LoggerFactory.getLogger("buildpali-gui").warn(
+                "editor packet not sent, a field is over its limit: {} {} ({}/{}/{})", tool, action,
+                len(brushType), len(block), len(mask));
+            return;
+        }
         Method m = sender();
         if (m == null) return;
         try {
             m.invoke(null, tool, action, brushType, block, radius, amount, center, mask);
         } catch (Throwable ignored) {}
+    }
+
+    private static int len(String s) {
+        return s == null ? 0 : s.length();
     }
 
     /** Longest share code one install packet carries (the core payload's limit). */
@@ -335,6 +347,11 @@ public final class GuiEditorPackets {
         if (n.length() > 256 || type == null || type.length() > 32) return false;
         send("op", "entity_summon", type, n, 1, 1, at == null ? BlockPos.ORIGIN : at, "");
         return true;
+    }
+
+    /** Ask for the server's clipboard history (answered after the player's queued edits). */
+    public static void clipHistoryList() {
+        send("op", "cliphist_list", "", "", 1, 1, BlockPos.ORIGIN, "");
     }
 
     /** Ask for the player's jobs and the server's tick time (answered at once). */

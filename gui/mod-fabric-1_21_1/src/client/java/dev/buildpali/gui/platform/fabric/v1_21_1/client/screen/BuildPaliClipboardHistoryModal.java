@@ -1,7 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import dev.buildpali.gui.integration.CommandBuilder;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore;
+import net.minecraft.util.math.BlockPos;
+import dev.buildpali.gui.integration.CommandContextHelper;
+import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardHistoryStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
@@ -43,10 +45,14 @@ public final class BuildPaliClipboardHistoryModal {
     private FlowLayout detailContainer;
     private int selectedIndex = 0;
     private boolean ignoreFirstBackdropClick = true;
+    /** The store's answer the list shows; a newer one rebuilds it. */
+    private long shownVersion = -1;
+    private long lastAskedMs = System.currentTimeMillis();
 
     public BuildPaliClipboardHistoryModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
         this.mainScreen = mainScreen;
         this.onClose = onClose;
+        ClipboardHistoryStore.request();
     }
 
     public FlowLayout buildModal() {
@@ -77,7 +83,26 @@ public final class BuildPaliClipboardHistoryModal {
         int cardW = AdaptiveContainer.resolveResponsiveWidth(0.85, 680, 880);
         int innerW = Math.max(120, cardW - 24);
         FlowLayout card = AdaptiveContainer.autoCard(0.85, 0.85, 680, 880, 440, 580);
-        card.surface(EditorStyle.surface(EditorStyle.Token.POPUP_BG));
+        Surface cardSurface = EditorStyle.surface(EditorStyle.Token.POPUP_BG);
+        card.surface((context, component) -> {
+            cardSurface.draw(context, component);
+            // ask again once a second (a copy made meanwhile shows up)
+            long now = System.currentTimeMillis();
+            if (now - lastAskedMs >= 1000) {
+                lastAskedMs = now;
+                ClipboardHistoryStore.request();
+            }
+            // the server's answer came in: show it (next tick, not while drawing)
+            long v = ClipboardHistoryStore.version();
+            if (v != shownVersion) {
+                shownVersion = v;
+                MinecraftClient.getInstance().send(() -> {
+                    selectedIndex = Math.max(0, Math.min(selectedIndex, ClipboardHistoryStore.getEntries().size() - 1));
+                    rebuildList();
+                    rebuildDetail();
+                });
+            }
+        });
         card.padding(Insets.of(12));
         card.gap(8);
         card.mouseDown().subscribe((x, y, btn) -> true);
@@ -126,9 +151,8 @@ public final class BuildPaliClipboardHistoryModal {
 
         var clearBtn = Components.button(Text.translatable("gui.clipboard_history.btn_clear_all"), b -> {
             playClickSound();
-            ClipboardHistoryStore.clear();
-            rebuildList();
-            rebuildDetail();
+            GuiEditorPackets.bpCommand("clip history clear");
+            ClipboardHistoryStore.request();
         });
         size(clearBtn, Sizing.content(), Sizing.fixed(20));
         clearBtn.renderer(EditorStyle.button());
@@ -196,12 +220,9 @@ public final class BuildPaliClipboardHistoryModal {
             var entry = entries.get(i);
             boolean isSelected = (index == selectedIndex);
 
-            String label = String.format("%s [%s] %dx%dx%d (%d blocks)",
-                    isSelected ? "▸" : "•",
-                    entry.formattedTime(),
-                    entry.width(), entry.height(), entry.depth(),
-                    entry.blockCount()
-            );
+            String label = (isSelected ? "▸ " : "• ") + GuiText.tr("gui.clipboard_history.row", entry.formattedTime(),
+                    entry.width(), entry.height(), entry.depth(), entry.blockCount()).getString()
+                    + (entry.current() ? "  ◆" : "");
 
             var itemBtn = Components.button(Text.literal(label), b -> {
                 playClickSound();
@@ -272,8 +293,14 @@ public final class BuildPaliClipboardHistoryModal {
 
         var pasteBtn = Components.button(Text.translatable("gui.clipboard_history.btn_paste_target"), b -> {
             playClickSound();
-            ClipboardGhostStore.setBlocks(entry.blocks(), true);
-            CommandBuilder.sendPasteCommand();
+            BlockPos aimed = CommandContextHelper.getCrosshairTarget();
+            if (aimed == null) {
+                EditorState.get().showToast(Text.translatable("gui.panel.common.no_target").getString(), true);
+                return;
+            }
+            // that clipboard becomes the server's, then it is pasted on the aimed block
+            GuiEditorPackets.bpCommand("clip history slot " + entry.slot());
+            GuiEditorPackets.pasteAt(aimed.up());
             closeModal();
         });
         size(pasteBtn, Sizing.fill(actionBtnFill), Sizing.fixed(22));
@@ -294,7 +321,8 @@ public final class BuildPaliClipboardHistoryModal {
         if (selectedIndex >= 0 && selectedIndex < entries.size()) {
             var entry = entries.get(selectedIndex);
             playClickSound();
-            ClipboardGhostStore.setBlocks(entry.blocks(), true);
+            // the server's clipboard becomes that one; it sends its blocks for the preview
+            GuiEditorPackets.bpCommand("clip history slot " + entry.slot());
             EditorState.get().armPastePlacement();
             EditorState.get().showToast(GuiText.tr("gui.clipboard_history.toast.restored", entry.blockCount()).getString(), false);
             closeModal();

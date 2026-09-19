@@ -2500,6 +2500,7 @@
   "gui.clipboard_history.title": "클립보드 히스토리",
   "gui.clipboard_history.btn_clear_all": "전체 비우기",
   "gui.clipboard_history.empty_list": "클립보드 히스토리가 없습니다.",
+  "gui.clipboard_history.row": "[%s] %d×%d×%d (%,d블록)",
   "gui.clipboard_history.empty_detail": "목록에서 스냅샷을 선택하세요.",
   "gui.clipboard_history.snapshot_title": "%s 스냅샷",
   "gui.clipboard_history.meta_dim": "크기: %d × %d × %d",

@@ -1,75 +1,61 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 
-import net.minecraft.util.math.BlockPos;
+import dev.buildpali.gui.integration.GuiEditorPackets;
 
-import java.text.SimpleDateFormat;
-import java.util.*;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
- * 클립보드 스냅샷 히스토리 저장소 (ClipboardHistoryStore)
- *
- * <p>사용자가 복사(Copy), 잘라내기(Cut), 블루프린트 로드 등을 수행할 때 생성되는
- * 클립보드 블록 맵 스냅샷을 최대 12개까지 보관하여 언제든 이전 클립을 복원하거나
- * 조준점 위치에 바로 붙여넣을 수 있도록 관리합니다.</p>
+ * The clipboard history as the server keeps it (core's clipboard-history receiver calls
+ * {@link #set} by reflection): its last clipboards, which of them is the clipboard now, when each
+ * was taken and how big. Choosing one is the server's {@code /bp clip history slot}, so the paste
+ * and its preview are always what the server has; this client used to keep its own list of
+ * previews, and "use as clipboard" only changed the preview.
  */
 public final class ClipboardHistoryStore {
 
-    public record ClipboardEntry(
-            long timestamp,
-            String formattedTime,
-            int width,
-            int height,
-            int depth,
-            int blockCount,
-            Map<BlockPos, Integer> blocks
-    ) {}
+    /** One of the server's clipboards: {@code slot} is what {@code clip history slot} takes. */
+    public record ClipboardEntry(int slot, String formattedTime, int width, int height, int depth,
+                                 int blockCount, boolean current) {}
 
-    private static final int MAX_ENTRIES = 12;
-    private static final List<ClipboardEntry> ENTRIES = new CopyOnWriteArrayList<>();
-    private static final java.time.format.DateTimeFormatter TIME_FORMATTER =
-            java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss").withZone(java.time.ZoneId.systemDefault());
+    private static List<ClipboardEntry> entries = Collections.emptyList();
+    private static long version = 0;
 
     private ClipboardHistoryStore() {}
 
-    public static void push(Map<BlockPos, Integer> blocks) {
-        if (blocks == null || blocks.isEmpty()) return;
-
-        int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE;
-        int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
-        int minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE;
-
-        for (BlockPos p : blocks.keySet()) {
-            if (p.getX() < minX) minX = p.getX();
-            if (p.getX() > maxX) maxX = p.getX();
-            if (p.getY() < minY) minY = p.getY();
-            if (p.getY() > maxY) maxY = p.getY();
-            if (p.getZ() < minZ) minZ = p.getZ();
-            if (p.getZ() > maxZ) maxZ = p.getZ();
+    /** Rows "HH:mm:ss\twidth\theight\tdepth\tblocks", oldest first; {@code cursor} the current slot. */
+    public static synchronized void set(List<String> rows, int cursor) {
+        List<ClipboardEntry> out = new ArrayList<>();
+        if (rows != null) {
+            for (int i = 0; i < rows.size(); i++) {
+                String[] f = rows.get(i) == null ? new String[0] : rows.get(i).split("\t", -1);
+                if (f.length < 5) continue;
+                try {
+                    out.add(new ClipboardEntry(i, f[0], Integer.parseInt(f[1]), Integer.parseInt(f[2]),
+                        Integer.parseInt(f[3]), Integer.parseInt(f[4]), i == cursor));
+                } catch (NumberFormatException ignored) {
+                    // a row this client can't read is left out
+                }
+            }
         }
-
-        int w = maxX - minX + 1;
-        int h = maxY - minY + 1;
-        int d = maxZ - minZ + 1;
-
-        long now = System.currentTimeMillis();
-        String timeStr = TIME_FORMATTER.format(java.time.Instant.ofEpochMilli(now));
-
-        // 복제하여 저장
-        Map<BlockPos, Integer> copy = Collections.unmodifiableMap(new HashMap<>(blocks));
-        ClipboardEntry entry = new ClipboardEntry(now, timeStr, w, h, d, blocks.size(), copy);
-
-        ENTRIES.add(0, entry);
-        while (ENTRIES.size() > MAX_ENTRIES) {
-            ENTRIES.remove(ENTRIES.size() - 1);
-        }
+        Collections.reverse(out);   // newest first, as the list shows them
+        entries = Collections.unmodifiableList(out);
+        version++;
     }
 
-    public static List<ClipboardEntry> getEntries() {
-        return Collections.unmodifiableList(ENTRIES);
+    /** Newest first. */
+    public static synchronized List<ClipboardEntry> getEntries() {
+        return entries;
     }
 
-    public static void clear() {
-        ENTRIES.clear();
+    /** Bumps on every answer. */
+    public static synchronized long version() {
+        return version;
+    }
+
+    /** Asks the server for its list (answered after the player's queued edits). */
+    public static void request() {
+        GuiEditorPackets.clipHistoryList();
     }
 }

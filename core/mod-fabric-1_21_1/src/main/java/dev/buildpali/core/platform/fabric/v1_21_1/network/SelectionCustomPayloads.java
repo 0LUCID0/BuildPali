@@ -222,6 +222,38 @@ public final class SelectionCustomPayloads {
         @Override public Id<? extends CustomPayload> getId() { return HISTORY_LIST_ID; }
     }
 
+    // ── Clipboard history ───────────────────────────────────────────────────
+    // The clipboard history modal's rows, oldest first as the server keeps them:
+    // "HH:mm:ss<TAB>width<TAB>height<TAB>depth<TAB>blocks", and which one is the clipboard now.
+
+    public static final CustomPayload.Id<ClipHistoryPayload> CLIP_HISTORY_ID =
+        new CustomPayload.Id<>(Identifier.of("buildpali", "clip_history"));
+
+    public static final PacketCodec<PacketByteBuf, ClipHistoryPayload> CLIP_HISTORY_CODEC =
+        PacketCodec.of(
+            (payload, buf) -> {
+                java.util.List<String> rows = payload.rows() == null ? java.util.List.of() : payload.rows();
+                int n = Math.min(rows.size(), 32);
+                buf.writeInt(n);
+                for (int i = 0; i < n; i++) buf.writeString(rows.get(i) == null ? "" : rows.get(i), 128);
+                buf.writeInt(payload.cursor());
+            },
+            buf -> {
+                try {
+                    int n = Math.max(0, Math.min(32, buf.readInt()));
+                    java.util.List<String> rows = new java.util.ArrayList<>(n);
+                    for (int i = 0; i < n; i++) rows.add(buf.readString(128));
+                    return new ClipHistoryPayload(rows, buf.readInt());
+                } catch (Throwable t) {
+                    return new ClipHistoryPayload(java.util.List.of(), -1);
+                }
+            }
+        );
+
+    public record ClipHistoryPayload(java.util.List<String> rows, int cursor) implements CustomPayload {
+        @Override public Id<? extends CustomPayload> getId() { return CLIP_HISTORY_ID; }
+    }
+
     // ── Jobs ────────────────────────────────────────────────────────────────
     // The job monitor's rows, "number<TAB>name<TAB>percent<TAB>completed<TAB>total<TAB>paused<TAB>blocks/s",
     // the jobs still waiting, and the server's average tick in hundredths of a millisecond.

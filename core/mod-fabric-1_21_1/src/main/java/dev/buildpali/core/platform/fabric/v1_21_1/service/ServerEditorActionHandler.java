@@ -226,6 +226,31 @@ public final class ServerEditorActionHandler {
         player.sendMessage(out, false);
     }
 
+    /** The clipboard history modal's rows (oldest first) and the slot that is the clipboard now. */
+    private static void sendClipHistory(ServerPlayerEntity player) {
+        String id = player.getUuidAsString();
+        var slots = ClipboardHistory.list(id);
+        var times = ClipboardHistory.times(id);
+        java.time.format.DateTimeFormatter hms = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss");
+        java.util.List<String> rows = new java.util.ArrayList<>();
+        for (int i = 0; i < slots.size(); i++) {
+            var cb = slots.get(i);
+            var b = cb.getBounds();
+            int w = b == null ? 0 : b.getMax().getX() - b.getMin().getX() + 1;
+            int h = b == null ? 0 : b.getMax().getY() - b.getMin().getY() + 1;
+            int d = b == null ? 0 : b.getMax().getZ() - b.getMin().getZ() + 1;
+            String when = i < times.size() ? java.time.LocalTime.ofInstant(java.time.Instant.ofEpochMilli(times.get(i)),
+                java.time.ZoneId.systemDefault()).format(hms) : "";
+            rows.add(when + "\t" + w + "\t" + h + "\t" + d + "\t" + cb.getBlockCount());
+        }
+        try {
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                new SelectionCustomPayloads.ClipHistoryPayload(rows, ClipboardHistory.cursor(id)));
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "clipboard history send failed", e);
+        }
+    }
+
     /** The job monitor's rows and the server's tick time. */
     private static void sendJobs(ServerPlayerEntity player) {
         var queue = dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.getOrCreate(player.getUuidAsString());
@@ -332,6 +357,14 @@ public final class ServerEditorActionHandler {
                 // Entity panel: count, remove, summon
                 if (action.startsWith("entity_")) {
                     handleEntity(player, action, p);
+                    return;
+                }
+                // Clipboard history: after the queued edits, so a copy just issued is in it
+                if ("cliphist_list".equals(action)) {
+                    SessionEditRunner.inOrder(player, () -> {
+                        sendClipHistory(player);
+                        return null;
+                    });
                     return;
                 }
                 // Job monitor: the player's jobs now (not after them: the list is about them)
@@ -676,6 +709,7 @@ public final class ServerEditorActionHandler {
             case "path", "surface" -> "buildpali.gen";
             case "magic_select", "lasso", "sel_filter", "sel_paint" -> "buildpali.sel";
             case "history_list" -> "buildpali.history";
+            case "cliphist_list" -> "buildpali.clip";
             default -> null;
         };
     }

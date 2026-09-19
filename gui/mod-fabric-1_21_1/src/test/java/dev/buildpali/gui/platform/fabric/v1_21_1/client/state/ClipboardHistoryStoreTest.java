@@ -1,64 +1,51 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 
-import net.minecraft.SharedConstants;
-import net.minecraft.util.math.BlockPos;
-import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DisplayName("ClipboardHistoryStore Dimensions & Retention Tests")
+@DisplayName("ClipboardHistoryStore: the server's clipboard history")
 class ClipboardHistoryStoreTest {
 
-    @BeforeAll
-    static void setUpAll() {
-        SharedConstants.createGameVersion();
-    }
-
-    @BeforeEach
-    void setUp() {
-        ClipboardHistoryStore.clear();
+    @AfterEach
+    void clear() {
+        ClipboardHistoryStore.set(null, -1);
     }
 
     @Test
-    @DisplayName("음수 좌표계 블록들의 AABB 치수(w, h, d)가 정확히 산출되어야 한다")
-    void testNegativeCoordinatesDimensionCalculation() {
-        Map<BlockPos, Integer> blocks = new HashMap<>();
-        // -10 ~ -5 (width = 6), 60 ~ 62 (height = 3), -20 ~ -17 (depth = 4)
-        blocks.put(new BlockPos(-10, 60, -20), 1);
-        blocks.put(new BlockPos(-5, 62, -17), 1);
-
-        ClipboardHistoryStore.push(blocks);
-
+    @DisplayName("rows oldest first become entries newest first, each keeping its server slot")
+    void rowsAreShownNewestFirstWithTheirSlots() {
+        ClipboardHistoryStore.set(Arrays.asList(
+            "10:00:00\t3\t4\t5\t60",
+            "10:05:00\t6\t3\t4\t2",
+            "10:09:30\t1\t1\t1\t1"), 1);
         var entries = ClipboardHistoryStore.getEntries();
-        assertEquals(1, entries.size());
-
-        var entry = entries.get(0);
-        assertEquals(6, entry.width());
-        assertEquals(3, entry.height());
-        assertEquals(4, entry.depth());
-        assertEquals(2, entry.blockCount());
-        assertNotNull(entry.formattedTime());
-        assertTrue(entry.formattedTime().matches("\\d{2}:\\d{2}:\\d{2}"));
+        assertEquals(3, entries.size());
+        assertEquals(2, entries.get(0).slot(), "the newest is shown first");
+        assertEquals("10:09:30", entries.get(0).formattedTime());
+        var middle = entries.get(1);
+        assertEquals(1, middle.slot());
+        assertTrue(middle.current(), "slot 1 is the clipboard now");
+        assertEquals(6, middle.width());
+        assertEquals(3, middle.height());
+        assertEquals(4, middle.depth());
+        assertEquals(2, middle.blockCount());
+        assertFalse(entries.get(2).current());
     }
 
     @Test
-    @DisplayName("최대 보관 개수(12개) 초과 시 오래된 스냅샷부터 FIFO 축출되어야 한다")
-    void testMaxEntriesRetention() {
-        for (int i = 0; i < 15; i++) {
-            Map<BlockPos, Integer> blocks = new HashMap<>();
-            blocks.put(new BlockPos(i, 0, 0), i);
-            ClipboardHistoryStore.push(blocks);
-        }
-
-        var entries = ClipboardHistoryStore.getEntries();
-        assertEquals(12, entries.size());
-        // 최신 항목이 0번 인덱스에 있어야 함 (i=14)
-        assertEquals(1, entries.get(0).blockCount());
+    @DisplayName("a row it can't read is left out; nothing is an empty list")
+    void badRowsAreSkipped() {
+        long before = ClipboardHistoryStore.version();
+        ClipboardHistoryStore.set(Arrays.asList("10:00:00\tx\t1\t1\t1", "10:01:00\t2\t2\t2\t8", "short"), 0);
+        assertEquals(1, ClipboardHistoryStore.getEntries().size());
+        assertEquals(1, ClipboardHistoryStore.getEntries().get(0).slot());
+        assertTrue(ClipboardHistoryStore.version() > before);
+        ClipboardHistoryStore.set(null, -1);
+        assertTrue(ClipboardHistoryStore.getEntries().isEmpty());
     }
 }

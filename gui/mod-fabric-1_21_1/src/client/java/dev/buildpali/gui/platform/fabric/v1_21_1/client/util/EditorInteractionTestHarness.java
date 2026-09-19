@@ -42,6 +42,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStor
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardHistoryStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.NbtViewStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
@@ -131,6 +132,8 @@ public final class EditorInteractionTestHarness {
     private static long nbtVersionAtAsk = 0;
     private static String nbtStandId = "";
     private static boolean nbtSawDiamonds = false;
+    private static boolean clipModalListed = false;
+    private static int clipGhostAfterSelect = -1;
     private static long rulesVersionAtAct = 0;
     /** world.block_rules: each World-panel lever's label key and the side it is flipped to. */
     private static final String[][] RULE_LEVERS = {
@@ -1079,6 +1082,24 @@ public final class EditorInteractionTestHarness {
         return onServer(sv -> new java.util.ArrayList<>(sv.getOverworld().getOtherEntities(null,
             new Box(regionMin(idx)).expand(14), e -> !(e instanceof net.minecraft.entity.player.PlayerEntity))),
             java.util.List.<net.minecraft.entity.Entity>of());
+    }
+
+    /** An owo button on the editor screen whose label contains {@code part}, or null. */
+    private static io.wispforest.owo.ui.component.ButtonComponent findButtonContaining(String part) {
+        try {
+            var f = io.wispforest.owo.ui.base.BaseOwoScreen.class.getDeclaredField("uiAdapter");
+            f.setAccessible(true);
+            var adapter = (io.wispforest.owo.ui.core.OwoUIAdapter<?>) f.get(MC.currentScreen);
+            java.util.ArrayDeque<io.wispforest.owo.ui.core.Component> todo = new java.util.ArrayDeque<>();
+            todo.add(adapter.rootComponent);
+            while (!todo.isEmpty()) {
+                var c = todo.poll();
+                if (c instanceof io.wispforest.owo.ui.component.ButtonComponent b
+                        && b.getMessage().getString().contains(part)) return b;
+                if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) todo.addAll(pc.children());
+            }
+        } catch (Throwable ignored) {}
+        return null;
     }
 
     /** The owo button on the editor screen whose label is {@code label}, or null. */
@@ -8350,6 +8371,61 @@ public final class EditorInteractionTestHarness {
                         + " merged Invisible:1b made the armor stand invisible"
                     : "FAIL sawDiamonds=" + nbtSawDiamonds + " name=" + got[0] + " items=" + got[1] + " invisible=" + got[2]);
             }, 0));
+
+        // 클립보드 히스토리 — Gemini 의 모달은 클라이언트 쪽 미리 보기 목록이라, '클립보드로 쓰기'는 미리 보기만 바꾸고
+        //     붙여넣기는 서버의 지금 클립보드를 놓았다. 이제 서버의 히스토리: 금 2칸, 다이아 3칸을 차례로 복사하고 모달이
+        //     둘을 보여 주는지, 예전 것(금)을 고르면 미리 보기가 그것으로 바뀌고 붙여넣은 자리에 금이 놓이는지 본다.
+        CASES.add(new Case("clip.history_modal", 196,
+            () -> {
+                BlockPos r = regionMin(196);
+                clipModalListed = false;
+                clipGhostAfterSelect = -1;
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(2, 1, 1));
+                GuiEditorPackets.op("set", "gold_block");
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 4));
+                GuiEditorPackets.selectPos(2, r.add(1, 3, 4));
+                GuiEditorPackets.op("set", "diamond_block");
+            },
+            () -> {
+                // copied once the sets are in (a copy runs at once, the sets were queued)
+                BlockPos r = regionMin(196);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(2, 1, 1));
+                GuiEditorPackets.op("copy");
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 4));
+                GuiEditorPackets.selectPos(2, r.add(1, 3, 4));
+                GuiEditorPackets.op("copy");
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.openClipboardHistoryModal();
+            },
+            () -> {
+                var entries = ClipboardHistoryStore.getEntries();
+                var gold = entries.stream().filter(e -> e.blockCount() == 2).findFirst().orElse(null);
+                // the modal lists the server's clipboards: the gold one's row is a button there
+                String row = gold == null ? "?" : GuiText.tr("gui.clipboard_history.row", gold.formattedTime(),
+                    gold.width(), gold.height(), gold.depth(), gold.blockCount()).getString();
+                clipModalListed = findButtonContaining(row) != null;
+                if (gold != null) {
+                    GuiEditorPackets.bpCommand("clip history slot " + gold.slot());
+                    GuiEditorPackets.pasteAt(regionMin(196).add(6, 1, 6));
+                }
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.closeClipboardHistoryModal();
+            },
+            () -> {
+                ClipboardHistoryStore.request();
+                return ClipboardHistoryStore.getEntries().size() >= 2;
+            },
+            () -> {
+                BlockPos r = regionMin(196);
+                clipGhostAfterSelect = ClipboardGhostStore.getBlocks().size();
+                boolean goldPasted = serverHas(r.add(6, 1, 6), "minecraft:gold_block") && serverHas(r.add(7, 1, 6), "minecraft:gold_block");
+                boolean noDiamond = !serverHas(r.add(6, 2, 6), "minecraft:diamond_block");
+                boolean ok = clipModalListed && goldPasted && noDiamond && clipGhostAfterSelect == 2;
+                return (ok ? "PASS the modal listed the server's two clipboards; choosing the older (gold) made it the"
+                        + " preview (2 blocks) and the paste put gold, not the newer diamonds"
+                    : "FAIL listed=" + clipModalListed + " goldPasted=" + goldPasted + " noDiamond=" + noDiamond
+                        + " preview blocks=" + clipGhostAfterSelect + " entries=" + ClipboardHistoryStore.getEntries().size());
+            }, 3));
 
         // 작업 모니터 — Gemini 의 모달은 가짜 작업 세 개와 고정 TPS 20.0 을 보여 주고, 버튼은 없는 명령을 보냈다.
         //     이제 서버의 작업 목록: 바닐라 배치로 큰 상자를 채우는 작업을 서버에서 멈춰 두고 모니터를 열면, 그 작업이

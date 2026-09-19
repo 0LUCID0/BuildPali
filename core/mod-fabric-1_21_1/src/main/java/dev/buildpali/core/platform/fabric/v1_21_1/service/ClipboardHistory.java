@@ -23,6 +23,8 @@ public final class ClipboardHistory {
 
     private static final class Ring {
         final List<Clipboard> slots = new ArrayList<>();
+        /** When each slot's clipboard was taken (epoch ms), parallel to {@code slots}. */
+        final List<Long> times = new ArrayList<>();
         int cursor = -1;
     }
 
@@ -37,9 +39,16 @@ public final class ClipboardHistory {
     public static synchronized void push(String playerId, Clipboard clipboard) {
         if (playerId == null || clipboard == null) return;
         Ring r = RINGS.computeIfAbsent(playerId, k -> new Ring());
-        while (r.slots.size() > r.cursor + 1) r.slots.remove(r.slots.size() - 1);
+        while (r.slots.size() > r.cursor + 1) {
+            r.slots.remove(r.slots.size() - 1);
+            r.times.remove(r.times.size() - 1);
+        }
         r.slots.add(clipboard);
-        while (r.slots.size() > MAX_SLOTS) r.slots.remove(0);
+        r.times.add(System.currentTimeMillis());
+        while (r.slots.size() > MAX_SLOTS) {
+            r.slots.remove(0);
+            r.times.remove(0);
+        }
         r.cursor = r.slots.size() - 1;
     }
 
@@ -71,6 +80,12 @@ public final class ClipboardHistory {
     public static synchronized List<Clipboard> list(String playerId) {
         Ring r = RINGS.get(playerId);
         return r == null ? Collections.emptyList() : new ArrayList<>(r.slots);
+    }
+
+    /** When each slot's clipboard was taken (epoch ms), oldest first like {@link #list}. */
+    public static synchronized List<Long> times(String playerId) {
+        Ring r = RINGS.get(playerId);
+        return r == null ? Collections.emptyList() : new ArrayList<>(r.times);
     }
 
     public static synchronized int cursor(String playerId) {

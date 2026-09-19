@@ -2500,6 +2500,7 @@
   "gui.clipboard_history.title": "Clipboard History",
   "gui.clipboard_history.btn_clear_all": "Clear All",
   "gui.clipboard_history.empty_list": "No clipboard history recorded yet.",
+  "gui.clipboard_history.row": "[%s] %d×%d×%d (%,d blocks)",
   "gui.clipboard_history.empty_detail": "Select a snapshot from the history list.",
   "gui.clipboard_history.snapshot_title": "Snapshot at %s",
   "gui.clipboard_history.meta_dim": "Dimensions: %d × %d × %d",

@@ -52,11 +52,6 @@ public final class ClipboardGhostStore {
             return;
         }
         BLOCKS.set(map);
-        if (!map.isEmpty()) {
-            try {
-                ClipboardHistoryStore.push(map);
-            } catch (Throwable ignored) {}
-        }
         // The preview used to switch on only after a GUI copy (which knew the selection's
         // size), so a loaded blueprint or a CLI copy never showed; the map is the truth.
         int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
