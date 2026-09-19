@@ -35,7 +35,7 @@ public final class WelcomeOverlayBuilder {
         card.gap(10);
         card.alignment(HorizontalAlignment.CENTER, VerticalAlignment.CENTER);
 
-        card.child(Components.label(Text.literal("BuildPali Viewport & Creation Setup"))
+        card.child(Components.label(Text.translatable("gui.welcome.title"))
             .color(Color.ofArgb(0xFF4A9EFF))
             .sizing(Sizing.content(), Sizing.content()));
 

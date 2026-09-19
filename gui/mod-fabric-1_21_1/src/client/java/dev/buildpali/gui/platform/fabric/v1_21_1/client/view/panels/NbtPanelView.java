@@ -17,6 +17,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.decoration.DisplayEntity;
 import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
@@ -84,7 +85,7 @@ public class NbtPanelView {
             infoCard.gap(2);
 
             infoCard.child(Components.label(Text.literal("§6" + block.getName().getString() + " §8(" + id.getPath() + ")")));
-            infoCard.child(Components.label(Text.literal("§7Pos: §f" + target.getX() + ", " + target.getY() + ", " + target.getZ())));
+            infoCard.child(Components.label(Text.literal("§7" + GuiText.tr("gui.common.pos", target.getX(), target.getY(), target.getZ()).getString())));
             content.child(infoCard);
 
             // Properties list

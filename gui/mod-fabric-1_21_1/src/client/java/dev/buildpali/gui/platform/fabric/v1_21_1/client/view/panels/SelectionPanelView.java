@@ -203,12 +203,12 @@ public class SelectionPanelView {
             statsCard.gap(3);
 
             statsCard.child(Components.label(Text.literal("§6" + GuiText.tr("gui.panel.sel.vol_format", w, h, d, vol).getString())));
-            statsCard.child(Components.label(Text.literal("§7Pos1: §f" + st.selectionPos1.getX() + ", " + st.selectionPos1.getY() + ", " + st.selectionPos1.getZ())));
-            statsCard.child(Components.label(Text.literal("§7Pos2: §f" + st.selectionPos2.getX() + ", " + st.selectionPos2.getY() + ", " + st.selectionPos2.getZ())));
+            statsCard.child(Components.label(Text.literal("§7" + GuiText.tr("gui.panel.sel.pos1_at", st.selectionPos1.getX(), st.selectionPos1.getY(), st.selectionPos1.getZ()).getString())));
+            statsCard.child(Components.label(Text.literal("§7" + GuiText.tr("gui.panel.sel.pos2_at", st.selectionPos2.getX(), st.selectionPos2.getY(), st.selectionPos2.getZ()).getString())));
             int cx = (st.selectionPos1.getX() + st.selectionPos2.getX()) / 2;
             int cy = (st.selectionPos1.getY() + st.selectionPos2.getY()) / 2;
             int cz = (st.selectionPos1.getZ() + st.selectionPos2.getZ()) / 2;
-            statsCard.child(Components.label(Text.literal("§7Center: §b" + cx + ", " + cy + ", " + cz)));
+            statsCard.child(Components.label(Text.literal("§7" + GuiText.tr("gui.panel.sel.center_at", cx, cy, cz).getString())));
 
             content.child(statsCard);
         } else {

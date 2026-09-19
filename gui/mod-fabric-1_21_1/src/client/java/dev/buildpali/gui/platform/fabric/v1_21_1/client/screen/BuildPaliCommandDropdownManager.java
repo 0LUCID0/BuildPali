@@ -63,7 +63,7 @@ public class BuildPaliCommandDropdownManager {
             candidates[0] = label;
             candidates[1] = command;
             System.arraycopy(keywords, 0, candidates, 2, keywords.length);
-            return FuzzyMatcher.scoreAny(query, candidates);
+            return dev.buildpali.gui.common.search.FuzzyMatcher.scoreAny(query, candidates);
         }
     }
 

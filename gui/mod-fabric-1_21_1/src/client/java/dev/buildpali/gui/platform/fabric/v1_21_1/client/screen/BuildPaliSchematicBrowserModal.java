@@ -399,15 +399,15 @@ public final class BuildPaliSchematicBrowserModal {
         FlowLayout metaBox = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
         metaBox.gap(2);
 
-        var pathInfoLbl = Components.label(Text.literal("§7Location: §f" + selected));
+        var pathInfoLbl = Components.label(Text.literal("§7" + Text.translatable("gui.schematic_browser.location", "§f" + selected).getString()));
         metaBox.child(w(pathInfoLbl));
 
         if (!sizeInfo.isEmpty()) {
-            var sizeLbl = Components.label(Text.literal("§7Dimensions: §f" + sizeInfo));
+            var sizeLbl = Components.label(Text.literal("§7" + Text.translatable("gui.schematic_browser.size", "§f" + sizeInfo).getString()));
             metaBox.child(w(sizeLbl));
         }
 
-        var modeLbl = Components.label(Text.literal("§7Targeting: §aCrosshair Raycast 3D Target"));
+        var modeLbl = Components.label(Text.literal("§a" + Text.translatable("gui.schematic_browser.paste_tooltip").getString()));
         metaBox.child(w(modeLbl));
         detailContainer.child(metaBox);
 
@@ -464,7 +464,7 @@ public final class BuildPaliSchematicBrowserModal {
                 0xFF7F1D1D
         ));
         UIButtonStyler.markCustomRenderer(deleteBtn);
-        tooltip(deleteBtn, Text.literal("Permanently delete this blueprint"));
+        tooltip(deleteBtn, Text.translatable("gui.schematic_browser.delete_detail1"));
         actionRow.child(w(deleteBtn));
 
         detailContainer.child(actionRow);

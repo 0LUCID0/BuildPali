@@ -203,7 +203,7 @@ public final class SelectionGrabHandler {
         if (fs.selectionPos1 != null && fs.selectionPos2 != null) {
             beginLineDrag(faceCenter(fs.selectionPos1, fs.selectionPos2, grabbedFace), grabbedFace.normal());
         }
-        EditorState.get().showToast("§b⊞ §fFace Grab: §e" + faceLabel(grabbedFace), false);
+        EditorState.get().showToast(Text.translatable("gui.grab.face_toast", faceLabel(grabbedFace)).getString(), false);
         return true;
     }
 

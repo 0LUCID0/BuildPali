@@ -24,12 +24,6 @@
  *       <li><strong>Key Methods:</strong> <code>isValid()</code>, <code>normalize()</code>, <code>shortName()</code>, <code>namespace()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link FormInputValidator}</strong> - AXIOM GUI 폼 입력 유효성 검사 및 피드백. block, biome, radius 필드의 종합 검증.
- *     <ul>
- *       <li><strong>Key State / Fields:</strong> <code>valid</code>, <code>errorMessage</code>, <code>suggestion</code>, <code>type</code></li>
- *       <li><strong>Key Methods:</strong> <code>ok()</code>, <code>warning()</code>, <code>error()</code>, <code>validateBlock()</code></li>
- *     </ul>
- *   </li>
  * </ul>
  */
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.validation;

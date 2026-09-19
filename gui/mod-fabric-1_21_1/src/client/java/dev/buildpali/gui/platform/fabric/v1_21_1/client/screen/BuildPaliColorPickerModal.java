@@ -290,12 +290,12 @@ public final class BuildPaliColorPickerModal {
 
         FlowLayout origPreview = Containers.verticalFlow(Sizing.expand(50), Sizing.fill(100));
         origPreview.surface(Surface.flat(originalColor));
-        tooltip(origPreview, Text.literal("Original Color"));
+        tooltip(origPreview, Text.translatable("gui.color_picker.original"));
         previewRow.child(origPreview);
 
         newColorPreview = Containers.verticalFlow(Sizing.expand(50), Sizing.fill(100));
         newColorPreview.surface(Surface.flat(getCurrentArgb()));
-        tooltip(newColorPreview, Text.literal("New Selected Color"));
+        tooltip(newColorPreview, Text.translatable("gui.color_picker.new"));
         previewRow.child(newColorPreview);
 
         rightCol.child(previewRow);
@@ -318,7 +318,7 @@ public final class BuildPaliColorPickerModal {
         rightCol.child(hexRow);
 
         // 프리셋 팔레트 섹션
-        var presetsLbl = Components.label(Text.literal("Palette Presets:"));
+        var presetsLbl = Components.label(Text.literal(Text.translatable("gui.color_picker.presets").getString() + ":"));
         presetsLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
         rightCol.child(w(presetsLbl));
 

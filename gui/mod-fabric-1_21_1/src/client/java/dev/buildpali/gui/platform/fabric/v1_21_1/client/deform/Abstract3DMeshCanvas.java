@@ -228,7 +228,7 @@ public abstract class Abstract3DMeshCanvas {
         context.fill(x + w - 1, y, x + w, y + h, 0xFF1E293B);
 
         // 좌하단 회전 각도 뱃지
-        String degStr = String.format("Yaw: %d° Pitch: %d°", (int) yaw % 360, (int) pitch);
+        String degStr = dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText.tr("gui.deform.view_angle", (int) yaw % 360, (int) pitch).getString();
         context.drawText(tr, degStr, x + 6, y + h - 11, 0xFF64748B, false);
     }
 

@@ -17,8 +17,8 @@ public final class EditCommandHelper {
 
     public static void sendFillCommand(String block) {
         GuiEditorPackets.op("set", block);
-        EditorState.get().pushJob("Fill: " + block);
-        EditorState.get().showToast("§fFill: §b" + block, false);
+        EditorState.get().pushJob(net.minecraft.text.Text.translatable("gui.job.fill", block).getString());
+        EditorState.get().showToast(net.minecraft.text.Text.translatable("gui.toast.fill", block).getString(), false);
     }
 
     public static void sendReplaceCommand(String from, String to) {

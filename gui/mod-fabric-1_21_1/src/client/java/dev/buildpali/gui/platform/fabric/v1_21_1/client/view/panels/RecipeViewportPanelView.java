@@ -47,7 +47,7 @@ public class RecipeViewportPanelView {
             card.gap(2);
 
             card.child(Components.label(Text.literal("§6" + block.getName().getString() + " §8(" + id.getPath() + ")")));
-            card.child(Components.label(Text.literal("§7" + GuiText.tr("gui.panel.viewport3d.pos", target.getX(), target.getY(), target.getZ()).getString())));
+            card.child(Components.label(Text.literal("§7" + GuiText.tr("gui.common.pos", target.getX(), target.getY(), target.getZ()).getString())));
             card.child(Components.label(Text.literal("§7" + Text.translatable("gui.panel.viewport3d.hardness", "§f" + block.getHardness() + "§7",
                 "§f" + block.getBlastResistance()).getString())));
             card.child(Components.label(Text.literal("§7" + Text.translatable("gui.panel.viewport3d.opaque", "§f" + yesNo(state.isOpaque()) + "§7",

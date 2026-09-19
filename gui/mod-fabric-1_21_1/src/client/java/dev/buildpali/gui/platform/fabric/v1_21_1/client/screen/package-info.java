@@ -89,11 +89,6 @@
  *       <li><strong>Key Methods:</strong> <code>render()</code>, <code>mouseClicked()</code>, <code>close()</code>, <code>shouldPause()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link FuzzyMatcher}</strong> - 퍼지 매칭(Fuzzy Match) 유틸리티.  VSCode 스타일 비연속 문자 매칭 + 스코어 기반 정렬을 제공한다.   스코어 산정 기준     접두어 완전 일치  → +100   단어 이니셜 일치  → +50   포함(contains)   → +30   비연속 퍼지       ...
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>score()</code>, <code>scoreAny()</code></li>
- *     </ul>
- *   </li>
  *   <li><strong>{@link GuiIconResources}</strong> - Shared icon resources and renderers for shell-level GUI controls.
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>icon()</code></li>
