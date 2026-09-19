@@ -5920,7 +5920,7 @@ public final class EditorInteractionTestHarness {
                 boolean clientGotIt = MC.world != null
                     && MC.world.getBlockState(r.add(9, 2, 8)).isOf(Blocks.EMERALD_BLOCK);
                 boolean box = chatSince(chatMark, "Entity AI") || chatSince(chatMark, "몹 AI");
-                boolean refused = chatSince(chatMark, "can't be delayed") || chatSince(chatMark, "미룰 수 없음");
+                boolean refused = chatSince(chatMark, "can't be delayed") || chatSince(chatMark, "미룰 수 없습니다");
                 String settings = serverSideEffects();
                 // back to the defaults whatever happened above
                 runCommand("util physics off");
@@ -7087,7 +7087,7 @@ public final class EditorInteractionTestHarness {
             () -> {
                 boolean tip = chatSince(chatMark, "Tip:") || chatSince(chatMark, "팁:");
                 boolean refusal = chatSince(chatMark, "No selection");
-                boolean jobs = chatSince(chatMark, "No active jobs") || chatSince(chatMark, "활성 작업 없음");
+                boolean jobs = chatSince(chatMark, "No active jobs") || chatSince(chatMark, "실행 중인 작업이 없습니다");
                 boolean byId = chatSince(chatMark, "/bp sys job list");
                 boolean config = chatSince(chatMark, "tickTimeBudgetMs");
                 boolean info = chatSince(chatMark, "Minecraft");
