@@ -29,9 +29,11 @@ import net.minecraft.util.Identifier;
  * FastAsyncWorldEdit side on a Paper server with the same terrain.
  *
  * <p>Each step runs {@code -Dbuildpali.bench.repeats} times (3): a run's time swings by whole server ticks and with
- * the machine's load, so the report gives each step's median and range, then every run. The warm-up edits a
- * section-aligned 32³ box the way the timed steps do (whole sections, a replace reading ahead): the first timed step
- * used to be where that code got compiled.
+ * the machine's load, so the report gives each step's median and range, then every run. Before any of it: the boxes'
+ * chunks generated (a ticket isn't enough) and the light engine idle; then untimed, a section-aligned 32³ box and a 1M
+ * box of its own edited the way the timed steps are (the first timed run was where that code got compiled, 30-40%
+ * slower). The run starts with the heap at full size (-Xms, build.gradle.kts): grown on the way, the first 4M edit
+ * paid for it.
  */
 public final class EditSpeedBenchmark {
     private EditSpeedBenchmark() {}
@@ -80,6 +82,9 @@ public final class EditSpeedBenchmark {
     private static final java.util.Map<Box, int[]> BEFORE = new java.util.HashMap<>();
 
     private static int stage = -1;
+    /** When the chunk wait began, and how many polls in a row found every chunk generated and the light idle. */
+    private static long readySince;
+    private static int readyQuiet;
     private static int stepIdx = 0;
     private static int wait = 0;
     private static long seed;
@@ -117,11 +122,21 @@ public final class EditSpeedBenchmark {
                 plan(client, server);
                 stage = 0;
             }
-            case 0 -> {   // the boxes' chunks loaded and kept loaded
-                if (!chunksLoaded(server)) {
-                    wait = 20;
+            case 0 -> {   // the boxes' chunks generated (not just ticketed), and the light engine idle
+                int[] c = chunkCounts(server);
+                boolean[] lightBusy = {true};
+                onServer(server, () -> lightBusy[0] = server.getOverworld().getChunkManager().getLightingProvider().hasUpdates());
+                if (readySince == 0) {
+                    readySince = System.nanoTime();
+                    NOTES.add("chunks generated when their tickets were in place (all the old check waited for): " + c[1] + " of " + c[0]);
+                }
+                readyQuiet = c[1] == c[0] && !lightBusy[0] ? readyQuiet + 1 : 0;
+                if (readyQuiet < 3) {
+                    wait = 10;
                     return false;
                 }
+                NOTES.add(String.format("all %d chunks generated and the light engine idle %.1f s after the forceload", c[0],
+                    (System.nanoTime() - readySince) / 1e9));
                 onServer(server, () -> {
                     ServerWorld w = server.getOverworld();
                     for (Step s : STEPS) for (BlockPos p : s.box().samples()) ORIGINAL.putIfAbsent(p, id(w, p));
@@ -236,6 +251,13 @@ public final class EditSpeedBenchmark {
             STEPS.add(new Step(name, "warm-up replace", warm, false, engines[e][2], "minecraft:dirt", true, null, 0));
             STEPS.add(new Step(name, "warm-up undo", warm, false, engines[e][3], "minecraft:stone", true, null, 0));
             STEPS.add(new Step(name, "warm-up undo", warm, false, engines[e][3], null, true, null, 0));
+            // a 1M round of its own, untimed, in chunks the timed boxes don't share: the first timed run was still
+            // 30-40% slower at writing than the ones after it, in its own chunks and in fresh ones alike
+            Box warmBig = new Box(x0 + 32, 211, bz + 112, x0 + 131, 310, bz + 211);
+            STEPS.add(new Step(name, "warm-up set 1M", warmBig, true, engines[e][1], "minecraft:stone", true, null, 0));
+            STEPS.add(new Step(name, "warm-up replace 1M", warmBig, false, engines[e][2], "minecraft:dirt", true, null, 0));
+            STEPS.add(new Step(name, "warm-up undo", warmBig, false, engines[e][3], "minecraft:stone", true, null, 0));
+            STEPS.add(new Step(name, "warm-up undo", warmBig, false, engines[e][3], null, true, null, 0));
             for (int r = 1; r <= repeats; r++) {
                 STEPS.add(new Step(name, "set 1M", a, true, engines[e][1], "minecraft:stone", false, null, r));
                 STEPS.add(new Step(name, "replace 1M", a, false, engines[e][2], "minecraft:dirt", false, null, r));
@@ -247,8 +269,8 @@ public final class EditSpeedBenchmark {
                 STEPS.add(new Step(name, "undo set 4M", b, false, engines[e][3], null, false, null, r));
             }
             // kept loaded: vanilla takes 256 chunks per forceload, so two strips
-            FORCELOAD.add(new int[]{x0, bz, x0 + 175, bz + 199});
-            FORCELOAD.add(new int[]{x0 + 176, bz, x0 + 359, bz + 199});
+            FORCELOAD.add(new int[]{x0, bz, x0 + 175, bz + 211});
+            FORCELOAD.add(new int[]{x0 + 176, bz, x0 + 359, bz + 211});
         }
         run(server, "/forceload remove all");   // an earlier run's, if it was cut short
         for (int[] f : FORCELOAD) run(server, "/forceload add " + f[0] + " " + f[1] + " " + f[2] + " " + f[3]);
@@ -263,23 +285,30 @@ public final class EditSpeedBenchmark {
         });
         NOTES.add("seed " + seed + "; boxes start at x=" + bx + " z=" + bz + " (WorldEdit), x=" + (bx + 512) + " (BuildPali), x="
             + (bx + 1024) + " (BPvanilla: BuildPali with /bp util fast off)");
-        NOTES.add("max heap " + Runtime.getRuntime().maxMemory() / (1024 * 1024) + " MB, " + Runtime.getRuntime().availableProcessors() + " threads");
+        NOTES.add("heap " + java.lang.management.ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getInit() / (1024 * 1024)
+            + " MB at start (the bench's run sets -Xms), max " + Runtime.getRuntime().maxMemory() / (1024 * 1024) + " MB, "
+            + Runtime.getRuntime().availableProcessors() + " threads");
         LOGGER.info("[Bench] {} steps; {}", STEPS.size(), NOTES);
     }
 
-    private static boolean chunksLoaded(MinecraftServer server) {
-        boolean[] ok = {true};
+    /**
+     * {forceloaded chunks, how many of them are generated and loaded}. isChunkLoaded only says a chunk's ticket is high
+     * enough, which it is as soon as /forceload runs; getWorldChunk has the chunk only once it is FULL.
+     */
+    private static int[] chunkCounts(MinecraftServer server) {
+        int[] n = {0, 0};
         onServer(server, () -> {
             ServerWorld w = server.getOverworld();
             for (int[] f : FORCELOAD) {
                 for (int cx = f[0] >> 4; cx <= f[2] >> 4; cx++) {
                     for (int cz = f[1] >> 4; cz <= f[3] >> 4; cz++) {
-                        if (!w.getChunkManager().isChunkLoaded(cx, cz)) ok[0] = false;
+                        n[0]++;
+                        if (w.getChunkManager().getWorldChunk(cx, cz) != null) n[1]++;
                     }
                 }
             }
         });
-        return ok[0];
+        return n;
     }
 
     /** Every server tick while a step runs: the gap since the last one, and whether the world holds the result yet. */
