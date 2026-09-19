@@ -524,6 +524,8 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.HISTORY_LIST_ID, SelectionCustomPayloads.HISTORY_LIST_CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.WORLD_RULES_ID, SelectionCustomPayloads.WORLD_RULES_CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.JOBS_ID, SelectionCustomPayloads.JOBS_CODEC);
+            PayloadTypeRegistry.playS2C().register(dev.buildpali.core.platform.fabric.v1_21_1.network.NbtViewPayload.ID,
+                dev.buildpali.core.platform.fabric.v1_21_1.network.NbtViewPayload.CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.SCHEM_THUMB_ID, SelectionCustomPayloads.SCHEM_THUMB_CODEC);
             PayloadTypeRegistry.playS2C().register(SelectionCustomPayloads.SELECTION_SHAPE_ID, SelectionCustomPayloads.SELECTION_SHAPE_CODEC);
 
@@ -549,6 +551,18 @@ public class BuildPaliCoreFabricMod implements ModInitializer {
                 if (server == null) return;
                 server.execute(() ->
                     ServerEditorActionHandler.handle(player, payload));
+            });
+
+            // C2S NBT editor: read or merge a block entity's / entity's NBT; answered with nbt_view
+            PayloadTypeRegistry.playC2S().register(
+                dev.buildpali.core.platform.fabric.v1_21_1.network.NbtEditPayload.ID,
+                dev.buildpali.core.platform.fabric.v1_21_1.network.NbtEditPayload.CODEC);
+            ServerPlayNetworking.registerGlobalReceiver(
+                dev.buildpali.core.platform.fabric.v1_21_1.network.NbtEditPayload.ID, (payload, context) -> {
+                var player = context.player();
+                if (player == null || player.getServer() == null) return;
+                player.getServer().execute(() ->
+                    dev.buildpali.core.platform.fabric.v1_21_1.service.NbtEdit.handle(player, payload.target(), payload.snbt()));
             });
 
             // C2S Blueprint install (Axiom's Clipboard Installation): a share code from the OS clipboard

@@ -136,6 +136,23 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
             LOGGER.warn("Could not register history-list receiver: {}", e.getMessage());
         }
 
+        // ── NBT view S2C receiver (the NBT editor) ──
+        try {
+            ClientPlayNetworking.registerGlobalReceiver(
+                dev.buildpali.core.platform.fabric.v1_21_1.network.NbtViewPayload.ID,
+                (payload, context) -> {
+                    try {
+                        Class<?> storeClass = Class.forName(
+                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.NbtViewStore");
+                        storeClass.getMethod("set", String.class, String.class)
+                            .invoke(null, payload.target(), payload.snbt());
+                    } catch (Exception ignored) {}
+                }
+            );
+        } catch (Exception e) {
+            LOGGER.warn("Could not register nbt-view receiver: {}", e.getMessage());
+        }
+
         // ── Jobs S2C receiver (the job monitor) ──
         try {
             ClientPlayNetworking.registerGlobalReceiver(

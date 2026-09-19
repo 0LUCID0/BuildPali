@@ -1311,5 +1311,10 @@
   "msg.entity.filter.monsters": "몬스터",
   "msg.entity.filter.animals": "동물",
   "msg.entity.filter.items": "떨어진 아이템",
-  "msg.entity.filter.displays": "디스플레이 엔티티"
+  "msg.entity.filter.displays": "디스플레이 엔티티",
+  "msg.nbt.applied": "{prefix} §a대상에 NBT를 합쳤습니다 (/data처럼 편집 히스토리에는 남지 않습니다)",
+  "msg.nbt.no_block_entity": "{prefix} §c그 블록에는 NBT가 없습니다 (블록 엔티티가 아닙니다)",
+  "msg.nbt.no_entity": "{prefix} §c그 엔티티가 없어졌습니다",
+  "msg.nbt.player": "{prefix} §c플레이어의 NBT는 여기서 고칠 수 없습니다",
+  "msg.nbt.too_big": "{prefix} §cNBT가 너무 커서 여기서 고칠 수 없습니다 ({length}자)"
 }

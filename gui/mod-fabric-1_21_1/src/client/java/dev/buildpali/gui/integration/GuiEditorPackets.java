@@ -60,6 +60,19 @@ public final class GuiEditorPackets {
         }
     }
 
+    /**
+     * NBT editor: ask for {@code target}'s NBT ({@code block:x,y,z} or {@code entity:<uuid>};
+     * empty {@code snbt}), or merge {@code snbt} into it. Through the core client's sender.
+     */
+    public static boolean nbtEdit(String target, String snbt) {
+        try {
+            Class<?> c = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.client.NbtEditPacketSender");
+            return Boolean.TRUE.equals(c.getMethod("send", String.class, String.class).invoke(null, target, snbt));
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** Bind the GUI brush server-side. */
     public static void configureBrush(String brushType, String block, int radius, int amount, String mask) {
         send("brush", "configure", brushType, block, radius, amount, BlockPos.ORIGIN, mask);

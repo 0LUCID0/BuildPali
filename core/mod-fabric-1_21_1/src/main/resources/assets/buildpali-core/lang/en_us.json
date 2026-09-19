@@ -1292,5 +1292,10 @@
   "msg.entity.filter.monsters": "monsters",
   "msg.entity.filter.animals": "animals",
   "msg.entity.filter.items": "dropped items",
-  "msg.entity.filter.displays": "display entities"
+  "msg.entity.filter.displays": "display entities",
+  "msg.nbt.applied": "{prefix} §aNBT merged into the target (not in the edit history, as /data isn't)",
+  "msg.nbt.no_block_entity": "{prefix} §cThat block keeps no NBT (it isn't a block entity)",
+  "msg.nbt.no_entity": "{prefix} §cThat entity is gone",
+  "msg.nbt.player": "{prefix} §cA player's NBT can't be edited here",
+  "msg.nbt.too_big": "{prefix} §cThat NBT is too large to edit here ({length} characters)"
 }

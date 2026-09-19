@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
 import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.NbtViewStore;
 import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
@@ -29,15 +30,44 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilde
 
 public class NbtPanelView {
 
+    /**
+     * The NBT editor on what is aimed at: an entity (not a player), else a block entity. The server
+     * sends its NBT and the editor opens on it; Apply merges the edit into it and the server says so.
+     */
+    static void openEditor(BuildPaliOwoMainScreen mainScreen) {
+        String target = nbtTarget();
+        if (target == null) {
+            EditorState.get().showToast(Text.translatable("gui.panel.nbt.no_nbt_target").getString(), true);
+            return;
+        }
+        NbtViewStore.awaitNext(view -> {
+            if (view.snbt().isEmpty() || mainScreen == null) return;   // the server said why in chat
+            mainScreen.openNbtEditorModal(view.snbt(), text -> {
+                if (!GuiEditorPackets.nbtEdit(view.target(), text)) {
+                    EditorState.get().showToast(Text.translatable("gui.toast.pattern_too_long").getString(), true);
+                }
+            });
+        });
+        GuiEditorPackets.nbtEdit(target, "");
+    }
+
+    /** {@code entity:<uuid>} or {@code block:x,y,z} for what is aimed at, or null when it keeps no NBT. */
+    static String nbtTarget() {
+        var mc = MinecraftClient.getInstance();
+        if (mc.crosshairTarget instanceof net.minecraft.util.hit.EntityHitResult hit
+                && !(hit.getEntity() instanceof net.minecraft.entity.player.PlayerEntity)) {
+            return "entity:" + hit.getEntity().getUuidAsString();
+        }
+        BlockPos t = CommandContextHelper.getCrosshairTarget();
+        if (t != null && mc.world != null && mc.world.getBlockEntity(t) != null) {
+            return "block:" + t.getX() + "," + t.getY() + "," + t.getZ();
+        }
+        return null;
+    }
+
     public static void buildNbtView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.nbt.header").getString()));
-        content.child(fullWidthBtn("🏷 " + Text.translatable("gui.nbt_editor.open_btn").getString(), b -> {
-            if (mainScreen != null) {
-                mainScreen.openNbtEditorModal("{}", nbt -> {
-                    EditorState.get().showToast("Applied NBT changes", false);
-                });
-            }
-        }));
+        content.child(fullWidthBtn("🏷 " + Text.translatable("gui.nbt_editor.open_btn").getString(), b -> openEditor(mainScreen)));
 
         var mc = MinecraftClient.getInstance();
         BlockPos target = CommandContextHelper.getCrosshairTarget();

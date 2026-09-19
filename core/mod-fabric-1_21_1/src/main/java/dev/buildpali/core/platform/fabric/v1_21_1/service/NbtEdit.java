@@ -1,0 +1,104 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.service;
+
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.NbtEditPayload;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.NbtViewPayload;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.StringNbtReader;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+
+import java.util.UUID;
+
+/**
+ * The GUI's NBT editor on the server: sends a block entity's or entity's NBT, and merges an edit
+ * into it the way vanilla's /data merge does (keys given replace, others stay; a block entity
+ * keeps its type and place, an entity its UUID). Needs buildpali.edit. Not in the edit history,
+ * as /data isn't.
+ */
+public final class NbtEdit {
+
+    private NbtEdit() {}
+
+    public static void handle(ServerPlayerEntity player, String target, String snbt) {
+        if (player == null) return;
+        String t = target == null ? "" : target.trim();
+        if (!PermissionService.hasPermission(player.getCommandSource(), "buildpali.edit", 2)) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("error.no_permission"), false);
+            reply(player, t, "");
+            return;
+        }
+        boolean edit = snbt != null && !snbt.isBlank();
+        ServerWorld world = (ServerWorld) player.getWorld();
+        try {
+            NbtCompound shown;
+            if (t.startsWith("block:")) {
+                String[] c = t.substring(6).split(",");
+                BlockPos pos = new BlockPos(Integer.parseInt(c[0].trim()), Integer.parseInt(c[1].trim()), Integer.parseInt(c[2].trim()));
+                BlockEntity be = world.isChunkLoaded(pos) ? world.getBlockEntity(pos) : null;
+                if (be == null) {
+                    player.sendMessage(BuildPaliCoreFabricMod.msg("msg.nbt.no_block_entity"), false);
+                    reply(player, t, "");
+                    return;
+                }
+                var registries = world.getRegistryManager();
+                if (edit) {
+                    NbtCompound now = be.createNbtWithIdentifyingData(registries);
+                    NbtCompound keep = now.copy();
+                    now.copyFrom(StringNbtReader.parse(snbt));
+                    for (String k : new String[]{"id", "x", "y", "z"}) {
+                        if (keep.contains(k)) now.put(k, keep.get(k));
+                    }
+                    be.read(now, registries);
+                    be.markDirty();
+                    BlockState st = world.getBlockState(pos);
+                    world.updateListeners(pos, st, st, Block.NOTIFY_ALL);
+                }
+                shown = be.createNbt(registries);
+            } else if (t.startsWith("entity:")) {
+                Entity e = world.getEntity(UUID.fromString(t.substring(7).trim()));
+                if (e == null || e instanceof PlayerEntity) {
+                    player.sendMessage(BuildPaliCoreFabricMod.msg(e == null ? "msg.nbt.no_entity" : "msg.nbt.player"), false);
+                    reply(player, t, "");
+                    return;
+                }
+                if (edit) {
+                    UUID id = e.getUuid();
+                    NbtCompound now = e.writeNbt(new NbtCompound());
+                    now.copyFrom(StringNbtReader.parse(snbt));
+                    now.putUuid("UUID", id);
+                    e.readNbt(now);
+                }
+                shown = e.writeNbt(new NbtCompound());
+                shown.remove("UUID");
+            } else {
+                return;
+            }
+            String text = shown.toString();
+            if (text.length() > NbtEditPayload.MAX_SNBT) {
+                player.sendMessage(BuildPaliCoreFabricMod.msg("msg.nbt.too_big", "length", String.valueOf(text.length())), false);
+                text = "";
+            }
+            if (edit) player.sendMessage(BuildPaliCoreFabricMod.msg("msg.nbt.applied"), false);
+            reply(player, t, text);
+        } catch (Exception ex) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(ex.getMessage())), false);
+            reply(player, t, "");
+        }
+    }
+
+    private static void reply(ServerPlayerEntity player, String target, String snbt) {
+        try {
+            ServerPlayNetworking.send(player, new NbtViewPayload(target, snbt));
+        } catch (Exception ignored) {
+            // not connected any more
+        }
+    }
+}

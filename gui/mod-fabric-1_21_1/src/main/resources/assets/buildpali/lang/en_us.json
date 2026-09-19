@@ -2117,6 +2117,7 @@
   "gui.panel.nbt.no_properties": "No configurable properties",
   "gui.panel.nbt.block_entity": "Block Entity",
   "gui.panel.nbt.no_target_hint": "Aim at a block in the 3D viewport to inspect",
+  "gui.panel.nbt.no_nbt_target": "Aim at a block entity (chest, sign...) or an entity first",
   "gui.panel.nbt.quick_flip_header": "Quick State Toggles",
   "gui.panel.region.no_selection": "No active selection defined",
   "gui.panel.region.actions": "Region Analytics",

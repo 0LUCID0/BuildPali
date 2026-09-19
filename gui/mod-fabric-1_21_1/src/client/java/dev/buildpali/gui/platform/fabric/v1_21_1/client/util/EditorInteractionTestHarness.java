@@ -42,6 +42,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStor
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.NbtViewStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
@@ -127,6 +128,9 @@ public final class EditorInteractionTestHarness {
     private static int rulesPressed = 0;
     private static String jobsSeen = "";
     private static boolean jobsModalShowsResume = false;
+    private static long nbtVersionAtAsk = 0;
+    private static String nbtStandId = "";
+    private static boolean nbtSawDiamonds = false;
     private static long rulesVersionAtAct = 0;
     /** world.block_rules: each World-panel lever's label key and the side it is flipped to. */
     private static final String[][] RULE_LEVERS = {
@@ -8292,6 +8296,59 @@ public final class EditorInteractionTestHarness {
                     ? "PASS summoned two armor stands and a block display from the panel; removing displays around"
                         + " the aimed block took only the display, and the posed stand has its arms and bowed head"
                     : "FAIL stands=" + stands + " displays=" + displays + " posed=" + posed;
+            }, 0));
+
+        // NBT 편집기 — Gemini 의 편집기는 빈 {} 로 열리고 [적용]은 토스트만 띄웠다. 이제 조준한 대상의 NBT 를
+        //     서버에서 받아 열고, [적용]은 /data merge 처럼 합친다: 다이아 3개 든 상자에 이름을 붙이면 다이아는 그대로,
+        //     갑옷 거치대에 Invisible:1b 를 합치면 투명해진다.
+        CASES.add(new Case("nbt.editor_roundtrip", 195,
+            () -> {
+                BlockPos c = regionMin(195).add(5, 1, 5);
+                nbtSawDiamonds = false;
+                nbtStandId = onServer(sv -> {
+                    var w = sv.getOverworld();
+                    w.setBlockState(c, Blocks.CHEST.getDefaultState());
+                    if (w.getBlockEntity(c) instanceof net.minecraft.block.entity.ChestBlockEntity chest) {
+                        chest.setStack(0, new ItemStack(Items.DIAMOND, 3));
+                    }
+                    var stand = new net.minecraft.entity.decoration.ArmorStandEntity(w, c.getX() + 3.5, c.getY(), c.getZ() + 0.5);
+                    stand.setNoGravity(true);
+                    w.spawnEntity(stand);
+                    return stand.getUuidAsString();
+                }, "");
+            },
+            () -> {
+                BlockPos c = regionMin(195).add(5, 1, 5);
+                nbtVersionAtAsk = NbtViewStore.version();
+                GuiEditorPackets.nbtEdit("block:" + c.getX() + "," + c.getY() + "," + c.getZ(), "");
+            },
+            () -> {
+                BlockPos c = regionMin(195).add(5, 1, 5);
+                nbtSawDiamonds = NbtViewStore.last().snbt().contains("minecraft:diamond");
+                GuiEditorPackets.nbtEdit("block:" + c.getX() + "," + c.getY() + "," + c.getZ(), "{CustomName:'\"HarnessChest\"'}");
+                GuiEditorPackets.nbtEdit("entity:" + nbtStandId, "{Invisible:1b}");
+            },
+            () -> NbtViewStore.version() > nbtVersionAtAsk,
+            () -> {
+                BlockPos c = regionMin(195).add(5, 1, 5);
+                String[] got = onServer(sv -> {
+                    var w = sv.getOverworld();
+                    String name = "", items = "";
+                    if (w.getBlockEntity(c) instanceof net.minecraft.block.entity.ChestBlockEntity chest) {
+                        name = chest.getCustomName() == null ? "" : chest.getCustomName().getString();
+                        items = chest.getStack(0).getCount() + "x" + Registries.ITEM.getId(chest.getStack(0).getItem()).getPath();
+                        chest.clear();   // no items spilled when it goes
+                    }
+                    var stand = w.getEntity(java.util.UUID.fromString(nbtStandId));
+                    String invisible = stand == null ? "gone" : String.valueOf(stand.isInvisible());
+                    if (stand != null) stand.discard();
+                    w.setBlockState(c, Blocks.AIR.getDefaultState());
+                    return new String[]{name, items, invisible};
+                }, new String[]{"?", "?", "?"});
+                boolean ok = nbtSawDiamonds && "HarnessChest".equals(got[0]) && "3xdiamond".equals(got[1]) && "true".equals(got[2]);
+                return (ok ? "PASS the editor got the chest's NBT (its diamonds), a merged name kept the 3 diamonds, and a"
+                        + " merged Invisible:1b made the armor stand invisible"
+                    : "FAIL sawDiamonds=" + nbtSawDiamonds + " name=" + got[0] + " items=" + got[1] + " invisible=" + got[2]);
             }, 0));
 
         // 작업 모니터 — Gemini 의 모달은 가짜 작업 세 개와 고정 TPS 20.0 을 보여 주고, 버튼은 없는 명령을 보냈다.
