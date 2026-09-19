@@ -1,7 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import io.wispforest.owo.ui.component.LabelComponent;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.BPUI;
@@ -179,103 +178,13 @@ public final class BuildPaliCommandPaletteModal {
             return;
         }
         String input = this.query == null ? "" : this.query.trim();
-
-        // 0. MRU push (실행 직전 기록)
         if (!input.isEmpty()) PaletteHistoryStore.push(input);
-
-        // 1. 패널 점프 명령어 처리 (jump:xxx)
-        if (input.startsWith("jump:")) {
-            String target = input.substring(5).trim().toLowerCase();
-            // 스키매틱 로드 (jump:io|load:name 형식)
-            if (target.startsWith("io|load:")) {
-                String name = target.substring(8).trim();
-                closeModal();
-                mainScreen.sendPaletteCommand("bp schem load " + name);
-                return;
-            }
-            closeModal();
-            executeJump(target);
-            return;
-        }
-
-        // 2. 도구 실행 명령어 처리 (tool:xxx)
-        if (input.startsWith("tool:")) {
-            String toolName = input.substring(5).trim().toLowerCase();
-            closeModal();
-            executeTool(toolName);
-            return;
-        }
-
-        // 3. : 좌표 이동 모드  (:100 64 200)
-        if (input.startsWith(":tp ")) {
-            String coords = input.substring(4).trim();
-            closeModal();
-            mainScreen.sendPaletteCommand("tp @s " + coords);
-            return;
-        }
-
-        // 4. > 명령 실행 모드
-        if (input.startsWith(">")) {
-            String cmd = input.substring(1).trim();
-            closeModal();
-            mainScreen.sendPaletteCommand(cmd.startsWith("bp ") ? cmd : "bp " + cmd);
-            return;
-        }
-
-        // 5. @ 패널 이동 모드
-        if (input.startsWith("@")) {
-            String panel = input.substring(1).trim();
-            closeModal();
-            executeJump(panel);
-            return;
-        }
-
-        // 6. 일반 마인크래프트 / BuildPali 명령어 즉시 전송
         closeModal();
-        if (input.isEmpty() || input.equals("bp") || input.equals("bp ")) {
+        if (input.isEmpty()) {
             mainScreen.openChatWithPrefill("/bp ");
-        } else if (input.startsWith("/")) {
-            mainScreen.sendPaletteCommand(input.substring(1));
-        } else if (input.startsWith("bp ")) {
-            mainScreen.sendPaletteCommand(input);
-        } else {
-            mainScreen.sendPaletteCommand("bp " + input);
+            return;
         }
-    }
-
-    private void executeJump(String target) {
-        // 패널 라우팅은 BuildPaliSubScreenRouter를 단일 진실 공급원으로 사용한다.
-        // 헤더바와 별도 매핑을 두면 별칭/가용성 체크(ModuleAvailabilityRegistry)가 어긋날 수 있으므로 위임만 한다.
-        mainScreen.openOwoPanelScreen(target);
-    }
-
-    private void executeTool(String toolName) {
-        switch (toolName) {
-            case "sculpt" -> {
-                mainScreen.sendPaletteCommand("bp sculpt");
-                EditorState.get().showToast(Text.translatable("gui.palette.modal.sculpt_active").getString(), false);
-            }
-            case "extrude" -> {
-                mainScreen.sendPaletteCommand("bp extrude 1");
-                EditorState.get().showToast(Text.translatable("gui.palette.modal.extrude_done").getString(), false);
-            }
-            case "smooth" -> {
-                mainScreen.sendPaletteCommand("bp terrain brush smooth 5 0.5");
-                EditorState.get().showToast(Text.translatable("gui.palette.modal.smooth_active").getString(), false);
-            }
-            case "raise" -> {
-                mainScreen.sendPaletteCommand("bp terrain brush raise 5 0.5");
-                EditorState.get().showToast(Text.translatable("gui.palette.modal.raise_active").getString(), false);
-            }
-            case "lower" -> {
-                mainScreen.sendPaletteCommand("bp terrain brush lower 5 0.5");
-                EditorState.get().showToast(Text.translatable("gui.palette.modal.lower_active").getString(), false);
-            }
-            default -> {
-                mainScreen.sendPaletteCommand("bp tool " + toolName);
-                EditorState.get().showToast(Text.translatable("gui.palette.modal.tool_run", toolName).getString(), false);
-            }
-        }
+        CommandCenterRouter.run(mainScreen, CommandCenterRouter.route(input));
     }
 
     public void closeModal() {

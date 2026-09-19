@@ -2,7 +2,6 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
 import java.util.function.Consumer;
 import io.wispforest.owo.ui.component.ButtonComponent;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIImageButtonFactory;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
@@ -207,31 +206,7 @@ public class BuildPaliHeaderBar {
     public void executeCommand(String rawInput) {
         if (mainScreen == null) return;
         mainScreen.closeCommandDropdown();
-        String input = rawInput == null ? "" : rawInput.trim();
-        if (input.isEmpty()) return;
-
-        if (input.startsWith("jump:")) {
-            // 패널 라우팅은 BuildPaliSubScreenRouter를 단일 진실 공급원으로 사용한다.
-            // 여기서 별도 매핑을 두면 별칭/가용성 체크가 라우터와 어긋날 수 있으므로 위임만 한다.
-            String target = input.substring(5).trim().toLowerCase();
-            mainScreen.openOwoPanelScreen(target);
-            return;
-        }
-
-        if (input.startsWith("tool:")) {
-            String toolName = input.substring(5).trim().toLowerCase();
-            mainScreen.sendPaletteCommand("bp " + toolName);
-            EditorState.get().showToast(Text.translatable("gui.toast.tool_run", toolName).getString(), false);
-            return;
-        }
-
-        if (input.startsWith("/")) {
-            mainScreen.sendPaletteCommand(input.substring(1));
-        } else if (input.startsWith("bp ")) {
-            mainScreen.sendPaletteCommand(input);
-        } else {
-            mainScreen.sendPaletteCommand("bp " + input);
-        }
+        CommandCenterRouter.run(mainScreen, CommandCenterRouter.route(rawInput));
     }
 
     private Component glyphBtn(String glyph, Text tipText, Consumer<ButtonComponent> onPress) {

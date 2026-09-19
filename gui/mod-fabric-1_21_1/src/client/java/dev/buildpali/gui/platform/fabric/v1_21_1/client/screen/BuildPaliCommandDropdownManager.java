@@ -67,7 +67,8 @@ public class BuildPaliCommandDropdownManager {
         }
     }
 
-    private static List<DropdownItem> getAllDropdownItems() {
+    /** Every fixed entry of the dropdown (the editor test harness routes each one). */
+    public static List<DropdownItem> getAllDropdownItems() {
         return List.of(
             DropdownItem.of(Text.translatable("gui.dropdown.panel.ai").getString(), "jump:ai", "ai", "assistant", "generate", "bot"),
             DropdownItem.of(Text.translatable("gui.dropdown.panel.terrain").getString(), "jump:terrain", "terrain", "trn", "noise", "land"),
@@ -84,7 +85,7 @@ public class BuildPaliCommandDropdownManager {
             DropdownItem.of(Text.translatable("gui.dropdown.tool.raise").getString(), "tool:raise", "raise", "up", "hill", "mountain"),
             DropdownItem.of(Text.translatable("gui.dropdown.tool.lower").getString(), "tool:lower", "lower", "down", "valley", "hole"),
             DropdownItem.of(Text.translatable("gui.dropdown.panel.jobs").getString(), "jump:jobs", "jobs", "task", "queue", "sys", "perf", "threads"),
-            DropdownItem.of(Text.translatable("gui.dropdown.sys.perf").getString(), "cmd:sys perf", "perf", "fps", "tps", "memory"),
+            DropdownItem.of(Text.translatable("gui.dropdown.sys.perf").getString(), "cmd:sys info", "perf", "fps", "tps", "memory"),
             DropdownItem.of(Text.translatable("gui.dropdown.sys.threads").getString(), "cmd:sys threads", "threads", "cpu", "async"),
             DropdownItem.of(Text.translatable("gui.dropdown.sys.reload").getString(), "cmd:sys reload", "reload", "refresh", "config")
         );

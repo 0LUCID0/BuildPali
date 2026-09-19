@@ -30,59 +30,77 @@ public class BuildPaliSubScreenRouter {
             return;
         }
 
-        switch (panelKey) {
-            // ── 좌측 툴 메뉴 컨텍스트 전환 ──
-            case "ops", "operations" -> {
-                parent.selectLeftToolMenu(LeftToolMenu.EDIT_CORE);
-                parent.activateRightPanel(DockablePanel.PanelType.OPERATIONS);
-            }
-            case "brush" -> {
-                parent.selectLeftToolMenu(LeftToolMenu.BRUSH_SCULPT);
-                parent.activateRightPanel(DockablePanel.PanelType.BRUSH);
-            }
-            case "shape" -> {
-                parent.selectLeftToolMenu(LeftToolMenu.SHAPE_STAMP);
-                parent.activateRightPanel(DockablePanel.PanelType.SHAPE);
-            }
-            case "pat", "pattern", "palette" -> {
-                parent.selectLeftToolMenu(LeftToolMenu.MATERIAL_PAINT);
-                parent.activateRightPanel(DockablePanel.PanelType.PATTERN);
-            }
-
-            // ── 우측 독 패널 인플레이스 전환 ──
-            case "sel", "selection", "multisel" -> parent.activateRightPanel(DockablePanel.PanelType.SELECTION);
-            case "ai"                           -> parent.activateRightPanel(DockablePanel.PanelType.AI);
-            case "trn", "terrain"               -> parent.activateRightPanel(DockablePanel.PanelType.TERRAIN);
-            case "io", "schem", "schematic"     -> parent.activateRightPanel(DockablePanel.PanelType.IO);
-            case "clip", "clipboard"            -> parent.activateRightPanel(DockablePanel.PanelType.CLIPBOARD);
-            case "hist", "history"              -> parent.activateRightPanel(DockablePanel.PanelType.HISTORY);
-            case "nbt", "prop", "properties"    -> parent.activateRightPanel(DockablePanel.PanelType.NBT_EDITOR);
-            case "inv", "inventory"             -> parent.activateRightPanel(DockablePanel.PanelType.INVENTORY);
-            case "creative"                     -> parent.activateRightPanel(DockablePanel.PanelType.CREATIVE);
-            case "mask"                         -> parent.activateRightPanel(DockablePanel.PanelType.MASK);
-            case "region"                       -> parent.activateRightPanel(DockablePanel.PanelType.REGION_INFO);
-            case "preset", "macro"              -> parent.activateRightPanel(DockablePanel.PanelType.SETTINGS);
-            case "obj", "object"                -> parent.activateRightPanel(DockablePanel.PanelType.OBJECT);
-            case "gen", "generate"              -> parent.activateRightPanel(DockablePanel.PanelType.GENERATE);
-            case "jobs", "job", "task", "tasks", "monitoring", "sys", "system" -> parent.activateRightPanel(DockablePanel.PanelType.MONITORING);
-            case "entity", "entities"           -> parent.activateRightPanel(DockablePanel.PanelType.ENTITY_MANAGER);
-            case "gradient", "grad"             -> parent.activateRightPanel(DockablePanel.PanelType.GRADIENT_BUILDER);
-            case "color", "colors"              -> parent.activateRightPanel(DockablePanel.PanelType.COLOR_FILTER);
-            case "propfilter", "props"          -> parent.activateRightPanel(DockablePanel.PanelType.PROPERTY_FILTER);
-            case "fav", "favorites", "collection" -> parent.activateRightPanel(DockablePanel.PanelType.CUSTOM_COLLECTION);
-            case "palettes", "palette_manager"  -> parent.activateRightPanel(DockablePanel.PanelType.PALETTE_MANAGER);
-            case "blockhist", "block_history"   -> parent.activateRightPanel(DockablePanel.PanelType.BLOCK_HISTORY);
-            case "inspect3d", "viewport3d", "block_viewport" -> parent.activateRightPanel(DockablePanel.PanelType.BLOCK_VIEWPORT_3D);
-            case "recipe", "recipes"            -> parent.activateRightPanel(DockablePanel.PanelType.RECIPE_VIEWER);
-            case "state", "blockstate"          -> parent.activateRightPanel(DockablePanel.PanelType.BLOCK_STATE_INSPECTOR);
-            // ── 인스크린 모달 오버레이 ──
-            case "set", "settings", "settings_modal" -> parent.openSettingsModal();
-
-            default -> {
-                LOGGER.warn("Unknown integrated panel key: {}", panelKey);
-                EditorState.get().showToast(Text.translatable("gui.toast.unknown_panel", panelKey).getString(), true);
-            }
+        java.util.function.Consumer<BuildPaliOwoMainScreen> open = ROUTES.get(panelKey);
+        if (open == null) {
+            LOGGER.warn("Unknown integrated panel key: {}", panelKey);
+            EditorState.get().showToast(Text.translatable("gui.toast.unknown_panel", panelKey).getString(), true);
+            return;
         }
+        open.accept(parent);
+    }
+
+    /** Whether {@code panelKey} opens something (the editor test harness checks every command-centre jump). */
+    public static boolean knows(String panelKey) {
+        return panelKey != null && ROUTES.containsKey(panelKey);
+    }
+
+    /** Panel keys (and their aliases) to what they open. */
+    private static final java.util.Map<String, java.util.function.Consumer<BuildPaliOwoMainScreen>> ROUTES = new java.util.HashMap<>();
+
+    /** {@code keys("a", "b").open(p -> ...)}: those keys open that. */
+    private static Keys keys(String... names) {
+        return new Keys(names);
+    }
+
+    private record Keys(String[] names) {
+        void open(java.util.function.Consumer<BuildPaliOwoMainScreen> action) {
+            for (String n : names) ROUTES.put(n, action);
+        }
+    }
+
+    static {
+        keys("ops", "operations").open(p -> {
+            p.selectLeftToolMenu(LeftToolMenu.EDIT_CORE);
+            p.activateRightPanel(DockablePanel.PanelType.OPERATIONS);
+        });
+        keys("brush").open(p -> {
+            p.selectLeftToolMenu(LeftToolMenu.BRUSH_SCULPT);
+            p.activateRightPanel(DockablePanel.PanelType.BRUSH);
+        });
+        keys("shape").open(p -> {
+            p.selectLeftToolMenu(LeftToolMenu.SHAPE_STAMP);
+            p.activateRightPanel(DockablePanel.PanelType.SHAPE);
+        });
+        keys("pat", "pattern", "palette").open(p -> {
+            p.selectLeftToolMenu(LeftToolMenu.MATERIAL_PAINT);
+            p.activateRightPanel(DockablePanel.PanelType.PATTERN);
+        });
+        keys("sel", "selection", "multisel").open(p -> p.activateRightPanel(DockablePanel.PanelType.SELECTION));
+        keys("ai").open(p -> p.activateRightPanel(DockablePanel.PanelType.AI));
+        keys("trn", "terrain").open(p -> p.activateRightPanel(DockablePanel.PanelType.TERRAIN));
+        keys("io", "schem", "schematic").open(p -> p.activateRightPanel(DockablePanel.PanelType.IO));
+        keys("clip", "clipboard").open(p -> p.activateRightPanel(DockablePanel.PanelType.CLIPBOARD));
+        keys("hist", "history").open(p -> p.activateRightPanel(DockablePanel.PanelType.HISTORY));
+        keys("nbt", "prop", "properties").open(p -> p.activateRightPanel(DockablePanel.PanelType.NBT_EDITOR));
+        keys("inv", "inventory").open(p -> p.activateRightPanel(DockablePanel.PanelType.INVENTORY));
+        keys("creative").open(p -> p.activateRightPanel(DockablePanel.PanelType.CREATIVE));
+        keys("mask").open(p -> p.activateRightPanel(DockablePanel.PanelType.MASK));
+        keys("region").open(p -> p.activateRightPanel(DockablePanel.PanelType.REGION_INFO));
+        keys("preset", "macro").open(p -> p.activateRightPanel(DockablePanel.PanelType.SETTINGS));
+        keys("obj", "object").open(p -> p.activateRightPanel(DockablePanel.PanelType.OBJECT));
+        keys("gen", "generate").open(p -> p.activateRightPanel(DockablePanel.PanelType.GENERATE));
+        keys("jobs", "job", "task", "tasks", "monitoring", "sys", "system").open(p -> p.activateRightPanel(DockablePanel.PanelType.MONITORING));
+        keys("entity", "entities").open(p -> p.activateRightPanel(DockablePanel.PanelType.ENTITY_MANAGER));
+        keys("gradient", "grad").open(p -> p.activateRightPanel(DockablePanel.PanelType.GRADIENT_BUILDER));
+        keys("color", "colors").open(p -> p.activateRightPanel(DockablePanel.PanelType.COLOR_FILTER));
+        keys("propfilter", "props").open(p -> p.activateRightPanel(DockablePanel.PanelType.PROPERTY_FILTER));
+        keys("fav", "favorites", "collection").open(p -> p.activateRightPanel(DockablePanel.PanelType.CUSTOM_COLLECTION));
+        keys("palettes", "palette_manager").open(p -> p.activateRightPanel(DockablePanel.PanelType.PALETTE_MANAGER));
+        keys("blockhist", "block_history").open(p -> p.activateRightPanel(DockablePanel.PanelType.BLOCK_HISTORY));
+        keys("inspect3d", "viewport3d", "block_viewport").open(p -> p.activateRightPanel(DockablePanel.PanelType.BLOCK_VIEWPORT_3D));
+        keys("recipe", "recipes").open(p -> p.activateRightPanel(DockablePanel.PanelType.RECIPE_VIEWER));
+        keys("state", "blockstate").open(p -> p.activateRightPanel(DockablePanel.PanelType.BLOCK_STATE_INSPECTOR));
+        keys("set", "settings", "settings_modal").open(p -> p.openSettingsModal());
     }
 
     private static void notifyModuleMissing(MinecraftClient client, String panelKey) {

@@ -2921,6 +2921,7 @@ public final class EditorInteractionTestHarness {
             () -> {},
             () -> {
                 java.util.List<String> sent = new java.util.ArrayList<>();
+                java.util.List<String> vanillaSent = new java.util.ArrayList<>();
                 var st = EditorState.get();
                 boolean fastBefore = st.fastMode;
                 GuiEditorPackets.auditTap = sent::add;
@@ -3056,6 +3057,35 @@ public final class EditorInteractionTestHarness {
                     for (String kind : new String[]{"pillar", "arch", "spiral", "wall"}) {
                         CommandBuilder.sendRecipeCommand(kind, 5, 8, "minecraft:stone_bricks", new BlockPos(0, 64, 0));
                     }
+                    // the /bp text panels, modals and key handlers send themselves, outside the helpers
+                    // above (GuiEventHandler, SelectionSectionRenderer, AiSectionRenderer, the clipboard
+                    // history modal, the selection / operations / clipboard panels), with sample arguments
+                    for (String dir : new String[]{"west", "east", "north", "south", "up", "down"}) CommandBuilder.sendCommand("sel expand 2 " + dir);
+                    CommandBuilder.sendCommand("edit replace stone dirt");
+                    for (String c : new String[]{"edit line stone", "edit set minecraft:stone", "ai history list", "ai approve",
+                            "ai reject", "sel chunk", "sel shift 1", "sel inset 1", "sel outset 1", "sel info", "sel store",
+                            "clip history clear", "clip history slot 1", "schem code", "clip cut", "util perf", "sel trim #existing",
+                            "sel trim stone", "edit update physics", "edit update shapes", "edit snowsmooth 1"}) {
+                        GuiEditorPackets.bpCommand(c);
+                    }
+                    // the command centre (header bar box, Ctrl+P dropdown) and the command palette: every
+                    // listed entry and each kind of typed entry, through their one router. Its cmd: and
+                    // tool: entries sent /bp words no command takes, and the schematic entry an unknown panel.
+                    java.util.List<String> entries = new java.util.ArrayList<>();
+                    for (var item : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliCommandDropdownManager.getAllDropdownItems()) entries.add(item.command());
+                    entries.addAll(java.util.List.of("jump:io|load:audit", ":tp 0 64 0", ">sel info", "/bp sel info", "bp sel info",
+                        "sel info", "@sel", "tool:sculpt", "tool:extrude"));
+                    for (String e : entries) {
+                        var a = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.CommandCenterRouter.route(e);
+                        switch (a.kind()) {
+                            case BP -> sent.add(a.arg());
+                            case PANEL -> {
+                                if (!dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSubScreenRouter.knows(a.arg())) sent.add("(command-centre entry " + e + " opens no panel)");
+                            }
+                            case VANILLA -> vanillaSent.add(a.arg());
+                            default -> { }
+                        }
+                    }
                 } finally {
                     GuiEditorPackets.auditTap = null;
                     st.fastMode = fastBefore;
@@ -3107,6 +3137,14 @@ public final class EditorInteractionTestHarness {
                                 : parse.getContext().getNodes().stream().anyMatch(n -> "alias_name".equals(n.getNode().getName()))
                                 ? "only the alias catch-all takes it" : null;
                         if (why != null) bad.add(c + "  <- " + why);
+                    }
+                    for (String c : vanillaSent) {   // the palette's vanilla lines (:tp)
+                        var parse = dispatcher.parse(c, src);
+                        var last = parse.getContext();   // tp redirects to teleport: its command is on the child
+                        while (last.getChild() != null) last = last.getChild();
+                        if (!parse.getExceptions().isEmpty() || parse.getReader().canRead() || last.getCommand() == null) {
+                            bad.add("/" + c + "  <- not a vanilla command");
+                        }
                     }
                     return bad;
                 }, java.util.List.of("(server query failed)"));
