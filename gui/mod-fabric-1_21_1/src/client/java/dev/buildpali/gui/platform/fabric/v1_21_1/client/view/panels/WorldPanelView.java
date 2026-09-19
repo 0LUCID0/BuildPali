@@ -9,6 +9,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.WorldRuleStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
@@ -50,23 +51,18 @@ public class WorldPanelView {
             Text.translatable("gui.panel.world.rain").getString(), b -> GuiEditorPackets.world("weather", "rain")));
         content.child(fullWidthBtn(Text.translatable("gui.panel.world.thunder").getString(),
             b -> GuiEditorPackets.world("weather", "thunder")));
+        // One lever per game rule, showing where the rule stands (the server says on request and
+        // after every change); on = the rule's true. Growth is random ticks: on = speed 3.
+        GuiEditorPackets.world("rules", "");
         content.child(infoLabel(Text.translatable("gui.panel.world.freeze").getString()));
         String[][] rules = {
             {"doDaylightCycle", "gui.panel.world.rule.sun"},
             {"doWeatherCycle", "gui.panel.world.rule.weather"},
             {"doFireTick", "gui.panel.world.rule.fire"},
             {"doMobSpawning", "gui.panel.world.rule.mobs"},
+            {"randomTickSpeed", "gui.panel.world.rule.ticks"},
         };
-        for (String[] rule : rules) {
-            String label = Text.translatable(rule[1]).getString();
-            content.child(halfBtnRow(
-                Text.translatable("gui.panel.world.stop", label).getString(), b -> GuiEditorPackets.world("rule", rule[0] + "=false"),
-                Text.translatable("gui.panel.world.run", label).getString(), b -> GuiEditorPackets.world("rule", rule[0] + "=true")));
-        }
-        String ticks = Text.translatable("gui.panel.world.rule.ticks").getString();
-        content.child(halfBtnRow(
-            Text.translatable("gui.panel.world.stop", ticks).getString(), b -> GuiEditorPackets.world("rule", "randomTickSpeed=0"),
-            Text.translatable("gui.panel.world.run", ticks).getString(), b -> GuiEditorPackets.world("rule", "randomTickSpeed=3")));
+        for (String[] rule : rules) content.child(ruleLever(rule[0], rule[1]));
 
         content.child(infoLabel(Text.translatable("gui.panel.world.blocks").getString()));
         String[][] toggles = {
@@ -75,12 +71,7 @@ public class WorldPanelView {
             {"buildpaliDoTrampleFarmland", "gui.panel.world.rule.trample"},
             {"buildpaliPlayerInvulnerability", "gui.panel.world.rule.invulnerable"},
         };
-        for (String[] rule : toggles) {
-            String label = Text.translatable(rule[1]).getString();
-            content.child(halfBtnRow(
-                Text.translatable("gui.panel.world.off", label).getString(), b -> GuiEditorPackets.world("rule", rule[0] + "=false"),
-                Text.translatable("gui.panel.world.on", label).getString(), b -> GuiEditorPackets.world("rule", rule[0] + "=true")));
-        }
+        for (String[] rule : toggles) content.child(ruleLever(rule[0], rule[1]));
 
         // Animated rebuild
         content.child(sectionHeader(Text.translatable("gui.panel.rebuild.header").getString()));
@@ -214,6 +205,20 @@ public class WorldPanelView {
                     if (onRebuild != null) onRebuild.run();
                 }));
         }
+    }
+
+    /** A lever for game rule {@code rule}; its tooltip names the rule. */
+    private static FlowLayout ruleLever(String rule, String labelKey) {
+        boolean ticks = "randomTickSpeed".equals(rule);
+        FlowLayout row = leverRow(Text.translatable(labelKey).getString(),
+            () -> WorldRuleStore.on(rule),
+            on -> {
+                String value = ticks ? (on ? "3" : "0") : String.valueOf(on);
+                WorldRuleStore.assume(rule, value);
+                GuiEditorPackets.world("rule", rule + "=" + value);
+            });
+        row.children().get(0).tooltip(Text.literal("/gamerule " + rule));
+        return row;
     }
 
     public static void buildBiomeView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {

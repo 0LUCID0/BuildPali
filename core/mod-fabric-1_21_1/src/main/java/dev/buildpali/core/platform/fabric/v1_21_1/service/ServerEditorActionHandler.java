@@ -117,6 +117,10 @@ public final class ServerEditorActionHandler {
      * one of three weathers, an allowed rule with a value of its kind.
      */
     private static void handleWorld(ServerPlayerEntity player, String what, String value) {
+        if ("rules".equals(what)) {
+            sendWorldRules(player);
+            return;
+        }
         String v = value == null ? "" : value.trim();
         String cmd = switch (what) {
             case "time" -> v.matches("\\d{1,5}") ? "time set " + (Integer.parseInt(v) % 24000) : null;
@@ -132,6 +136,30 @@ public final class ServerEditorActionHandler {
         if (cmd == null) return;
         var server = player.getServer();
         if (server != null) server.getCommandManager().executeWithPrefix(player.getCommandSource(), "/" + cmd);
+        // the levers show what the world has now, a refused change included
+        if ("rule".equals(what)) sendWorldRules(player);
+    }
+
+    /** The world panel's rules as "name=value" (a rule this server lacks is left out). */
+    private static void sendWorldRules(ServerPlayerEntity player) {
+        var server = player.getServer();
+        if (server == null) return;
+        var rules = server.getGameRules();
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String name : new java.util.TreeSet<>(WORLD_RULES.keySet())) {
+            try {
+                String v = "randomTickSpeed".equals(name)
+                    ? String.valueOf(rules.getInt(new net.minecraft.world.GameRules.Key<>(name, net.minecraft.world.GameRules.Category.UPDATES)))
+                    : String.valueOf(rules.getBoolean(new net.minecraft.world.GameRules.Key<>(name, net.minecraft.world.GameRules.Category.MISC)));
+                out.add(name + "=" + v);
+            } catch (RuntimeException ignored) { }
+        }
+        try {
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                new SelectionCustomPayloads.WorldRulesPayload(out));
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "world rules send failed", e);
+        }
     }
 
     public static void handle(ServerPlayerEntity player, EditorActionPayload p) {

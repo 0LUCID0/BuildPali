@@ -136,6 +136,22 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
             LOGGER.warn("Could not register history-list receiver: {}", e.getMessage());
         }
 
+        // ── World rules S2C receiver (the world panel's levers) ──
+        try {
+            ClientPlayNetworking.registerGlobalReceiver(
+                SelectionCustomPayloads.WORLD_RULES_ID,
+                (payload, context) -> {
+                    try {
+                        Class<?> storeClass = Class.forName(
+                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.WorldRuleStore");
+                        storeClass.getMethod("set", java.util.List.class).invoke(null, payload.rules());
+                    } catch (Exception ignored) {}
+                }
+            );
+        } catch (Exception e) {
+            LOGGER.warn("Could not register world-rules receiver: {}", e.getMessage());
+        }
+
         // ── Selection shape S2C receiver (a selection that is not a plain box) ──
         try {
             ClientPlayNetworking.registerGlobalReceiver(

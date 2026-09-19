@@ -81,6 +81,16 @@ public class BPViewBuilder {
         return row;
     }
 
+    /** One on/off lever across the row, for what used to be an "X off" | "X on" button pair. */
+    public static FlowLayout leverRow(String label, java.util.function.Supplier<Boolean> state, Consumer<Boolean> onSet) {
+        FlowLayout row = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
+        row.padding(Insets.of(0, 0, 2, 0));
+        var lever = new dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent(Text.literal(label), state, onSet);
+        size(lever, Sizing.fill(100), Sizing.fixed(18));
+        row.child(w(lever));
+        return row;
+    }
+
     public static FlowLayout buildSliderRow(String label, int min, int max, int current, Consumer<Integer> onChanged) {
         return sliderRowCore(label, min, max, current, 1, "", 1.0, 0, onChanged);
     }

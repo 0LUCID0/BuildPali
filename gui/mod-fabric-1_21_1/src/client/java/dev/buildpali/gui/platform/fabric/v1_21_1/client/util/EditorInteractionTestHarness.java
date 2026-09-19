@@ -43,8 +43,10 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.WorldRuleStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.PanelViews;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -121,6 +123,11 @@ public final class EditorInteractionTestHarness {
     private static int timer = 0;
     private static int waitTicks = 0;
     private static int rulesPressed = 0;
+    private static long rulesVersionAtAct = 0;
+    /** world.block_rules: each World-panel lever's label key and the side it is flipped to. */
+    private static final String[][] RULE_LEVERS = {
+        {"gui.panel.world.rule.drops", "false"}, {"gui.panel.world.rule.gravity", "false"},
+        {"gui.panel.world.rule.trample", "false"}, {"gui.panel.world.rule.invulnerable", "true"}};
     /** Why the run stopped early, if it did (shown in the report). */
     private static String harnessError = null;
     private static boolean clentArmed = false;
@@ -1081,6 +1088,17 @@ public final class EditorInteractionTestHarness {
             }
         } catch (Throwable ignored) {}
         return null;
+    }
+
+    /** Scroll the panel that holds {@code widget} until it shows (for a screenshot); null: nothing. */
+    private static void scrollIntoView(Object widget) {
+        if (!(widget instanceof io.wispforest.owo.ui.core.Component c)) return;
+        for (var p = c.parent(); p != null; p = p.parent()) {
+            if (p instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) {
+                sc.scrollTo(c);
+                return;
+            }
+        }
     }
 
     private static String describe(io.wispforest.owo.ui.component.ButtonComponent b) {
@@ -3971,7 +3989,7 @@ public final class EditorInteractionTestHarness {
             }, 2));
 
         // 월드 속성: 블록과 플레이어 — Axiom 의 Block Drops / Block Gravity / Trample Farmland /
-        //     Player Invulnerability. 월드 패널 버튼으로 네 규칙을 바꾸고 서버에서 결과를 본다: 흙을
+        //     Player Invulnerability. 월드 패널 레버 넷을 클릭해 규칙을 바꾸고 서버에서 결과를 본다: 흙을
         //     부숴도 아이템이 안 나오고, 공중의 모래가 그대로 있고, 10칸에서 떨어져도 농지가 흙이 안
         //     되고, 플레이어가 피해를 안 받는다. 규칙은 끝나면 원래대로 돌린다.
         //     (-PeditorTestFlag=rulesControl: 블록 규칙 버튼을 안 누른다 — 실패해야 한다)
@@ -3991,34 +4009,39 @@ public final class EditorInteractionTestHarness {
             () -> {
                 boolean control = Boolean.getBoolean("buildpali.editorTest.rulesControl");
                 rulesPressed = 0;
-                for (String[] b : new String[][]{
-                        {"gui.panel.world.rule.drops", "gui.panel.world.off"},
-                        {"gui.panel.world.rule.gravity", "gui.panel.world.off"},
-                        {"gui.panel.world.rule.trample", "gui.panel.world.off"},
-                        {"gui.panel.world.rule.invulnerable", "gui.panel.world.on"}}) {
+                rulesVersionAtAct = WorldRuleStore.version();
+                for (String[] b : RULE_LEVERS) {
                     if (control && !b[0].endsWith("invulnerable")) continue;
-                    var btn = findButton(Text.translatable(b[1],
-                        Text.translatable(b[0]).getString()).getString());
-                    if (btn != null) { btn.onPress(); rulesPressed++; }
+                    // a click, as a player flips it: the panel asked for the rules 20 ticks ago,
+                    // so each lever must already show the other side
+                    if (findButton(Text.translatable(b[0]).getString()) instanceof LeverComponent lever
+                            && lever.on() != null && lever.on() != Boolean.parseBoolean(b[1])) {
+                        lever.onPress();
+                        rulesPressed++;
+                    }
                 }
             },
-            () -> onServer(sv -> {
-                var w = sv.getOverworld();
-                var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
-                BlockPos r = regionMin(113);
-                w.setBlockState(r.add(2, 1, 2), Blocks.DIRT.getDefaultState());
-                w.breakBlock(r.add(2, 1, 2), true);
-                // count the drop now: the region floats, so an item would fall out of any box by verify time
-                var items = w.getEntitiesByClass(ItemEntity.class,
-                    new Box(r.add(2, 1, 2)).expand(2), e -> true);
-                rulesDrops = items.size();
-                items.forEach(Entity::discard);
-                w.setBlockState(r.add(8, 6, 8), Blocks.SAND.getDefaultState());
-                BlockPos f = r.add(5, 1, 5);
-                var farm = w.getBlockState(f);
-                farm.getBlock().onLandedUpon(w, farm, f, sp, 10f);
-                return true;
-            }, false),
+            () -> {
+                // bring the levers into view for the screenshot the check takes
+                scrollIntoView(findButton(Text.translatable("gui.panel.world.rule.ticks").getString()));
+                onServer(sv -> {
+                    var w = sv.getOverworld();
+                    var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
+                    BlockPos r = regionMin(113);
+                    w.setBlockState(r.add(2, 1, 2), Blocks.DIRT.getDefaultState());
+                    w.breakBlock(r.add(2, 1, 2), true);
+                    // count the drop now: the region floats, so an item would fall out of any box by verify time
+                    var items = w.getEntitiesByClass(ItemEntity.class,
+                        new Box(r.add(2, 1, 2)).expand(2), e -> true);
+                    rulesDrops = items.size();
+                    items.forEach(Entity::discard);
+                    w.setBlockState(r.add(8, 6, 8), Blocks.SAND.getDefaultState());
+                    BlockPos f = r.add(5, 1, 5);
+                    var farm = w.getBlockState(f);
+                    farm.getBlock().onLandedUpon(w, farm, f, sp, 10f);
+                    return true;
+                }, false);
+            },
             () -> serverHas(regionMin(113).add(5, 1, 5), "minecraft:farmland")
                 && onServer(sv -> ruleOn(sv, "buildpaliPlayerInvulnerability"), false),
             () -> {
@@ -4028,6 +4051,17 @@ public final class EditorInteractionTestHarness {
                 boolean farmKept = serverHas(r.add(5, 1, 5), "minecraft:farmland");
                 boolean invuln = onServer(sv -> sv.getPlayerManager().getPlayer(MC.player.getUuid())
                     .isInvulnerableTo(sv.getOverworld().getDamageSources().generic()), false);
+                // the levers show what the server answered after the change
+                boolean answered = WorldRuleStore.version() > rulesVersionAtAct;
+                StringBuilder leverWrong = new StringBuilder();
+                for (String[] b : RULE_LEVERS) {
+                    var lever = findButton(Text.translatable(b[0]).getString()) instanceof LeverComponent l ? l : null;
+                    if (lever == null || lever.on() == null || lever.on() != Boolean.parseBoolean(b[1])) {
+                        leverWrong.append(' ').append(b[0].substring(b[0].lastIndexOf('.') + 1))
+                            .append('=').append(lever == null ? "missing" : lever.on());
+                    }
+                }
+                screenshot("editor-test-levers.png");
                 // put the world back: rules, the sand (placed outside history), stray drops
                 for (String rule : new String[]{"doTileDrops=true", "buildpaliDoBlockGravity=true",
                         "buildpaliDoTrampleFarmland=true", "buildpaliPlayerInvulnerability=false"}) {
@@ -4046,11 +4080,14 @@ public final class EditorInteractionTestHarness {
                         && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
                     scr.toggleRightSidebarCollapse();
                 }
-                return (rulesPressed == 4 && drops == 0 && sandStayed && farmKept && !rulesInvulnBefore && invuln)
-                    ? "PASS four World-panel buttons: broken dirt dropped nothing, floating sand stayed, a 10-block landing"
-                        + " left the farmland, and the player became invulnerable (was not before)"
-                    : "FAIL pressed=" + rulesPressed + "/4 drops=" + drops + " sandStayed=" + sandStayed
-                        + " farmlandKept=" + farmKept + " invulnerable " + rulesInvulnBefore + " -> " + invuln;
+                return (rulesPressed == 4 && drops == 0 && sandStayed && farmKept && !rulesInvulnBefore && invuln
+                        && answered && leverWrong.isEmpty())
+                    ? "PASS four World-panel levers flipped: broken dirt dropped nothing, floating sand stayed, a 10-block"
+                        + " landing left the farmland, the player became invulnerable (was not before), and each lever"
+                        + " shows the server's answer"
+                    : "FAIL flipped=" + rulesPressed + "/4 drops=" + drops + " sandStayed=" + sandStayed
+                        + " farmlandKept=" + farmKept + " invulnerable " + rulesInvulnBefore + " -> " + invuln
+                        + " serverAnswered=" + answered + " leversWrong:" + (leverWrong.isEmpty() ? " none" : leverWrong);
             }, 1));
 
         // 지형 분무기 — Axiom 의 Clentaminator. 10×10 잔디 판의 네 구역에 차례로 뿌린다:

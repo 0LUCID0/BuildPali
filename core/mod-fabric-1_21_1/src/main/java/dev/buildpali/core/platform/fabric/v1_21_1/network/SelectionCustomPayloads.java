@@ -222,6 +222,38 @@ public final class SelectionCustomPayloads {
         @Override public Id<? extends CustomPayload> getId() { return HISTORY_LIST_ID; }
     }
 
+    // ── World rules ─────────────────────────────────────────────────────────
+    // The world panel's rules as "name=value", so its levers show where each one stands.
+
+    public static final CustomPayload.Id<WorldRulesPayload> WORLD_RULES_ID =
+        new CustomPayload.Id<>(Identifier.of("buildpali", "world_rules"));
+
+    private static final int MAX_WORLD_RULES = 32;
+
+    public static final PacketCodec<PacketByteBuf, WorldRulesPayload> WORLD_RULES_CODEC =
+        PacketCodec.of(
+            (payload, buf) -> {
+                java.util.List<String> rules = payload.rules() == null ? java.util.List.of() : payload.rules();
+                int n = Math.min(rules.size(), MAX_WORLD_RULES);
+                buf.writeInt(n);
+                for (int i = 0; i < n; i++) buf.writeString(rules.get(i) == null ? "" : rules.get(i), 128);
+            },
+            buf -> {
+                try {
+                    int n = Math.max(0, Math.min(MAX_WORLD_RULES, buf.readInt()));
+                    java.util.List<String> rules = new java.util.ArrayList<>(n);
+                    for (int i = 0; i < n; i++) rules.add(buf.readString(128));
+                    return new WorldRulesPayload(rules);
+                } catch (Throwable t) {
+                    return new WorldRulesPayload(java.util.List.of());
+                }
+            }
+        );
+
+    public record WorldRulesPayload(java.util.List<String> rules) implements CustomPayload {
+        @Override public Id<? extends CustomPayload> getId() { return WORLD_RULES_ID; }
+    }
+
     // ── Selection shape ─────────────────────────────────────────────────────
     // The blocks of a selection that is not a plain box (magic select, union, sphere...), so
     // the client can show exactly what is selected. Empty: a plain box (or too big to send).
