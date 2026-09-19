@@ -62,6 +62,16 @@ public final class ShapeProgressCoordinator {
                         batchQueue.setRateLimit(0);
                         if (!wasPausedRef.get()) {
                             wasPausedRef.set(true);
+                            // the job monitor shows where it stopped, even when that was before the first report
+                            long done = placed.getAsLong();
+                            long all = jobTotal(batchQueue, totalBlocksRef.get(), done);
+                            if (all > 0) {
+                                shownProgress[0] = Math.max(shownProgress[0], Math.min(100.0, done * 100.0 / all));
+                                final double pct = shownProgress[0];
+                                final int doneNow = (int) Math.min(Integer.MAX_VALUE, done);
+                                final int allNow = (int) Math.min(Integer.MAX_VALUE, all);
+                                scheduler.runSync(() -> workQueue.updateJobProgress(sessionId, pct, doneNow, allNow));
+                            }
                             String pausedAt = String.format("%.0f", shownProgress[0]);
                             scheduler.runSync(() -> player.sendMessage(
                                 BuildPaliCoreFabricMod.msg("actionbar.paused", "job", jobName, "progress", pausedAt), true));

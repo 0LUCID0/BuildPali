@@ -136,6 +136,23 @@ public class BuildPaliCoreFabricModClient implements ClientModInitializer {
             LOGGER.warn("Could not register history-list receiver: {}", e.getMessage());
         }
 
+        // ── Jobs S2C receiver (the job monitor) ──
+        try {
+            ClientPlayNetworking.registerGlobalReceiver(
+                SelectionCustomPayloads.JOBS_ID,
+                (payload, context) -> {
+                    try {
+                        Class<?> storeClass = Class.forName(
+                            "dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore");
+                        storeClass.getMethod("set", java.util.List.class, int.class, int.class)
+                            .invoke(null, payload.rows(), payload.waiting(), payload.msptHundredths());
+                    } catch (Exception ignored) {}
+                }
+            );
+        } catch (Exception e) {
+            LOGGER.warn("Could not register jobs receiver: {}", e.getMessage());
+        }
+
         // ── World rules S2C receiver (the world panel's levers) ──
         try {
             ClientPlayNetworking.registerGlobalReceiver(

@@ -397,7 +397,8 @@ public class PlayerWorkQueue {
     // ========== One job, by number ==========
 
     /** A running job as /bp sys job list shows it; {@code number} is what the by-id job commands take. */
-    public record JobView(int number, String id, String name, double progress, int completed, int total, boolean paused) {}
+    public record JobView(int number, String id, String name, double progress, int completed, int total, boolean paused,
+                          long elapsedMs) {}
 
     /** The player's running jobs, oldest first, numbered from 1. */
     public java.util.List<JobView> jobs() {
@@ -409,7 +410,7 @@ public class PlayerWorkQueue {
             JobProgress jp = e.getValue();
             JobRecord r = jobRecords.get(e.getKey());
             out.add(new JobView(i + 1, e.getKey(), jp.jobName, jp.progress, jp.completed, jp.total,
-                r != null && r.pause != null && r.pause.get()));
+                r != null && r.pause != null && r.pause.get(), (System.nanoTime() - jp.started) / 1_000_000L));
         }
         return out;
     }

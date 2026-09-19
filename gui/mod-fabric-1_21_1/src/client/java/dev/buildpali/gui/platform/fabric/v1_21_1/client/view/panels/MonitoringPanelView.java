@@ -4,6 +4,7 @@ import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ActionSequenceStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import io.wispforest.owo.ui.component.Components;
 import io.wispforest.owo.ui.container.Containers;
@@ -28,17 +29,20 @@ public class MonitoringPanelView {
         
         // 실시간 성능 카드 (TPS, Memory, Core)
         FlowLayout perfCard = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
-        perfCard.surface(Surface.flat(0x30000000));
-        perfCard.padding(Insets.of(2, 2, 4, 4));
-        perfCard.verticalAlignment(VerticalAlignment.CENTER);
-        perfCard.gap(8);
-        
-        var tpsLbl = Components.label(Text.literal("TPS: §a20.0§r"));
-        Runtime rt = Runtime.getRuntime();
-        long usedMb = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024);
-        var memLbl = Components.label(Text.literal("MEM: §b" + usedMb + "MB§r"));
-        perfCard.child(w(tpsLbl));
-        perfCard.child(w(memLbl));
+        // the server's TPS (asked once a second while the card is drawn) and this client's memory
+        perfCard.surface((context, component) -> {
+            Surface.flat(0x30000000).draw(context, component);
+            JobListStore.requestIfStale(1000);
+            double tps = JobListStore.tps();
+            Runtime rt = Runtime.getRuntime();
+            long usedMb = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024);
+            long maxMb = rt.maxMemory() / (1024 * 1024);
+            String line = GuiText.tr("gui.panel.monitor.perf_line",
+                tps < 0 ? "…" : String.format(java.util.Locale.ROOT, "%.1f", tps), usedMb, maxMb).getString();
+            int color = tps < 0 || tps >= 18 ? 0xFF55FF55 : tps >= 12 ? 0xFFFFFF55 : 0xFFFF5555;
+            context.drawText(net.minecraft.client.MinecraftClient.getInstance().textRenderer, line,
+                component.x() + 4, component.y() + (component.height() - 8) / 2, color, false);
+        });
         content.child(perfCard);
 
         // 작업 큐 전역 제어 버튼 행

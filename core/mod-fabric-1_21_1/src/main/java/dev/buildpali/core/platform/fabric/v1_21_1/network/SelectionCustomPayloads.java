@@ -222,6 +222,41 @@ public final class SelectionCustomPayloads {
         @Override public Id<? extends CustomPayload> getId() { return HISTORY_LIST_ID; }
     }
 
+    // ── Jobs ────────────────────────────────────────────────────────────────
+    // The job monitor's rows, "number<TAB>name<TAB>percent<TAB>completed<TAB>total<TAB>paused<TAB>blocks/s",
+    // the jobs still waiting, and the server's average tick in hundredths of a millisecond.
+
+    public static final CustomPayload.Id<JobsPayload> JOBS_ID =
+        new CustomPayload.Id<>(Identifier.of("buildpali", "jobs"));
+
+    private static final int MAX_JOBS = 64;
+
+    public static final PacketCodec<PacketByteBuf, JobsPayload> JOBS_CODEC =
+        PacketCodec.of(
+            (payload, buf) -> {
+                java.util.List<String> rows = payload.rows() == null ? java.util.List.of() : payload.rows();
+                int n = Math.min(rows.size(), MAX_JOBS);
+                buf.writeInt(n);
+                for (int i = 0; i < n; i++) buf.writeString(rows.get(i) == null ? "" : rows.get(i), 256);
+                buf.writeInt(payload.waiting());
+                buf.writeInt(payload.msptHundredths());
+            },
+            buf -> {
+                try {
+                    int n = Math.max(0, Math.min(MAX_JOBS, buf.readInt()));
+                    java.util.List<String> rows = new java.util.ArrayList<>(n);
+                    for (int i = 0; i < n; i++) rows.add(buf.readString(256));
+                    return new JobsPayload(rows, buf.readInt(), buf.readInt());
+                } catch (Throwable t) {
+                    return new JobsPayload(java.util.List.of(), 0, 0);
+                }
+            }
+        );
+
+    public record JobsPayload(java.util.List<String> rows, int waiting, int msptHundredths) implements CustomPayload {
+        @Override public Id<? extends CustomPayload> getId() { return JOBS_ID; }
+    }
+
     // ── World rules ─────────────────────────────────────────────────────────
     // The world panel's rules as "name=value", so its levers show where each one stands.
 

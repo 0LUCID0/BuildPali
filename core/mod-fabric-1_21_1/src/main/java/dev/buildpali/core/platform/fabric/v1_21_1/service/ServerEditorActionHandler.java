@@ -140,6 +140,27 @@ public final class ServerEditorActionHandler {
         if ("rule".equals(what)) sendWorldRules(player);
     }
 
+    /** The job monitor's rows and the server's tick time. */
+    private static void sendJobs(ServerPlayerEntity player) {
+        var queue = dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.getOrCreate(player.getUuidAsString());
+        java.util.List<String> rows = new java.util.ArrayList<>();
+        for (var j : queue.jobs()) {
+            double seconds = Math.max(0.001, j.elapsedMs() / 1000.0);
+            String name = j.name() == null ? "" : j.name().replace('\t', ' ');
+            if (name.length() > 160) name = name.substring(0, 160);
+            rows.add(j.number() + "\t" + name + "\t" + (int) Math.round(j.progress()) + "\t" + j.completed()
+                + "\t" + j.total() + "\t" + j.paused() + "\t" + Math.round(j.completed() / seconds));
+        }
+        var server = player.getServer();
+        int mspt = server == null ? 0 : Math.round(server.getAverageTickTime() * 100f);
+        try {
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                new SelectionCustomPayloads.JobsPayload(rows, queue.getQueuedCount(), mspt));
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "job list send failed", e);
+        }
+    }
+
     /** The world panel's rules as "name=value" (a rule this server lacks is left out). */
     private static void sendWorldRules(ServerPlayerEntity player) {
         var server = player.getServer();
@@ -220,6 +241,11 @@ public final class ServerEditorActionHandler {
                         if (srv != null) srv.getCommandManager().executeWithPrefix(player.getCommandSource(),
                             String.format(java.util.Locale.ROOT, "/tp @s %.3f %.3f %.3f %.2f %.2f", x, y, z, yaw, pitch));
                     } catch (NumberFormatException ignored) { }
+                    return;
+                }
+                // Job monitor: the player's jobs now (not after them: the list is about them)
+                if ("job_list".equals(action)) {
+                    sendJobs(player);
                     return;
                 }
                 // History timeline: what undo and redo would do, after the player's queued edits

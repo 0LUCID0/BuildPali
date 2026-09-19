@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
@@ -16,33 +18,21 @@ import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
 /**
- * ⚡ 비동기 작업 큐 & 성능 대시보드 모달 (BuildPaliJobMonitorModal)
+ * ⚡ 작업 대기열 & 엔진 모니터 (BuildPaliJobMonitorModal): the player's running edit jobs as the
+ * server reports them ({@link JobListStore}, asked twice a second while the modal is drawn), the
+ * server's TPS and the jobs waiting, with pause / resume / cancel per job or for all of them.
  */
 public final class BuildPaliJobMonitorModal {
 
-    public static class JobEntry {
-        public int id;
-        public String name;
-        public int progressPercent;
-        public String speed;
-        public String state;
-
-        public JobEntry(int id, String name, int progressPercent, String speed, String state) {
-            this.id = id;
-            this.name = name;
-            this.progressPercent = progressPercent;
-            this.speed = speed;
-            this.state = state;
-        }
-    }
+    private static final Surface CARD = Surface.flat(0xF0181A20);
 
     private final BuildPaliOwoMainScreen mainScreen;
     private final Runnable onClose;
@@ -51,17 +41,17 @@ public final class BuildPaliJobMonitorModal {
     private FlowLayout jobListContainer;
     private LabelComponent tpsLabel;
     private LabelComponent memLabel;
+    private LabelComponent waitingLabel;
     private LabelComponent statusLabel;
-    private final List<JobEntry> jobs = new ArrayList<>();
     private boolean ignoreFirstBackdropClick = true;
+    /** The store's answer the list shows; a newer one rebuilds it. */
+    private long shownVersion = -1;
+    private long statsShownMs = 0;
 
     public BuildPaliJobMonitorModal(BuildPaliOwoMainScreen mainScreen, Runnable onClose) {
         this.mainScreen = mainScreen;
         this.onClose = onClose;
-
-        jobs.add(new JobEntry(1, Text.translatable("gui.job_monitor.mock.job1").getString(), 78, "52,400 b/s", "RUNNING"));
-        jobs.add(new JobEntry(2, Text.translatable("gui.job_monitor.mock.job2").getString(), 34, "28,100 b/s", "RUNNING"));
-        jobs.add(new JobEntry(3, Text.translatable("gui.job_monitor.mock.job3").getString(), 0, Text.translatable("gui.job_monitor.mock.queued").getString(), "QUEUED"));
+        JobListStore.request();
     }
 
     public FlowLayout buildModal() {
@@ -92,7 +82,11 @@ public final class BuildPaliJobMonitorModal {
         });
 
         FlowLayout root = AdaptiveContainer.autoCard(0.85, 0.85, 520, 720, 360, 480);
-        root.surface(Surface.flat(0xF0181A20));
+        // drawn every frame while open: ask the server again and show a newer answer
+        root.surface((context, component) -> {
+            CARD.draw(context, component);
+            poll();
+        });
         root.padding(Insets.of(12));
         root.mouseDown().subscribe((x, y, btn) -> true);
         root.keyPress().subscribe((keyCode, scanCode, modifiers) -> {
@@ -134,20 +128,17 @@ public final class BuildPaliJobMonitorModal {
         statsRow.gap(12);
         statsRow.verticalAlignment(VerticalAlignment.CENTER);
 
-        tpsLabel = Components.label(Text.translatable("gui.job_monitor.tps", "20.0 / 20.0"));
+        tpsLabel = Components.label(Text.translatable("gui.job_monitor.tps", "…"));
         tpsLabel.color(Color.ofRgb(0x55FF55));
         statsRow.child(w(tpsLabel));
 
-        Runtime rt = Runtime.getRuntime();
-        long usedMb = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024);
-        long maxMb = rt.maxMemory() / (1024 * 1024);
-        memLabel = Components.label(GuiText.tr("gui.job_monitor.memory", usedMb, maxMb));
+        memLabel = Components.label(Text.empty());
         memLabel.color(Color.ofRgb(0x4A90E2));
         statsRow.child(w(memLabel));
 
-        LabelComponent activeThreads = Components.label(GuiText.tr("gui.job_monitor.threads", 4));
-        activeThreads.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
-        statsRow.child(w(activeThreads));
+        waitingLabel = Components.label(Text.empty());
+        waitingLabel.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+        statsRow.child(w(waitingLabel));
 
         root.child(statsRow);
 
@@ -167,9 +158,8 @@ public final class BuildPaliJobMonitorModal {
         footer.gap(6);
 
         ButtonComponent pauseAllBtn = Components.button(Text.literal("⏸️ " + Text.translatable("gui.job_monitor.btn_pause_all").getString()), b -> {
-            dev.buildpali.gui.integration.CommandBuilder.sendJobAllCommand("pause");
-            for (JobEntry j : jobs) j.state = "PAUSED";
-            refreshJobList();
+            CommandBuilder.sendJobAllCommand("pause");
+            JobListStore.request();
             showStatus(Text.translatable("gui.job_monitor.status.paused_all").getString(), 0xFFFF55);
             playClickSound();
         });
@@ -177,9 +167,8 @@ public final class BuildPaliJobMonitorModal {
         footer.child(w(pauseAllBtn));
 
         ButtonComponent resumeAllBtn = Components.button(Text.literal("▶️ " + Text.translatable("gui.job_monitor.btn_resume_all").getString()), b -> {
-            dev.buildpali.gui.integration.CommandBuilder.sendJobAllCommand("resume");
-            for (JobEntry j : jobs) j.state = "RUNNING";
-            refreshJobList();
+            CommandBuilder.sendJobAllCommand("resume");
+            JobListStore.request();
             showStatus(Text.translatable("gui.job_monitor.status.resumed_all").getString(), 0x55FF55);
             playClickSound();
         });
@@ -187,9 +176,8 @@ public final class BuildPaliJobMonitorModal {
         footer.child(w(resumeAllBtn));
 
         ButtonComponent cancelAllBtn = Components.button(Text.literal("❌ " + Text.translatable("gui.job_monitor.btn_cancel_all").getString()), b -> {
-            dev.buildpali.gui.integration.CommandBuilder.sendJobAllCommand("cancel");
-            jobs.clear();
-            refreshJobList();
+            CommandBuilder.sendJobAllCommand("cancel");
+            JobListStore.request();
             showStatus(Text.translatable("gui.job_monitor.status.cancelled_all").getString(), 0xFF5555);
             playClickSound();
         });
@@ -207,17 +195,49 @@ public final class BuildPaliJobMonitorModal {
 
         root.child(footer);
 
+        shownVersion = JobListStore.version();
         refreshJobList();
+        refreshStats();
 
         overlay.child(root);
         UIButtonStyler.apply(overlay);
         return overlay;
     }
 
+    /** Each frame: ask again twice a second; a newer answer (or a second gone) is shown next tick. */
+    private void poll() {
+        JobListStore.requestIfStale(500);
+        long v = JobListStore.version();
+        long now = System.currentTimeMillis();
+        boolean newer = v != shownVersion;
+        if (!newer && now - statsShownMs < 1000) return;
+        shownVersion = v;
+        statsShownMs = now;
+        // not while the tree is being drawn: send queues it (execute would run it right here)
+        MinecraftClient.getInstance().send(() -> {
+            if (newer) refreshJobList();
+            refreshStats();
+        });
+    }
+
+    private void refreshStats() {
+        if (tpsLabel == null) return;
+        double tps = JobListStore.tps();
+        tpsLabel.text(Text.translatable("gui.job_monitor.tps",
+            tps < 0 ? "…" : String.format(Locale.ROOT, "%.1f / 20", tps)));
+        tpsLabel.color(Color.ofRgb(tps < 0 || tps >= 18 ? 0x55FF55 : tps >= 12 ? 0xFFFF55 : 0xFF5555));
+        Runtime rt = Runtime.getRuntime();
+        long usedMb = (rt.totalMemory() - rt.freeMemory()) / (1024 * 1024);
+        long maxMb = rt.maxMemory() / (1024 * 1024);
+        memLabel.text(GuiText.tr("gui.job_monitor.memory", usedMb, maxMb));
+        waitingLabel.text(GuiText.tr("gui.job_monitor.waiting", JobListStore.waiting()));
+    }
+
     private void refreshJobList() {
         if (jobListContainer == null) return;
         jobListContainer.clearChildren();
 
+        List<JobListStore.Job> jobs = JobListStore.jobs();
         if (jobs.isEmpty()) {
             LabelComponent empty = Components.label(Text.translatable("gui.job_monitor.empty_jobs"));
             empty.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
@@ -226,59 +246,55 @@ public final class BuildPaliJobMonitorModal {
             return;
         }
 
-        for (int i = 0; i < jobs.size(); i++) {
-            final int index = i;
-            JobEntry job = jobs.get(i);
+        for (JobListStore.Job job : jobs) {
+            String number = String.valueOf(job.number());
 
             FlowLayout card = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
             card.surface(Surface.flat(0x35101520));
             card.padding(Insets.of(6));
             card.margins(Insets.bottom(2));
 
-            // 상단 줄: ID, 이름, 상태 배지, 속도
+            // 상단 줄: 번호, 이름, 상태 배지, 속도
             FlowLayout row1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
             row1.verticalAlignment(VerticalAlignment.CENTER);
             row1.gap(6);
 
-            LabelComponent idLbl = Components.label(Text.literal("#" + job.id));
+            LabelComponent idLbl = Components.label(Text.literal("#" + number));
             idLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.ACCENT)));
             row1.child(w(idLbl));
 
-            LabelComponent nameLbl = Components.label(Text.literal(job.name));
+            LabelComponent nameLbl = Components.label(Text.literal(job.name()));
             nameLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT)));
-            size(nameLbl, Sizing.fixed(280), Sizing.fixed(16));
+            size(nameLbl, Sizing.fixed(260), Sizing.fixed(16));
             row1.child(w(nameLbl));
 
-            LabelComponent stateBadge = Components.label(Text.literal("[" + job.state + "]"));
-            stateBadge.color(Color.ofRgb("RUNNING".equals(job.state) ? 0x55FF55 : "PAUSED".equals(job.state) ? 0xFFFF55 : 0xAAAAAA));
+            LabelComponent stateBadge = Components.label(Text.literal("[").append(Text.translatable(
+                job.paused() ? "gui.job_monitor.state.paused" : "gui.job_monitor.state.running")).append("]"));
+            stateBadge.color(Color.ofRgb(job.paused() ? 0xFFFF55 : 0x55FF55));
             row1.child(w(stateBadge));
 
-            LabelComponent speedLbl = Components.label(Text.literal(job.speed));
+            LabelComponent speedLbl = Components.label(GuiText.tr("gui.job_monitor.rate", job.blocksPerSecond()));
             speedLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
             row1.child(w(speedLbl));
 
             FlowLayout r1Spacer = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(1));
             row1.child(w(r1Spacer));
 
-            ButtonComponent pauseBtn = Components.button(Text.literal("PAUSED".equals(job.state) ? ("▶ " + Text.translatable("gui.job_monitor.btn_resume").getString()) : ("⏸ " + Text.translatable("gui.job_monitor.btn_pause").getString())), b -> {
-                if ("PAUSED".equals(job.state)) {
-                    dev.buildpali.gui.integration.CommandBuilder.sendJobResumeCommand(String.valueOf(job.id));
-                    job.state = "RUNNING";
-                } else {
-                    dev.buildpali.gui.integration.CommandBuilder.sendJobPauseCommand(String.valueOf(job.id));
-                    job.state = "PAUSED";
-                }
-                refreshJobList();
+            ButtonComponent pauseBtn = Components.button(Text.literal(job.paused()
+                    ? "▶ " + Text.translatable("gui.job_monitor.btn_resume").getString()
+                    : "⏸ " + Text.translatable("gui.job_monitor.btn_pause").getString()), b -> {
+                if (job.paused()) CommandBuilder.sendJobResumeCommand(number);
+                else CommandBuilder.sendJobPauseCommand(number);
+                JobListStore.request();
                 playClickSound();
             });
             size(pauseBtn, Sizing.content(), Sizing.fixed(18));
             row1.child(w(pauseBtn));
 
             ButtonComponent cancelBtn = Components.button(Text.literal("✕ " + Text.translatable("gui.job_monitor.btn_cancel").getString()), b -> {
-                dev.buildpali.gui.integration.CommandBuilder.sendJobCancelCommand(String.valueOf(job.id));
-                jobs.remove(index);
-                refreshJobList();
-                showStatus(Text.translatable("gui.job_monitor.status.job_cancelled", job.id).getString(), 0xFF5555);
+                CommandBuilder.sendJobCancelCommand(number);
+                JobListStore.request();
+                showStatus(Text.translatable("gui.job_monitor.status.job_cancelled", number).getString(), 0xFF5555);
                 playClickSound();
             });
             size(cancelBtn, Sizing.content(), Sizing.fixed(18));
@@ -286,15 +302,19 @@ public final class BuildPaliJobMonitorModal {
 
             card.child(row1);
 
-            // 하단 줄: 프로그레스 바
+            // 하단 줄: 진행 막대 (완료/전체)
             FlowLayout barWrapper = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(8));
             barWrapper.surface(Surface.flat(0x50000000));
             barWrapper.margins(Insets.top(4));
 
-            FlowLayout barFill = Containers.horizontalFlow(Sizing.fill(job.progressPercent), Sizing.fill(100));
-            barFill.surface(Surface.flat("RUNNING".equals(job.state) ? 0xFF4A90E2 : 0xFF888888));
+            FlowLayout barFill = Containers.horizontalFlow(Sizing.fill(Math.max(0, Math.min(100, job.percent()))), Sizing.fill(100));
+            barFill.surface(Surface.flat(job.paused() ? 0xFF888888 : 0xFF4A90E2));
             barWrapper.child(barFill);
             card.child(barWrapper);
+
+            LabelComponent countLbl = Components.label(GuiText.tr("gui.job_monitor.progress", job.completed(), job.total(), job.percent()));
+            countLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
+            card.child(w(countLbl));
 
             jobListContainer.child(card);
         }

@@ -41,6 +41,7 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.CapabilityState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.HistoryListStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SchematicListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
@@ -124,6 +125,8 @@ public final class EditorInteractionTestHarness {
     private static int timer = 0;
     private static int waitTicks = 0;
     private static int rulesPressed = 0;
+    private static String jobsSeen = "";
+    private static boolean jobsModalShowsResume = false;
     private static long rulesVersionAtAct = 0;
     /** world.block_rules: each World-panel lever's label key and the side it is flipped to. */
     private static final String[][] RULE_LEVERS = {
@@ -8247,6 +8250,55 @@ public final class EditorInteractionTestHarness {
                 } catch (Throwable t) {
                     return "SOFT biome check errored: " + t;
                 }
+            }, 1));
+
+        // 작업 모니터 — Gemini 의 모달은 가짜 작업 세 개와 고정 TPS 20.0 을 보여 주고, 버튼은 없는 명령을 보냈다.
+        //     이제 서버의 작업 목록: 바닐라 배치로 큰 상자를 채우는 작업을 서버에서 멈춰 두고 모니터를 열면, 그 작업이
+        //     '일시 정지됨'과 [재개] 버튼으로 보여야 하고 TPS 가 들어와야 한다. [재개] 버튼 경로로 다시 돌린다.
+        //     (위쪽 큰 상자라 다른 케이스에 그늘을 드리우지 않게 맨 마지막 케이스)
+        CASES.add(new Case("jobs.monitor_live", 193,
+            () -> {
+                jobsSeen = "";
+                jobsModalShowsResume = false;
+                runCommand("util fast off");   // vanilla placement: the job lasts over a second
+            },
+            () -> {
+                BlockPos r = regionMin(193);
+                int yLo = r.getY() + 14, yHi = Math.min(319, yLo + 59);
+                GuiEditorPackets.selectPos(1, new BlockPos(r.getX() - 20, yLo, r.getZ() - 20));
+                GuiEditorPackets.selectPos(2, new BlockPos(r.getX() + 79, yHi, r.getZ() + 79));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                JobListStore.request();
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.openJobMonitorModal();
+            },
+            // the job is running: pause it as soon as the server lists it
+            () -> {
+                JobListStore.requestIfStale(50);
+                if (JobListStore.jobs().isEmpty()) return false;
+                runCommand("sys job pause all");
+                return true;
+            },
+            () -> {
+                var jobs = JobListStore.jobs();
+                double tps = JobListStore.tps();
+                var job = jobs.isEmpty() ? null : jobs.get(0);
+                jobsSeen = job == null ? "none" : "#" + job.number() + " " + job.completed() + "/" + job.total()
+                    + (job.paused() ? " paused" : " running");
+                String resume = "▶ " + Text.translatable("gui.job_monitor.btn_resume").getString();
+                var resumeBtn = findButton(resume);
+                jobsModalShowsResume = resumeBtn != null;
+                // the button's own path resumes it
+                if (resumeBtn != null) resumeBtn.onPress();
+                else if (job != null) CommandBuilder.sendJobResumeCommand(String.valueOf(job.number()));
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.closeJobMonitorModal();
+                runCommand("util fast on");
+                boolean ok = job != null && job.paused() && job.total() > 100_000 && tps > 0 && jobsModalShowsResume;
+                return (ok ? "PASS the monitor listed the server's job (" : "FAIL listed ") + jobsSeen
+                    + ", TPS " + String.format(java.util.Locale.ROOT, "%.1f", tps)
+                    + (jobsModalShowsResume ? ", with its Resume button" : ", no Resume button in the modal")
+                    + (ok ? "); resumed from that button" : "");
             }, 1));
     }
 

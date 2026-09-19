@@ -303,6 +303,11 @@ public final class GuiEditorPackets {
         send("op", "cap_tinker", sneaking ? "sneak" : "", "", 1, 1, pos, "");
     }
 
+    /** Ask for the player's jobs and the server's tick time (answered at once). */
+    public static void jobList() {
+        send("op", "job_list", "", "", 1, 1, BlockPos.ORIGIN, "");
+    }
+
     /** Ask for the history view's rows (answered after the player's queued edits). */
     public static void historyList() {
         send("op", "history_list", "", "", 1, 1, BlockPos.ORIGIN, "");
