@@ -20,6 +20,17 @@ public final class BlockColorHelper {
     public static int getColor(String blockId) {
         if (blockId == null || blockId.isEmpty()) return 0xFF555555;
         String id = blockId.replace("minecraft:", "").toLowerCase();
+        // a real block: its texture's colour; the name rules below are the fallback
+        try {
+            net.minecraft.util.Identifier key = net.minecraft.util.Identifier.tryParse(
+                blockId.contains(":") ? blockId.toLowerCase() : "minecraft:" + id);
+            if (key != null && net.minecraft.registry.Registries.BLOCK.containsId(key)) {
+                int tex = BlockTextureColors.color(net.minecraft.registry.Registries.BLOCK.get(key));
+                if (tex >= 0) return 0xFF000000 | tex;
+            }
+        } catch (Throwable ignored) {
+            // no game running (a unit test): the name rules
+        }
 
         // 돌류
         if (id.contains("stone") || id.contains("cobble") || id.contains("andesite")

@@ -45,18 +45,18 @@ public class MonitoringPanelView {
         FlowLayout jobBtnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         jobBtnRow.gap(2);
         var pauseAll = Components.button(Text.literal("⏸ ").append(Text.translatable("gui.panel.monitor.pause_all")), b -> {
-            CommandBuilder.sendCommand("job pause all");
-            EditorState.get().showToast("Paused all jobs", false);
+            CommandBuilder.sendJobAllCommand("pause");
+            EditorState.get().showToast(Text.translatable("gui.job_monitor.status.paused_all").getString(), false);
         });
         size(pauseAll, Sizing.expand(33), Sizing.fixed(18));
         var resumeAll = Components.button(Text.literal("▶ ").append(Text.translatable("gui.panel.monitor.resume_all")), b -> {
-            CommandBuilder.sendCommand("job resume all");
-            EditorState.get().showToast("Resumed all jobs", false);
+            CommandBuilder.sendJobAllCommand("resume");
+            EditorState.get().showToast(Text.translatable("gui.job_monitor.status.resumed_all").getString(), false);
         });
         size(resumeAll, Sizing.expand(33), Sizing.fixed(18));
         var cancelAll = Components.button(Text.literal("✕ ").append(Text.translatable("gui.panel.monitor.cancel_all")), b -> {
-            CommandBuilder.sendCommand("job cancel all");
-            EditorState.get().showToast("Cancelled all jobs", false);
+            CommandBuilder.sendJobAllCommand("cancel");
+            EditorState.get().showToast(Text.translatable("gui.job_monitor.status.cancelled_all").getString(), false);
         });
         size(cancelAll, Sizing.expand(34), Sizing.fixed(18));
         jobBtnRow.child(w(pauseAll));
@@ -100,19 +100,19 @@ public class MonitoringPanelView {
             actCtrlRow.gap(2);
             var stepBtn = Components.button(Text.literal("⏯ ").append(Text.translatable("gui.panel.monitor.step_one")), b -> {
                 ActionSequenceStore.executeStep(activeSeq, 0, mainScreen);
-                EditorState.get().showToast("Step 1 executed", false);
+                EditorState.get().showToast(GuiText.tr("gui.action_studio.status_step", 1, activeSeq.getActions().size()).getString(), false);
             });
             size(stepBtn, Sizing.expand(33), Sizing.fixed(18));
             var runBtn = Components.button(Text.literal("▶ ").append(Text.translatable("gui.panel.monitor.run_all")), b -> {
                 int count = ActionSequenceStore.executeAll(activeSeq, mainScreen);
-                EditorState.get().showToast("Executed " + count + " actions", false);
+                EditorState.get().showToast(GuiText.tr("gui.action_studio.status_all", count).getString(), false);
             });
             size(runBtn, Sizing.expand(33), Sizing.fixed(18));
             var recBtn = Components.button(Text.literal(ActionSequenceStore.isRecording() ? ("⏹ " + Text.translatable("gui.panel.monitor.rec_stop").getString()) : ("🔴 " + Text.translatable("gui.panel.monitor.rec_start").getString())), b -> {
                 boolean r = !ActionSequenceStore.isRecording();
                 ActionSequenceStore.setRecording(r);
                 b.setMessage(Text.literal(r ? ("⏹ " + Text.translatable("gui.panel.monitor.rec_stop").getString()) : ("🔴 " + Text.translatable("gui.panel.monitor.rec_start").getString())));
-                EditorState.get().showToast(r ? "Action recording started" : "Action recording stopped", false);
+                EditorState.get().showToast(Text.translatable(r ? "gui.action_studio.status_recording" : "gui.action_studio.status_rec_done").getString(), false);
             });
             size(recBtn, Sizing.expand(34), Sizing.fixed(18));
             actCtrlRow.child(w(stepBtn));

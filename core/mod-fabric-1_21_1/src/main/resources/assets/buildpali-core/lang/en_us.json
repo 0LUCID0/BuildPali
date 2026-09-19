@@ -214,6 +214,7 @@
   "help.syntax.pattern.21": "#hotbar|a random block from your hotbar (FAWE)",
   "help.syntax.pattern.22": "$desert  #biome[desert]|sets the biome, leaves the block (FAWE)",
   "help.syntax.pattern.23": "#perlin[0.05](a,b)  #scatter[0.3](a)  %2%grass_block|noise / scatter / top layers (BP)",
+  "help.syntax.pattern.24": "#gradient[y][a,b,c]  [-y]  [radial]  [..][dither]|bands across the selection, edges blended with dither; [60][80]: a range instead (BP, as Axiom's Gradient Painter)",
   "help.cmd.schem.delete": "Delete schematic",
   "help.cmd.brush.smooth": "Smooth brush",
   "help.cmd.brush.set": "Set brush (places the pattern)",

@@ -355,14 +355,14 @@ public final class BuildPaliScatterStudioModal {
     private void applyScatter() {
         if (items.isEmpty()) return;
 
-        StringBuilder patternSb = new StringBuilder();
-        for (int i = 0; i < items.size(); i++) {
-            if (i > 0) patternSb.append(",");
-            patternSb.append(items.get(i).weight).append("%").append(items.get(i).blockId);
+        java.util.List<String> blocks = new java.util.ArrayList<>();
+        java.util.List<Integer> weights = new java.util.ArrayList<>();
+        for (var item : items) {
+            blocks.add(item.blockId);
+            weights.add(item.weight);
         }
-
-        String cmd = "/bp edit overlay " + patternSb;
-        mainScreen.sendPaletteCommand(cmd);
+        dev.buildpali.gui.integration.EditCommandHelper.sendScatterCommand(blocks, weights,
+            surfaceMaskBox == null ? "" : surfaceMaskBox.getText());
         showStatus(GuiText.tr("gui.scatter_modal.status.applied", items.size()).getString(), 0x55FF55);
     }
 

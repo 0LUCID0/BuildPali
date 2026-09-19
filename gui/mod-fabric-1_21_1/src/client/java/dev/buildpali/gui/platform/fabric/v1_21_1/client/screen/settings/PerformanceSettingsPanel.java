@@ -188,12 +188,9 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         btnRow.verticalAlignment(VerticalAlignment.CENTER);
 
         var connectBtn = Components.button(Text.translatable("gui.settings.perf.bridge.connect"), b -> {
-            String url = urlBox.getText().trim();
-            if (url.isEmpty()) url = "ws://localhost:3000";
-            dev.buildpali.gui.integration.GuiEditorPackets.bpCommand("bp sys bridge connect " + url);
+            dev.buildpali.gui.integration.CommandBuilder.sendBridgeConnectCommand(urlBox.getText());
             MinecraftClient.getInstance().getSoundManager().play(
                 PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            EditorState.get().showToast("Bridge connecting to " + url, false);
         });
         size(connectBtn, Sizing.fixed(70), Sizing.fixed(18));
         connectBtn.renderer(ButtonComponent.Renderer.flat(0xFF4A9EFF, 0xFF357ABD, 0xFF222224));
@@ -201,10 +198,9 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         btnRow.child(w(connectBtn));
 
         var disconnectBtn = Components.button(Text.translatable("gui.settings.perf.bridge.disconnect"), b -> {
-            dev.buildpali.gui.integration.GuiEditorPackets.bpCommand("bp sys bridge disconnect");
+            dev.buildpali.gui.integration.CommandBuilder.sendBridgeDisconnectCommand();
             MinecraftClient.getInstance().getSoundManager().play(
                 PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-            EditorState.get().showToast("Bridge disconnected", false);
         });
         size(disconnectBtn, Sizing.fixed(80), Sizing.fixed(18));
         disconnectBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF1A1A1A));

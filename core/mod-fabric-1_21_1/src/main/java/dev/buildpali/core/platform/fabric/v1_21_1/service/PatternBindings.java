@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import dev.buildpali.api.clipboard.ClipboardBlockEntry;
 import dev.buildpali.core.logic.edit.pattern.HotbarPattern;
+import dev.buildpali.core.logic.edit.PlayerEditState;
 
 /**
  * Binds what per-player patterns read before an edit: the block in hand ({@code hand},
@@ -46,6 +47,10 @@ public final class PatternBindings {
             }
         }
         HotbarPattern.bind(id, hotbar);
+        // #gradient runs across the selection box
+        SelectionService sel = BuildPaliCoreFabricMod.getPlayerSelection(id);
+        if (sel != null && sel.isComplete()) PlayerEditState.bindSelection(id, sel.getMin(), sel.getMax());
+        else PlayerEditState.bindSelection(id, null, null);
 
         Clipboard cb = BuildPaliCoreFabricMod.getPlayerClipboard(id);
         if (cb == null || cb.getBlockCount() == 0) {

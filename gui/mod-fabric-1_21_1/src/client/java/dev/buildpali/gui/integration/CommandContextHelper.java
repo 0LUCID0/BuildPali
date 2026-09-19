@@ -59,6 +59,15 @@ public final class CommandContextHelper {
     }
 
     /**
+     * A pattern or mask as one command word: whitespace and control characters go, everything
+     * the syntax uses stays ({@code 50%stone,30%dirt}, {@code ^stairs}, {@code #existing},
+     * {@code oak_stairs[facing=east]}). {@link #sanitizeCommandToken} is for names and ids only.
+     */
+    public static String patternToken(String input) {
+        return input == null ? "" : input.replaceAll("[\\s\\p{Cntrl}]+", "");
+    }
+
+    /**
      * Sends a raw BuildPali command to the connected server.
      */
     public static void sendCommand(String command) {

@@ -664,7 +664,13 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         String normalized = command == null ? "" : command.trim();
         if (normalized.startsWith("/")) normalized = normalized.substring(1);
         if (normalized.isEmpty()) return;
-        this.client.player.networkHandler.sendChatCommand(normalized);
+        // a /bp line goes as the editor packet like every other GUI action; only a vanilla command
+        // (tp, summon typed into the palette) is sent as a chat command
+        if (normalized.startsWith("bp ")) {
+            dev.buildpali.gui.integration.GuiEditorPackets.bpCommand(normalized.substring(3));
+        } else {
+            this.client.player.networkHandler.sendChatCommand(normalized);
+        }
         this.client.player.sendMessage(Text.literal("[BuildPali] /" + normalized), true);
     }
 

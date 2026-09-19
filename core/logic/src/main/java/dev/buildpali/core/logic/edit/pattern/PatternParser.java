@@ -171,6 +171,9 @@ public class PatternParser {
         // Check if it's a multi-block pattern
         String[] parts = splitTopLevel(trimmed);
         if (parts.length == 1) {
+            // "50%stone" alone is a list of one (WorldEdit): always that block
+            java.util.regex.Matcher weighted = SINGLE_WEIGHTED.matcher(trimmed);
+            if (weighted.matches()) return parse(weighted.group(1), blockResolver);
             // Single block pattern (may carry a state: oak_stairs[facing=east,half=bottom])
             Block block = blockResolver.resolve(trimmed);
             if (block == null) {
@@ -235,6 +238,9 @@ public class PatternParser {
         return s.toLowerCase(java.util.Locale.ROOT);
     }
 
+    /** A weight in front of a single entry: 50%stone. */
+    private static final java.util.regex.Pattern SINGLE_WEIGHTED = java.util.regex.Pattern.compile(
+        "\\d+(?:\\.\\d+)?%(.+)");
     /** #clipboard or #copy, with an optional @[x,y,z] offset. */
     private static final java.util.regex.Pattern CLIPBOARD = java.util.regex.Pattern.compile(
         "#(?:clipboard|copy)(?:@\\[\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*])?",

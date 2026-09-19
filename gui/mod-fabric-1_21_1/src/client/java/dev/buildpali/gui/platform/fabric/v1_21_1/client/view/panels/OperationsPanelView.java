@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
 import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.deform.DeformStudioSection;
@@ -100,7 +101,7 @@ public class OperationsPanelView {
                 String from = fromBox.getText().trim();
                 String to = toBox.getText().trim();
                 if (replaceRadius[0] > 0) {
-                    CommandBuilder.sendCommand("replace " + replaceRadius[0] + " " + from + " " + to);
+                    EditCommandHelper.sendReplaceNearCommand(replaceRadius[0], from, to, CommandContextHelper.getCrosshairTarget());
                 } else {
                     CommandBuilder.sendReplaceCommand(from, to);
                 }
@@ -109,7 +110,7 @@ public class OperationsPanelView {
                 String to = toBox.getText().trim();
                 String typeTo = to.startsWith("^") ? to : "^" + to;
                 if (replaceRadius[0] > 0) {
-                    CommandBuilder.sendCommand("replace " + replaceRadius[0] + " " + fromBox.getText().trim() + " " + typeTo);
+                    EditCommandHelper.sendReplaceNearCommand(replaceRadius[0], fromBox.getText().trim(), typeTo, CommandContextHelper.getCrosshairTarget());
                 } else {
                     CommandBuilder.sendReplaceCommand(fromBox.getText().trim(), typeTo);
                 }
@@ -129,11 +130,12 @@ public class OperationsPanelView {
 
         // ── 환경 및 생태계 (Environment & Nature) ──
         content.child(sectionHeader(Text.translatable("gui.panel.edit.nature_header").getString()));
-        final double[] floraDensity = {0.5};
-        content.child(buildSliderRow(Text.translatable("gui.panel.edit.flora_density").getString(), 10, 100, 50, v -> floraDensity[0] = v / 100.0));
+        // percent, as /bp edit flora takes it; a forest takes a tenth of it (50 -> 5 %, forest's own default)
+        final int[] floraDensity = {50};
+        content.child(buildSliderRow(Text.translatable("gui.panel.edit.flora_density").getString(), 10, 100, 50, v -> floraDensity[0] = v));
         content.child(halfBtnRow(
             Text.translatable("gui.panel.edit.btn_flora").getString(), b -> CommandBuilder.sendFloraCommand(floraDensity[0]),
-            Text.translatable("gui.panel.edit.btn_forest").getString(), b -> CommandBuilder.sendForestCommand("oak", floraDensity[0])
+            Text.translatable("gui.panel.edit.btn_forest").getString(), b -> CommandBuilder.sendForestCommand("oak", floraDensity[0] / 10.0)
         ));
         content.child(halfBtnRow(
             Text.translatable("gui.panel.edit.btn_green").getString(), b -> CommandBuilder.sendGreenCommand(),

@@ -61,6 +61,64 @@ public final class EditCommandHelper {
         GuiEditorPackets.op("deform", expr);
     }
 
+    /** The #gradient pattern for {@code stops} along {@code axis} (x|y|z|radial, - to reverse). */
+    public static String gradientPattern(String axis, java.util.List<String> stops, boolean dither) {
+        StringBuilder list = new StringBuilder();
+        for (String s : stops) {
+            String id = CommandContextHelper.patternToken(s);
+            if (id.isEmpty()) continue;
+            if (list.length() > 0) list.append(',');
+            list.append(id.startsWith("minecraft:") ? id.substring(10) : id);
+        }
+        String a = axis == null || axis.isBlank() ? "y" : axis.trim();
+        return "#gradient[" + a + "][" + list + "]" + (dither ? "[dither]" : "");
+    }
+
+    /**
+     * A gradient over the selection (Axiom's Gradient Painter): {@code fill} sets every block of
+     * the box, otherwise only the blocks already there are repainted.
+     */
+    public static void sendGradientCommand(String axis, java.util.List<String> stops, boolean dither, boolean fill) {
+        if (stops == null || stops.size() < 2) {
+            EditorState.get().showToast(Text.translatable("gui.toast.gradient_too_few").getString(), true);
+            return;
+        }
+        String pattern = gradientPattern(axis, stops, dither);
+        if (pattern.length() > 256) {
+            EditorState.get().showToast(Text.translatable("gui.toast.gradient_too_long").getString(), true);
+            return;
+        }
+        if (fill) GuiEditorPackets.op("set", pattern);
+        else GuiEditorPackets.op("replace", pattern, 1, "", "#existing");
+        EditorState.get().showToast(GuiText.tr(fill ? "gui.toast.gradient_filled" : "gui.toast.gradient_painted",
+            stops.size()).getString(), false);
+    }
+
+    /**
+     * Scatter: {@code blocks} (weighted) laid on the selection's surface, only where the block
+     * beneath is one of {@code surface} (blank: anywhere). The surface goes into the pattern
+     * ({@code #mask[>surface][list]}), so no mask is left set for later edits.
+     */
+    public static void sendScatterCommand(java.util.List<String> blocks, java.util.List<Integer> weights, String surface) {
+        StringBuilder list = new StringBuilder();
+        for (int i = 0; i < blocks.size(); i++) {
+            String id = CommandContextHelper.patternToken(blocks.get(i));
+            if (id.isEmpty()) continue;
+            if (list.length() > 0) list.append(',');
+            int w = weights != null && i < weights.size() ? Math.max(1, weights.get(i)) : 1;
+            list.append(w).append('%').append(id.startsWith("minecraft:") ? id.substring(10) : id);
+        }
+        if (list.length() == 0) return;
+        String under = CommandContextHelper.patternToken(surface);
+        String pattern = under.isEmpty() ? list.toString() : "#mask[>" + under + "][" + list + "]";
+        if (pattern.length() > 256) {
+            EditorState.get().showToast(Text.translatable("gui.toast.pattern_too_long").getString(), true);
+            return;
+        }
+        GuiEditorPackets.op("overlay", pattern);
+        EditorState.get().showToast(GuiText.tr("gui.scatter_modal.status.applied", blocks.size()).getString(), false);
+    }
+
     public static void sendSetCommand(String pattern) {
         GuiEditorPackets.op("set", pattern);
     }
@@ -125,33 +183,35 @@ public final class EditCommandHelper {
     }
 
     public static void sendOutlineCommand(String block) {
-        GuiEditorPackets.bpCommand("edit outline " + CommandContextHelper.sanitizeCommandToken(block));
+        GuiEditorPackets.bpCommand("edit outline " + CommandContextHelper.patternToken(block));
         EditorState.get().showToast(Text.translatable("gui.toast.edit.outline", block).getString(), false);
     }
 
     public static void sendCenterCommand(String block) {
-        GuiEditorPackets.bpCommand("edit center " + CommandContextHelper.sanitizeCommandToken(block));
+        GuiEditorPackets.bpCommand("edit center " + CommandContextHelper.patternToken(block));
         EditorState.get().showToast(Text.translatable("gui.toast.edit.center", block).getString(), false);
     }
 
     public static void sendSwapCommand(String b1, String b2) {
-        GuiEditorPackets.bpCommand("edit swap " + CommandContextHelper.sanitizeCommandToken(b1) + " " + CommandContextHelper.sanitizeCommandToken(b2));
+        GuiEditorPackets.bpCommand("edit swap " + CommandContextHelper.patternToken(b1) + " " + CommandContextHelper.patternToken(b2));
         EditorState.get().showToast(Text.translatable("gui.toast.edit.swap", b1, b2).getString(), false);
     }
 
     public static void sendRemapCommand(String from, String to) {
         if (from != null && from.contains(">")) {
-            GuiEditorPackets.bpCommand("edit remap " + CommandContextHelper.sanitizeCommandToken(from));
+            GuiEditorPackets.bpCommand("edit remap " + CommandContextHelper.patternToken(from));
             EditorState.get().showToast(Text.translatable("gui.toast.edit.remap", from.trim(), "").getString(), false);
             return;
         }
-        GuiEditorPackets.bpCommand("edit remap " + CommandContextHelper.sanitizeCommandToken(from) + " " + CommandContextHelper.sanitizeCommandToken(to));
+        GuiEditorPackets.bpCommand("edit remap " + CommandContextHelper.patternToken(from) + " " + CommandContextHelper.patternToken(to));
         EditorState.get().showToast(Text.translatable("gui.toast.edit.remap", from, to).getString(), false);
     }
 
-    public static void sendFloraCommand(double density) {
-        GuiEditorPackets.bpCommand("edit flora " + density);
-        EditorState.get().showToast(GuiText.tr("gui.toast.edit.flora", density).getString(), false);
+    /** Flora over the selection; {@code percent} of the surface (1-100, whole). */
+    public static void sendFloraCommand(double percent) {
+        int pct = (int) Math.max(1, Math.min(100, Math.round(percent)));
+        GuiEditorPackets.bpCommand("edit flora " + pct);
+        EditorState.get().showToast(GuiText.tr("gui.toast.edit.flora", pct).getString(), false);
     }
 
     public static void sendForestCommand(String treeType, double density) {
@@ -175,7 +235,7 @@ public final class EditCommandHelper {
     }
 
     public static void sendLayCommand(String pattern) {
-        GuiEditorPackets.bpCommand("edit lay " + CommandContextHelper.sanitizeCommandToken(pattern));
+        GuiEditorPackets.bpCommand("edit lay " + CommandContextHelper.patternToken(pattern));
         EditorState.get().showToast(Text.translatable("gui.toast.edit.lay", pattern).getString(), false);
     }
 
@@ -215,12 +275,18 @@ public final class EditCommandHelper {
     }
 
     public static void sendRemoveNearCommand(String block, int radius) {
-        GuiEditorPackets.bpCommand("util removenear " + CommandContextHelper.sanitizeCommandToken(block) + " " + radius);
+        GuiEditorPackets.bpCommand("util removenear " + CommandContextHelper.patternToken(block) + " " + radius);
         EditorState.get().showToast(GuiText.tr("gui.toast.edit.removenear", block, radius).getString(), false);
     }
 
     public static void sendReplaceNearCommand(int radius, String from, String to) {
-        GuiEditorPackets.bpCommand("util replacenear " + radius + " " + CommandContextHelper.sanitizeCommandToken(from) + " " + CommandContextHelper.sanitizeCommandToken(to));
+        sendReplaceNearCommand(radius, from, to, null);
+    }
+
+    /** WorldEdit's //replacenear: within {@code radius} of {@code center} (null: of the player). */
+    public static void sendReplaceNearCommand(int radius, String from, String to, BlockPos center) {
+        String at = center == null ? "" : " " + center.getX() + " " + center.getY() + " " + center.getZ();
+        GuiEditorPackets.bpCommand("util replacenear " + radius + " " + CommandContextHelper.patternToken(from) + " " + CommandContextHelper.patternToken(to) + at);
         EditorState.get().showToast(GuiText.tr("gui.toast.edit.replacenear", from, to, radius).getString(), false);
     }
 }

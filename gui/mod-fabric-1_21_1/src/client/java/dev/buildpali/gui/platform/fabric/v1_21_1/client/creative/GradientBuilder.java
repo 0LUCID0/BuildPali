@@ -88,7 +88,7 @@ public class GradientBuilder {
     private static Block findClosestBlock(int r, int g, int b, ColorFilterSystem.MaterialType filterMaterial) {
         BlockColorData targetColor = new BlockColorData(r, g, b, filterMaterial);
 
-        return Registries.BLOCK.stream()
+        return dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColors.buildingBlocks().stream()
             .filter(block -> {
                 String id = Registries.BLOCK.getId(block).getPath();
                 if (id.equals("air") || id.equals("cave_air") || id.equals("void_air")) return false;
@@ -182,7 +182,7 @@ public class GradientBuilder {
      * 밝기 기반 그라데이션 (어두움 -> 밝음)
      */
     public static GradientResult buildBrightnessGradient(ColorFilterSystem.MaterialType material, int steps) {
-        List<Block> allBlocks = Registries.BLOCK.stream()
+        List<Block> allBlocks = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColors.buildingBlocks().stream()
             .filter(block -> {
                 String id = Registries.BLOCK.getId(block).getPath();
                 if (id.equals("air") || id.equals("cave_air") || id.equals("void_air")) return false;

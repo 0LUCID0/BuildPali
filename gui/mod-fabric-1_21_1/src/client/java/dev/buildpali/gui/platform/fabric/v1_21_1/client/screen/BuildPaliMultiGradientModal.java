@@ -417,15 +417,12 @@ public final class BuildPaliMultiGradientModal {
 
     private void applyGradient() {
         if (stops.isEmpty()) return;
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < stops.size(); i++) {
-            if (i > 0) sb.append(",");
-            sb.append(stops.get(i).blockId);
-        }
-        String axisFlag = selectedAxis.getCommandArg();
-        String cmd = "/bp edit gradient " + axisFlag + " " + sb + (useNoiseDithering ? " -d" : "");
-        mainScreen.sendPaletteCommand(cmd);
-        showStatus(Text.translatable("gui.multi_gradient.status.applied", sb.toString()), 0x55FF55);
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        for (GradientStop stop : stops) ids.add(stop.blockId);
+        // the selection's blocks repainted along the axis (Axiom's Gradient Painter), as #gradient
+        dev.buildpali.gui.integration.EditCommandHelper.sendGradientCommand(
+            selectedAxis.getCommandArg(), ids, useNoiseDithering, false);
+        showStatus(Text.translatable("gui.multi_gradient.status.applied", String.join(",", ids)), 0x55FF55);
     }
 
     private void showStatus(Text text, int colorRgb) {

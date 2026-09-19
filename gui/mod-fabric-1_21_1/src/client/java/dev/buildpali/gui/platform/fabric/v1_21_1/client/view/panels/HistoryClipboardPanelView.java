@@ -150,7 +150,7 @@ public class HistoryClipboardPanelView {
         content.child(sectionHeader(Text.translatable("gui.panel.clip.header").getString()));
         content.child(halfBtnRow(
             Text.translatable("gui.panel.clip.copy").getString(), b -> CommandBuilder.sendCopyCommand(),
-            Text.translatable("gui.panel.clip.cut").getString(), b -> CommandBuilder.sendCommand("cut")
+            Text.translatable("gui.panel.clip.cut").getString(), b -> CommandBuilder.sendCutCommand()
         ));
         content.child(halfBtnRow(
             Text.translatable("gui.panel.clip.rotate").getString(), b -> CommandBuilder.sendRotateCommand(90),

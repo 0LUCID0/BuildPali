@@ -167,7 +167,7 @@ public final class BuildPaliJobMonitorModal {
         footer.gap(6);
 
         ButtonComponent pauseAllBtn = Components.button(Text.literal("⏸️ " + Text.translatable("gui.job_monitor.btn_pause_all").getString()), b -> {
-            mainScreen.sendPaletteCommand("/bp job pause all");
+            dev.buildpali.gui.integration.CommandBuilder.sendJobAllCommand("pause");
             for (JobEntry j : jobs) j.state = "PAUSED";
             refreshJobList();
             showStatus(Text.translatable("gui.job_monitor.status.paused_all").getString(), 0xFFFF55);
@@ -177,7 +177,7 @@ public final class BuildPaliJobMonitorModal {
         footer.child(w(pauseAllBtn));
 
         ButtonComponent resumeAllBtn = Components.button(Text.literal("▶️ " + Text.translatable("gui.job_monitor.btn_resume_all").getString()), b -> {
-            mainScreen.sendPaletteCommand("/bp job resume all");
+            dev.buildpali.gui.integration.CommandBuilder.sendJobAllCommand("resume");
             for (JobEntry j : jobs) j.state = "RUNNING";
             refreshJobList();
             showStatus(Text.translatable("gui.job_monitor.status.resumed_all").getString(), 0x55FF55);
@@ -187,7 +187,7 @@ public final class BuildPaliJobMonitorModal {
         footer.child(w(resumeAllBtn));
 
         ButtonComponent cancelAllBtn = Components.button(Text.literal("❌ " + Text.translatable("gui.job_monitor.btn_cancel_all").getString()), b -> {
-            mainScreen.sendPaletteCommand("/bp job cancel all");
+            dev.buildpali.gui.integration.CommandBuilder.sendJobAllCommand("cancel");
             jobs.clear();
             refreshJobList();
             showStatus(Text.translatable("gui.job_monitor.status.cancelled_all").getString(), 0xFF5555);
@@ -262,10 +262,10 @@ public final class BuildPaliJobMonitorModal {
 
             ButtonComponent pauseBtn = Components.button(Text.literal("PAUSED".equals(job.state) ? ("▶ " + Text.translatable("gui.job_monitor.btn_resume").getString()) : ("⏸ " + Text.translatable("gui.job_monitor.btn_pause").getString())), b -> {
                 if ("PAUSED".equals(job.state)) {
-                    mainScreen.sendPaletteCommand("/bp job resume " + job.id);
+                    dev.buildpali.gui.integration.CommandBuilder.sendJobResumeCommand(String.valueOf(job.id));
                     job.state = "RUNNING";
                 } else {
-                    mainScreen.sendPaletteCommand("/bp job pause " + job.id);
+                    dev.buildpali.gui.integration.CommandBuilder.sendJobPauseCommand(String.valueOf(job.id));
                     job.state = "PAUSED";
                 }
                 refreshJobList();
@@ -275,7 +275,7 @@ public final class BuildPaliJobMonitorModal {
             row1.child(w(pauseBtn));
 
             ButtonComponent cancelBtn = Components.button(Text.literal("✕ " + Text.translatable("gui.job_monitor.btn_cancel").getString()), b -> {
-                mainScreen.sendPaletteCommand("/bp job cancel " + job.id);
+                dev.buildpali.gui.integration.CommandBuilder.sendJobCancelCommand(String.valueOf(job.id));
                 jobs.remove(index);
                 refreshJobList();
                 showStatus(Text.translatable("gui.job_monitor.status.job_cancelled", job.id).getString(), 0xFF5555);

@@ -1958,7 +1958,7 @@
   "gui.toast.edit.center": "§aGenerated center block: %s",
   "gui.toast.edit.swap": "§aSwapped blocks: %s ↔ %s",
   "gui.toast.edit.remap": "§aReplaced by material: %s → %s",
-  "gui.toast.edit.flora": "§aGenerated flora (density: %.1f)",
+  "gui.toast.edit.flora": "§aScattered flora (%d%% of the surface)",
   "gui.toast.edit.forest": "§aGenerated forest: %s",
   "gui.toast.edit.green": "§aGreenify complete",
   "gui.toast.edit.snow": "§aCovered with snow",
@@ -2189,9 +2189,14 @@
   "gui.panel.gradient.axis_label": "Gradient Axis:",
   "gui.panel.gradient.steps": "Color Steps",
   "gui.panel.gradient.presets_header": "Gradient Presets",
-  "gui.panel.gradient.apply_btn": "Apply Gradient to Selection",
-  "gui.panel.gradient.set_pattern_btn": "Set as Active Pattern",
+  "gui.panel.gradient.apply_btn": "Paint the Selection",
+  "gui.panel.gradient.set_pattern_btn": "Fill the Selection",
   "gui.toast.gradient_applied": "Gradient applied to selection!",
+  "gui.toast.gradient_too_few": "A gradient needs at least two blocks",
+  "gui.toast.gradient_too_long": "Too many blocks for one gradient (keep it under 256 characters)",
+  "gui.toast.gradient_painted": "Painted the selection's blocks with a %d-step gradient",
+  "gui.toast.gradient_filled": "Filled the selection with a %d-step gradient",
+  "gui.toast.pattern_too_long": "The pattern is too long (keep it under 256 characters)",
   "gui.toast.gradient_pattern_set": "Gradient set as active pattern!",
   "gui.panel.color.header": "Color Filter",
   "gui.panel.color.desc": "Filter and replace by Minecraft dye color families.",
@@ -2410,6 +2415,7 @@
   "gui.panel.palette.preset.desert": "Desert",
   "gui.panel.palette.preset.cliff": "Cliff",
   "gui.panel.palette.dither": "Dither",
+  "gui.panel.palette.stop_n": "Stop %d:",
   "gui.panel.palette.apply_gradient": "Apply 5-Step Fill",
   "gui.panel.monitor.pause_all": "Pause",
   "gui.panel.monitor.resume_all": "Resume",
@@ -2534,6 +2540,8 @@
   "gui.gizmo.overlap.always_cancel": "Always Cancel",
   "gui.gizmo.overlap.ask": "Ask",
   "gui.gizmo.toast.grid_snap": "Grid Snap: %s",
-  "gui.gizmo.toast.overlap_policy": "On overlap: %s"
+  "gui.gizmo.toast.overlap_policy": "On overlap: %s",
+  "gui.toast.bridge.connecting": "Connecting the bridge to %s",
+  "gui.toast.bridge.disconnected": "Bridge disconnected"
 }
 

@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
 import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -2953,7 +2954,7 @@ public final class EditorInteractionTestHarness {
                     CommandBuilder.sendObjectRecipeRepeatCommand(2);
                     // the strings panels, keys and tools build inline
                     for (String c : new String[]{
-                            "sel wand", "sel pos1", "sel pos2", "sel expand 1 west", "sel expand 1 up", "cut",
+                            "sel wand", "sel pos1", "sel pos2", "sel expand 1 west", "sel expand 1 up", "clip cut",
                             "sel chunk", "sel shift 1", "sel inset 1", "sel outset 1", "sel info", "sel store",
                             "ai history list", "ai approve", "ai reject", "edit replace stone dirt",
                             "edit set stone",
@@ -2963,6 +2964,49 @@ public final class EditorInteractionTestHarness {
                     }
                     CommandBuilder.sendCommand(String.format(java.util.Locale.ROOT, "gen deform %s %d %.1f %s %s",
                         st.meshDeformOp, st.meshDeformRadius, st.meshDeformStrength, st.meshDeformFalloff, st.meshDeformMaterial));
+                    // the monitoring, navigation, alias and bridge rows
+                    CommandBuilder.sendJumpToCommand();
+                    CommandBuilder.sendThruCommand();
+                    CommandBuilder.sendUnstuckCommand();
+                    CommandBuilder.sendUpCommand(3);
+                    CommandBuilder.sendCeilCommand();
+                    CommandBuilder.sendJobsListCommand();
+                    CommandBuilder.sendJobPauseCommand("1");
+                    CommandBuilder.sendJobResumeCommand("1");
+                    CommandBuilder.sendJobCancelCommand("1");
+                    for (String a : new String[]{"pause", "resume", "cancel", "stop"}) CommandBuilder.sendJobAllCommand(a);
+                    CommandBuilder.sendSysPerfCommand();
+                    CommandBuilder.sendSysThreadsCommand();
+                    CommandBuilder.sendSysReloadCommand();
+                    CommandBuilder.sendAliasSetCommand("audit_alias", "edit set stone");
+                    CommandBuilder.sendAliasListCommand();
+                    CommandBuilder.sendAliasDeleteCommand("audit_alias");
+                    CommandBuilder.sendBridgeConnectCommand("ws://localhost:3000");
+                    CommandBuilder.sendBridgeDisconnectCommand();
+                    // the edit helpers the operations, world and selection panels call
+                    EditCommandHelper.sendReplaceNearCommand(5, "stone", "dirt", new BlockPos(0, 64, 0));
+                    EditCommandHelper.sendReplaceNearCommand(5, "50%stone,50%andesite", "^oak_stairs", null);
+                    EditCommandHelper.sendOutlineCommand("stone");
+                    EditCommandHelper.sendCenterCommand("stone");
+                    EditCommandHelper.sendSwapCommand("stone", "dirt");
+                    EditCommandHelper.sendRemapCommand("stone", "dirt");
+                    EditCommandHelper.sendFloraCommand(10);
+                    EditCommandHelper.sendForestCommand("oak", 5);
+                    EditCommandHelper.sendGreenCommand();
+                    EditCommandHelper.sendSnowCommand();
+                    EditCommandHelper.sendThawCommand();
+                    EditCommandHelper.sendLayCommand("stone");
+                    EditCommandHelper.sendFallCommand();
+                    EditCommandHelper.sendRegenCommand();
+                    EditCommandHelper.sendFixBlocksCommand();
+                    EditCommandHelper.sendRelightCommand();
+                    EditCommandHelper.sendSetLightCommand("block", 10);
+                    EditCommandHelper.sendSetLightCommand("sky", 10);
+                    EditCommandHelper.sendRemoveLightingCommand();
+                    EditCommandHelper.sendButcherCommand(10);
+                    EditCommandHelper.sendRemoveNearCommand("stone", 5);
+                    SelectionCommandHelper.sendSelTrimCommand("stone");
+                    SelectionCommandHelper.sendSelExpandVertCommand();
                 } finally {
                     GuiEditorPackets.auditTap = null;
                     st.fastMode = fastBefore;
@@ -2999,12 +3043,20 @@ public final class EditorInteractionTestHarness {
                     ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
                     var src = sp != null ? sp.getCommandSource() : server.getCommandSource();
                     var dispatcher = server.getCommandManager().getDispatcher();
+                    var bpNode = dispatcher.getRoot().getChild("bp");
                     for (String c : new java.util.LinkedHashSet<>(sent)) {
+                        // the AI and terrain modules are optional: their buttons are only checked with them in
+                        String head = c.split(" ", 2)[0];
+                        if (java.util.Set.of("ai", "terrain").contains(head) && bpNode != null && bpNode.getChild(head) == null) continue;
                         var parse = dispatcher.parse("bp " + c, src);
                         String why = !parse.getExceptions().isEmpty()
                                 ? parse.getExceptions().values().iterator().next().getMessage()
                                 : parse.getReader().canRead() ? "stops at '" + parse.getReader().getRemaining() + "'"
-                                : parse.getContext().getCommand() == null ? "incomplete" : null;
+                                : parse.getContext().getCommand() == null ? "incomplete"
+                                // /bp <anything> parses as an alias: a GUI command that only reaches the
+                                // catch-all is an unknown alias at run time (39 buttons were, 2026-09-19)
+                                : parse.getContext().getNodes().stream().anyMatch(n -> "alias_name".equals(n.getNode().getName()))
+                                ? "only the alias catch-all takes it" : null;
                         if (why != null) bad.add(c + "  <- " + why);
                     }
                     return bad;
@@ -6951,6 +7003,58 @@ public final class EditorInteractionTestHarness {
                     + " entries off: before " + fillMapsBefore[0] + "/" + fillMapsBefore[1] + ", fast " + fillMapsA[0] + "/" + fillMapsA[1]
                     + ", vanilla " + fillMapsB[0] + "/" + fillMapsB[1] + "; client blocks differing " + fillClientDiff;
             }, 0));
+
+        // 그레이디언트와 흩뿌리기 — Gemini 의 그레이디언트 버튼은 없는 명령(edit gradient)을, 흩뿌리기는 표면 마스크를
+        //     전역 마스크로 남겨 두고 보냈다. 이제 #gradient 패턴: 가운데가 빈 돌기둥을 금→철→다이아로 칠하면 빈칸은
+        //     그대로이고, 다른 상자는 거꾸로(-y) 채워지고, 절반은 잔디·절반은 돌인 바닥에는 잔디 위에만 양귀비가 난다.
+        CASES.add(new Case("edit.gradient_and_scatter", 192,
+            () -> {
+                BlockPos r = regionMin(192);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(3, 9, 3));
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.selectPos(1, r.add(1, 5, 1));
+                GuiEditorPackets.selectPos(2, r.add(3, 5, 3));
+                GuiEditorPackets.op("set", "air");
+                GuiEditorPackets.selectPos(1, r.add(6, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(8, 1, 5));
+                GuiEditorPackets.op("set", "grass_block");
+                GuiEditorPackets.selectPos(1, r.add(9, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(10, 1, 5));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                BlockPos r = regionMin(192);
+                java.util.List<String> stops = java.util.List.of("gold_block", "iron_block", "diamond_block");
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(3, 9, 3));
+                EditCommandHelper.sendGradientCommand("y", stops, false, false);   // paint what is there
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 6));
+                GuiEditorPackets.selectPos(2, r.add(3, 9, 8));
+                EditCommandHelper.sendGradientCommand("-y", stops, false, true);   // fill, top to bottom
+                GuiEditorPackets.selectPos(1, r.add(6, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(10, 2, 5));
+                EditCommandHelper.sendScatterCommand(java.util.List.of("poppy"), java.util.List.of(100), "grass_block");
+            },
+            () -> {
+                BlockPos r = regionMin(192);
+                String[][] want = {
+                    {"2,1,2", "gold_block"}, {"2,3,2", "gold_block"}, {"2,4,2", "iron_block"}, {"2,5,2", "air"},
+                    {"2,6,2", "iron_block"}, {"2,7,2", "diamond_block"}, {"2,9,2", "diamond_block"},
+                    {"2,1,7", "diamond_block"}, {"2,5,7", "iron_block"}, {"2,9,7", "gold_block"},
+                    {"6,2,1", "poppy"}, {"7,2,3", "poppy"}, {"8,2,5", "poppy"}, {"9,2,3", "air"}, {"10,2,5", "air"}};
+                StringBuilder wrong = new StringBuilder();
+                for (String[] w : want) {
+                    String[] c = w[0].split(",");
+                    BlockPos pos = r.add(Integer.parseInt(c[0]), Integer.parseInt(c[1]), Integer.parseInt(c[2]));
+                    String id = onServer(sv -> Registries.BLOCK.getId(sv.getOverworld().getBlockState(pos).getBlock()).getPath(), "?");
+                    if (!id.equals(w[1])) wrong.append(' ').append(w[0]).append('=').append(id).append("(want ").append(w[1]).append(')');
+                }
+                return wrong.length() == 0
+                    ? "PASS a gold-iron-diamond gradient painted the column bottom to top and left its air gap, filled"
+                        + " another box top to bottom (-y), and poppies grew only on the grass half of the floor"
+                    : "FAIL" + wrong;
+            }, 7));
 
         // 섹션 통째 교체의 되돌리기: 두 상자를 빠른 편집으로 되돌리면 빈 섹션 6개는 공기로 통째 교체(발광석·돌이 있던
         //     2개는 블록 단위). 조명은 채우기 전과 같고, 하이트맵·하늘빛 표면이 맞고, 클라이언트도 같아야 한다.

@@ -2,6 +2,7 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
 import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.integration.CommandContextHelper;
+import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild;
@@ -326,16 +327,9 @@ public class WorldPanelView {
         // 스캐터 실행 버튼
         content.child(fullWidthBtn("🌱 " + Text.translatable("gui.panel.world.btn_scatter_execute").getString(), b -> {
             if (scatterPalette.length == 0) return;
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < scatterPalette.length; i++) {
-                if (i > 0) sb.append(",");
-                sb.append(scatterWeights[i]).append("%").append(scatterPalette[i]);
-            }
-            if (!scatterSurfaceMask.isBlank()) {
-                CommandBuilder.sendGlobalMaskCommand(scatterSurfaceMask);
-            }
-            CommandBuilder.sendCommand("overlay " + sb);
-            EditorState.get().showToast("Scatter overlay placed: " + scatterPalette.length + " types", false);
+            java.util.List<Integer> weights = new java.util.ArrayList<>();
+            for (int w : scatterWeights) weights.add(w);
+            EditCommandHelper.sendScatterCommand(java.util.Arrays.asList(scatterPalette), weights, scatterSurfaceMask);
         }));
 
         // Clentaminator

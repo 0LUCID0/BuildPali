@@ -749,6 +749,7 @@
     "help.syntax.pattern.21": "#hotbar|핫바의 무작위 블록 (FAWE)",
     "help.syntax.pattern.22": "$desert  #biome[desert]|바이옴만 바꾸고 블록은 그대로 (FAWE)",
     "help.syntax.pattern.23": "#perlin[0.05](a,b)  #scatter[0.3](a)  %2%grass_block|노이즈 / 흩뿌리기 / 맨 위 층 (BP)",
+  "help.syntax.pattern.24": "#gradient[y][a,b,c]  [-y]  [radial]  [..][dither]|선택 영역을 따라 띠로, dither는 경계를 섞음; [60][80]은 선택 영역 대신 범위 (BP, Axiom의 그레이디언트 페인터처럼)",
     "help.cmd.util.distr":  "블록 분포",
     "help.cmd.util.biomeinfo":  "현재 바이옴 정보",
     "help.cmd.tool.tree":  "나무 생성 도구",

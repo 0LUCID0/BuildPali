@@ -234,4 +234,24 @@ class FawePatternSyntaxTest {
         HotbarPattern.bind("11111111-2222-3333-4444-555555555555", null);
         assertNull(at(h, c, 0, 0, 0), "an empty hotbar keeps the block");
     }
+
+    @Test
+    void aWeightedListOfOneIsThatBlock() {
+        PatternContext c = ctx(new MapWorld());
+        assertEquals("poppy", at(parse("100%poppy"), c, 0, 0, 0));
+        assertEquals("stone", at(parse("25%stone"), c, 3, 0, 0));
+    }
+
+    /** What the GUI's scatter sends: plants only where the block beneath is one of the surface's. */
+    @Test
+    void scatterPlantsOnlyAboveTheSurfaceBlocks() {
+        PatternContext c = ctx(new MapWorld().put(0, 0, 0, "grass_block").put(1, 0, 0, "stone").put(2, 0, 0, "dirt"));
+        Pattern one = parse("#mask[>grass_block,dirt][100%poppy]");
+        assertEquals("poppy", at(one, c, 0, 1, 0));
+        assertNull(at(one, c, 1, 1, 0), "above stone: nothing");
+        assertEquals("poppy", at(one, c, 2, 1, 0));
+        Pattern two = parse("#mask[>grass_block][50%poppy,50%dandelion]");
+        assertTrue(Arrays.asList("poppy", "dandelion").contains(at(two, c, 0, 1, 0)));
+        assertNull(at(two, c, 1, 1, 0));
+    }
 }

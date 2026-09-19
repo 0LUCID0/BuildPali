@@ -2,6 +2,10 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
 import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.integration.CommandContextHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockColorHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.GradientBuilder;
+import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -117,6 +121,29 @@ public class PalettePanelView {
     private static String[] multiStops = {"deepslate_tiles", "deepslate", "tuff", "stone", "smooth_stone"};
     private static boolean multiGradientDither = true;
 
+    /**
+     * The builder's blocks from start to end, the steps between picked by texture colour (as Axiom's
+     * Gradient Helper does); ids that aren't blocks go as typed and the server says what's wrong.
+     */
+    private static List<String> builderStops() {
+        net.minecraft.block.Block a = blockOf(gradientStartBlock), b = blockOf(gradientEndBlock);
+        List<String> out = new ArrayList<>();
+        if (a == null || b == null) {
+            out.add(gradientStartBlock);
+            out.add(gradientEndBlock);
+            return out;
+        }
+        for (net.minecraft.block.Block blk : GradientBuilder.buildGradient(a, b, gradientSteps, null).blocks) {
+            out.add(Registries.BLOCK.getId(blk).toString());
+        }
+        return out;
+    }
+
+    private static net.minecraft.block.Block blockOf(String id) {
+        Identifier key = Identifier.tryParse(id == null ? "" : id.trim());
+        return key != null && Registries.BLOCK.containsId(key) ? Registries.BLOCK.get(key) : null;
+    }
+
     public static void buildGradientView(FlowLayout content, BuildPaliOwoMainScreen mainScreen, Runnable onRebuild) {
         content.child(sectionHeader(Text.translatable("gui.panel.gradient.header").getString()));
         content.child(fullWidthBtn("🌈 " + Text.translatable("gui.multi_gradient_modal.open_btn").getString(), b -> {
@@ -143,7 +170,10 @@ public class PalettePanelView {
         content.child(endRow);
 
         content.child(infoLabel(Text.translatable("gui.panel.gradient.axis_label").getString()));
-        String[] axes = {"Y (Vertical)", "X (East-West)", "Z (North-South)"};
+        String[] axes = {
+            Text.translatable("gui.multi_gradient.axis.y").getString(),
+            Text.translatable("gui.multi_gradient.axis.x").getString(),
+            Text.translatable("gui.multi_gradient.axis.z").getString()};
         content.child(optionChips(axes, idx -> {
             gradientAxis = switch (idx) { case 1 -> "x"; case 2 -> "z"; default -> "y"; };
         }));
@@ -183,14 +213,10 @@ public class PalettePanelView {
 
         content.child(separator());
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.gradient.apply_btn").getString(), b -> {
-                CommandBuilder.sendCommand("set gradient(#" + gradientAxis + "," + gradientStartBlock + "," + gradientEndBlock + ")");
-                EditorState.get().showToast(Text.translatable("gui.toast.gradient_applied").getString(), false);
-            },
-            Text.translatable("gui.panel.gradient.set_pattern_btn").getString(), b -> {
-                CommandBuilder.sendCommand("pat gradient(#" + gradientAxis + "," + gradientStartBlock + "," + gradientEndBlock + ")");
-                EditorState.get().showToast(Text.translatable("gui.toast.gradient_pattern_set").getString(), false);
-            }
+            Text.translatable("gui.panel.gradient.apply_btn").getString(),
+                b -> EditCommandHelper.sendGradientCommand(gradientAxis, builderStops(), false, false),
+            Text.translatable("gui.panel.gradient.set_pattern_btn").getString(),
+                b -> EditCommandHelper.sendGradientCommand(gradientAxis, builderStops(), false, true)
         ));
 
         // Inline Multi-Stop Ramp
@@ -200,12 +226,11 @@ public class PalettePanelView {
         FlowLayout previewBar = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(12));
         previewBar.surface((context, component) -> {
             int x = component.x(), y = component.y(), w = component.width(), h = component.height();
-            int[] stopColors = {0xFF1E2124, 0xFF353940, 0xFF6D737A, 0xFF8E959E, 0xFFB0B8C1};
             int segW = Math.max(1, w / 5);
             for (int i = 0; i < 5; i++) {
                 int startX = x + i * segW;
                 int endX = (i == 4) ? x + w : startX + segW;
-                context.fill(startX, y, endX, y + h, stopColors[i]);
+                context.fill(startX, y, endX, y + h, BlockColorHelper.getColor(multiStops[i]));
             }
             context.fill(x, y, x + w, y + 1, 0xFF555566);
             context.fill(x, y + h - 1, x + w, y + h, 0xFF555566);
@@ -217,7 +242,7 @@ public class PalettePanelView {
             FlowLayout stopRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
             stopRow.gap(4);
             stopRow.verticalAlignment(VerticalAlignment.CENTER);
-            stopRow.child(Components.label(Text.literal("Stop #" + (stopIdx + 1) + ":")).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
+            stopRow.child(Components.label(GuiText.tr("gui.panel.palette.stop_n", stopIdx + 1)).color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED))));
             var stopBox = Components.textBox(Sizing.expand(), multiStops[stopIdx]);
             stopBox.onChanged().subscribe(s -> multiStops[stopIdx] = s.trim());
             stopRow.child(w(stopBox));
@@ -255,14 +280,7 @@ public class PalettePanelView {
                 if (onRebuild != null) onRebuild.run();
             },
             "🚀 " + Text.translatable("gui.panel.palette.apply_gradient").getString(), b -> {
-                StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < 5; i++) {
-                    if (i > 0) sb.append(",");
-                    sb.append(multiStops[i]);
-                }
-                String cmd = "/bp edit gradient " + gradientAxis + " " + sb + (multiGradientDither ? " -d" : "");
-                CommandBuilder.sendCommand(cmd);
-                EditorState.get().showToast("Multi-gradient applied: " + sb, false);
+                EditCommandHelper.sendGradientCommand(gradientAxis, java.util.Arrays.asList(multiStops), multiGradientDither, false);
             }
         ));
     }
@@ -332,12 +350,12 @@ public class PalettePanelView {
             Text.translatable("gui.panel.color.clear_mask").getString(), b -> CommandBuilder.sendGlobalMaskCommand("")
         ));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.color.fill_concrete").getString(), b -> CommandBuilder.sendCommand("set minecraft:" + curColor + "_concrete"),
-            Text.translatable("gui.panel.color.fill_wool").getString(), b -> CommandBuilder.sendCommand("set minecraft:" + curColor + "_wool")
+            Text.translatable("gui.panel.color.fill_concrete").getString(), b -> EditCommandHelper.sendSetCommand("minecraft:" + curColor + "_concrete"),
+            Text.translatable("gui.panel.color.fill_wool").getString(), b -> EditCommandHelper.sendSetCommand("minecraft:" + curColor + "_wool")
         ));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.color.fill_glass").getString(), b -> CommandBuilder.sendCommand("set minecraft:" + curColor + "_stained_glass"),
-            Text.translatable("gui.panel.color.fill_terracotta").getString(), b -> CommandBuilder.sendCommand("set minecraft:" + curColor + "_terracotta")
+            Text.translatable("gui.panel.color.fill_glass").getString(), b -> EditCommandHelper.sendSetCommand("minecraft:" + curColor + "_stained_glass"),
+            Text.translatable("gui.panel.color.fill_terracotta").getString(), b -> EditCommandHelper.sendSetCommand("minecraft:" + curColor + "_terracotta")
         ));
     }
 
@@ -430,18 +448,15 @@ public class PalettePanelView {
                 String name2 = b2.replace("minecraft:", "");
                 content.child(halfBtnRow(
                     name1, btn -> {
-                        CommandBuilder.sendCommand("brush mat " + b1);
-                        EditorState.get().showToast(Text.translatable("gui.toast.mat_selected", b1).getString(), false);
+                        pickBlock(b1);
                     },
                     name2, btn -> {
-                        CommandBuilder.sendCommand("brush mat " + b2);
-                        EditorState.get().showToast(Text.translatable("gui.toast.mat_selected", b2).getString(), false);
+                        pickBlock(b2);
                     }
                 ));
             } else {
                 content.child(fullWidthBtn(name1, btn -> {
-                    CommandBuilder.sendCommand("brush mat " + b1);
-                    EditorState.get().showToast(Text.translatable("gui.toast.mat_selected", b1).getString(), false);
+                    pickBlock(b1);
                 }));
             }
         }
@@ -474,12 +489,12 @@ public class PalettePanelView {
             FlowLayout btnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
             btnRow.gap(2);
             var fillBtn = Components.button(Text.translatable("gui.panel.palettes.fill"), b -> {
-                CommandBuilder.sendCommand("set " + p.formula());
+                EditCommandHelper.sendSetCommand(p.formula());
                 EditorState.get().showToast(Text.translatable("gui.toast.palette_applied", p.name()).getString(), false);
             });
             size(fillBtn, Sizing.expand(50), Sizing.fixed(18));
             var brushBtn = Components.button(Text.translatable("gui.panel.palettes.brush"), b -> {
-                CommandBuilder.sendCommand("pat " + p.formula());
+                pickBlock(p.formula());
                 EditorState.get().showToast(Text.translatable("gui.toast.palette_brush_set", p.name()).getString(), false);
             });
             size(brushBtn, Sizing.expand(50), Sizing.fixed(18));

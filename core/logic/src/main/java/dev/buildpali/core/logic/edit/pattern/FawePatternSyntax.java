@@ -108,6 +108,26 @@ final class FawePatternSyntax {
             return new ShadePattern(ShadePattern.Op.ANGLE, 0, 0, r);
         }
 
+        if (starts(lower, "#gradient[", "#grad[")) {
+            List<String> a = args(t);
+            count(a, 2, 5, "#gradient[axis][list] ([dither], [from][to])", t);
+            String ax = a.get(0).trim().toLowerCase(java.util.Locale.ROOT);
+            boolean reversed = ax.startsWith("-");
+            if (reversed) ax = ax.substring(1);
+            GradientPattern.Axis axis;
+            if (ax.equals("x")) axis = GradientPattern.Axis.X;
+            else if (ax.equals("y")) axis = GradientPattern.Axis.Y;
+            else if (ax.equals("z")) axis = GradientPattern.Axis.Z;
+            else if (ax.equals("radial") || ax.equals("r")) axis = GradientPattern.Axis.RADIAL;
+            else throw new IllegalArgumentException("#gradient axis is x, y, z or radial (-y: high to low) - " + t);
+            java.util.List<String> rest = new java.util.ArrayList<>(a.subList(2, a.size()));
+            boolean dither = !rest.isEmpty() && rest.get(rest.size() - 1).trim().toLowerCase(java.util.Locale.ROOT).matches("dither|d");
+            if (dither) rest.remove(rest.size() - 1);
+            if (rest.size() == 1) throw new IllegalArgumentException("#gradient range needs [from][to] - " + t);
+            Double from = rest.size() == 2 ? doubleArg(rest.get(0), t) : null;
+            Double to = rest.size() == 2 ? doubleArg(rest.get(1), t) : null;
+            return new GradientPattern(axis, reversed, entries(a.get(1), r, null), dither, from, to);
+        }
         if (starts(lower, "#linear2d[", "#l2d[")) {
             List<String> a = args(t);
             count(a, 1, 3, "#linear2d[list][xscale][zscale]", t);

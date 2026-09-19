@@ -71,8 +71,9 @@ public class ColorFilterSystem {
         // 재질 판단
         MaterialType material = determineMaterial(id);
 
-        // 색상 판단 (이름 기반 휴리스틱)
-        int[] rgb = determineColorFromName(id);
+        // the texture's own colour when the resource pack has one; the name only as a fallback
+        int tex = dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlockTextureColors.color(block);
+        int[] rgb = tex >= 0 ? new int[]{(tex >> 16) & 0xFF, (tex >> 8) & 0xFF, tex & 0xFF} : determineColorFromName(id);
 
         return new BlockColorData(rgb[0], rgb[1], rgb[2], material);
     }

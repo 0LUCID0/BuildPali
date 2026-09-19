@@ -191,6 +191,11 @@ public final class ShapeCommandExecutor {
                 BlockProvider blockProvider = ShapeBlockResolver::resolveBlock;
                 // hand / #clipboard read these (WorldEditCommands gives the session the rest)
                 PatternBindings.bindFor(player);
+                // #gradient runs across the selection the command was issued with, not whatever is
+                // selected by the time this queued job starts
+                if (issued.pos1() != null && issued.pos2() != null) {
+                    dev.buildpali.core.logic.edit.PlayerEditState.bindSelection(playerId, issued.pos1(), issued.pos2());
+                }
 
                 HistoryService histSvc = CommandServices.getHistoryService();
                 WorldEditCommands commands = new WorldEditCommands(session, blockProvider, worldAccess, playerId, histSvc);

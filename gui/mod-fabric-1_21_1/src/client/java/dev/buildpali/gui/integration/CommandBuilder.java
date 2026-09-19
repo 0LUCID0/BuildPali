@@ -129,6 +129,10 @@ public class CommandBuilder {
         GuiEditorPackets.op("copy");
     }
 
+    public static void sendCutCommand() {
+        GuiEditorPackets.op("cut");
+    }
+
     public static void sendCopyCommandWithTracking() {
         GuiEditorPackets.op("copy");
         EditorState f = EditorState.get();
@@ -571,56 +575,73 @@ public class CommandBuilder {
     // ═══════════════ NAVIGATION & TELEPORT ═══════════════
 
     public static void sendJumpToCommand() {
-        sendCommand("jumpto");
+        sendCommand("nav jumpto");
         EditorState.get().showToast(Text.translatable("gui.toast.nav_jumpto").getString(), false);
     }
 
     public static void sendThruCommand() {
-        sendCommand("thru");
+        sendCommand("nav thru");
         EditorState.get().showToast(Text.translatable("gui.toast.nav_thru").getString(), false);
     }
 
     public static void sendUnstuckCommand() {
-        sendCommand("unstuck");
+        sendCommand("nav unstuck");
         EditorState.get().showToast(Text.translatable("gui.toast.nav_unstuck").getString(), false);
     }
 
     public static void sendUpCommand(int height) {
-        sendCommand("up " + Math.max(1, height));
+        sendCommand("nav up " + Math.max(1, height));
         EditorState.get().showToast(GuiText.tr("gui.toast.nav_up", Math.max(1, height)).getString(), false);
     }
 
     public static void sendCeilCommand() {
-        sendCommand("ceil");
+        sendCommand("nav ceil");
         EditorState.get().showToast(Text.translatable("gui.toast.nav_ceil").getString(), false);
     }
 
     // ═══════════════ JOB CONTROL & SYSTEM ═══════════════
 
     public static void sendJobsListCommand() {
-        sendCommand("sys jobs list");
+        sendCommand("sys job list");
     }
 
     public static void sendJobCancelCommand(String id) {
         if (id != null && !id.isBlank()) {
-            sendCommand("sys jobs cancel " + CommandContextHelper.sanitizeCommandToken(id));
+            sendCommand("sys job cancel " + CommandContextHelper.sanitizeCommandToken(id));
         }
     }
 
     public static void sendJobPauseCommand(String id) {
         if (id != null && !id.isBlank()) {
-            sendCommand("sys jobs pause " + CommandContextHelper.sanitizeCommandToken(id));
+            sendCommand("sys job pause " + CommandContextHelper.sanitizeCommandToken(id));
         }
     }
 
     public static void sendJobResumeCommand(String id) {
         if (id != null && !id.isBlank()) {
-            sendCommand("sys jobs resume " + CommandContextHelper.sanitizeCommandToken(id));
+            sendCommand("sys job resume " + CommandContextHelper.sanitizeCommandToken(id));
         }
     }
 
+    /** Pause, resume, cancel or stop every running job ({@code action}: pause|resume|cancel|stop). */
+    public static void sendJobAllCommand(String action) {
+        if (action != null && action.matches("pause|resume|cancel|stop")) sendCommand("sys job " + action + " all");
+    }
+
+    /** Connect the external bridge to {@code url} (its first word; empty: the default local address). */
+    public static void sendBridgeConnectCommand(String url) {
+        String u = url == null || url.isBlank() ? "ws://localhost:3000" : url.trim().split("\\s+")[0];
+        sendCommand("sys bridge connect " + u);
+        EditorState.get().showToast(Text.translatable("gui.toast.bridge.connecting", u).getString(), false);
+    }
+
+    public static void sendBridgeDisconnectCommand() {
+        sendCommand("sys bridge disconnect");
+        EditorState.get().showToast(Text.translatable("gui.toast.bridge.disconnected").getString(), false);
+    }
+
     public static void sendSysPerfCommand() {
-        sendCommand("sys perf");
+        sendCommand("sys info");
     }
 
     public static void sendSysThreadsCommand() {
@@ -636,7 +657,7 @@ public class CommandBuilder {
 
     public static void sendAliasSetCommand(String aliasName, String commandString) {
         if (aliasName != null && !aliasName.isBlank() && commandString != null && !commandString.isBlank()) {
-            sendCommand("sys alias " + CommandContextHelper.sanitizeCommandToken(aliasName) + " " + commandString);
+            sendCommand("sys alias add " + CommandContextHelper.sanitizeCommandToken(aliasName) + " " + commandString);
         }
     }
 
@@ -646,7 +667,7 @@ public class CommandBuilder {
 
     public static void sendAliasDeleteCommand(String aliasName) {
         if (aliasName != null && !aliasName.isBlank()) {
-            sendCommand("sys alias delete " + CommandContextHelper.sanitizeCommandToken(aliasName));
+            sendCommand("sys alias remove " + CommandContextHelper.sanitizeCommandToken(aliasName));
         }
     }
 }

@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
 import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.SelectionCommandHelper;
+import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -55,10 +57,7 @@ public class RecipeViewportPanelView {
             content.child(sectionHeader(Text.translatable("gui.panel.viewport3d.actions_header").getString()));
 
             content.child(halfBtnRow(
-                Text.translatable("gui.panel.viewport3d.use_material").getString(), b -> {
-                    CommandBuilder.sendCommand("brush mat " + id);
-                    EditorState.get().showToast(Text.translatable("gui.toast.mat_selected", id.toString()).getString(), false);
-                },
+                Text.translatable("gui.panel.viewport3d.use_material").getString(), b -> PalettePanelView.pickBlock(id.toString()),
                 Text.translatable("gui.panel.viewport3d.use_mask").getString(), b -> {
                     CommandBuilder.sendGlobalMaskCommand(id.toString());
                     EditorState.get().showToast(Text.translatable("gui.toast.mask_set", id.toString()).getString(), false);
@@ -66,8 +65,9 @@ public class RecipeViewportPanelView {
             ));
 
             content.child(halfBtnRow(
-                Text.translatable("gui.panel.viewport3d.find_sel").getString(), b -> CommandBuilder.sendCommand("sel find " + id),
-                Text.translatable("gui.panel.viewport3d.count_sel").getString(), b -> CommandBuilder.sendCommand("sel count " + id)
+                // find: the selection shrinks to the box around the blocks of this kind
+                Text.translatable("gui.panel.viewport3d.find_sel").getString(), b -> SelectionCommandHelper.sendSelTrimCommand(id.toString()),
+                Text.translatable("gui.panel.viewport3d.count_sel").getString(), b -> EditCommandHelper.sendRegionCountCommand(id.toString())
             ));
         } else {
             content.child(infoLabel(Text.translatable("gui.panel.common.no_target").getString()));
