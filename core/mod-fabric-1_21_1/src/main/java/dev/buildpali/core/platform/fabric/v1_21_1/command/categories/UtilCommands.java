@@ -24,6 +24,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilAnalysisHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.util.UtilPregenHandler;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.BrushExtras;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.LightEdits;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.Placement;
@@ -376,6 +377,18 @@ public final class UtilCommands {
                 .executes(ctx -> UtilCommandExecutor.executeFastSet(ctx, true)))
             .then(CommandManager.literal("off")
                 .executes(ctx -> UtilCommandExecutor.executeFastSet(ctx, false))));
+
+        // ========== CHUNKS ==========
+        // The chunks of the selection, or of a radius around the player, generated before building out there: an edit
+        // that meets land never generated makes it as it goes (see FabricWorldAccess), which is the slow part of it.
+        util.then(CommandManager.literal("pregen")
+            .executes(UtilPregenHandler::executeSelection)
+            .then(CommandManager.literal("status")
+                .executes(UtilPregenHandler::executeStatus))
+            .then(CommandManager.literal("stop")
+                .executes(UtilPregenHandler::executeStop))
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 256))
+                .executes(ctx -> UtilPregenHandler.executeRadius(ctx, IntegerArgumentType.getInteger(ctx, "radius")))));
 
         // ========== PHYSICS ==========
         // Off by default (Axiom-style): edits leave sand floating and water still.

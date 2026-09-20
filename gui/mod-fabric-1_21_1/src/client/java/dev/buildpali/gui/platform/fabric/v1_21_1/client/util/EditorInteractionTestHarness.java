@@ -1453,6 +1453,19 @@ public final class EditorInteractionTestHarness {
         }
     }
 
+    /** util.pregen: the spot this run pre-generates, and whether its region file was there before. */
+    private static BlockPos pregenAt = BlockPos.ORIGIN;
+    private static boolean pregenFileBefore = false;
+    private static int pregenWait = 0;
+
+    /** The world's region file holding {@link #pregenAt}, or null if the save path can't be had. */
+    private static java.io.File pregenRegionFile() {
+        java.nio.file.Path save = onServer(sv -> sv.getSavePath(net.minecraft.util.WorldSavePath.ROOT), null);
+        if (save == null) return null;
+        int rx = (pregenAt.getX() >> 4) >> 5, rz = (pregenAt.getZ() >> 4) >> 5;
+        return save.resolve("region").resolve("r." + rx + "." + rz + ".mca").toFile();
+    }
+
     /** An owo button on the editor screen whose label contains {@code part}, or null. */
     private static io.wispforest.owo.ui.component.ButtonComponent findButtonContaining(String part) {
         try {
@@ -9141,6 +9154,39 @@ public final class EditorInteractionTestHarness {
                 MC.onResolutionChanged();
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.closeExportModal();
                 return out;
+            }, 0));
+
+        // 미리 생성 — 편집이 한 번도 생성된 적 없는 땅을 만나면 그 자리에서 청크를 만들며 느려진다. /bp util pregen 은
+        //     선택 영역의 청크를 청크 작업 스레드에 미리 맡기고, 청크가 생기는 즉시 티켓을 놓는다(월드를 붙잡지 않으니
+        //     곧 언로드된다 — 그래서 "지금 로드되어 있나"로는 확인할 수 없다). 매 실행마다 다른 먼 자리(아무도 가 본 적
+        //     없는 리전)를 골라 돌리면, 명령 전에는 없던 리전 파일이 디스크에 생겨야 한다.
+        CASES.add(new Case("util.pregen", 208,
+            () -> {
+                int strip = (int) ((System.currentTimeMillis() / 1000) % 512);
+                pregenAt = new BlockPos(((anchor.getX() - 60_000 - strip * 512) >> 4) << 4, 40, (anchor.getZ() >> 4) << 4);
+                pregenWait = 0;
+                pregenFileBefore = pregenRegionFile() != null && pregenRegionFile().isFile();
+            },
+            () -> {
+                runCommand("sel pos1 " + pregenAt.getX() + " 60 " + pregenAt.getZ());
+                runCommand("sel pos2 " + (pregenAt.getX() + 31) + " 70 " + (pregenAt.getZ() + 31));
+                runCommand("util pregen");
+            },
+            () -> onServer(sv -> {   // what pre-generating left is written when the chunks unload; make sure it is
+                sv.getCommandManager().executeWithPrefix(sv.getCommandSource(), "save-all");
+                return 0;
+            }, 0),
+            () -> ++pregenWait > 60,   // 3 s: four chunks take well under one
+            () -> {
+                java.io.File f = pregenRegionFile();
+                boolean there = f != null && f.isFile() && f.length() > 0;
+                if (pregenFileBefore) {
+                    return "SOFT this run's spot had been generated before (its region file was already there): "
+                        + pregenAt.getX() + "," + pregenAt.getZ();
+                }
+                return (there ? "PASS " : "FAIL ") + "/bp util pregen made the four chunks at " + pregenAt.getX() + ","
+                    + pregenAt.getZ() + " (never generated before): its region file " + (f == null ? "?" : f.getName())
+                    + " is " + (there ? f.length() + " bytes now" : "still not there");
             }, 0));
 
         // 작업 모니터 — Gemini 의 모달은 가짜 작업 세 개와 고정 TPS 20.0 을 보여 주고, 버튼은 없는 명령을 보냈다.

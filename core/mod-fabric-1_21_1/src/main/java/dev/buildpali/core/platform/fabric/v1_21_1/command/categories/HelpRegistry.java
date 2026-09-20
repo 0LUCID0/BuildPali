@@ -333,6 +333,9 @@ public final class HelpRegistry {
         flow("util count").prev("sel").related("util distr", "mask");
         flow("util distr").prev("sel").related("schem materials");
         flow("util calc").related("gen generate");
+        flow("util pregen").prev("sel").next("util pregen status").related("edit set", "util pregen stop");
+        flow("util pregen status").related("util pregen stop", "edit set");
+        flow("util pregen stop").related("util pregen status", "util cancel");
         flow("util drain").related("util fixwater", "util fixlava");
         flow("util fixwater").related("util fixlava");
         flow("util removeabove").related("util removebelow");
@@ -643,6 +646,9 @@ public final class HelpRegistry {
                 .cmd(CommandHelp.builder("count <pattern>").desc("help.cmd.util.count").build())
                 .cmd(CommandHelp.builder("distr [-c]").desc("help.cmd.util.distr").build())
                 .cmd(CommandHelp.builder("calc <expression>").desc("help.cmd.util.calc").build())
+                .cmd(CommandHelp.builder("pregen [radius]").desc("help.cmd.util.pregen").build())
+                .cmd(CommandHelp.builder("pregen status").desc("help.cmd.util.pregen.status").build())
+                .cmd(CommandHelp.builder("pregen stop").desc("help.cmd.util.pregen.stop").build())
                 .build())
             .sub("fluid", CategoryHelp.builder()
                 .desc("help.category.util.fluid.desc")
