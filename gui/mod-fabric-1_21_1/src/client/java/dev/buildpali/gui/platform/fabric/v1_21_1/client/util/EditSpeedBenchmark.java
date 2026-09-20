@@ -312,6 +312,10 @@ public final class EditSpeedBenchmark {
             }
             for (int r = 1; r <= repeats; r++) {
                 STEPS.add(new Step(name, "set 1M", a, true, engines[e][1], "minecraft:stone", false, null, r));
+                // an undo takes about twice as long as the set it undoes: this says which half of that is the undo's
+                // way of writing and which is what it writes — the same box emptied by a set, and that set undone
+                STEPS.add(new Step(name, "set 1M to air", a, false, engines[e][1].replace("stone", "air"), "minecraft:air", false, null, r));
+                STEPS.add(new Step(name, "undo set 1M to air", a, false, engines[e][3], "minecraft:stone", false, null, r));
                 STEPS.add(new Step(name, "replace 1M", a, false, engines[e][2], "minecraft:dirt", false, null, r));
                 STEPS.add(new Step(name, "undo replace 1M", a, false, engines[e][3], "minecraft:stone", false, null, r));
                 STEPS.add(new Step(name, "undo set 1M", a, false, engines[e][3], null, false, null, r));

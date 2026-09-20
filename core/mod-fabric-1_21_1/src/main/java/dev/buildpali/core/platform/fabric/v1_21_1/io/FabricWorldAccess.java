@@ -631,6 +631,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
         BlockState[] states = new BlockState[palette.length];
         boolean[] carriesData = new boolean[palette.length];
         boolean[] poi = new boolean[palette.length];
+        boolean[][] counts = new boolean[palette.length][];   // which heightmaps the state counts for
         BlockPos.Mutable bp = new BlockPos.Mutable();
         long chunkKey = Long.MIN_VALUE;
         WorldChunk chunk = null;
@@ -669,6 +670,9 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
                 }
                 states[id] = st;
                 poi[id] = PointOfInterestTypes.isPointOfInterest(st);
+                boolean[] c = new boolean[HEIGHTMAPS.length];
+                for (int h = 0; h < HEIGHTMAPS.length; h++) c[h] = HEIGHTMAPS[h].getBlockPredicate().test(st);
+                counts[id] = c;
             }
             if (carriesData[id]) {
                 writeOneVanilla(p, x, y, z, block, changes);
@@ -677,6 +681,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
             long ck = ChunkPos.toLong(x >> 4, z >> 4);
             if (ck != chunkKey) {
                 if (chunkChanged) chunkWritten(chunk, chunkKey);
+                rebuildHeightmaps(chunk);
                 checkLight(light, chunkKey, lightChecks);
                 chunk = world.getChunk(x >> 4, z >> 4);
                 chunkKey = ck;
@@ -725,7 +730,14 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
             }
             boolean wasEmpty = section.isEmpty();
             section.setBlockState(lx, ly, lz, st);
-            for (Heightmap map : heightmaps) map.trackUpdate(lx, y, lz, st);
+            for (int h = 0; h < heightmaps.length; h++) {
+                Heightmap map = heightmaps[h];
+                if (counts[id][h]) {
+                    map.trackUpdate(lx, y, lz, st);
+                } else if (map.get(lx, lz) - 1 == y) {
+                    heightmapsDropped = true;   // rebuilt for the whole chunk below, not scanned down from here
+                }
+            }
             bp.set(x, y, z);
             if (wasEmpty != section.isEmpty()) light.setSectionStatus(bp, section.isEmpty());
             if (ChunkLightProvider.needsLightUpdate(chunk, bp, old, st)) {
@@ -761,6 +773,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
             if (z > maxZ) maxZ = z;
         }
         if (chunkChanged) chunkWritten(chunk, chunkKey);
+        rebuildHeightmaps(chunk);
         checkLight(light, chunkKey, lightChecks);
         placed.addAndGet(wrote);
         if (minX <= maxX && effects.on(SideEffects.Effect.ENTITY_AI)) repathMobs(minX, minY, minZ, maxX, maxY, maxZ);
@@ -895,7 +908,8 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
                         map.trackUpdate(lx, top, lz, st);
                     } else {
                         int below = map.get(lx, lz) - 1;
-                        if (below >= bottom && below <= top) map.trackUpdate(lx, below, lz, st);
+                        // as above: a top inside the section goes down, and the chunk's are rebuilt once at the end
+                        if (below >= bottom && below <= top) heightmapsDropped = true;
                     }
                 }
             }
@@ -923,6 +937,24 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
     }
 
     /** A chunk a run wrote into: saved with the world, and our copies of it out of date. */
+    /**
+     * A write that takes a column's top block away leaves the heightmaps to be rebuilt: vanilla's trackUpdate would
+     * look for the new top a block at a time, from where the old one was down to whatever is next — down a box just
+     * emptied, that is the box's height for every column, four times over (a 1M set to air spent 250 ms of its 670 in
+     * there, a 4M undo 810). The chunk's are rebuilt in one pass instead, which starts at its highest section holding
+     * anything, so the emptied space above costs nothing. Raising a column (a block that counts) is still tracked as
+     * it is written: that is a comparison, not a search.
+     */
+    private boolean heightmapsDropped = false;
+    private static final java.util.Set<Heightmap.Type> HEIGHTMAP_TYPES = java.util.EnumSet.copyOf(java.util.List.of(HEIGHTMAPS));
+
+    /** On the server thread, with the chunk's writes done. */
+    private void rebuildHeightmaps(WorldChunk chunk) {
+        if (!heightmapsDropped) return;
+        heightmapsDropped = false;
+        if (chunk != null) Heightmap.populateHeightmaps(chunk, HEIGHTMAP_TYPES);
+    }
+
     private void chunkWritten(WorldChunk chunk, long key) {
         chunk.setNeedsSaving(true);
         if (copying) chunkVersions.merge(key, 1L, Long::sum);
