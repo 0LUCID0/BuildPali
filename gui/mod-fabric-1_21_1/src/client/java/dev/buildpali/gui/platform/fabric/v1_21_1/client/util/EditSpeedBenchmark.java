@@ -70,9 +70,14 @@ public final class EditSpeedBenchmark {
     private record Step(String engine, String name, Box box, boolean select, String command, String expect, boolean warmup,
                         String setup, int run) {}
 
-    /** {@code wrong}: blocks in the box that aren't what the step should have left, counted after it (-1: not counted). */
+    /**
+     * {@code wrong}: blocks in the box that aren't what the step should have left, counted after it (-1: not counted).
+     * {@code liveMb}: heap still in use after a collection once the step is over (in-use at a tick's end counts its
+     * garbage too); {@code chunks}: the most chunks loaded at any tick's end while it ran — a wide edit in land never
+     * generated holds every chunk it has loaded ahead of its writes.
+     */
     private record Timing(String engine, String name, int run, long blocks, double ms, double longestGapMs, int ticks, boolean ok,
-                          long wrong) {}
+                          long wrong, long liveMb, int chunks) {}
 
     private static final List<Step> STEPS = new ArrayList<>();
     private static final List<Timing> RESULTS = new ArrayList<>();
@@ -107,6 +112,7 @@ public final class EditSpeedBenchmark {
     private static volatile long lastTickEnd;
     private static volatile long longestGap;
     private static volatile int ticks;
+    private static volatile int peakChunks;
 
     // BuildPali's action bar while a step runs, to hold its ETA to when the step really ended
     private static final java.util.regex.Pattern BAR = java.util.regex.Pattern.compile("(\\d+)%.*ETA:(--:--|(?:(\\d+):)?(\\d+):(\\d+))");
@@ -184,6 +190,7 @@ public final class EditSpeedBenchmark {
                     ServerPlayerEntity sp = server.getPlayerManager().getPlayer(client.player.getUuid());
                     ticks = 0;
                     longestGap = 0;
+                    peakChunks = 0;
                     opStart = System.nanoTime();
                     lastTickEnd = opStart;
                     running = true;
@@ -207,7 +214,8 @@ public final class EditSpeedBenchmark {
                 // part of an edit passed on 16 samples)
                 long[] wrong = {-1};
                 onServer(server, () -> wrong[0] = wrongBlocks(server.getOverworld(), s));
-                Timing t = new Timing(s.engine(), s.name(), s.run(), s.box().volume(), ms, longestGap / 1e6, ticks, finished, wrong[0]);
+                Timing t = new Timing(s.engine(), s.name(), s.run(), s.box().volume(), ms, longestGap / 1e6, ticks, finished, wrong[0],
+                    liveHeapMb(), peakChunks);
                 if (!s.warmup()) RESULTS.add(t);
                 if (!s.warmup() && s.run() == 1 && !s.engine().equals("WorldEdit")) ETA_ROWS.add(etaRow(s, ms));
                 LOGGER.info("[Bench] {} {} #{} ({} blocks): {} ms, longest tick gap {} ms over {} ticks, {} wrong{}", s.engine(), s.name(),
@@ -290,6 +298,14 @@ public final class EditSpeedBenchmark {
                     FRESH.add(g);
                     STEPS.add(new Step(name, "replace 1M, chunks never generated", g, true, replaceAir, "minecraft:stone", false, null, r));
                     STEPS.add(new Step(name, "undo replace 1M, chunks never generated", g, false, engines[e][3], null, false, null, r));
+                    // the same million blocks as one flat layer: 4,096 chunks instead of 49, all of them to generate,
+                    // which is what the look-ahead (128 loading at once) and the chunks' tickets have to hold up under.
+                    // BuildPali only: WorldEdit would sit on the server thread for all of it.
+                    if (!name.equals("BuildPali")) continue;
+                    Box wide = new Box(x0 + 60_000 + r * 2_048, 211, bz, x0 + 61_023 + r * 2_048, 211, bz + 1_023);
+                    FRESH.add(wide);
+                    STEPS.add(new Step(name, "set 1M flat (4k chunks), never generated", wide, true, engines[e][1], "minecraft:stone", false, null, r));
+                    STEPS.add(new Step(name, "undo set 1M flat (4k chunks), never generated", wide, false, engines[e][3], null, false, null, r));
                 }
                 FORCELOAD.add(new int[]{x0, bz, x0 + 175, bz + 211});
                 continue;
@@ -352,6 +368,7 @@ public final class EditSpeedBenchmark {
         if (!running || finished) return;
         long now = System.nanoTime();
         longestGap = Math.max(longestGap, now - lastTickEnd);
+        peakChunks = Math.max(peakChunks, server.getOverworld().getChunkManager().getLoadedChunkCount());
         lastTickEnd = now;
         ticks++;
         Step s = current;
@@ -484,6 +501,18 @@ public final class EditSpeedBenchmark {
         });
     }
 
+    /** Heap still in use once a step's garbage is collected: what it left behind (loaded chunks, history). */
+    private static long liveHeapMb() {
+        Runtime rt = Runtime.getRuntime();
+        System.gc();
+        try {
+            Thread.sleep(50);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return (rt.totalMemory() - rt.freeMemory()) >> 20;
+    }
+
     private static void onServer(MinecraftServer server, Runnable r) {
         try {
             server.submit(r).get(10, java.util.concurrent.TimeUnit.SECONDS);
@@ -498,8 +527,8 @@ public final class EditSpeedBenchmark {
         sb.append("==================================================\n");
         for (String n : NOTES) sb.append("  ").append(n).append('\n');
         // per step: the median of its runs and how far they spread (max - min against the median)
-        sb.append(String.format("  %-10s %-16s %10s %4s %8s %8s %8s %7s %6s %12s %10s  %s%n", "engine", "step", "blocks", "runs",
-            "median", "min", "max", "spread", "ticks", "longest gap", "wrong", "done"));
+        sb.append(String.format("  %-10s %-16s %10s %4s %8s %8s %8s %7s %6s %12s %8s %8s %10s  %s%n", "engine", "step", "blocks", "runs",
+            "median", "min", "max", "spread", "ticks", "longest gap", "live MB", "chunks", "wrong", "done"));
         java.util.Map<String, List<Timing>> bySteps = new java.util.LinkedHashMap<>();
         for (Timing t : RESULTS) bySteps.computeIfAbsent(t.engine() + "|" + t.name(), k -> new ArrayList<>()).add(t);
         for (List<Timing> runs : bySteps.values()) {
@@ -507,16 +536,18 @@ public final class EditSpeedBenchmark {
             double[] ms = runs.stream().mapToDouble(Timing::ms).sorted().toArray();
             double[] tk = runs.stream().mapToDouble(Timing::ticks).sorted().toArray();
             double med = median(ms);
-            sb.append(String.format("  %-10s %-16s %,10d %4d %,8.0f %,8.0f %,8.0f %6.0f%% %6.0f %9.0f ms %,10d  %s%n", first.engine(),
+            sb.append(String.format("  %-10s %-16s %,10d %4d %,8.0f %,8.0f %,8.0f %6.0f%% %6.0f %9.0f ms %,8d %,8d %,10d  %s%n", first.engine(),
                 first.name(), first.blocks(), runs.size(), med, ms[0], ms[ms.length - 1], med > 0 ? 100 * (ms[ms.length - 1] - ms[0]) / med : 0,
-                median(tk), runs.stream().mapToDouble(Timing::longestGapMs).max().orElse(0), runs.stream().mapToLong(Timing::wrong).sum(),
-                runs.stream().allMatch(Timing::ok) ? "yes" : "TIMED OUT"));
+                median(tk), runs.stream().mapToDouble(Timing::longestGapMs).max().orElse(0),
+                runs.stream().mapToLong(Timing::liveMb).max().orElse(0), runs.stream().mapToInt(Timing::chunks).max().orElse(0),
+                runs.stream().mapToLong(Timing::wrong).sum(), runs.stream().allMatch(Timing::ok) ? "yes" : "TIMED OUT"));
         }
         sb.append("  each run:\n");
-        sb.append(String.format("  %-10s %-16s %3s %10s %10s %12s %6s %10s  %s%n", "engine", "step", "#", "blocks", "ms", "longest gap", "ticks", "wrong", "done"));
+        sb.append(String.format("  %-10s %-16s %3s %10s %10s %12s %6s %8s %8s %10s  %s%n", "engine", "step", "#", "blocks", "ms",
+            "longest gap", "ticks", "live MB", "chunks", "wrong", "done"));
         for (Timing t : RESULTS) {
-            sb.append(String.format("  %-10s %-16s %3d %,10d %,10.0f %9.0f ms %6d %,10d  %s%n", t.engine(), t.name(), t.run(), t.blocks(), t.ms(),
-                t.longestGapMs(), t.ticks(), t.wrong(), t.ok() ? "yes" : "TIMED OUT"));
+            sb.append(String.format("  %-10s %-16s %3d %,10d %,10.0f %9.0f ms %6d %,8d %,8d %,10d  %s%n", t.engine(), t.name(), t.run(),
+                t.blocks(), t.ms(), t.longestGapMs(), t.ticks(), t.liveMb(), t.chunks(), t.wrong(), t.ok() ? "yes" : "TIMED OUT"));
         }
         if (!ETA_ROWS.isEmpty()) {
             sb.append("  BuildPali's action bar (first run of each step): its ETA against what was really left, a quarter / half / three quarters in\n");

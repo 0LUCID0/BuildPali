@@ -55,6 +55,13 @@ loom {
                 if (project.property("editorTestFlag") == "bench" || project.property("editorTestFlag") == "bench_fresh") {
                     vmArg("-Xms8g")
                     vmArg("-Xmx8g")
+                    // -PbenchEngines=BuildPali / -PbenchRepeats=1: a shorter run while working on one engine
+                    project.findProperty("benchEngines")?.let { vmArg("-Dbuildpali.bench.engines=$it") }
+                    project.findProperty("benchRepeats")?.let { vmArg("-Dbuildpali.bench.repeats=$it") }
+                    // -PbenchGcLog: every GC pause in the run's log (a long tick gap may be one)
+                    if (project.hasProperty("benchGcLog")) vmArg("-Xlog:gc")
+                    // -PbenchD=name=value: one more system property for the game (e.g. buildpali.edit.loadAhead=false)
+                    project.findProperty("benchD")?.let { vmArg("-D$it") }
                 }
             }
             programArg("--quickPlaySingleplayer")
