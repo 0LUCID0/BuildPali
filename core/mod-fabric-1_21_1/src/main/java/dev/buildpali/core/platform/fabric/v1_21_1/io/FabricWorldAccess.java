@@ -741,7 +741,12 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
             bp.set(x, y, z);
             if (wasEmpty != section.isEmpty()) light.setSectionStatus(bp, section.isEmpty());
             if (ChunkLightProvider.needsLightUpdate(chunk, bp, old, st)) {
-                chunk.getChunkSkyLight().isSkyLightAccessible(chunk, lx, y, lz);
+                var sky = chunk.getChunkSkyLight();
+                if (st.isAir() && y + 1 >= sky.get(lx, lz)) {
+                    skyDropped = true;   // as with the heightmaps: the chunk's surfaces are rebuilt once, at the end
+                } else {
+                    sky.isSkyLightAccessible(chunk, lx, y, lz);
+                }
                 if (lighting == SideEffects.State.ON) {
                     lightChecks.add(bp.asLong());
                 } else if (lighting == SideEffects.State.DELAYED) {
@@ -916,8 +921,13 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
         }
         // The sky light's surface (the highest face that stops light) as a block-by-block write leaves it: the section's
         // top face and the one under it first; then, if the surface is in the section or under it, the face it is on
-        // (each face inside is as the one under the top now) or the section's bottom face.
+        // (each face inside is as the one under the top now) or the section's bottom face. A fill with air takes
+        // surfaces away instead, which is a search down each column: left to the rebuild, as the heightmaps are.
         var sky = chunk.getChunkSkyLight();
+        if (st.isAir()) {
+            skyDropped = true;
+            return changed;
+        }
         for (int lx = 0; lx < 16; lx++) {
             for (int lz = 0; lz < 16; lz++) {
                 sky.isSkyLightAccessible(chunk, lx, top, lz);
@@ -948,8 +958,17 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
     private boolean heightmapsDropped = false;
     private static final java.util.Set<Heightmap.Type> HEIGHTMAP_TYPES = java.util.EnumSet.copyOf(java.util.List.of(HEIGHTMAPS));
 
-    /** On the server thread, with the chunk's writes done. */
+    /**
+     * The sky light's surfaces go the same way as the heightmaps above: taking a column's top blocker away makes
+     * vanilla look for the next one down, a block at a time (70 ms of a 1M set to air). The chunk's are rebuilt in one
+     * pass instead, which starts at its highest section holding anything.
+     */
+    private boolean skyDropped = false;
+
+    /** On the server thread, with the chunk's writes done and before its light checks are handed over. */
     private void rebuildHeightmaps(WorldChunk chunk) {
+        if (chunk != null && skyDropped) chunk.getChunkSkyLight().refreshSurfaceY(chunk);
+        skyDropped = false;
         if (!heightmapsDropped) return;
         heightmapsDropped = false;
         if (chunk != null) Heightmap.populateHeightmaps(chunk, HEIGHTMAP_TYPES);
