@@ -121,10 +121,13 @@ public final class EditorInteractionTestHarness {
     private EditorInteractionTestHarness() {}
 
     // ------------------------------------------------------------------ state
-    private enum Phase { WAIT_WORLD, SETTLE, OPEN_EDITOR, RUN, AUDIT, REPORT, BENCH, DONE }
+    private enum Phase { WAIT_WORLD, SETTLE, READY, OPEN_EDITOR, RUN, AUDIT, REPORT, BENCH, DONE }
 
     private static Phase phase = Phase.WAIT_WORLD;
     private static int timer = 0;
+    /** Ticks waited in READY for the world's own light to settle, and the most worth waiting (~30 s). */
+    private static int readyTicks = 0;
+    private static final int READY_TIMEOUT_TICKS = 600;
     private static int waitTicks = 0;
     private static int rulesPressed = 0;
     private static String jobsSeen = "";
@@ -596,6 +599,28 @@ public final class EditorInteractionTestHarness {
         }, new int[0]);
     }
 
+    /**
+     * Up to {@code max} of the cells where two light readings of a fill box (see {@link #fillLight}) differ, each as
+     * its offset from the box corner, the block there now, and its sky/block light before and after.
+     */
+    private static String lightDiffWhere(int[] now, int[] before, BlockPos c, int max) {
+        if (now.length != before.length) return " (readings of different sizes)";
+        StringBuilder sb = new StringBuilder();
+        int i = 0, shown = 0;
+        for (int dx = -3; dx < FILL + 3; dx++)
+            for (int dy = -3; dy < FILL + 3; dy++)
+                for (int dz = -3; dz < FILL + 3; dz++, i++) {
+                    if (now[i] == before[i] || shown >= max) continue;
+                    shown++;
+                    BlockPos p = c.add(dx, dy, dz);
+                    sb.append(' ').append(dx).append(',').append(dy).append(',').append(dz).append('=')
+                        .append(onServer(sv -> Registries.BLOCK.getId(sv.getOverworld().getBlockState(p).getBlock()).getPath(), "?"))
+                        .append(" sky ").append(before[i] / 16).append("->").append(now[i] / 16)
+                        .append(" block ").append(before[i] % 16).append("->").append(now[i] % 16);
+                }
+        return sb.toString();
+    }
+
     private static int diffCount(int[] a, int[] b) {
         if (a.length != b.length) return Math.max(a.length, b.length);
         int n = 0;
@@ -603,17 +628,54 @@ public final class EditorInteractionTestHarness {
         return n;
     }
 
-    /** No light updates waiting for 10 ticks in a row. */
+    /**
+     * No light work left for 10 ticks in a row. {@code hasUpdates()} alone wasn't enough: a cell checked is first a
+     * task in the server light provider's own queue and only counts as an update once that task runs, and BuildPali's
+     * edits hold their cells in DeferredLighting until the tick after the last write. Light read between the two
+     * looked settled and wasn't (edit.section_fill's two sites then differed by a few hundred cells).
+     */
     private static boolean lightSettled() {
-        boolean pending = onServer(sv -> sv.getOverworld().getChunkManager().getLightingProvider().hasUpdates(), true);
-        lightQuiet = pending ? 0 : lightQuiet + 1;
+        boolean busy = onServer(sv -> {
+            ServerWorld w = sv.getOverworld();
+            var light = w.getChunkManager().getLightingProvider();
+            if (light.hasUpdates()) return true;
+            if (lightTasksQueued(light) || deferredLightCells(w) > 0) return true;
+            return false;
+        }, true);
+        lightQuiet = busy ? 0 : lightQuiet + 1;
         return lightQuiet >= 10;
+    }
+
+    /** Light tasks the server's light provider has taken but not run yet. On the server thread. */
+    private static boolean lightTasksQueued(net.minecraft.world.chunk.light.LightingProvider light) {
+        if (!(light instanceof net.minecraft.server.world.ServerLightingProvider)) return false;
+        try {
+            var f = net.minecraft.server.world.ServerLightingProvider.class.getDeclaredField("pendingTasks");
+            f.setAccessible(true);
+            return !((java.util.List<?>) f.get(light)).isEmpty();
+        } catch (ReflectiveOperationException | ClassCastException e) {
+            return false;
+        }
+    }
+
+    /** Cells BuildPali's edits have left for the light engine (DeferredLighting). On the server thread. */
+    private static int deferredLightCells(ServerWorld w) {
+        try {
+            return (int) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting")
+                .getMethod("pending", ServerWorld.class).invoke(null, w);
+        } catch (ReflectiveOperationException e) {
+            return 0;
+        }
     }
 
     /** edit.section_fill / edit.section_fill_undo: their step, and what each step saw. */
     private static int fillStep = 0, fillWait = 0;
     private static int fillBeforeDiff = -1, fillLightDiff = -1, fillLightChanged = -1, fillWholeA = -1, fillWholeB = -1;
     private static int fillClientDiff = -1, fillUndoDiffA = -1, fillUndoDiffB = -1, fillUndoWholeA = -1, fillUndoClientDiff = -1;
+    /** Where the undone sites' light differs from before, when it does (a few cells of it). */
+    private static String fillUndoWhere = "";
+    /** Both fills were still standing when edit.section_fill_undo began. */
+    private static boolean fillUndoStood = false;
     private static int[] fillMapsBefore = {-1, -1}, fillMapsA = {-1, -1}, fillMapsB = {-1, -1}, fillMapsUndone = {-1, -1};
     private static int[] fillBeforeA = new int[0], fillBeforeB = new int[0];
     /** A side of the section-aligned fill box: 2 sections. */
@@ -788,6 +850,18 @@ public final class EditorInteractionTestHarness {
                     }
                 }
                 case SETTLE -> setup(client);
+                case READY -> {
+                    // the world the quick-play run just loaded is still lighting its chunks: light read by the first
+                    // case (edit.section_fill compares two sites') was of a world still settling
+                    if (!lightSettled() && ++readyTicks < READY_TIMEOUT_TICKS) {
+                        waitTicks = 1;
+                        return;
+                    }
+                    LOGGER.info("[EditorTest] world settled after {} ticks{}", readyTicks,
+                        readyTicks >= READY_TIMEOUT_TICKS ? " (gave up waiting for the light engine)" : "");
+                    phase = Phase.OPEN_EDITOR;
+                    waitTicks = 20;
+                }
                 case OPEN_EDITOR -> {
                     LOGGER.info("[EditorTest] Opening BuildPali editor screen");
                     client.setScreen(new BuildPaliOwoMainScreen());
@@ -852,8 +926,8 @@ public final class EditorInteractionTestHarness {
             filtered = true;
         }
         LOGGER.info("[EditorTest] anchor={} , {} cases queued{}", anchor, CASES.size(), filtered ? " (filtered)" : "");
-        phase = Phase.OPEN_EDITOR;
-        waitTicks = 40;
+        phase = Phase.READY;
+        waitTicks = 20;
     }
 
     // ------------------------------------------------------------------- cases
@@ -878,8 +952,11 @@ public final class EditorInteractionTestHarness {
         }
     }
 
-    /** Max ticks step 2 waits on {@code act2Ready} (work on threads we don't own, e.g. WorldEdit's). */
-    private static final int ACT2_GATE_TIMEOUT = 200;
+    /**
+     * Max ticks step 2 waits on {@code act2Ready} (work on threads we don't own, e.g. WorldEdit's). It covers a whole
+     * gate, and the fill cases' waits for the light engine (four of them, 10 quiet ticks each) run inside one.
+     */
+    private static final int ACT2_GATE_TIMEOUT = 400;
     private static int gateTicks = 0;
     /** Polls of the undo check (2 ticks apart) before a region counts as not restored: ~5 s. */
     private static final int RESTORE_TIMEOUT_TICKS = 50;
@@ -7394,6 +7471,54 @@ public final class EditorInteractionTestHarness {
                     + ", vanilla " + fillMapsB[0] + "/" + fillMapsB[1] + "; client blocks differing " + fillClientDiff;
             }, 0));
 
+        // 이 케이스는 edit.section_fill 바로 뒤에 와야 한다: 케이스마다 되돌리기를 요청보다 2회 더 돌리므로
+        //     (runUndo), 사이에 다른 케이스가 끼면 그 여유분이 여기서 되돌릴 채우기를 먼저 되돌린다.
+        // 섹션 통째 교체의 되돌리기: 두 상자를 빠른 편집으로 되돌리면 빈 섹션 6개는 공기로 통째 교체(발광석·돌이 있던
+        //     2개는 블록 단위). 조명은 채우기 전과 같고, 하이트맵·하늘빛 표면이 맞고, 클라이언트도 같아야 한다.
+        CASES.add(new Case("edit.section_fill_undo", 191,
+            () -> { },
+            () -> {
+                fillStep = 10;
+                fillWait = 0;
+                fillUndoWhere = "";
+                // both fills must still be standing: a case run in between would have undone them (see the note above)
+                fillUndoStood = isServerBlock(fillBox(0), "minecraft:stone") && isServerBlock(fillBox(1), "minecraft:stone");
+                runCommand("util fast on");
+                runCommand("history undo block 2");
+            },
+            () -> { },
+            () -> {
+                BlockPos a = fillBox(0), b = fillBox(1);
+                if (fillStep == 10) {   // both undone, light settled
+                    if ((isServerBlock(a, "minecraft:stone") || isServerBlock(b, "minecraft:stone") || bpJobs() > 0) && ++fillWait < 100) return false;
+                    if (!lightSettled()) return false;
+                    int[] lightA = fillLight(a), lightB = fillLight(b);
+                    fillUndoDiffA = diffCount(lightA, fillBeforeA);
+                    fillUndoDiffB = diffCount(lightB, fillBeforeB);
+                    fillUndoWhere += (fillUndoDiffA > 0 ? " fast:" + lightDiffWhere(lightA, fillBeforeA, a, 6) : "")
+                        + (fillUndoDiffB > 0 ? " vanilla:" + lightDiffWhere(lightB, fillBeforeB, b, 6) : "");
+                    fillMapsUndone = fillMaps(a);
+                    fillUndoWholeA = fillWholeSections(a, Blocks.AIR);
+                    fillStep = 11;
+                    fillWait = 0;
+                    return false;
+                }
+                fillUndoClientDiff = fillClientDiff(a);
+                return fillUndoClientDiff == 0 || ++fillWait >= 40;
+            },
+            () -> {
+                boolean ok = fillUndoStood && fillUndoDiffA == 0 && fillUndoDiffB == 0 && fillUndoWholeA == 6
+                    && fillMapsUndone[0] == 0 && fillMapsUndone[1] == 0 && fillUndoClientDiff == 0;
+                if (!fillUndoStood) {
+                    return "FAIL the fills were already undone before this case ran — a case between it and"
+                        + " edit.section_fill undid them (every case undoes 2 more than it asks for, see runUndo)";
+                }
+                return (ok ? "PASS " : "FAIL ") + "undo of both fills: air sections replaced whole " + fillUndoWholeA
+                    + " of 6; cells whose light differs from before: fast site " + fillUndoDiffA + ", vanilla site " + fillUndoDiffB
+                    + "; heightmap/sky-surface entries off " + fillMapsUndone[0] + "/" + fillMapsUndone[1]
+                    + "; client blocks differing " + fillUndoClientDiff + fillUndoWhere;
+            }, 0));
+
         // 그레이디언트와 흩뿌리기 — Gemini 의 그레이디언트 버튼은 없는 명령(edit gradient)을, 흩뿌리기는 표면 마스크를
         //     전역 마스크로 남겨 두고 보냈다. 이제 #gradient 패턴: 가운데가 빈 돌기둥을 금→철→다이아로 칠하면 빈칸은
         //     그대로이고, 다른 상자는 거꾸로(-y) 채워지고, 절반은 잔디·절반은 돌인 바닥에는 잔디 위에만 양귀비가 난다.
@@ -7445,42 +7570,6 @@ public final class EditorInteractionTestHarness {
                         + " another box top to bottom (-y), and poppies grew only on the grass half of the floor"
                     : "FAIL" + wrong;
             }, 7));
-
-        // 섹션 통째 교체의 되돌리기: 두 상자를 빠른 편집으로 되돌리면 빈 섹션 6개는 공기로 통째 교체(발광석·돌이 있던
-        //     2개는 블록 단위). 조명은 채우기 전과 같고, 하이트맵·하늘빛 표면이 맞고, 클라이언트도 같아야 한다.
-        CASES.add(new Case("edit.section_fill_undo", 191,
-            () -> { },
-            () -> {
-                fillStep = 10;
-                fillWait = 0;
-                runCommand("util fast on");
-                runCommand("history undo block 2");
-            },
-            () -> { },
-            () -> {
-                BlockPos a = fillBox(0), b = fillBox(1);
-                if (fillStep == 10) {   // both undone, light settled
-                    if ((isServerBlock(a, "minecraft:stone") || isServerBlock(b, "minecraft:stone") || bpJobs() > 0) && ++fillWait < 100) return false;
-                    if (!lightSettled()) return false;
-                    fillUndoDiffA = diffCount(fillLight(a), fillBeforeA);
-                    fillUndoDiffB = diffCount(fillLight(b), fillBeforeB);
-                    fillMapsUndone = fillMaps(a);
-                    fillUndoWholeA = fillWholeSections(a, Blocks.AIR);
-                    fillStep = 11;
-                    fillWait = 0;
-                    return false;
-                }
-                fillUndoClientDiff = fillClientDiff(a);
-                return fillUndoClientDiff == 0 || ++fillWait >= 40;
-            },
-            () -> {
-                boolean ok = fillUndoDiffA == 0 && fillUndoDiffB == 0 && fillUndoWholeA == 6
-                    && fillMapsUndone[0] == 0 && fillMapsUndone[1] == 0 && fillUndoClientDiff == 0;
-                return (ok ? "PASS " : "FAIL ") + "undo of both fills: air sections replaced whole " + fillUndoWholeA
-                    + " of 6; cells whose light differs from before: fast site " + fillUndoDiffA + ", vanilla site " + fillUndoDiffB
-                    + "; heightmap/sky-surface entries off " + fillMapsUndone[0] + "/" + fillMapsUndone[1]
-                    + "; client blocks differing " + fillUndoClientDiff;
-            }, 0));
 
         // 큰 수는 자릿수를 묶어 쓴다: 채팅의 상자 줄과 편집 완료 줄은 1,728 (12³), 좌표는 그대로 (9823 등). GUI 문자열은
         //     %d·%,d 가 있으면 바닐라 Text.translatable 이 통째로 원문을 보여서 "%d블록" 이었다 — GuiText 는 형식대로 쓴다.
