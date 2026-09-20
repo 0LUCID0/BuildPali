@@ -137,6 +137,8 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
     // after it started is left to the write to load; an answer older than ANSWER_KEPT_NS is asked again.
     private static final ChunkTicketType<ChunkPos> EDIT_TICKET =
         ChunkTicketType.create("buildpali_edit", Comparator.comparingLong(ChunkPos::toLong), 20 * 30);
+    /** -Dbuildpali.edit.loadAhead=false: back to a write loading its own chunk (to measure this against that). */
+    private static final boolean LOAD_AHEAD = !"false".equalsIgnoreCase(System.getProperty("buildpali.edit.loadAhead"));
     private static final int LOADING_AT_ONCE = 128;
     private static final long LOAD_WAIT_NS = 20_000_000_000L;
     private static final long ANSWER_KEPT_NS = 5_000_000_000L;
@@ -342,6 +344,10 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
                             f.complete(copyOf(chunk, key));
                             continue;
                         }
+                        if (!LOAD_AHEAD) {
+                            f.complete(null);   // off: the walk's own read loads it
+                            continue;
+                        }
                         loadUnderTicket(cx, cz).whenCompleteAsync((loaded, e) -> {
                             ChunkCopy copy = null;
                             try {
@@ -362,7 +368,7 @@ public class FabricWorldAccess implements WorldAccess, BulkBlockWriter {
     @Override
     public boolean chunksLoaded(long[] positions, int from, int to) {
         var srv = world.getServer();
-        if (srv == null) return true;
+        if (srv == null || !LOAD_AHEAD) return true;   // off: each write loads its own chunk, as it used to
         boolean onThread = srv.isOnThread(), all = true, queued = false;
         long last = Long.MIN_VALUE;
         for (int i = from; i < to; i++) {
