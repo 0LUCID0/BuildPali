@@ -16,11 +16,6 @@
  * <ul>
  *   <li><strong>{@link MenuBarClickHandler}</strong> - 메뉴 바 클릭 핸들러 책임: 상단 메뉴 바 클릭 처리
  *   </li>
- *   <li><strong>{@link MenuHandler}</strong> - 메뉴 바 및 드롭다운 메뉴 처리
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>renderMenuBar()</code>, <code>getMenuBarClickedIndex()</code>, <code>getDropdownMenuClickedItem()</code>, <code>toggleMenu()</code></li>
- *     </ul>
- *   </li>
  *   <li><strong>{@link MenuServiceModule}</strong> - 메뉴 아이템 클릭 처리 모듈
  *   </li>
  * </ul>

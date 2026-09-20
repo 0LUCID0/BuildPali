@@ -19,11 +19,6 @@
  *       <li><strong>Key Methods:</strong> <code>suggest()</code>, <code>getAllBiomes()</code>, <code>isBiomeKnown()</code>, <code>suggestShort()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link BlockAutocomplete}</strong> - Block 자동완성 및 제안 관리.
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>suggest()</code>, <code>getAllBlocks()</code>, <code>isBlockKnown()</code>, <code>suggestShort()</code></li>
- *     </ul>
- *   </li>
  * </ul>
  */
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.autocomplete;

@@ -38,7 +38,6 @@
  *   </li>
  *   <li><strong>{@link GuiRenderDispatcher}</strong> - GUI 렌더링 디스패처 책임: render() 메서드에서 각 렌더링 모듈 호출만 담당
  *     <ul>
- *       <li><strong>Key Methods:</strong> <code>setSkipChrome()</code></li>
  *     </ul>
  *   </li>
  *   <li><strong>{@link PanelContentRenderer}</strong> - 패널 콘텐츠 렌더러 - 퍼사드 패턴 단일 책임 원칙(SRP)을 준수하여 리팩토링됨: - 이 클래스는 단순히 호출을 각 전문 클래스에 위임하는 역할만 수행 - 실제 렌더링과 로직은 각 책임별 클래스에서 처리 책임 분리: - CreativeInventoryRenderer: 크리에이티브...

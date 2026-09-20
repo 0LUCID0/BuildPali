@@ -362,7 +362,6 @@ public class BuildPaliOwoMainScreen extends BaseOwoScreen<FlowLayout> {
         allTabManagers = tabStateManager.getAllTabManagers();
 
         renderDispatcher = new GuiRenderDispatcher(this.client, this.textRenderer, this.width, this.height);
-        renderDispatcher.setSkipChrome(true);
         inputDispatcher = new GuiInputDispatcher(this.client, guiStateManager, tabStateManager, panelLayoutManager);
 
         if (this.client != null && this.client.options != null) {

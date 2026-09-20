@@ -19,8 +19,7 @@ import org.slf4j.LoggerFactory;
  * 6. BlockPropertyFilter - 시각적 속성 필터 패널
  * 7. RadialVariationMenu - 방사형 베리에이션 퀵 메뉴
  * 8. CustomCollectionManager - 사용자 커스텀 폴더
- * 9. PaletteShareCodec - 문자열 기반 팔레트 공유
- * 10. BlockStateInspector - BlockState/NBT 실시간 에디터
+ * 9. BlockStateInspector - BlockState/NBT 실시간 에디터
  */
 public class EnhancedCreativeTabManager {
 

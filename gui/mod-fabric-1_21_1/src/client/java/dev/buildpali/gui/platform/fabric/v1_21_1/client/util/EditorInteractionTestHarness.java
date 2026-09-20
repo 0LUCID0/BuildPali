@@ -1379,6 +1379,7 @@ public final class EditorInteractionTestHarness {
 
     private static boolean toolsAttackCancelled;
     private static double camSpeedWas = 1.0;
+    private static int camWait;
     /** The screen the tool cases closed (the editor), put back when they end. */
     private static net.minecraft.client.gui.screen.Screen toolsScreenWas;
     private static int sculptFiredBefore, sculptFired;
@@ -3176,6 +3177,14 @@ public final class EditorInteractionTestHarness {
                 EditorCameraManager.enable(MC);
                 EditorCameraManager
                         .moveFlight(false, false, false, false, true, false, false, 1.0f);   // straight up
+                camWait = 0;
+            },
+            () -> { },
+            () -> {   // one push flies far on an idle client and 1.4 blocks on a busy one: keep pushing until it is up
+                double climbed = MC.gameRenderer.getCamera().getPos().y - MC.player.getEyePos().y;
+                if (climbed > 5) return true;
+                EditorCameraManager.moveFlight(false, false, false, false, true, false, false, 1.0f);
+                return ++camWait > 200;
             },
             () -> {
                 var cam = MC.gameRenderer.getCamera().getPos();

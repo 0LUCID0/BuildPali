@@ -67,11 +67,6 @@
  *       <li><strong>Key Methods:</strong> <code>getBlocks()</code>, <code>initialize()</code>, <code>savePreset()</code>, <code>getPreset()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link PaletteShareCodec}</strong> - 문자열 기반 팔레트 공유 기능 9: String Import/Export - 폴더나 핫바 블록 배열을 Base64 코드로 변환 - 다른 유저와 복사/붙여넣기로 공유
- *     <ul>
- *       <li><strong>Key Methods:</strong> <code>encode()</code>, <code>decode()</code>, <code>encodeItemStacks()</code>, <code>encodeCollection()</code></li>
- *     </ul>
- *   </li>
  *   <li><strong>{@link RadialVariationMenu}</strong> - 방사형 베리에이션 퀵 메뉴 기능 7: Radial Menu - 블록 우클릭으로 원형 메뉴 표시 - 해당 블록의 파생형(계단, 반블록, 담장 등) 즉시 선택
  *     <ul>
  *       <li><strong>Key State / Fields:</strong> <code>block</code>, <code>type</code>, <code>angle</code></li>

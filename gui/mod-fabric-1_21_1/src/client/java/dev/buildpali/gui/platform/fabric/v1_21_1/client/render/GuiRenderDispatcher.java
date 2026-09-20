@@ -13,12 +13,10 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.SlotPositionCalcu
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIThemeManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.contextmenu.ContextMenuRenderer;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.TabDragHandler;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.item.ItemStack;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.menu.MenuHandler;
 
 /**
  * GUI 렌더링 디스패처
@@ -30,15 +28,6 @@ public class GuiRenderDispatcher {
     private final int screenWidth;
     private final int screenHeight;
     private final MinecraftClient client;
-    private MenuHandler menuHandler;
-
-    /**
-     * owo-lib 메인 화면과 함께 사용할 때
-     * 툴바 배경과 탭바를 owo-lib가 이미 그리므로 건너뜀.
-     */
-    private boolean skipChrome = false;
-
-    public void setSkipChrome(boolean skip) { this.skipChrome = skip; }
 
     public GuiRenderDispatcher(MinecraftClient client, TextRenderer textRenderer, int screenWidth, int screenHeight) {
         this.client = client;
@@ -51,17 +40,13 @@ public class GuiRenderDispatcher {
      * 모든 렌더링 작업 조율
      *
      * Z-order (렌더링 순서 - 뒤에서 앞으로):
-     * 0. 메뉴 바 (최우선 - 항상 최상단 고정)
-     * 1. 툴바 (배경)
-     * 2. 줌 뷰포트 (중앙 영역)
-     * 3. 정보 패널 (줌 정보)
-     * 4. 도킹된 패널 (인벤토리, 크리에이티브 등) - Scissor로 메뉴 바 침범 방지
-     * 5. 플로팅 패널 (Z-order에 따라)
-     * 6. 드래그 중인 아이템
-     * 7. UI 오버레이 (개수 선택, 분할 미리보기)
-     * 8. 컨텍스트 메뉴 (최상위)
+     * 1. 줌 뷰포트 (중앙 영역)
+     * 2. 플로팅 패널 (Z-order에 따라)
+     * 3. 드래그 중인 아이템
+     * 4. UI 오버레이 (개수 선택, 분할 미리보기)
+     * 5. 컨텍스트 메뉴 (최상위)
      *
-     * 주의: 메뉴 바는 텍스트 배칭 때문에 가장 먼저 렌더링해야 함!
+     * 메뉴 바·툴바·정보 패널·도킹 패널은 owo-lib 메인 화면이 그린다(예전 chrome 경로는 2026-09-20 에 지웠다).
      */
     public void dispatch(DrawContext context, int mouseX, int mouseY, float delta,
                          GuiStateManager stateManager,
@@ -91,10 +76,6 @@ public class GuiRenderDispatcher {
             }
         }
 
-        // 3. TabManager 정보 미리 가져오기 (중앙 뷰포트 계산용)
-        TabManager left = tabManagers != null && tabManagers.length > 0 ? tabManagers[0] : null;
-        TabManager right = tabManagers != null && tabManagers.length > 1 ? tabManagers[1] : null;
-
         // 4. 중앙 뷰포트 계산 (좌/우 예약 폭 기반 단일 계산)
         ViewportBounds viewport = ViewportBounds.fromSidebarWidths(
             screenWidth, screenHeight, GuiLayoutConstants.TOOLBAR_HEIGHT,
@@ -102,34 +83,14 @@ public class GuiRenderDispatcher {
             rightDockWidth, rightActivityWidth
         );
 
-        if (!skipChrome) {
-            // === Z-order Layer 0: 메뉴 바 (최우선 - 텍스트 배칭 문제 해결) ===
-            renderMenuBar(context, stateManager, mouseX, mouseY);
-
-            // === Z-order Layer 1: 툴바 (배경) ===
-            renderToolbar(context);
-        }
-
         // === Z-order Layer 2: 줌 뷰포트 ===
         if (stateManager.zoom > 1.0f) {
             ZoomRenderer.renderZoomViewport(context, client, stateManager.zoom,
                     mouseX, mouseY, viewport.x, viewport.y, viewport.width, viewport.height);
         }
 
-        // === Z-order Layer 3: 정보 패널 ===
-        if (!skipChrome) {
-            renderInfoPanel(context, viewport.x, stateManager);
-        }
-
         // 7. PanelContentRenderer에 GuiStateManager 설정 (마네킹 렌더링용)
         PanelContentRenderer.setStateManager(stateManager);
-
-        // === Z-order Layer 4: 도킹된 패널 (Scissor로 메뉴 바 침범 방지) ===
-        if (!skipChrome) {
-            renderDockedPanels(context, mouseX, mouseY, delta, stateManager, tabManagers,
-                              left, right,
-                              leftActivityWidth, leftDockWidth, rightDockWidth, rightActivityWidth);
-        }
 
         // === Z-order Layer 5: 플로팅 패널 ===
         renderFloatingPanels(context, mouseX, mouseY, delta, stateManager);
@@ -140,113 +101,9 @@ public class GuiRenderDispatcher {
         // === Z-order Layer 7-8: UI 오버레이 + 컨텍스트 메뉴 ===
         renderUIOverlays(context, stateManager, mouseX, mouseY, actualInventoryPanel, tabManagers);
 
-
         // 13. 성능 모니터링 종료
         RenderingPerformanceMonitor.endFrame();
         InputLatencyMonitor.recordRender();
-    }
-
-    private void renderToolbar(DrawContext context) {
-        if (skipChrome) return; // owo-lib가 처리
-        context.fill(0, 0, screenWidth, GuiLayoutConstants.TOOLBAR_HEIGHT,
-                    UIThemeManager.getColor("background"));
-        context.fill(0, GuiLayoutConstants.TOOLBAR_HEIGHT - 1, screenWidth,
-                    GuiLayoutConstants.TOOLBAR_HEIGHT, UIThemeManager.getColor("border"));
-    }
-
-    /**
-     * 도킹된 패널 렌더링 (LEFT, RIGHT)
-     */
-    private void renderDockedPanels(DrawContext context, int mouseX, int mouseY, float delta,
-                                    GuiStateManager stateManager, TabManager[] tabManagers,
-                                    TabManager left, TabManager right,
-                                    int leftActivityWidth, int leftDockWidth,
-                                    int rightDockWidth, int rightActivityWidth) {
-        // 탭을 메뉴 바로 아래에 배치 (겹치지 않음)
-        int panelStartY = GuiLayoutConstants.TOOLBAR_HEIGHT;
-        int availableHeight = screenHeight - panelStartY;
-
-        if (leftDockWidth > 0) {
-            renderDockedPanel(context, mouseX, mouseY, delta, stateManager,
-                left, 0, leftDockWidth, availableHeight,
-                leftActivityWidth, panelStartY, leftDockWidth, availableHeight);
-        }
-        if (rightDockWidth > 0) {
-            int rightDockX = screenWidth - rightActivityWidth - rightDockWidth;
-            renderDockedPanel(context, mouseX, mouseY, delta, stateManager,
-                right, 1, rightDockWidth, availableHeight,
-                rightDockX, panelStartY, rightDockWidth, availableHeight);
-        }
-
-        // 탭 드래그 중인 경우 도킹 가능한 영역(Drop Target Zone) 하이라이트 표시
-        if (stateManager.isDraggingTab && stateManager.draggedTabManager != null) {
-            int sw = screenWidth;
-            int sh = screenHeight;
-            TabDragHandler dragHandler = new TabDragHandler(stateManager, sw, sh,
-                GuiLayoutConstants.TOOLBAR_HEIGHT, GuiLayoutConstants.TAB_BAR_HEIGHT,
-                GuiLayoutConstants.LEFT_PANEL_WIDTH, GuiLayoutConstants.RIGHT_PANEL_WIDTH);
-            
-            int targetZone = dragHandler.getDragTargetZone(mouseX, mouseY);
-            if (targetZone != -1) {
-                int hx = 0, hy = 0, hw = 0, hh = 0;
-
-                switch (targetZone) {
-                    case 0: // LEFT
-                        hx = leftActivityWidth;
-                        hy = panelStartY;
-                        hw = leftDockWidth;
-                        hh = availableHeight;
-                        break;
-                    case 1: // RIGHT
-                        hx = sw - rightActivityWidth - rightDockWidth;
-                        hy = panelStartY;
-                        hw = rightDockWidth;
-                        hh = availableHeight;
-                        break;
-                }
-
-                if (hw > 0 && hh > 0) {
-                    // 반투명 파란색 하이라이트 (0x5533B5E5)
-                    context.fill(hx, hy, hx + hw, hy + hh, 0x5533B5E5);
-                    // 테두리선 그리기
-                    context.fill(hx, hy, hx + hw, hy + 1, 0xFF33B5E5);
-                    context.fill(hx, hy + hh - 1, hx + hw, hy + hh, 0xFF33B5E5);
-                    context.fill(hx, hy, hx + 1, hy + hh, 0xFF33B5E5);
-                    context.fill(hx + hw - 1, hy, hx + hw, hy + hh, 0xFF33B5E5);
-                }
-            }
-        }
-    }
-
-    /**
-     * 단일 도킹 패널 렌더링
-     */
-    private void renderDockedPanel(DrawContext context, int mouseX, int mouseY, float delta,
-                                   GuiStateManager stateManager,
-                                   TabManager tabManager, int dockMode, int panelWidth, int panelHeight,
-                                   int x, int y, int width, int height) {
-        if (tabManager == null) return;
-
-        // 탭 바 렌더링 — skipChrome 시 owo-lib가 이미 그리므로 건너뜀
-        if (!skipChrome) {
-            tabManager.renderTabs(context, x, y, width, textRenderer, mouseX, mouseY);
-        }
-
-        // 활성 패널 렌더링
-        DockablePanel activePanel = tabManager.getActivePanel();
-        if (activePanel != null) {
-            int tabBarHeight = skipChrome ? 0 : GuiLayoutConstants.TAB_BAR_HEIGHT;
-            activePanel.dockMode = dockMode;
-            activePanel.x = x;
-            activePanel.y = y + tabBarHeight;
-            activePanel.width = width;
-            activePanel.height = height - tabBarHeight;
-
-            activePanel.render(context, mouseX, mouseY, textRenderer,
-                screenWidth, screenHeight,
-                GuiLayoutConstants.LEFT_PANEL_WIDTH, GuiLayoutConstants.RIGHT_PANEL_WIDTH,
-                GuiLayoutConstants.TOOLBAR_HEIGHT);
-        }
     }
 
     /**
@@ -339,11 +196,6 @@ public class GuiRenderDispatcher {
                     resizeHovered ? hoverColor : handleColor);
     }
 
-    private void renderInfoPanel(DrawContext context, int centerX, GuiStateManager stateManager) {
-        int infoY = screenHeight - 15;
-        ZoomRenderer.renderZoomInfo(context, textRenderer, stateManager.zoom, centerX, infoY);
-    }
-
     private void renderDraggedItem(DrawContext context, GuiStateManager stateManager,
                                    int mouseX, int mouseY) {
         ItemStack displayStack = stateManager.dragState.getStack().copy();
@@ -407,7 +259,6 @@ public class GuiRenderDispatcher {
             }
         }
 
-
         // 개수 선택 UI
         if (stateManager.isSelectingCount) {
             int[] slotPos = SlotPositionCalculator.getSlotScreenPosition(
@@ -429,19 +280,4 @@ public class GuiRenderDispatcher {
         ContextMenuRenderer.render(context, mouseX, mouseY, textRenderer);
     }
 
-    private void renderMenuBar(DrawContext context, GuiStateManager stateManager,
-                               int mouseX, int mouseY) {
-        // ========== Scissor 해제: 메뉴가 최상위 레이어로 렌더링되도록 보장 ==========
-        // 혹시 이전 렌더링에서 scissor가 활성화되어 있을 수 있으므로 명시적으로 해제
-        try {
-            context.disableScissor();
-        } catch (Exception ignored) {
-            // scissor가 이미 비활성화되어 있을 수 있음
-        }
-
-        if (menuHandler == null) {
-            menuHandler = new MenuHandler(stateManager);
-        }
-        menuHandler.renderMenuBar(context, mouseX, mouseY, textRenderer, screenWidth);
-    }
 }
