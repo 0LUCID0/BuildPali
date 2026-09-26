@@ -2,6 +2,7 @@
 
 plugins {
     base
+    id("com.modrinth.minotaur") version "2.10.0"
 }
 
 // Fix for Windows ReadOnly directory issue during clean task
@@ -370,5 +371,38 @@ tasks.register("runAllModsServer") {
 subprojects {
     tasks.matching { it.name == "ideaSyncTask" }.configureEach {
         enabled = false
+    }
+}
+
+// Modrinth 업로드 (Minotaur) — 설정만 해 둔다. 아직 미완성이라 올리지 않는다.
+// 토큰은 사용자 환경 변수 MODRINTH_TOKEN에서만 읽는다 (파일에 적지 않는다).
+// 올릴 때: ./gradlew modrinth  (Modrinth에 프로젝트 "buildpali"가 먼저 있어야 한다)
+// 한 버전에 Fabric 모듈 jar 다섯 개: core가 대표 파일, 3dio·terrain·gui·ai가 추가 파일.
+// Forge 모듈은 아직 비어 있어 넣지 않는다.
+val modrinthFabricModules = listOf("3dio", "terrain", "gui", "ai")
+
+modrinth {
+    token.set(System.getenv("MODRINTH_TOKEN"))
+    projectId.set("buildpali")
+    versionNumber.set(project.version.toString())
+    versionName.set("BuildPali ${project.version} (Fabric 1.21.1)")
+    versionType.set("alpha")
+    gameVersions.set(listOf(providers.gradleProperty("mc_1_21_1_version").get()))
+    loaders.set(listOf("fabric"))
+    dependencies {
+        required.project("fabric-api")
+    }
+}
+
+gradle.projectsEvaluated {
+    val coreJar = project(":core:mod-fabric-1_21_1").tasks.named("remapJar")
+    val extraJars = modrinthFabricModules.map { project(":$it:mod-fabric-1_21_1").tasks.named("remapJar") }
+    modrinth {
+        uploadFile.set(coreJar)
+        additionalFiles.set(extraJars)
+    }
+    tasks.named("modrinth") {
+        dependsOn(coreJar)
+        extraJars.forEach { dependsOn(it) }
     }
 }

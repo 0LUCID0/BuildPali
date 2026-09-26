@@ -65,3 +65,12 @@ replay_pid*.log
 # was tracked for a while and had to be cut out of the unpushed history)
 **/libs/*.jar
 
+
+# 배포 토큰·로컬 배포 설정 — 커밋하지 않는다 (Modrinth 토큰은 환경 변수 MODRINTH_TOKEN 또는 저장소 밖에 둔다)
+.env
+.env.*
+*.token
+secrets.properties
+modrinth.properties
+publish.properties
+local.properties

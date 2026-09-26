@@ -1,0 +1,72 @@
+# Modrinth에 올리기 (설정만 해 둠 — BuildPali는 아직 미완성이라 올리지 않는다).
+# - 태그 v<버전>을 푸시하면 실행된다. 태그의 버전은 gradle.properties의 project_version과 같아야 한다.
+# - Actions 탭에서 손으로 실행할 수도 있다 (upload를 끄면 jar만 빌드).
+# - 토큰은 저장소 Secrets의 MODRINTH_TOKEN에만 둔다 (Settings → Secrets and variables → Actions).
+# - Fabric 모듈 다섯 개(core·3dio·terrain·gui·ai)의 jar를 한 버전으로 올린다 (루트 build.gradle.kts의 modrinth 설정).
+name: Publish to Modrinth
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Modrinth에 올리기 (끄면 빌드만)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  FABRIC_JARS: >-
+    :core:mod-fabric-1_21_1:remapJar
+    :3dio:mod-fabric-1_21_1:remapJar
+    :terrain:mod-fabric-1_21_1:remapJar
+    :gui:mod-fabric-1_21_1:remapJar
+    :ai:mod-fabric-1_21_1:remapJar
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Tag matches project_version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          project_version=$(grep '^project_version=' gradle.properties | cut -d= -f2)
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$tag" != "$project_version" ]; then
+            echo "::error::tag v$tag does not match project_version $project_version in gradle.properties"
+            exit 1
+          fi
+
+      # gradle.properties의 org.gradle.java.home은 개발 PC의 JDK 경로라, 여기서는 러너의 JDK로 덮어쓴다
+      - name: Build the Fabric jars
+        run: ./gradlew -Dorg.gradle.java.home="$JAVA_HOME" $FABRIC_JARS
+
+      - name: Upload to Modrinth
+        if: startsWith(github.ref, 'refs/tags/') || inputs.upload
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: |
+          if [ -z "$MODRINTH_TOKEN" ]; then
+            echo "::error::MODRINTH_TOKEN secret is not set (Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
+          ./gradlew -Dorg.gradle.java.home="$JAVA_HOME" modrinth
+
+      - name: Keep the built jars
+        uses: actions/upload-artifact@v4
+        with:
+          name: buildpali-fabric-jars
+          path: "*/mod-fabric-1_21_1/build/libs/*.jar"
