@@ -186,6 +186,8 @@ public final class EditorInteractionTestHarness {
     private static BlockPos[] oresBox = null;
     private static final int[] oresCounts = new int[5];
     private static int oresStep = 0;
+    /** gen.ores_in_stone: stone, dirt and ore cells in its box before the case (natural terrain in a new world). */
+    private static final int[] oresBase = new int[3];
 
     private static int countOres(BlockPos[] box) {
         return onServer(server -> {
@@ -849,7 +851,9 @@ public final class EditorInteractionTestHarness {
 
             switch (phase) {
                 case WAIT_WORLD -> {
-                    if ((client.world != null && client.player != null) || timer > 1200) {
+                    if (client.world == null && timer > 100) openOrCreateWorld(client);
+                    // a world the harness is making gets 3 minutes (spawn chunks of a new world generate first)
+                    if ((client.world != null && client.player != null) || timer > (worldStarted ? 3600 : 1200)) {
                         phase = Phase.SETTLE;
                         waitTicks = 60; // 청크 로드 안정화
                     }
@@ -884,6 +888,43 @@ public final class EditorInteractionTestHarness {
             if (harnessError == null) harnessError = "harness tick failed in " + phase + ": " + t;
             phase = Phase.REPORT;
         }
+    }
+
+    /** The world runClient's --quickPlaySingleplayer names (gui/mod-fabric-1_21_1/build.gradle.kts). */
+    private static final String WORLD = "새로운 세계";
+    /** Seed of a world the harness makes itself: the same terrain every time it has to. */
+    private static final long WORLD_SEED = 20260927L;
+    private static boolean worldStarted = false;
+
+    /**
+     * Quick play only opens a world that exists (a missing one ends on the "disconnected" screen), and on a fresh run
+     * dir the first-launch accessibility screen holds it back too — both happened once the run dir was deleted. Still
+     * on one of those screens after 5 s: dismiss the onboarding for good, then open the world, making it first if it's
+     * gone (creative, cheats on, peaceful, fixed seed).
+     */
+    private static void openOrCreateWorld(MinecraftClient client) {
+        if (worldStarted) return;
+        var screen = client.currentScreen;
+        if (!(screen instanceof net.minecraft.client.gui.screen.TitleScreen
+            || screen instanceof net.minecraft.client.gui.screen.DisconnectedScreen
+            || screen instanceof net.minecraft.client.gui.screen.AccessibilityOnboardingScreen)) return;
+        worldStarted = true;
+        if (client.options.onboardAccessibility) {
+            client.options.onboardAccessibility = false;
+            client.options.write();
+        }
+        var loader = client.createIntegratedServerLoader();
+        var parent = new net.minecraft.client.gui.screen.TitleScreen();
+        if (client.getLevelStorage().levelExists(WORLD)) {
+            LOGGER.info("[EditorTest] quick play didn't open '{}': opening it", WORLD);
+            loader.start(WORLD, () -> client.setScreen(parent));
+            return;
+        }
+        LOGGER.warn("[EditorTest] world '{}' is missing: creating it (seed {})", WORLD, WORLD_SEED);
+        var info = new net.minecraft.world.level.LevelInfo(WORLD, GameMode.CREATIVE, false,
+            net.minecraft.world.Difficulty.PEACEFUL, true, new GameRules(), net.minecraft.resource.DataConfiguration.SAFE_MODE);
+        loader.createAndStart(WORLD, info, new net.minecraft.world.gen.GeneratorOptions(WORLD_SEED, true, false),
+            net.minecraft.world.gen.WorldPresets::createDemoOptions, parent);
     }
 
     // ------------------------------------------------------------------- setup
@@ -1453,16 +1494,9 @@ public final class EditorInteractionTestHarness {
     /** The export modal's backdrop on the editor screen, or null. */
     private static io.wispforest.owo.ui.container.FlowLayout exportOverlay() {
         if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return null;
-        try {
-            var cf = BuildPaliOwoMainScreen.class.getDeclaredField("modalCoordinator");
-            cf.setAccessible(true);
-            Object coord = cf.get(scr);
-            var of = coord.getClass().getDeclaredField("exportOverlay");
-            of.setAccessible(true);
-            return (io.wispforest.owo.ui.container.FlowLayout) of.get(coord);
-        } catch (ReflectiveOperationException e) {
-            return null;
-        }
+        // through the getters, not reflection: a private-field lookup found nothing once the coordinator was split
+        // (the overlay moved to UtilityStudioModalCoordinator) and the case reported the modal "closed"
+        return scr.getModalCoordinator().getStudioCoordinator().getExportOverlay();
     }
 
     /** util.pregen: the spot this run pre-generates, and whether its region file was there before. */
@@ -7857,6 +7891,11 @@ public final class EditorInteractionTestHarness {
                 BlockPos r = regionMin(148);
                 oresBox = new BlockPos[]{new BlockPos(r.getX(), 0, r.getZ()), new BlockPos(r.getX() + 15, 15, r.getZ() + 15)};
                 oresStep = 0;
+                // y 0..15 is natural deepslate/stone (with ores) unless an earlier run left the box empty: the undos
+                // must bring back what was there, not an empty box
+                oresBase[0] = countIn(oresBox, "minecraft:stone");
+                oresBase[1] = countIn(oresBox, "minecraft:dirt");
+                oresBase[2] = countOres(oresBox);
                 runCommand("sel pos1 " + xyz(oresBox[0]).replace(',', ' '));
                 runCommand("sel pos2 " + xyz(oresBox[1]).replace(',', ' '));
                 runCommand("edit set stone");
@@ -7887,17 +7926,20 @@ public final class EditorInteractionTestHarness {
                         runCommand("history undo block 2");
                         oresStep = 3;
                     }
-                    case 3 -> { return countIn(oresBox, "minecraft:stone") == 0 && countIn(oresBox, "minecraft:dirt") == 0; }
+                    case 3 -> { return countIn(oresBox, "minecraft:stone") == oresBase[0] && countIn(oresBox, "minecraft:dirt") == oresBase[1]; }
                     default -> { return true; }
                 }
                 return false;
             },
             () -> {
                 boolean dirtKept = oresCounts[4] == 256;
-                boolean cleared = countIn(oresBox, "minecraft:stone") == 0 && countIn(oresBox, "minecraft:dirt") == 0 && countOres(oresBox) == 0;
+                boolean cleared = countIn(oresBox, "minecraft:stone") == oresBase[0] && countIn(oresBox, "minecraft:dirt") == oresBase[1]
+                    && countOres(oresBox) == oresBase[2];
                 return (oresCounts[1] > 0 && dirtKept && cleared)
-                    ? "PASS gen ores put " + oresCounts[1] + " ore blocks in the stone, none in the dirt layer; the three undos emptied the box"
-                    : "FAIL ores " + oresCounts[1] + ", dirt after ores " + oresCounts[4] + "/256, box cleared " + cleared + " (step " + oresStep + ")";
+                    ? "PASS gen ores put " + oresCounts[1] + " ore blocks in the stone, none in the dirt layer; the three undos put the box back as it was (stone " + oresBase[0] + ", ores " + oresBase[2] + ")"
+                    : "FAIL ores " + oresCounts[1] + ", dirt after ores " + oresCounts[4] + "/256, box restored " + cleared + " (step " + oresStep
+                        + "; stone " + countIn(oresBox, "minecraft:stone") + "/" + oresBase[0] + ", dirt " + countIn(oresBox, "minecraft:dirt") + "/" + oresBase[1]
+                        + ", ores " + countOres(oresBox) + "/" + oresBase[2] + ")";
             }, 0));
 
         // FastAsyncWorldEdit 의 featureplacer — featureplacer oak 를 든 채 풀 윗면을 우클릭하면 그 앞(위)에 나무가 선다.
