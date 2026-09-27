@@ -1495,8 +1495,8 @@ public final class EditorInteractionTestHarness {
     private static io.wispforest.owo.ui.container.FlowLayout exportOverlay() {
         if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return null;
         // through the getters, not reflection: a private-field lookup found nothing once the coordinator was split
-        // (the overlay moved to UtilityStudioModalCoordinator) and the case reported the modal "closed"
-        return scr.getModalCoordinator().getStudioCoordinator().getExportOverlay();
+        // (the overlay had moved to another coordinator) and the case reported the modal "closed"
+        return scr.getModalCoordinator().tools().getExportOverlay();
     }
 
     /** util.pregen: the spot this run pre-generates, and whether its region file was there before. */

@@ -149,7 +149,7 @@ public class CreativeStudioModalCoordinator {
         return scatterStudioOverlay;
     }
 
-    public FlowLayout getActiveStudioOverlay() {
+    public FlowLayout getActiveOverlay() {
         if (actionStudioOverlay != null) return actionStudioOverlay;
         if (multiGradientOverlay != null) return multiGradientOverlay;
         if (deformStudioOverlay != null) return deformStudioOverlay;
@@ -158,7 +158,7 @@ public class CreativeStudioModalCoordinator {
         return null;
     }
 
-    public boolean isAnyStudioModalOpen() {
+    public boolean isAnyOpen() {
         return isActionStudioModalOpen()
                 || isMultiGradientModalOpen()
                 || isDeformStudioModalOpen()
@@ -166,7 +166,7 @@ public class CreativeStudioModalCoordinator {
                 || isScatterStudioModalOpen();
     }
 
-    public boolean closeTransientStudioModal() {
+    public boolean closeTransient() {
         if (actionStudioOverlay != null && actionStudioOverlay.parent() != null) {
             closeActionStudioModal();
             return true;

@@ -54,7 +54,7 @@ public class MainScreenModalDelegate {
     }
 
     public void closePatternModal() {
-        modalCoordinator.closePatternModal();
+        modalCoordinator.dialogs().closePatternModal();
     }
 
     public void openDecisionModal(
@@ -68,14 +68,14 @@ public class MainScreenModalDelegate {
             Runnable onConfirm,
             Runnable onCancel
     ) {
-        openModal(root -> modalCoordinator.openDecisionModal(
+        openModal(root -> modalCoordinator.dialogs().openDecisionModal(
                 mainScreen, root, title, headline, detailLine1, detailLine2,
                 confirmLabel, cancelLabel, accentColor, onConfirm, onCancel
         ));
     }
 
     public void closeDecisionModal() {
-        modalCoordinator.closeDecisionModal();
+        modalCoordinator.dialogs().closeDecisionModal();
     }
 
     public void openSchematicBrowserModal() {
@@ -83,7 +83,7 @@ public class MainScreenModalDelegate {
     }
 
     public void closeSchematicBrowserModal() {
-        modalCoordinator.closeSchematicBrowserModal();
+        modalCoordinator.dialogs().closeSchematicBrowserModal();
     }
 
     public void openKeybindCheatSheetModal() {
@@ -91,102 +91,102 @@ public class MainScreenModalDelegate {
     }
 
     public void closeKeybindCheatSheetModal() {
-        modalCoordinator.closeKeybindCheatSheetModal();
+        modalCoordinator.dialogs().closeKeybindCheatSheetModal();
     }
 
     public void openColorPickerModal(int initialColor, java.util.function.Consumer<Integer> onColorSelected) {
-        openModal(root -> modalCoordinator.openColorPickerModal(mainScreen, root, initialColor, onColorSelected));
+        openModal(root -> modalCoordinator.tools().openColorPickerModal(mainScreen, root, initialColor, onColorSelected));
     }
 
     public void closeColorPickerModal() {
-        modalCoordinator.closeColorPickerModal();
+        modalCoordinator.tools().closeColorPickerModal();
     }
 
     public void openNbtEditorModal(String initialNbt, java.util.function.Consumer<String> onApply) {
-        openModal(root -> modalCoordinator.openNbtEditorModal(mainScreen, root, initialNbt, onApply));
+        openModal(root -> modalCoordinator.tools().openNbtEditorModal(mainScreen, root, initialNbt, onApply));
     }
 
     public void closeNbtEditorModal() {
-        modalCoordinator.closeNbtEditorModal();
+        modalCoordinator.tools().closeNbtEditorModal();
     }
 
     public void openBlockReplaceModal() {
-        openModal(root -> modalCoordinator.openBlockReplaceModal(mainScreen, root));
+        openModal(root -> modalCoordinator.tools().openBlockReplaceModal(mainScreen, root));
     }
 
     public void closeBlockReplaceModal() {
-        modalCoordinator.closeBlockReplaceModal();
+        modalCoordinator.tools().closeBlockReplaceModal();
     }
 
     public void openExportModal() {
-        openModal(root -> modalCoordinator.openExportModal(mainScreen, root));
+        openModal(root -> modalCoordinator.tools().openExportModal(mainScreen, root));
     }
 
     public void closeExportModal() {
-        modalCoordinator.closeExportModal();
+        modalCoordinator.tools().closeExportModal();
     }
 
     public void openRadialMenuModal() {
-        openModal(root -> modalCoordinator.openRadialMenuModal(mainScreen, root));
+        openModal(root -> modalCoordinator.tools().openRadialMenuModal(mainScreen, root));
     }
 
     public void closeRadialMenuModal() {
-        modalCoordinator.closeRadialMenuModal();
+        modalCoordinator.tools().closeRadialMenuModal();
     }
 
     public void openClipboardHistoryModal() {
-        openModal(root -> modalCoordinator.openClipboardHistoryModal(mainScreen, root));
+        openModal(root -> modalCoordinator.tools().openClipboardHistoryModal(mainScreen, root));
     }
 
     public void closeClipboardHistoryModal() {
-        modalCoordinator.closeClipboardHistoryModal();
+        modalCoordinator.tools().closeClipboardHistoryModal();
     }
 
     public void openActionStudioModal() {
-        openModal(root -> modalCoordinator.openActionStudioModal(mainScreen, root));
+        openModal(root -> modalCoordinator.creative().openActionStudioModal(mainScreen, root));
     }
 
     public void closeActionStudioModal() {
-        modalCoordinator.closeActionStudioModal();
+        modalCoordinator.creative().closeActionStudioModal();
     }
 
     public void openMultiGradientModal() {
-        openModal(root -> modalCoordinator.openMultiGradientModal(mainScreen, root));
+        openModal(root -> modalCoordinator.creative().openMultiGradientModal(mainScreen, root));
     }
 
     public void closeMultiGradientModal() {
-        modalCoordinator.closeMultiGradientModal();
+        modalCoordinator.creative().closeMultiGradientModal();
     }
 
     public void openDeformStudioModal() {
-        openModal(root -> modalCoordinator.openDeformStudioModal(mainScreen, root));
+        openModal(root -> modalCoordinator.creative().openDeformStudioModal(mainScreen, root));
     }
 
     public void closeDeformStudioModal() {
-        modalCoordinator.closeDeformStudioModal();
+        modalCoordinator.creative().closeDeformStudioModal();
     }
 
     public void openJobMonitorModal() {
-        openModal(root -> modalCoordinator.openJobMonitorModal(mainScreen, root));
+        openModal(root -> modalCoordinator.tools().openJobMonitorModal(mainScreen, root));
     }
 
     public void closeJobMonitorModal() {
-        modalCoordinator.closeJobMonitorModal();
+        modalCoordinator.tools().closeJobMonitorModal();
     }
 
     public void openEntityPoseModal() {
-        openModal(root -> modalCoordinator.openEntityPoseModal(mainScreen, root));
+        openModal(root -> modalCoordinator.creative().openEntityPoseModal(mainScreen, root));
     }
 
     public void closeEntityPoseModal() {
-        modalCoordinator.closeEntityPoseModal();
+        modalCoordinator.creative().closeEntityPoseModal();
     }
 
     public void openScatterStudioModal() {
-        openModal(root -> modalCoordinator.openScatterStudioModal(mainScreen, root));
+        openModal(root -> modalCoordinator.creative().openScatterStudioModal(mainScreen, root));
     }
 
     public void closeScatterStudioModal() {
-        modalCoordinator.closeScatterStudioModal();
+        modalCoordinator.creative().closeScatterStudioModal();
     }
 }

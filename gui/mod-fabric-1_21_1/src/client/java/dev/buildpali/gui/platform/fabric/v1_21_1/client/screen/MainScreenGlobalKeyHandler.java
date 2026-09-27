@@ -91,8 +91,8 @@ public class MainScreenGlobalKeyHandler {
 
         if (keyCode == GLFW.GLFW_KEY_F1 || (keyCode == GLFW.GLFW_KEY_SLASH && (modifiers & GLFW.GLFW_MOD_SHIFT) != 0)) {
             if (!coordinator.textInputFocused() && !AiChatView.isChatInputFocused()) {
-                if (modalCoordinator.isKeybindCheatSheetModalOpen()) {
-                    modalCoordinator.closeKeybindCheatSheetModal();
+                if (modalCoordinator.dialogs().isKeybindCheatSheetModalOpen()) {
+                    modalCoordinator.dialogs().closeKeybindCheatSheetModal();
                 } else {
                     screen.openKeybindCheatSheetModal();
                 }

@@ -24,7 +24,7 @@ dev.buildpali.gui.platform.fabric.v1_21_1.client
 │   ├── DockSplitterHandler         # Left/Right docking width dragging
 │   ├── DockNavigationCoordinator   # Left/Right tool/panel context switching
 │   ├── BuildPaliModalCoordinator   # Primary modal coordinator
-│   ├── BuildPaliStudioModalCoordinator # Studio modals (shortcuts, settings, block info)
+│   ├── CreativeStudioModalCoordinator, ToolModalCoordinator, DialogModalCoordinator # the modals BuildPaliModalCoordinator hands out
 │   ├── BlockPatternEntryListView   # Pattern entry list view
 │   ├── BlockCatalogGridView        # Block catalog grid view
 │   ├── ScreenDimRenderer           # Dimming overlay & modal window renderer

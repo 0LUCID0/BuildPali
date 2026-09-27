@@ -9,7 +9,7 @@ import java.util.function.Consumer;
  * Manages lifecycle and overlays for utility and tool studio modals:
  * Radial Menu, Clipboard History, Job Monitor, Color Picker, NBT Editor, Block Replace, and Export.
  */
-public class UtilityStudioModalCoordinator {
+public class ToolModalCoordinator {
 
     // ── RadialMenuModal ──
     private BuildPaliRadialMenuModal radialMenuModal;
@@ -224,7 +224,7 @@ public class UtilityStudioModalCoordinator {
 
     // ── Aggregate Helpers ──
 
-    public FlowLayout getActiveStudioOverlay() {
+    public FlowLayout getActiveOverlay() {
         if (radialMenuOverlay != null) return radialMenuOverlay;
         if (clipboardHistoryOverlay != null) return clipboardHistoryOverlay;
         if (jobMonitorOverlay != null) return jobMonitorOverlay;
@@ -235,7 +235,7 @@ public class UtilityStudioModalCoordinator {
         return null;
     }
 
-    public boolean isAnyStudioModalOpen() {
+    public boolean isAnyOpen() {
         return isRadialMenuModalOpen()
                 || isClipboardHistoryModalOpen()
                 || isJobMonitorModalOpen()
@@ -245,7 +245,7 @@ public class UtilityStudioModalCoordinator {
                 || isExportModalOpen();
     }
 
-    public boolean closeTransientStudioModal() {
+    public boolean closeTransient() {
         if (radialMenuOverlay != null && radialMenuOverlay.parent() != null) {
             closeRadialMenuModal();
             return true;

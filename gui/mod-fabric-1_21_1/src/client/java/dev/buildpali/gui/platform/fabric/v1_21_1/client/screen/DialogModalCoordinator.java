@@ -7,7 +7,7 @@ import io.wispforest.owo.ui.container.FlowLayout;
  * Coordinator for utility dialog modals: DecisionModal, SchematicBrowserModal,
  * KeybindCheatSheetModal, and BlockPatternModal.
  */
-public final class BuildPaliUtilityModalCoordinator {
+public final class DialogModalCoordinator {
 
     // ── BlockPatternModal ──
     private BuildPaliBlockPatternModal patternModal;
@@ -158,7 +158,7 @@ public final class BuildPaliUtilityModalCoordinator {
     }
 
     // ── Aggregate Helpers ──
-    public FlowLayout getActiveUtilityOverlay() {
+    public FlowLayout getActiveOverlay() {
         if (decisionModalOverlay != null) return decisionModalOverlay;
         if (keybindCheatSheetOverlay != null) return keybindCheatSheetOverlay;
         if (schematicBrowserOverlay != null) return schematicBrowserOverlay;
@@ -166,14 +166,14 @@ public final class BuildPaliUtilityModalCoordinator {
         return null;
     }
 
-    public boolean isAnyUtilityModalOpen() {
+    public boolean isAnyOpen() {
         return isDecisionModalOpen()
                 || isKeybindCheatSheetModalOpen()
                 || isSchematicBrowserModalOpen()
                 || isPatternModalOpen();
     }
 
-    public boolean closeTransientUtilityModal() {
+    public boolean closeTransient() {
         if (decisionModalOverlay != null && decisionModalOverlay.parent() != null) {
             closeDecisionModal();
             return true;
