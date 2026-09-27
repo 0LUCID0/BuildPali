@@ -27,6 +27,8 @@ import net.minecraft.world.gen.noise.NoiseConfig;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.locks.LockSupport;
 
 /**
  * {@code /bp edit regen}: puts the selection back to what the world's generator makes
@@ -71,8 +73,8 @@ public final class RegenEngine {
         for (int cx = min.getX() >> 4; cx <= max.getX() >> 4; cx++) {
             for (int cz = min.getZ() >> 4; cz <= max.getZ() >> 4; cz++) {
                 ProtoChunk proto = new ProtoChunk(new ChunkPos(cx, cz), UpgradeData.NO_UPGRADE_DATA, world, biomes, null);
-                generator.populateBiomes(noise, Blender.getNoBlending(), structures, proto).join();
-                generator.populateNoise(Blender.getNoBlending(), noise, structures, proto).join();
+                await(world, generator.populateBiomes(noise, Blender.getNoBlending(), structures, proto));
+                await(world, generator.populateNoise(Blender.getNoBlending(), noise, structures, proto));
                 if (generator instanceof NoiseChunkGenerator noiseGen) {
                     noiseGen.buildSurface(proto, new HeightContext(noiseGen, world), noise, structures,
                             world.getBiomeAccess(), biomes, Blender.getNoBlending());
@@ -96,5 +98,21 @@ public final class RegenEngine {
 
         SessionEditRunner.apply(player, session -> writes.forEach(session::setBlock));
         return writes.size();
+    }
+
+    /**
+     * Waits for a generation step without blocking the server thread. The step runs on a worker, and noise asks the
+     * world for the structure starts around the chunk (StructureWeightSampler -> World.getChunk); from a worker that
+     * request is queued back to the server thread, so a plain join() here deadlocked the server whenever those chunks
+     * weren't loaded yet (a regen out in fresh terrain). Runs the chunk manager's queued tasks meanwhile, the way
+     * vanilla's own main-thread getChunk waits.
+     */
+    private static <T> T await(ServerWorld world, CompletableFuture<T> step) {
+        if (world.getServer().isOnThread()) {
+            while (!step.isDone()) {
+                if (!world.getChunkManager().executeQueuedTasks()) LockSupport.parkNanos(100_000L);
+            }
+        }
+        return step.join();
     }
 }
