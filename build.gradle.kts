@@ -287,7 +287,7 @@ fun registerPrepareModsTask(
             File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
                 .takeIf { it.exists() }
                 ?.walkTopDown()?.maxDepth(5)
-                ?.firstOrNull { f -> f.isFile && f.name.startsWith("modmenu-") && f.name.endsWith(".jar") && !f.name.endsWith("-sources.jar") }
+                ?.firstOrNull { f -> f.isFile && f.name == "modmenu-${rootProject.property("modmenu_1_21_1_version")}.jar" }
                 ?.also { it.copyTo(modsDir.resolve(it.name), overwrite = true); println("  Copied ${it.name}") }
             val axiomLib = project(":gui:mod-fabric-1_21_1").projectDir.resolve("libs/axiom-fabric-1.21.1.jar")
             if (axiomLib.exists()) {
@@ -324,7 +324,7 @@ tasks.register("prepareExternalModsForClient") {
         File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
             .takeIf { it.exists() }
             ?.walkTopDown()?.maxDepth(5)
-            ?.firstOrNull { f -> f.isFile && f.name.startsWith("modmenu-") && f.name.endsWith(".jar") && !f.name.endsWith("-sources.jar") }
+            ?.firstOrNull { f -> f.isFile && f.name == "modmenu-${rootProject.property("modmenu_1_21_1_version")}.jar" }
             ?.also { it.copyTo(modsDir.resolve(it.name), overwrite = true); println("  Copied ${it.name}") }
 
         val axiomLib = project(":gui:mod-fabric-1_21_1").projectDir.resolve("libs/axiom-fabric-1.21.1.jar")

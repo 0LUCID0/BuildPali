@@ -222,7 +222,7 @@ tasks.register("prepareModsFolder") {
         val modMenuRepoDir = File(gradle.gradleUserHomeDir, "caches/modules-2/files-2.1/com.terraformersmc/modmenu")
         val modMenuJar = if (modMenuRepoDir.exists()) {
             modMenuRepoDir.walkTopDown().maxDepth(5).firstOrNull { f ->
-                f.isFile && f.name.startsWith("modmenu-") && f.name.endsWith(".jar") && !f.name.endsWith("-sources.jar")
+                f.isFile && f.name == "modmenu-${rootProject.property("modmenu_1_21_1_version")}.jar"
             }
         } else null
         if (modMenuJar != null) {
