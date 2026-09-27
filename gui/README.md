@@ -16,9 +16,9 @@ BuildPali 클라이언트 에디터 화면(owo-lib 기반 AXIOM 스타일 통합
 - **단일 상위 스크린**: `BuildPaliOwoMainScreen` (모든 패널/스플리터/모달의 루트 컨테이너)
 - **독(Dock) 레이아웃**:
   - 상단: 공통 헤더 & 도구 툴바
-  - 좌측: 액티브 툴 및 모드 선택 독
-  - 중앙: 인게임 뷰포트 & 복셀 오버레이
-  - 우측: Inspector & 속성 설정 독 (단일 섹션 시 자동 최적화)
+  - 좌측: 액티브 툴 및 모드 선택 독 (`LeftToolPanelView`, `LeftToolGlobalActionsView`)
+  - 중앙: 인게임 뷰포트 & 복셀 오버레이 (`ViewportRaycastManager`, `GhostBlockRenderer`)
+  - 우측: Inspector & 속성 설정 독 (`BuildPaliActivitySidebar`, `PalettePanelView`, `CustomCollectionPanelView`)
   - 하단: Status Bar & 미니 히스토리 타임라인
 
 ---
@@ -31,7 +31,10 @@ BuildPali 클라이언트 에디터 화면(owo-lib 기반 AXIOM 스타일 통합
 | **입력 라우팅** | [`client.input`](mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/input/package-info.java) | `GuiInputDispatcher`, `MouseInputRouter`, `KeyboardInputRouter` |
 | **생명주기/좌표**| [`client.lifecycle`](mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/lifecycle/package-info.java) | `MainScreenLifecycleCoordinator`, 종료 시점 상태 영속화 |
 | **도킹 및 네비**| [`client.docking`](mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/docking/package-info.java) | `DockSplitterHandler`, `DockNavigationCoordinator`, 독 리사이징 |
-| **패널 컨텐츠** | [`client.panel`](mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/panel/package-info.java) | `DockablePanelContentRenderer`, 월드 에디터, 크리에이티브 도구 패널 |
-| **위젯 렌더링** | [`client.panel.renderer.ui`](mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/panel/renderer/ui/package-info.java) | `FeatureWidgetRenderer`, `FilterPanelsRenderer`, `PalettePanelsRenderer` |
-| **모달/설정** | [`client.screen.modal`](mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen/modal/package-info.java) | 설정 팝업, 확인 다이얼로그, 프리셋 브라우저 |
-| **뷰포트 오버레이**| [`client.render`](mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/render/package-info.java) | 복셀 기즈모(Gizmo), 선택 영역 박스, 클립보드 고스트 렌더러 |
+| **뷰 & 채팅** | [`client.view`](mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/view/package-info.java) | `AiChatView`, `AiChatInputController`, `AiChatMessageCardRenderer`, `AiChatMessageStreamBuilder`, `OmniChatChannelView` |
+| **옴니채팅 엔진**| [`client.chat`](mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/chat/package-info.java) | `OmniChatManager`, `OmniChatPatternParser`, `OmniChatPrefixHelper`, 자동완성 |
+| **기즈모/조작** | [`client.gizmo`](mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/gizmo/package-info.java) | `SelectionGrabHandler`, `SelectionGrabDragController`, `SelectionGrabRayHelper`, `SelectionGrabCollisionHandler` |
+| **패널 컨텐츠** | [`client.panel`](mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/panel/package-info.java) | `ComponentEditor`, `ItemComponentBindingHelper`, `ItemPropertiesPanel`, `DockablePanel` |
+| **모달/설정** | [`client.screen.modal`](mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/screen/modal/package-info.java) | `BuildPaliModalCoordinator`, `BuildPaliStudioModalCoordinator`, `BlockPatternEntryListView`, `BlockCatalogGridView` |
+| **뷰포트 오버레이**| [`client.render`](mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/platform/fabric/v1_21_1/client/render/package-info.java) | `GhostBlockRenderer`, `ClipboardPasteGhostRenderer`, `SelectionBoxRenderer` |
+| **커맨드 연동** | [`gui.integration`](mod-fabric-1_21_1/src/client/java/dev/buildpali/gui/integration/package-info.java) | `CommandBuilder`, `SystemCommandHelper`, `ClipboardCommandHelper` |

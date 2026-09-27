@@ -1,0 +1,439 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.service;
+
+import dev.buildpali.api.history.ChangeSet;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.history.HistorySummary;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.CommandServices;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.SchematicManagerState;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen.CurveCommandHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelLassoHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SelTransformHandler;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBiomeGhostHelper;
+import dev.buildpali.core.platform.fabric.v1_21_1.io.BlueprintThumbnail;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.EditorActionPayload;
+import dev.buildpali.core.platform.fabric.v1_21_1.network.SelectionCustomPayloads;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+
+import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+final class EditorOpActionDispatcher {
+
+    private static final Logger LOGGER = Logger.getLogger(EditorOpActionDispatcher.class.getName());
+
+    private static final Map<String, java.util.function.Predicate<String>> WORLD_RULES = Map.of(
+        "doDaylightCycle", v -> v.equals("true") || v.equals("false"),
+        "doWeatherCycle", v -> v.equals("true") || v.equals("false"),
+        "doFireTick", v -> v.equals("true") || v.equals("false"),
+        "doMobSpawning", v -> v.equals("true") || v.equals("false"),
+        "randomTickSpeed", v -> v.matches("\\d{1,4}"),
+        "doTileDrops", v -> v.equals("true") || v.equals("false"),
+        "buildpaliDoBlockGravity", v -> v.equals("true") || v.equals("false"),
+        "buildpaliDoTrampleFarmland", v -> v.equals("true") || v.equals("false"),
+        "buildpaliPlayerInvulnerability", v -> v.equals("true") || v.equals("false"));
+
+    private EditorOpActionDispatcher() {}
+
+    static void handleOp(ServerPlayerEntity player, EditorActionPayload p) {
+        String action = p.action() == null ? "" : p.action();
+        String node = directOpNode(action);
+        if (node != null && !PermissionService.hasPermission(player.getCommandSource(), node, 2)) return;
+
+        if ("rotate_sel".equals(action)) {
+            ClipboardEngine.rotateSelectionInPlace(player, p.amount());
+            return;
+        }
+        if ("extrude_sel".equals(action)) {
+            String dir = p.brushType() == null || p.brushType().isEmpty() ? "up" : p.brushType();
+            ClipboardEngine.extrude(player, dir, p.amount());
+            return;
+        }
+        if ("flip_sel".equals(action)) {
+            String axis = p.brushType() == null || p.brushType().isEmpty() ? "x" : p.brushType();
+            ClipboardEngine.flipSelectionInPlace(player, axis);
+            return;
+        }
+        if ("paste_at".equals(action)) {
+            BlockPos t = p.center() != null ? p.center() : BlockPos.ORIGIN;
+            ClipboardEngine.paste(player, BlockPos3i.of(t.getX(), t.getY(), t.getZ()), false);
+            return;
+        }
+        if ("bp_command".equals(action)) {
+            String cmd = ((p.block() == null ? "" : p.block()) + (p.mask() == null ? "" : p.mask())).trim();
+            if (cmd.isEmpty() || cmd.indexOf('\n') >= 0 || cmd.indexOf('\r') >= 0) return;
+            var srv = player.getServer();
+            if (srv != null) srv.getCommandManager().executeWithPrefix(player.getCommandSource(), "/bp " + cmd);
+            return;
+        }
+        if ("teleport".equals(action)) {
+            String[] n = (p.block() == null ? "" : p.block()).split(",");
+            if (n.length != 5) return;
+            try {
+                double x = Double.parseDouble(n[0]), y = Double.parseDouble(n[1]), z = Double.parseDouble(n[2]);
+                float yaw = Float.parseFloat(n[3]), pitch = Float.parseFloat(n[4]);
+                if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
+                        || !Float.isFinite(yaw) || !Float.isFinite(pitch)) return;
+                var srv = player.getServer();
+                if (srv != null) srv.getCommandManager().executeWithPrefix(player.getCommandSource(),
+                    String.format(java.util.Locale.ROOT, "/tp @s %.3f %.3f %.3f %.2f %.2f", x, y, z, yaw, pitch));
+            } catch (NumberFormatException ignored) { }
+            return;
+        }
+        if (action.startsWith("entity_")) {
+            EditorEntityActionHandler.handleEntity(player, action, p);
+            return;
+        }
+        if ("cliphist_list".equals(action)) {
+            SessionEditRunner.inOrder(player, () -> {
+                sendClipHistory(player);
+                return null;
+            });
+            return;
+        }
+        if ("job_list".equals(action)) {
+            sendJobs(player);
+            return;
+        }
+        if ("history_list".equals(action)) {
+            SessionEditRunner.inOrder(player, () -> {
+                sendHistoryList(player);
+                return null;
+            });
+            return;
+        }
+        if ("cap_reach".equals(action)) {
+            Capabilities.setInfiniteReach(player, p.amount() == 1);
+            return;
+        }
+        if ("cap_flag".equals(action)) {
+            Capabilities.setFlag(player, p.brushType(), p.amount() == 1);
+            return;
+        }
+        if ("cap_replace".equals(action) || "cap_tinker".equals(action) || "cap_angel".equals(action)
+                || "cap_force".equals(action)) {
+            if (p.center() == null) return;
+            if (!"cap_angel".equals(action) && !player.canInteractWithBlockAt(p.center(), 1.0)) return;
+            switch (action) {
+                case "cap_replace" -> Capabilities.replaceAt(player, p.center(), Direction.byName(p.brushType()));
+                case "cap_tinker" -> Capabilities.tinker(player, p.center(), "sneak".equals(p.brushType()));
+                case "cap_force" -> Capabilities.forceAt(player, p.center(), Direction.byName(p.brushType()));
+                default -> Capabilities.angelAt(player, p.center());
+            }
+            return;
+        }
+        if ("display_spawn".equals(action)) {
+            if (p.center() != null) DisplayEdits.spawn(player, p.center(), p.brushType(), p.block(),
+                Math.clamp(p.radius(), 5, 1600) / 100f, p.amount());
+            return;
+        }
+        if ("display_edit".equals(action) || "display_delete".equals(action)) {
+            java.util.UUID id;
+            try {
+                id = java.util.UUID.fromString(p.mask() == null ? "" : p.mask().trim());
+            } catch (IllegalArgumentException e) {
+                return;
+            }
+            if ("display_delete".equals(action)) DisplayEdits.delete(player, id);
+            else DisplayEdits.edit(player, id, p.block(), Math.clamp(p.radius(), 5, 1600) / 100f, p.amount());
+            return;
+        }
+        if ("palette_replace".equals(action)) {
+            SelectionWarps.paletteReplace(player, (p.block() == null ? "" : p.block()) + (p.mask() == null ? "" : p.mask()));
+            return;
+        }
+        if ("distort".equals(action)) {
+            SelectionWarps.distort(player, p.amount(), p.radius());
+            return;
+        }
+        if ("shatter".equals(action)) {
+            SelectionWarps.shatter(player, p.amount(), p.radius());
+            return;
+        }
+        if ("clentaminate".equals(action)) {
+            if (p.center() != null) Clentaminator.apply(player, p.brushType(), p.block(), p.radius(), p.amount(), p.center());
+            return;
+        }
+        if ("autoshade".equals(action)) {
+            AutoShade.apply(player, p.block(), p.brushType());
+            return;
+        }
+        if ("sel_paint".equals(action)) {
+            if (p.center() != null) {
+                SelTransformHandler.paintSelection(player,
+                    BlockPos3i.of(p.center().getX(), p.center().getY(), p.center().getZ()), p.radius(), p.amount() == 1);
+            }
+            return;
+        }
+        if ("sel_filter".equals(action)) {
+            SelTransformHandler.filterSelection(player, p.block(), 500_000);
+            return;
+        }
+        if ("lasso".equals(action)) {
+            String pts = (p.block() == null ? "" : p.block()) + (p.mask() == null ? "" : p.mask());
+            SelLassoHandler.lassoFromEditor(player, pts, p.amount(), p.radius());
+            return;
+        }
+        if ("path".equals(action)) {
+            java.util.List<BlockPos3i> pts = new java.util.ArrayList<>();
+            for (String q : (p.block() == null ? "" : p.block()).split(";")) {
+                String[] c = q.trim().split(",");
+                if (c.length != 3) continue;
+                try {
+                    pts.add(BlockPos3i.of(Integer.parseInt(c[0].trim()), Integer.parseInt(c[1].trim()), Integer.parseInt(c[2].trim())));
+                } catch (NumberFormatException ignored) { }
+            }
+            if (pts.size() >= 2 && pts.size() <= 32) {
+                CurveCommandHandler.buildPath(player, pts,
+                    p.mask() == null || p.mask().isBlank() ? "stone" : p.mask().trim(),
+                    Math.clamp(p.amount(), 0, 100) / 100.0, Math.clamp(p.radius(), 0, 8));
+            }
+            return;
+        }
+        if ("surface".equals(action)) {
+            java.util.List<BlockPos3i> pts = new java.util.ArrayList<>();
+            for (String q : (p.block() == null ? "" : p.block()).split(";")) {
+                String[] c = q.trim().split(",");
+                if (c.length != 3) continue;
+                try {
+                    pts.add(BlockPos3i.of(Integer.parseInt(c[0].trim()), Integer.parseInt(c[1].trim()), Integer.parseInt(c[2].trim())));
+                } catch (NumberFormatException ignored) { }
+            }
+            if (pts.size() >= 3 && pts.size() <= 32) {
+                CurveCommandHandler.buildSurface(player, pts,
+                    p.brushType() == null || p.brushType().isBlank() ? "smart" : p.brushType().trim(),
+                    p.mask() == null || p.mask().isBlank() ? "stone" : p.mask().trim(), Math.clamp(p.radius(), 1, 8));
+            }
+            return;
+        }
+        if ("text".equals(action)) {
+            if (p.center() != null && !EditorBrushActionDispatcher.throttled(player)) {
+                EditorBrushActionDispatcher.placeText(player, p);
+            }
+            return;
+        }
+        if ("symmetry".equals(action)) {
+            BlockPos o = p.center() != null ? p.center() : player.getBlockPos();
+            SymmetryState.set(player.getUuid(), p.brushType(), BlockPos3i.of(o.getX(), o.getY(), o.getZ()));
+            return;
+        }
+        if ("state_flip".equals(action)) {
+            if (p.center() != null) BlockStateEdits.flip(player, p.center(), p.brushType());
+            return;
+        }
+        if ("sign_text".equals(action)) {
+            if (p.center() != null) BlockStateEdits.signText(player, p.center(), p.block());
+            return;
+        }
+        if ("magic_select".equals(action)) {
+            if (p.center() == null) return;
+            int max = p.amount() > 0 ? Math.min(p.amount(), 500_000) : 50_000;
+            SelTransformHandler.fuzzySelectAt(
+                player, BlockPos3i.of(p.center().getX(), p.center().getY(), p.center().getZ()), max);
+            return;
+        }
+        runOp(player, action, p);
+    }
+
+    static void handleWorld(ServerPlayerEntity player, String what, String value) {
+        if ("rules".equals(what)) {
+            sendWorldRules(player);
+            return;
+        }
+        String v = value == null ? "" : value.trim();
+        String cmd = switch (what) {
+            case "time" -> v.matches("\\d{1,5}") ? "time set " + (Integer.parseInt(v) % 24000) : null;
+            case "weather" -> (v.equals("clear") || v.equals("rain") || v.equals("thunder")) ? "weather " + v : null;
+            case "rule" -> {
+                int eq = v.indexOf('=');
+                String name = eq > 0 ? v.substring(0, eq) : "", val = eq > 0 ? v.substring(eq + 1) : "";
+                var ok = WORLD_RULES.get(name);
+                yield ok != null && ok.test(val) ? "gamerule " + name + " " + val : null;
+            }
+            default -> null;
+        };
+        if (cmd == null) return;
+        var server = player.getServer();
+        if (server != null) server.getCommandManager().executeWithPrefix(player.getCommandSource(), "/" + cmd);
+        if ("rule".equals(what)) sendWorldRules(player);
+    }
+
+    static void handleSchem(ServerPlayerEntity player, String action, EditorActionPayload p) {
+        EditorSchemActionHandler.handleSchem(player, action, p);
+    }
+
+    static void setSel(ServerPlayerEntity player, EditorActionPayload p, int which) {
+        BlockPos c = p.center() != null ? p.center() : BlockPos.ORIGIN;
+        BlockPos3i pos = BlockPos3i.of(c.getX(), c.getY(), c.getZ());
+        if (which == 1) {
+            BuildPaliCoreFabricMod.setPlayerPos1(player.getUuidAsString(), pos);
+        } else {
+            BuildPaliCoreFabricMod.setPlayerPos2(player.getUuidAsString(), pos);
+        }
+    }
+
+    private static void sendClipHistory(ServerPlayerEntity player) {
+        String id = player.getUuidAsString();
+        var slots = ClipboardHistory.list(id);
+        var times = ClipboardHistory.times(id);
+        java.time.format.DateTimeFormatter hms = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss");
+        java.util.List<String> rows = new java.util.ArrayList<>();
+        for (int i = 0; i < slots.size(); i++) {
+            var cb = slots.get(i);
+            var b = cb.getBounds();
+            int w = b == null ? 0 : b.getMax().getX() - b.getMin().getX() + 1;
+            int h = b == null ? 0 : b.getMax().getY() - b.getMin().getY() + 1;
+            int d = b == null ? 0 : b.getMax().getZ() - b.getMin().getZ() + 1;
+            String when = i < times.size() ? java.time.LocalTime.ofInstant(java.time.Instant.ofEpochMilli(times.get(i)),
+                java.time.ZoneId.systemDefault()).format(hms) : "";
+            rows.add(when + "\t" + w + "\t" + h + "\t" + d + "\t" + cb.getBlockCount());
+        }
+        try {
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                new SelectionCustomPayloads.ClipHistoryPayload(rows, ClipboardHistory.cursor(id)));
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "clipboard history send failed", e);
+        }
+    }
+
+    private static void sendJobs(ServerPlayerEntity player) {
+        var queue = dev.buildpali.core.platform.fabric.v1_21_1.command.PlayerWorkQueue.getOrCreate(player.getUuidAsString());
+        java.util.List<String> rows = new java.util.ArrayList<>();
+        for (var j : queue.jobs()) {
+            double seconds = Math.max(0.001, j.elapsedMs() / 1000.0);
+            String name = j.name() == null ? "" : j.name().replace('\t', ' ');
+            if (name.length() > 160) name = name.substring(0, 160);
+            rows.add(j.number() + "\t" + name + "\t" + (int) Math.round(j.progress()) + "\t" + j.completed()
+                + "\t" + j.total() + "\t" + j.paused() + "\t" + Math.round(j.completed() / seconds));
+        }
+        var server = player.getServer();
+        int mspt = server == null ? 0 : Math.round(server.getAverageTickTime() * 100f);
+        try {
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                new SelectionCustomPayloads.JobsPayload(rows, queue.getQueuedCount(), mspt));
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "job list send failed", e);
+        }
+    }
+
+    private static void sendWorldRules(ServerPlayerEntity player) {
+        var server = player.getServer();
+        if (server == null) return;
+        var rules = server.getGameRules();
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (String name : new java.util.TreeSet<>(WORLD_RULES.keySet())) {
+            try {
+                String v = "randomTickSpeed".equals(name)
+                    ? String.valueOf(rules.getInt(new net.minecraft.world.GameRules.Key<>(name, net.minecraft.world.GameRules.Category.UPDATES)))
+                    : String.valueOf(rules.getBoolean(new net.minecraft.world.GameRules.Key<>(name, net.minecraft.world.GameRules.Category.MISC)));
+                out.add(name + "=" + v);
+            } catch (RuntimeException ignored) { }
+        }
+        try {
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                new SelectionCustomPayloads.WorldRulesPayload(out));
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "world rules send failed", e);
+        }
+    }
+
+    private static void sendHistoryList(ServerPlayerEntity player) {
+        var history = CommandServices.getHistoryService();
+        if (history == null) return;
+        String id = player.getUuidAsString();
+        java.util.List<ChangeSet> undo = history.undoList(id, 60);
+        java.util.List<ChangeSet> redo = history.redoList(id, 60);
+        java.time.format.DateTimeFormatter hms = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss");
+        java.util.List<String> rows = new java.util.ArrayList<>();
+        for (var list : java.util.List.of(undo, redo)) {
+            for (var cs : list) {
+                String when = java.time.LocalTime.ofInstant(java.time.Instant.ofEpochMilli(cs.getTimestampMillis()),
+                    java.time.ZoneId.systemDefault()).format(hms);
+                String what = HistorySummary.describe(cs);
+                rows.add(when + "\t" + (what.length() > 200 ? what.substring(0, 200) : what));
+            }
+        }
+        try {
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                new SelectionCustomPayloads.HistoryListPayload(rows, undo.size()));
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "history list send failed", e);
+        }
+    }
+
+    private static String directOpNode(String op) {
+        return switch (op) {
+            case "rotate_sel", "extrude_sel", "flip_sel", "state_flip", "sign_text", "autoshade",
+                 "palette_replace", "distort", "shatter", "display_spawn", "display_edit", "display_delete",
+                 "cap_reach", "cap_replace", "cap_angel", "cap_tinker", "cap_force", "cap_flag",
+                 "entity_count", "entity_remove", "entity_summon" -> "buildpali.edit";
+            case "clentaminate" -> "buildpali.brush";
+            case "paste_at" -> "buildpali.clip";
+            case "text" -> "buildpali.shape";
+            case "path", "surface" -> "buildpali.gen";
+            case "magic_select", "lasso", "sel_filter", "sel_paint" -> "buildpali.sel";
+            case "history_list" -> "buildpali.history";
+            case "cliphist_list" -> "buildpali.clip";
+            default -> null;
+        };
+    }
+
+    private static void runOp(ServerPlayerEntity player, String op, EditorActionPayload p) {
+        String cmd = opCommand(op, p.block(), p.brushType(), p.mask(), p.amount());
+        if (cmd == null) return;
+        var server = player.getServer();
+        if (server == null) return;
+        server.getCommandManager().executeWithPrefix(player.getCommandSource(), "/bp " + cmd);
+    }
+
+    static String opCommand(String op, String blockArg, String dirArg, String maskArg, int amount) {
+        String block = blockArg == null ? "" : blockArg.trim();
+        String dir   = dirArg == null ? "" : dirArg.trim();
+        String mask  = maskArg == null ? "" : maskArg.trim();
+        int amt      = Math.max(1, amount);
+
+        return switch (op) {
+            case "set", "fill"    -> block.isEmpty() ? null : "edit set " + block;
+            case "replace"        -> (block.isEmpty() || mask.isEmpty()) ? null : "edit replace " + mask + " " + block;
+            case "walls"          -> block.isEmpty() ? null : "edit walls " + block;
+            case "faces"          -> block.isEmpty() ? null : "edit faces " + block;
+            case "overlay"        -> block.isEmpty() ? null : "edit overlay " + block;
+            case "naturalize"     -> "edit naturalize";
+            case "hollow"         -> "edit hollow " + amt;
+            case "smooth"         -> "edit smooth " + amt;
+            case "deform"         -> block.isEmpty() ? null : "edit deform " + block;
+            case "stack"          -> "edit stack " + amt + " " + (dir.isEmpty() ? "up" : dir);
+            case "move"           -> "edit move " + amt + " " + (dir.isEmpty() ? "up" : dir);
+            case "clone"          -> "edit clone " + amt + " " + (dir.isEmpty() ? "up" : dir);
+            case "count"          -> block.isEmpty() ? null : "util count " + block;
+            case "distr"          -> "util distr";
+            case "expand"         -> "sel expand " + amt + (dir.isEmpty() ? "" : " " + dir);
+            case "contract"       -> "sel contract " + amt + (dir.isEmpty() ? "" : " " + dir);
+            case "sel_shift"      -> "sel shift " + amt + (dir.isEmpty() ? "" : " " + dir);
+            case "sel_clear"      -> "sel clear";
+            case "sel_union"      -> "sel union";
+            case "sel_intersect"  -> "sel intersect";
+            case "sel_subtract"   -> "sel subtract";
+            case "sel_mode"       -> dir.isEmpty() ? null : "sel mode " + dir;
+            case "hpos1"          -> "sel hpos1";
+            case "hpos2"          -> "sel hpos2";
+            case "copy"           -> "clip copy";
+            case "cut"            -> "clip cut";
+            case "paste"          -> "clip paste";
+            case "rotate"         -> "clip rotate " + amount;
+            case "clip_scale"     -> "clip scale " + String.format(java.util.Locale.ROOT, "%.2f", Math.max(25, Math.min(400, amt)) / 100.0);
+            case "flip"           -> "clip flip " + (dir.isEmpty() ? "x" : dir);
+            case "undo"           -> "history undo";
+            case "redo"           -> "history redo";
+            case "undo_to"        -> "history block undo " + amt;
+            case "redo_to"        -> "history block redo " + amt;
+            case "physics"        -> "on".equals(dir) || "off".equals(dir) ? "util physics " + dir : null;
+            default               -> null;
+        };
+    }
+}

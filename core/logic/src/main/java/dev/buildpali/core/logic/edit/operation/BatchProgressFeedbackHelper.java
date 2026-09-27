@@ -100,4 +100,46 @@ public final class BatchProgressFeedbackHelper {
             m.invoke(display, playerId, jobId);
         } catch (Exception ignored) {}
     }
+
+    private static final long PROGRESS_UPDATE_INTERVAL_MS = 200L;
+    private static final double EMA_ALPHA = 0.25;
+    private static final int WARMUP_TICKS = 3;
+
+    public static void updateProgressDisplay(WorldAccess worldAccess, QueuedBatch qb, int processed) {
+        long now = System.currentTimeMillis();
+        if (now - qb.lastDisplayMillis < PROGRESS_UPDATE_INTERVAL_MS) return;
+
+        qb.lastDisplayMillis = now;
+        if (!qb.warmupDone && qb.ticksElapsed.get() >= WARMUP_TICKS) {
+            qb.warmupDone = true;
+        }
+
+        int percent = qb.totalBlocks > 0 ? (int)((processed * 100L) / qb.totalBlocks) : 0;
+        String msg = buildProgressMessage(qb, processed, percent);
+        sendActionBar(worldAccess, msg);
+
+        try {
+            int speedBps = qb.warmupDone ? (int) Math.round(qb.emaBps.get()) : 0;
+            updateScoreboardProgress(
+                    qb.batch.getSourceId(), qb.batch.getBatchId(), percent, processed, qb.totalBlocks,
+                    speedBps, BatchStatsTracker.getGlobalAverageBps());
+        } catch (Throwable ignored) {}
+    }
+
+    private static String buildProgressMessage(QueuedBatch qb, int processed, int percent) {
+        if (!qb.warmupDone) {
+            return String.format("BuildPali: Initializing... (%d%%)", percent);
+        }
+
+        long elapsedMs = Math.max(1L, System.currentTimeMillis() - qb.progressStartMillis);
+        double instantBps = processed * 1000.0 / (double) elapsedMs;
+        double prev = qb.emaBps.get();
+        double next = prev <= 0 ? instantBps : prev * (1.0 - EMA_ALPHA) + instantBps * EMA_ALPHA;
+        qb.emaBps.set(next);
+
+        double remaining = Math.max(0, qb.totalBlocks - processed);
+        double eta = next > 0 ? remaining / next : -1.0;
+
+        return formatProgressMessage(percent, eta);
+    }
 }

@@ -1,0 +1,179 @@
+package dev.buildpali.core.logic.edit.operation;
+
+import dev.buildpali.api.concurrency.Scheduler;
+import dev.buildpali.api.io.WorldAccess;
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.pos.PackedPos;
+
+import java.util.Map;
+import java.util.Queue;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
+import java.util.function.IntSupplier;
+
+/**
+ * Manages the server-thread execution pump and tick budgeting for BatchQueueImpl.
+ */
+class BatchQueuePumpController {
+
+    private static final int MICRO_BATCH_SIZE = 8192;
+    private static final Object BUDGET_LOCK = new Object();
+    private static int budgetTick = Integer.MIN_VALUE;
+    private static long budgetUsedNanos;
+    private static final BatchQueueLogger LOG = new BatchQueueLogger();
+
+    private final Scheduler scheduler;
+    private final WorldAccess worldAccess;
+    private final Queue<QueuedBatch> ready;
+    private final Map<String, QueuedBatch> activeBatches;
+    private final Map<String, BatchStatsTracker.SourceStats> sourceStats;
+    private final AtomicInteger activeCount;
+    private final AtomicInteger msBudgetPerTick;
+    private final AtomicBoolean pumpScheduled;
+    private final AtomicLong blocksWritten;
+    private final Object workerLock;
+    private final IntSupplier rateLimitSupplier;
+    private final Function<String, BulkBlockWriter.ChangeSink> changeSinkFunction;
+    private final BlockChangeListener blockChangeListener;
+
+    interface BlockChangeListener {
+        void onBlockChange(String batchId, BlockPos3i pos, Block before, Block after);
+    }
+
+    BatchQueuePumpController(Scheduler scheduler,
+                             WorldAccess worldAccess,
+                             Queue<QueuedBatch> ready,
+                             Map<String, QueuedBatch> activeBatches,
+                             Map<String, BatchStatsTracker.SourceStats> sourceStats,
+                             AtomicInteger activeCount,
+                             AtomicInteger msBudgetPerTick,
+                             AtomicBoolean pumpScheduled,
+                             AtomicLong blocksWritten,
+                             Object workerLock,
+                             IntSupplier rateLimitSupplier,
+                             Function<String, BulkBlockWriter.ChangeSink> changeSinkFunction,
+                             BlockChangeListener blockChangeListener) {
+        this.scheduler = scheduler;
+        this.worldAccess = worldAccess;
+        this.ready = ready;
+        this.activeBatches = activeBatches;
+        this.sourceStats = sourceStats;
+        this.activeCount = activeCount;
+        this.msBudgetPerTick = msBudgetPerTick;
+        this.pumpScheduled = pumpScheduled;
+        this.blocksWritten = blocksWritten;
+        this.workerLock = workerLock;
+        this.rateLimitSupplier = rateLimitSupplier;
+        this.changeSinkFunction = changeSinkFunction;
+        this.blockChangeListener = blockChangeListener;
+    }
+
+    void kick() {
+        if (pumpScheduled.compareAndSet(false, true)) {
+            scheduler.runAtTickEnd(this::pump);
+        }
+    }
+
+    private long budgetLeft() {
+        long budget = msBudgetPerTick.get() * 1_000_000L;
+        int tick = scheduler.getCurrentTick();
+        synchronized (BUDGET_LOCK) {
+            if (tick == 0 || tick != budgetTick) {
+                budgetTick = tick;
+                budgetUsedNanos = 0;
+            }
+            return budget - budgetUsedNanos;
+        }
+    }
+
+    private static void spend(long nanos) {
+        synchronized (BUDGET_LOCK) {
+            budgetUsedNanos += nanos;
+        }
+    }
+
+    void pump() {
+        long start = System.nanoTime();
+        try {
+            long allowed = budgetLeft();
+            QueuedBatch qb;
+            while ((qb = ready.peek()) != null) {
+                if (qb.batch.isCancelled()) {
+                    ready.poll();
+                    if (activeBatches.containsKey(qb.batch.getBatchId())) {
+                        finishBatch(qb, qb.startTime, qb.stats, qb.success.get(), qb.failure.get(), true);
+                    }
+                    continue;
+                }
+                if (rateLimitSupplier.getAsInt() == 0 || System.nanoTime() - start >= allowed) {
+                    break;
+                }
+                int total = qb.size();
+                if (qb.next < total) {
+                    int end = PackedPos.runEnd(qb.packedPositions, qb.next, total, MICRO_BATCH_SIZE);
+                    if (worldAccess instanceof BulkBlockWriter
+                            && !((BulkBlockWriter) worldAccess).chunksLoaded(qb.packedPositions, qb.next, end)) {
+                        break;
+                    }
+                    try {
+                        processBlockRange(qb, qb.next, end, qb.success, qb.failure, qb.stats);
+                    } catch (Exception e) {
+                        LOG.error("Error processing batch", e);
+                        qb.failure.addAndGet(total - qb.next);
+                        end = total;
+                    }
+                    qb.next = end;
+                    qb.ticksElapsed.incrementAndGet();
+                    BatchProgressFeedbackHelper.updateProgressDisplay(worldAccess, qb, qb.success.get() + qb.failure.get());
+                }
+                if (qb.next >= total) {
+                    ready.poll();
+                    finishBatch(qb, qb.startTime, qb.stats, qb.success.get(), qb.failure.get(), false);
+                }
+            }
+        } finally {
+            spend(System.nanoTime() - start);
+            pumpScheduled.set(false);
+            if (!ready.isEmpty()) {
+                kick();
+            }
+        }
+    }
+
+    private void processBlockRange(QueuedBatch qb, int start, int end,
+                                   AtomicInteger success, AtomicInteger failure, BatchStatsTracker.SourceStats stats) {
+        String batchId = qb.batch instanceof ChunkedBatchOperation
+            ? ((ChunkedBatchOperation) qb.batch).parent.getBatchId() : qb.batch.getBatchId();
+        BulkBlockWriter.ChangeSink sink = changeSinkFunction != null ? changeSinkFunction.apply(batchId) : null;
+        BatchBlockWriter.processBlockRange(worldAccess, qb, start, end, success, failure, blocksWritten, stats,
+                sink, blockChangeListener != null ? blockChangeListener::onBlockChange : null);
+    }
+
+    void finishBatch(QueuedBatch qb, long startTime, BatchStatsTracker.SourceStats stats,
+                     int success, int failure, boolean cancelled) {
+        if (stats != null) {
+            stats.decrementActive();
+            if (stats.getQueuedCount() == 0 && stats.getActiveCount() == 0) {
+                sourceStats.remove(qb.batch.getSourceId());
+            }
+        }
+
+        activeCount.decrementAndGet();
+        activeBatches.remove(qb.batch.getBatchId());
+
+        long processingTime = System.currentTimeMillis() - startTime;
+        BatchStatsTracker.updateGlobalBps(success + failure, processingTime);
+        qb.complete(cancelled, success, failure, processingTime);
+
+        try {
+            BatchProgressFeedbackHelper.removeScoreboardJob(qb.batch.getSourceId(), qb.batch.getBatchId());
+        } catch (Throwable ignored) {}
+
+        synchronized (workerLock) {
+            workerLock.notifyAll();
+        }
+    }
+}

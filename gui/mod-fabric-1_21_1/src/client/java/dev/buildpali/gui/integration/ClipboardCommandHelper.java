@@ -1,0 +1,94 @@
+package dev.buildpali.gui.integration;
+
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostBlockRenderer;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.BlockPos;
+
+/**
+ * Helper for clipboard, history snapshot, and rollback/rerun operations.
+ */
+public final class ClipboardCommandHelper {
+
+    private ClipboardCommandHelper() {}
+
+    public static void sendCopyCommand() {
+        GuiEditorPackets.op("copy");
+    }
+
+    public static void sendCutCommand() {
+        GuiEditorPackets.op("cut");
+    }
+
+    public static void sendCopyCommandWithTracking() {
+        GuiEditorPackets.op("copy");
+        EditorState f = EditorState.get();
+        if (f.selectionPos1 != null && f.selectionPos2 != null) {
+            int w = Math.abs(f.selectionPos2.getX() - f.selectionPos1.getX()) + 1;
+            int h = Math.abs(f.selectionPos2.getY() - f.selectionPos1.getY()) + 1;
+            int d = Math.abs(f.selectionPos2.getZ() - f.selectionPos1.getZ()) + 1;
+            f.setClipboard(w, h, d);
+            f.showToast(Text.translatable("gui.toast.clip_copy_dim", w, h, d).getString(), false);
+        } else {
+            f.showToast(Text.translatable("gui.toast.clip_copy").getString(), false);
+        }
+    }
+
+    public static void sendPasteCommand() {
+        BlockPos anchor = EditorState.get().clipboardPreviewActive
+            ? GhostBlockRenderer.pasteAnchor()
+            : null;
+        if (anchor != null) {
+            GuiEditorPackets.pasteAt(anchor);
+        } else {
+            GuiEditorPackets.op("paste");
+        }
+        EditorState.get().showToast(Text.translatable("gui.toast.clip_paste").getString(), false);
+    }
+
+    public static void sendRotateCommand(int degrees) {
+        GuiEditorPackets.op("rotate", degrees);
+        EditorState.get().showToast(Text.translatable("gui.toast.rotate", degrees).getString(), false);
+    }
+
+    public static void sendFlipCommand(String axis) {
+        GuiEditorPackets.op("flip", "", 1, axis, "");
+        EditorState.get().showToast(Text.translatable("gui.toast.flip", axis.toUpperCase(java.util.Locale.ROOT)).getString(), false);
+    }
+
+    public static void sendUndoCommand() {
+        GuiEditorPackets.op("undo");
+    }
+
+    public static void sendRedoCommand() {
+        GuiEditorPackets.op("redo");
+    }
+
+    public static void sendHistoryFindCommand(int radius, int minutes, BlockPos at) {
+        CommandContextHelper.sendCommand("history find " + Math.max(0, radius) + " " + Math.max(1, minutes)
+            + (at == null ? "" : " " + at.getX() + " " + at.getY() + " " + at.getZ()));
+    }
+
+    public static void sendHistoryRestoreCommand(boolean rerun, int minutes, int radius, BlockPos at) {
+        var player = MinecraftClient.getInstance().player;
+        if (player == null) return;
+        String who = player.getGameProfile().getName();
+        CommandContextHelper.sendCommand("history " + (rerun ? "rerun " : "rollback ") + who + " " + Math.max(1, minutes)
+            + (at == null ? " sel" : " " + Math.max(0, radius) + " " + at.getX() + " " + at.getY() + " " + at.getZ()));
+    }
+
+    public static void sendSnapshotCommand(String name) {
+        String cmd = name == null || name.isBlank()
+            ? "history snapshot" : "history snapshot " + CommandContextHelper.sanitizeCommandToken(name);
+        CommandContextHelper.sendCommand(cmd);
+        EditorState.get().showToast(Text.translatable("gui.toast.snap_save", name == null ? "default" : name).getString(), false);
+    }
+
+    public static void sendRestoreCommand(String name) {
+        String cmd = name == null || name.isBlank()
+            ? "history restore" : "history restore " + CommandContextHelper.sanitizeCommandToken(name);
+        CommandContextHelper.sendCommand(cmd);
+        EditorState.get().showToast(Text.translatable("gui.toast.snap_restore", name == null ? "latest" : name).getString(), false);
+    }
+}

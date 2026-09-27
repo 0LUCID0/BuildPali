@@ -1,6 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.docking;
 
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.GuiLayoutConstants;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -50,10 +49,8 @@ public class DockingSystem {
         "SPLIT_RIGHT_TOP", "SPLIT_RIGHT_BOTTOM"
     };
 
-    // 도킹 감지 거리 (픽셀)
-    private static final int DOCK_SNAP_DISTANCE = 20;
-    private static final int MIN_PANEL_WIDTH = 150;
-    private static final int MIN_PANEL_HEIGHT = 120;
+    public static final int MIN_PANEL_WIDTH = FloatingPanelResizeHandler.MIN_PANEL_WIDTH;
+    public static final int MIN_PANEL_HEIGHT = FloatingPanelResizeHandler.MIN_PANEL_HEIGHT;
 
     // 도킹된 패널 (LEFT, RIGHT, SPLIT 패널들)
     private final Map<Integer, TabManager> dockedPanels = new LinkedHashMap<>();
@@ -61,11 +58,13 @@ public class DockingSystem {
     // 플로팅 패널 목록 (Z-order 유지)
     private final List<FloatingPanelState> floatingPanels = new ArrayList<>();
 
+    // 리사이징 핸들러
+    private final FloatingPanelResizeHandler resizeHandler = new FloatingPanelResizeHandler();
+
     // 현재 활성 드래그 상태
     private String draggingPanelId = null;
     private double dragStartX = 0;
     private double dragStartY = 0;
-    private ResizeEdge resizingEdge = null;
 
     // 분할 비율
     private float splitRatio = 0.5f; // 0.2 ~ 0.8 범위
@@ -101,7 +100,6 @@ public class DockingSystem {
     }
 
     public DockingSystem() {
-        // 도킹 슬롯 초기화 (LEFT, RIGHT, 분할 패널들)
         dockedPanels.put(DOCK_LEFT, null);
         dockedPanels.put(DOCK_RIGHT, null);
         dockedPanels.put(DOCK_SPLIT_LEFT_TOP, null);
@@ -112,9 +110,6 @@ public class DockingSystem {
 
     // ==================== 도킹된 패널 관리 ====================
 
-    /**
-     * 패널을 도킹 위치에 설정
-     */
     public void setDockedPanel(int dockMode, TabManager tabManager) {
         if (dockMode >= DOCK_LEFT && dockMode <= DOCK_SPLIT_RIGHT_BOTTOM) {
             dockedPanels.put(dockMode, tabManager);
@@ -122,9 +117,6 @@ public class DockingSystem {
         }
     }
 
-    /**
-     * 도킹된 패널 제거
-     */
     public void removeDockedPanel(int dockMode) {
         if (dockMode >= DOCK_LEFT && dockMode <= DOCK_SPLIT_RIGHT_BOTTOM) {
             dockedPanels.put(dockMode, null);
@@ -132,9 +124,6 @@ public class DockingSystem {
         }
     }
 
-    /**
-     * 도킹된 패널 가져오기
-     */
     public TabManager getDockedPanel(int dockMode) {
         if (dockMode >= DOCK_LEFT && dockMode <= DOCK_SPLIT_RIGHT_BOTTOM) {
             return dockedPanels.get(dockMode);
@@ -144,11 +133,7 @@ public class DockingSystem {
 
     // ==================== 플로팅 패널 관리 ====================
 
-    /**
-     * 플로팅 패널 추가
-     */
     public void addFloatingPanel(String panelId, TabManager tabManager, int x, int y, int width, int height) {
-        // 기존 패널이 있으면 제거
         floatingPanels.removeIf(p -> p.panelId.equals(panelId));
 
         FloatingPanelState state = new FloatingPanelState(panelId, tabManager, x, y, width, height);
@@ -157,9 +142,6 @@ public class DockingSystem {
         LOGGER.info("Floating panel added: {} at ({}, {})", panelId, x, y);
     }
 
-    /**
-     * 플로팅 패널 제거
-     */
     public void removeFloatingPanel(String panelId) {
         boolean removed = floatingPanels.removeIf(p -> p.panelId.equals(panelId));
         if (removed) {
@@ -167,9 +149,6 @@ public class DockingSystem {
         }
     }
 
-    /**
-     * 플로팅 패널 가져오기
-     */
     public FloatingPanelState getFloatingPanel(String panelId) {
         return floatingPanels.stream()
             .filter(p -> p.panelId.equals(panelId))
@@ -177,9 +156,6 @@ public class DockingSystem {
             .orElse(null);
     }
 
-    /**
-     * 마우스 위치의 패널 찾기 (Z-order 역순 - 맨 위부터)
-     */
     public FloatingPanelState getPanelAtMouse(double mouseX, double mouseY) {
         for (int i = floatingPanels.size() - 1; i >= 0; i--) {
             FloatingPanelState state = floatingPanels.get(i);
@@ -190,9 +166,6 @@ public class DockingSystem {
         return null;
     }
 
-    /**
-     * 플로팅 패널을 맨 앞으로
-     */
     public void bringToFront(String panelId) {
         FloatingPanelState state = null;
         for (int i = 0; i < floatingPanels.size(); i++) {
@@ -207,83 +180,21 @@ public class DockingSystem {
         }
     }
 
-    /**
-     * 모든 플로팅 패널 가져오기
-     */
     public List<FloatingPanelState> getFloatingPanels() {
         return new ArrayList<>(floatingPanels);
     }
 
     // ==================== 레이아웃 계산 ====================
 
-    /**
-     * 도킹된 패널의 위치와 크기를 계산
-     */
     public int[] calculatePanelBounds(int dockMode, int screenWidth, int screenHeight,
                                      int toolbarHeight, int tabBarHeight) {
-        int panelStartY = toolbarHeight + tabBarHeight;
-        int availableHeight = screenHeight - panelStartY;
-
-        switch (dockMode) {
-            case DOCK_LEFT:
-                return new int[]{
-                    0, panelStartY,
-                    GuiLayoutConstants.LEFT_PANEL_WIDTH,
-                    availableHeight
-                };
-
-            case DOCK_RIGHT:
-                return new int[]{
-                    screenWidth - GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelStartY,
-                    GuiLayoutConstants.RIGHT_PANEL_WIDTH,
-                    availableHeight
-                };
-
-            case DOCK_SPLIT_LEFT_TOP:
-                int topHeight = (int)(availableHeight * splitRatio);
-                return new int[]{
-                    0, panelStartY,
-                    GuiLayoutConstants.LEFT_PANEL_WIDTH,
-                    topHeight
-                };
-
-            case DOCK_SPLIT_LEFT_BOTTOM:
-                topHeight = (int)(availableHeight * splitRatio);
-                int bottomHeight = availableHeight - topHeight;
-                return new int[]{
-                    0, panelStartY + topHeight + tabBarHeight,
-                    GuiLayoutConstants.LEFT_PANEL_WIDTH,
-                    bottomHeight
-                };
-
-            case DOCK_SPLIT_RIGHT_TOP:
-                topHeight = (int)(availableHeight * splitRatio);
-                return new int[]{
-                    screenWidth - GuiLayoutConstants.RIGHT_PANEL_WIDTH, panelStartY,
-                    GuiLayoutConstants.RIGHT_PANEL_WIDTH,
-                    topHeight
-                };
-
-            case DOCK_SPLIT_RIGHT_BOTTOM:
-                topHeight = (int)(availableHeight * splitRatio);
-                bottomHeight = availableHeight - topHeight;
-                return new int[]{
-                    screenWidth - GuiLayoutConstants.RIGHT_PANEL_WIDTH,
-                    panelStartY + topHeight + tabBarHeight,
-                    GuiLayoutConstants.RIGHT_PANEL_WIDTH,
-                    bottomHeight
-                };
-
-            default:
-                return null;
-        }
+        return DockedPanelLayoutCalculator.calculatePanelBounds(
+                dockMode, screenWidth, screenHeight, toolbarHeight, tabBarHeight, splitRatio
+        );
     }
 
     // ==================== 드래그 및 리사이징 ====================
 
-    /**
-     * 드래그 시작
-     */
     public void startDrag(String panelId, double mouseX, double mouseY) {
         FloatingPanelState state = getFloatingPanel(panelId);
         if (state != null) {
@@ -295,189 +206,60 @@ public class DockingSystem {
         }
     }
 
-    /**
-     * 드래그 업데이트
-     */
     public void updateDrag(double mouseX, double mouseY, int screenWidth, int screenHeight) {
         if (draggingPanelId == null) return;
 
         FloatingPanelState state = getFloatingPanel(draggingPanelId);
         if (state == null) return;
 
-        // 새 위치 계산
-        int newX = (int)(mouseX - dragStartX);
-        int newY = (int)(mouseY - dragStartY);
+        int newX = (int) (mouseX - dragStartX);
+        int newY = (int) (mouseY - dragStartY);
 
-        // 화면 경계 내에 유지 (일부 패널이 보이도록)
         newX = Math.max(-state.width + 50, Math.min(newX, screenWidth - 50));
         newY = Math.max(0, Math.min(newY, screenHeight - 50));
 
         state.x = newX;
         state.y = newY;
         state.updateLastInteraction();
-
-        // 도킹 가능 영역 확인
-        checkAutoSnap(state, screenWidth, screenHeight);
     }
 
-    /**
-     * 드래그 종료
-     */
     public void endDrag() {
         draggingPanelId = null;
     }
 
-    /**
-     * 자동 스냅 확인
-     */
-    private void checkAutoSnap(FloatingPanelState state, int screenWidth, int screenHeight) {
-        // 화면 모서리 근처에서 도킹 영역으로 스냅
-        // (향후 구현: 패널이 도킹 영역으로 이동하면 자동으로 도킹)
-    }
-
-    /**
-     * 리사이징 시작
-     */
     public void startResize(String panelId, ResizeEdge edge, double mouseX, double mouseY) {
         FloatingPanelState state = getFloatingPanel(panelId);
-        if (state != null && edge != null) {
-            this.resizingEdge = edge;
-            this.draggingPanelId = panelId;
-            dragStartX = mouseX;
-            dragStartY = mouseY;
+        if (state != null) {
             bringToFront(panelId);
-            LOGGER.debug("Started resizing panel: {} edge: {}", panelId, edge);
+            resizeHandler.startResize(state, edge, mouseX, mouseY);
         }
     }
 
-    /**
-     * 리사이징 업데이트
-     */
     public void updateResize(double mouseX, double mouseY) {
-        if (resizingEdge == null || draggingPanelId == null) return;
-
-        FloatingPanelState state = getFloatingPanel(draggingPanelId);
-        if (state == null) return;
-
-        int deltaX = (int)(mouseX - dragStartX);
-        int deltaY = (int)(mouseY - dragStartY);
-
-        switch (resizingEdge) {
-            case LEFT:
-                if (state.width - deltaX >= MIN_PANEL_WIDTH) {
-                    state.x += deltaX;
-                    state.width -= deltaX;
-                    dragStartX = mouseX;
-                }
-                break;
-            case RIGHT:
-                if (state.width + deltaX >= MIN_PANEL_WIDTH) {
-                    state.width += deltaX;
-                    dragStartX = mouseX;
-                }
-                break;
-            case TOP:
-                if (state.height - deltaY >= MIN_PANEL_HEIGHT) {
-                    state.y += deltaY;
-                    state.height -= deltaY;
-                    dragStartY = mouseY;
-                }
-                break;
-            case BOTTOM:
-                if (state.height + deltaY >= MIN_PANEL_HEIGHT) {
-                    state.height += deltaY;
-                    dragStartY = mouseY;
-                }
-                break;
-            case TOP_LEFT:
-                boolean canResizeX = state.width - deltaX >= MIN_PANEL_WIDTH;
-                boolean canResizeY = state.height - deltaY >= MIN_PANEL_HEIGHT;
-                if (canResizeX) {
-                    state.x += deltaX;
-                    state.width -= deltaX;
-                }
-                if (canResizeY) {
-                    state.y += deltaY;
-                    state.height -= deltaY;
-                }
-                if (canResizeX) dragStartX = mouseX;
-                if (canResizeY) dragStartY = mouseY;
-                break;
-            case TOP_RIGHT:
-                canResizeX = state.width + deltaX >= MIN_PANEL_WIDTH;
-                canResizeY = state.height - deltaY >= MIN_PANEL_HEIGHT;
-                if (canResizeX) {
-                    state.width += deltaX;
-                }
-                if (canResizeY) {
-                    state.y += deltaY;
-                    state.height -= deltaY;
-                }
-                if (canResizeX) dragStartX = mouseX;
-                if (canResizeY) dragStartY = mouseY;
-                break;
-            case BOTTOM_LEFT:
-                canResizeX = state.width - deltaX >= MIN_PANEL_WIDTH;
-                canResizeY = state.height + deltaY >= MIN_PANEL_HEIGHT;
-                if (canResizeX) {
-                    state.x += deltaX;
-                    state.width -= deltaX;
-                }
-                if (canResizeY) {
-                    state.height += deltaY;
-                }
-                if (canResizeX) dragStartX = mouseX;
-                if (canResizeY) dragStartY = mouseY;
-                break;
-            case BOTTOM_RIGHT:
-                if (state.width + deltaX >= MIN_PANEL_WIDTH) {
-                    state.width += deltaX;
-                    dragStartX = mouseX;
-                }
-                if (state.height + deltaY >= MIN_PANEL_HEIGHT) {
-                    state.height += deltaY;
-                    dragStartY = mouseY;
-                }
-                break;
+        if (!resizeHandler.isResizing()) return;
+        FloatingPanelState state = getFloatingPanel(resizeHandler.getResizingPanelId());
+        if (state != null) {
+            resizeHandler.updateResize(state, mouseX, mouseY);
         }
-
-        state.updateLastInteraction();
     }
 
-    /**
-     * 리사이징 종료
-     */
     public void endResize() {
-        resizingEdge = null;
-        draggingPanelId = null;
+        resizeHandler.endResize();
     }
 
-    /**
-     * 분할 비율 설정 (0.2 ~ 0.8)
-     */
     public void setSplitRatio(float ratio) {
         this.splitRatio = Math.max(0.2f, Math.min(0.8f, ratio));
     }
 
-    /**
-     * 분할 비율 가져오기
-     */
     public float getSplitRatio() {
         return splitRatio;
     }
 
-    /**
-     * 현재 드래깅 여부
-     */
     public boolean isDragging() {
         return draggingPanelId != null;
     }
 
-    /**
-     * 현재 드래깅 중인 패널 ID
-     */
     public String getDraggingPanelId() {
         return draggingPanelId;
     }
 }
-

@@ -85,7 +85,7 @@ public class BSPDungeonMaze implements MazeAlgorithm {
 
         // Mark room interiors (excluding walls)
         for (Room room : rooms) {
-            carveRoomInterior(room, regionWidth, regionDepth, isFloor, isRoomInterior);
+            BSPDungeonCarver.carveRoomInterior(room, regionWidth, regionDepth, isFloor, isRoomInterior);
         }
 
         // ========== 6. CARVE CORRIDORS (SIBLING CONNECTIONS) ==========
@@ -106,7 +106,7 @@ public class BSPDungeonMaze implements MazeAlgorithm {
 
             if (leftRoom != null && rightRoom != null && leftRoom != rightRoom) {
                 // Create unique corridor key
-                long key = createCorridorKey(leftRoom, rightRoom);
+                long key = BSPDungeonCarver.createCorridorKey(leftRoom, rightRoom);
                 if (!carvedCorridors.contains(key)) {
                     carvedCorridors.add(key);
 
@@ -114,7 +114,7 @@ public class BSPDungeonMaze implements MazeAlgorithm {
 
                     if (useAutoCorridorWidth) {
                         // 자동 계산: 수평/수직 복도 폭을 방 크기에 따라 별도 계산
-                        int[] widths = calculateCorridorWidths(leftRoom, rightRoom);
+                        int[] widths = BSPDungeonCarver.calculateCorridorWidths(leftRoom, rightRoom);
                         horizontalWidth = widths[0];
                         verticalWidth = widths[1];
                     } else {
@@ -138,7 +138,7 @@ public class BSPDungeonMaze implements MazeAlgorithm {
                     maxHorizontalWidth = Math.max(maxHorizontalWidth, horizontalWidth);
                     maxVerticalWidth = Math.max(maxVerticalWidth, verticalWidth);
 
-                    carveCorridor(leftRoom, rightRoom, horizontalWidth, verticalWidth,
+                    BSPDungeonCarver.carveCorridor(leftRoom, rightRoom, horizontalWidth, verticalWidth,
                                   regionWidth, regionDepth, isFloor, isRoomInterior);
                 }
             }
@@ -151,7 +151,7 @@ public class BSPDungeonMaze implements MazeAlgorithm {
         // ========== 7. CREATE DOORWAYS ==========
         // Where corridors meet room walls, open doorways
         for (Room room : rooms) {
-            createDoorways(room, regionWidth, regionDepth, isFloor);
+            BSPDungeonCarver.createDoorways(room, regionWidth, regionDepth, isFloor);
         }
 
         // ========== 8. GENERATE WALL POSITIONS ==========
@@ -164,7 +164,7 @@ public class BSPDungeonMaze implements MazeAlgorithm {
 
                 if (isFloor.get(idx)) {
                     floorPositions.add(BlockPos3i.of(minX + x, minY, minZ + z));
-                } else if (isAdjacentToFloor(x, z, regionWidth, regionDepth, isFloor)) {
+                } else if (BSPDungeonCarver.isAdjacentToFloor(x, z, regionWidth, regionDepth, isFloor)) {
                     // Generate walls for full height
                     for (int y = 0; y < height; y++) {
                         wallPositions.add(BlockPos3i.of(minX + x, minY + y, minZ + z));
@@ -352,190 +352,8 @@ public class BSPDungeonMaze implements MazeAlgorithm {
         return new Room(container.x + offsetX, container.z + offsetZ, roomW, roomD);
     }
 
-    // ==================== ROOM CARVING ====================
+    // Room and corridor carving methods extracted to BSPDungeonCarver.java
 
-    /**
-     * Carves room interior (excluding 1-block wall border).
-     */
-    private void carveRoomInterior(Room room, int regionWidth, int regionDepth,
-                                   BitSet isFloor, BitSet isRoomInterior) {
-        // Only mark interior (1 block inside walls)
-        for (int x = room.x + 1; x < room.x + room.width - 1; x++) {
-            for (int z = room.z + 1; z < room.z + room.depth - 1; z++) {
-                if (x >= 0 && x < regionWidth && z >= 0 && z < regionDepth) {
-                    int idx = x * regionDepth + z;
-                    isFloor.set(idx);
-                    isRoomInterior.set(idx);
-                }
-            }
-        }
-    }
-
-    // ==================== CORRIDOR WIDTH CALCULATION ====================
-
-    /**
-     * Calculates corridor widths for both horizontal and vertical segments.
-     * For rectangular rooms, horizontal corridors use room width, vertical use depth.
-     *
-     * Returns int[2]: [horizontalWidth, verticalWidth]
-     */
-    private int[] calculateCorridorWidths(Room a, Room b) {
-        // 수평 복도 (X축 이동): 방의 depth(Z크기)를 기준으로
-        int hDepthA = Math.max(1, a.depth - 2);
-        int hDepthB = Math.max(1, b.depth - 2);
-        int hMinDim = Math.min(hDepthA, hDepthB);
-        int horizontalWidth = calculateWidthFromDimension(hMinDim);
-
-        // 수직 복도 (Z축 이동): 방의 width(X크기)를 기준으로
-        int vWidthA = Math.max(1, a.width - 2);
-        int vWidthB = Math.max(1, b.width - 2);
-        int vMinDim = Math.min(vWidthA, vWidthB);
-        int verticalWidth = calculateWidthFromDimension(vMinDim);
-
-        return new int[]{horizontalWidth, verticalWidth};
-    }
-
-    /**
-     * Calculates corridor width from a single dimension.
-     * More conservative values to prevent overly wide corridors.
-     */
-    private int calculateWidthFromDimension(int dimension) {
-        if (dimension <= 4) {
-            return 1;  // Small rooms: narrow passage (1 block)
-        } else if (dimension <= 7) {
-            return 2;  // Medium rooms: standard corridor (2 blocks)
-        } else if (dimension <= 12) {
-            return 3;  // Large rooms: wide corridor (3 blocks)
-        } else {
-            return 4;  // Huge rooms: grand hallway (4 blocks)
-        }
-    }
-
-    
-
-    // ==================== CORRIDOR CARVING ====================
-
-    /**
-     * Carves an L-shaped corridor between two rooms.
-     * Uses separate widths for horizontal and vertical segments.
-     * Connects room centers, avoiding room interiors.
-     *
-     * @param horizontalWidth width for X-axis movement (based on room depth)
-     * @param verticalWidth width for Z-axis movement (based on room width)
-     */
-    private void carveCorridor(Room from, Room to, int horizontalWidth, int verticalWidth,
-                               int regionWidth, int regionDepth,
-                               BitSet isFloor, BitSet isRoomInterior) {
-        int x1 = from.centerX;
-        int z1 = from.centerZ;
-        int x2 = to.centerX;
-        int z2 = to.centerZ;
-
-        // L-shaped corridor: horizontal first, then vertical
-        // Horizontal segment (X축 이동) - 수평 복도 폭 사용
-        int startX = Math.min(x1, x2);
-        int endX = Math.max(x1, x2);
-        int hOffset = horizontalWidth / 2; // 중앙 기준 오프셋
-        for (int x = startX; x <= endX; x++) {
-            // 정확히 horizontalWidth 블록만 생성
-            for (int i = 0; i < horizontalWidth; i++) {
-                int z = z1 - hOffset + i;
-                if (x >= 0 && x < regionWidth && z >= 0 && z < regionDepth) {
-                    int idx = x * regionDepth + z;
-                    if (!isRoomInterior.get(idx)) {
-                        isFloor.set(idx);
-                    }
-                }
-            }
-        }
-
-        // Vertical segment (Z축 이동) - 수직 복도 폭 사용
-        int startZ = Math.min(z1, z2);
-        int endZ = Math.max(z1, z2);
-        int vOffset = verticalWidth / 2;
-        for (int z = startZ; z <= endZ; z++) {
-            // 정확히 verticalWidth 블록만 생성
-            for (int i = 0; i < verticalWidth; i++) {
-                int x = x2 - vOffset + i;
-                if (x >= 0 && x < regionWidth && z >= 0 && z < regionDepth) {
-                    int idx = x * regionDepth + z;
-                    if (!isRoomInterior.get(idx)) {
-                        isFloor.set(idx);
-                    }
-                }
-            }
-        }
-    }
-
-    // ==================== DOORWAY CREATION ====================
-
-    /**
-     * Creates doorways where corridors meet room walls.
-     */
-    private void createDoorways(Room room, int regionWidth, int regionDepth, BitSet isFloor) {
-        // North wall (z = room.z)
-        for (int x = room.x + 1; x < room.x + room.width - 1; x++) {
-            int z = room.z;
-            if (isValidPos(x, z - 1, regionWidth, regionDepth) &&
-                isFloor.get(x * regionDepth + (z - 1))) {
-                isFloor.set(x * regionDepth + z);
-            }
-        }
-
-        // South wall (z = room.z + room.depth - 1)
-        for (int x = room.x + 1; x < room.x + room.width - 1; x++) {
-            int z = room.z + room.depth - 1;
-            if (isValidPos(x, z + 1, regionWidth, regionDepth) &&
-                isFloor.get(x * regionDepth + (z + 1))) {
-                isFloor.set(x * regionDepth + z);
-            }
-        }
-
-        // West wall (x = room.x)
-        for (int z = room.z + 1; z < room.z + room.depth - 1; z++) {
-            int x = room.x;
-            if (isValidPos(x - 1, z, regionWidth, regionDepth) &&
-                isFloor.get((x - 1) * regionDepth + z)) {
-                isFloor.set(x * regionDepth + z);
-            }
-        }
-
-        // East wall (x = room.x + room.width - 1)
-        for (int z = room.z + 1; z < room.z + room.depth - 1; z++) {
-            int x = room.x + room.width - 1;
-            if (isValidPos(x + 1, z, regionWidth, regionDepth) &&
-                isFloor.get((x + 1) * regionDepth + z)) {
-                isFloor.set(x * regionDepth + z);
-            }
-        }
-    }
-
-    // ==================== UTILITY METHODS ====================
-
-    private boolean isValidPos(int x, int z, int width, int depth) {
-        return x >= 0 && x < width && z >= 0 && z < depth;
-    }
-
-    private boolean isAdjacentToFloor(int x, int z, int width, int depth, BitSet isFloor) {
-        for (int dx = -1; dx <= 1; dx++) {
-            for (int dz = -1; dz <= 1; dz++) {
-                int nx = x + dx;
-                int nz = z + dz;
-                if (nx >= 0 && nx < width && nz >= 0 && nz < depth) {
-                    if (isFloor.get(nx * depth + nz)) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
-    private long createCorridorKey(Room a, Room b) {
-        int idA = a.x * 10000 + a.z;
-        int idB = b.x * 10000 + b.z;
-        return Math.min(idA, idB) * 100000000L + Math.max(idA, idB);
-    }
 
     private Room findRoomInContainer(Container container) {
         if (container.room != null) {

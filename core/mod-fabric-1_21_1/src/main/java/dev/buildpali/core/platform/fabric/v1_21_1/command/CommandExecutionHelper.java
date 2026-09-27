@@ -1,0 +1,60 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.command;
+
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.context.CommandContext;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeCommandExecutor;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.ArgsService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.MacroService;
+import dev.buildpali.core.platform.fabric.v1_21_1.service.ServerPreflightManager;
+import net.minecraft.server.command.ServerCommandSource;
+
+/**
+ * Coordinates command preprocessing (macro recording, arg resolution) and execution preflight dispatch.
+ */
+public final class CommandExecutionHelper {
+
+    private CommandExecutionHelper() {}
+
+    public static String prepareCommand(ServerCommandSource source, String command) {
+        try {
+            var player = source.getPlayer();
+            if (player != null) {
+                String playerId = player.getUuidAsString();
+                var macroService = MacroService.getInstance();
+                if (macroService.isRecording(playerId)) {
+                    macroService.recordCommand(playerId, command);
+                }
+                var argsService = ArgsService.getInstance();
+                return argsService.resolveArgs(playerId, command);
+            }
+        } catch (Exception ignored) {}
+        return command;
+    }
+
+    public static void recordCommand(ServerCommandSource source, String command) {
+        try {
+            var player = source.getPlayer();
+            if (player != null) {
+                String playerId = player.getUuidAsString();
+                var macroService = MacroService.getInstance();
+                if (macroService.isRecording(playerId)) {
+                    macroService.recordCommand(playerId, command);
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
+    public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs) {
+        final String command = prepareCommand(ctx.getSource(), commandArgs);
+        // over the player's /bp util limit: held for /bp util confirm
+        if (ServerPreflightManager.holdOverLimit(ctx.getSource(), command, () -> ShapeCommandExecutor.execute(ctx, command))) {
+            return Command.SINGLE_SUCCESS;
+        }
+        return ShapeCommandExecutor.execute(ctx, command);
+    }
+
+    public static int executeShapeCommand(CommandContext<ServerCommandSource> ctx, String commandArgs, Runnable onComplete) {
+        commandArgs = prepareCommand(ctx.getSource(), commandArgs);
+        return ShapeCommandExecutor.execute(ctx, commandArgs, null, onComplete);
+    }
+}

@@ -44,18 +44,7 @@ public final class MaskParser {
     private static final Pattern HEIGHT_BELOW = Pattern.compile("y\\s*<\\s*([-\\d]+)");
     private static final Pattern HEIGHT_RANGE = Pattern.compile("y\\s*=\\s*([-\\d]+)\\.\\.([-\\d]+)");
     private static final Pattern HEIGHT_EXACT = Pattern.compile("y\\s*=\\s*([-\\d]+)");
-    /** #offset[dx,dy,dz]<inner>  — e.g. #offset[0,-1,0]stone */
-    private static final Pattern OFFSET_PATTERN =
-        Pattern.compile("offset\\[\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*](.+)?",
-                        Pattern.CASE_INSENSITIVE);
-    /** #noise[scale]  or  #noise[scale,threshold]  */
-    private static final Pattern NOISE_PATTERN =
-        Pattern.compile("noise\\[\\s*([\\d.]+)\\s*(?:,\\s*([\\d.]+)\\s*)?]",
-                        Pattern.CASE_INSENSITIVE);
-    /** #brightness[min][max]  or  #brightness[min][max][sky] */
-    private static final Pattern BRIGHTNESS_PATTERN =
-        Pattern.compile("brightness\\[\\s*(\\d+)\\s*]\\[\\s*(\\d+)\\s*](?:\\[\\s*(sky)\\s*])?",
-                        Pattern.CASE_INSENSITIVE);
+
     /** A block id as the registry spells it, optionally namespaced. */
     private static final Pattern BLOCK_ID = Pattern.compile("(?:[a-z0-9_.-]+:)?[a-z0-9_./-]+", Pattern.CASE_INSENSITIVE);
     /** A block with a state: oak_stairs[facing=north,half=top]. */
@@ -153,13 +142,13 @@ public final class MaskParser {
             case '^':
                 return stateMask(token);
             case '~':   // FAWE: ~[mask][min][max] — that many of the six neighbours match
-                return adjacent(rest, false, token);
+                return FaweMaskSyntax.adjacent(rest, false, token);
             case '/':   // FAWE: /[min][max][-o] — the slope (same as #angle)
-                return slope(SlopeMask.Kind.ANGLE, rest, token);
+                return FaweMaskSyntax.slope(SlopeMask.Kind.ANGLE, rest, token);
             case '{': { // FAWE: {[min][max] — that far from where the edit starts
-                List<String> a = richArgs(rest);
+                List<String> a = FaweMaskSyntax.richArgs(rest);
                 if (a.size() != 2) throw new IllegalArgumentException("{[min][max] — " + token);
-                return new RadiusMask(intArg(a.get(0), token), intArg(a.get(1), token));
+                return new RadiusMask(FaweMaskSyntax.intArg(a.get(0), token), FaweMaskSyntax.intArg(a.get(1), token));
             }
             case '#':
                 if (rest.startsWith("#")) {
@@ -171,7 +160,7 @@ public final class MaskParser {
                     }
                     return new TagMask(id);
                 }
-                return parseSpecialMask(rest);
+                return FaweMaskSyntax.parseSpecialMask(rest);
             default:
                 return blockList(token);
         }
@@ -231,115 +220,12 @@ public final class MaskParser {
     }
 
     /**
-     * FAWE's bracketed arguments: "[stone][1][3]" gives stone, 1, 3 (brackets inside one nest, so
-     * "[oak_stairs[facing=north]]" is one). Text without brackets is a single argument ("~stone").
+     * FAWE's bracketed arguments: "[stone][1][3]" gives stone, 1, 3.
      */
     public static List<String> richArgs(String s) {
-        List<String> out = new ArrayList<>();
-        String t = s == null ? "" : s.trim();
-        if (!t.startsWith("[")) {
-            if (!t.isEmpty()) out.add(t);
-            return out;
-        }
-        int depth = 0;
-        int start = 0;
-        for (int i = 0; i < t.length(); i++) {
-            char ch = t.charAt(i);
-            if (ch == '[') {
-                if (depth == 0) start = i + 1;
-                depth++;
-            } else if (ch == ']') {
-                depth--;
-                if (depth < 0) throw new IllegalArgumentException("Stray ] in " + s);
-                if (depth == 0) out.add(t.substring(start, i).trim());
-            } else if (depth == 0 && !Character.isWhitespace(ch)) {
-                throw new IllegalArgumentException("Arguments go in brackets, [a][b]: " + s);
-            }
-        }
-        if (depth != 0) throw new IllegalArgumentException("Unclosed [ in " + s);
-        return out;
+        return FaweMaskSyntax.richArgs(s);
     }
 
-    private static int intArg(String s, String token) {
-        try {
-            return Integer.parseInt(s.trim());
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Not a whole number: '" + s + "' in " + token);
-        }
-    }
-
-    private static double doubleArg(String s, String token) {
-        try {
-            return Double.parseDouble(s.trim());
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Not a number: '" + s + "' in " + token);
-        }
-    }
-
-    /** FAWE's ~[mask][min][max] (all six faces) and #beside[mask][min][max] (the four sideways). */
-    private static Mask adjacent(String args, boolean sideways, String token) {
-        List<String> a = richArgs(args);
-        if (a.isEmpty() || a.size() > 3) {
-            throw new IllegalArgumentException((sideways ? "#beside" : "~") + "[mask][min][max] — " + token);
-        }
-        Mask inner = parse(a.get(0));
-        int min = a.size() > 1 ? intArg(a.get(1), token) : -1;
-        int max = a.size() > 2 ? intArg(a.get(2), token) : -1;
-        if (min == -1 && max == -1) {   // FAWE: any one
-            min = 1;
-            max = 8;
-        } else if (max == -1) {
-            max = min;
-        }
-        return new AdjacentMask(inner, min, max, sideways);
-    }
-
-    /** FAWE's #angle / #roc / #extrema [min][max][-o]. */
-    private static Mask slope(SlopeMask.Kind kind, String args, String token) {
-        boolean overlay = false;
-        List<String> bounds = new ArrayList<>();
-        for (String a : richArgs(args)) {
-            if (a.equalsIgnoreCase("-o")) overlay = true;
-            else bounds.add(a);
-        }
-        if (bounds.size() != 2) {
-            throw new IllegalArgumentException("#" + kind.name().toLowerCase(java.util.Locale.ROOT)
-                + "[min][max] (degrees with d, -o for exposed blocks only) — " + token);
-        }
-        try {
-            double[] b = SlopeMask.bounds(bounds.get(0), bounds.get(1));
-            return new SlopeMask(kind, b[0], b[1], overlay);
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException("Not an angle: " + token);
-        }
-    }
-
-    /** FAWE's bracketed special masks (#angle[..], #simplex[..], #offset[x][y][z][mask] ...), or null. */
-    private static Mask faweSpecial(String keyword) {
-        String lower = keyword.trim().toLowerCase(java.util.Locale.ROOT);
-        String token = "#" + keyword;
-        if (lower.startsWith("angle[")) return slope(SlopeMask.Kind.ANGLE, keyword.substring(5), token);
-        if (lower.startsWith("roc[")) return slope(SlopeMask.Kind.ROC, keyword.substring(3), token);
-        if (lower.startsWith("extrema[")) return slope(SlopeMask.Kind.EXTREMA, keyword.substring(7), token);
-        if (lower.startsWith("beside[")) return adjacent(keyword.substring(6), true, token);
-        if (lower.startsWith("surfaceangle[")) {
-            List<String> a = richArgs(keyword.substring(12));
-            if (a.size() < 2 || a.size() > 3) throw new IllegalArgumentException("#surfaceangle[min][max][size] — " + token);
-            return new SurfaceAngleMask(doubleArg(a.get(0), token), doubleArg(a.get(1), token),
-                a.size() > 2 ? intArg(a.get(2), token) : 1);
-        }
-        if (lower.startsWith("simplex[")) {
-            List<String> a = richArgs(keyword.substring(7));
-            if (a.size() != 3) throw new IllegalArgumentException("#simplex[scale][min][max] (min, max 0..100) — " + token);
-            return new SimplexMask(doubleArg(a.get(0), token), doubleArg(a.get(1), token), doubleArg(a.get(2), token));
-        }
-        if (lower.startsWith("offset[")) {   // FAWE's spelling of BP's #offset[dx,dy,dz]mask
-            List<String> a = richArgs(keyword.substring(6));
-            if (a.size() != 4) throw new IllegalArgumentException("#offset[dx][dy][dz][mask] — " + token);
-            return new OffsetMask(intArg(a.get(0), token), intArg(a.get(1), token), intArg(a.get(2), token), parse(a.get(3)));
-        }
-        return null;
-    }
 
     private static Mask heightMask(String s) {
         Matcher m = HEIGHT_RANGE.matcher(s);
@@ -386,118 +272,7 @@ public final class MaskParser {
      * Parses special mask keywords.
      */
     private static Mask parseSpecialMask(String keyword) {
-        // --- #offset[dx,dy,dz]<inner> ---
-        Matcher offsetMatcher = OFFSET_PATTERN.matcher(keyword);
-        if (offsetMatcher.matches()) {
-            int dx = Integer.parseInt(offsetMatcher.group(1));
-            int dy = Integer.parseInt(offsetMatcher.group(2));
-            int dz = Integer.parseInt(offsetMatcher.group(3));
-            String innerExpr = offsetMatcher.group(4);
-            Mask inner = (innerExpr != null && !innerExpr.trim().isEmpty())
-                ? parse(innerExpr.trim())
-                : Mask.NON_AIR;
-            return new OffsetMask(dx, dy, dz, inner);
-        }
-
-        // --- #noise[scale] or #noise[scale,threshold] ---
-        Matcher noiseMatcher = NOISE_PATTERN.matcher(keyword);
-        if (noiseMatcher.matches()) {
-            double scale     = Double.parseDouble(noiseMatcher.group(1));
-            double threshold = noiseMatcher.group(2) != null
-                ? Double.parseDouble(noiseMatcher.group(2))
-                : 0.5;
-            return new NoiseMask(scale, threshold);
-        }
-
-        // --- #brightness[min][max] or #brightness[min][max][sky] ---
-        Matcher brightnessMatcher = BRIGHTNESS_PATTERN.matcher(keyword);
-        if (brightnessMatcher.matches()) {
-            int minL = Integer.parseInt(brightnessMatcher.group(1));
-            int maxL = Integer.parseInt(brightnessMatcher.group(2));
-            boolean sky = "sky".equalsIgnoreCase(brightnessMatcher.group(3));
-            return new BrightnessMask(minL, maxL, sky);
-        }
-
-        Mask fawe = faweSpecial(keyword);
-        if (fawe != null) return fawe;
-
-        switch (keyword.trim().toLowerCase(java.util.Locale.ROOT)) {
-            case "hotbar":      // FAWE: the blocks in the player's hotbar
-                return new HotbarMask();
-            case "xaxis":       // FAWE: the layer through where the edit starts
-                return new AxisMask(0);
-            case "yaxis":
-                return new AxisMask(1);
-            case "zaxis":
-                return new AxisMask(2);
-            case "solid":       // WorldEdit: blocks that stop movement (the game knows which)
-                return (pos, blockId) -> blockId != null
-                    && PlatformBlockInfo.get().isSolid(PlatformBlockInfo.namespaced(blockId));
-            case "air":
-                return Mask.AIR_ONLY;
-            case "existing":    // any non-air block (WorldEdit)
-                return Mask.NON_AIR;
-            case "all":
-            case "any":
-            case "true":        // FAWE
-                return Mask.ALLOW_ALL;
-            case "none":
-            case "false":       // FAWE
-                return Mask.DENY_ALL;
-            // inside the selection; WorldEdit's #dregion family re-reads it on use, which
-            // binding at each command already does
-            case "region":
-            case "selection":
-            case "sel":
-            case "dregion":
-            case "dselection":
-            case "dsel":
-                return new SelectionRegionMask();
-            case "surface":     // blocks exposed to air on at least one face
-            case "exposed":
-                return new SurfaceMask(false);
-            case "wall":        // exposed on a horizontal face
-                return new SurfaceMask(true);
-            case "underground": // not exposed
-                return new SurfaceMask(false).negate();
-            case "natural":
-                return new DynamicTagMask(
-                    Arrays.asList("c:natural_stones", "minecraft:base_stone_overworld", "minecraft:dirt", "minecraft:sand"),
-                    "stone", "dirt", "grass_block", "sand", "gravel",
-                    "granite", "diorite", "andesite", "deepslate"
-                );
-            case "ore":
-            case "ores":
-                return new DynamicTagMask(
-                    Arrays.asList("c:ores", "c:ores_in_ground", "minecraft:ores"),
-                    "coal_ore", "iron_ore", "gold_ore", "diamond_ore",
-                    "emerald_ore", "lapis_ore", "redstone_ore", "copper_ore",
-                    "deepslate_coal_ore", "deepslate_iron_ore", "deepslate_gold_ore",
-                    "deepslate_diamond_ore", "deepslate_emerald_ore", "deepslate_lapis_ore",
-                    "deepslate_redstone_ore", "deepslate_copper_ore",
-                    "nether_gold_ore", "nether_quartz_ore", "ancient_debris"
-                );
-            case "liquid":
-            case "fluids":
-                return new BlockMask("water", "lava", "flowing_water", "flowing_lava");
-            case "wood":
-            case "logs":
-                return new DynamicTagMask(
-                    Arrays.asList("minecraft:logs", "c:logs", "minecraft:logs_that_burn"),
-                    "oak_log", "spruce_log", "birch_log", "jungle_log",
-                    "acacia_log", "dark_oak_log", "mangrove_log", "cherry_log",
-                    "crimson_stem", "warped_stem"
-                );
-            case "leaves":
-                return new DynamicTagMask(
-                    Arrays.asList("minecraft:leaves", "c:leaves"),
-                    "oak_leaves", "spruce_leaves", "birch_leaves", "jungle_leaves",
-                    "acacia_leaves", "dark_oak_leaves", "mangrove_leaves",
-                    "cherry_leaves", "azalea_leaves", "flowering_azalea_leaves"
-                );
-            default:
-                throw new IllegalArgumentException("Unknown special mask: #" + keyword);
-        }
+        return FaweMaskSyntax.parseSpecialMask(keyword);
     }
 
     /**

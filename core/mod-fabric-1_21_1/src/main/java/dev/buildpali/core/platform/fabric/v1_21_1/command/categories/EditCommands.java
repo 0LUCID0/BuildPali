@@ -27,7 +27,7 @@ import dev.buildpali.core.platform.fabric.v1_21_1.service.FeatureScatter;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.RegenEngine;
 import dev.buildpali.core.platform.fabric.v1_21_1.service.SnowSmoothing;
 import net.minecraft.command.CommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
+import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.EditCommandExecutors.*;
 
 /**
  * Edit commands - operations that require a selection.
@@ -35,51 +35,9 @@ import net.minecraft.server.network.ServerPlayerEntity;
  *
  * All commands in this category operate on the player's current selection.
  * Optional coordinates [x1 y1 z1 x2 y2 z2] can override the selection.
- *
- * Subcommands:
- * - set, replace: Basic block placement
- * - walls, faces, outline, center: Structure edges
- * - line: Draw line between pos1 and pos2
- * - hollow: Make selection hollow
- * - smooth, naturalize, overlay: Terrain editing
- * - flora, green, snow, thaw: Nature effects
- * - move, stack: Copy/move selection
- * - regen: Regenerate terrain
  */
 public final class EditCommands {
     private EditCommands() {}
-
-    /**
-     * Creates a chain of 6 coordinate arguments (x1 y1 z1 x2 y2 z2) for selection override.
-     */
-    private static RequiredArgumentBuilder<ServerCommandSource, Integer> coordsArgument(
-            Function<CommandContext<ServerCommandSource>, Integer> executor) {
-        return CommandManager.argument("x1", IntegerArgumentType.integer())
-            .then(CommandManager.argument("y1", IntegerArgumentType.integer())
-                .then(CommandManager.argument("z1", IntegerArgumentType.integer())
-                    .then(CommandManager.argument("x2", IntegerArgumentType.integer())
-                        .then(CommandManager.argument("y2", IntegerArgumentType.integer())
-                            .then(CommandManager.argument("z2", IntegerArgumentType.integer())
-                                .executes(ctx -> executor.apply(ctx)))))));
-    }
-
-    /**
-     * Executes a command with coordinate override.
-     */
-    private static int executeWithCoords(CommandContext<ServerCommandSource> ctx, String baseCommand) {
-        int x1 = IntegerArgumentType.getInteger(ctx, "x1");
-        int y1 = IntegerArgumentType.getInteger(ctx, "y1");
-        int z1 = IntegerArgumentType.getInteger(ctx, "z1");
-        int x2 = IntegerArgumentType.getInteger(ctx, "x2");
-        int y2 = IntegerArgumentType.getInteger(ctx, "y2");
-        int z2 = IntegerArgumentType.getInteger(ctx, "z2");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx,
-            baseCommand + " " + x1 + " " + y1 + " " + z1 + " " + x2 + " " + y2 + " " + z2);
-    }
-
-    private static final String[] DIRECTIONS = {"up", "down", "north", "south", "east", "west", "me"};
-
-
 
     public static void register(LiteralArgumentBuilder<ServerCommandSource> parent, CommandDispatcher<ServerCommandSource> dispatcher) {
         LiteralArgumentBuilder<ServerCommandSource> edit = CommandManager.literal("edit")
@@ -92,7 +50,7 @@ public final class EditCommands {
         edit.then(CommandManager.literal("set")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "set"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .executes(EditCommands::executeSet)
+                .executes(EditCommandExecutors::executeSet)
                 .then(coordsArgument(ctx2 -> {
                     String pattern = PatternArgumentType.getPattern(ctx2, "pattern");
                     return executeWithCoords(ctx2, "set " + pattern);
@@ -104,7 +62,7 @@ public final class EditCommands {
             .then(CommandManager.argument("from", PatternArgumentType.pattern())
                 .executes(ctx -> executeReplaceNonAir(ctx))
                 .then(CommandManager.argument("to", PatternArgumentType.pattern())
-                    .executes(EditCommands::executeReplace)
+                    .executes(EditCommandExecutors::executeReplace)
                     .then(coordsArgument(ctx2 -> {
                         String from = PatternArgumentType.getPattern(ctx2, "from");
                         String to = PatternArgumentType.getPattern(ctx2, "to");
@@ -117,7 +75,7 @@ public final class EditCommands {
         edit.then(CommandManager.literal("walls")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "walls"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .executes(EditCommands::executeWalls)
+                .executes(EditCommandExecutors::executeWalls)
                 .then(coordsArgument(ctx2 -> {
                     String pattern = PatternArgumentType.getPattern(ctx2, "pattern");
                     return executeWithCoords(ctx2, "walls " + pattern);
@@ -127,7 +85,7 @@ public final class EditCommands {
         edit.then(CommandManager.literal("faces")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "faces"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .executes(EditCommands::executeFaces)
+                .executes(EditCommandExecutors::executeFaces)
                 .then(coordsArgument(ctx2 -> {
                     String pattern = PatternArgumentType.getPattern(ctx2, "pattern");
                     return executeWithCoords(ctx2, "faces " + pattern);
@@ -137,7 +95,7 @@ public final class EditCommands {
         edit.then(CommandManager.literal("outline")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "outline"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .executes(EditCommands::executeOutline)
+                .executes(EditCommandExecutors::executeOutline)
                 .then(coordsArgument(ctx2 -> {
                     String pattern = PatternArgumentType.getPattern(ctx2, "pattern");
                     return executeWithCoords(ctx2, "outline " + pattern);
@@ -147,7 +105,7 @@ public final class EditCommands {
         edit.then(CommandManager.literal("center")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "center"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .executes(EditCommands::executeCenter)
+                .executes(EditCommandExecutors::executeCenter)
                 .then(coordsArgument(ctx2 -> {
                     String pattern = PatternArgumentType.getPattern(ctx2, "pattern");
                     return executeWithCoords(ctx2, "center " + pattern);
@@ -157,7 +115,7 @@ public final class EditCommands {
         edit.then(CommandManager.literal("line")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "line"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .executes(EditCommands::executeLine)
+                .executes(EditCommandExecutors::executeLine)
                 .then(coordsArgument(ctx2 -> {
                     String pattern = PatternArgumentType.getPattern(ctx2, "pattern");
                     return executeWithCoords(ctx2, "line " + pattern);
@@ -179,13 +137,13 @@ public final class EditCommands {
 
         // /bp edit naturalize
         edit.then(CommandManager.literal("naturalize")
-            .executes(EditCommands::executeNaturalize));
+            .executes(EditCommandExecutors::executeNaturalize));
 
         // /bp edit overlay <pattern>
         edit.then(CommandManager.literal("overlay")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "overlay"))
             .then(CommandManager.argument("pattern", PatternArgumentType.pattern())
-                .executes(EditCommands::executeOverlay)));
+                .executes(EditCommandExecutors::executeOverlay)));
 
         // ========== NATURE EFFECTS ==========
 
@@ -208,15 +166,15 @@ public final class EditCommands {
 
         // /bp edit green
         edit.then(CommandManager.literal("green")
-            .executes(EditCommands::executeGreen));
+            .executes(EditCommandExecutors::executeGreen));
 
         // /bp edit snow
         edit.then(CommandManager.literal("snow")
-            .executes(EditCommands::executeSnow));
+            .executes(EditCommandExecutors::executeSnow));
 
         // /bp edit thaw
         edit.then(CommandManager.literal("thaw")
-            .executes(EditCommands::executeThaw));
+            .executes(EditCommandExecutors::executeThaw));
 
         // ========== MOVE/STACK ==========
 
@@ -294,7 +252,7 @@ public final class EditCommands {
 
         // /bp edit regen
         edit.then(CommandManager.literal("regen")
-            .executes(EditCommands::executeRegen));
+            .executes(EditCommandExecutors::executeRegen));
 
         // /bp edit lay <pattern> — FastAsyncWorldEdit's //lay: each column's top block becomes the pattern
         edit.then(CommandManager.literal("lay")
@@ -328,7 +286,7 @@ public final class EditCommands {
 
         // /bp edit light - 주변 light 업데이트
         edit.then(CommandManager.literal("light")
-            .executes(EditCommands::executeLight));
+            .executes(EditCommandExecutors::executeLight));
 
         // ========== SWAP/REMAP ==========
 
@@ -338,7 +296,7 @@ public final class EditCommands {
             .then(CommandManager.argument("block1", PatternArgumentType.pattern())
                 .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "swap"))
                 .then(CommandManager.argument("block2", PatternArgumentType.pattern())
-                    .executes(EditCommands::executeSwap))));
+                    .executes(EditCommandExecutors::executeSwap))));
 
         // /bp edit remap <from_material> <to_material> or /bp edit remap <mapping>
         // 예: /bp edit remap oaks birches or /bp edit remap oaks>birches
@@ -346,7 +304,7 @@ public final class EditCommands {
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "remap"))
             .then(CommandManager.argument("mapping", StringArgumentType.greedyString())
                 .suggests(RemapSuggestionProvider::suggest)
-                .executes(EditCommands::executeRemap)));
+                .executes(EditCommandExecutors::executeRemap)));
 
         // ========== DEFORM ==========
 
@@ -356,7 +314,7 @@ public final class EditCommands {
         edit.then(CommandManager.literal("deform")
             .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "deform"))
             .then(CommandManager.argument("expression", StringArgumentType.greedyString())
-                .executes(EditCommands::executeDeform)));
+                .executes(EditCommandExecutors::executeDeform)));
 
 
 
@@ -368,293 +326,6 @@ public final class EditCommands {
 
         // Register the edit category
         parent.then(edit);
-    }
-
-    // ========== Basic Block Operations ==========
-
-    private static int executeSet(CommandContext<ServerCommandSource> ctx) {
-        String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        // FastAsyncWorldEdit's biome pattern: //set $desert (or #biome[desert]) sets the selection's
-        // biome and leaves the blocks — the selection biome writer behind /bp gen generatebiome
-        java.util.regex.Matcher biome = BIOME_PATTERN.matcher(pattern.trim());
-        var player = ctx.getSource().getPlayer();
-        // $name is also the player's own argument (/bp sys args, $rainbow...): that wins, as it always did
-        boolean isArg = player != null && pattern.trim().startsWith("$")
-            && !ArgsService.getInstance()
-                .resolveArgs(player.getUuidAsString(), pattern.trim()).equals(pattern.trim());
-        if (biome.matches() && !isArg) {
-            String id = biome.group(1) != null ? biome.group(1) : biome.group(2);
-            if (PlatformBlockInfo.get().biomeExists(PlatformBlockInfo.namespaced(id))) {
-                if (id.startsWith("minecraft:")) id = id.substring("minecraft:".length());
-                ctx.getSource().getServer().getCommandManager().executeWithPrefix(ctx.getSource(), "/bp gen generatebiome " + id);
-                return 1;
-            }
-        }
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "set " + pattern);
-    }
-
-    /** {@code $plains} or {@code #biome[plains]}. */
-    private static final java.util.regex.Pattern BIOME_PATTERN =
-        java.util.regex.Pattern.compile("\\$([a-z0-9_.:/-]+)|#biome\\[([a-z0-9_.:/-]+)]", java.util.regex.Pattern.CASE_INSENSITIVE);
-
-    private static int executeReplace(CommandContext<ServerCommandSource> ctx) {
-        String from = PatternArgumentType.getPattern(ctx, "from");
-        String to = PatternArgumentType.getPattern(ctx, "to");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "replace " + from + " " + to);
-    }
-
-    private static int executeReplaceNonAir(CommandContext<ServerCommandSource> ctx) {
-        String to = PatternArgumentType.getPattern(ctx, "from");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "replace !air " + to);
-    }
-
-    // ========== Helper Methods ==========
-
-    private static int executeCommand(CommandContext<ServerCommandSource> ctx, String command) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, command);
-    }
-
-    // ========== Structure Edges ==========
-
-    private static int executeWalls(CommandContext<ServerCommandSource> ctx) {
-        String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return executeCommand(ctx, "walls " + pattern);
-    }
-
-    private static int executeFaces(CommandContext<ServerCommandSource> ctx) {
-        String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return executeCommand(ctx, "faces " + pattern);
-    }
-
-    private static int executeOutline(CommandContext<ServerCommandSource> ctx) {
-        String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return executeCommand(ctx, "outline " + pattern);
-    }
-
-    private static int executeCenter(CommandContext<ServerCommandSource> ctx) {
-        String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return executeCommand(ctx, "center " + pattern);
-    }
-
-    private static int executeLine(CommandContext<ServerCommandSource> ctx) {
-        String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return executeCommand(ctx, "line " + pattern);
-    }
-
-    private static int executeHollow(CommandContext<ServerCommandSource> ctx, int thickness) {
-        return executeCommand(ctx, "hollow " + thickness);
-    }
-
-    // ========== Terrain Editing ==========
-
-    private static int executeSmooth(CommandContext<ServerCommandSource> ctx, int iterations) {
-        return executeCommand(ctx, "smooth " + iterations);
-    }
-
-    private static int executeNaturalize(CommandContext<ServerCommandSource> ctx) {
-        return executeCommand(ctx, "naturalize");
-    }
-
-    private static int executeOverlay(CommandContext<ServerCommandSource> ctx) {
-        String pattern = PatternArgumentType.getPattern(ctx, "pattern");
-        return executeCommand(ctx, "overlay " + pattern);
-    }
-
-    // ========== Nature Effects ==========
-
-    private static int executeFlora(CommandContext<ServerCommandSource> ctx, int density) {
-        return executeCommand(ctx, "flora " + density);
-    }
-
-    private static int executeForest(CommandContext<ServerCommandSource> ctx, String type, double density) {
-        ServerPlayerEntity player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-        return FeatureScatter.report(ctx.getSource(),
-            FeatureScatter.forest(player, type, density), type);
-    }
-
-    private static int executeGreen(CommandContext<ServerCommandSource> ctx) {
-        return executeCommand(ctx, "green");
-    }
-
-    private static int executeSnow(CommandContext<ServerCommandSource> ctx) {
-        return executeCommand(ctx, "snow");
-    }
-
-    private static int executeThaw(CommandContext<ServerCommandSource> ctx) {
-        return executeCommand(ctx, "thaw");
-    }
-
-    // ========== Move/Stack ==========
-
-    private static int executeMove(CommandContext<ServerCommandSource> ctx, int count, String direction, boolean moveSelection) {
-        String cmd = "move " + count + " " + direction;
-        if (moveSelection) cmd += " -s";
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
-    }
-
-    private static int executeStack(CommandContext<ServerCommandSource> ctx, int count, String direction, boolean moveSelection) {
-        String cmd = "stack " + count + " " + direction;
-        if (moveSelection) cmd += " -s";
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
-    }
-
-    private static int executeClone(CommandContext<ServerCommandSource> ctx, int count, String direction, boolean moveSelection) {
-        String cmd = "clone " + count + " " + direction;
-        if (moveSelection) cmd += " -s";
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, cmd);
-    }
-
-    private static int executeExtrude(CommandContext<ServerCommandSource> ctx, int amount, String direction) {
-        ServerCommandSource source = ctx.getSource();
-        try {
-            var player = source.getPlayerOrThrow();
-            int n = ClipboardEngine.extrude(player, direction, amount);
-            if (n < 0) {
-                source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
-                return 0;
-            }
-            final int count = n;
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.count.result", "count", String.valueOf(count)), false);
-            return 1;
-        } catch (Exception e) {
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
-            return 0;
-        }
-    }
-
-    /** In-place selection rotate (axis == null) or flip. */
-    private static int executeInPlace(CommandContext<ServerCommandSource> ctx, int degrees, String axis) {
-        ServerCommandSource source = ctx.getSource();
-        try {
-            var player = source.getPlayerOrThrow();
-            int n = axis == null
-                ? ClipboardEngine.rotateSelectionInPlace(player, degrees)
-                : ClipboardEngine.flipSelectionInPlace(player, axis);
-            if (n < 0) {
-                source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
-                return 0;
-            }
-            final int count = n;
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.count.result", "count", String.valueOf(count)), false);
-            return 1;
-        } catch (Exception e) {
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
-            return 0;
-        }
-    }
-
-    private static int executeSnowSmooth(CommandContext<ServerCommandSource> ctx, int iterations, int maxStack) {
-        ServerCommandSource source = ctx.getSource();
-        var player = source.getPlayer();
-        if (player == null) {
-            source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
-            return 0;
-        }
-        int r = SnowSmoothing.run(player, iterations, maxStack);
-        if (r == SnowSmoothing.ERR_NO_SELECTION) {
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
-            return 0;
-        }
-        if (r == SnowSmoothing.ERR_TOO_LARGE) {
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
-            return 0;
-        }
-        return 1;
-    }
-
-    private static int executeUpdate(CommandContext<ServerCommandSource> ctx, boolean physics) {
-        ServerCommandSource source = ctx.getSource();
-        var player = source.getPlayer();
-        if (player == null) {
-            source.sendError(BuildPaliCoreFabricMod.msg("error.player_only"));
-            return 0;
-        }
-        int r = BlockUpdates.update(player, physics);
-        if (r == BlockUpdates.ERR_NO_SELECTION) {
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
-            return 0;
-        }
-        if (r == BlockUpdates.ERR_TOO_LARGE) {
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
-            return 0;
-        }
-        return 1;
-    }
-
-    /** Routed to a "regen" selection command that never existed ("Unknown command"). */
-    private static int executeRegen(CommandContext<ServerCommandSource> ctx) {
-        ServerCommandSource source = ctx.getSource();
-        try {
-            var player = source.getPlayerOrThrow();
-            int n = RegenEngine.regenerate(player);
-            if (n == RegenEngine.ERR_NO_SELECTION) {
-                source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.no_selection"));
-                return 0;
-            }
-            if (n == RegenEngine.ERR_TOO_LARGE) {
-                source.sendError(BuildPaliCoreFabricMod.msg("msg.clipboard.too_large"));
-                return 0;
-            }
-            final int count = n;
-            source.sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.count.result", "count", String.valueOf(count)), false);
-            return 1;
-        } catch (Exception e) {
-            source.sendError(BuildPaliCoreFabricMod.msg("msg.error", "message", String.valueOf(e.getMessage())));
-            return 0;
-        }
-    }
-
-    /**
-     * Light: recompute lighting for the selection.
-     * Updates both block light and skylight for the affected area.
-     */
-    private static int executeLight(CommandContext<ServerCommandSource> ctx) {
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "light");
-    }
-
-    // ========== Swap/Remap ==========
-
-    /**
-     * 선택 영역 내 두 블록 종류를 서로 교환
-     * 예: swap stone dirt -> stone이 있던 곳에 dirt, dirt가 있던 곳에 stone
-     */
-    private static int executeSwap(CommandContext<ServerCommandSource> ctx) {
-        String block1 = PatternArgumentType.getPattern(ctx, "block1");
-        String block2 = PatternArgumentType.getPattern(ctx, "block2");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "swap " + block1 + " " + block2);
-    }
-
-    /**
-     * 재질 단위로 블록 교체 (oak→spruce, oaks>birches, reds>blues 등)
-     * 예: remap oaks birches or remap oaks>birches
-     */
-    private static int executeRemap(CommandContext<ServerCommandSource> ctx) {
-        String mapping = StringArgumentType.getString(ctx, "mapping").trim();
-        String fromMaterial;
-        String toMaterial;
-        if (mapping.contains(">")) {
-            String[] parts = mapping.split(">", 2);
-            fromMaterial = parts[0].trim();
-            toMaterial = parts[1].trim();
-        } else {
-            String[] parts = mapping.split("\\s+", 2);
-            if (parts.length < 2 || parts[0].isEmpty() || parts[1].isEmpty()) {
-                return HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "edit", "remap");
-            }
-            fromMaterial = parts[0].trim();
-            toMaterial = parts[1].trim();
-        }
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "remap " + fromMaterial + " " + toMaterial);
-    }
-
-    /**
-     * 표현식 기반 영역 변형
-     * 예: deform "y+=sin(x/5)*3" - 사인파 지형
-     */
-    private static int executeDeform(CommandContext<ServerCommandSource> ctx) {
-        String expression = StringArgumentType.getString(ctx, "expression");
-        return BuildPaliCoreFabricMod.executeShapeCommand(ctx, "deform " + expression);
     }
 }
 

@@ -1,62 +1,19 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.state;
 
-import java.util.Random;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * 에디터 뷰포트 도구 및 브러시/도형/클립보드 상태.
  * 단일 책임 원칙(SRP)에 따라 뷰포트 상호작용 도구의 파라미터 및 활성화 상태를 전담 관리합니다.
  */
-public class EditorToolState extends EditorSelectionState {
-
-    // ── 미러 모드 ───────────────────────────────────────
-    public boolean mirrorX = false;
-    public boolean mirrorY = false;
-    public boolean mirrorZ = false;
-    public boolean previewEnabled = true;
-    public boolean autoSave = true;
-    public int speedTenths = 10;
-
-    /** Rotational symmetry about the origin's vertical axis: 1 (off), 2 or 4 copies. */
-    public int symmetryRotation = 1;
-
-    public boolean anyMirror() { return mirrorX || mirrorY || mirrorZ || symmetryRotation > 1; }
-    public String mirrorSummary() {
-        StringBuilder sb = new StringBuilder();
-        if (mirrorX) sb.append("X ");
-        if (mirrorY) sb.append("Y ");
-        if (mirrorZ) sb.append("Z ");
-        if (symmetryRotation > 1) sb.append("R").append(symmetryRotation);
-        return sb.toString().trim();
-    }
-    public void toggleMirrorX() { mirrorX = !mirrorX; }
-    public void toggleMirrorY() { mirrorY = !mirrorY; }
-    public void toggleMirrorZ() { mirrorZ = !mirrorZ; }
-
-    // ── 스포이드 ────────────────────────────────────────
-    public boolean eyedropperActive = false;
-    public String  eyedropBlock     = "";
-    public int     eyedropTargetSlot = 0;
-
-    // ── 라디얼 메뉴 ─────────────────────────────────────
-    public boolean radialOpen = false;
-
-    // ── 토스트 알림 ─────────────────────────────────────
-    public String  toastMessage   = "";
-    public long    toastExpireMs  = 0;
-    public boolean toastIsError   = false;
-
-    public void showToast(String msg, boolean error) {
-        toastMessage  = msg;
-        toastExpireMs = System.currentTimeMillis() + 2500;
-        toastIsError  = error;
-    }
-
-    public boolean toastActive() {
-        return !toastMessage.isEmpty() && System.currentTimeMillis() < toastExpireMs;
-    }
+public class EditorToolState extends EditorToolInteractionState {
 
     // ── 도형 프리뷰 ─────────────────────────────────────
     public boolean shapePreviewActive    = false;
@@ -211,7 +168,7 @@ public class EditorToolState extends EditorSelectionState {
     }
 
     public void rerollTreeSalt() {
-        long s = System.nanoTime() ^ java.util.concurrent.ThreadLocalRandom.current().nextLong();
+        long s = System.nanoTime() ^ ThreadLocalRandom.current().nextLong();
         this.treePlantSalt = (s == 0L) ? 1L : s;
         showToast(Text.translatable("gui.tool_state.tree_reroll").getString(), false);
     }
@@ -249,37 +206,6 @@ public class EditorToolState extends EditorSelectionState {
     /** 기즈모 빌더 모드: "" | "move" | "stack". 선택 영역 축 핸들 드래그 동작을 결정. */
     public String  builderTool   = "";
 
-    // ── 뷰포트 드래그 페인트 (AXIOM 스타일: 도구 arm 후 좌드래그로 연속 적용) ──
-    /** 마지막으로 드래그 적용한 블록(BlockPos.asLong). 없으면 hasDragPaintPos=false. */
-    public long    dragPaintLastPos  = 0L;
-    public boolean hasDragPaintPos   = false;
-    public long    dragPaintLastMs   = 0L;
-    /** 연속 적용 최소 간격(ms) — 명령 스팸/서버 rate limit 방지. */
-    public long    dragPaintMinIntervalMs = 110L;
-    /** 드래그 스트로크 진행 중 (stroke_begin 패킷을 보냈고 stroke_end 는 아직 안 보냄). */
-    public boolean strokePaintActive = false;
-
-    /** 드래그 스트로크 시작/종료 시 호출 — 다음 적용이 즉시 일어나도록 상태 리셋. */
-    public void resetDragPaint() {
-        hasDragPaintPos = false;
-        dragPaintLastMs = 0L;
-    }
-
-    /**
-     * 이 틱에 드래그 페인트를 적용해도 되는지 판정 후, 허용되면 내부 상태를 갱신한다.
-     * 타겟 블록이 바뀌었고(또는 첫 적용) 최소 간격이 지났을 때만 true.
-     */
-    public boolean tryConsumeDragPaint(long packedPos) {
-        long now = System.currentTimeMillis();
-        boolean posChanged = !hasDragPaintPos || packedPos != dragPaintLastPos;
-        boolean intervalOk = (now - dragPaintLastMs) >= dragPaintMinIntervalMs;
-        if (!posChanged || !intervalOk) return false;
-        dragPaintLastPos = packedPos;
-        hasDragPaintPos  = true;
-        dragPaintLastMs  = now;
-        return true;
-    }
-
     /** 블록을 놓는 브러시(구/원기둥)인지 — 좌표 지정 명령이 가능한 종류. */
     public boolean isBlockBrush() {
         return "sphere".equals(brushType) || "cyl".equals(brushType) || "cylinder".equals(brushType);
@@ -313,29 +239,20 @@ public class EditorToolState extends EditorSelectionState {
         showToast(GuiText.tr("gui.tool_state.brush_paint", this.brushType, this.brushRadius).getString(), false);
     }
 
-    /**
-     * Blueprint placement: the paste preview follows the cursor and each left-click in
-     * the viewport places a copy there (R rotates, Esc stops) — like holding an Axiom
-     * blueprint. The browser arms it when a blueprint is picked.
-     */
+    /** Blueprint placement */
     public void armPastePlacement() {
-        deactivateActiveTool();   // one tool at a time (clears the flag-based tools too)
+        deactivateActiveTool();
         this.activeTool = "paste_place";
         showToast(Text.translatable("gui.tool_state.paste_place").getString(), false);
     }
 
-    /** Magic Select: each click in the viewport selects the clicked block and the same blocks touching it. */
     /** Lasso select: the clicked blocks, in order; "finish" makes their polygon the selection. */
-    public final java.util.List<BlockPos> lassoPoints = new java.util.ArrayList<>();
+    public final List<BlockPos> lassoPoints = new ArrayList<>();
     /** How many blocks up from the lowest clicked point the lasso selection reaches. */
     public int lassoHeight = 8;
-    /** Ruler: its two ends (B null while the second click is awaited). */
-    public BlockPos rulerA, rulerB;
 
-    /** Stamping blueprints: turn the clipboard a random quarter after each placement. */
-    public boolean stampRandomRotate = false;
     /** Path tool: its points in click order, how thick the path is, and how tight it curves. */
-    public final java.util.List<BlockPos> pathPoints = new java.util.ArrayList<>();
+    public final List<BlockPos> pathPoints = new ArrayList<>();
     public int pathThickness = 0;
     public double pathTension = 0.5;
 
@@ -351,7 +268,7 @@ public class EditorToolState extends EditorSelectionState {
     public String displayContent = "stone";
     public int displayScaleTenths = 10;
     public int displayYaw = 0;
-    public java.util.UUID displaySelected = null;
+    public UUID displaySelected = null;
 
     /** Freehand select: the selection brush's radius. */
     public int freehandRadius = 3;
@@ -400,15 +317,6 @@ public class EditorToolState extends EditorSelectionState {
         showToast(Text.translatable("gui.toast.catenary_active").getString(), false);
     }
 
-    /** "dx 3  dy 0  dz 4  = 5.0 blocks" for the ruler's two ends (inclusive block counts too). */
-    public String rulerReadout() {
-        if (rulerA == null || rulerB == null) return "";
-        int dx = Math.abs(rulerB.getX() - rulerA.getX()), dy = Math.abs(rulerB.getY() - rulerA.getY()), dz = Math.abs(rulerB.getZ() - rulerA.getZ());
-        double len = Math.sqrt((double) dx * dx + (double) dy * dy + (double) dz * dz);
-        return Text.translatable("gui.tool_state.ruler_readout", dx, dy, dz,
-            String.format(java.util.Locale.ROOT, "%.1f", len), dx + 1, dy + 1, dz + 1).getString();
-    }
-
     public void activateMagicSelectTool() {
         deactivateActiveTool();
         this.activeTool = "magic_select";
@@ -442,20 +350,4 @@ public class EditorToolState extends EditorSelectionState {
 
     // ── 브러시 재료 ─────────────────────────────────────
     public String  brushBlock = "stone";
-
-    // ── 클립보드 붙여넣기 프리뷰 ──────────────────────────
-    public boolean clipboardPreviewActive = false;
-    /** Mirrors the server's per-player physics setting (default off, Axiom-style). */
-    public boolean physicsEnabled = false;
-    public int clipboardW = 0, clipboardH = 0, clipboardD = 0;
-
-    public void setClipboard(int w, int h, int d) {
-        clipboardW = w; clipboardH = h; clipboardD = d;
-        clipboardPreviewActive = (w > 0 && h > 0 && d > 0);
-    }
-
-    public void clearClipboard() {
-        clipboardPreviewActive = false;
-        clipboardW = clipboardH = clipboardD = 0;
-    }
 }

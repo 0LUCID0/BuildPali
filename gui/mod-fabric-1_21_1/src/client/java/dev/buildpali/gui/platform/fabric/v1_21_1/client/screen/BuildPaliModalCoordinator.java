@@ -6,9 +6,13 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 /**
  * 모달 오버레이 생명주기 관리자 (BuildPaliModalCoordinator)
- * SRP 원칙에 따라 환경설정 모달 및 커맨드 팔레트 모달의 생성, 마운트, 닫기 및 ESC 키 닫기 라이프사이클을 전담한다.
+ * SRP 원칙에 따라 환경설정 모달 및 커맨드 팔레트 모달의 생성, 마운트, 닫기 및 ESC 키 닫기 라이프사이클을 전담하며,
+ * 유틸리티 모달(UtilityModalCoordinator)과 스튜디오 모달(StudioModalCoordinator)을 총괄 조정한다.
  */
 public class BuildPaliModalCoordinator {
+
+    private final BuildPaliStudioModalCoordinator studioCoordinator = new BuildPaliStudioModalCoordinator();
+    private final BuildPaliUtilityModalCoordinator utilityCoordinator = new BuildPaliUtilityModalCoordinator();
 
     private BuildPaliSettingsModal settingsModal;
     private FlowLayout settingsModalOverlay;
@@ -61,7 +65,6 @@ public class BuildPaliModalCoordinator {
     }
 
     public void closeSettingsModal() {
-        // 재진입 가드: 필드를 먼저 비워, 모달의 onClose 콜백이 다시 이 메서드를 호출해도 재귀하지 않게 한다.
         BuildPaliSettingsModal modal = settingsModal;
         settingsModal = null;
         if (modal != null) {
@@ -101,7 +104,7 @@ public class BuildPaliModalCoordinator {
 
     public FlowLayout getSettingsOverlay() { return settingsModalOverlay; }
 
-    public FlowLayout getPatternOverlay() { return patternModalOverlay; }
+    public FlowLayout getPatternOverlay() { return utilityCoordinator.getPatternOverlay(); }
 
     public FlowLayout getActiveModalOverlay() {
         if (commandPaletteOverlay != null) return commandPaletteOverlay;
@@ -109,44 +112,18 @@ public class BuildPaliModalCoordinator {
     }
 
     public FlowLayout getActiveDimModalOverlay() {
-        if (actionStudioOverlay != null) return actionStudioOverlay;
-        if (multiGradientOverlay != null) return multiGradientOverlay;
-        if (deformStudioOverlay != null) return deformStudioOverlay;
-        if (jobMonitorOverlay != null) return jobMonitorOverlay;
-        if (entityPoseOverlay != null) return entityPoseOverlay;
-        if (scatterStudioOverlay != null) return scatterStudioOverlay;
-        if (decisionModalOverlay != null) return decisionModalOverlay;
-        if (colorPickerOverlay != null) return colorPickerOverlay;
-        if (keybindCheatSheetOverlay != null) return keybindCheatSheetOverlay;
-        if (schematicBrowserOverlay != null) return schematicBrowserOverlay;
-        if (nbtEditorOverlay != null) return nbtEditorOverlay;
-        if (blockReplaceOverlay != null) return blockReplaceOverlay;
-        if (exportOverlay != null) return exportOverlay;
-        if (radialMenuOverlay != null) return radialMenuOverlay;
-        if (clipboardHistoryOverlay != null) return clipboardHistoryOverlay;
+        FlowLayout studioOverlay = studioCoordinator.getActiveStudioOverlay();
+        if (studioOverlay != null) return studioOverlay;
+        FlowLayout utilityOverlay = utilityCoordinator.getActiveUtilityOverlay();
+        if (utilityOverlay != null) return utilityOverlay;
         if (settingsModalOverlay != null) return settingsModalOverlay;
-        if (patternModalOverlay != null) return patternModalOverlay;
         return null;
     }
 
     public boolean isModalDimActive() {
-        return isActionStudioModalOpen()
-                || isMultiGradientModalOpen()
-                || isDeformStudioModalOpen()
-                || isJobMonitorModalOpen()
-                || isEntityPoseModalOpen()
-                || isScatterStudioModalOpen()
-                || isDecisionModalOpen()
-                || isColorPickerModalOpen()
-                || isKeybindCheatSheetModalOpen()
-                || isSchematicBrowserModalOpen()
-                || isNbtEditorModalOpen()
-                || isBlockReplaceModalOpen()
-                || isExportModalOpen()
-                || isRadialMenuModalOpen()
-                || isClipboardHistoryModalOpen()
-                || isSettingsOpen()
-                || isPatternModalOpen();
+        return studioCoordinator.isAnyStudioModalOpen()
+                || utilityCoordinator.isAnyUtilityModalOpen()
+                || isSettingsOpen();
     }
 
     public void rebuildSettingsDetail() { if (settingsModal != null) settingsModal.rebuildDetail(); }
@@ -155,37 +132,22 @@ public class BuildPaliModalCoordinator {
         return settingsModal != null;
     }
 
-    private BuildPaliBlockPatternModal patternModal;
-    private FlowLayout patternModalOverlay;
+    // ── Utility Modals (delegated to utilityCoordinator) ──
 
     public void openPatternModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
-        if (rootComponent == null) return;
-        if (patternModal != null && patternModalOverlay != null && patternModalOverlay.parent() != null) {
-            return;
-        }
-        closeCommandPaletteModal();
-        closeSettingsModal();
-        closePatternModal();
-
-        patternModal = new BuildPaliBlockPatternModal(mainScreen, this::closePatternModal);
-        patternModalOverlay = patternModal.buildModal();
-        rootComponent.child(patternModalOverlay);
-        UIButtonStyler.apply(rootComponent);
+        utilityCoordinator.openPatternModal(mainScreen, rootComponent, () -> {
+            closeCommandPaletteModal();
+            closeSettingsModal();
+        });
     }
 
     public void closePatternModal() {
-        patternModal = null;
-        cleanupModalOverlay(patternModalOverlay);
-        patternModalOverlay = null;
+        utilityCoordinator.closePatternModal();
     }
 
     public boolean isPatternModalOpen() {
-        return patternModal != null;
+        return utilityCoordinator.isPatternModalOpen();
     }
-
-    // ── 1순위: BuildPaliDecisionModal (인스크린 확인/결정 모달) ──
-    private BuildPaliDecisionModal decisionModal;
-    private FlowLayout decisionModalOverlay;
 
     public void openDecisionModal(
             BuildPaliOwoMainScreen mainScreen,
@@ -200,98 +162,50 @@ public class BuildPaliModalCoordinator {
             Runnable onConfirm,
             Runnable onCancel
     ) {
-        if (rootComponent == null) return;
-        closeDecisionModal();
-
-        decisionModal = new BuildPaliDecisionModal(
-                mainScreen,
-                title,
-                headline,
-                detailLine1,
-                detailLine2,
-                confirmLabel,
-                cancelLabel,
-                accentColor,
-                onConfirm,
-                onCancel,
-                this::closeDecisionModal
+        utilityCoordinator.openDecisionModal(
+                mainScreen, rootComponent, title, headline,
+                detailLine1, detailLine2, confirmLabel, cancelLabel,
+                accentColor, onConfirm, onCancel
         );
-        decisionModalOverlay = decisionModal.buildModal();
-        rootComponent.child(decisionModalOverlay);
-        UIButtonStyler.apply(rootComponent);
     }
 
     public void closeDecisionModal() {
-        decisionModal = null;
-        cleanupModalOverlay(decisionModalOverlay);
-        decisionModalOverlay = null;
+        utilityCoordinator.closeDecisionModal();
     }
 
     public boolean isDecisionModalOpen() {
-        return decisionModal != null;
+        return utilityCoordinator.isDecisionModalOpen();
     }
 
-    // ── 2순위: BuildPaliSchematicBrowserModal (블루프린트 & 스키매틱 브라우저 스튜디오) ──
-    private BuildPaliSchematicBrowserModal schematicBrowserModal;
-    private FlowLayout schematicBrowserOverlay;
-
     public void openSchematicBrowserModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
-        if (rootComponent == null) return;
-        if (schematicBrowserModal != null && schematicBrowserOverlay != null && schematicBrowserOverlay.parent() != null) {
-            return;
-        }
-        closeCommandPaletteModal();
-        closeSettingsModal();
-        closePatternModal();
-        closeSchematicBrowserModal();
-
-        schematicBrowserModal = new BuildPaliSchematicBrowserModal(mainScreen, this::closeSchematicBrowserModal);
-        schematicBrowserOverlay = schematicBrowserModal.buildModal();
-        rootComponent.child(schematicBrowserOverlay);
-        UIButtonStyler.apply(rootComponent);
+        utilityCoordinator.openSchematicBrowserModal(mainScreen, rootComponent, () -> {
+            closeCommandPaletteModal();
+            closeSettingsModal();
+            closePatternModal();
+        });
     }
 
     public void closeSchematicBrowserModal() {
-        schematicBrowserModal = null;
-        cleanupModalOverlay(schematicBrowserOverlay);
-        schematicBrowserOverlay = null;
+        utilityCoordinator.closeSchematicBrowserModal();
     }
 
     public boolean isSchematicBrowserModalOpen() {
-        return schematicBrowserModal != null;
+        return utilityCoordinator.isSchematicBrowserModalOpen();
     }
 
-    // ── 3순위: BuildPaliKeybindCheatSheetModal (단축키 퀵 레퍼런스 치트시트) ──
-    private BuildPaliKeybindCheatSheetModal keybindCheatSheetModal;
-    private FlowLayout keybindCheatSheetOverlay;
-
     public void openKeybindCheatSheetModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
-        if (rootComponent == null) return;
-        if (keybindCheatSheetModal != null && keybindCheatSheetOverlay != null && keybindCheatSheetOverlay.parent() != null) {
-            return;
-        }
-        closeCommandPaletteModal();
-        closeKeybindCheatSheetModal();
-
-        keybindCheatSheetModal = new BuildPaliKeybindCheatSheetModal(mainScreen, this::closeKeybindCheatSheetModal);
-        keybindCheatSheetOverlay = keybindCheatSheetModal.buildModal();
-        rootComponent.child(keybindCheatSheetOverlay);
-        UIButtonStyler.apply(rootComponent);
+        utilityCoordinator.openKeybindCheatSheetModal(mainScreen, rootComponent, this::closeCommandPaletteModal);
     }
 
     public void closeKeybindCheatSheetModal() {
-        keybindCheatSheetModal = null;
-        cleanupModalOverlay(keybindCheatSheetOverlay);
-        keybindCheatSheetOverlay = null;
+        utilityCoordinator.closeKeybindCheatSheetModal();
     }
 
     public boolean isKeybindCheatSheetModalOpen() {
-        return keybindCheatSheetModal != null;
+        return utilityCoordinator.isKeybindCheatSheetModalOpen();
     }
 
-    // ── 4순위: BuildPaliColorPickerModal (고급 HSV 스펙트럼 컬러 피커) ──
-    private BuildPaliColorPickerModal colorPickerModal;
-    private FlowLayout colorPickerOverlay;
+    // ── Studio Modals (delegated to studioCoordinator) ──
 
     public void openColorPickerModal(
             BuildPaliOwoMainScreen mainScreen,
@@ -299,33 +213,16 @@ public class BuildPaliModalCoordinator {
             int initialColor,
             java.util.function.Consumer<Integer> onColorSelected
     ) {
-        if (rootComponent == null) return;
-        closeColorPickerModal();
-
-        colorPickerModal = new BuildPaliColorPickerModal(
-                mainScreen,
-                initialColor,
-                onColorSelected,
-                this::closeColorPickerModal
-        );
-        colorPickerOverlay = colorPickerModal.buildModal();
-        rootComponent.child(colorPickerOverlay);
-        UIButtonStyler.apply(rootComponent);
+        studioCoordinator.openColorPickerModal(mainScreen, rootComponent, initialColor, onColorSelected);
     }
 
     public void closeColorPickerModal() {
-        colorPickerModal = null;
-        cleanupModalOverlay(colorPickerOverlay);
-        colorPickerOverlay = null;
+        studioCoordinator.closeColorPickerModal();
     }
 
     public boolean isColorPickerModalOpen() {
-        return colorPickerModal != null;
+        return studioCoordinator.isColorPickerModalOpen();
     }
-
-    // ── 5순위: BuildPaliNbtEditorModal (NBT & BlockState 심층 인스펙터 & 편집기) ──
-    private BuildPaliNbtEditorModal nbtEditorModal;
-    private FlowLayout nbtEditorOverlay;
 
     public void openNbtEditorModal(
             BuildPaliOwoMainScreen mainScreen,
@@ -333,284 +230,150 @@ public class BuildPaliModalCoordinator {
             String initialNbt,
             java.util.function.Consumer<String> onApply
     ) {
-        if (rootComponent == null) return;
-        closeNbtEditorModal();
-
-        nbtEditorModal = new BuildPaliNbtEditorModal(mainScreen, initialNbt, onApply, this::closeNbtEditorModal);
-        nbtEditorOverlay = nbtEditorModal.buildModal();
-        rootComponent.child(nbtEditorOverlay);
-        UIButtonStyler.apply(rootComponent);
+        studioCoordinator.openNbtEditorModal(mainScreen, rootComponent, initialNbt, onApply);
     }
 
     public void closeNbtEditorModal() {
-        nbtEditorModal = null;
-        cleanupModalOverlay(nbtEditorOverlay);
-        nbtEditorOverlay = null;
+        studioCoordinator.closeNbtEditorModal();
     }
 
     public boolean isNbtEditorModalOpen() {
-        return nbtEditorModal != null;
+        return studioCoordinator.isNbtEditorModalOpen();
     }
 
-    // ── 6순위: BuildPaliBlockReplaceModal (시각적 블록 치환 & 마스크 스튜디오) ──
-    private BuildPaliBlockReplaceModal blockReplaceModal;
-    private FlowLayout blockReplaceOverlay;
-
     public void openBlockReplaceModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
-        if (rootComponent == null) return;
-        closeBlockReplaceModal();
-
-        blockReplaceModal = new BuildPaliBlockReplaceModal(mainScreen, this::closeBlockReplaceModal);
-        blockReplaceOverlay = blockReplaceModal.buildModal();
-        rootComponent.child(blockReplaceOverlay);
-        UIButtonStyler.apply(rootComponent);
+        studioCoordinator.openBlockReplaceModal(mainScreen, rootComponent);
     }
 
     public void closeBlockReplaceModal() {
-        blockReplaceModal = null;
-        cleanupModalOverlay(blockReplaceOverlay);
-        blockReplaceOverlay = null;
+        studioCoordinator.closeBlockReplaceModal();
     }
 
     public boolean isBlockReplaceModalOpen() {
-        return blockReplaceModal != null;
+        return studioCoordinator.isBlockReplaceModalOpen();
     }
 
-    // ── 7순위: BuildPaliExportModal (통합 3D & 스키매틱 다중 포맷 익스포터) ──
-    private BuildPaliExportModal exportModal;
-    private FlowLayout exportOverlay;
-
     public void openExportModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
-        if (rootComponent == null) return;
-        closeExportModal();
-
-        exportModal = new BuildPaliExportModal(mainScreen, this::closeExportModal);
-        exportOverlay = exportModal.buildModal();
-        rootComponent.child(exportOverlay);
-        UIButtonStyler.apply(rootComponent);
+        studioCoordinator.openExportModal(mainScreen, rootComponent);
     }
 
     public void closeExportModal() {
-        exportModal = null;
-        cleanupModalOverlay(exportOverlay);
-        exportOverlay = null;
+        studioCoordinator.closeExportModal();
     }
 
     public boolean isExportModalOpen() {
-        return exportModal != null;
+        return studioCoordinator.isExportModalOpen();
     }
 
-    // ── 8순위: BuildPaliRadialMenuModal (인스크린 방사형 파이 메뉴) ──
-    private BuildPaliRadialMenuModal radialMenuModal;
-    private FlowLayout radialMenuOverlay;
+    public BuildPaliStudioModalCoordinator getStudioCoordinator() {
+        return studioCoordinator;
+    }
+
+    public BuildPaliUtilityModalCoordinator getUtilityCoordinator() {
+        return utilityCoordinator;
+    }
 
     public void openRadialMenuModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
-        if (rootComponent == null) return;
-        closeRadialMenuModal();
-
-        radialMenuModal = new BuildPaliRadialMenuModal(mainScreen, this::closeRadialMenuModal);
-        radialMenuOverlay = radialMenuModal.buildModal();
-        rootComponent.child(radialMenuOverlay);
-        UIButtonStyler.apply(rootComponent);
+        studioCoordinator.openRadialMenuModal(mainScreen, rootComponent);
     }
 
     public void closeRadialMenuModal() {
-        radialMenuModal = null;
-        cleanupModalOverlay(radialMenuOverlay);
-        radialMenuOverlay = null;
+        studioCoordinator.closeRadialMenuModal();
     }
 
     public boolean isRadialMenuModalOpen() {
-        return radialMenuModal != null;
+        return studioCoordinator.isRadialMenuModalOpen();
     }
 
-    // ── 9순위: BuildPaliClipboardHistoryModal (클립보드 스냅샷 히스토리) ──
-    private BuildPaliClipboardHistoryModal clipboardHistoryModal;
-    private FlowLayout clipboardHistoryOverlay;
-
     public void openClipboardHistoryModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
-        if (rootComponent == null) return;
-        closeClipboardHistoryModal();
-
-        clipboardHistoryModal = new BuildPaliClipboardHistoryModal(mainScreen, this::closeClipboardHistoryModal);
-        clipboardHistoryOverlay = clipboardHistoryModal.buildModal();
-        rootComponent.child(clipboardHistoryOverlay);
-        UIButtonStyler.apply(rootComponent);
+        studioCoordinator.openClipboardHistoryModal(mainScreen, rootComponent);
     }
 
     public void closeClipboardHistoryModal() {
-        clipboardHistoryModal = null;
-        cleanupModalOverlay(clipboardHistoryOverlay);
-        clipboardHistoryOverlay = null;
+        studioCoordinator.closeClipboardHistoryModal();
     }
 
     public boolean isClipboardHistoryModalOpen() {
-        return clipboardHistoryModal != null;
+        return studioCoordinator.isClipboardHistoryModalOpen();
     }
 
-    // ── Modal 10: BuildPaliActionStudioModal (GUI 액션 시퀀스 & 매크로 스튜디오) ──
-    private BuildPaliActionStudioModal actionStudioModal;
-    private FlowLayout actionStudioOverlay;
-
     public void openActionStudioModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
-        if (rootComponent == null) return;
-        closeActionStudioModal();
-
-        actionStudioModal = new BuildPaliActionStudioModal(mainScreen, this::closeActionStudioModal);
-        actionStudioOverlay = actionStudioModal.buildModal();
-        rootComponent.child(actionStudioOverlay);
-        UIButtonStyler.apply(rootComponent);
+        studioCoordinator.openActionStudioModal(mainScreen, rootComponent);
     }
 
     public void closeActionStudioModal() {
-        actionStudioModal = null;
-        cleanupModalOverlay(actionStudioOverlay);
-        actionStudioOverlay = null;
+        studioCoordinator.closeActionStudioModal();
     }
 
     public boolean isActionStudioModalOpen() {
-        return actionStudioModal != null;
+        return studioCoordinator.isActionStudioModalOpen();
     }
 
-    // ── Modal 11: BuildPaliMultiGradientModal (다단계 컬러 램프 그라디언트 믹서) ──
-    private BuildPaliMultiGradientModal multiGradientModal;
-    private FlowLayout multiGradientOverlay;
-
     public void openMultiGradientModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
-        if (rootComponent == null) return;
-        closeMultiGradientModal();
-
-        multiGradientModal = new BuildPaliMultiGradientModal(mainScreen, this::closeMultiGradientModal);
-        multiGradientOverlay = multiGradientModal.buildModal();
-        rootComponent.child(multiGradientOverlay);
-        UIButtonStyler.apply(rootComponent);
+        studioCoordinator.openMultiGradientModal(mainScreen, rootComponent);
     }
 
     public void closeMultiGradientModal() {
-        multiGradientModal = null;
-        cleanupModalOverlay(multiGradientOverlay);
-        multiGradientOverlay = null;
+        studioCoordinator.closeMultiGradientModal();
     }
 
     public boolean isMultiGradientModalOpen() {
-        return multiGradientModal != null;
+        return studioCoordinator.isMultiGradientModalOpen();
     }
 
-    // ── Modal 12: BuildPaliDeformStudioModal (기하 수식 변형 & 메쉬 디폼) ──
-    private BuildPaliDeformStudioModal deformStudioModal;
-    private FlowLayout deformStudioOverlay;
-
     public void openDeformStudioModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
-        if (rootComponent == null) return;
-        closeDeformStudioModal();
-
-        deformStudioModal = new BuildPaliDeformStudioModal(mainScreen, this::closeDeformStudioModal);
-        deformStudioOverlay = deformStudioModal.buildModal();
-        rootComponent.child(deformStudioOverlay);
-        UIButtonStyler.apply(rootComponent);
+        studioCoordinator.openDeformStudioModal(mainScreen, rootComponent);
     }
 
     public void closeDeformStudioModal() {
-        deformStudioModal = null;
-        cleanupModalOverlay(deformStudioOverlay);
-        deformStudioOverlay = null;
+        studioCoordinator.closeDeformStudioModal();
     }
 
     public boolean isDeformStudioModalOpen() {
-        return deformStudioModal != null;
+        return studioCoordinator.isDeformStudioModalOpen();
     }
 
-    // ── Modal 13: BuildPaliJobMonitorModal (비동기 작업 큐 & 성능 모니터) ──
-    private BuildPaliJobMonitorModal jobMonitorModal;
-    private FlowLayout jobMonitorOverlay;
-
     public void openJobMonitorModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
-        if (rootComponent == null) return;
-        closeJobMonitorModal();
-
-        jobMonitorModal = new BuildPaliJobMonitorModal(mainScreen, this::closeJobMonitorModal);
-        jobMonitorOverlay = jobMonitorModal.buildModal();
-        rootComponent.child(jobMonitorOverlay);
-        UIButtonStyler.apply(rootComponent);
+        studioCoordinator.openJobMonitorModal(mainScreen, rootComponent);
     }
 
     public void closeJobMonitorModal() {
-        jobMonitorModal = null;
-        cleanupModalOverlay(jobMonitorOverlay);
-        jobMonitorOverlay = null;
+        studioCoordinator.closeJobMonitorModal();
     }
 
     public boolean isJobMonitorModalOpen() {
-        return jobMonitorModal != null;
+        return studioCoordinator.isJobMonitorModalOpen();
     }
 
-    // ── Modal 14: BuildPaliEntityPoseModal (아머스탠드 3축 관절 포징 스튜디오) ──
-    private BuildPaliEntityPoseModal entityPoseModal;
-    private FlowLayout entityPoseOverlay;
-
     public void openEntityPoseModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
-        if (rootComponent == null) return;
-        closeEntityPoseModal();
-
-        entityPoseModal = new BuildPaliEntityPoseModal(mainScreen, this::closeEntityPoseModal);
-        entityPoseOverlay = entityPoseModal.buildModal();
-        rootComponent.child(entityPoseOverlay);
-        UIButtonStyler.apply(rootComponent);
+        studioCoordinator.openEntityPoseModal(mainScreen, rootComponent);
     }
 
     public void closeEntityPoseModal() {
-        entityPoseModal = null;
-        cleanupModalOverlay(entityPoseOverlay);
-        entityPoseOverlay = null;
+        studioCoordinator.closeEntityPoseModal();
     }
 
     public boolean isEntityPoseModalOpen() {
-        return entityPoseModal != null;
+        return studioCoordinator.isEntityPoseModalOpen();
     }
 
-    // ── Modal 15: BuildPaliScatterStudioModal (식생 & 절차적 스캐터 스튜디오) ──
-    private BuildPaliScatterStudioModal scatterStudioModal;
-    private FlowLayout scatterStudioOverlay;
-
     public void openScatterStudioModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
-        if (rootComponent == null) return;
-        closeScatterStudioModal();
-
-        scatterStudioModal = new BuildPaliScatterStudioModal(mainScreen, this::closeScatterStudioModal);
-        scatterStudioOverlay = scatterStudioModal.buildModal();
-        rootComponent.child(scatterStudioOverlay);
-        UIButtonStyler.apply(rootComponent);
+        studioCoordinator.openScatterStudioModal(mainScreen, rootComponent);
     }
 
     public void closeScatterStudioModal() {
-        scatterStudioModal = null;
-        cleanupModalOverlay(scatterStudioOverlay);
-        scatterStudioOverlay = null;
+        studioCoordinator.closeScatterStudioModal();
     }
 
     public boolean isScatterStudioModalOpen() {
-        return scatterStudioModal != null;
+        return studioCoordinator.isScatterStudioModalOpen();
     }
 
     public boolean isAnyModalOpen() {
         return isCommandPaletteOpen()
                 || isSettingsOpen()
-                || isPatternModalOpen()
-                || isDecisionModalOpen()
-                || isSchematicBrowserModalOpen()
-                || isKeybindCheatSheetModalOpen()
-                || isColorPickerModalOpen()
-                || isNbtEditorModalOpen()
-                || isBlockReplaceModalOpen()
-                || isExportModalOpen()
-                || isRadialMenuModalOpen()
-                || isClipboardHistoryModalOpen()
-                || isActionStudioModalOpen()
-                || isMultiGradientModalOpen()
-                || isDeformStudioModalOpen()
-                || isJobMonitorModalOpen()
-                || isEntityPoseModalOpen()
-                || isScatterStudioModalOpen();
+                || utilityCoordinator.isAnyUtilityModalOpen()
+                || studioCoordinator.isAnyStudioModalOpen();
     }
 
     public void runCommandPaletteQuery() {
@@ -620,68 +383,10 @@ public class BuildPaliModalCoordinator {
     }
 
     public boolean closeTransientModals() {
-        if (actionStudioOverlay != null && actionStudioOverlay.parent() != null) {
-            closeActionStudioModal();
+        if (studioCoordinator.closeTransientStudioModal()) {
             return true;
         }
-        if (multiGradientOverlay != null && multiGradientOverlay.parent() != null) {
-            closeMultiGradientModal();
-            return true;
-        }
-        if (deformStudioOverlay != null && deformStudioOverlay.parent() != null) {
-            closeDeformStudioModal();
-            return true;
-        }
-        if (jobMonitorOverlay != null && jobMonitorOverlay.parent() != null) {
-            closeJobMonitorModal();
-            return true;
-        }
-        if (entityPoseOverlay != null && entityPoseOverlay.parent() != null) {
-            closeEntityPoseModal();
-            return true;
-        }
-        if (scatterStudioOverlay != null && scatterStudioOverlay.parent() != null) {
-            closeScatterStudioModal();
-            return true;
-        }
-        if (radialMenuOverlay != null && radialMenuOverlay.parent() != null) {
-            closeRadialMenuModal();
-            return true;
-        }
-        if (decisionModalOverlay != null && decisionModalOverlay.parent() != null) {
-            closeDecisionModal();
-            return true;
-        }
-        if (clipboardHistoryOverlay != null && clipboardHistoryOverlay.parent() != null) {
-            closeClipboardHistoryModal();
-            return true;
-        }
-        if (exportOverlay != null && exportOverlay.parent() != null) {
-            closeExportModal();
-            return true;
-        }
-        if (blockReplaceOverlay != null && blockReplaceOverlay.parent() != null) {
-            closeBlockReplaceModal();
-            return true;
-        }
-        if (nbtEditorOverlay != null && nbtEditorOverlay.parent() != null) {
-            closeNbtEditorModal();
-            return true;
-        }
-        if (colorPickerOverlay != null && colorPickerOverlay.parent() != null) {
-            closeColorPickerModal();
-            return true;
-        }
-        if (keybindCheatSheetOverlay != null && keybindCheatSheetOverlay.parent() != null) {
-            closeKeybindCheatSheetModal();
-            return true;
-        }
-        if (schematicBrowserOverlay != null && schematicBrowserOverlay.parent() != null) {
-            closeSchematicBrowserModal();
-            return true;
-        }
-        if (patternModalOverlay != null && patternModalOverlay.parent() != null) {
-            closePatternModal();
+        if (utilityCoordinator.closeTransientUtilityModal()) {
             return true;
         }
         if (commandPaletteOverlay != null && commandPaletteOverlay.parent() != null) {

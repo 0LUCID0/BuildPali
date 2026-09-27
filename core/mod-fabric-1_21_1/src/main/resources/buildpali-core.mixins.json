@@ -20,7 +20,8 @@
     "NoUpdatesPlaceMixin",
     "NoUpdatesBreakMixin",
     "NoUpdatesFlagsMixin",
-    "ScrollSlotMixin"
+    "ScrollSlotMixin",
+    "ChunkHolderLookupInvoker"
   ],
   "injectors": {
     "defaultRequire": 0

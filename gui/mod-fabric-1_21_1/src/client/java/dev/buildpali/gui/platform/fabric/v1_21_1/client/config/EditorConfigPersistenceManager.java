@@ -2,9 +2,9 @@ package dev.buildpali.gui.platform.fabric.v1_21_1.client.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonObject;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorSettingsState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,55 +15,48 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 에디터 환경 설정 및 단축키 디스크 영속성 매니저 (JSON 기반).
- * 게임 재시작 시에도 변경된 설정과 단축키를 온전히 유지하며, 백엔드 AI 모듈과의 동기화를 수행합니다.
+ * 게임 재시작 시에도 변경된 설정과 단축키를 온전히 유지하며, 백엔드 AI 및 Core 모듈과의 동기화를 수행합니다.
  */
 public final class EditorConfigPersistenceManager {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("BuildPali-SettingsConfig");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Path CONFIG_PATH = Paths.get("config", "buildpali-editor-settings.json");
+    public static final Path CONFIG_PATH = Paths.get("config", "buildpali-editor-settings.json");
     private static boolean initialized = false;
 
-    private static final java.util.concurrent.ScheduledExecutorService AUTO_SAVE_EXECUTOR =
-        java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "buildpali-settings-autosave");
-            t.setDaemon(true);
-            return t;
-        });
-    private static final java.util.concurrent.atomic.AtomicInteger AUTO_SAVE_SEQ = new java.util.concurrent.atomic.AtomicInteger();
+    private static final ScheduledExecutorService AUTO_SAVE_EXECUTOR =
+            Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "buildpali-settings-autosave");
+                t.setDaemon(true);
+                return t;
+            });
+    private static final AtomicInteger AUTO_SAVE_SEQ = new AtomicInteger();
 
     private static final String[] USER_PATTERN_PRESETS = new String[4];
 
-    /** 단축키 직렬화용 DTO */
-    public static class KeyConfigDto {
-        public boolean useCtrl;
-        public boolean useShift;
-        public boolean useAlt;
-        public int keyCode;
-
-        public KeyConfigDto() {}
+    /** 단축키 직렬화용 DTO (하위 호환성 유지) */
+    public static class KeyConfigDto extends EditorSettingsDtoMapper.KeyConfigDto {
+        public KeyConfigDto() {
+            super();
+        }
 
         public KeyConfigDto(boolean useCtrl, boolean useShift, boolean useAlt, int keyCode) {
-            this.useCtrl = useCtrl;
-            this.useShift = useShift;
-            this.useAlt = useAlt;
-            this.keyCode = keyCode;
+            super(useCtrl, useShift, useAlt, keyCode);
         }
     }
 
-    /** 최상위 설정 파일 구조 DTO */
-    public static class EditorSettingsFileDto {
-        public int version = 1;
-        public EditorSettingsState settings = new EditorSettingsState();
-        public Map<String, KeyConfigDto> keybindings = new LinkedHashMap<>();
-        public String[] userPatternPresets = new String[4];
-    }
+    /** 최상위 설정 파일 구조 DTO (하위 호환성 유지) */
+    public static class EditorSettingsFileDto extends EditorSettingsDtoMapper.EditorSettingsFileDto {}
+
+    public static final String[] PROVIDER_URLS = EditorBackendSyncManager.PROVIDER_URLS;
+    public static final String[] PROVIDER_MODELS = EditorBackendSyncManager.PROVIDER_MODELS;
 
     public static synchronized String[] getUserPatternPresets() {
         return USER_PATTERN_PRESETS.clone();
@@ -87,13 +80,12 @@ public final class EditorConfigPersistenceManager {
 
     /**
      * Loads into {@code target} — EditorState passes itself from its constructor, where
-     * EditorState.get() is still null. Loading into get() there copied into nothing, so the saved
-     * settings were never read back at start-up (only the key bindings were).
+     * EditorState.get() is still null.
      */
     public static synchronized void ensureLoaded(EditorSettingsState target) {
         if (!initialized) {
             loadSettings(target);
-            syncStyle(target);   // also with no settings file yet: the defaults' opacity
+            syncStyle(target);
             initialized = true;
         }
     }
@@ -114,44 +106,30 @@ public final class EditorConfigPersistenceManager {
         }
 
         try (Reader reader = Files.newBufferedReader(CONFIG_PATH, StandardCharsets.UTF_8)) {
-            EditorSettingsFileDto dto = GSON.fromJson(reader, EditorSettingsFileDto.class);
+            EditorSettingsDtoMapper.EditorSettingsFileDto dto =
+                    GSON.fromJson(reader, EditorSettingsDtoMapper.EditorSettingsFileDto.class);
             if (dto == null || dto.settings == null) {
                 LOGGER.warn("Invalid editor settings file, skipping load.");
                 return;
             }
 
             // 1. EditorSettingsState 복원
-            copySettings(dto.settings, target);
-            // the key is the AI module's; older files kept a copy here, which moves over on this sync
-            String oldKey = oldEditorFileKey();
+            EditorSettingsDtoMapper.copySettings(dto.settings, target);
+            String oldKey = EditorBackendSyncManager.oldEditorFileKey();
             target.aiApiKey = oldKey != null ? oldKey : readAiApiKey();
-            // the local server was used whenever useLocalLlm was on, whatever the list showed
             if (target.useLocalLlm) target.selectedAiModel = 3;
-            // the colour pickers' old defaults, which the renderers never drew: the accent they did draw
             if (target.selectionBoxColor == 0xFF00E5FF) target.selectionBoxColor = 0xFF4A9EFF;
             if (target.hologramColor == 0xFF55FF55) target.hologramColor = 0xFF4A9EFF;
-            syncStyle(target);   // the editor's colours follow the saved theme
+            syncStyle(target);
 
             // 2. 단축키 복원
-            if (dto.keybindings != null && !dto.keybindings.isEmpty()) {
-                BuildPaliKeybindingManager keyManager = BuildPaliKeybindingManager.get();
-                for (Map.Entry<String, KeyConfigDto> entry : dto.keybindings.entrySet()) {
-                    KeyConfigDto k = entry.getValue();
-                    if (k != null) {
-                        keyManager.rebind(entry.getKey(), k.useCtrl, k.useShift, k.useAlt, k.keyCode);
-                    }
-                }
-            }
+            EditorSettingsDtoMapper.restoreKeybindings(dto, BuildPaliKeybindingManager.get());
 
             // 3. 백엔드 AI 설정 동기화
             syncWithAiBackend(target);
 
             // 4. 커스텀 패턴 프리셋 복원
-            if (dto.userPatternPresets != null) {
-                for (int i = 0; i < Math.min(4, dto.userPatternPresets.length); i++) {
-                    USER_PATTERN_PRESETS[i] = dto.userPatternPresets[i];
-                }
-            }
+            EditorSettingsDtoMapper.restorePatternPresets(dto, USER_PATTERN_PRESETS);
 
             LOGGER.info("Successfully loaded editor settings from {}", CONFIG_PATH);
         } catch (Exception e) {
@@ -169,15 +147,8 @@ public final class EditorConfigPersistenceManager {
                 Files.createDirectories(parent);
             }
 
-            EditorSettingsFileDto dto = new EditorSettingsFileDto();
-            copySettings(EditorState.get(), dto.settings);
-            dto.userPatternPresets = USER_PATTERN_PRESETS.clone();
-
-            BuildPaliKeybindingManager keyManager = BuildPaliKeybindingManager.get();
-            for (Map.Entry<String, BuildPaliKeybindingManager.KeyEntry> entry : keyManager.getKeybindings().entrySet()) {
-                BuildPaliKeybindingManager.KeyEntry ke = entry.getValue();
-                dto.keybindings.put(entry.getKey(), new KeyConfigDto(ke.useCtrl, ke.useShift, ke.useAlt, ke.keyCode));
-            }
+            EditorSettingsDtoMapper.EditorSettingsFileDto dto =
+                    EditorSettingsDtoMapper.buildDto(EditorState.get(), USER_PATTERN_PRESETS, BuildPaliKeybindingManager.get());
 
             try (Writer writer = Files.newBufferedWriter(CONFIG_PATH, StandardCharsets.UTF_8)) {
                 GSON.toJson(dto, writer);
@@ -196,7 +167,6 @@ public final class EditorConfigPersistenceManager {
 
     /**
      * 일반 환경설정(슬라이더, 체크박스 등) 변경 시 호출되어 디스크에 350ms 디바운스 후 안전하게 비동기 자동 저장합니다.
-     * 슬라이더 연속 드래그 시 렌더 스레드 블로킹 및 프레임 드랍을 원천 차단합니다.
      */
     public static void autoSaveSettings() {
         int seq = AUTO_SAVE_SEQ.incrementAndGet();
@@ -204,7 +174,7 @@ public final class EditorConfigPersistenceManager {
             if (AUTO_SAVE_SEQ.get() == seq) {
                 saveSettings();
             }
-        }, 350, java.util.concurrent.TimeUnit.MILLISECONDS);
+        }, 350, TimeUnit.MILLISECONDS);
     }
 
     /** Puts the theme settings into the editor's palette (EditorStyle). */
@@ -215,7 +185,7 @@ public final class EditorConfigPersistenceManager {
     public static void syncStyle(EditorSettingsState s) {
         if (s == null) return;
         EditorStyle.load(
-            s.selectedThemePreset, s.styleOverrides, s.uiAccentColor, s.panelGlassOpacity, s.styleName);
+                s.selectedThemePreset, s.styleOverrides, s.uiAccentColor, s.panelGlassOpacity, s.styleName);
     }
 
     /**
@@ -230,218 +200,23 @@ public final class EditorConfigPersistenceManager {
         LOGGER.info("Editor settings reset to defaults and saved.");
     }
 
-    private static void copySettings(EditorSettingsState src, EditorSettingsState dest) {
-        if (src == null || dest == null) return;
-
-        // Core Module
-        dest.wandItemId = src.wandItemId != null ? src.wandItemId : "minecraft:wooden_axe";
-        dest.rayTraceDistance = src.rayTraceDistance;
-        dest.includeFluids = src.includeFluids;
-        dest.tickTimeBudgetMs = src.tickTimeBudgetMs;
-        dest.historyMaxSize = src.historyMaxSize;
-        dest.historyMaxUndoCount = src.historyMaxUndoCount;
-        dest.historyPersistenceMode = src.historyPersistenceMode;
-        dest.clipboardMaxBlocks = src.clipboardMaxBlocks;
-        dest.maxSelectionVolume = src.maxSelectionVolume;
-        dest.unknownMappingPolicy = src.unknownMappingPolicy;
-        dest.unknownMappingFallback = src.unknownMappingFallback != null ? src.unknownMappingFallback : "minecraft:air";
-
-        // AI Module
-        dest.useLocalLlm = src.useLocalLlm;
-        dest.aiTemperature = src.aiTemperature;
-        dest.aiMaxTokens = src.aiMaxTokens;
-        dest.aiAutoExecute = src.aiAutoExecute;
-        dest.aiEnableChainOfThought = src.aiEnableChainOfThought;
-        dest.aiEnableFewShot = src.aiEnableFewShot;
-        dest.aiBaseUrl = src.aiBaseUrl != null ? src.aiBaseUrl : "https://api.openai.com/v1/chat/completions";
-        dest.localModelsCacheTtlSeconds = src.localModelsCacheTtlSeconds;
-
-        dest.flightSpeed = src.flightSpeed;
-        dest.shiftSpeedMultiplier = src.shiftSpeedMultiplier;
-        dest.selectedGridSnap = src.selectedGridSnap;
-        dest.ghostPreview = src.ghostPreview;
-        dest.gizmoRenderStyle = src.gizmoRenderStyle;
-        dest.overlapResolutionPolicy = src.overlapResolutionPolicy;
-
-        dest.selectedAiModel = src.selectedAiModel;
-        dest.aiModel = src.aiModel != null ? src.aiModel : "";
-        dest.localLlmUrl = src.localLlmUrl != null ? src.localLlmUrl : "http://localhost:11434/api/chat";
-        dest.localLlmModel = src.localLlmModel != null ? src.localLlmModel : "qwen2.5-coder:7b";
-
-        dest.panelGlassOpacity = src.panelGlassOpacity;
-        // the theme tab: these were saved in the file but never read back
-        dest.selectedThemePreset = src.selectedThemePreset;
-        dest.uiAccentColor = src.uiAccentColor;
-        dest.styleOverrides = src.styleOverrides != null ? src.styleOverrides : "";
-        dest.styleName = src.styleName != null ? src.styleName : "";
-        dest.selectionBoxColor = src.selectionBoxColor;
-        dest.hologramColor = src.hologramColor;
-    }
-
-    /** The AI module's config file (it holds the cloud API key). */
-    private static final Path AI_CONFIG_PATH = Paths.get("config", "buildpali", "ai", "config.json");
-
-    /** The cloud providers' OpenAI-style chat endpoints and a model each (index = selectedAiModel). */
-    public static final String[] PROVIDER_URLS = {
-        "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-        "https://api.anthropic.com/v1/chat/completions",
-        "https://api.openai.com/v1/chat/completions",
-    };
-    public static final String[] PROVIDER_MODELS = {"gemini-3.8-flash", "claude-sonnet-5", "gpt-5.6-terra"};
-
-    /** The key the AI module has saved, or "". */
     public static String readAiApiKey() {
-        try (Reader r = Files.newBufferedReader(AI_CONFIG_PATH, StandardCharsets.UTF_8)) {
-            JsonObject o = GSON.fromJson(r, JsonObject.class);
-            return o != null && o.has("openAiApiKey") && !o.get("openAiApiKey").isJsonNull() ? o.get("openAiApiKey").getAsString() : "";
-        } catch (Exception e) {
-            return "";
-        }
+        return EditorBackendSyncManager.readAiApiKey();
     }
 
-    /** A real key an older editor settings file still holds (aiApiKey is no longer written there), or null. */
-    private static String oldEditorFileKey() {
-        try (Reader r = Files.newBufferedReader(CONFIG_PATH, StandardCharsets.UTF_8)) {
-            JsonObject o = GSON.fromJson(r, JsonObject.class);
-            JsonObject s = o != null && o.has("settings") ? o.getAsJsonObject("settings") : null;
-            String k = s != null && s.has("aiApiKey") && !s.get("aiApiKey").isJsonNull() ? s.get("aiApiKey").getAsString() : "";
-            return k.isBlank() || k.startsWith("sk-...") ? null : k;
-        } catch (Exception e) {
-            return null;
-        }
-    }
-
-    /**
-     * The local server's chat endpoint: a bare host gets its chat path (LM Studio on port 1234
-     * speaks the OpenAI API, Ollama its own /api/chat), since the AI module posts to the URL as given.
-     */
     public static String localEndpoint(String url) {
-        String u = url == null ? "" : url.trim();
-        if (u.isEmpty()) return "http://localhost:11434/api/chat";
-        try {
-            java.net.URI uri = java.net.URI.create(u);
-            String path = uri.getPath();
-            if (path == null || path.isEmpty() || path.equals("/")) {
-                String base = u.endsWith("/") ? u.substring(0, u.length() - 1) : u;
-                return base + (uri.getPort() == 1234 ? "/v1/chat/completions" : "/api/chat");
-            }
-        } catch (IllegalArgumentException ignored) {
-            // not a URL: left for the AI module to report
-        }
-        return u;
+        return EditorBackendSyncManager.localEndpoint(url);
     }
 
-    /**
-     * Writes the AI settings into the AI module's config file; a change there is picked up by
-     * {@code /bp ai reload}, which {@link #applyPendingReloads()} sends.
-     */
     public static void syncWithAiBackend(EditorSettingsState state) {
-        if (state == null) return;
-        try {
-            Path aiPath = AI_CONFIG_PATH;
-            JsonObject obj = new JsonObject();
-            if (Files.exists(aiPath)) {
-                try (Reader r = Files.newBufferedReader(aiPath, StandardCharsets.UTF_8)) {
-                    JsonObject existing = GSON.fromJson(r, JsonObject.class);
-                    if (existing != null) obj = existing;
-                }
-            }
-            state.useLocalLlm = state.selectedAiModel == 3;
-            obj.addProperty("useLocalLlm", state.useLocalLlm);
-            obj.addProperty("localLlmUrl", localEndpoint(state.localLlmUrl));
-            obj.addProperty("localLlmModel", state.localLlmModel != null ? state.localLlmModel : "qwen2.5-coder:7b");
-            // only a key typed in: an empty box must not wipe the saved one
-            if (state.aiApiKey != null && !state.aiApiKey.isBlank() && !state.aiApiKey.startsWith("sk-...")) {
-                obj.addProperty("openAiApiKey", state.aiApiKey.trim());
-            }
-            if (state.aiModel != null && !state.aiModel.isBlank()) obj.addProperty("model", state.aiModel.trim());
-            obj.addProperty("temperature", state.aiTemperature);
-            obj.addProperty("maxTokens", state.aiMaxTokens);
-            obj.addProperty("autoExecute", state.aiAutoExecute);
-            obj.addProperty("enableChainOfThought", state.aiEnableChainOfThought);
-            obj.addProperty("enableFewShot", state.aiEnableFewShot);
-            obj.addProperty("baseUrl", state.aiBaseUrl != null ? state.aiBaseUrl : "https://api.openai.com/v1/chat/completions");
-            obj.addProperty("localModelsCacheTtlSeconds", state.localModelsCacheTtlSeconds);
-
-            if (writeIfChanged(aiPath, obj)) aiDirty = true;
-            LOGGER.debug("Synchronized AI settings to {}", aiPath);
-        } catch (Throwable t) {
-            LOGGER.debug("Could not sync AI settings: {}", t.getMessage());
-        }
+        EditorBackendSyncManager.syncWithAiBackend(state);
     }
 
-    /**
-     * GUI 모달의 Core 모듈 설정을 buildpali-core.json 파일 및 런타임과 양방향 연동합니다.
-     */
-    /** Settings written to a module's file since it last read it (set by the syncs, cleared by the reload). */
-    private static volatile boolean coreDirty, aiDirty;
-
-    /** Writes {@code obj} to {@code path} unless the file already says the same; whether it wrote. */
-    private static boolean writeIfChanged(Path path, JsonObject obj) throws java.io.IOException {
-        String json = GSON.toJson(obj);
-        if (Files.exists(path) && json.equals(Files.readString(path, StandardCharsets.UTF_8))) return false;
-        if (path.getParent() != null) Files.createDirectories(path.getParent());
-        Files.writeString(path, json, StandardCharsets.UTF_8);
-        return true;
-    }
-
-    /**
-     * Has the core and AI modules read their config files again when the settings changed them
-     * ({@code /bp sys reload}, {@code /bp ai reload}), so a changed setting applies without a
-     * restart. Only in single-player: on a server those files are the server's, not these.
-     */
-    public static void applyPendingReloads() {
-        if (!coreDirty && !aiDirty) return;
-        var mc = net.minecraft.client.MinecraftClient.getInstance();
-        if (mc == null || !mc.isIntegratedServerRunning() || mc.player == null) return;
-        boolean core = coreDirty, ai = aiDirty;
-        coreDirty = false;
-        aiDirty = false;
-        mc.execute(() -> {
-            if (core) dev.buildpali.gui.integration.GuiEditorPackets.bpCommand("sys reload");
-            if (ai && dev.buildpali.gui.platform.fabric.v1_21_1.client.util.ModuleAvailabilityRegistry.isAiLoaded()) {
-                dev.buildpali.gui.integration.GuiEditorPackets.bpCommand("ai reload");
-            }
-        });
-    }
-
-    /**
-     * Writes the core settings into config/buildpali-core.json; a change there is picked up by
-     * {@code /bp sys reload}, which {@link #applyPendingReloads()} sends.
-     */
     public static void syncWithCoreBackend(EditorSettingsState state) {
-        if (state == null) return;
-        try {
-            Path corePath = Paths.get("config", "buildpali-core.json");
-            JsonObject obj = new JsonObject();
-            if (Files.exists(corePath)) {
-                try (Reader r = Files.newBufferedReader(corePath, StandardCharsets.UTF_8)) {
-                    JsonObject existing = GSON.fromJson(r, JsonObject.class);
-                    if (existing != null) obj = existing;
-                }
-            }
-            obj.addProperty("wandItemId", state.wandItemId != null ? state.wandItemId : "minecraft:wooden_axe");
-            obj.addProperty("rayTraceDistance", state.rayTraceDistance);
-            obj.addProperty("includeFluids", state.includeFluids);
-            obj.addProperty("tickTimeBudgetMs", state.tickTimeBudgetMs);
-            obj.addProperty("historyMaxSize", state.historyMaxSize);
-            obj.addProperty("historyMaxUndoCount", state.historyMaxUndoCount);
-            obj.addProperty("clipboardMaxBlocks", state.clipboardMaxBlocks);
-            obj.addProperty("maxSelectionVolume", state.maxSelectionVolume);
+        EditorBackendSyncManager.syncWithCoreBackend(state);
+    }
 
-            String[] policies = {"WARN_AND_FALLBACK", "STRICT_FAIL", "SILENT_FALLBACK"};
-            int pIdx = Math.clamp(state.unknownMappingPolicy, 0, 2);
-            obj.addProperty("unknownMappingPolicy", policies[pIdx]);
-            obj.addProperty("unknownMappingFallback", state.unknownMappingFallback != null ? state.unknownMappingFallback : "minecraft:air");
-
-            String[] modes = {"HYBRID", "MEMORY", "DISK"};
-            int mIdx = Math.clamp(state.historyPersistenceMode, 0, 2);
-            obj.addProperty("historyPersistenceMode", modes[mIdx]);
-
-            if (writeIfChanged(corePath, obj)) coreDirty = true;
-            LOGGER.debug("Synchronized Core settings to {}", corePath);
-        } catch (Throwable t) {
-            LOGGER.debug("Could not sync Core settings: {}", t.getMessage());
-        }
+    public static void applyPendingReloads() {
+        EditorBackendSyncManager.applyPendingReloads();
     }
 }

@@ -40,25 +40,25 @@ import dev.buildpali.api.world.BlockPos3i;
 public class PositionArgumentType implements ArgumentType<PositionArgumentType.ParsedPosition> {
 
     // Exception types (i18n via BuildPaliCoreFabricMod.msg)
-    private static final SimpleCommandExceptionType NO_SELECTION =
+    static final SimpleCommandExceptionType NO_SELECTION =
         new SimpleCommandExceptionType(BuildPaliCoreFabricMod.msg("arg.no_selection"));
 
-    private static final SimpleCommandExceptionType INCOMPLETE_SELECTION =
+    static final SimpleCommandExceptionType INCOMPLETE_SELECTION =
         new SimpleCommandExceptionType(BuildPaliCoreFabricMod.msg("arg.selection_incomplete"));
 
-    private static final DynamicCommandExceptionType UNKNOWN_SELECTOR =
+    static final DynamicCommandExceptionType UNKNOWN_SELECTOR =
         new DynamicCommandExceptionType(selector -> BuildPaliCoreFabricMod.msg("arg.unknown_position_selector", "selector", String.valueOf(selector)));
 
-    private static final DynamicCommandExceptionType INVALID_ARGUMENT =
+    static final DynamicCommandExceptionType INVALID_ARGUMENT =
         new DynamicCommandExceptionType(arg -> BuildPaliCoreFabricMod.msg("arg.invalid_argument", "arg", String.valueOf(arg)));
 
-    private static final SimpleCommandExceptionType NO_BLOCK_IN_RANGE =
+    static final SimpleCommandExceptionType NO_BLOCK_IN_RANGE =
         new SimpleCommandExceptionType(BuildPaliCoreFabricMod.msg("arg.no_block_in_range"));
 
-    private static final SimpleCommandExceptionType INVALID_COORDS =
+    static final SimpleCommandExceptionType INVALID_COORDS =
         new SimpleCommandExceptionType(BuildPaliCoreFabricMod.msg("arg.invalid_coords_pos"));
 
-    private static final DynamicCommandExceptionType SELECTOR_REQUIRES_PLAYER =
+    static final DynamicCommandExceptionType SELECTOR_REQUIRES_PLAYER =
         new DynamicCommandExceptionType(selector -> BuildPaliCoreFabricMod.msg("arg.selector_requires_player_pos", "selector", String.valueOf(selector)));
 
     // Valid selector identifiers
@@ -298,209 +298,6 @@ public class PositionArgumentType implements ArgumentType<PositionArgumentType.P
         @Override
         public BlockPos3i resolve(ServerCommandSource source) {
             return new BlockPos3i(x, y, z);
-        }
-    }
-
-    /**
-     * Position from selector syntax.
-     * Supports @selector:playername format for console/command block usage.
-     */
-    private static class SelectorParsedPosition implements ParsedPosition {
-        private final String identifier;
-        private final String targetPlayer; // null = use command source, non-null = find specific player
-        private final Map<String, String> args;
-
-        SelectorParsedPosition(String identifier, String targetPlayer, Map<String, String> args) {
-            this.identifier = identifier;
-            this.targetPlayer = targetPlayer;
-            this.args = args;
-        }
-
-        @Override
-        public BlockPos3i resolve(ServerCommandSource source) throws CommandSyntaxException {
-            ServerPlayerEntity player = resolveTargetPlayer(source);
-
-
-            switch (identifier) {
-                case "me":
-                case "here":
-                case "h":
-                case "feet":
-                case "f":
-                    return resolvePlayerFeet(player);
-
-                case "eye":
-                case "head":
-                case "e":
-                    return resolvePlayerEye(player);
-
-                case "look":
-                case "l":
-                    return resolveLook(player);
-
-                case "pos1":
-                case "p1":
-                case "1":
-                    return resolvePos1(player);
-
-                case "pos2":
-                case "p2":
-                case "2":
-                    return resolvePos2(player);
-
-                case "center":
-                case "c":
-                case "mid":
-                    return resolveCenter(player);
-
-                default:
-                    throw UNKNOWN_SELECTOR.create(identifier);
-            }
-        }
-
-        /**
-         * @me, @here, @feet - Player's feet position
-         */
-        private BlockPos3i resolvePlayerFeet(ServerPlayerEntity player) {
-            BlockPos pos = player.getBlockPos();
-            return new BlockPos3i(pos.getX(), pos.getY(), pos.getZ());
-        }
-
-        /**
-         * @eye, @head - Player's eye level
-         */
-        private BlockPos3i resolvePlayerEye(ServerPlayerEntity player) {
-            Vec3d eyePos = player.getEyePos();
-            return new BlockPos3i((int) eyePos.x, (int) eyePos.y, (int) eyePos.z);
-        }
-
-        /**
-         * @look[dist=50] - Block player is looking at
-         */
-        private BlockPos3i resolveLook(ServerPlayerEntity player) throws CommandSyntaxException {
-            int distance = getIntArg("dist", 50);
-            distance = getIntArg("d", distance); // Alias
-
-            World world = player.getWorld();
-            Vec3d start = player.getEyePos();
-            Vec3d direction = player.getRotationVector();
-            Vec3d end = start.add(direction.multiply(distance));
-
-            BlockHitResult hitResult = world.raycast(new RaycastContext(
-                start, end,
-                RaycastContext.ShapeType.OUTLINE,
-                RaycastContext.FluidHandling.NONE,
-                player
-            ));
-
-            if (hitResult.getType() == HitResult.Type.MISS) {
-                throw NO_BLOCK_IN_RANGE.create();
-            }
-
-            BlockPos hit = hitResult.getBlockPos();
-            
-            // Check for offset arguments
-            int offsetX = getIntArg("x", 0);
-            int offsetY = getIntArg("y", 0);
-            int offsetZ = getIntArg("z", 0);
-            
-            return new BlockPos3i(hit.getX() + offsetX, hit.getY() + offsetY, hit.getZ() + offsetZ);
-        }
-
-        /**
-         * @pos1 - First selection point
-         */
-        private BlockPos3i resolvePos1(ServerPlayerEntity player) throws CommandSyntaxException {
-            String playerId = player.getUuidAsString();
-            var selection = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
-
-            if (selection == null || selection.getPos1() == null) {
-                throw NO_SELECTION.create();
-            }
-
-            return selection.getPos1();
-        }
-
-        /**
-         * @pos2 - Second selection point
-         */
-        private BlockPos3i resolvePos2(ServerPlayerEntity player) throws CommandSyntaxException {
-            String playerId = player.getUuidAsString();
-            var selection = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
-
-            if (selection == null || selection.getPos2() == null) {
-                throw NO_SELECTION.create();
-            }
-
-            return selection.getPos2();
-        }
-
-        /**
-         * @center - Center of selection
-         */
-        private BlockPos3i resolveCenter(ServerPlayerEntity player) throws CommandSyntaxException {
-            String playerId = player.getUuidAsString();
-            var selection = BuildPaliCoreFabricMod.getPlayerSelection(playerId);
-
-            if (selection == null) {
-                throw NO_SELECTION.create();
-            }
-
-            if (!selection.isComplete()) {
-                throw INCOMPLETE_SELECTION.create();
-            }
-
-            BlockPos3i pos1 = selection.getPos1();
-            BlockPos3i pos2 = selection.getPos2();
-
-            // Calculate center
-            int centerX = (pos1.getX() + pos2.getX()) / 2;
-            int centerY = (pos1.getY() + pos2.getY()) / 2;
-            int centerZ = (pos1.getZ() + pos2.getZ()) / 2;
-
-            return new BlockPos3i(centerX, centerY, centerZ);
-        }
-
-        /**
-         * Get integer argument with default value.
-         */
-        private int getIntArg(String key, int defaultValue) throws CommandSyntaxException {
-            String value = args.get(key);
-            if (value == null || value.isEmpty()) {
-                return defaultValue;
-            }
-            try {
-                return Integer.parseInt(value);
-            } catch (NumberFormatException e) {
-                throw INVALID_ARGUMENT.create(key + "=" + value + " (expected integer)");
-            }
-        }
-
-        /**
-         * Resolve the target player from either:
-         * 1. Explicit player name (@selector:playername) - works from console/command block
-         * 2. Command source (if source is a player)
-         */
-        private ServerPlayerEntity resolveTargetPlayer(ServerCommandSource source) throws CommandSyntaxException {
-            if (targetPlayer != null) {
-                // Find player by name
-                var server = source.getServer();
-                if (server != null) {
-                    ServerPlayerEntity player = server.getPlayerManager().getPlayer(targetPlayer);
-                    if (player != null) {
-                        return player;
-                    }
-                }
-                throw INVALID_ARGUMENT.create("Player not found: " + targetPlayer);
-            }
-
-            // No explicit target - try to use command source
-            try {
-                return source.getPlayerOrThrow();
-            } catch (CommandSyntaxException e) {
-                // Provide clearer error message for console/command blocks
-                throw SELECTOR_REQUIRES_PLAYER.create(identifier);
-            }
         }
     }
 }

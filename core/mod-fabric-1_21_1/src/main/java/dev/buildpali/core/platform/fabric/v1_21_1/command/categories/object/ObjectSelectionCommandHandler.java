@@ -1,0 +1,149 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object;
+
+import com.mojang.brigadier.context.CommandContext;
+import dev.buildpali.api.object.VoxelObject;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.platform.fabric.v1_21_1.object.VoxelObjectSessionManager;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.RaycastHelper;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.math.BlockPos;
+
+import java.util.Map;
+
+import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectScanCommandHandler.formatCount;
+import static dev.buildpali.core.platform.fabric.v1_21_1.command.categories.object.ObjectScanCommandHandler.say;
+
+/**
+ * Handles object selection, cycling, targeting, and inspection commands.
+ */
+public final class ObjectSelectionCommandHandler {
+
+    private ObjectSelectionCommandHandler() {}
+
+    public static int executeList(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+
+        Map<String, VoxelObject> objects = VoxelObjectSessionManager.getInstance().getObjects(player.getUuidAsString());
+        if (objects.isEmpty()) {
+            say(ctx.getSource(), "msg.object.none");
+            return 0;
+        }
+
+        String selectedId = VoxelObjectSessionManager.getInstance().getSelectedObjectId(player.getUuidAsString());
+        say(ctx.getSource(), "msg.object.list_header", "count", objects.size());
+
+        for (Map.Entry<String, VoxelObject> entry : objects.entrySet()) {
+            String key = entry.getKey();
+            VoxelObject obj = entry.getValue();
+            boolean isSel = key.equals(selectedId);
+            say(ctx.getSource(), "msg.object.list_entry", "mark", isSel ? "§a▶" : "§7 ", "id", key, "name", obj.name(),
+                "blocks", formatCount(obj.blockCount()), "type", obj.objectType().displayName(), "pivot", obj.pivot());
+        }
+
+        return objects.size();
+    }
+
+    public static int executeSelect(CommandContext<ServerCommandSource> ctx, String id) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+
+        VoxelObject obj = VoxelObjectSessionManager.getInstance().selectObject(player.getUuidAsString(), id);
+        if (obj == null) {
+            say(ctx.getSource(), "msg.object.not_found", "id", id);
+            return 0;
+        }
+
+        say(ctx.getSource(), "msg.object.selected", "name", obj.name(), "type", obj.objectType().displayName(),
+            "blocks", formatCount(obj.blockCount()), "min", obj.minBound(), "max", obj.maxBound());
+        return 1;
+    }
+
+    public static int executeTarget(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+
+        BlockHitResult hit = RaycastHelper.raycastBlockOnly(player, 128.0, false);
+        if (hit == null) {
+            say(ctx.getSource(), "msg.object.no_target");
+            return 0;
+        }
+
+        BlockPos targetPos = hit.getBlockPos();
+        Map.Entry<String, VoxelObject> found = VoxelObjectSessionManager.getInstance().findObjectAt(player.getUuidAsString(), targetPos);
+        if (found == null) {
+            say(ctx.getSource(), "msg.object.not_in_object", "pos", targetPos.toShortString());
+            return 0;
+        }
+
+        VoxelObjectSessionManager.getInstance().selectObject(player.getUuidAsString(), found.getKey());
+        VoxelObject obj = found.getValue();
+        say(ctx.getSource(), "msg.object.targeted", "id", found.getKey(), "name", obj.name(),
+            "type", obj.objectType().displayName(), "blocks", formatCount(obj.blockCount()));
+        return 1;
+    }
+
+    public static int executeNext(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        Map.Entry<String, VoxelObject> next = VoxelObjectSessionManager.getInstance().selectNext(player.getUuidAsString());
+        if (next == null) {
+            say(ctx.getSource(), "msg.object.none");
+            return 0;
+        }
+        say(ctx.getSource(), "msg.object.next", "id", next.getKey(), "name", next.getValue().name(),
+            "type", next.getValue().objectType().displayName(), "blocks", formatCount(next.getValue().blockCount()));
+        return 1;
+    }
+
+    public static int executePrev(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+        Map.Entry<String, VoxelObject> prev = VoxelObjectSessionManager.getInstance().selectPrev(player.getUuidAsString());
+        if (prev == null) {
+            say(ctx.getSource(), "msg.object.none");
+            return 0;
+        }
+        say(ctx.getSource(), "msg.object.prev", "id", prev.getKey(), "name", prev.getValue().name(),
+            "type", prev.getValue().objectType().displayName(), "blocks", formatCount(prev.getValue().blockCount()));
+        return 1;
+    }
+
+    public static int executeDeselect(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+
+        VoxelObjectSessionManager.getInstance().deselect(player.getUuidAsString());
+        say(ctx.getSource(), "msg.object.deselected");
+        return 1;
+    }
+
+    public static int executeInfo(CommandContext<ServerCommandSource> ctx) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) return 0;
+
+        VoxelObject obj = VoxelObjectSessionManager.getInstance().getSelectedObject(player.getUuidAsString());
+        if (obj == null) {
+            say(ctx.getSource(), "msg.object.nothing_selected_hint");
+            return 0;
+        }
+
+        String selId = VoxelObjectSessionManager.getInstance().getSelectedObjectId(player.getUuidAsString());
+        BlockPos3i min = obj.minBound();
+        BlockPos3i max = obj.maxBound();
+        int w = max.getX() - min.getX() + 1;
+        int h = max.getY() - min.getY() + 1;
+        int d = max.getZ() - min.getZ() + 1;
+
+        say(ctx.getSource(), "msg.object.info", "id", selId, "name", obj.name(), "type", obj.objectType().displayName(),
+            "blocks", formatCount(obj.blockCount()), "w", w, "h", h, "d", d, "min", min, "max", max, "pivot", obj.pivot());
+
+        if (obj.recipe() != null) {
+            say(ctx.getSource(), "msg.object.recipe", "recipe", obj.recipe().toSummaryString());
+        }
+
+        return 1;
+    }
+}

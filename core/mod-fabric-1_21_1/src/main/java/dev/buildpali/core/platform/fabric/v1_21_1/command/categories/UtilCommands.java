@@ -46,69 +46,6 @@ public final class UtilCommands {
 
     private UtilCommands() {}
 
-    /** /bp util gtexture: the palette blocks the player's colours pick from; "none" gives back all of them. */
-    private static int setGtexture(CommandContext<ServerCommandSource> ctx, String value) {
-        var player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-        String id = player.getUuidAsString();
-        String v = value.trim();
-        java.util.function.Predicate<String> allowed;
-        if (v.equalsIgnoreCase("none")) {
-            ImagePalette.restrict(id, null);
-            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.util.gtexture.cleared"), false);
-            return 1;
-        }
-        if (v.equalsIgnoreCase("#clipboard") || v.equalsIgnoreCase("#copy")) {
-            var clipboard = BuildPaliCoreFabricMod.getPlayerClipboard(id);
-            java.util.Set<String> ids = new java.util.HashSet<>();
-            if (clipboard != null) clipboard.streamBlocks().forEach(e -> { if (e.block() != null) ids.add(e.block().getId()); });
-            allowed = ids::contains;
-        } else {
-            try {
-                var mask = MaskParser.parse(v);
-                allowed = blockId -> mask.test(BlockPos3i.ZERO, blockId);
-            } catch (Exception e) {
-                ctx.getSource().sendError(BuildPaliCoreFabricMod.msg(
-                    "msg.error", "message", String.valueOf(e.getMessage())));
-                return 0;
-            }
-        }
-        int count = ImagePalette.count(allowed);
-        if (count == 0) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.util.gtexture.none", "value", v));
-            return 0;
-        }
-        ImagePalette.restrict(id, allowed);
-        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.util.gtexture.set",
-            "count", String.valueOf(count), "value", v), false);
-        return 1;
-    }
-
-    /** /bp util gsmask (source) or /bp util gtransform for the player; "none" takes it off. */
-    private static int setGlobalExtra(CommandContext<ServerCommandSource> ctx, boolean source, String value) {
-        var player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-        String id = player.getUuidAsString();
-        String v = value.trim();
-        boolean off = v.equalsIgnoreCase("none");
-        try {
-            if (source) {
-                if (!off) MaskParser.parse(v);
-                BrushExtras.setGlobalSourceMask(id, off ? null : v);
-            } else {
-                BrushExtras.setGlobalTransform(id,
-                    off ? null : BrushTransform.parse(v));
-            }
-        } catch (Exception e) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg(
-                "msg.error", "message", String.valueOf(e.getMessage())));
-            return 0;
-        }
-        String key = (source ? "msg.util.gsmask" : "msg.util.gtransform") + (off ? ".cleared" : ".set");
-        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(key, "value", v), false);
-        return 1;
-    }
-
     private static RequiredArgumentBuilder<ServerCommandSource, Integer> centerCoordsArgument(
             Function<CommandContext<ServerCommandSource>, Integer> executor) {
         return CommandManager.argument("x", IntegerArgumentType.integer())
@@ -328,12 +265,12 @@ public final class UtilCommands {
         //     copy or cut takes (the rest of the box is left out)
         util.then(CommandManager.literal("gsmask")
             .then(CommandManager.argument("mask", StringArgumentType.greedyString())
-                .executes(ctx -> setGlobalExtra(ctx, true, StringArgumentType.getString(ctx, "mask")))));
+                .executes(ctx -> UtilSubcommandExecutors.setGlobalExtra(ctx, true, StringArgumentType.getString(ctx, "mask")))));
         // /bp util gtransform <steps|none> — FastAsyncWorldEdit's //gtransform: where every brush dab and selection
         //     edit of yours writes (offset x y z; spread d; scale s; rotate deg — ";" between steps)
         util.then(CommandManager.literal("gtransform")
             .then(CommandManager.argument("transform", StringArgumentType.greedyString())
-                .executes(ctx -> setGlobalExtra(ctx, false, StringArgumentType.getString(ctx, "transform")))));
+                .executes(ctx -> UtilSubcommandExecutors.setGlobalExtra(ctx, false, StringArgumentType.getString(ctx, "transform")))));
 
         // /bp util gtexture <mask|#clipboard|none> — FastAsyncWorldEdit's //gtexture: the blocks your #color patterns
         //     and pictures (gen image, the image brush) pick from — the palette's blocks the mask matches, or those
@@ -342,7 +279,7 @@ public final class UtilCommands {
             .then(CommandManager.argument("blocks", StringArgumentType.greedyString())
                 .suggests((ctx, b) -> CommandSource.suggestMatching(
                     java.util.List.of("none", "#clipboard", "##wool", "##terracotta"), b))
-                .executes(ctx -> setGtexture(ctx, StringArgumentType.getString(ctx, "blocks")))));
+                .executes(ctx -> UtilSubcommandExecutors.setGtexture(ctx, StringArgumentType.getString(ctx, "blocks")))));
 
         // /bp util cancel — FastAsyncWorldEdit's /cancel: every edit of yours, running or waiting, cancelled
         util.then(CommandManager.literal("cancel")
@@ -393,64 +330,64 @@ public final class UtilCommands {
         // ========== PHYSICS ==========
         // Off by default (Axiom-style): edits leave sand floating and water still.
         util.then(CommandManager.literal("physics")
-            .executes(ctx -> executePhysics(ctx, null))
+            .executes(ctx -> UtilSubcommandExecutors.executePhysics(ctx, null))
             .then(CommandManager.literal("on")
-                .executes(ctx -> executePhysics(ctx, true)))
+                .executes(ctx -> UtilSubcommandExecutors.executePhysics(ctx, true)))
             .then(CommandManager.literal("off")
-                .executes(ctx -> executePhysics(ctx, false))));
+                .executes(ctx -> UtilSubcommandExecutors.executePhysics(ctx, false))));
 
         // ========== PERF (WorldEdit's //perf: side effects one by one) ==========
         util.then(CommandManager.literal("perf")
-            .executes(UtilCommands::perfBox)
+            .executes(UtilSubcommandExecutors::perfBox)
             .then(CommandManager.argument("effect", StringArgumentType.word())
                 .suggests((ctx, builder) -> {
                     for (SideEffects.Effect e : SideEffects.Effect.values()) builder.suggest(e.id());
                     builder.suggest("all");
                     return builder.buildFuture();
                 })
-                .executes(ctx -> perf(ctx, StringArgumentType.getString(ctx, "effect"), null))
+                .executes(ctx -> UtilSubcommandExecutors.perf(ctx, StringArgumentType.getString(ctx, "effect"), null))
                 .then(CommandManager.argument("state", StringArgumentType.word())
                     .suggests((ctx, builder) -> {
                         for (SideEffects.State s : SideEffects.State.values()) builder.suggest(s.id());
                         return builder.buildFuture();
                     })
-                    .executes(ctx -> perf(ctx, StringArgumentType.getString(ctx, "effect"),
+                    .executes(ctx -> UtilSubcommandExecutors.perf(ctx, StringArgumentType.getString(ctx, "effect"),
                         StringArgumentType.getString(ctx, "state"))))));
 
         // ========== TIMEOUT (WorldEdit's //timeout) ==========
         util.then(CommandManager.literal("timeout")
-            .executes(ctx -> timeout(ctx, -1))
+            .executes(ctx -> UtilSubcommandExecutors.timeout(ctx, -1))
             .then(CommandManager.argument("ms", IntegerArgumentType.integer(0, 3_600_000))
-                .executes(ctx -> timeout(ctx, IntegerArgumentType.getInteger(ctx, "ms")))));
+                .executes(ctx -> UtilSubcommandExecutors.timeout(ctx, IntegerArgumentType.getInteger(ctx, "ms")))));
 
         // ========== EXTINGUISH (WorldEdit's /ex [radius]) ==========
         for (String name : new String[]{"extinguish", "ex"}) {
             util.then(CommandManager.literal(name)
-                .executes(ctx -> extinguish(ctx, 40))
+                .executes(ctx -> UtilSubcommandExecutors.extinguish(ctx, 40))
                 .then(CommandManager.argument("radius", IntegerArgumentType.integer(1, 200))
-                    .executes(ctx -> extinguish(ctx, IntegerArgumentType.getInteger(ctx, "radius")))));
+                    .executes(ctx -> UtilSubcommandExecutors.extinguish(ctx, IntegerArgumentType.getInteger(ctx, "radius")))));
         }
 
         // ========== PLACEMENT (WorldEdit's //placement, //toggleplace) ==========
         util.then(CommandManager.literal("placement")
-            .executes(ctx -> showPlacement(ctx))
+            .executes(UtilSubcommandExecutors::showPlacement)
             .then(CommandManager.argument("type", StringArgumentType.word())
                 .suggests((ctx, builder) -> {
                     for (String t : new String[]{"player", "pos1", "min", "max", "world"}) builder.suggest(t);
                     return builder.buildFuture();
                 })
-                .executes(ctx -> setPlacement(ctx, 0, 0, 0))
+                .executes(ctx -> UtilSubcommandExecutors.setPlacement(ctx, 0, 0, 0))
                 .then(CommandManager.argument("dx", IntegerArgumentType.integer())
                     .then(CommandManager.argument("dy", IntegerArgumentType.integer())
                         .then(CommandManager.argument("dz", IntegerArgumentType.integer())
-                            .executes(ctx -> setPlacement(ctx, IntegerArgumentType.getInteger(ctx, "dx"),
+                            .executes(ctx -> UtilSubcommandExecutors.setPlacement(ctx, IntegerArgumentType.getInteger(ctx, "dx"),
                                 IntegerArgumentType.getInteger(ctx, "dy"), IntegerArgumentType.getInteger(ctx, "dz"))))))));
         util.then(CommandManager.literal("toggleplace")
             .executes(ctx -> {
                 var player = ctx.getSource().getPlayer();
                 if (player == null) return 0;
                 Placement.toggle(player);
-                return showPlacement(ctx);
+                return UtilSubcommandExecutors.showPlacement(ctx);
             }));
 
         // ========== SET LIGHT (FastAsyncWorldEdit's //setblocklight, //setskylight, //removelighting) ==========
@@ -458,12 +395,12 @@ public final class UtilCommands {
         // until something nearby makes it work that spot out again
         util.then(CommandManager.literal("setblocklight")
             .then(CommandManager.argument("level", IntegerArgumentType.integer(0, 15))
-                .executes(ctx -> setLight(ctx, false, IntegerArgumentType.getInteger(ctx, "level")))));
+                .executes(ctx -> UtilSubcommandExecutors.setLight(ctx, false, IntegerArgumentType.getInteger(ctx, "level")))));
         util.then(CommandManager.literal("setskylight")
             .then(CommandManager.argument("level", IntegerArgumentType.integer(0, 15))
-                .executes(ctx -> setLight(ctx, true, IntegerArgumentType.getInteger(ctx, "level")))));
+                .executes(ctx -> UtilSubcommandExecutors.setLight(ctx, true, IntegerArgumentType.getInteger(ctx, "level")))));
         util.then(CommandManager.literal("removelighting")
-            .executes(ctx -> setLight(ctx, null, 0)));
+            .executes(ctx -> UtilSubcommandExecutors.setLight(ctx, null, 0)));
 
         // ========== FIX LIGHTING ==========
         util.then(CommandManager.literal("fixlighting")
@@ -472,213 +409,6 @@ public final class UtilCommands {
             .executes(UtilCommandExecutor::executeFixLighting));
 
         parent.then(util);
-    }
-
-    /** {@code on} null toggles. */
-    /** Shows ({@code ms} < 0) or sets how long generate, deform and the script brush may run. */
-    private static int timeout(CommandContext<ServerCommandSource> ctx, long ms) {
-        var player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-        String id = player.getUuidAsString();
-        if (ms >= 0) Placement.setTimeout(id, ms);
-        long now = Placement.timeout(id);
-        player.sendMessage(BuildPaliCoreFabricMod.msg(now <= 0 ? "msg.util.timeout.none" : "msg.util.timeout",
-            "ms", String.valueOf(now)), false);
-        return 1;
-    }
-
-    /** Fire and soul fire within {@code radius} of the player go, through the session (undoable). */
-    private static int extinguish(CommandContext<ServerCommandSource> ctx, int radius) {
-        var player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-        var world = player.getServerWorld();
-        var centre = player.getBlockPos();
-        SessionEditRunner.apply(player, session -> {
-            var air = new FabricBlockImpl("minecraft:air");
-            long r2 = (long) radius * radius;
-            int n = 0;
-            for (BlockPos p : BlockPos.iterate(
-                    centre.add(-radius, -radius, -radius), centre.add(radius, radius, radius))) {
-                if (p.getSquaredDistance(centre) > r2 || world.isOutOfHeightLimit(p)) continue;
-                if (!world.getBlockState(p).isIn(BlockTags.FIRE)) continue;
-                session.setBlock(BlockPos3i.of(p.getX(), p.getY(), p.getZ()), air);
-                n++;
-            }
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.extinguished",
-                "count", String.valueOf(n), "radius", String.valueOf(radius)), false);
-        });
-        return 1;
-    }
-
-    private static int showPlacement(CommandContext<ServerCommandSource> ctx) {
-        var player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.util.placement",
-            "placement", Placement.describe(player)), false);
-        return 1;
-    }
-
-    private static int setPlacement(CommandContext<ServerCommandSource> ctx, int dx, int dy, int dz) {
-        var player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-        String name = StringArgumentType.getString(ctx, "type");
-        var type = Placement.parse(name);
-        if (type == null) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.util.placement.unknown", "type", name));
-            return 0;
-        }
-        Placement.set(player, type, dx, dy, dz);
-        return showPlacement(ctx);
-    }
-
-    private static int executePhysics(CommandContext<ServerCommandSource> ctx,
-                                      Boolean on) {
-        var player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-        String id = player.getUuidAsString();
-        boolean next = on != null ? on
-            : !PlacementPhysics.isEnabled(id);
-        PlacementPhysics.setEnabled(id, next);
-        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg(next ? "msg.physics.on" : "msg.physics.off"), false);
-        return 1;
-    }
-
-    /** Blocks one light edit may set. */
-    private static final long LIGHT_MAX_VOLUME = 4_000_000L;
-
-    /** {@code sky} true: sky light; false: block light; null: both to {@code level} (removelighting). */
-    private static int setLight(CommandContext<ServerCommandSource> ctx, Boolean sky, int level) {
-        var player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-        String id = player.getUuidAsString();
-        var sel = BuildPaliCoreFabricMod.getPlayerSelection(id);
-        if (sel == null || !sel.isComplete()) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.error", "message",
-                "No selection! Set pos1/pos2 first."));
-            return 0;
-        }
-        var min = sel.getMin();
-        var max = sel.getMax();
-        long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
-        if (volume > LIGHT_MAX_VOLUME) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.light.too_big",
-                "count", String.valueOf(volume), "max", String.valueOf(LIGHT_MAX_VOLUME)));
-            return 0;
-        }
-        LightType[] types = sky == null
-            ? new LightType[]{LightType.BLOCK, LightType.SKY}
-            : new LightType[]{sky ? LightType.SKY : LightType.BLOCK};
-        String what = BuildPaliCoreFabricMod.getLocalizedString(
-            sky == null ? "msg.light.type.both" : sky ? "msg.light.type.sky" : "msg.light.type.block");
-        // in the player's queue with their other edits, on the server thread
-        SessionEditRunner.inOrder(player, () -> {
-            var history = CommandServices.getHistoryService();
-            if (history != null && types.length > 1) history.startCompound(id, "Remove lighting");
-            int changed = 0, skipped = 0;
-            try {
-                for (LightType t : types) {
-                    var r = LightEdits.set(player.getServerWorld(), id, min, max, t, level);
-                    if (r.change() != null && history != null) history.record(id, r.change());
-                    changed += r.changed();
-                    skipped += r.skipped();
-                }
-            } finally {
-                if (history != null && types.length > 1) history.endCompound(id);
-            }
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.light.set",
-                "type", what, "level", String.valueOf(level), "count", String.valueOf(changed),
-                "skipped", String.valueOf(skipped)), false);
-            return java.util.concurrent.CompletableFuture.completedFuture(null);
-        });
-        return 1;
-    }
-
-    private static String effectName(SideEffects.Effect e) {
-        return BuildPaliCoreFabricMod.getLocalizedString("msg.perf.effect." + e.id());
-    }
-
-    private static String stateName(SideEffects.State s) {
-        return BuildPaliCoreFabricMod.getLocalizedString("msg.perf.state." + s.id());
-    }
-
-    /** {@code /bp util perf}: each side effect with its states, the current one lit, the others clickable. */
-    private static int perfBox(CommandContext<ServerCommandSource> ctx) {
-        var player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-        SideEffects.Settings now = SideEffects.of(player.getUuidAsString());
-        MutableText box = BuildPaliCoreFabricMod.msg("msg.perf.title")
-            .formatted(Formatting.GOLD);
-        for (SideEffects.Effect e : SideEffects.Effect.values()) {
-            MutableText line = Text.literal("\n ");
-            SideEffects.State[] shown = e.canDelay ? SideEffects.State.values()
-                : new SideEffects.State[]{SideEffects.State.ON, SideEffects.State.OFF};
-            for (SideEffects.State s : shown) {
-                MutableText opt = Text.literal("[" + stateName(s) + "]");
-                if (now.get(e) == s) {
-                    opt.formatted(Formatting.GREEN, Formatting.BOLD)
-                        .styled(st -> st.withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                            BuildPaliCoreFabricMod.msg("msg.perf.current"))));
-                } else {
-                    opt.formatted(Formatting.GRAY)
-                        .styled(st -> st.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
-                                "/bp util perf " + e.id() + " " + s.id()))
-                            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                                BuildPaliCoreFabricMod.msg("msg.perf.change_to", "state", stateName(s)))));
-                }
-                line.append(opt).append(" ");
-            }
-            line.append(Text.literal(effectName(e)).formatted(Formatting.WHITE))
-                .append(Text.literal(" - ").formatted(Formatting.DARK_GRAY))
-                .append(BuildPaliCoreFabricMod.msg("msg.perf.effect." + e.id() + ".desc")
-                    .formatted(Formatting.GRAY));
-            box.append(line);
-        }
-        player.sendMessage(box, false);
-        return 1;
-    }
-
-    /** {@code /bp util perf <effect|all> [state]}: shows or sets one side effect, or sets them all. */
-    private static int perf(CommandContext<ServerCommandSource> ctx, String effectArg, String stateArg) {
-        var player = ctx.getSource().getPlayer();
-        if (player == null) return 0;
-        String id = player.getUuidAsString();
-        boolean all = "all".equalsIgnoreCase(effectArg);
-        SideEffects.Effect effect = all ? null : SideEffects.Effect.parse(effectArg);
-        if (!all && effect == null) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.perf.unknown", "effect", effectArg));
-            return 0;
-        }
-        if (stateArg == null) {
-            if (all) return perfBox(ctx);
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.perf.get",
-                "effect", effectName(effect), "state", stateName(SideEffects.of(id).get(effect))), false);
-            return 1;
-        }
-        SideEffects.State state = SideEffects.State.parse(stateArg);
-        if (state == null) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.perf.bad_state", "state", stateArg));
-            return 0;
-        }
-        if (all) {
-            SideEffects.setAll(id, state);
-            ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.perf.set_all",
-                "state", stateName(state)), false);
-            return 1;
-        }
-        if (state == SideEffects.State.DELAYED && !effect.canDelay) {
-            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.perf.no_delay",
-                "effect", effectName(effect)));
-            return 0;
-        }
-        if (SideEffects.of(id).get(effect) == state) {
-            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.perf.already",
-                "effect", effectName(effect), "state", stateName(state)), false);
-            return 1;
-        }
-        SideEffects.set(id, effect, state);
-        ctx.getSource().sendFeedback(() -> BuildPaliCoreFabricMod.msg("msg.perf.set",
-            "effect", effectName(effect), "state", stateName(state)), false);
-        return 1;
     }
 
     public static boolean isFastMode(String playerId) {

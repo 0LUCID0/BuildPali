@@ -43,106 +43,8 @@ import java.util.function.Predicate;
  */
 public class MaterialRemapper {
 
-    /**
-     * Result of a single block remap operation.
-     */
-    public static final class RemapResult {
-        private final boolean remapped;
-        private final String originalId;
-        private final String targetId;
-        private final Map<String, String> preservedProperties;
-        private final SkipReason skipReason;
+    // RemapResult, SkipReason, and RemapStats are extracted to top-level classes in this package.
 
-        private RemapResult(boolean remapped, String originalId, String targetId,
-                           Map<String, String> preservedProperties, SkipReason skipReason) {
-            this.remapped = remapped;
-            this.originalId = originalId;
-            this.targetId = targetId;
-            this.preservedProperties = preservedProperties;
-            this.skipReason = skipReason;
-        }
-
-        public boolean isRemapped() { return remapped; }
-        public String getOriginalId() { return originalId; }
-        public String getTargetId() { return targetId; }
-        public Map<String, String> getPreservedProperties() {
-            return preservedProperties != null ? preservedProperties : Collections.emptyMap();
-        }
-        public SkipReason getSkipReason() { return skipReason; }
-
-        static RemapResult success(String originalId, String targetId, Map<String, String> properties) {
-            return new RemapResult(true, originalId, targetId, properties, null);
-        }
-
-        static RemapResult skipped(String originalId, SkipReason reason) {
-            return new RemapResult(false, originalId, null, null, reason);
-        }
-    }
-
-    /**
-     * Reasons why a block might be skipped during remapping.
-     */
-    public enum SkipReason {
-        /** Block ID doesn't contain the from_token */
-        NO_MATCH,
-        /** Target block doesn't exist in registry */
-        TARGET_NOT_FOUND,
-        /** Target block exists but property transfer failed */
-        PROPERTY_MISMATCH,
-        /** Block is explicitly excluded */
-        EXCLUDED
-    }
-
-    /**
-     * Statistics from a remap operation.
-     */
-    public static final class RemapStats {
-        private int totalProcessed;
-        private int remappedCount;
-        private int skippedNoMatch;
-        private int skippedTargetNotFound;
-        private int skippedPropertyMismatch;
-        private int skippedExcluded;
-        private final Set<String> uniqueRemappings = new HashSet<>();
-        private final Set<String> failedTargets = new HashSet<>();
-
-        public int getTotalProcessed() { return totalProcessed; }
-        public int getRemappedCount() { return remappedCount; }
-        public int getSkippedNoMatch() { return skippedNoMatch; }
-        public int getSkippedTargetNotFound() { return skippedTargetNotFound; }
-        public int getSkippedPropertyMismatch() { return skippedPropertyMismatch; }
-        public int getSkippedExcluded() { return skippedExcluded; }
-        public Set<String> getUniqueRemappings() { return Collections.unmodifiableSet(uniqueRemappings); }
-        public Set<String> getFailedTargets() { return Collections.unmodifiableSet(failedTargets); }
-
-        void recordSuccess(String from, String to) {
-            totalProcessed++;
-            remappedCount++;
-            uniqueRemappings.add(from + " → " + to);
-        }
-
-        void recordSkip(SkipReason reason, String targetId) {
-            totalProcessed++;
-            switch (reason) {
-                case NO_MATCH: skippedNoMatch++; break;
-                case TARGET_NOT_FOUND:
-                    skippedTargetNotFound++;
-                    if (targetId != null) failedTargets.add(targetId);
-                    break;
-                case PROPERTY_MISMATCH: skippedPropertyMismatch++; break;
-                case EXCLUDED: skippedExcluded++; break;
-            }
-        }
-
-        @Override
-        public String toString() {
-            return String.format(
-                "RemapStats[total=%d, remapped=%d, noMatch=%d, notFound=%d, propMismatch=%d, excluded=%d]",
-                totalProcessed, remappedCount, skippedNoMatch, skippedTargetNotFound,
-                skippedPropertyMismatch, skippedExcluded
-            );
-        }
-    }
 
     // ========================================================================
     // Configuration
@@ -526,53 +428,17 @@ public class MaterialRemapper {
     // Common Wood Type Mappings (Convenience)
     // ========================================================================
 
-    /** All vanilla wood types for easy remapping */
-    public static final String[] WOOD_TYPES = {
-        "oak", "spruce", "birch", "jungle", "acacia", "dark_oak",
-        "mangrove", "cherry", "bamboo", "crimson", "warped"
-    };
-
-    /** All vanilla stone types */
-    public static final String[] STONE_TYPES = {
-        "stone", "cobblestone", "mossy_cobblestone", "granite", "polished_granite",
-        "diorite", "polished_diorite", "andesite", "polished_andesite",
-        "deepslate", "cobbled_deepslate", "polished_deepslate",
-        "blackstone", "polished_blackstone"
-    };
-
-    /** All 16 Minecraft dye colors */
-    public static final String[] COLOR_TYPES = {
-        "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
-        "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"
-    };
-
-    /** Common color block suffixes */
-    public static final String[] COLOR_SUFFIXES = {
-        "_wool", "_carpet", "_concrete", "_concrete_powder", "_terracotta",
-        "_glazed_terracotta", "_stained_glass", "_stained_glass_pane",
-        "_bed", "_candle", "_candle_cake", "_banner", "_wall_banner", "_shulker_box"
-    };
-
-    /** Common block suffixes that should have properties preserved */
-    public static final String[] STATEFUL_SUFFIXES = {
-        "_stairs", "_slab", "_door", "_trapdoor", "_fence_gate",
-        "_button", "_pressure_plate", "_sign", "_wall_sign",
-        "_hanging_sign", "_wall_hanging_sign",
-        "_fence", "_wall", "_log", "_wood",
-        "_bed", "_candle", "_banner", "_wall_banner", "_glazed_terracotta", "_shulker_box"
-    };
+    public static final String[] WOOD_TYPES = MaterialRemapConstants.WOOD_TYPES;
+    public static final String[] STONE_TYPES = MaterialRemapConstants.STONE_TYPES;
+    public static final String[] COLOR_TYPES = MaterialRemapConstants.COLOR_TYPES;
+    public static final String[] COLOR_SUFFIXES = MaterialRemapConstants.COLOR_SUFFIXES;
+    public static final String[] STATEFUL_SUFFIXES = MaterialRemapConstants.STATEFUL_SUFFIXES;
 
     /**
      * Checks if a block ID likely has state properties that need preservation.
      */
     public static boolean hasStateProperties(String blockId) {
-        String lower = blockId.toLowerCase(Locale.ROOT);
-        for (String suffix : STATEFUL_SUFFIXES) {
-            if (lower.endsWith(suffix)) {
-                return true;
-            }
-        }
-        return false;
+        return MaterialRemapConstants.hasStateProperties(blockId);
     }
 }
 

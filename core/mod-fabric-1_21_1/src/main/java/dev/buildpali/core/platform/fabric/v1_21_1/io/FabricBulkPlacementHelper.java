@@ -1,0 +1,437 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.io;
+
+import dev.buildpali.api.world.Block;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.logic.edit.operation.BulkBlockWriter;
+import dev.buildpali.core.logic.pos.PackedPos;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.DeferredLighting;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.LegacyNbtFixer;
+import dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects;
+import dev.buildpali.core.platform.fabric.v1_21_1.world.FabricBlockStates;
+import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.logging.Logger;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.server.world.ChunkHolder;
+import net.minecraft.server.world.ServerLightingProvider;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.Clearable;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.Heightmap;
+import net.minecraft.world.LightType;
+import net.minecraft.world.chunk.ChunkSection;
+import net.minecraft.world.chunk.PalettedContainer;
+import net.minecraft.world.chunk.WorldChunk;
+import net.minecraft.world.chunk.light.ChunkLightProvider;
+import net.minecraft.world.chunk.light.LightingProvider;
+import net.minecraft.world.poi.PointOfInterestTypes;
+
+/**
+ * Low-level bulk block mutation, section filling, and fast placement engine.
+ */
+class FabricBulkPlacementHelper {
+    private static final Logger LOGGER = Logger.getLogger(FabricBulkPlacementHelper.class.getName());
+
+    private static final Heightmap.Type[] HEIGHTMAPS = {
+        Heightmap.Type.MOTION_BLOCKING, Heightmap.Type.MOTION_BLOCKING_NO_LEAVES,
+        Heightmap.Type.OCEAN_FLOOR, Heightmap.Type.WORLD_SURFACE
+    };
+    private static final Set<Heightmap.Type> HEIGHTMAP_TYPES = EnumSet.copyOf(List.of(HEIGHTMAPS));
+
+    private final FabricWorldAccess worldAccess;
+    private final ServerWorld world;
+    private final SideEffects.Settings effects;
+    private final FabricChunkAccessHelper chunkHelper;
+
+    private boolean heightmapsDropped = false;
+    private boolean skyDropped = false;
+
+    FabricBulkPlacementHelper(FabricWorldAccess worldAccess, ServerWorld world,
+                              SideEffects.Settings effects, FabricChunkAccessHelper chunkHelper) {
+        this.worldAccess = worldAccess;
+        this.world = world;
+        this.effects = effects;
+        this.chunkHelper = chunkHelper;
+    }
+
+    int writeBulkNow(long[] positions, int[] ids, Block[] palette, int from, int to, BulkBlockWriter.ChangeSink changes) {
+        int bottom = world.getBottomY(), top = world.getTopY();
+        SideEffects.State lighting = effects.get(SideEffects.Effect.LIGHTING);
+        var light = world.getChunkManager().getLightingProvider();
+        var chunks = world.getChunkManager();
+        BlockState[] states = new BlockState[palette.length];
+        boolean[] carriesData = new boolean[palette.length];
+        boolean[] poi = new boolean[palette.length];
+        boolean[][] counts = new boolean[palette.length][];
+        BlockPos.Mutable bp = new BlockPos.Mutable();
+        long chunkKey = Long.MIN_VALUE;
+        WorldChunk chunk = null;
+        ChunkHolder holder = null;
+        boolean chunkChanged = false;
+        Heightmap[] heightmaps = new Heightmap[HEIGHTMAPS.length];
+        LightChecks lightChecks = new LightChecks();
+        long lastSection = Long.MIN_VALUE;
+        long[] cells = new long[64];
+        BlockState lastOldPoi = null;
+        boolean oldIsPoi = false;
+        ChunkSection section = null;
+        int sectionIndex = Integer.MIN_VALUE;
+        BlockState lastOld = null;
+        Block lastOldBlock = null;
+        int handled = 0, wrote = 0;
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+
+        for (int i = from; i < to; i++) {
+            handled++;
+            long p = positions[i];
+            int id = ids[i];
+            Block block = id >= 0 && id < palette.length ? palette[id] : null;
+            if (block == null) continue;
+            int x = PackedPos.unpackX(p), y = PackedPos.unpackY(p), z = PackedPos.unpackZ(p);
+            if (y < bottom || y >= top) continue;
+            BlockState st = states[id];
+            if (st == null) {
+                carriesData[id] = FabricBlockStates.blockEntityNbt(block) != null;
+                BlockState cached = FabricWorldAccess.STATE_OF_BLOCK.get(block);
+                st = cached != null ? cached : FabricWorldAccess.stateOf(block, new BlockPos3i(x, y, z));
+                if (cached == null && !carriesData[id]) {
+                    FabricWorldAccess.cacheBlockState(block, st);
+                }
+                states[id] = st;
+                poi[id] = PointOfInterestTypes.isPointOfInterest(st);
+                boolean[] c = new boolean[HEIGHTMAPS.length];
+                for (int h = 0; h < HEIGHTMAPS.length; h++) c[h] = HEIGHTMAPS[h].getBlockPredicate().test(st);
+                counts[id] = c;
+            }
+            if (carriesData[id]) {
+                writeOneVanilla(p, x, y, z, block, changes);
+                continue;
+            }
+            long ck = ChunkPos.toLong(x >> 4, z >> 4);
+            if (ck != chunkKey) {
+                if (chunkChanged) chunkHelper.recordChunkWritten(chunk, chunkKey);
+                rebuildHeightmaps(chunk);
+                checkLight(light, chunkKey, lightChecks);
+                chunk = world.getChunk(x >> 4, z >> 4);
+                chunkKey = ck;
+                holder = holderOf(ck);
+                chunkChanged = false;
+                sectionIndex = Integer.MIN_VALUE;
+                for (int h = 0; h < HEIGHTMAPS.length; h++) heightmaps[h] = chunk.getHeightmap(HEIGHTMAPS[h]);
+            }
+            int si = chunk.getSectionIndex(y);
+            if (si != sectionIndex) {
+                section = chunk.getSection(si);
+                sectionIndex = si;
+            }
+            long sectionKey = p & PackedPos.SECTION_MASK;
+            if (sectionKey != lastSection) {
+                lastSection = sectionKey;
+                if (to - i >= 4096 && !st.hasBlockEntity() && fillsSection(positions, ids, i, cells)) {
+                    int changed = fillSection(chunk, si, st, block, positions, i, heightmaps, lightChecks, lighting, changes);
+                    if (changed >= 0) {
+                        if (changed > 0) {
+                            chunkChanged = true;
+                            int bx = x & ~15, by = y & ~15, bz = z & ~15;
+                            minX = Math.min(minX, bx);
+                            minY = Math.min(minY, by);
+                            minZ = Math.min(minZ, bz);
+                            maxX = Math.max(maxX, bx + 15);
+                            maxY = Math.max(maxY, by + 15);
+                            maxZ = Math.max(maxZ, bz + 15);
+                        }
+                        wrote += 4096;
+                        handled += 4095;
+                        i += 4095;
+                        sectionIndex = Integer.MIN_VALUE;
+                        continue;
+                    }
+                }
+            }
+            int lx = x & 15, ly = y & 15, lz = z & 15;
+            BlockState old = section.getBlockState(lx, ly, lz);
+            if (old == st) {
+                wrote++;
+                continue;
+            }
+            if (old.hasBlockEntity() || st.hasBlockEntity()) {
+                writeOneVanilla(p, x, y, z, block, changes);
+                continue;
+            }
+            boolean wasEmpty = section.isEmpty();
+            section.setBlockState(lx, ly, lz, st);
+            for (int h = 0; h < heightmaps.length; h++) {
+                Heightmap map = heightmaps[h];
+                if (counts[id][h]) {
+                    map.trackUpdate(lx, y, lz, st);
+                } else if (map.get(lx, lz) - 1 == y) {
+                    heightmapsDropped = true;
+                }
+            }
+            bp.set(x, y, z);
+            if (wasEmpty != section.isEmpty()) light.setSectionStatus(bp, section.isEmpty());
+            if (ChunkLightProvider.needsLightUpdate(chunk, bp, old, st)) {
+                var sky = chunk.getChunkSkyLight();
+                if (st.isAir() && y + 1 >= sky.get(lx, lz)) {
+                    skyDropped = true;
+                } else {
+                    sky.isSkyLightAccessible(chunk, lx, y, lz);
+                }
+                if (lighting == SideEffects.State.ON) {
+                    lightChecks.add(bp.asLong());
+                } else if (lighting == SideEffects.State.DELAYED) {
+                    DeferredLighting.add(world, bp);
+                }
+            }
+            if (holder != null) holder.markForBlockUpdate(bp); else chunks.markForUpdate(bp);
+            if (old != lastOldPoi) {
+                lastOldPoi = old;
+                oldIsPoi = PointOfInterestTypes.isPointOfInterest(old);
+            }
+            if (oldIsPoi || poi[id]) {
+                world.onBlockChanged(bp.toImmutable(), old, st);
+            }
+            chunkChanged = true;
+            wrote++;
+            if (changes != null) {
+                if (old != lastOld) {
+                    lastOld = old;
+                    lastOldBlock = FabricWorldAccess.BLOCK_OF_STATE.computeIfAbsent(old, FabricWorldAccess::blockOf);
+                }
+                changes.changed(p, lastOldBlock, block);
+            }
+            if (x < minX) minX = x;
+            if (y < minY) minY = y;
+            if (z < minZ) minZ = z;
+            if (x > maxX) maxX = x;
+            if (y > maxY) maxY = y;
+            if (z > maxZ) maxZ = z;
+        }
+        if (chunkChanged) chunkHelper.recordChunkWritten(chunk, chunkKey);
+        rebuildHeightmaps(chunk);
+        checkLight(light, chunkKey, lightChecks);
+        worldAccess.addPlaced(wrote);
+        if (minX <= maxX && effects.on(SideEffects.Effect.ENTITY_AI)) repathMobs(minX, minY, minZ, maxX, maxY, maxZ);
+        return handled;
+    }
+
+    private static void checkLight(LightingProvider light, long chunkKey, LightChecks checks) {
+        if (checks.size == 0) return;
+        final long[] positions = Arrays.copyOf(checks.positions, checks.size);
+        checks.size = 0;
+        if (!(light instanceof ServerLightingProvider server)) {
+            BlockPos.Mutable m = new BlockPos.Mutable();
+            for (long p : positions) light.checkBlock(m.set(p));
+            return;
+        }
+        final Thread caller = Thread.currentThread();
+        server.enqueue(ChunkPos.getPackedX(chunkKey), ChunkPos.getPackedZ(chunkKey)).thenRun(() -> {
+            BlockPos.Mutable m = new BlockPos.Mutable();
+            if (Thread.currentThread() == caller) {
+                for (long p : positions) server.checkBlock(m.set(p));
+                return;
+            }
+            var blockLight = server.get(LightType.BLOCK);
+            var skyLight = server.get(LightType.SKY);
+            for (long p : positions) {
+                m.set(p);
+                blockLight.checkBlock(m);
+                skyLight.checkBlock(m);
+            }
+        });
+    }
+
+    private static final class LightChecks {
+        long[] positions = new long[256];
+        int size;
+
+        void add(long pos) {
+            if (size == positions.length) positions = Arrays.copyOf(positions, size * 2);
+            positions[size++] = pos;
+        }
+    }
+
+    private static boolean fillsSection(long[] positions, int[] ids, int from, long[] cells) {
+        long section = positions[from] & PackedPos.SECTION_MASK;
+        int id = ids[from];
+        Arrays.fill(cells, 0L);
+        for (int k = from, end = from + 4096; k < end; k++) {
+            long p = positions[k];
+            if ((p & PackedPos.SECTION_MASK) != section || ids[k] != id) return false;
+            int local = (int) ((p >>> 30) & 0xF00 | (p & 15) << 4 | (p >>> 12) & 15);
+            long bit = 1L << local;
+            if ((cells[local >>> 6] & bit) != 0) return false;
+            cells[local >>> 6] |= bit;
+        }
+        return true;
+    }
+
+    private int fillSection(WorldChunk chunk, int si, BlockState st, Block block, long[] positions, int from,
+                            Heightmap[] heightmaps, LightChecks lightChecks, SideEffects.State lighting,
+                            BulkBlockWriter.ChangeSink changes) {
+        ChunkSection old = chunk.getSection(si);
+        if (old.hasAny(BlockState::hasBlockEntity)) return -1;
+        var chunks = world.getChunkManager();
+        var holder = holderOf(chunk.getPos().toLong());
+        boolean poi = PointOfInterestTypes.isPointOfInterest(st) || old.hasAny(PointOfInterestTypes::isPointOfInterest);
+        BlockPos.Mutable bp = new BlockPos.Mutable();
+        BlockState lastOld = null;
+        Block lastOldBlock = null;
+        int changed = 0;
+        for (int k = from, end = from + 4096; k < end; k++) {
+            long p = positions[k];
+            int x = PackedPos.unpackX(p), y = PackedPos.unpackY(p), z = PackedPos.unpackZ(p);
+            BlockState was = old.getBlockState(x & 15, y & 15, z & 15);
+            if (was == st) continue;
+            changed++;
+            bp.set(x, y, z);
+            if (ChunkLightProvider.needsLightUpdate(chunk, bp, was, st)) {
+                if (lighting == SideEffects.State.ON) {
+                    lightChecks.add(bp.asLong());
+                } else if (lighting == SideEffects.State.DELAYED) {
+                    DeferredLighting.add(world, bp);
+                }
+            }
+            if (holder != null) holder.markForBlockUpdate(bp); else chunks.markForUpdate(bp);
+            if (poi) world.onBlockChanged(bp.toImmutable(), was, st);
+            if (changes != null) {
+                if (was != lastOld) {
+                    lastOld = was;
+                    lastOldBlock = FabricWorldAccess.BLOCK_OF_STATE.computeIfAbsent(was, FabricWorldAccess::blockOf);
+                }
+                changes.changed(p, lastOldBlock, block);
+            }
+        }
+        if (changed == 0) return 0;
+
+        ChunkSection filled = new ChunkSection(
+            new PalettedContainer<>(net.minecraft.block.Block.STATE_IDS, st, PalettedContainer.PaletteProvider.BLOCK_STATE),
+            old.getBiomeContainer());
+        chunk.getSectionArray()[si] = filled;
+        int bottom = chunk.sectionIndexToCoord(si) << 4, top = bottom + 15;
+        if (old.isEmpty() != filled.isEmpty()) {
+            chunks.getLightingProvider().setSectionStatus(
+                bp.set(chunk.getPos().getStartX(), bottom, chunk.getPos().getStartZ()), filled.isEmpty());
+        }
+        for (int h = 0; h < heightmaps.length; h++) {
+            Heightmap map = heightmaps[h];
+            boolean counts = HEIGHTMAPS[h].getBlockPredicate().test(st);
+            for (int lx = 0; lx < 16; lx++) {
+                for (int lz = 0; lz < 16; lz++) {
+                    if (counts) {
+                        map.trackUpdate(lx, top, lz, st);
+                    } else {
+                        int below = map.get(lx, lz) - 1;
+                        if (below >= bottom && below <= top) heightmapsDropped = true;
+                    }
+                }
+            }
+        }
+        var sky = chunk.getChunkSkyLight();
+        if (st.isAir()) {
+            skyDropped = true;
+            return changed;
+        }
+        for (int lx = 0; lx < 16; lx++) {
+            for (int lz = 0; lz < 16; lz++) {
+                sky.isSkyLightAccessible(chunk, lx, top, lz);
+                int surface = sky.get(lx, lz);
+                if (surface < top) sky.isSkyLightAccessible(chunk, lx, surface <= bottom ? bottom : surface - 1, lz);
+            }
+        }
+        return changed;
+    }
+
+    private void writeOneVanilla(long p, int x, int y, int z, Block block, BulkBlockWriter.ChangeSink changes) {
+        BlockPos3i pos = new BlockPos3i(x, y, z);
+        Block before = changes != null ? worldAccess.getBlock(pos) : null;
+        worldAccess.setBlock(pos, block);
+        if (changes != null) changes.changed(p, before, block);
+    }
+
+    private ChunkHolder holderOf(long chunkKey) {
+        try {
+            return ((dev.buildpali.core.platform.fabric.v1_21_1.mixin.ChunkHolderLookupInvoker) world.getChunkManager())
+                .buildpali$getChunkHolder(chunkKey);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private void rebuildHeightmaps(WorldChunk chunk) {
+        if (chunk != null && skyDropped) chunk.getChunkSkyLight().refreshSurfaceY(chunk);
+        skyDropped = false;
+        if (!heightmapsDropped) return;
+        heightmapsDropped = false;
+        if (chunk != null) Heightmap.populateHeightmaps(chunk, HEIGHTMAP_TYPES);
+    }
+
+    private void repathMobs(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        Box around = new Box(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1).expand(32);
+        for (MobEntity mob : world.getEntitiesByClass(MobEntity.class, around, m -> m.getNavigation().getCurrentPath() != null)) {
+            mob.getNavigation().recalculatePath();
+        }
+    }
+
+    boolean placeFast(BlockPos bp, BlockState state) {
+        WorldChunk chunk = world.getChunk(bp.getX() >> 4, bp.getZ() >> 4);
+        int y = bp.getY();
+        ChunkSection section = chunk.getSection(chunk.getSectionIndex(y));
+        int lx = bp.getX() & 15, ly = y & 15, lz = bp.getZ() & 15;
+        BlockState old = section.getBlockState(lx, ly, lz);
+        if (old == state) return true;
+        if (old.hasBlockEntity() || state.hasBlockEntity()) return false;
+        boolean wasEmpty = section.isEmpty();
+        section.setBlockState(lx, ly, lz, state);
+        for (Heightmap.Type type : HEIGHTMAPS) chunk.getHeightmap(type).trackUpdate(lx, y, lz, state);
+        var light = world.getChunkManager().getLightingProvider();
+        if (wasEmpty != section.isEmpty()) light.setSectionStatus(bp, section.isEmpty());
+        if (ChunkLightProvider.needsLightUpdate(chunk, bp, old, state)) {
+            chunk.getChunkSkyLight().isSkyLightAccessible(chunk, lx, y, lz);
+            switch (effects.get(SideEffects.Effect.LIGHTING)) {
+                case ON -> light.checkBlock(bp);
+                case DELAYED -> DeferredLighting.add(world, bp);
+                case OFF -> { }
+            }
+        }
+        if (effects.on(SideEffects.Effect.ENTITY_AI)) {
+            world.updateListeners(bp, old, state, net.minecraft.block.Block.NOTIFY_LISTENERS);
+        } else {
+            world.getChunkManager().markForUpdate(bp);
+        }
+        if (PointOfInterestTypes.isPointOfInterest(old)
+                || PointOfInterestTypes.isPointOfInterest(state)) {
+            world.onBlockChanged(bp, old, state);
+        }
+        chunk.setNeedsSaving(true);
+        return true;
+    }
+
+    void placeNow(BlockPos bp, BlockState state, NbtCompound beData, String idStr, int flags) {
+        try {
+            Clearable.clear(world.getBlockEntity(bp));
+            if (!world.setBlockState(bp, state, flags)) {
+                LOGGER.warning("setBlockState returned false at " + bp + " for " + idStr);
+            }
+            if (beData != null && !beData.isEmpty()) {
+                BlockEntity be = world.getBlockEntity(bp);
+                if (be != null) {
+                    NbtCompound upgradedNbt = LegacyNbtFixer.fixBlockEntity(beData, idStr);
+                    be.read(upgradedNbt, world.getRegistryManager());
+                    be.markDirty();
+                    world.updateListeners(bp, state, state, net.minecraft.block.Block.NOTIFY_LISTENERS);
+                }
+            }
+        } catch (Throwable t) {
+            LOGGER.warning("setBlock failed at " + bp + " for " + idStr + ": " + t.getMessage());
+        }
+    }
+}

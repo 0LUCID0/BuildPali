@@ -1,0 +1,279 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.io;
+
+import dev.buildpali.core.logic.pos.PackedPos;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicInteger;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.server.world.ChunkTicketType;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.chunk.ChunkSection;
+import net.minecraft.world.chunk.ChunkStatus;
+import net.minecraft.world.chunk.PalettedContainer;
+import net.minecraft.world.chunk.WorldChunk;
+
+/**
+ * Handles off-thread chunk copying, prefetching, and chunk-ticket load management.
+ */
+class FabricChunkAccessHelper {
+    private static final int READ_AHEAD = 64;
+    private static final int COPY_GROUP = 16;
+    private static final int LOADING_AT_ONCE = 128;
+    private static final long LOAD_WAIT_NS = 20_000_000_000L;
+    private static final long ANSWER_KEPT_NS = 5_000_000_000L;
+
+    private static final ChunkTicketType<ChunkPos> EDIT_TICKET =
+        ChunkTicketType.create("buildpali_edit", Comparator.comparingLong(ChunkPos::toLong), 20 * 30);
+    private static final boolean LOAD_AHEAD = !"false".equalsIgnoreCase(System.getProperty("buildpali.edit.loadAhead"));
+
+    private final ServerWorld world;
+
+    private final Map<Long, ChunkCopy> chunkCopies = Collections.synchronizedMap(new java.util.LinkedHashMap<>(64, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Long, ChunkCopy> eldest) {
+            return size() > 1024;
+        }
+    });
+    private final Map<Long, Long> chunkVersions = new ConcurrentHashMap<>();
+    private volatile boolean copying = false;
+    private volatile ChunkCopy lastCopy;
+
+    private long[] aheadOrder = new long[0];
+    private final Map<Long, Integer> aheadIndex = new HashMap<>();
+    private int aheadAsked;
+    private final Map<Long, CompletableFuture<ChunkCopy>> copiesComing = new ConcurrentHashMap<>();
+
+    private static final class Loading {
+        volatile long started, doneAt;
+        void finish() {
+            if (doneAt == 0) doneAt = System.nanoTime();
+        }
+    }
+
+    private final Map<Long, Loading> loading = new ConcurrentHashMap<>();
+    private final ConcurrentLinkedQueue<Long> toLoad = new ConcurrentLinkedQueue<>();
+    private final AtomicInteger loadsUnderWay = new AtomicInteger();
+
+    FabricChunkAccessHelper(ServerWorld world) {
+        this.world = world;
+    }
+
+    static long chunkKey(int x, int z) {
+        return ChunkPos.toLong(x >> 4, z >> 4);
+    }
+
+    boolean isCopying() {
+        return copying;
+    }
+
+    void recordChunkWritten(int x, int z) {
+        if (copying) {
+            chunkVersions.merge(chunkKey(x, z), 1L, Long::sum);
+        }
+    }
+
+    void recordChunkWritten(WorldChunk chunk, long key) {
+        chunk.setNeedsSaving(true);
+        if (copying) {
+            chunkVersions.merge(key, 1L, Long::sum);
+        }
+    }
+
+    ChunkCopy chunkCopy(BlockPos bp) {
+        long key = chunkKey(bp.getX(), bp.getZ());
+        long version = chunkVersions.getOrDefault(key, 0L);
+        ChunkCopy last = lastCopy;
+        if (last != null && last.key() == key && last.version() == version) return last;
+        ChunkCopy copy = chunkCopies.get(key);
+        if (copy == null || copy.version() != version) {
+            copy = null;
+            CompletableFuture<ChunkCopy> coming = copiesComing.remove(key);
+            if (coming != null) {
+                synchronized (aheadIndex) {
+                    Integer at = aheadIndex.get(key);
+                    if (at != null) askAhead(at);
+                }
+                ChunkCopy ahead = coming.join();
+                if (ahead != null && ahead.version() == chunkVersions.getOrDefault(key, 0L)) copy = ahead;
+            }
+            if (copy == null) {
+                int cx = bp.getX() >> 4, cz = bp.getZ() >> 4;
+                copying = true;
+                copy = world.getServer().submit(() -> copyOf(world.getChunk(cx, cz), key)).join();
+            }
+            chunkCopies.put(key, copy);
+        }
+        lastCopy = copy;
+        return copy;
+    }
+
+    ChunkCopy copyOf(WorldChunk chunk, long key) {
+        List<PalettedContainer<BlockState>> sections = new ArrayList<>();
+        for (ChunkSection s : chunk.getSectionArray()) sections.add(s.getBlockStateContainer().copy());
+        Map<BlockPos, NbtCompound> bes = new HashMap<>();
+        for (Map.Entry<BlockPos, BlockEntity> e : chunk.getBlockEntities().entrySet()) {
+            bes.put(e.getKey(), e.getValue().createNbtWithId(world.getRegistryManager()));
+        }
+        return new ChunkCopy(key, chunkVersions.getOrDefault(key, 0L), world.getBottomSectionCoord(), sections, bes);
+    }
+
+    void prefetch(int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        var srv = world.getServer();
+        if (srv == null || srv.isOnThread()) return;
+        long columns = (long) ((maxX >> 4) - (minX >> 4) + 1) * ((maxZ >> 4) - (minZ >> 4) + 1);
+        if (columns <= 0 || columns > 1_000_000) return;
+        long[] order = new long[(int) columns];
+        int k = 0;
+        for (int cx = minX >> 4; cx <= maxX >> 4; cx++) {
+            for (int cz = minZ >> 4; cz <= maxZ >> 4; cz++) order[k++] = ChunkPos.toLong(cx, cz);
+        }
+        copying = true;
+        synchronized (aheadIndex) {
+            aheadOrder = order;
+            aheadIndex.clear();
+            for (int i = 0; i < order.length; i++) aheadIndex.put(order[i], i);
+            aheadAsked = 0;
+            askAhead(0);
+        }
+    }
+
+    private void askAhead(int at) {
+        var srv = world.getServer();
+        while (aheadAsked < aheadOrder.length && aheadAsked <= at + READ_AHEAD) {
+            long[] group = Arrays.copyOfRange(aheadOrder, aheadAsked, Math.min(aheadOrder.length, aheadAsked + COPY_GROUP));
+            aheadAsked += group.length;
+            List<CompletableFuture<ChunkCopy>> futures = new ArrayList<>(group.length);
+            for (long key : group) {
+                CompletableFuture<ChunkCopy> f = new CompletableFuture<>();
+                copiesComing.put(key, f);
+                futures.add(f);
+            }
+            srv.execute(() -> {
+                var cm = world.getChunkManager();
+                for (int j = 0; j < group.length; j++) {
+                    long key = group[j];
+                    CompletableFuture<ChunkCopy> f = futures.get(j);
+                    try {
+                        int cx = ChunkPos.getPackedX(key), cz = ChunkPos.getPackedZ(key);
+                        WorldChunk chunk = cm.getWorldChunk(cx, cz);
+                        if (chunk != null) {
+                            f.complete(copyOf(chunk, key));
+                            continue;
+                        }
+                        if (!LOAD_AHEAD) {
+                            f.complete(null);
+                            continue;
+                        }
+                        loadUnderTicket(cx, cz).whenCompleteAsync((loaded, e) -> {
+                            ChunkCopy copy = null;
+                            try {
+                                WorldChunk c = cm.getWorldChunk(cx, cz);
+                                if (c != null) copy = copyOf(c, key);
+                            } catch (Throwable ignored) {}
+                            f.complete(copy);
+                        }, srv);
+                    } catch (Throwable t) {
+                        f.complete(null);
+                    }
+                }
+            });
+        }
+    }
+
+    boolean chunksLoaded(long[] positions, int from, int to) {
+        var srv = world.getServer();
+        if (srv == null || !LOAD_AHEAD) return true;
+        boolean onThread = srv.isOnThread(), all = true, queued = false;
+        long last = Long.MIN_VALUE;
+        for (int i = from; i < to; i++) {
+            long key = chunkKey(PackedPos.unpackX(positions[i]), PackedPos.unpackZ(positions[i]));
+            if (key == last) continue;
+            last = key;
+            long now = System.nanoTime();
+            Loading l = loading.get(key);
+            if (l != null && l.doneAt != 0 && now - l.doneAt > ANSWER_KEPT_NS) {
+                loading.remove(key, l);
+                l = null;
+            }
+            if (l == null) {
+                if (onThread && world.getChunkManager().getWorldChunk(ChunkPos.getPackedX(key), ChunkPos.getPackedZ(key)) != null) {
+                    continue;
+                }
+                Loading asked = new Loading();
+                l = loading.putIfAbsent(key, asked);
+                if (l == null) {
+                    l = asked;
+                    if (!onThread) {
+                        toLoad.add(key);
+                        queued = true;
+                    }
+                }
+            }
+            if (l.doneAt != 0) continue;
+            if (onThread && l.started == 0) startLoading(key, l);
+            if (l.doneAt != 0) continue;
+            if (l.started != 0 && now - l.started > LOAD_WAIT_NS) {
+                l.finish();
+                continue;
+            }
+            all = false;
+        }
+        if (queued) srv.execute(this::startLoads);
+        return all;
+    }
+
+    private void startLoads() {
+        Long key;
+        while (loadsUnderWay.get() < LOADING_AT_ONCE && (key = toLoad.poll()) != null) {
+            Loading l = loading.get(key);
+            if (l != null && l.started == 0) startLoading(key, l);
+        }
+        if (loading.size() > 4096) {
+            long now = System.nanoTime();
+            loading.values().removeIf(l -> l.doneAt != 0 && now - l.doneAt > ANSWER_KEPT_NS);
+        }
+    }
+
+    private void startLoading(long key, Loading l) {
+        l.started = System.nanoTime();
+        try {
+            var cm = world.getChunkManager();
+            int cx = ChunkPos.getPackedX(key), cz = ChunkPos.getPackedZ(key);
+            if (cm.getWorldChunk(cx, cz) != null) {
+                l.finish();
+                return;
+            }
+            var future = loadUnderTicket(cx, cz);
+            loadsUnderWay.incrementAndGet();
+            future.whenComplete((chunk, e) -> {
+                l.finish();
+                loadsUnderWay.decrementAndGet();
+                var srv = world.getServer();
+                if (srv != null && !toLoad.isEmpty()) srv.execute(this::startLoads);
+            });
+        } catch (Throwable t) {
+            l.finish();
+        }
+    }
+
+    private CompletableFuture<?> loadUnderTicket(int cx, int cz) {
+        var cm = world.getChunkManager();
+        ChunkPos pos = new ChunkPos(cx, cz);
+        cm.addTicket(EDIT_TICKET, pos, 0, pos);
+        return CompletableFuture.supplyAsync(
+                () -> cm.getChunkFutureSyncOnMainThread(cx, cz, ChunkStatus.FULL, true), net.minecraft.util.Util.getMainWorkerExecutor())
+            .thenCompose(f -> f);
+    }
+}

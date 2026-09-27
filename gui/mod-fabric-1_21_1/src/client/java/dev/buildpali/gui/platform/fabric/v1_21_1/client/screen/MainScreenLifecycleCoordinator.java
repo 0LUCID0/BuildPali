@@ -1,10 +1,14 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.GuiInputDispatcher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.InventoryClickHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.layout.PanelLayoutManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.lifecycle.GuiLifecycleManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GuiRenderDispatcher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.GuiStateManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.TabStateManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
 import net.minecraft.client.MinecraftClient;
 import org.slf4j.Logger;
 
@@ -61,5 +65,71 @@ public final class MainScreenLifecycleCoordinator {
             client.options.getPerspective().next();
             cur = client.options.getPerspective().ordinal();
         }
+    }
+
+    public record InitResult(
+            GuiLifecycleManager lifecycleManager,
+            GuiStateManager guiStateManager,
+            PanelLayoutManager panelLayoutManager,
+            DockablePanel inventoryPanel,
+            TabStateManager tabStateManager,
+            TabManager[] allTabManagers,
+            GuiRenderDispatcher renderDispatcher,
+            GuiInputDispatcher inputDispatcher,
+            boolean restored
+    ) {}
+
+    public InitResult initializeManagers(
+            MinecraftClient client,
+            net.minecraft.client.font.TextRenderer textRenderer,
+            int width,
+            int height,
+            BuildPaliActivitySidebar activitySidebarManager
+    ) {
+        GuiLifecycleManager lifecycle = new GuiLifecycleManager(client);
+        lifecycle.initialize(width, height);
+        GuiStateManager state = lifecycle.getStateManager();
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.PanelConfig.Config config = lifecycle.getConfig();
+
+        if (activitySidebarManager != null) {
+            activitySidebarManager.setCollapsedState(
+                    lifecycle.isLeftSidebarCollapsed(),
+                    lifecycle.isRightSidebarCollapsed()
+            );
+        }
+
+        PanelLayoutManager panelLayout = new PanelLayoutManager(width, height, config, state);
+        panelLayout.initialize();
+        DockablePanel invPanel = panelLayout.getPanel("inventory");
+
+        TabStateManager tabState = new TabStateManager();
+        boolean restored = tabState.restoreTabsFromConfig(config);
+        if (!restored) {
+            tabState.setupDefaultTabs(
+                    panelLayout.getPanel("creative"),
+                    invPanel,
+                    width, height
+            );
+        } else {
+            tabState.ensureIntegratedEditorTabs(
+                    panelLayout.getPanel("creative"),
+                    invPanel,
+                    width, height
+            );
+        }
+        TabManager[] tabManagers = tabState.getAllTabManagers();
+
+        GuiRenderDispatcher renderDisp = new GuiRenderDispatcher(client, textRenderer, width, height);
+        GuiInputDispatcher inputDisp = new GuiInputDispatcher(client, state, tabState, panelLayout);
+
+        if (client != null && client.options != null) {
+            state.savedCameraPerspective = client.options.getPerspective().ordinal();
+        }
+
+        if (client != null && client.player != null) {
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.inventory.InventorySyncManager.initializeSync(client.player);
+        }
+
+        return new InitResult(lifecycle, state, panelLayout, invPanel, tabState, tabManagers, renderDisp, inputDisp, restored);
     }
 }

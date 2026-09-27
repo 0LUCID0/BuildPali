@@ -92,7 +92,7 @@ public final class BuildPaliPanelDropdownHeader {
         root.surface(Surface.BLANK);
         root.gap(2);
 
-        BuildPaliActivitySidebar.RightActivity currentActivity = BuildPaliActivitySidebar.RightActivity.fromPanelType(currentType);
+        RightActivity currentActivity = RightActivity.fromPanelType(currentType);
         PanelMenuItem currentItem = getItemForType(currentType);
 
         List<PanelMenuItem> activityItems = new ArrayList<>();

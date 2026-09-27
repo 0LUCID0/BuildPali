@@ -1,12 +1,10 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
-import dev.buildpali.gui.common.math.ColorMath;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.UIButtonStyler;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
-import io.wispforest.owo.ui.component.TextBoxComponent;
 import io.wispforest.owo.ui.container.Containers;
 import io.wispforest.owo.ui.container.FlowLayout;
 import io.wispforest.owo.ui.core.*;
@@ -19,7 +17,6 @@ import org.lwjgl.glfw.GLFW;
 import java.util.function.Consumer;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.size;
-import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.tooltip;
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.owo.OwoCompat.w;
 
 /**
@@ -36,27 +33,12 @@ public final class BuildPaliColorPickerModal {
     private final Consumer<Integer> onColorSelected;
     private final Runnable onClose;
 
-    private float hue = 0.0f;        // 0..360
-    private float saturation = 1.0f; // 0..1
-    private float value = 1.0f;      // 0..1
-    private int alpha = 255;         // 0..255
+    private final ColorPickerState state;
+    private final ColorCanvasController canvasController;
+    private final ColorPalettePresetsView presetsView;
 
     private FlowLayout overlay;
-    private FlowLayout svCanvas;
-    private FlowLayout hueBar;
-    private FlowLayout alphaBar;
-    private FlowLayout newColorPreview;
-    private TextBoxComponent hexInput;
     private boolean ignoreFirstBackdropClick = true;
-    private boolean updatingHex = false;
-
-    // 마인크래프트 대표 16종 염료/블록 컬러 프리셋
-    private static final int[] PRESET_COLORS = {
-            0xFFFFFFFF, 0xFF9D9D97, 0xFF474F52, 0xFF1D1D21,
-            0xFFB02E26, 0xFFF9801D, 0xFFFED83D, 0xFF80C71F,
-            0xFF5E7C16, 0xFF169C9C, 0xFF3AB3DA, 0xFF3C44AA,
-            0xFF8932B8, 0xFFC74EBD, 0xFFF38BAA, 0xFF835432
-    };
 
     public BuildPaliColorPickerModal(
             BuildPaliOwoMainScreen mainScreen,
@@ -69,7 +51,9 @@ public final class BuildPaliColorPickerModal {
         this.onColorSelected = onColorSelected;
         this.onClose = onClose;
 
-        setFromRgb(initialColor);
+        this.state = new ColorPickerState(initialColor);
+        this.canvasController = new ColorCanvasController(state, this::updateUi);
+        this.presetsView = new ColorPalettePresetsView(state, originalColor, this::updateUi, this::playClickSound);
     }
 
     public FlowLayout buildModal() {
@@ -140,220 +124,11 @@ public final class BuildPaliColorPickerModal {
         // 2. 바디 (좌측: HSV 2D 캔버스 + Hue 바 + Alpha 바, 우측: 프리뷰 + Hex + 프리셋)
         FlowLayout body = Containers.horizontalFlow(Sizing.fill(100), Sizing.expand());
         body.gap(10);
-
-        // ── 좌측: 인터랙티브 컬러 캔버스 영역 ──
-        FlowLayout canvasRow = Containers.horizontalFlow(Sizing.fixed(250), Sizing.fill(100));
-        canvasRow.gap(8);
-        canvasRow.verticalAlignment(VerticalAlignment.CENTER);
-
-        // SV 2D 캔버스 (180 x 150)
-        svCanvas = Containers.verticalFlow(Sizing.fixed(180), Sizing.fixed(150));
-        svCanvas.surface((context, component) -> {
-            int cx = component.x();
-            int cy = component.y();
-            int cw = component.width();
-            int ch = component.height();
-
-            // 18x15 해상도 정밀 그래디언트
-            int stepsX = 18;
-            int stepsY = 15;
-            int blockW = cw / stepsX;
-            int blockH = ch / stepsY;
-
-            for (int sy = 0; sy < stepsY; sy++) {
-                float vVal = 1.0f - ((float) sy / (stepsY - 1));
-                int py = cy + sy * blockH;
-                int py2 = (sy == stepsY - 1) ? cy + ch : py + blockH;
-
-                for (int sx = 0; sx < stepsX; sx++) {
-                    float sVal = (float) sx / (stepsX - 1);
-                    int px = cx + sx * blockW;
-                    int px2 = (sx == stepsX - 1) ? cx + cw : px + blockW;
-
-                    int col = ColorMath.hsvToRgb(hue, sVal, vVal) | 0xFF000000;
-                    context.fill(px, py, px2, py2, col);
-                }
-            }
-
-            // 테두리
-            drawRectBorder(context, cx, cy, cw, ch, 0xFF4B5563);
-
-            // 현재 선택 위치 크로스헤어 포인터
-            int selX = cx + Math.round(saturation * (cw - 1));
-            int selY = cy + Math.round((1.0f - value) * (ch - 1));
-            drawCrosshair(context, selX, selY);
-        });
-
-        svCanvas.mouseDown().subscribe((mx, my, btn) -> {
-            handleSvPick(mx, my);
-            return true;
-        });
-        svCanvas.mouseDrag().subscribe((mx, my, deltaX, deltaY, btn) -> {
-            handleSvPick(mx, my);
-            return true;
-        });
-        canvasRow.child(svCanvas);
-
-        // Hue 바 (20 x 150)
-        hueBar = Containers.verticalFlow(Sizing.fixed(20), Sizing.fixed(150));
-        hueBar.surface((context, component) -> {
-            int cx = component.x();
-            int cy = component.y();
-            int cw = component.width();
-            int ch = component.height();
-
-            int steps = 30;
-            int blockH = ch / steps;
-            for (int i = 0; i < steps; i++) {
-                float hVal = ((float) i / (steps - 1)) * 360f;
-                int py = cy + i * blockH;
-                int py2 = (i == steps - 1) ? cy + ch : py + blockH;
-                int col = ColorMath.hsvToRgb(hVal, 1.0f, 1.0f) | 0xFF000000;
-                context.fill(cx, py, cx + cw, py2, col);
-            }
-
-            drawRectBorder(context, cx, cy, cw, ch, 0xFF4B5563);
-
-            // Hue 선택 지시자
-            int indY = cy + Math.round((hue / 360f) * (ch - 1));
-            context.fill(cx - 1, indY - 1, cx + cw + 1, indY + 2, 0xFFFFFFFF);
-            context.fill(cx, indY, cx + cw, indY + 1, 0xFF000000);
-        });
-
-        hueBar.mouseDown().subscribe((mx, my, btn) -> {
-            handleHuePick(my);
-            return true;
-        });
-        hueBar.mouseDrag().subscribe((mx, my, deltaX, deltaY, btn) -> {
-            handleHuePick(my);
-            return true;
-        });
-        canvasRow.child(hueBar);
-
-        // Alpha 바 (16 x 150)
-        alphaBar = Containers.verticalFlow(Sizing.fixed(16), Sizing.fixed(150));
-        alphaBar.surface((context, component) -> {
-            int cx = component.x();
-            int cy = component.y();
-            int cw = component.width();
-            int ch = component.height();
-
-            // 체커보드 바탕
-            int checker = 4;
-            for (int py = 0; py < ch; py += checker) {
-                for (int px = 0; px < cw; px += checker) {
-                    boolean dark = ((px / checker) + (py / checker)) % 2 == 0;
-                    context.fill(cx + px, cy + py, Math.min(cx + cw, cx + px + checker), Math.min(cy + ch, cy + py + checker),
-                            dark ? 0xFF374151 : 0xFF1F2937);
-                }
-            }
-
-            // 알파 그래디언트
-            int baseRgb = ColorMath.hsvToRgb(hue, saturation, value);
-            int steps = 20;
-            int blockH = ch / steps;
-            for (int i = 0; i < steps; i++) {
-                int aVal = 255 - Math.round(((float) i / (steps - 1)) * 255f);
-                int py = cy + i * blockH;
-                int py2 = (i == steps - 1) ? cy + ch : py + blockH;
-                int col = (aVal << 24) | (baseRgb & 0x00FFFFFF);
-                context.fill(cx, py, cx + cw, py2, col);
-            }
-
-            drawRectBorder(context, cx, cy, cw, ch, 0xFF4B5563);
-
-            // 알파 지시자
-            int indY = cy + Math.round((1.0f - (float) alpha / 255f) * (ch - 1));
-            context.fill(cx - 1, indY - 1, cx + cw + 1, indY + 2, 0xFFFFFFFF);
-            context.fill(cx, indY, cx + cw, indY + 1, 0xFF000000);
-        });
-
-        alphaBar.mouseDown().subscribe((mx, my, btn) -> {
-            handleAlphaPick(my);
-            return true;
-        });
-        alphaBar.mouseDrag().subscribe((mx, my, deltaX, deltaY, btn) -> {
-            handleAlphaPick(my);
-            return true;
-        });
-        canvasRow.child(alphaBar);
-
-        body.child(canvasRow);
-
-        // ── 우측: 세부 정보, 프리뷰, Hex 입력, 프리셋 팔레트 ──
-        FlowLayout rightCol = Containers.verticalFlow(Sizing.expand(), Sizing.fill(100));
-        rightCol.gap(6);
-
-        // 프리뷰 카드 (Before vs After)
-        FlowLayout previewRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(32));
-        previewRow.gap(4);
-
-        FlowLayout origPreview = Containers.verticalFlow(Sizing.expand(50), Sizing.fill(100));
-        origPreview.surface(Surface.flat(originalColor));
-        tooltip(origPreview, Text.translatable("gui.color_picker.original"));
-        previewRow.child(origPreview);
-
-        newColorPreview = Containers.verticalFlow(Sizing.expand(50), Sizing.fill(100));
-        newColorPreview.surface(Surface.flat(getCurrentArgb()));
-        tooltip(newColorPreview, Text.translatable("gui.color_picker.new"));
-        previewRow.child(newColorPreview);
-
-        rightCol.child(previewRow);
-
-        // Hex 입력 박스
-        FlowLayout hexRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
-        hexRow.verticalAlignment(VerticalAlignment.CENTER);
-        hexRow.gap(4);
-
-        var hexLbl = Components.label(Text.literal("HEX:"));
-        hexLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
-        hexRow.child(w(hexLbl));
-
-        hexInput = Components.textBox(Sizing.expand(), formatHex(getCurrentArgb()));
-        hexInput.onChanged().subscribe(text -> {
-            if (updatingHex) return;
-            parseAndApplyHex(text);
-        });
-        hexRow.child(w(hexInput));
-        rightCol.child(hexRow);
-
-        // 프리셋 팔레트 섹션
-        var presetsLbl = Components.label(Text.literal(Text.translatable("gui.color_picker.presets").getString() + ":"));
-        presetsLbl.color(Color.ofArgb(EditorStyle.get(EditorStyle.Token.TEXT_MUTED)));
-        rightCol.child(w(presetsLbl));
-
-        FlowLayout presetGrid = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        presetGrid.gap(3);
-
-        FlowLayout row1 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
-        row1.gap(3);
-        FlowLayout row2 = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(16));
-        row2.gap(3);
-
-        for (int i = 0; i < PRESET_COLORS.length; i++) {
-            final int color = PRESET_COLORS[i];
-            FlowLayout swatch = Containers.verticalFlow(Sizing.expand(12), Sizing.fill(100));
-            swatch.surface(Surface.flat(color));
-            swatch.mouseDown().subscribe((x, y, btn) -> {
-                playClickSound();
-                setFromRgb(color);
-                updateUi();
-                return true;
-            });
-            tooltip(swatch, Text.literal(String.format("#%06X", color & 0x00FFFFFF)));
-
-            if (i < 8) row1.child(swatch);
-            else row2.child(swatch);
-        }
-
-        presetGrid.child(row1);
-        presetGrid.child(row2);
-        rightCol.child(presetGrid);
-
-        body.child(rightCol);
+        body.child(canvasController.buildCanvasRow());
+        body.child(presetsView.buildPresetsColumn());
         card.child(body);
 
-        // 3. 하단 액션 버튼 (취소 / 적용) - 2개 버튼과 갭(6px)에 맞춘 동적 fill 변수 산출
+        // 3. 하단 액션 버튼 (취소 / 적용)
         int actionBtnFill = AdaptiveContainer.fillColumnsPercent(innerW, 2, 6);
 
         FlowLayout actions = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(24));
@@ -387,92 +162,19 @@ public final class BuildPaliColorPickerModal {
         return overlay;
     }
 
-    private void handleSvPick(double mx, double my) {
-        if (svCanvas == null) return;
-        double cw = svCanvas.width();
-        double ch = svCanvas.height();
-        if (cw <= 0 || ch <= 0) return;
-
-        saturation = (float) Math.max(0.0, Math.min(1.0, mx / cw));
-        value = (float) Math.max(0.0, Math.min(1.0, 1.0 - (my / ch)));
-        updateUi();
-    }
-
-    private void handleHuePick(double my) {
-        if (hueBar == null) return;
-        double ch = hueBar.height();
-        if (ch <= 0) return;
-
-        hue = (float) Math.max(0.0, Math.min(360.0, (my / ch) * 360.0));
-        updateUi();
-    }
-
-    private void handleAlphaPick(double my) {
-        if (alphaBar == null) return;
-        double ch = alphaBar.height();
-        if (ch <= 0) return;
-
-        alpha = Math.max(0, Math.min(255, (int) Math.round((1.0 - (my / ch)) * 255.0)));
-        updateUi();
-    }
-
     private void updateUi() {
-        if (newColorPreview != null) {
-            newColorPreview.surface(Surface.flat(getCurrentArgb()));
-        }
-        if (hexInput != null) {
-            updatingHex = true;
-            hexInput.setText(formatHex(getCurrentArgb()));
-            updatingHex = false;
-        }
-    }
-
-    private void parseAndApplyHex(String hex) {
-        if (hex == null) return;
-        int parsed = ColorMath.parseHex(hex, -1);
-        if (parsed != -1) {
-            setFromRgb(parsed);
+        if (presetsView != null) {
+            presetsView.updateUi();
         }
     }
 
     public int getCurrentArgb() {
-        int rgb = ColorMath.hsvToRgb(hue, saturation, value);
-        return (alpha << 24) | (rgb & 0x00FFFFFF);
+        return state.getCurrentArgb();
     }
 
     public void setFromRgb(int argb) {
-        this.alpha = (argb >> 24) & 0xFF;
-        if (this.alpha == 0 && (argb & 0x00FFFFFF) != 0) {
-            this.alpha = 255; // 완전 투명 방지
-        }
-
-        int r = (argb >> 16) & 0xFF;
-        int g = (argb >> 8) & 0xFF;
-        int b = argb & 0xFF;
-
-        float[] hsv = ColorMath.rgbToHsv(r, g, b);
-        this.hue = hsv[0];
-        this.saturation = hsv[1];
-        this.value = hsv[2];
-    }
-
-    private static String formatHex(int argb) {
-        return ColorMath.formatHex(argb);
-    }
-
-    private static void drawRectBorder(OwoUIDrawContext context, int x, int y, int w, int h, int color) {
-        context.fill(x, y, x + w, y + 1, color);
-        context.fill(x, y + h - 1, x + w, y + h, color);
-        context.fill(x, y, x + 1, y + h, color);
-        context.fill(x + w - 1, y, x + w, y + h, color);
-    }
-
-    private static void drawCrosshair(OwoUIDrawContext context, int x, int y) {
-        // 흑백 이중 원/십자선으로 어떤 배경에서도 뚜렷하게 식별
-        context.fill(x - 4, y, x + 5, y + 1, 0xFF000000);
-        context.fill(x, y - 4, x + 1, y + 5, 0xFF000000);
-        context.fill(x - 3, y, x + 4, y + 1, 0xFFFFFFFF);
-        context.fill(x, y - 3, x + 1, y + 4, 0xFFFFFFFF);
+        state.setFromRgb(argb);
+        updateUi();
     }
 
     public void closeModal() {

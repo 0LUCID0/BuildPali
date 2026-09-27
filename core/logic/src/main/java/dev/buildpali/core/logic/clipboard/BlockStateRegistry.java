@@ -151,23 +151,8 @@ public final class BlockStateRegistry {
         // Register air first
         registerState(BlockState.AIR);
 
-        // Group states by block type for optimal ID assignment
-        Map<String, List<BlockState>> grouped = new LinkedHashMap<>();
-
-        for (BlockState state : states) {
-            if (state.isAir()) continue;
-
-            String blockType = state.getBlockType();
-            grouped.computeIfAbsent(blockType, k -> new ArrayList<>()).add(state);
-        }
-
         // Register grouped states sequentially
-        for (Map.Entry<String, List<BlockState>> entry : grouped.entrySet()) {
-            for (BlockState state : entry.getValue()) {
-                registerState(state);
-            }
-            blockTypeCount++;
-        }
+        this.blockTypeCount += BlockStateGroupingStrategy.registerGroupedStates(states, this::registerState);
     }
 
     /**
@@ -260,14 +245,7 @@ public final class BlockStateRegistry {
      * @return approximate memory usage
      */
     public long getMemoryUsage() {
-        // Object overhead
-        long overhead = 48;
-        // Object2IntOpenHashMap: ~56 bytes + 4 bytes per entry (int value) + object refs
-        long forwardMap = 56 + (long) stateToId.size() * 40;
-        // Int2ObjectOpenHashMap: ~56 bytes + 4 bytes per key + object refs
-        long reverseMap = 56 + (long) idToState.size() * 40;
-
-        return overhead + forwardMap + reverseMap;
+        return BlockStateRegistryMetrics.estimateMemoryUsage(stateToId, idToState);
     }
 
     /**
@@ -410,22 +388,7 @@ public final class BlockStateRegistry {
          * @return canonical string (e.g., "minecraft:oak_log[axis=y]")
          */
         public String toCanonicalString() {
-            if (properties.isEmpty()) {
-                return blockType;
-            }
-
-            StringBuilder sb = new StringBuilder(blockType);
-            sb.append('[');
-
-            boolean first = true;
-            for (Map.Entry<String, String> entry : properties.entrySet()) {
-                if (!first) sb.append(',');
-                sb.append(entry.getKey()).append('=').append(entry.getValue());
-                first = false;
-            }
-
-            sb.append(']');
-            return sb.toString();
+            return BlockStateCanonicalParser.toCanonicalString(blockType, properties);
         }
 
         /**
@@ -435,38 +398,14 @@ public final class BlockStateRegistry {
          * @return the parsed BlockState
          */
         public static BlockState fromCanonicalString(String canonical) {
-            if (canonical == null || canonical.isEmpty()) {
-                return AIR;
-            }
-
-            int bracketStart = canonical.indexOf('[');
-            if (bracketStart < 0) {
-                // No properties
-                return new BlockState(canonical);
-            }
-
-            String blockType = canonical.substring(0, bracketStart);
-            int bracketEnd = canonical.indexOf(']', bracketStart);
-            if (bracketEnd < 0) bracketEnd = canonical.length();
-
-            String propsStr = canonical.substring(bracketStart + 1, bracketEnd);
-            Map<String, String> props = new HashMap<>();
-
-            if (!propsStr.isEmpty()) {
-                int start = 0;
-                int len = propsStr.length();
-                while (start < len) {
-                    int comma = propsStr.indexOf(',', start);
-                    if (comma < 0) comma = len;
-                    int eq = propsStr.indexOf('=', start);
-                    if (eq > start && eq < comma) {
-                        props.put(propsStr.substring(start, eq).trim(), propsStr.substring(eq + 1, comma).trim());
-                    }
-                    start = comma + 1;
+            BlockStateCanonicalParser.ParsedState parsed = BlockStateCanonicalParser.parse(canonical);
+            if (parsed.getProperties().isEmpty()) {
+                if ("minecraft:air".equals(parsed.getBlockType()) || "air".equals(parsed.getBlockType())) {
+                    return AIR;
                 }
+                return new BlockState(parsed.getBlockType());
             }
-
-            return new BlockState(blockType, props);
+            return new BlockState(parsed.getBlockType(), parsed.getProperties());
         }
 
         @Override

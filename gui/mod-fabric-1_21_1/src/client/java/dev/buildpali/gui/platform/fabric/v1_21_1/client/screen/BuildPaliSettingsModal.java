@@ -50,15 +50,7 @@ public final class BuildPaliSettingsModal {
     public static final int CAT_KEYS = 0, CAT_THEME = 1, CAT_CAMERA = 2, CAT_BUILD = 3, CAT_AI = 4, CAT_BRIDGE = 5,
             CAT_ABOUT = 6;
 
-    private static final String[][] CATEGORY_KEYWORDS = {
-            {"keymap", "hotkey", "blender", "worldedit", "vscode", "binding", "onboarding", "keys"},
-            {"ui", "theme", "scale", "color", "hex", "dark", "light", "selection", "ghost"},
-            {"camera", "speed", "freecam", "flight", "ctrl"},
-            {"building", "snap", "brush", "gizmo", "overlap", "ghost", "wand", "history", "undo", "clipboard"},
-            {"ai", "agent", "llm", "ollama", "qwen", "claude", "gemini", "gpt", "api", "key", "url", "prompt"},
-            {"bridge", "websocket", "external", "editor"},
-            {"module", "version", "buildpali", "license", "info", "about"}
-    };
+    public static final String[][] CATEGORY_KEYWORDS = SettingsCategorySearchEngine.CATEGORY_KEYWORDS;
 
     private final SettingsCategoryPanel keybindingsPanel = new KeybindingsSettingsPanel();
     private final SettingsCategoryPanel uiThemePanel = new UiThemeSettingsPanel();
@@ -283,71 +275,22 @@ public final class BuildPaliSettingsModal {
         var btn = Components.button(Text.literal(title), b -> setCategory(catIndex));
         size(btn, Sizing.fixed(125), Sizing.fixed(16));
         catButtons.add(btn);
-        applyCatHighlight(btn, catIndex);
+        SettingsCategorySearchEngine.applyCatHighlight(btn, catIndex, selectedCategory);
         return btn;
-    }
-
-    private void applyCatHighlight(ButtonComponent btn, int catIndex) {
-        boolean active = selectedCategory == catIndex;
-        btn.renderer(ButtonComponent.Renderer.flat(
-                active ? 0xFF3A3A3C : 0xFF1E1E20,
-                0xFF2A2A2D,
-                0xFF141416
-        ));
     }
 
     private void filterCategories(String query) {
         this.searchFilter = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        AccordionSection.setExpandAllSearching(!searchFilter.isEmpty());
-        if (searchFilter.isEmpty()) {
-            for (int i = 0; i < catButtons.size(); i++) {
-                applyCatHighlight(catButtons.get(i), i);
-            }
-            return;
-        }
-
-        int firstMatch = -1;
-        for (int i = 0; i < catButtons.size(); i++) {
-            boolean matches = categoryMatches(i, searchFilter);
-            ButtonComponent btn = catButtons.get(i);
-            if (matches) {
-                if (firstMatch == -1) firstMatch = i;
-                btn.renderer(ButtonComponent.Renderer.flat(
-                        selectedCategory == i ? 0xFF357ABD : 0xFF25384D,
-                        0xFF4A9EFF,
-                        0xFF1E2836
-                ));
-            } else {
-                btn.renderer(ButtonComponent.Renderer.flat(
-                        0xFF18181A,
-                        0xFF222224,
-                        0xFF101012
-                ));
-            }
-        }
-
-        if (firstMatch != -1 && !categoryMatches(selectedCategory, searchFilter)) {
-            setCategory(firstMatch);
-        }
-    }
-
-    private boolean categoryMatches(int catIndex, String query) {
-        if (catIndex < 0 || catIndex >= CATEGORY_KEYWORDS.length) return false;
-        if (catIndex < catButtons.size()) {
-            String title = catButtons.get(catIndex).getMessage().getString().toLowerCase(Locale.ROOT);
-            if (title.contains(query) || query.contains(title)) return true;
-        }
-        for (String kw : CATEGORY_KEYWORDS[catIndex]) {
-            if (kw.contains(query) || query.contains(kw)) return true;
-        }
-        return false;
+        SettingsCategorySearchEngine.filterCategories(this.searchFilter, catButtons, selectedCategory, this::setCategory);
     }
 
     private void refreshCatHighlights() {
         if (!searchFilter.isEmpty()) {
             filterCategories(searchFilter);
         } else {
-            for (int i = 0; i < catButtons.size(); i++) applyCatHighlight(catButtons.get(i), i);
+            for (int i = 0; i < catButtons.size(); i++) {
+                SettingsCategorySearchEngine.applyCatHighlight(catButtons.get(i), i, selectedCategory);
+            }
         }
     }
 
@@ -380,100 +323,29 @@ public final class BuildPaliSettingsModal {
     }
 
     public void requestCloseModal() {
-        boolean isDirty = BuildPaliKeybindingManager.get().isDirty(originalKeySnapshot);
-        if (!isDirty) {
-            EditorConfigPersistenceManager.autoSaveSettings();
-            closeModal();
-            return;
-        }
-
-        FlowLayout content = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-        content.gap(8);
-        content.child(Components.label(Text.translatable("gui.settings.unsaved_keys_warn")).color(Color.ofArgb(0xFFFFAA00)));
-        content.child(Components.label(Text.translatable("gui.settings.unsaved_keys_ask")).color(Color.ofArgb(0xFFCCCCCC)));
-
-        FlowLayout btnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-        btnRow.horizontalAlignment(HorizontalAlignment.RIGHT);
-        btnRow.gap(6);
-
-        var cancelBtn = Components.button(Text.translatable("gui.settings.btn_continue_edit"), b -> subModalHelper.closeSubModal());
-        size(cancelBtn, Sizing.fixed(65), Sizing.fixed(18));
-        cancelBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
-        btnRow.child(w(cancelBtn));
-
-        var discardBtn = Components.button(Text.translatable("gui.settings.btn_discard"), b -> {
-            BuildPaliKeybindingManager.get().restoreSnapshot(originalKeySnapshot);
-            EditorConfigPersistenceManager.autoSaveSettings();
-            subModalHelper.closeSubModal();
-            closeModal();
-        });
-        size(discardBtn, Sizing.fixed(65), Sizing.fixed(18));
-        discardBtn.renderer(ButtonComponent.Renderer.flat(0xFFFF5555, 0xFFCC3333, 0xFF141416));
-        btnRow.child(w(discardBtn));
-
-        var saveBtn = Components.button(Text.translatable("gui.settings.btn_save_close"), b -> {
-            subModalHelper.closeSubModal();
-            saveAndComplete();
-        });
-        size(saveBtn, Sizing.fixed(75), Sizing.fixed(18));
-        saveBtn.renderer(ButtonComponent.Renderer.flat(0xFF4A9EFF, 0xFF357ABD, 0xFF222224));
-        btnRow.child(w(saveBtn));
-
-        content.child(btnRow);
-        openSubModal(Text.translatable("gui.settings.title_unsaved").getString(), content);
+        SettingsSaveConfirmationHandler.requestCloseModal(
+                originalKeySnapshot,
+                subModalHelper,
+                req -> openSubModal(req.title(), req.content()),
+                this::saveAndComplete,
+                this::closeModal
+        );
     }
 
     private void saveAndComplete() {
-        BuildPaliKeybindingManager keyManager = BuildPaliKeybindingManager.get();
-        if (keyManager.hasAnyConflict()) {
-            List<String> conflicts = keyManager.getConflictDescriptions();
-            FlowLayout content = Containers.verticalFlow(Sizing.fill(100), Sizing.content());
-            content.gap(6);
-            content.child(Components.label(Text.translatable("gui.settings.conflict_warn")).color(Color.ofArgb(0xFFFF5555)));
-            for (int i = 0; i < Math.min(conflicts.size(), 4); i++) {
-                content.child(Components.label(Text.literal(" • " + conflicts.get(i))).color(Color.ofArgb(0xFFFFAA00)));
-            }
-            if (conflicts.size() > 4) {
-                content.child(Components.label(Text.translatable("gui.settings.conflict_more", (conflicts.size() - 4))).color(Color.ofArgb(0xFF888888)));
-            }
-            content.child(Components.label(Text.translatable("gui.settings.conflict_desc")).color(Color.ofArgb(0xFFCCCCCC)));
-
-            FlowLayout btnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.content());
-            btnRow.horizontalAlignment(HorizontalAlignment.RIGHT);
-            btnRow.gap(6);
-
-            var fixBtn = Components.button(Text.translatable("gui.settings.btn_fix_conflict"), b -> {
-                subModalHelper.closeSubModal();
-                KeybindingsSettingsPanel.setShowOnlyConflicts(true);
-                setCategory(0);
-            });
-            size(fixBtn, Sizing.fixed(80), Sizing.fixed(18));
-            fixBtn.renderer(ButtonComponent.Renderer.flat(0xFF222224, 0xFF3A3A3C, 0xFF141416));
-            btnRow.child(w(fixBtn));
-
-            var forceSaveBtn = Components.button(Text.translatable("gui.settings.btn_force_save"), b -> {
-                subModalHelper.closeSubModal();
-                executeFinalSave();
-            });
-            size(forceSaveBtn, Sizing.fixed(70), Sizing.fixed(18));
-            forceSaveBtn.renderer(ButtonComponent.Renderer.flat(0xFFFF5555, 0xFFCC3333, 0xFF141416));
-            btnRow.child(w(forceSaveBtn));
-
-            content.child(btnRow);
-            openSubModal(Text.translatable("gui.settings.title_conflict").getString(), content);
-            return;
-        }
-
-        executeFinalSave();
+        SettingsSaveConfirmationHandler.saveAndComplete(
+                subModalHelper,
+                req -> openSubModal(req.title(), req.content()),
+                this::setCategory,
+                this::executeFinalSave
+        );
     }
 
     private void executeFinalSave() {
-        EditorConfigPersistenceManager.saveSettings();
-        originalKeySnapshot = BuildPaliKeybindingManager.get().takeSnapshot();
-        MinecraftClient.getInstance().getSoundManager().play(
-                PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
-        EditorState.get().showToast(Text.translatable("gui.settings.toast_saved").getString(), false);
-        closeModal();
+        SettingsSaveConfirmationHandler.executeFinalSave(
+                this::closeModal,
+                snap -> this.originalKeySnapshot = snap
+        );
     }
 
     public void closeModal() {

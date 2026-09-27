@@ -1,0 +1,150 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
+
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.dock.DockZoneManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.GuiInputDispatcher;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.ItemPropertiesPanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.util.InputUtil;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.Arrays;
+import java.util.function.Supplier;
+
+/**
+ * Handles mouse events (click, drag, release, scroll) for the main editor screen.
+ */
+public class MainScreenMouseHandler {
+
+    private final BuildPaliOwoMainScreen screen;
+    private final BuildPaliModalCoordinator modalCoordinator;
+    private final DockSplitterHandler splitterHandler;
+    private final BuildPaliCommandDropdownManager dropdownManager;
+    private final Supplier<BuildPaliActivitySidebar> sidebarSupplier;
+    private final Supplier<GuiInputDispatcher> inputDispatcherSupplier;
+    private final Supplier<TabManager[]> tabManagersSupplier;
+
+    public MainScreenMouseHandler(BuildPaliOwoMainScreen screen,
+                                  BuildPaliModalCoordinator modalCoordinator,
+                                  DockSplitterHandler splitterHandler,
+                                  BuildPaliCommandDropdownManager dropdownManager,
+                                  Supplier<BuildPaliActivitySidebar> sidebarSupplier,
+                                  Supplier<GuiInputDispatcher> inputDispatcherSupplier,
+                                  Supplier<TabManager[]> tabManagersSupplier) {
+        this.screen = screen;
+        this.modalCoordinator = modalCoordinator;
+        this.splitterHandler = splitterHandler;
+        this.dropdownManager = dropdownManager;
+        this.sidebarSupplier = sidebarSupplier;
+        this.inputDispatcherSupplier = inputDispatcherSupplier;
+        this.tabManagersSupplier = tabManagersSupplier;
+    }
+
+    public boolean handleMouseClicked(double mouseX, double mouseY, int button, int screenWidth, boolean superResult) {
+        PanelZone zone = DockZoneManager.resolveZoneAt(
+            mouseX, mouseY, screenWidth,
+            screen.getLeftReservedWidth(),
+            screen.getRightReservedWidth(),
+            BuildPaliOwoMainScreen.TOOLBAR_H,
+            modalCoordinator.isAnyModalOpen()
+        );
+        screen.setActivePanelZone(zone);
+        if (modalCoordinator.isAnyModalOpen()) {
+            return superResult;
+        }
+
+        if (splitterHandler.handleMouseClick(mouseX, mouseY, button, screenWidth, sidebarSupplier.get())) {
+            return true;
+        }
+
+        GuiInputDispatcher inputDispatcher = inputDispatcherSupplier.get();
+        TabManager[] tabManagers = tabManagersSupplier.get();
+        var tabList = tabManagers != null ? Arrays.asList(tabManagers) : null;
+
+        return superResult || (inputDispatcher != null && inputDispatcher.handleMouseClick(mouseX, mouseY, button, tabList));
+    }
+
+    public boolean handleMouseDragged(double mouseX, double mouseY, int button, double dx, double dy, int screenWidth, boolean superResult) {
+        if (modalCoordinator.isAnyModalOpen()) {
+            return superResult;
+        }
+
+        if (splitterHandler.handleMouseDrag(mouseX, mouseY, button, screenWidth, sidebarSupplier.get())) {
+            return true;
+        }
+
+        if (EditorCameraManager.isActive() && !superResult) {
+            long window = MinecraftClient.getInstance().getWindow().getHandle();
+            boolean alt = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_ALT) || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_RIGHT_ALT);
+            boolean shift = InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_SHIFT) || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_RIGHT_SHIFT);
+
+            if (button == 1) { // Right Click: Look around
+                EditorCameraManager.handleLook(dx, dy);
+                return true;
+            } else if (button == 0 && alt) { // Alt + Left Click: Orbit
+                EditorCameraManager.handleOrbit(dx, dy, null);
+                return true;
+            } else if (button == 2 && shift) { // Shift + Middle Click: Pan
+                EditorCameraManager.handlePan(dx, dy);
+                return true;
+            }
+        }
+
+        if (ItemPropertiesPanel.handleMouseDrag(mouseX, mouseY)) return true;
+
+        GuiInputDispatcher inputDispatcher = inputDispatcherSupplier.get();
+        TabManager[] tabManagers = tabManagersSupplier.get();
+        var tabList = tabManagers != null ? Arrays.asList(tabManagers) : null;
+
+        return superResult || (inputDispatcher != null && inputDispatcher.handleMouseDrag(mouseX, mouseY, button, tabList));
+    }
+
+    public boolean handleMouseReleased(double mouseX, double mouseY, int button, boolean superResult) {
+        if (splitterHandler.handleMouseRelease(button)) {
+            return true;
+        }
+
+        if (modalCoordinator.isAnyModalOpen()) {
+            return superResult;
+        }
+
+        if (ItemPropertiesPanel.handleMouseRelease(mouseX, mouseY, button)) return true;
+
+        GuiInputDispatcher inputDispatcher = inputDispatcherSupplier.get();
+        TabManager[] tabManagers = tabManagersSupplier.get();
+        var tabList = tabManagers != null ? Arrays.asList(tabManagers) : null;
+
+        return superResult || (inputDispatcher != null && inputDispatcher.handleMouseRelease(mouseX, mouseY, button, tabList));
+    }
+
+    public boolean handleMouseScrolled(double mx, double my, double h, double v, boolean superResult) {
+        if (modalCoordinator.isAnyModalOpen()) {
+            return superResult;
+        }
+
+        if (dropdownManager.isOpen()) {
+            if (v < 0) {
+                dropdownManager.navigate(1);
+                return true;
+            } else if (v > 0) {
+                dropdownManager.navigate(-1);
+                return true;
+            }
+        }
+
+        if (EditorCameraManager.isActive()) {
+            var bounds = screen.getViewportBounds();
+            if (bounds != null && mx >= bounds.x && mx < bounds.x + bounds.width && my >= bounds.y && my < bounds.y + bounds.height) {
+                EditorCameraManager.handleScrollSpeed(v, MinecraftClient.getInstance());
+                return true;
+            }
+        }
+
+        GuiInputDispatcher inputDispatcher = inputDispatcherSupplier.get();
+        TabManager[] tabManagers = tabManagersSupplier.get();
+        var tabList = tabManagers != null ? Arrays.asList(tabManagers) : null;
+
+        return superResult || (inputDispatcher != null && inputDispatcher.handleMouseScroll(mx, my, v, tabList));
+    }
+}

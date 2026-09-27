@@ -1,0 +1,86 @@
+package dev.buildpali.core.platform.fabric.v1_21_1.command.categories;
+
+import com.mojang.brigadier.context.CommandContext;
+import dev.buildpali.api.world.BlockPos3i;
+import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.clipboard.ClipboardManager;
+import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.TreeMap;
+
+final class SchemMaterialsExecutor {
+
+    private SchemMaterialsExecutor() {}
+
+    /**
+     * /bp schem materials [file]
+     *
+     * Without a file name: analyses the current clipboard and shows a sorted
+     * block-count list. With a file name: delegates to the 3dio module (stub).
+     */
+    static int executeMaterials(CommandContext<ServerCommandSource> ctx, String name) {
+        ServerPlayerEntity player = ctx.getSource().getPlayer();
+        if (player == null) {
+            ctx.getSource().sendFeedback(() ->
+                BuildPaliCoreFabricMod.msg("error.player_only"), false);
+            return 0;
+        }
+
+        if (name != null) {
+            // File-based: delegate to 3dio (not yet loaded)
+            ctx.getSource().sendFeedback(() ->
+                BuildPaliCoreFabricMod.msg("msg.schem.requires_3dio"), false);
+            return 0;
+        }
+
+        // Clipboard-based: read from ClipboardManager
+        ClipboardManager cm = BuildPaliCoreFabricMod.getClipboardManager();
+        if (cm == null || cm.isEmpty(player.getUuidAsString())) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.schem.matlist.empty"), false);
+            return 0;
+        }
+
+        Map<BlockPos3i, String> data = cm.getClipboard(player.getUuidAsString());
+        if (data == null || data.isEmpty()) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.schem.matlist.no_data"), false);
+            return 0;
+        }
+
+        // Count blocks
+        Map<String, Integer> counts = new TreeMap<>();
+        for (String id : data.values()) {
+            String normalized = id.contains(":") ? id : "minecraft:" + id;
+            counts.merge(normalized, 1, Integer::sum);
+        }
+
+        // Sort by count descending
+        List<Entry<String, Integer>> sorted = new ArrayList<>(counts.entrySet());
+        sorted.sort((a, b) -> b.getValue() - a.getValue());
+
+        int total = data.size();
+        player.sendMessage(BuildPaliCoreFabricMod.msg("msg.schem.matlist.header", "total", total), false);
+
+        int shown = 0;
+        for (Entry<String, Integer> e : sorted) {
+            if (shown++ >= 30) break; // show top 30
+            double pct = e.getValue() * 100.0 / total;
+            // Strip namespace for readability
+            String shortName = e.getKey().contains(":")
+                ? e.getKey().substring(e.getKey().indexOf(':') + 1)
+                : e.getKey();
+            player.sendMessage(Text.literal(
+                "  §e" + shortName + " §7×§b " + e.getValue()
+                + " §7(" + String.format("%.1f", pct) + "%)"), false);
+        }
+        if (sorted.size() > 30) {
+            player.sendMessage(BuildPaliCoreFabricMod.msg("msg.schem.matlist.more", "count", sorted.size() - 30), false);
+        }
+        return 1;
+    }
+}

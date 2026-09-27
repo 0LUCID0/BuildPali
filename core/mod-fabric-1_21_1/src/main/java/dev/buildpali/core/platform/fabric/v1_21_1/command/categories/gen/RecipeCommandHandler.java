@@ -1,13 +1,20 @@
 package dev.buildpali.core.platform.fabric.v1_21_1.command.categories.gen;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.buildpali.api.world.BlockPos3i;
 import dev.buildpali.core.logic.edit.pattern.PatternParser;
 import dev.buildpali.core.logic.shape.StructureRecipes;
 import dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.argument.PatternArgumentType;
+import dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.SessionEditRunner;
 import dev.buildpali.core.platform.fabric.v1_21_1.command.executor.ShapeBlockResolver;
 import net.minecraft.registry.Registries;
+import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
@@ -25,6 +32,58 @@ import java.util.List;
 public final class RecipeCommandHandler {
 
     private RecipeCommandHandler() {}
+
+    public static void register(LiteralArgumentBuilder<ServerCommandSource> gen) {
+        // /bp gen recipe pillar <height> <pattern> [x y z], arch <span> <pattern> [x y z [facing]],
+        //     spiral <radius> <height> <pattern> [x y z], wall <length> <pattern> [x y z [facing]]
+        LiteralArgumentBuilder<ServerCommandSource> recipe = CommandManager.literal("recipe")
+            .executes(ctx -> HelpCommands.showIncompleteSubCommandHelp(ctx.getSource(), "gen", "recipe"));
+        recipe.then(CommandManager.literal("pillar")
+            .then(CommandManager.argument("height", IntegerArgumentType.integer(3, 64))
+                .then(recipeTail("pillar", "height", null, false))));
+        recipe.then(CommandManager.literal("arch")
+            .then(CommandManager.argument("span", IntegerArgumentType.integer(3, 63))
+                .then(recipeTail("arch", "span", null, true))));
+        recipe.then(CommandManager.literal("spiral")
+            .then(CommandManager.argument("radius", IntegerArgumentType.integer(2, 16))
+                .then(CommandManager.argument("height", IntegerArgumentType.integer(2, 128))
+                    .then(recipeTail("spiral", "radius", "height", false)))));
+        recipe.then(CommandManager.literal("wall")
+            .then(CommandManager.argument("length", IntegerArgumentType.integer(2, 256))
+                .then(recipeTail("wall", "length", null, true))));
+        gen.then(recipe);
+    }
+
+    /** {@code <pattern> [x y z [facing]]} after a recipe's sizes {@code a} (and {@code b}). */
+    public static RequiredArgumentBuilder<ServerCommandSource, String> recipeTail(
+            String kind, String a, String b, boolean faces) {
+        var tail = CommandManager.argument("pattern", PatternArgumentType.pattern())
+            .executes(ctx -> placeRecipe(ctx, kind, a, b, null, null));
+        var z = CommandManager.argument("z", IntegerArgumentType.integer())
+            .executes(ctx -> placeRecipe(ctx, kind, a, b, GenExecutionHelper.getCoords(ctx), null));
+        if (faces) {
+            z.then(CommandManager.argument("facing", StringArgumentType.word())
+                .suggests((ctx, builder) -> {
+                    for (String f : new String[]{"north", "south", "east", "west"}) builder.suggest(f);
+                    return builder.buildFuture();
+                })
+                .executes(ctx -> placeRecipe(ctx, kind, a, b, GenExecutionHelper.getCoords(ctx),
+                    StringArgumentType.getString(ctx, "facing"))));
+        }
+        return tail.then(CommandManager.argument("x", IntegerArgumentType.integer())
+            .then(CommandManager.argument("y", IntegerArgumentType.integer()).then(z)));
+    }
+
+    public static int placeRecipe(CommandContext<ServerCommandSource> ctx, String kind, String a, String b,
+                                  int[] coords, String facing) {
+        if (facing != null && !List.of("north", "south", "east", "west").contains(facing)) {
+            ctx.getSource().sendError(BuildPaliCoreFabricMod.msg("msg.gen.recipe.facing", "facing", facing));
+            return 0;
+        }
+        return place(ctx, kind, IntegerArgumentType.getInteger(ctx, a),
+            b == null ? 0 : IntegerArgumentType.getInteger(ctx, b), PatternArgumentType.getPattern(ctx, "pattern"),
+            coords == null ? null : new BlockPos(coords[0], coords[1], coords[2]), facing);
+    }
 
     public static int place(CommandContext<ServerCommandSource> ctx, String kind, int a, int b, String patternText,
                             BlockPos at, String facing) {
