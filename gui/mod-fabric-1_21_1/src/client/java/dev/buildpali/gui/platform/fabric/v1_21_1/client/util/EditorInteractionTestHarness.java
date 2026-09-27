@@ -125,12 +125,17 @@ public final class EditorInteractionTestHarness {
 
     private static Phase phase = Phase.WAIT_WORLD;
     private static int timer = 0;
+    /** The case grid sits in one of LANES lanes around the world spawn, each LANE_DEPTH deep (the grid needs ~630). */
+    private static final int LANES = 8;
+    private static final int LANE_DEPTH = 768;
+
     /** Ticks waited in READY for the world's own light to settle, and the most worth waiting (~30 s). */
     private static int readyTicks = 0;
     private static final int READY_TIMEOUT_TICKS = 600;
     private static int waitTicks = 0;
     private static int rulesPressed = 0;
     private static String jobsSeen = "";
+    private static int jobsWait;
     private static boolean jobsModalShowsResume = false;
     private static long nbtVersionAtAsk = 0;
     private static String nbtStandId = "";
@@ -889,9 +894,15 @@ public final class EditorInteractionTestHarness {
             phase = Phase.REPORT;
             return;
         }
-        BlockPos p = client.player.getBlockPos();
-        // 플레이어 위쪽의 대체로 빈 공간을 기준으로 잡는다.
-        anchor = new BlockPos(p.getX() + 6, Math.min(p.getY() + 3, 250), p.getZ() + 6);
+        // 케이스 격자는 월드 스폰을 기준으로 잡고, 실행마다 LANES 개의 줄 중 하나를 쓴다. 예전에는 "플레이어의 지금
+        //     위치 + 6"이었는데, 실행이 끝나면 플레이어는 격자 끝(z 로 630칸 너머)에 서 있고 그 자리가 다음 실행의
+        //     기준이 됐다 — 실행마다 수백 칸씩 밀려나 z 가 108,000 까지 갔고 개발 월드가 3.1 GB 로 불었다. 이제는
+        //     스폰 주변 고리 안에서만 돈다(줄을 나누는 이유: 중단된 실행이 남긴 블록을 바로 다음 실행이 만나지 않게).
+        BlockPos spawn = MC.world.getSpawnPos();
+        int lane = (int) ((System.currentTimeMillis() / 1000) % LANES);
+        anchor = new BlockPos(spawn.getX() + 64, 250, spawn.getZ() + 64 + lane * LANE_DEPTH);
+        LOGGER.info("[EditorTest] anchor {} (spawn {}, lane {} of {})", anchor, spawn, lane, LANES);
+        teleportTo(anchor.add(-4, 2, -4));   // the grid, not wherever the last run left the player
 
         MinecraftServer server = client.getServer();
         if (server != null) {
@@ -5518,7 +5529,13 @@ public final class EditorInteractionTestHarness {
                 GuiEditorPackets.configureBrush("recursive", "gold_block", 6, 1, "");
                 GuiEditorPackets.applyBrush(r.add(4, 1, 1), "");
             },
-            () -> serverHas(regionMin(146).add(1, 1, 4), "minecraft:gold_block"),
+            // what the brush needs in place: the lay done, the dirt beside the block, nothing still running.
+            // (It used to wait for the brush's own gold, which cannot be there yet, so it just timed out.)
+            () -> {
+                BlockPos r = regionMin(146);
+                return bpJobs() == 0 && serverHas(r.add(2, 3, 2), "minecraft:grass_block")
+                    && serverHas(r.add(2, 2, 2), "minecraft:stone") && serverHas(r.add(5, 1, 1), "minecraft:dirt");
+            },
             () -> {
                 BlockPos r = regionMin(146);
                 int stoneLeft = countOf(MC, 146, "minecraft:stone");
@@ -6803,7 +6820,10 @@ public final class EditorInteractionTestHarness {
                 BlockPos r = regionMin(180);
                 int step = extraStep++;
                 if (step == 0) {
-                    if (!serverHas(r.add(5, 8, 3), "minecraft:stone")) {
+                    boolean ready = bpJobs() == 0 && serverHas(r.add(5, 8, 3), "minecraft:stone")
+                        && serverHas(r.add(7, 1, 7), "minecraft:stone")
+                        && onServer(sv -> sv.getOverworld().getBiome(r.add(7, 1, 7)).matchesKey(BiomeKeys.DESERT), false);
+                    if (!ready) {
                         extraStep = 0;
                         return false;
                     }
@@ -7611,7 +7631,12 @@ public final class EditorInteractionTestHarness {
                 BlockPos r = regionMin(188);
                 boolean boxLine = chatSince(orderMark, "1,728");
                 boolean doneLine = chatSince(orderMark, "§f1,728§a");
-                boolean coordsPlain = chatSince(orderMark, spaced(r)) && !chatSince(orderMark, String.format(java.util.Locale.ROOT, "%,d", r.getX()) + ", ");
+                // a coordinate only shows grouping above 999, and the grid now sits near the world spawn: take the
+                // first of the three that would look different grouped, and if none would, the plain form is all there is
+                int grouped = java.util.stream.IntStream.of(r.getX(), r.getY(), r.getZ()).filter(v -> Math.abs(v) > 999)
+                    .findFirst().orElse(0);
+                boolean coordsPlain = chatSince(orderMark, spaced(r))
+                    && (grouped == 0 || !chatSince(orderMark, String.format(java.util.Locale.ROOT, "%,d", grouped)));
                 String count = GuiText.tr("gui.server_parser.blocks_count", 1_000_000).getString();
                 String region = GuiText.tr("gui.panel.sel.vol_format", 100, 100, 100, 1_000_000L).getString();
                 String pos = GuiText.tr("gui.toast.sel.pos1", 10992, 64, 60240).getString();
@@ -7812,7 +7837,9 @@ public final class EditorInteractionTestHarness {
                 GuiEditorPackets.configureBrush("surface", "gold_block", 2, 1, "");
                 GuiEditorPackets.applyBrush(r.add(9, 2, 9), "");
             },
-            () -> serverHas(regionMin(149).add(8, 1, 8), "minecraft:gold_block"),
+            // what the brush needs: the blob made and the stone cube standing. (It used to wait for the brush's own
+            // gold, which cannot be there until the brush has run, so it spent its 20 s gate and went anyway.)
+            () -> bpJobs() == 0 && serverHas(regionMin(149).add(9, 2, 9), "minecraft:stone"),
             () -> {
                 BlockPos r = regionMin(149);
                 boolean centreStone = serverHas(r.add(9, 2, 9), "minecraft:stone");
@@ -9205,6 +9232,7 @@ public final class EditorInteractionTestHarness {
         CASES.add(new Case("jobs.monitor_live", 193,
             () -> {
                 jobsSeen = "";
+                jobsWait = 0;
                 jobsModalShowsResume = false;
                 runCommand("util fast off");   // vanilla placement: the job lasts over a second
             },
@@ -9222,9 +9250,11 @@ public final class EditorInteractionTestHarness {
             // the job is running: pause it as soon as the server lists it
             () -> {
                 JobListStore.requestIfStale(50);
-                if (JobListStore.jobs().isEmpty()) return false;
-                runCommand("sys job pause all");
-                return true;
+                var listed = JobListStore.jobs();
+                if (listed.isEmpty()) return ++jobsWait > 300;   // it never started, or it is already over
+                if (listed.get(0).paused()) return true;
+                runCommand("sys job pause all");   // until the list itself says it stopped
+                return ++jobsWait > 300;
             },
             () -> {
                 var jobs = JobListStore.jobs();
