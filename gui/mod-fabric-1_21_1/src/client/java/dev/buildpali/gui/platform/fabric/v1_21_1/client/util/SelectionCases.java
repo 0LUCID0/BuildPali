@@ -135,6 +135,9 @@ final class SelectionCases {
     /** camera.t_teleports_player: where 'T' should put the player. */
     static Vec3d camTpTarget = Vec3d.ZERO;
 
+    /** viewport.cursor_ray_on_cursor: whether its act found the editor screen and moved the cursor. */
+    static boolean rayMoved = false;
+
     static void add(List<Case> CASES) {
         // 3) 선택영역 set (박스셀렉트 → 영역 op)
         CASES.add(new Case("selection.set", 3,
@@ -703,39 +706,99 @@ final class SelectionCases {
                     Boolean.getBoolean("buildpali.editorTest.rayNoZoom") ? 1f : 1.4f);
             },
             () -> {
+                rayMoved = false;
+                rayResult = null;
+                rayRetries = 0;
+                rayInterfered = false;
                 if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return;
                 var vb = scr.getViewportBounds();
                 double s = (double) MC.getWindow().getWidth() / scr.width;
                 // lower right of the viewport, 0.7 of a GUI unit past a whole unit: both old errors pull up-left here
-                double px = Math.floor(vb.x + vb.width * 0.8) * s + 0.7 * s, py = Math.floor(vb.y + vb.height * 0.8) * s + 0.7 * s;
-                try {
-                    var m = net.minecraft.client.Mouse.class.getDeclaredMethod("onCursorPos", long.class, double.class, double.class);
-                    m.setAccessible(true);
-                    m.invoke(MC.mouse, MC.getWindow().getHandle(), px, py);
-                } catch (ReflectiveOperationException e) {
-                    throw new RuntimeException(e);
-                }
-                rayFramesAt = worldFrames;
+                rayPx = Math.floor(vb.x + vb.width * 0.8) * s + 0.7 * s;
+                rayPy = Math.floor(vb.y + vb.height * 0.8) * s + 0.7 * s;
+                moveCursor(rayPx, rayPy);
+                rayMoved = true;
             },
             () -> {},
-            () -> worldFrames >= rayFramesAt + 3,
+            // Measure a few frames after the move, and only while the cursor is still where the case put it: a real
+            // cursor event (the OS pointer over the window) overwrote it before the old check ran, 320 frames later
+            // ("no cursor ray", cursor 368,83 outside the viewport). Put it back and wait again if that happened.
             () -> {
-                double gx = MC.mouse.getX() * MC.getWindow().getScaledWidth() / MC.getWindow().getWidth();
-                double gy = MC.mouse.getY() * MC.getWindow().getScaledHeight() / MC.getWindow().getHeight();
-                Vec3d ray = ViewportRaycastManager.getCurrentRayDirection();
-                String out;
-                if (ray == null || !ViewportRaycastManager.isCursorInViewport()) {
-                    out = "FAIL no cursor ray (inViewport=" + ViewportRaycastManager.isCursorInViewport() + ")";
-                } else {
-                    double[] now = onScreen(ray), old = onScreen(oldCursorRay(gx, gy));
-                    double err = Math.hypot(now[0] - gx, now[1] - gy), oldErr = Math.hypot(old[0] - gx, old[1] - gy);
-                    boolean ok = err < 0.3 && (oldErr > 1.0 || Boolean.getBoolean("buildpali.editorTest.rayNoZoom"));
-                    out = (ok ? "PASS " : "FAIL ") + String.format(java.util.Locale.ROOT,
-                        "cursor at (%.2f, %.2f) GUI, zoom %.1f: the ray lands %.2f units off (old way %.2f off, at %.1f, %.1f)",
-                        gx, gy, dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.getFovMultiplier(), err, oldErr, old[0], old[1]);
+                if (!rayMoved) return true;
+                // -PeditorTestFlag=rayInterfere: a "real" cursor event lands right after the move (the failure seen)
+                if (Boolean.getBoolean("buildpali.editorTest.rayInterfere") && !rayInterfered) {
+                    rayInterfered = true;
+                    int movedAt = rayFramesAt;
+                    moveCursor(20, 20);   // top left, outside the viewport
+                    rayFramesAt = movedAt;
                 }
+                if (worldFrames < rayFramesAt + 3) return false;
+                if (Math.abs(MC.mouse.getX() - rayPx) > 0.01 || Math.abs(MC.mouse.getY() - rayPy) > 0.01) {
+                    if (++rayRetries > 20) {
+                        rayResult = String.format(java.util.Locale.ROOT,
+                            "FAIL real cursor events kept moving the cursor off the target (now %.1f,%.1f, target %.1f,%.1f window px)",
+                            MC.mouse.getX(), MC.mouse.getY(), rayPx, rayPy);
+                        return true;
+                    }
+                    moveCursor(rayPx, rayPy);
+                    return false;
+                }
+                rayResult = measureCursorRay() + (rayRetries > 0 ? " (cursor put back " + rayRetries + "x after real cursor events)" : "");
+                return true;
+            },
+            () -> {
                 dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.setFovMultiplier(rayZoomWas);
-                return out;
+                if (!rayMoved) return "FAIL the editor screen wasn't open to move the cursor in";
+                return rayResult != null ? rayResult : "FAIL the cursor ray was never measured";
             }, 0));
+    }
+
+    /** Where viewport.cursor_ray_on_cursor puts the cursor (window pixels), its tries, and what it measured. */
+    static double rayPx, rayPy;
+    static int rayRetries;
+    static String rayResult;
+    static boolean rayInterfered;
+
+    /** Moves the cursor the way a real mouse event does (Minecraft's own handler), and starts the frame count. */
+    static void moveCursor(double px, double py) {
+        try {
+            var m = net.minecraft.client.Mouse.class.getDeclaredMethod("onCursorPos", long.class, double.class, double.class);
+            m.setAccessible(true);
+            m.invoke(MC.mouse, MC.getWindow().getHandle(), px, py);
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+        rayFramesAt = worldFrames;
+    }
+
+    /** The cursor ray against the last world frame's projection, as the case's result line. */
+    static String measureCursorRay() {
+        double gx = MC.mouse.getX() * MC.getWindow().getScaledWidth() / MC.getWindow().getWidth();
+        double gy = MC.mouse.getY() * MC.getWindow().getScaledHeight() / MC.getWindow().getHeight();
+        Vec3d ray = ViewportRaycastManager.getCurrentRayDirection();
+        String out;
+        if (ray == null || !ViewportRaycastManager.isCursorInViewport()) {
+            String where = "?";
+            if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                var vb = scr.getViewportBounds();
+                where = String.format(java.util.Locale.ROOT, "viewport %d,%d %dx%d, dim=%s anyModal=%s",
+                    vb.x, vb.y, vb.width, vb.height, scr.getModalCoordinator().isModalDimActive(),
+                    scr.getModalCoordinator().isAnyModalOpen());
+            }
+            out = "FAIL no cursor ray (inViewport=" + ViewportRaycastManager.isCursorInViewport() + ") cursor "
+                + String.format(java.util.Locale.ROOT, "%.2f,%.2f", gx, gy) + " screen "
+                + (MC.currentScreen == null ? "none" : MC.currentScreen.getClass().getSimpleName()) + " "
+                + MC.getWindow().getScaledWidth() + "x" + MC.getWindow().getScaledHeight() + " scale "
+                + MC.getWindow().getScaleFactor() + ", " + where + ", frames since move " + (worldFrames - rayFramesAt)
+                + ", moved " + rayMoved;
+        } else {
+            double[] now = onScreen(ray), old = onScreen(oldCursorRay(gx, gy));
+            double err = Math.hypot(now[0] - gx, now[1] - gy), oldErr = Math.hypot(old[0] - gx, old[1] - gy);
+            boolean ok = err < 0.3 && (oldErr > 1.0 || Boolean.getBoolean("buildpali.editorTest.rayNoZoom"));
+            out = (ok ? "PASS " : "FAIL ") + String.format(java.util.Locale.ROOT,
+                "cursor at (%.2f, %.2f) GUI, zoom %.1f: the ray lands %.2f units off (old way %.2f off, at %.1f, %.1f)",
+                gx, gy, dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.getFovMultiplier(), err, oldErr, old[0], old[1]);
+        }
+        return out;
     }
 }
