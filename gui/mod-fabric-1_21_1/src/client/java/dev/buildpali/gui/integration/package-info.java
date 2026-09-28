@@ -19,7 +19,7 @@
  *       <li><strong>Key Methods:</strong> <code>sendTerrainBrushCommand()</code>, <code>sendTerrainApplyCommand()</code>, <code>sendTerrainGenerateCommand()</code>, <code>sendBrushCommand()</code></li>
  *     </ul>
  *   </li>
- *   <li><strong>{@link CommandBuilder}</strong> - High-level bridge and facade between GUI and Core command system. Delegating specialized command logic to domain-specific helpers.
+ *   <li><strong>{@link CommandBuilder}</strong> - the GUI commands outside any one domain (AI prompt, fast mode, limit, sculpt); domain commands are sent from their own *CommandHelper.
  *     <ul>
  *       <li><strong>Key Methods:</strong> <code>getCrosshairTarget()</code>, <code>sendCommand()</code>, <code>sendShapeCommand()</code>, <code>buildShapeCommandString()</code></li>
  *     </ul>

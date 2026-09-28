@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.GenCommandHelper;
 import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.CommandContextHelper;
@@ -61,7 +61,7 @@ public class RecipeViewportPanelView {
             content.child(halfBtnRow(
                 Text.translatable("gui.panel.viewport3d.use_material").getString(), b -> PalettePanelView.pickBlock(id.toString()),
                 Text.translatable("gui.panel.viewport3d.use_mask").getString(), b -> {
-                    CommandBuilder.sendGlobalMaskCommand(id.toString());
+                    EditCommandHelper.sendGlobalMaskCommand(id.toString());
                     EditorState.get().showToast(Text.translatable("gui.toast.mask_set", id.toString()).getString(), false);
                 }
             ));
@@ -132,7 +132,7 @@ public class RecipeViewportPanelView {
             EditorState.get().showToast(Text.translatable("gui.panel.common.no_target").getString(), true);
             return;
         }
-        CommandBuilder.sendRecipeCommand(kind, a, b, material(), at);
+        GenCommandHelper.sendRecipeCommand(kind, a, b, material(), at);
         EditorState.get().showToast(Text.translatable("gui.toast.recipe_built",
             Text.translatable("gui.panel.recipes." + kind + "_title")).getString(), false);
     }

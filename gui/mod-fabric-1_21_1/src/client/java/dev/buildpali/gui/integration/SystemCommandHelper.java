@@ -7,9 +7,9 @@ import net.minecraft.text.Text;
 /**
  * Helper for System, Schematic, Object, and Navigation commands.
  */
-public class SystemCommandHelper {
+public final class SystemCommandHelper {
 
-    protected SystemCommandHelper() {}
+    private SystemCommandHelper() {}
 
     // ═══════════════ SCHEMATICS ═══════════════
 

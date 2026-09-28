@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -137,7 +137,7 @@ public final class SchematicBrowserDetailView {
 
         var pasteBtn = Components.button(Text.literal("📍 " + Text.translatable("gui.panel.io.place").getString()), b -> {
             if (onPlayClickSound != null) onPlayClickSound.run();
-            CommandBuilder.sendPasteCommand();
+            ClipboardCommandHelper.sendPasteCommand();
             if (onCloseModal != null) onCloseModal.run();
         });
         int pasteFill = AdaptiveContainer.fillWeightedPercent(100, 0.60, 6);

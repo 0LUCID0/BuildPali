@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.SystemCommandHelper;
+import dev.buildpali.gui.integration.ShapeCommandHelper;
+import dev.buildpali.gui.integration.GenCommandHelper;
 import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
@@ -102,9 +104,9 @@ public class ShapePanelView {
 
         content.child(halfBtnRow(
             Text.translatable("gui.panel.shape.solid").getString(),
-                b -> CommandBuilder.sendShapeCommand(st.shapePreviewType, st.shapePreviewMaterial, st.shapePreviewRadius, 0),
+                b -> ShapeCommandHelper.sendShapeCommand(st.shapePreviewType, st.shapePreviewMaterial, st.shapePreviewRadius, 0),
             Text.translatable("gui.panel.shape.hollow").getString(),
-                b -> CommandBuilder.sendHollowShapeCommand(st.shapePreviewType, st.shapePreviewMaterial, st.shapePreviewRadius, 1)
+                b -> ShapeCommandHelper.sendHollowShapeCommand(st.shapePreviewType, st.shapePreviewMaterial, st.shapePreviewRadius, 1)
         ));
         BrushPanelView.textSection(content, onRebuild);
         BrushPanelView.pathSection(content, onRebuild);
@@ -144,7 +146,7 @@ public class ShapePanelView {
                 String[] species = { "oak", "birch", "spruce", "jungle", "acacia", "dark_oak", "cherry", "mangrove" };
                 content.child(optionChips(species, spIdx -> currentGenTreeSpecies = species[spIdx]));
                 content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_tree").getString(), b -> {
-                    CommandBuilder.sendGenTreeCommand(currentGenTreeSpecies);
+                    GenCommandHelper.sendGenTreeCommand(currentGenTreeSpecies);
                 }));
             }
             case "ore" -> {
@@ -155,7 +157,7 @@ public class ShapePanelView {
                 content.child(buildSliderRow(Text.translatable("gui.panel.gen.ore_size").getString(), 1, 32, currentGenOreSize, v -> currentGenOreSize = v));
                 content.child(buildSliderRow(Text.translatable("gui.panel.gen.ore_count").getString(), 1, 64, currentGenOreCount, v -> currentGenOreCount = v));
                 content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_ore").getString(), b -> {
-                    CommandBuilder.sendGenOreCommand(currentGenOreMaterial, currentGenOreSize, currentGenOreCount);
+                    GenCommandHelper.sendGenOreCommand(currentGenOreMaterial, currentGenOreSize, currentGenOreCount);
                 }));
             }
             case "noise" -> {
@@ -164,14 +166,14 @@ public class ShapePanelView {
                 content.child(optionChips(noises, nIdx -> currentGenNoiseType = noises[nIdx]));
                 content.child(buildSliderRow(Text.translatable("gui.panel.gen.noise_scale").getString(), 1, 50, (int)(currentGenNoiseScale * 100), v -> currentGenNoiseScale = v / 100.0));
                 content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_noise").getString(), b -> {
-                    CommandBuilder.sendGenNoiseCommand(currentGenNoiseType, currentGenNoiseScale);
+                    GenCommandHelper.sendGenNoiseCommand(currentGenNoiseType, currentGenNoiseScale);
                 }));
             }
             case "caves" -> {
                 content.child(infoLabel(Text.translatable("gui.panel.gen.caves_threshold").getString()));
                 content.child(buildSliderRow(Text.translatable("gui.panel.gen.caves_threshold").getString(), 1, 10, (int)(currentGenCavesThreshold * 10), v -> currentGenCavesThreshold = v / 10.0));
                 content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_caves").getString(), b -> {
-                    CommandBuilder.sendGenCavesCommand(currentGenCavesThreshold);
+                    GenCommandHelper.sendGenCavesCommand(currentGenCavesThreshold);
                 }));
             }
             case "maze" -> {
@@ -184,7 +186,7 @@ public class ShapePanelView {
                 String[] algos = { "backtracker", "kruskal", "prim" };
                 content.child(optionChips(algos, aIdx -> currentGenMazeAlgo = algos[aIdx]));
                 content.child(fullWidthBtn(Text.translatable("gui.panel.gen.btn_maze").getString(), b -> {
-                    CommandBuilder.sendGenMazeCommand(currentGenMazeMaterial, currentGenMazeCorridor, currentGenMazeWallHeight, currentGenMazeAlgo);
+                    GenCommandHelper.sendGenMazeCommand(currentGenMazeMaterial, currentGenMazeCorridor, currentGenMazeWallHeight, currentGenMazeAlgo);
                 }));
             }
         }
@@ -210,16 +212,16 @@ public class ShapePanelView {
         content.child(infoLabel(Text.translatable("gui.panel.object.select_desc").getString()));
 
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.object.target").getString(), b -> CommandBuilder.sendObjectTargetCommand(),
-            Text.translatable("gui.panel.object.scan").getString(), b -> CommandBuilder.sendObjectScanCommand(15)
+            Text.translatable("gui.panel.object.target").getString(), b -> SystemCommandHelper.sendObjectTargetCommand(),
+            Text.translatable("gui.panel.object.scan").getString(), b -> SystemCommandHelper.sendObjectScanCommand(15)
         ));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.object.prev").getString(), b -> CommandBuilder.sendObjectPrevCommand(),
-            Text.translatable("gui.panel.object.next").getString(), b -> CommandBuilder.sendObjectNextCommand()
+            Text.translatable("gui.panel.object.prev").getString(), b -> SystemCommandHelper.sendObjectPrevCommand(),
+            Text.translatable("gui.panel.object.next").getString(), b -> SystemCommandHelper.sendObjectNextCommand()
         ));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.object.deselect").getString(), b -> CommandBuilder.sendObjectDeselectCommand(),
-            Text.translatable("gui.panel.object.info").getString(), b -> CommandBuilder.sendObjectInfoCommand()
+            Text.translatable("gui.panel.object.deselect").getString(), b -> SystemCommandHelper.sendObjectDeselectCommand(),
+            Text.translatable("gui.panel.object.info").getString(), b -> SystemCommandHelper.sendObjectInfoCommand()
         ));
 
         // 2. 객체 이동 (Transform Move)
@@ -238,34 +240,34 @@ public class ShapePanelView {
 
         int step = s != null ? s.objMoveStep : 1;
         content.child(halfBtnRow(
-            "-X " + Text.translatable("gui.panel.object.move").getString(), b -> CommandBuilder.sendObjectMoveCommand(-step, 0, 0, objectCopyMode),
-            "+X " + Text.translatable("gui.panel.object.move").getString(), b -> CommandBuilder.sendObjectMoveCommand(step, 0, 0, objectCopyMode)
+            "-X " + Text.translatable("gui.panel.object.move").getString(), b -> SystemCommandHelper.sendObjectMoveCommand(-step, 0, 0, objectCopyMode),
+            "+X " + Text.translatable("gui.panel.object.move").getString(), b -> SystemCommandHelper.sendObjectMoveCommand(step, 0, 0, objectCopyMode)
         ));
         content.child(halfBtnRow(
-            "-Y " + Text.translatable("gui.panel.object.move").getString(), b -> CommandBuilder.sendObjectMoveCommand(0, -step, 0, objectCopyMode),
-            "+Y " + Text.translatable("gui.panel.object.move").getString(), b -> CommandBuilder.sendObjectMoveCommand(0, step, 0, objectCopyMode)
+            "-Y " + Text.translatable("gui.panel.object.move").getString(), b -> SystemCommandHelper.sendObjectMoveCommand(0, -step, 0, objectCopyMode),
+            "+Y " + Text.translatable("gui.panel.object.move").getString(), b -> SystemCommandHelper.sendObjectMoveCommand(0, step, 0, objectCopyMode)
         ));
         content.child(halfBtnRow(
-            "-Z " + Text.translatable("gui.panel.object.move").getString(), b -> CommandBuilder.sendObjectMoveCommand(0, 0, -step, objectCopyMode),
-            "+Z " + Text.translatable("gui.panel.object.move").getString(), b -> CommandBuilder.sendObjectMoveCommand(0, 0, step, objectCopyMode)
+            "-Z " + Text.translatable("gui.panel.object.move").getString(), b -> SystemCommandHelper.sendObjectMoveCommand(0, 0, -step, objectCopyMode),
+            "+Z " + Text.translatable("gui.panel.object.move").getString(), b -> SystemCommandHelper.sendObjectMoveCommand(0, 0, step, objectCopyMode)
         ));
 
         // 3. 회전 및 반전 (Rotate & Flip)
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.object.rot_flip_header").getString()));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.object.rotate_90").getString(), b -> CommandBuilder.sendObjectRotateCommand(90)));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.object.rotate_90").getString(), b -> SystemCommandHelper.sendObjectRotateCommand(90)));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.object.flip_x").getString(), b -> CommandBuilder.sendObjectFlipCommand("x"),
-            Text.translatable("gui.panel.object.flip_y").getString(), b -> CommandBuilder.sendObjectFlipCommand("y")
+            Text.translatable("gui.panel.object.flip_x").getString(), b -> SystemCommandHelper.sendObjectFlipCommand("x"),
+            Text.translatable("gui.panel.object.flip_y").getString(), b -> SystemCommandHelper.sendObjectFlipCommand("y")
         ));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.object.flip_z").getString(), b -> CommandBuilder.sendObjectFlipCommand("z")));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.object.flip_z").getString(), b -> SystemCommandHelper.sendObjectFlipCommand("z")));
 
         // 4. 복제 및 삭제 (Clone & Delete)
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.object.manage_header").getString()));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.object.clone").getString(), b -> CommandBuilder.sendObjectCloneCommand(),
-            Text.translatable("gui.panel.object.delete").getString(), b -> CommandBuilder.sendObjectDeleteCommand()
+            Text.translatable("gui.panel.object.clone").getString(), b -> SystemCommandHelper.sendObjectCloneCommand(),
+            Text.translatable("gui.panel.object.delete").getString(), b -> SystemCommandHelper.sendObjectDeleteCommand()
         ));
 
         // 5. 재질 치환 (Replace Material)
@@ -280,7 +282,7 @@ public class ShapePanelView {
         content.child(fullWidthBtn(Text.translatable("gui.panel.object.replace_btn").getString(), b -> {
             String from = s != null ? s.objReplaceFrom : fromBox.getText().trim();
             String to = s != null ? s.objReplaceTo : toBox.getText().trim();
-            CommandBuilder.sendObjectReplaceCommand(from, to);
+            SystemCommandHelper.sendObjectReplaceCommand(from, to);
         }));
 
         // 6. 절차적 레시피 반복 (Recipe Repeat)
@@ -290,7 +292,7 @@ public class ShapePanelView {
             s != null ? s.objRepeatCount : 4, v -> { if (s != null) s.objRepeatCount = v; }));
         content.child(fullWidthBtn(Text.translatable("gui.panel.object.repeat_btn").getString(), b -> {
             int cnt = s != null ? s.objRepeatCount : 4;
-            CommandBuilder.sendObjectRecipeRepeatCommand(cnt);
+            SystemCommandHelper.sendObjectRecipeRepeatCommand(cnt);
         }));
     }
 }

@@ -1,7 +1,10 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BrushCircleRenderer;
 
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.SelectionCommandHelper;
+import dev.buildpali.gui.integration.GenCommandHelper;
+import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
 import net.fabricmc.api.EnvType;
@@ -74,9 +77,9 @@ public final class ClickInteractionHandler {
         if (f.selectionPosToolActive && attackJust) {
             attackCooldown = COOLDOWN;
             if (f.selectionPosToolIndex == 2) {
-                CommandBuilder.sendSelHPos2Command();
+                SelectionCommandHelper.sendSelHPos2Command();
             } else {
-                CommandBuilder.sendSelHPos1Command();
+                SelectionCommandHelper.sendSelHPos1Command();
             }
             f.deactivateSelectionPosTool();
             return;
@@ -87,7 +90,7 @@ public final class ClickInteractionHandler {
         // BrushCircleRenderer 가 이미 크로스헤어 원 프리뷰를 담당한다.
         if (f.meshDeformToolActive && attackJust) {
             attackCooldown = COOLDOWN;
-            CommandBuilder.sendCommand(String.format(java.util.Locale.ROOT,
+            CommandContextHelper.sendCommand(String.format(java.util.Locale.ROOT,
                 "gen deform %s %d %.1f %s %s",
                 f.meshDeformOp, f.meshDeformRadius, f.meshDeformStrength,
                 f.meshDeformFalloff, f.meshDeformMaterial));
@@ -98,8 +101,8 @@ public final class ClickInteractionHandler {
         // 좌클릭: biome set/fill 명령 실행. 도구는 활성 유지 → 연속 페인팅 가능.
         if (f.biomeToolActive && attackJust) {
             attackCooldown = COOLDOWN;
-            if (f.biomeToolFill) CommandBuilder.sendBiomeFillCommand(f.biomeToolId);
-            else                 CommandBuilder.sendBiomeSetCommand(f.biomeToolId);
+            if (f.biomeToolFill) GenCommandHelper.sendBiomeFillCommand(f.biomeToolId);
+            else                 GenCommandHelper.sendBiomeSetCommand(f.biomeToolId);
             return;
         }
 
@@ -108,7 +111,7 @@ public final class ClickInteractionHandler {
         // 도구는 활성 유지 → 연속 심기.
         if (f.treePlantToolActive && attackJust) {
             attackCooldown = COOLDOWN;
-            CommandBuilder.sendGenTreeCommand(f.treePlantType, f.treePlantSalt);
+            GenCommandHelper.sendGenTreeCommand(f.treePlantType, f.treePlantSalt);
             return;
         }
 
@@ -134,7 +137,7 @@ public final class ClickInteractionHandler {
                     ? f.clickReplaceMaterial : "stone";
                 String from = blockId.replace("minecraft:", "");
                 String to   = mat.replace("minecraft:", "");
-                CommandBuilder.sendCommand("edit replace " + from + " " + to);
+                CommandContextHelper.sendCommand("edit replace " + from + " " + to);
                 f.showToast("§c" + from + " §7→ §f" + to, false);
             } else if (useJust) {
                 useCooldown            = COOLDOWN;

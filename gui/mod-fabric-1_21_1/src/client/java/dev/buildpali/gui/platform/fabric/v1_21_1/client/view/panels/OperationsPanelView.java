@@ -1,6 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
-import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
@@ -38,23 +37,23 @@ public class OperationsPanelView {
             if (mainScreen != null) mainScreen.openDeformStudioModal();
         }));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.edit.btn_fill").getString(), b -> CommandBuilder.sendSetCommand(patBox.getText()),
-            Text.translatable("gui.panel.edit.btn_air").getString(), b -> CommandBuilder.sendSetCommand("air")
+            Text.translatable("gui.panel.edit.btn_fill").getString(), b -> EditCommandHelper.sendSetCommand(patBox.getText()),
+            Text.translatable("gui.panel.edit.btn_air").getString(), b -> EditCommandHelper.sendSetCommand("air")
         ));
 
         // ── 구조 및 프레임 (Structure & Frames) ──
         content.child(sectionHeader(Text.translatable("gui.panel.edit.structure_header").getString()));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.edit.btn_walls").getString(), b -> CommandBuilder.sendWallsCommand(patBox.getText().trim()),
-            Text.translatable("gui.panel.edit.btn_faces").getString(), b -> CommandBuilder.sendFacesCommand(patBox.getText().trim())
+            Text.translatable("gui.panel.edit.btn_walls").getString(), b -> EditCommandHelper.sendWallsCommand(patBox.getText().trim()),
+            Text.translatable("gui.panel.edit.btn_faces").getString(), b -> EditCommandHelper.sendFacesCommand(patBox.getText().trim())
         ));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.edit.btn_outline").getString(), b -> CommandBuilder.sendOutlineCommand(patBox.getText().trim()),
-            Text.translatable("gui.panel.edit.btn_center").getString(), b -> CommandBuilder.sendCenterCommand(patBox.getText().trim())
+            Text.translatable("gui.panel.edit.btn_outline").getString(), b -> EditCommandHelper.sendOutlineCommand(patBox.getText().trim()),
+            Text.translatable("gui.panel.edit.btn_center").getString(), b -> EditCommandHelper.sendCenterCommand(patBox.getText().trim())
         ));
         final int[] hollowThickness = {1};
         content.child(buildSliderRow(Text.translatable("gui.panel.edit.hollow_thickness").getString(), 1, 10, 1, v -> hollowThickness[0] = v));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.btn_hollow").getString(), b -> CommandBuilder.sendHollowCommand(hollowThickness[0])));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.btn_hollow").getString(), b -> EditCommandHelper.sendHollowCommand(hollowThickness[0])));
 
         // ── 치환 및 리맵 (Replace / Swap / Remap) ──
         content.child(sectionHeader(Text.translatable("gui.panel.edit.replace").getString()));
@@ -103,7 +102,7 @@ public class OperationsPanelView {
                 if (replaceRadius[0] > 0) {
                     EditCommandHelper.sendReplaceNearCommand(replaceRadius[0], from, to, CommandContextHelper.getCrosshairTarget());
                 } else {
-                    CommandBuilder.sendReplaceCommand(from, to);
+                    EditCommandHelper.sendReplaceCommand(from, to);
                 }
             },
             Text.translatable("gui.panel.edit.btn_type_replace").getString(), b -> {
@@ -112,12 +111,12 @@ public class OperationsPanelView {
                 if (replaceRadius[0] > 0) {
                     EditCommandHelper.sendReplaceNearCommand(replaceRadius[0], fromBox.getText().trim(), typeTo, CommandContextHelper.getCrosshairTarget());
                 } else {
-                    CommandBuilder.sendReplaceCommand(fromBox.getText().trim(), typeTo);
+                    EditCommandHelper.sendReplaceCommand(fromBox.getText().trim(), typeTo);
                 }
             }));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.edit.btn_swap").getString(), b -> CommandBuilder.sendSwapCommand(fromBox.getText().trim(), toBox.getText().trim()),
-            Text.translatable("gui.panel.edit.btn_remap").getString(), b -> CommandBuilder.sendRemapCommand(fromBox.getText().trim(), toBox.getText().trim())
+            Text.translatable("gui.panel.edit.btn_swap").getString(), b -> EditCommandHelper.sendSwapCommand(fromBox.getText().trim(), toBox.getText().trim()),
+            Text.translatable("gui.panel.edit.btn_remap").getString(), b -> EditCommandHelper.sendRemapCommand(fromBox.getText().trim(), toBox.getText().trim())
         ));
 
         // Palette Replace
@@ -134,30 +133,30 @@ public class OperationsPanelView {
         final int[] floraDensity = {50};
         content.child(buildSliderRow(Text.translatable("gui.panel.edit.flora_density").getString(), 10, 100, 50, v -> floraDensity[0] = v));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.edit.btn_flora").getString(), b -> CommandBuilder.sendFloraCommand(floraDensity[0]),
-            Text.translatable("gui.panel.edit.btn_forest").getString(), b -> CommandBuilder.sendForestCommand("oak", floraDensity[0] / 10.0)
+            Text.translatable("gui.panel.edit.btn_flora").getString(), b -> EditCommandHelper.sendFloraCommand(floraDensity[0]),
+            Text.translatable("gui.panel.edit.btn_forest").getString(), b -> EditCommandHelper.sendForestCommand("oak", floraDensity[0] / 10.0)
         ));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.edit.btn_green").getString(), b -> CommandBuilder.sendGreenCommand(),
-            Text.translatable("gui.panel.edit.btn_snow").getString(), b -> CommandBuilder.sendSnowCommand()
+            Text.translatable("gui.panel.edit.btn_green").getString(), b -> EditCommandHelper.sendGreenCommand(),
+            Text.translatable("gui.panel.edit.btn_snow").getString(), b -> EditCommandHelper.sendSnowCommand()
         ));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.edit.btn_thaw").getString(), b -> CommandBuilder.sendThawCommand(),
-            Text.translatable("gui.panel.edit.btn_lay").getString(), b -> CommandBuilder.sendLayCommand(patBox.getText().trim())
+            Text.translatable("gui.panel.edit.btn_thaw").getString(), b -> EditCommandHelper.sendThawCommand(),
+            Text.translatable("gui.panel.edit.btn_lay").getString(), b -> EditCommandHelper.sendLayCommand(patBox.getText().trim())
         ));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.btn_fall").getString(), b -> CommandBuilder.sendFallCommand()));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.btn_fall").getString(), b -> EditCommandHelper.sendFallCommand()));
 
         // ── 지형 및 복구 (Terrain & Fix) ──
         content.child(sectionHeader(Text.translatable("gui.panel.edit.terrain_header").getString()));
         final int[] smoothIter = {2};
         content.child(buildSliderRow(Text.translatable("gui.panel.edit.smooth_iter").getString(), 1, 10, 2, v -> smoothIter[0] = v));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.terrain.mode.smooth").getString(), b -> CommandBuilder.sendSmoothCommand(smoothIter[0]),
-            Text.translatable("gui.panel.edit.btn_naturalize").getString(), b -> CommandBuilder.sendNaturalizeCommand()
+            Text.translatable("gui.panel.terrain.mode.smooth").getString(), b -> EditCommandHelper.sendSmoothCommand(smoothIter[0]),
+            Text.translatable("gui.panel.edit.btn_naturalize").getString(), b -> EditCommandHelper.sendNaturalizeCommand()
         ));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.edit.btn_regen").getString(), b -> CommandBuilder.sendRegenCommand(),
-            Text.translatable("gui.panel.edit.btn_fixblocks").getString(), b -> CommandBuilder.sendFixBlocksCommand()
+            Text.translatable("gui.panel.edit.btn_regen").getString(), b -> EditCommandHelper.sendRegenCommand(),
+            Text.translatable("gui.panel.edit.btn_fixblocks").getString(), b -> EditCommandHelper.sendFixBlocksCommand()
         ));
 
         // Distort Selection
@@ -197,12 +196,12 @@ public class OperationsPanelView {
         // ── 조명 및 월드 유틸리티 (Lighting & Utilities) ──
         content.child(sectionHeader(Text.translatable("gui.panel.edit.light_header").getString()));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.edit.btn_relight").getString(), b -> CommandBuilder.sendRelightCommand(),
-            Text.translatable("gui.panel.edit.btn_removelight").getString(), b -> CommandBuilder.sendRemoveLightingCommand()
+            Text.translatable("gui.panel.edit.btn_relight").getString(), b -> EditCommandHelper.sendRelightCommand(),
+            Text.translatable("gui.panel.edit.btn_removelight").getString(), b -> EditCommandHelper.sendRemoveLightingCommand()
         ));
         final int[] butcherRadius = {30};
         content.child(buildSliderRow(Text.translatable("gui.panel.edit.butcher_radius").getString(), 5, 100, 30, v -> butcherRadius[0] = v));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.btn_butcher").getString(), b -> CommandBuilder.sendButcherCommand(butcherRadius[0])));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.edit.btn_butcher").getString(), b -> EditCommandHelper.sendButcherCommand(butcherRadius[0])));
 
         // Physics & Settings
         var es = EditorState.get();

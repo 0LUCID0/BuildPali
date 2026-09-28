@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.MirrorModeManager;
 import io.wispforest.owo.ui.container.FlowLayout;
@@ -41,7 +41,7 @@ public final class SymmetryToolPanelView {
                 }));
         content.child(fullWidthBtn(
                 Text.translatable("gui.panel.sym.origin_here").getString(), b -> {
-                    BlockPos at = CommandBuilder.getCrosshairTarget();
+                    BlockPos at = CommandContextHelper.getCrosshairTarget();
                     if (at == null) {
                         st.showToast(Text.translatable("gui.toast.sel.no_viewport_target").getString(), true);
                         return;

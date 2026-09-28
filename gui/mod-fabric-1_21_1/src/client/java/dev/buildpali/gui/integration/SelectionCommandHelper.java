@@ -126,4 +126,8 @@ public final class SelectionCommandHelper {
         GuiEditorPackets.bpCommand("sel trim " + m);
         EditorState.get().showToast(Text.translatable("gui.toast.sel.trim").getString(), false);
     }
+
+    public static void sendSelResizeCommand(boolean grow, String direction) {
+        CommandContextHelper.sendCommand("sel " + (grow ? "expand" : "contract") + " 1 " + direction);
+    }
 }

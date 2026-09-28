@@ -1,6 +1,12 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
 import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.SystemCommandHelper;
+import dev.buildpali.gui.integration.ShapeCommandHelper;
+import dev.buildpali.gui.integration.GenCommandHelper;
+import dev.buildpali.gui.integration.CommandContextHelper;
+import dev.buildpali.gui.integration.ClipboardCommandHelper;
+import dev.buildpali.gui.integration.BrushCommandHelper;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
@@ -2651,7 +2657,7 @@ public final class EditorInteractionTestHarness {
             () -> {
                 try {
                     screenshot("editor-test-ghost.png");
-                    CommandBuilder.sendPasteCommand();
+                    ClipboardCommandHelper.sendPasteCommand();
                 } finally {
                     ViewportRaycastManager.setTestRay(null, null);
                 }
@@ -3345,70 +3351,70 @@ public final class EditorInteractionTestHarness {
                 GuiEditorPackets.auditTap = sent::add;
                 try {
                     for (String t : new String[]{"sphere", "cylinder", "cone", "pyramid", "torus", "dome", "ellipsoid", "cube"}) {
-                        CommandBuilder.sendShapeCommand(t, "stone", 4, 3);
-                        CommandBuilder.placeShapeAtPos(t, "stone", 4, 3, 0, 64, 0);
+                        ShapeCommandHelper.sendShapeCommand(t, "stone", 4, 3);
+                        ShapeCommandHelper.placeShapeAtPos(t, "stone", 4, 3, 0, 64, 0);
                     }
-                    CommandBuilder.sendHollowShapeCommand("sphere", "stone", 4, 1);
-                    CommandBuilder.sendRegionSizeCommand();
-                    CommandBuilder.sendRegionCenterCommand();
-                    CommandBuilder.sendSelChunkExpandCommand();
-                    CommandBuilder.sendSnapshotCommand("audit");
-                    CommandBuilder.sendSnapshotCommand("");
-                    CommandBuilder.sendRestoreCommand("audit");
+                    ShapeCommandHelper.sendHollowShapeCommand("sphere", "stone", 4, 1);
+                    SelectionCommandHelper.sendRegionSizeCommand();
+                    SelectionCommandHelper.sendRegionCenterCommand();
+                    SelectionCommandHelper.sendSelChunkExpandCommand();
+                    ClipboardCommandHelper.sendSnapshotCommand("audit");
+                    ClipboardCommandHelper.sendSnapshotCommand("");
+                    ClipboardCommandHelper.sendRestoreCommand("audit");
                     CommandBuilder.sendAiCommand("", "a small hut");
-                    for (String t : new String[]{"smooth", "erode", "raise", "lower"}) CommandBuilder.sendTerrainBrushCommand(t, 8, 0.5);
-                    CommandBuilder.sendTerrainApplyCommand();
-                    CommandBuilder.sendTerrainGenerateCommand("flat", 16);
+                    for (String t : new String[]{"smooth", "erode", "raise", "lower"}) BrushCommandHelper.sendTerrainBrushCommand(t, 8, 0.5);
+                    BrushCommandHelper.sendTerrainApplyCommand();
+                    BrushCommandHelper.sendTerrainGenerateCommand("flat", 16);
                     for (String t : new String[]{"sphere", "cyl", "smooth", "erode", "gravity", "raise", "flatten", "heightmap", "snow"}) {
-                        CommandBuilder.sendBrushCommand(t, 5, "stone");
+                        BrushCommandHelper.sendBrushCommand(t, 5, "stone");
                     }
-                    CommandBuilder.sendGravityBrushCommand(5);
-                    CommandBuilder.sendGravityBrushCommand("sand", 5);
-                    CommandBuilder.sendFlattenBrushCommand(5, 1.0);
-                    CommandBuilder.sendBrushApplyCommand();
-                    CommandBuilder.sendBrushClearCommand();
-                    CommandBuilder.sendMaskCommand("stone");
-                    CommandBuilder.sendMaskCommand("");
-                    CommandBuilder.sendMaskClearCommand();
-                    CommandBuilder.sendGlobalMaskCommand("stone");
-                    CommandBuilder.sendRegionDistrDetailedCommand();
-                    CommandBuilder.sendGenTreeCommand("oak");
-                    CommandBuilder.sendGenTreeCommand("oak", 42L);
-                    CommandBuilder.sendGenOreCommand("iron_ore", 8, 16);
-                    CommandBuilder.sendGenNoiseCommand("perlin", 0.05);
-                    CommandBuilder.sendGenHeightmapCommand("y<64");
-                    CommandBuilder.sendGenVoronoiCommand(0.5);
-                    CommandBuilder.sendGenCavesCommand(0.5);
-                    CommandBuilder.sendBiomeSetCommand("minecraft:plains");
-                    CommandBuilder.sendBiomeListCommand();
-                    CommandBuilder.sendGenMazeCommand("stone", 3, 1, "backtracker");
-                    CommandBuilder.sendGenHeightmapFileCommand("height.png", "stone", 32);
-                    CommandBuilder.sendGenLayersCommand("grass_block,dirt,stone");
-                    CommandBuilder.sendSchematicSaveCommand("audit");
-                    CommandBuilder.sendSchematicLoadCommand("audit");
-                    CommandBuilder.sendSchematicListCommand();
-                    CommandBuilder.sendSchematicDeleteCommand("audit");
+                    BrushCommandHelper.sendGravityBrushCommand(5);
+                    BrushCommandHelper.sendGravityBrushCommand("sand", 5);
+                    BrushCommandHelper.sendFlattenBrushCommand(5, 1.0);
+                    BrushCommandHelper.sendBrushApplyCommand();
+                    BrushCommandHelper.sendBrushClearCommand();
+                    EditCommandHelper.sendMaskCommand("stone");
+                    EditCommandHelper.sendMaskCommand("");
+                    EditCommandHelper.sendMaskClearCommand();
+                    EditCommandHelper.sendGlobalMaskCommand("stone");
+                    EditCommandHelper.sendRegionDistrDetailedCommand();
+                    GenCommandHelper.sendGenTreeCommand("oak");
+                    GenCommandHelper.sendGenTreeCommand("oak", 42L);
+                    GenCommandHelper.sendGenOreCommand("iron_ore", 8, 16);
+                    GenCommandHelper.sendGenNoiseCommand("perlin", 0.05);
+                    GenCommandHelper.sendGenHeightmapCommand("y<64");
+                    GenCommandHelper.sendGenVoronoiCommand(0.5);
+                    GenCommandHelper.sendGenCavesCommand(0.5);
+                    GenCommandHelper.sendBiomeSetCommand("minecraft:plains");
+                    GenCommandHelper.sendBiomeListCommand();
+                    GenCommandHelper.sendGenMazeCommand("stone", 3, 1, "backtracker");
+                    GenCommandHelper.sendGenHeightmapFileCommand("height.png", "stone", 32);
+                    GenCommandHelper.sendGenLayersCommand("grass_block,dirt,stone");
+                    SystemCommandHelper.sendSchematicSaveCommand("audit");
+                    SystemCommandHelper.sendSchematicLoadCommand("audit");
+                    SystemCommandHelper.sendSchematicListCommand();
+                    SystemCommandHelper.sendSchematicDeleteCommand("audit");
                     CommandBuilder.sendFastModeCommand(true);
                     CommandBuilder.sendFastModeCommand(false);
                     CommandBuilder.sendLimitCommand(0);
                     CommandBuilder.sendLimitCommand(100000);
-                    CommandBuilder.sendVerifyStartCommand("audit");
-                    CommandBuilder.sendVerifyStopCommand();
-                    CommandBuilder.sendObjectScanCommand(16);
-                    CommandBuilder.sendObjectTargetCommand();
-                    CommandBuilder.sendObjectNextCommand();
-                    CommandBuilder.sendObjectPrevCommand();
-                    CommandBuilder.sendObjectSelectCommand("1");
-                    CommandBuilder.sendObjectDeselectCommand();
-                    CommandBuilder.sendObjectInfoCommand();
-                    CommandBuilder.sendObjectMoveCommand(1, 0, 0, false);
-                    CommandBuilder.sendObjectMoveCommand(1, 0, 0, true);
-                    CommandBuilder.sendObjectRotateCommand(90);
-                    CommandBuilder.sendObjectFlipCommand("x");
-                    CommandBuilder.sendObjectCloneCommand();
-                    CommandBuilder.sendObjectDeleteCommand();
-                    CommandBuilder.sendObjectReplaceCommand("stone", "dirt");
-                    CommandBuilder.sendObjectRecipeRepeatCommand(2);
+                    SystemCommandHelper.sendVerifyStartCommand("audit");
+                    SystemCommandHelper.sendVerifyStopCommand();
+                    SystemCommandHelper.sendObjectScanCommand(16);
+                    SystemCommandHelper.sendObjectTargetCommand();
+                    SystemCommandHelper.sendObjectNextCommand();
+                    SystemCommandHelper.sendObjectPrevCommand();
+                    SystemCommandHelper.sendObjectSelectCommand("1");
+                    SystemCommandHelper.sendObjectDeselectCommand();
+                    SystemCommandHelper.sendObjectInfoCommand();
+                    SystemCommandHelper.sendObjectMoveCommand(1, 0, 0, false);
+                    SystemCommandHelper.sendObjectMoveCommand(1, 0, 0, true);
+                    SystemCommandHelper.sendObjectRotateCommand(90);
+                    SystemCommandHelper.sendObjectFlipCommand("x");
+                    SystemCommandHelper.sendObjectCloneCommand();
+                    SystemCommandHelper.sendObjectDeleteCommand();
+                    SystemCommandHelper.sendObjectReplaceCommand("stone", "dirt");
+                    SystemCommandHelper.sendObjectRecipeRepeatCommand(2);
                     // the strings panels, keys and tools build inline
                     for (String c : new String[]{
                             "sel wand", "sel pos1", "sel pos2", "sel expand 1 west", "sel expand 1 up", "clip cut",
@@ -3417,29 +3423,29 @@ public final class EditorInteractionTestHarness {
                             "edit set stone",
                             "gen deform raise 5 3.0 cosine stone 0 64 0", "shape sphere stone 5 0 64 0",
                             "brush sphere stone 5", "shape sphere stone 5"}) {
-                        CommandBuilder.sendCommand(c);
+                        CommandContextHelper.sendCommand(c);
                     }
-                    CommandBuilder.sendCommand(String.format(java.util.Locale.ROOT, "gen deform %s %d %.1f %s %s",
+                    CommandContextHelper.sendCommand(String.format(java.util.Locale.ROOT, "gen deform %s %d %.1f %s %s",
                         st.meshDeformOp, st.meshDeformRadius, st.meshDeformStrength, st.meshDeformFalloff, st.meshDeformMaterial));
                     // the monitoring, navigation, alias and bridge rows
-                    CommandBuilder.sendJumpToCommand();
-                    CommandBuilder.sendThruCommand();
-                    CommandBuilder.sendUnstuckCommand();
-                    CommandBuilder.sendUpCommand(3);
-                    CommandBuilder.sendCeilCommand();
-                    CommandBuilder.sendJobsListCommand();
-                    CommandBuilder.sendJobPauseCommand("1");
-                    CommandBuilder.sendJobResumeCommand("1");
-                    CommandBuilder.sendJobCancelCommand("1");
-                    for (String a : new String[]{"pause", "resume", "cancel", "stop"}) CommandBuilder.sendJobAllCommand(a);
-                    CommandBuilder.sendSysPerfCommand();
-                    CommandBuilder.sendSysThreadsCommand();
-                    CommandBuilder.sendSysReloadCommand();
-                    CommandBuilder.sendAliasSetCommand("audit_alias", "edit set stone");
-                    CommandBuilder.sendAliasListCommand();
-                    CommandBuilder.sendAliasDeleteCommand("audit_alias");
-                    CommandBuilder.sendBridgeConnectCommand("ws://localhost:3000");
-                    CommandBuilder.sendBridgeDisconnectCommand();
+                    SystemCommandHelper.sendJumpToCommand();
+                    SystemCommandHelper.sendThruCommand();
+                    SystemCommandHelper.sendUnstuckCommand();
+                    SystemCommandHelper.sendUpCommand(3);
+                    SystemCommandHelper.sendCeilCommand();
+                    SystemCommandHelper.sendJobsListCommand();
+                    SystemCommandHelper.sendJobPauseCommand("1");
+                    SystemCommandHelper.sendJobResumeCommand("1");
+                    SystemCommandHelper.sendJobCancelCommand("1");
+                    for (String a : new String[]{"pause", "resume", "cancel", "stop"}) SystemCommandHelper.sendJobAllCommand(a);
+                    SystemCommandHelper.sendSysPerfCommand();
+                    SystemCommandHelper.sendSysThreadsCommand();
+                    SystemCommandHelper.sendSysReloadCommand();
+                    SystemCommandHelper.sendAliasSetCommand("audit_alias", "edit set stone");
+                    SystemCommandHelper.sendAliasListCommand();
+                    SystemCommandHelper.sendAliasDeleteCommand("audit_alias");
+                    SystemCommandHelper.sendBridgeConnectCommand("ws://localhost:3000");
+                    SystemCommandHelper.sendBridgeDisconnectCommand();
                     // the edit helpers the operations, world and selection panels call
                     EditCommandHelper.sendReplaceNearCommand(5, "stone", "dirt", new BlockPos(0, 64, 0));
                     EditCommandHelper.sendReplaceNearCommand(5, "50%stone,50%andesite", "^oak_stairs", null);
@@ -3465,27 +3471,27 @@ public final class EditorInteractionTestHarness {
                     SelectionCommandHelper.sendSelTrimCommand("stone");
                     SelectionCommandHelper.sendSelExpandVertCommand();
                     // the block history rows
-                    CommandBuilder.sendHistoryFindCommand(0, 10080, new BlockPos(0, 64, 0));
-                    CommandBuilder.sendHistoryFindCommand(5, 60, new BlockPos(0, 64, 0));
+                    ClipboardCommandHelper.sendHistoryFindCommand(0, 10080, new BlockPos(0, 64, 0));
+                    ClipboardCommandHelper.sendHistoryFindCommand(5, 60, new BlockPos(0, 64, 0));
                     for (boolean rerun : new boolean[]{false, true}) {
-                        CommandBuilder.sendHistoryRestoreCommand(rerun, 60, 0, new BlockPos(0, 64, 0));
-                        CommandBuilder.sendHistoryRestoreCommand(rerun, 60, 0, null);
+                        ClipboardCommandHelper.sendHistoryRestoreCommand(rerun, 60, 0, new BlockPos(0, 64, 0));
+                        ClipboardCommandHelper.sendHistoryRestoreCommand(rerun, 60, 0, null);
                     }
                     // the recipe structures
                     for (String kind : new String[]{"pillar", "arch", "spiral", "wall"}) {
-                        CommandBuilder.sendRecipeCommand(kind, 5, 8, "minecraft:stone_bricks", new BlockPos(0, 64, 0));
+                        GenCommandHelper.sendRecipeCommand(kind, 5, 8, "minecraft:stone_bricks", new BlockPos(0, 64, 0));
                     }
                     // the /bp text panels, modals and key handlers send themselves, outside the helpers
                     // above (GuiEventHandler, SelectionSectionRenderer, AiSectionRenderer, the clipboard
                     // history modal, the selection / operations / clipboard panels), with sample arguments
                     for (String dir : new String[]{"west", "east", "north", "south", "up", "down"}) {
-                        CommandBuilder.sendSelResizeCommand(true, dir);    // Ctrl+numpad
-                        CommandBuilder.sendSelResizeCommand(false, dir);   // Shift+numpad
+                        SelectionCommandHelper.sendSelResizeCommand(true, dir);    // Ctrl+numpad
+                        SelectionCommandHelper.sendSelResizeCommand(false, dir);   // Shift+numpad
                     }
                     // schematic verification (the IO panel, with the 3D I/O module); stop resets the state
-                    CommandBuilder.sendVerifyStartCommand("audit");
-                    CommandBuilder.sendVerifyStopCommand();
-                    CommandBuilder.sendCommand("edit replace stone dirt");
+                    SystemCommandHelper.sendVerifyStartCommand("audit");
+                    SystemCommandHelper.sendVerifyStopCommand();
+                    CommandContextHelper.sendCommand("edit replace stone dirt");
                     for (String c : new String[]{"edit line stone", "edit set minecraft:stone", "ai history list", "ai approve",
                             "ai reject", "sel chunk", "sel shift 1", "sel inset 1", "sel outset 1", "sel info", "sel store",
                             "clip history clear", "clip history slot 1", "schem code", "clip cut", "util perf", "sel trim #existing",
@@ -3598,7 +3604,7 @@ public final class EditorInteractionTestHarness {
             () -> {
                 GuiEditorPackets.selectPos(1, regionMin(84).add(1, 1, 1));
                 GuiEditorPackets.selectPos(2, regionMin(84).add(3, 1, 1));
-                CommandBuilder.sendGlobalMaskCommand("stone");    // the mask panel's "set" button
+                EditCommandHelper.sendGlobalMaskCommand("stone");    // the mask panel's "set" button
                 GuiEditorPackets.op("set", "dirt");
             },
             () -> serverHas(regionMin(84).add(1, 1, 1), "minecraft:stone")
@@ -3608,7 +3614,7 @@ public final class EditorInteractionTestHarness {
                 boolean ends = serverHas(regionMin(84).add(1, 1, 1), "minecraft:dirt")
                         && serverHas(regionMin(84).add(3, 1, 1), "minecraft:dirt");
                 boolean gapKept = serverHas(regionMin(84).add(2, 1, 1), "minecraft:air");
-                CommandBuilder.sendGlobalMaskCommand("");         // the panel's "clear" button
+                EditCommandHelper.sendGlobalMaskCommand("");         // the panel's "clear" button
                 return (ends && gapKept)
                     ? "PASS the mask panel's stone mask reached the server: the fill turned only the two stones to dirt"
                     : "FAIL ends dirt=" + ends + " middle still air=" + gapKept
@@ -8957,8 +8963,8 @@ public final class EditorInteractionTestHarness {
                 GuiEditorPackets.selectPos(2, r.add(6, 1, 5));
                 GuiEditorPackets.op("set", "emerald_block");
             },
-            () -> CommandBuilder.sendHistoryRestoreCommand(false, 60, 0, regionMin(197).add(5, 1, 5)),
-            () -> CommandBuilder.sendHistoryRestoreCommand(true, 60, 0, regionMin(197).add(5, 1, 5)),
+            () -> ClipboardCommandHelper.sendHistoryRestoreCommand(false, 60, 0, regionMin(197).add(5, 1, 5)),
+            () -> ClipboardCommandHelper.sendHistoryRestoreCommand(true, 60, 0, regionMin(197).add(5, 1, 5)),
             () -> serverHas(regionMin(197).add(5, 1, 5), "minecraft:air"),
             () -> {
                 BlockPos r = regionMin(197);
@@ -8977,8 +8983,8 @@ public final class EditorInteractionTestHarness {
             () -> {},
             () -> {
                 BlockPos r = regionMin(198);
-                CommandBuilder.sendRecipeCommand("pillar", 6, 0, "minecraft:stone_bricks", r.add(2, 0, 2));
-                CommandBuilder.sendRecipeCommand("spiral", 2, 6, "minecraft:oak_planks", r.add(8, 0, 3));
+                GenCommandHelper.sendRecipeCommand("pillar", 6, 0, "minecraft:stone_bricks", r.add(2, 0, 2));
+                GenCommandHelper.sendRecipeCommand("spiral", 2, 6, "minecraft:oak_planks", r.add(8, 0, 3));
             },
             () -> {
                 BlockPos r = regionMin(198);
@@ -9011,8 +9017,8 @@ public final class EditorInteractionTestHarness {
             () -> {
                 BlockPos r = regionMin(199);
                 recipeFacing = MC.player.getHorizontalFacing().asString();
-                CommandBuilder.sendRecipeCommand("arch", 7, 0, "minecraft:stone_bricks", r.add(6, 0, 6));
-                CommandBuilder.sendRecipeCommand("wall", 5, 0, "minecraft:cobblestone", r.add(6, 0, 6));
+                GenCommandHelper.sendRecipeCommand("arch", 7, 0, "minecraft:stone_bricks", r.add(6, 0, 6));
+                GenCommandHelper.sendRecipeCommand("wall", 5, 0, "minecraft:cobblestone", r.add(6, 0, 6));
             },
             () -> {
                 BlockPos c = regionMin(199).add(6, 1, 6);
@@ -9291,7 +9297,7 @@ public final class EditorInteractionTestHarness {
                 jobsModalShowsResume = resumeBtn != null;
                 // the button's own path resumes it
                 if (resumeBtn != null) resumeBtn.onPress();
-                else if (job != null) CommandBuilder.sendJobResumeCommand(String.valueOf(job.number()));
+                else if (job != null) SystemCommandHelper.sendJobResumeCommand(String.valueOf(job.number()));
                 if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.closeJobMonitorModal();
                 runCommand("util fast on");
                 boolean ok = job != null && job.paused() && job.total() > 100_000 && tps > 0 && jobsModalShowsResume;

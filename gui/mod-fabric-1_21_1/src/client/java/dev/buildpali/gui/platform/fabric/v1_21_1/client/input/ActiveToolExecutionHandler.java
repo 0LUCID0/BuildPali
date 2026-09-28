@@ -7,7 +7,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import net.minecraft.text.Text;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
 
@@ -125,7 +125,7 @@ public final class ActiveToolExecutionHandler {
             case "paste_place": {
                 // place the clipboard where its preview is (the face under the cursor)
                 if (!state.clipboardPreviewActive) return false;
-                CommandBuilder.sendPasteCommand();
+                ClipboardCommandHelper.sendPasteCommand();
                 // Axiom's stamp: the next one at a random quarter turn (the paste above already
                 // holds its clipboard; the preview shows the turned one)
                 if (state.stampRandomRotate) {

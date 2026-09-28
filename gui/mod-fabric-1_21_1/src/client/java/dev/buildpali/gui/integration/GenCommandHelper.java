@@ -1,5 +1,7 @@
 package dev.buildpali.gui.integration;
 
+import net.minecraft.util.math.BlockPos;
+
 /**
  * Handles procedural generation commands (trees, ores, noise, heightmaps, caves, mazes, biomes).
  */
@@ -83,5 +85,15 @@ public final class GenCommandHelper {
 
     public static void sendGenLayersCommand(String layers) {
         CommandContextHelper.sendCommand("gen layers " + layers);
+    }
+
+    public static void sendRecipeCommand(String kind, int a, int b, String material, BlockPos at) {
+        var player = net.minecraft.client.MinecraftClient.getInstance().player;
+        String facing = player == null ? "north" : player.getHorizontalFacing().asString();
+        String block = material == null || material.isBlank() ? "stone" : CommandContextHelper.patternToken(material);
+        BlockPos base = at.up();
+        CommandContextHelper.sendCommand("gen recipe " + kind + " " + a + ("spiral".equals(kind) ? " " + b : "") + " " + block
+            + " " + base.getX() + " " + base.getY() + " " + base.getZ()
+            + ("arch".equals(kind) || "wall".equals(kind) ? " " + facing : ""));
     }
 }

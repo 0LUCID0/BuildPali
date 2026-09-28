@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view;
 
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ai.AiChatMessage;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.chat.OmniChatManager.Channel;
@@ -309,7 +309,7 @@ public final class AiChatMessageCardRenderer {
 
             var runBtn = Components.button(Text.translatable("gui.ai.chat.run_commands"), b -> {
                 for (String cmd : msg.commands) {
-                    CommandBuilder.sendCommand(cmd);
+                    CommandContextHelper.sendCommand(cmd);
                 }
                 EditorState.get().showToast(Text.translatable("gui.ai.chat.executed_toast").getString(), false);
             });

@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.SystemCommandHelper;
+import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.BlueprintThumbnailTexture;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
@@ -78,7 +80,7 @@ public class IoPanelView {
                     BlueprintThumbnailTexture.ID,
                     0, 0, 32, 32, 32, 32).sizing(Sizing.fixed(96), Sizing.fixed(96))));
             content.child(halfBtnRow(
-                Text.translatable("gui.panel.io.place").getString(), b -> CommandBuilder.sendPasteCommand(),
+                Text.translatable("gui.panel.io.place").getString(), b -> ClipboardCommandHelper.sendPasteCommand(),
                 Text.translatable("gui.panel.io.delete").getString(), b -> {
                     if (mainScreen != null) {
                         mainScreen.openDecisionModal(
@@ -159,7 +161,7 @@ public class IoPanelView {
         if (!st.verifyActive) {
             content.child(infoLabel(Text.translatable("gui.panel.io.verify_hint").getString()));
             content.child(fullWidthBtn(Text.translatable("gui.io.btn.verify_start").getString(), b -> {
-                CommandBuilder.sendVerifyStartCommand(selected);
+                SystemCommandHelper.sendVerifyStartCommand(selected);
                 if (onRebuild != null) onRebuild.run();
             }));
             return;
@@ -169,7 +171,7 @@ public class IoPanelView {
         boolean hud = dev.buildpali.gui.platform.fabric.v1_21_1.client.hud.SchematicProgressHud.isVisible();
         content.child(halfBtnRow(
             Text.translatable("gui.io.btn.verify_stop").getString(), b -> {
-                CommandBuilder.sendVerifyStopCommand();
+                SystemCommandHelper.sendVerifyStopCommand();
                 if (onRebuild != null) onRebuild.run();
             },
             Text.translatable(hud ? "gui.io.hud_on" : "gui.io.hud_off").getString(), b -> {

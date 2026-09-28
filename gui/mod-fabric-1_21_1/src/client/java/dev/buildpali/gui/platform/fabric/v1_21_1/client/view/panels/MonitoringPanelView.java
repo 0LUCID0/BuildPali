@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.SystemCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ActionSequenceStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -49,17 +49,17 @@ public class MonitoringPanelView {
         FlowLayout jobBtnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(20));
         jobBtnRow.gap(2);
         var pauseAll = Components.button(Text.literal("⏸ ").append(Text.translatable("gui.panel.monitor.pause_all")), b -> {
-            CommandBuilder.sendJobAllCommand("pause");
+            SystemCommandHelper.sendJobAllCommand("pause");
             EditorState.get().showToast(Text.translatable("gui.job_monitor.status.paused_all").getString(), false);
         });
         size(pauseAll, Sizing.expand(33), Sizing.fixed(18));
         var resumeAll = Components.button(Text.literal("▶ ").append(Text.translatable("gui.panel.monitor.resume_all")), b -> {
-            CommandBuilder.sendJobAllCommand("resume");
+            SystemCommandHelper.sendJobAllCommand("resume");
             EditorState.get().showToast(Text.translatable("gui.job_monitor.status.resumed_all").getString(), false);
         });
         size(resumeAll, Sizing.expand(33), Sizing.fixed(18));
         var cancelAll = Components.button(Text.literal("✕ ").append(Text.translatable("gui.panel.monitor.cancel_all")), b -> {
-            CommandBuilder.sendJobAllCommand("cancel");
+            SystemCommandHelper.sendJobAllCommand("cancel");
             EditorState.get().showToast(Text.translatable("gui.job_monitor.status.cancelled_all").getString(), false);
         });
         size(cancelAll, Sizing.expand(34), Sizing.fixed(18));
@@ -137,15 +137,15 @@ public class MonitoringPanelView {
         FlowLayout sysRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
         sysRow.gap(2);
         var perfBtn = Components.button(Text.translatable("gui.panel.sys.perf"), b -> {
-            CommandBuilder.sendSysPerfCommand();
+            SystemCommandHelper.sendSysPerfCommand();
         });
         size(perfBtn, Sizing.expand(33), Sizing.fixed(20));
         var threadsBtn = Components.button(Text.translatable("gui.panel.sys.threads"), b -> {
-            CommandBuilder.sendSysThreadsCommand();
+            SystemCommandHelper.sendSysThreadsCommand();
         });
         size(threadsBtn, Sizing.expand(33), Sizing.fixed(20));
         var reloadBtn = Components.button(Text.translatable("gui.panel.sys.reload"), b -> {
-            CommandBuilder.sendSysReloadCommand();
+            SystemCommandHelper.sendSysReloadCommand();
         });
         size(reloadBtn, Sizing.expand(34), Sizing.fixed(20));
         sysRow.child(w(perfBtn));
@@ -179,11 +179,11 @@ public class MonitoringPanelView {
         FlowLayout aliasBtnRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(22));
         aliasBtnRow.gap(2);
         var regBtn = Components.button(Text.translatable("gui.panel.alias.register"), b -> {
-            CommandBuilder.sendAliasSetCommand(aliasNameBox.getText().trim(), aliasCmdBox.getText().trim());
+            SystemCommandHelper.sendAliasSetCommand(aliasNameBox.getText().trim(), aliasCmdBox.getText().trim());
         });
         size(regBtn, Sizing.expand(50), Sizing.fixed(20));
         var listBtn = Components.button(Text.translatable("gui.panel.alias.list"), b -> {
-            CommandBuilder.sendAliasListCommand();
+            SystemCommandHelper.sendAliasListCommand();
         });
         size(listBtn, Sizing.expand(50), Sizing.fixed(20));
         aliasBtnRow.child(w(regBtn));

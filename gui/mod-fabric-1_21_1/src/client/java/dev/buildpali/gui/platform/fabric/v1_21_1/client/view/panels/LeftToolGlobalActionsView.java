@@ -1,6 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.SelectionCommandHelper;
+import dev.buildpali.gui.integration.EditCommandHelper;
+import dev.buildpali.gui.integration.CommandContextHelper;
+import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.render.GhostPreviewRenderer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
@@ -41,20 +44,20 @@ public final class LeftToolGlobalActionsView {
         aRow1.padding(Insets.of(1, 0, 1, 0));
         // 1. 실행 취소 (Undo)
         aRow1.child(w(MicroIconButton.symbol("↶", Text.translatable("gui.panel.actions.undo").getString(), Text.translatable("gui.panel.actions.undo.tip").getString(), false, b -> {
-            CommandBuilder.sendUndoCommand();
+            ClipboardCommandHelper.sendUndoCommand();
         })));
         // 2. 다시 실행 (Redo)
         aRow1.child(w(MicroIconButton.symbol("↷", Text.translatable("gui.panel.actions.redo").getString(), Text.translatable("gui.panel.actions.redo.tip").getString(), false, b -> {
-            CommandBuilder.sendRedoCommand();
+            ClipboardCommandHelper.sendRedoCommand();
         })));
         // 3. 잘라내기 (Cut)
         aRow1.child(w(MicroIconButton.symbol("✂", Text.translatable("gui.panel.actions.cut").getString(), Text.translatable("gui.panel.actions.cut.tip").getString(), false, b -> {
-            CommandBuilder.sendCommand("clip cut");
+            CommandContextHelper.sendCommand("clip cut");
             st.showToast(Text.translatable("gui.toast.clip_cut").getString(), false);
         })));
         // 4. 붙여넣기 (Paste)
         aRow1.child(w(MicroIconButton.symbol("📋", Text.translatable("gui.panel.actions.paste").getString(), Text.translatable("gui.panel.actions.paste.tip").getString(), false, b -> {
-            CommandBuilder.sendPasteCommand();
+            ClipboardCommandHelper.sendPasteCommand();
         })));
         content.child(aRow1);
 
@@ -63,21 +66,21 @@ public final class LeftToolGlobalActionsView {
         aRow2.padding(Insets.of(1, 0, 1, 0));
         // 5. 복사 (Copy)
         aRow2.child(w(MicroIconButton.item(ICON_BOOK, Text.translatable("gui.panel.actions.copy").getString(), Text.translatable("gui.panel.actions.copy.tip").getString(), false, b -> {
-            CommandBuilder.sendCopyCommandWithTracking();
+            ClipboardCommandHelper.sendCopyCommandWithTracking();
         })));
         // 6. 채우기 (Fill)
         aRow2.child(w(MicroIconButton.symbol("⬚", Text.translatable("gui.panel.actions.fill").getString(), Text.translatable("gui.panel.actions.fill.tip").getString(), false, b -> {
             var state = WorldEditorPanelState.get();
             String pat = (state != null) ? state.buildPatternExpr() : "stone";
-            CommandBuilder.sendSetCommand(pat);
+            EditCommandHelper.sendSetCommand(pat);
         })));
         // 7. 비우기 (Air)
         aRow2.child(w(MicroIconButton.symbol("∅", Text.translatable("gui.panel.actions.air").getString(), Text.translatable("gui.panel.actions.air.tip").getString(), false, b -> {
-            CommandBuilder.sendSetCommand("air");
+            EditCommandHelper.sendSetCommand("air");
         })));
         // 8. 선택 해제 (Clr)
         aRow2.child(w(MicroIconButton.item(ICON_BARRIER, Text.translatable("gui.panel.actions.clear").getString(), Text.translatable("gui.panel.actions.clear.tip").getString(), false, b -> {
-            CommandBuilder.sendClearSelectionCommand();
+            SelectionCommandHelper.sendClearSelectionCommand();
         })));
         content.child(aRow2);
 

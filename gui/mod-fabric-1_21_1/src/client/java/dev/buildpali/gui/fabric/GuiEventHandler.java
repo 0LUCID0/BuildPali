@@ -17,7 +17,7 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 import dev.buildpali.gui.GuiManager;
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.SelectionCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AsyncUIDispatcher;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.GuiText;
@@ -281,7 +281,7 @@ public class GuiEventHandler {
             }
             int held = selResizeHeld[i]++;
             if (held == 0 || (held >= 10 && (held - 10) % 3 == 0)) {
-                CommandBuilder.sendSelResizeCommand(ctrl, SEL_RESIZE_DIRS[i]);
+                SelectionCommandHelper.sendSelResizeCommand(ctrl, SEL_RESIZE_DIRS[i]);
             }
         }
 

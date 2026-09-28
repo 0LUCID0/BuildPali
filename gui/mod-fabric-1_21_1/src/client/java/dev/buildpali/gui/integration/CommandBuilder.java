@@ -3,21 +3,17 @@ package dev.buildpali.gui.integration;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
 
 /**
- * High-level bridge and facade between GUI and Core command system.
- * Inherits all domain-specific command handlers via CreationCommandBridge -> EditCommandBridge -> SystemCommandHelper.
+ * The GUI commands that don't belong to one domain helper: AI prompt, fast mode, limit, sculpt toggle.
+ * Domain commands are sent from their own helpers ({@link EditCommandHelper}, {@link SelectionCommandHelper},
+ * {@link ClipboardCommandHelper}, {@link GenCommandHelper}, {@link ShapeCommandHelper}, {@link BrushCommandHelper},
+ * {@link SystemCommandHelper}); a raw line goes through {@link CommandContextHelper#sendCommand}. This class used
+ * to inherit them all through two bridge classes that only forwarded.
  */
-public class CommandBuilder extends CreationCommandBridge {
+public final class CommandBuilder {
 
-    public static BlockPos getCrosshairTarget() {
-        return CommandContextHelper.getCrosshairTarget();
-    }
-
-    public static void sendCommand(String command) {
-        CommandContextHelper.sendCommand(command);
-    }
+    private CommandBuilder() {}
 
     // ═══════════════ AI COMMANDS ═══════════════
 
@@ -25,13 +21,13 @@ public class CommandBuilder extends CreationCommandBridge {
         String fullPrompt = (style != null && !style.isBlank())
             ? "[" + style + "] " + prompt
             : prompt;
-        sendCommand("ai agent " + fullPrompt);
+        CommandContextHelper.sendCommand("ai agent " + fullPrompt);
     }
 
     // ═══════════════ UTILITIES & SCREEN MODES ═══════════════
 
     public static void sendFastModeCommand(boolean on) {
-        sendCommand("util fast " + (on ? "on" : "off"));
+        CommandContextHelper.sendCommand("util fast " + (on ? "on" : "off"));
         EditorState.get().fastMode = on;
         EditorState.get().showToast(Text.translatable(on ? "gui.toast.fast_on" : "gui.toast.fast_off").getString(), false);
     }
@@ -42,10 +38,10 @@ public class CommandBuilder extends CreationCommandBridge {
 
     public static void sendLimitCommand(int limit) {
         if (limit <= 0) {
-            sendCommand("util limit unlimited");
+            CommandContextHelper.sendCommand("util limit unlimited");
             EditorState.get().showToast(Text.translatable("gui.toast.limit_unlimited").getString(), false);
         } else {
-            sendCommand("util limit " + limit);
+            CommandContextHelper.sendCommand("util limit " + limit);
             EditorState.get().showToast(Text.translatable("gui.toast.limit", limit).getString(), false);
         }
     }

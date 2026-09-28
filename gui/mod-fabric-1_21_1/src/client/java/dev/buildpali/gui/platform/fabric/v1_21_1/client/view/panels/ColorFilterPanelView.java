@@ -1,6 +1,5 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
-import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -82,10 +81,10 @@ public class ColorFilterPanelView {
         content.child(sectionHeader(Text.translatable("gui.panel.color.actions_header").getString()));
         content.child(halfBtnRow(
             Text.translatable("gui.panel.color.mask_color").getString(), b -> {
-                CommandBuilder.sendGlobalMaskCommand("*_" + curColor + "_*");
+                EditCommandHelper.sendGlobalMaskCommand("*_" + curColor + "_*");
                 EditorState.get().showToast(Text.translatable("gui.toast.mask_set", "*_" + curColor + "_*").getString(), false);
             },
-            Text.translatable("gui.panel.color.clear_mask").getString(), b -> CommandBuilder.sendGlobalMaskCommand("")
+            Text.translatable("gui.panel.color.clear_mask").getString(), b -> EditCommandHelper.sendGlobalMaskCommand("")
         ));
         content.child(halfBtnRow(
             Text.translatable("gui.panel.color.fill_concrete").getString(), b -> EditCommandHelper.sendSetCommand("minecraft:" + curColor + "_concrete"),

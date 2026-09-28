@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.SelectionCommandHelper;
+import dev.buildpali.gui.integration.BrushCommandHelper;
 import dev.buildpali.gui.GuiManager;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.SculptModeHandler;
@@ -68,7 +70,7 @@ public final class ToolHotbarBinding {
         EditorState f = EditorState.get();
         switch (slot) {
             case 0 -> {   // Alt+1 — Wand
-                CommandBuilder.sendWandCommand();
+                SelectionCommandHelper.sendWandCommand();
                 f.activeTool = "wand";
                 f.showToast(Text.translatable("gui.hotbar.wand").getString(), false);
             }
@@ -85,12 +87,12 @@ public final class ToolHotbarBinding {
             }
             case 4 -> {   // Alt+5 — Brush Sphere
                 String mat = f.brushBlock != null ? f.brushBlock : "stone";
-                CommandBuilder.sendBrushCommand("sphere", f.brushRadius, mat);
+                BrushCommandHelper.sendBrushCommand("sphere", f.brushRadius, mat);
                 f.brushActive = true; f.brushType = "sphere";
                 f.showToast(Text.translatable("gui.hotbar.sphere_brush", f.brushRadius).getString(), false);
             }
             case 5 -> {   // Alt+6 — Brush Smooth
-                CommandBuilder.sendBrushCommand("smooth", f.brushRadius, "stone");
+                BrushCommandHelper.sendBrushCommand("smooth", f.brushRadius, "stone");
                 f.brushActive = true; f.brushType = "smooth";
                 f.showToast(Text.translatable("gui.hotbar.smooth_brush", f.brushRadius).getString(), false);
             }

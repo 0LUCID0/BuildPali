@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen;
 
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.SystemCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.AdaptiveContainer;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
@@ -158,7 +158,7 @@ public final class BuildPaliJobMonitorModal {
         footer.gap(6);
 
         ButtonComponent pauseAllBtn = Components.button(Text.literal("⏸️ " + Text.translatable("gui.job_monitor.btn_pause_all").getString()), b -> {
-            CommandBuilder.sendJobAllCommand("pause");
+            SystemCommandHelper.sendJobAllCommand("pause");
             JobListStore.request();
             showStatus(Text.translatable("gui.job_monitor.status.paused_all").getString(), 0xFFFF55);
             playClickSound();
@@ -167,7 +167,7 @@ public final class BuildPaliJobMonitorModal {
         footer.child(w(pauseAllBtn));
 
         ButtonComponent resumeAllBtn = Components.button(Text.literal("▶️ " + Text.translatable("gui.job_monitor.btn_resume_all").getString()), b -> {
-            CommandBuilder.sendJobAllCommand("resume");
+            SystemCommandHelper.sendJobAllCommand("resume");
             JobListStore.request();
             showStatus(Text.translatable("gui.job_monitor.status.resumed_all").getString(), 0x55FF55);
             playClickSound();
@@ -176,7 +176,7 @@ public final class BuildPaliJobMonitorModal {
         footer.child(w(resumeAllBtn));
 
         ButtonComponent cancelAllBtn = Components.button(Text.literal("❌ " + Text.translatable("gui.job_monitor.btn_cancel_all").getString()), b -> {
-            CommandBuilder.sendJobAllCommand("cancel");
+            SystemCommandHelper.sendJobAllCommand("cancel");
             JobListStore.request();
             showStatus(Text.translatable("gui.job_monitor.status.cancelled_all").getString(), 0xFF5555);
             playClickSound();
@@ -283,8 +283,8 @@ public final class BuildPaliJobMonitorModal {
             ButtonComponent pauseBtn = Components.button(Text.literal(job.paused()
                     ? "▶ " + Text.translatable("gui.job_monitor.btn_resume").getString()
                     : "⏸ " + Text.translatable("gui.job_monitor.btn_pause").getString()), b -> {
-                if (job.paused()) CommandBuilder.sendJobResumeCommand(number);
-                else CommandBuilder.sendJobPauseCommand(number);
+                if (job.paused()) SystemCommandHelper.sendJobResumeCommand(number);
+                else SystemCommandHelper.sendJobPauseCommand(number);
                 JobListStore.request();
                 playClickSound();
             });
@@ -292,7 +292,7 @@ public final class BuildPaliJobMonitorModal {
             row1.child(w(pauseBtn));
 
             ButtonComponent cancelBtn = Components.button(Text.literal("✕ " + Text.translatable("gui.job_monitor.btn_cancel").getString()), b -> {
-                CommandBuilder.sendJobCancelCommand(number);
+                SystemCommandHelper.sendJobCancelCommand(number);
                 JobListStore.request();
                 showStatus(Text.translatable("gui.job_monitor.status.job_cancelled", number).getString(), 0xFF5555);
                 playClickSound();

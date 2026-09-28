@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings;
 
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.BPViewBuilder;
+import dev.buildpali.gui.integration.SystemCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import io.wispforest.owo.ui.component.ButtonComponent;
 import io.wispforest.owo.ui.component.Components;
@@ -67,7 +68,7 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         btnRow.verticalAlignment(VerticalAlignment.CENTER);
 
         var connectBtn = Components.button(Text.translatable("gui.settings.perf.bridge.connect"), b -> {
-            dev.buildpali.gui.integration.CommandBuilder.sendBridgeConnectCommand(urlBox.getText());
+            dev.buildpali.gui.integration.SystemCommandHelper.sendBridgeConnectCommand(urlBox.getText());
             MinecraftClient.getInstance().getSoundManager().play(
                 PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
         });
@@ -77,7 +78,7 @@ public final class PerformanceSettingsPanel implements SettingsCategoryPanel {
         btnRow.child(w(connectBtn));
 
         var disconnectBtn = Components.button(Text.translatable("gui.settings.perf.bridge.disconnect"), b -> {
-            dev.buildpali.gui.integration.CommandBuilder.sendBridgeDisconnectCommand();
+            dev.buildpali.gui.integration.SystemCommandHelper.sendBridgeDisconnectCommand();
             MinecraftClient.getInstance().getSoundManager().play(
                 PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
         });

@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.BrushCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
@@ -33,8 +33,8 @@ public class TerrainPanelView {
             v -> { if (ts != null) ts.terrainStrength = v / 5.0; }));
         content.child(fullWidthBtn(Text.translatable("gui.panel.terrain.apply").getString(), b -> {
             int radius = ts != null ? (int) Math.round(ts.terrainSize) : 8;
-            if ("flatten".equals(mode[0])) CommandBuilder.sendTerrainGenerateCommand("flat", radius);
-            else CommandBuilder.sendTerrainBrushCommand(mode[0], radius, ts != null ? ts.terrainStrength : 1.0);
+            if ("flatten".equals(mode[0])) BrushCommandHelper.sendTerrainGenerateCommand("flat", radius);
+            else BrushCommandHelper.sendTerrainBrushCommand(mode[0], radius, ts != null ? ts.terrainStrength : 1.0);
         }));
         content.child(fullWidthBtn(Text.translatable("gui.panel.terrain.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(4)));
     }

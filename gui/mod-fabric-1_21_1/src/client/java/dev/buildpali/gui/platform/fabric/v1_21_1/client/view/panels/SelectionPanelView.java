@@ -1,6 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.SelectionCommandHelper;
+import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.WorldEditorPanelState;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.pattern.BlockPatternModel;
@@ -47,10 +48,10 @@ public class SelectionPanelView {
         FlowLayout boolRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
         boolRow.gap(2);
         boolRow.padding(Insets.of(1, 0, 1, 0));
-        boolRow.child(w(MicroIconButton.symbol("∪", Text.translatable("gui.panel.sel.union").getString(), Text.translatable("gui.panel.sel.union.tip").getString(), false, b -> CommandBuilder.sendSelUnionCommand())));
-        boolRow.child(w(MicroIconButton.symbol("∩", Text.translatable("gui.panel.sel.intersect").getString(), Text.translatable("gui.panel.sel.intersect.tip").getString(), false, b -> CommandBuilder.sendSelIntersectCommand())));
-        boolRow.child(w(MicroIconButton.symbol("∖", Text.translatable("gui.panel.sel.subtract").getString(), Text.translatable("gui.panel.sel.subtract.tip").getString(), false, b -> CommandBuilder.sendSelSubtractCommand())));
-        boolRow.child(w(MicroIconButton.symbol("⊞", Text.translatable("gui.panel.sel.chunk").getString(), Text.translatable("gui.panel.sel.chunk.tip").getString(), false, b -> CommandBuilder.sendSelChunkExpandCommand())));
+        boolRow.child(w(MicroIconButton.symbol("∪", Text.translatable("gui.panel.sel.union").getString(), Text.translatable("gui.panel.sel.union.tip").getString(), false, b -> SelectionCommandHelper.sendSelUnionCommand())));
+        boolRow.child(w(MicroIconButton.symbol("∩", Text.translatable("gui.panel.sel.intersect").getString(), Text.translatable("gui.panel.sel.intersect.tip").getString(), false, b -> SelectionCommandHelper.sendSelIntersectCommand())));
+        boolRow.child(w(MicroIconButton.symbol("∖", Text.translatable("gui.panel.sel.subtract").getString(), Text.translatable("gui.panel.sel.subtract.tip").getString(), false, b -> SelectionCommandHelper.sendSelSubtractCommand())));
+        boolRow.child(w(MicroIconButton.symbol("⊞", Text.translatable("gui.panel.sel.chunk").getString(), Text.translatable("gui.panel.sel.chunk.tip").getString(), false, b -> SelectionCommandHelper.sendSelChunkExpandCommand())));
         content.child(boolRow);
 
         // 영역 빠른 조절
@@ -58,12 +59,12 @@ public class SelectionPanelView {
         FlowLayout adjRow = Containers.horizontalFlow(Sizing.fill(100), Sizing.fixed(28));
         adjRow.gap(2);
         adjRow.padding(Insets.of(1, 0, 1, 0));
-        adjRow.child(w(MicroIconButton.symbol("⤡", "-5", Text.translatable("gui.panel.sel.contract_5").getString(), false, b -> CommandBuilder.sendContractCommand(5))));
-        adjRow.child(w(MicroIconButton.symbol("↙", "-1", Text.translatable("gui.panel.sel.contract_1").getString(), false, b -> CommandBuilder.sendContractCommand(1))));
-        adjRow.child(w(MicroIconButton.symbol("↗", "+1", Text.translatable("gui.panel.sel.expand_1").getString(), false, b -> CommandBuilder.sendExpandCommand(1))));
-        adjRow.child(w(MicroIconButton.symbol("⤢", "+5", Text.translatable("gui.panel.sel.expand_5").getString(), false, b -> CommandBuilder.sendExpandCommand(5))));
+        adjRow.child(w(MicroIconButton.symbol("⤡", "-5", Text.translatable("gui.panel.sel.contract_5").getString(), false, b -> SelectionCommandHelper.sendContractCommand(5))));
+        adjRow.child(w(MicroIconButton.symbol("↙", "-1", Text.translatable("gui.panel.sel.contract_1").getString(), false, b -> SelectionCommandHelper.sendContractCommand(1))));
+        adjRow.child(w(MicroIconButton.symbol("↗", "+1", Text.translatable("gui.panel.sel.expand_1").getString(), false, b -> SelectionCommandHelper.sendExpandCommand(1))));
+        adjRow.child(w(MicroIconButton.symbol("⤢", "+5", Text.translatable("gui.panel.sel.expand_5").getString(), false, b -> SelectionCommandHelper.sendExpandCommand(5))));
         content.child(adjRow);
-        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.expandvert").getString(), b -> CommandBuilder.sendSelExpandVertCommand()));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.expandvert").getString(), b -> SelectionCommandHelper.sendSelExpandVertCommand()));
 
         content.child(infoLabel(Text.translatable("gui.panel.sel.mode").getString()));
         String[] selModes = { "cuboid", "sphere", "cylinder", "ellipsoid" };
@@ -72,7 +73,7 @@ public class SelectionPanelView {
             Text.translatable("gui.panel.shape.sphere").getString(),
             Text.translatable("gui.panel.shape.cylinder").getString(),
             Text.translatable("gui.panel.shape.ellipsoid").getString()
-        }, i -> CommandBuilder.sendSelModeCommand(selModes[Math.min(i, selModes.length - 1)])));
+        }, i -> SelectionCommandHelper.sendSelModeCommand(selModes[Math.min(i, selModes.length - 1)])));
         var selState = WorldEditorPanelState.get();
         content.child(buildSliderRow(Text.translatable("gui.panel.sel.amount").getString(), 1, 16,
             selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1,
@@ -80,11 +81,11 @@ public class SelectionPanelView {
         content.child(halfBtnRow(
             Text.translatable("gui.panel.sel.inset_btn").getString(), b -> {
                 int amt = selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1;
-                CommandBuilder.sendSelInsetCommand(amt);
+                SelectionCommandHelper.sendSelInsetCommand(amt);
             },
             Text.translatable("gui.panel.sel.outset_btn").getString(), b -> {
                 int amt = selState != null ? Math.clamp(selState.selShiftAmount, 1, 16) : 1;
-                CommandBuilder.sendSelOutsetCommand(amt);
+                SelectionCommandHelper.sendSelOutsetCommand(amt);
             }
         ));
 
@@ -144,7 +145,7 @@ public class SelectionPanelView {
         content.child(fullWidthBtn(Text.translatable("gui.panel.sel.snowsmooth").getString(),
             b -> GuiEditorPackets.bpCommand("edit snowsmooth 1")));
 
-        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.clear").getString(), b -> CommandBuilder.sendClearSelectionCommand()));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.sel.clear").getString(), b -> SelectionCommandHelper.sendClearSelectionCommand()));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));
     }
 
@@ -171,7 +172,7 @@ public class SelectionPanelView {
         var patBox = Components.textBox(Sizing.fill(100), model.toPatternString());
         content.child(w(patBox));
 
-        content.child(fullWidthBtn(Text.translatable("gui.pattern.btn.set_pattern").getString(), b -> CommandBuilder.sendPatternSetCommand(patBox.getText())));
+        content.child(fullWidthBtn(Text.translatable("gui.pattern.btn.set_pattern").getString(), b -> EditCommandHelper.sendPatternSetCommand(patBox.getText())));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));
     }
 
@@ -181,8 +182,8 @@ public class SelectionPanelView {
         var maskBox = Components.textBox(Sizing.fill(100), "#solid");
         content.child(w(maskBox));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.mask.btn_set").getString(), b -> CommandBuilder.sendGlobalMaskCommand(maskBox.getText()),
-            Text.translatable("gui.panel.mask.btn_clear").getString(), b -> CommandBuilder.sendGlobalMaskCommand("")
+            Text.translatable("gui.panel.mask.btn_set").getString(), b -> EditCommandHelper.sendGlobalMaskCommand(maskBox.getText()),
+            Text.translatable("gui.panel.mask.btn_clear").getString(), b -> EditCommandHelper.sendGlobalMaskCommand("")
         ));
         content.child(fullWidthBtn(Text.translatable("gui.panel.edit.settings_btn").getString(), b -> BuildPaliOwoMainScreen.openSettings(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD)));
     }
@@ -218,12 +219,12 @@ public class SelectionPanelView {
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.region.actions").getString()));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.region.size").getString(), b -> CommandBuilder.sendRegionSizeCommand(),
-            Text.translatable("gui.panel.region.center").getString(), b -> CommandBuilder.sendRegionCenterCommand()
+            Text.translatable("gui.panel.region.size").getString(), b -> SelectionCommandHelper.sendRegionSizeCommand(),
+            Text.translatable("gui.panel.region.center").getString(), b -> SelectionCommandHelper.sendRegionCenterCommand()
         ));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.region.distr").getString(), b -> CommandBuilder.sendRegionDistrCommand(),
-            Text.translatable("gui.panel.region.distr_detail").getString(), b -> CommandBuilder.sendRegionDistrDetailedCommand()
+            Text.translatable("gui.panel.region.distr").getString(), b -> EditCommandHelper.sendRegionDistrCommand(),
+            Text.translatable("gui.panel.region.distr_detail").getString(), b -> EditCommandHelper.sendRegionDistrDetailedCommand()
         ));
     }
 }

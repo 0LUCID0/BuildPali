@@ -1,6 +1,8 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.input;
 
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.SelectionCommandHelper;
+import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.util.BuildPaliKeybindingManager;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.Direction;
@@ -34,32 +36,32 @@ public final class EditorKeyActions {
     public static boolean run(String id) {
         switch (id) {
             case "undo":
-                CommandBuilder.sendUndoCommand();
+                ClipboardCommandHelper.sendUndoCommand();
                 return true;
             case "redo":
             case "redo_alt":
-                CommandBuilder.sendRedoCommand();
+                ClipboardCommandHelper.sendRedoCommand();
                 return true;
             case "rotate":
-                CommandBuilder.sendRotateCommand(90);        // the clipboard, as the paste preview shows
+                ClipboardCommandHelper.sendRotateCommand(90);        // the clipboard, as the paste preview shows
                 return true;
             case "rotate_rev":
-                CommandBuilder.sendRotateCommand(270);
+                ClipboardCommandHelper.sendRotateCommand(270);
                 return true;
             case "flip":
-                CommandBuilder.sendFlipCommand(sidewaysAxis());
+                ClipboardCommandHelper.sendFlipCommand(sidewaysAxis());
                 return true;
             case "deselect":
-                CommandBuilder.sendClearSelectionCommand();
+                SelectionCommandHelper.sendClearSelectionCommand();
                 return true;
             case "copy":
-                CommandBuilder.sendCopyCommandWithTracking();
+                ClipboardCommandHelper.sendCopyCommandWithTracking();
                 return true;
             case "cut":
                 GuiEditorPackets.op("cut");
                 return true;
             case "paste":
-                CommandBuilder.sendPasteCommand();          // at the preview, like the button
+                ClipboardCommandHelper.sendPasteCommand();          // at the preview, like the button
                 return true;
             default:
                 return false;   // pivot_focus, noclip: not keyboard actions here yet

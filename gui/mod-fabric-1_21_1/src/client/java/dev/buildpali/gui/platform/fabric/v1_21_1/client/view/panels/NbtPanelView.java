@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.NbtViewStore;
 import dev.buildpali.gui.integration.CommandContextHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
@@ -101,7 +101,7 @@ public class NbtPanelView {
                     propRow.child(Components.label(Text.literal("§b" + prop.getName() + ": §f" + val.toString())).sizing(Sizing.expand(), Sizing.content()));
 
                     var cycleBtn = Components.button(Text.literal("⟳"), b -> {
-                        CommandBuilder.sendQuickStateFlipCommand(prop.getName());
+                        EditCommandHelper.sendQuickStateFlipCommand(prop.getName());
                         if (onRebuild != null) onRebuild.run();
                     });
                     size(cycleBtn, Sizing.fixed(24), Sizing.fixed(18));
@@ -128,12 +128,12 @@ public class NbtPanelView {
         content.child(separator());
         content.child(sectionHeader(Text.translatable("gui.panel.nbt.quick_flip_header").getString()));
         content.child(halfBtnRow(
-            Text.translatable("gui.panel.nbt.flip_half").getString(), b -> CommandBuilder.sendQuickStateFlipCommand("half"),
-            Text.translatable("gui.panel.nbt.rotate_facing").getString(), b -> CommandBuilder.sendQuickStateFlipCommand("facing")
+            Text.translatable("gui.panel.nbt.flip_half").getString(), b -> EditCommandHelper.sendQuickStateFlipCommand("half"),
+            Text.translatable("gui.panel.nbt.rotate_facing").getString(), b -> EditCommandHelper.sendQuickStateFlipCommand("facing")
         ));
         content.child(halfBtnRow(
-            "Axis ⟳", b -> CommandBuilder.sendQuickStateFlipCommand("axis"),
-            "Waterlogged ⟳", b -> CommandBuilder.sendQuickStateFlipCommand("waterlogged")
+            "Axis ⟳", b -> EditCommandHelper.sendQuickStateFlipCommand("axis"),
+            "Waterlogged ⟳", b -> EditCommandHelper.sendQuickStateFlipCommand("waterlogged")
         ));
 
         // Sign text editor
@@ -143,7 +143,7 @@ public class NbtPanelView {
         var l2 = Components.textBox(Sizing.fill(100), "Studio 2.0");
         content.child(w(l1));
         content.child(w(l2));
-        content.child(fullWidthBtn(Text.translatable("gui.panel.nbt.apply_sign").getString(), b -> CommandBuilder.sendSignTextUpdateCommand(l1.getText(), l2.getText(), "", "")));
+        content.child(fullWidthBtn(Text.translatable("gui.panel.nbt.apply_sign").getString(), b -> EditCommandHelper.sendSignTextUpdateCommand(l1.getText(), l2.getText(), "", "")));
 
         // Display Entity section
         displaySection(content, onRebuild);

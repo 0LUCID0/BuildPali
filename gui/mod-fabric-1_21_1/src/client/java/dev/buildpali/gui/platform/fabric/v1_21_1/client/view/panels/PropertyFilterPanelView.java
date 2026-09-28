@@ -1,6 +1,6 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.view.panels;
 
-import dev.buildpali.gui.integration.CommandBuilder;
+import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import io.wispforest.owo.ui.component.Components;
@@ -50,16 +50,16 @@ public class PropertyFilterPanelView {
         content.child(sectionHeader(Text.translatable("gui.panel.prop_filter.actions_header").getString()));
         content.child(halfBtnRow(
             Text.translatable("gui.panel.prop_filter.apply_mask").getString(), b -> {
-                CommandBuilder.sendGlobalMaskCommand("[" + activePropertyFilter + "]");
+                EditCommandHelper.sendGlobalMaskCommand("[" + activePropertyFilter + "]");
                 EditorState.get().showToast(Text.translatable("gui.toast.mask_set", "[" + activePropertyFilter + "]").getString(), false);
             },
             Text.translatable("gui.panel.prop_filter.invert_mask").getString(), b -> {
-                CommandBuilder.sendGlobalMaskCommand("![" + activePropertyFilter + "]");
+                EditCommandHelper.sendGlobalMaskCommand("![" + activePropertyFilter + "]");
                 EditorState.get().showToast(Text.translatable("gui.toast.mask_set", "![" + activePropertyFilter + "]").getString(), false);
             }
         ));
         content.child(fullWidthBtn(Text.translatable("gui.panel.prop_filter.clear_mask").getString(), b -> {
-            CommandBuilder.sendGlobalMaskCommand("");
+            EditCommandHelper.sendGlobalMaskCommand("");
             EditorState.get().showToast(Text.translatable("gui.toast.mask_cleared").getString(), false);
         }));
     }
