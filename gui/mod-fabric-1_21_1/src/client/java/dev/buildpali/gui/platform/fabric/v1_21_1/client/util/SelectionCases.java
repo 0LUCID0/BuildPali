@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
+import java.nio.file.Files;
+
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -15,6 +17,11 @@ import net.minecraft.item.Items;
 import net.minecraft.util.math.Vec3d;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessFiles.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessLight.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessPlayer.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessUi.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessWorld.*;
 
 /**
  * Editor harness cases: Selections, the selection gizmo, the editor camera and the viewport cursor ray.
@@ -24,6 +31,109 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorIntera
 final class SelectionCases {
 
     private SelectionCases() {}
+
+    /** sel.trim_to_blocks: the client selection after the first trim. */
+    static double[] trimFirst;
+    /** sel.toggleeditwand_report: stepper step, pos2 after the wand-off click, reports before. */
+    static int wandStep = -1;
+    static BlockPos wandPos2Off = null;
+    static int reportsBefore = 0;
+
+    static java.nio.file.Path reportDir() {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("buildpali").resolve("reports");
+    }
+
+    static int reportCount() {
+        try (var files = java.nio.file.Files.list(reportDir())) {
+            return (int) files.count();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    static String newestReport() {
+        try (var files = java.nio.file.Files.list(reportDir())) {
+            var newest = files.max(java.util.Comparator.comparing(p -> p.getFileName().toString()));
+            return newest.isPresent() ? java.nio.file.Files.readString(newest.get()) : "";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    // ------------------------------------------------------ gizmo drag driver
+    /**
+     * Drives the real gizmo code path with a synthetic cursor: aims the ray at a
+     * handle, lets SelectionGrabHandler's own hover detection pick it, grabs,
+     * moves the ray {@code blocks} along {@code dir}, and releases. Only the
+     * pointer is simulated — grab, projection, preview state and the packet sent
+     * on release are all the production code. Must run on the client thread.
+     *
+     * @return false if hover detection did not land on a handle
+     */
+    static boolean simulateHandleDrag(boolean faceHandle, Vec3d handle,
+                                              Vec3d dir, int blocks,
+                                              Vec3d camera) {
+        try {
+            ViewportRaycastManager
+                .setTestRay(camera, handle.subtract(camera).normalize());
+            SelectionGrabHandler.tick();
+            boolean grabbed = faceHandle
+                ? SelectionGrabHandler.startGrab(0, 0)
+                : SelectionGrabHandler.startObjectGrab(0, 0);
+            if (!grabbed) {
+                LOGGER.warn("[EditorTest] simulated grab found no {} handle", faceHandle ? "face" : "axis");
+                return false;
+            }
+            Vec3d target = handle.add(dir.multiply(blocks));
+            ViewportRaycastManager
+                .setTestRay(camera, target.subtract(camera).normalize());
+            SelectionGrabHandler.onMouseMove(0, 0);
+            SelectionGrabHandler.endGrab();
+            return true;
+        } finally {
+            ViewportRaycastManager.setTestRay(null, null);
+        }
+    }
+    static double camSpeedWas = 1.0;
+    static int camWait;
+    static float rayZoomWas = 1f;
+
+    /** Where a camera-relative direction lands on screen in the last world frame, in GUI units ({x, y}). */
+    static double[] onScreen(Vec3d dir) {
+        org.joml.Vector4f v = new org.joml.Vector4f((float) dir.x, (float) dir.y, (float) dir.z, 1f);
+        worldView.transform(v);
+        worldProj.transform(v);
+        double ndcX = v.x / v.w, ndcY = v.y / v.w;
+        int sw = MC.getWindow().getScaledWidth(), sh = MC.getWindow().getScaledHeight();
+        return new double[]{(ndcX + 1) / 2 * sw, (1 - ndcY) / 2 * sh};
+    }
+
+    /** The cursor ray the way it was made before 09-28: the FOV setting and the int GUI coordinates. */
+    static Vec3d oldCursorRay(double guiX, double guiY) {
+        int sw = MC.getWindow().getScaledWidth(), sh = MC.getWindow().getScaledHeight();
+        double ndcX = 2.0 * Math.floor(guiX) / sw - 1.0, ndcY = 1.0 - 2.0 * Math.floor(guiY) / sh;
+        double tan = Math.tan(Math.toRadians(MC.options.getFov().getValue() * 0.5));
+        org.joml.Vector3f d = new org.joml.Vector3f((float) (ndcX * tan * sw / sh), (float) (ndcY * tan), -1f);
+        MC.gameRenderer.getCamera().getRotation().transform(d);
+        d.normalize();
+        return new Vec3d(d.x, d.y, d.z);
+    }
+
+    /** Block-bounds extents of the client's selection: {minX,minY,minZ,maxX+1,maxY+1,maxZ+1}. */
+    static double[] selBounds() {
+        var st = EditorState.get();
+        if (st.selectionPos1 == null || st.selectionPos2 == null) return null;
+        BlockPos a = st.selectionPos1, b = st.selectionPos2;
+        return new double[]{
+            Math.min(a.getX(), b.getX()), Math.min(a.getY(), b.getY()), Math.min(a.getZ(), b.getZ()),
+            Math.max(a.getX(), b.getX()) + 1.0, Math.max(a.getY(), b.getY()) + 1.0, Math.max(a.getZ(), b.getZ()) + 1.0};
+    }
+
+    /** Where the player stood when camera.editor_cam_moves_view switched the free camera on. */
+    static Vec3d camPlayerStart = Vec3d.ZERO;
+
+    /** camera.t_teleports_player: where 'T' should put the player. */
+    static Vec3d camTpTarget = Vec3d.ZERO;
 
     static void add(List<Case> CASES) {
         // 3) 선택영역 set (박스셀렉트 → 영역 op)

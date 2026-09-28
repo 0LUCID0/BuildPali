@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
+import net.minecraft.block.Blocks;
+
 import dev.buildpali.gui.integration.ClipboardCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import net.minecraft.util.math.BlockPos;
@@ -9,6 +11,11 @@ import net.minecraft.block.BlockState;
 import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessFiles.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessLight.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessPlayer.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessUi.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessWorld.*;
 
 /**
  * Editor harness cases: Undo, redo and the history commands.
@@ -18,6 +25,37 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorIntera
 final class HistoryCases {
 
     private HistoryCases() {}
+
+    /** history.undo_big_chunk_edit: the column's corner, its states before, and what the set and the undo left. */
+    static BlockPos bigCol = BlockPos.ORIGIN;
+    static final java.util.Map<BlockPos, BlockState> bigBefore = new java.util.HashMap<>();
+    static int bigStone = -1;
+    static int bigDiff = -1;
+
+    /** Cells of the 16×40×16 column at {@link #bigCol} that are stone, and that differ from {@link #bigBefore}. */
+    static int[] bigColumnState() {
+        return onServer(sv -> {
+            var w = sv.getOverworld();
+            int stone = 0, diff = 0;
+            for (var e : bigBefore.entrySet()) {
+                var st = w.getBlockState(e.getKey());
+                if (st.isOf(Blocks.STONE)) stone++;
+                if (!st.equals(e.getValue())) diff++;
+            }
+            return new int[]{stone, diff};
+        }, new int[]{-1, -1});
+    }
+
+    /** history.snapshot_keeps_state: the snapshot has been taken. */
+    static boolean snapProbeTaken = false;
+    /** history.snap_select_restore: the stepper's step, and whether the first restore brought the stone back. */
+    static int snapStep = -1;
+    static boolean snapStoneBack = false;
+
+    /** history.timeline_jump: its step, the store version it waits past, the rows before the jump. */
+    static int histPhase = 0;
+    static long histVersion = 0;
+    static java.util.List<String> histRowsBefore = new java.util.ArrayList<>();
 
     static void add(List<Case> CASES) {
         // 9s') 스냅샷 복원이 방향까지 되돌리는지 — 예전 스냅샷은 블록 id 만 저장해서

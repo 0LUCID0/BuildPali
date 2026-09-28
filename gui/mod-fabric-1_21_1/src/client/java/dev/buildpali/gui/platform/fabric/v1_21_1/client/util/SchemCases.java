@@ -1,5 +1,10 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
+import java.util.ArrayList;
+import net.minecraft.inventory.Inventory;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtSizeTracker;
+
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import net.minecraft.util.math.BlockPos;
@@ -26,6 +31,11 @@ import net.minecraft.util.math.Direction;
 import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessFiles.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessLight.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessPlayer.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessUi.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessWorld.*;
 
 /**
  * Editor harness cases: Schematics (save, load, browser, WorldEdit interop), block entities, NBT, objects, entities and display entities.
@@ -35,6 +45,89 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorIntera
 final class SchemCases {
 
     private SchemCases() {}
+
+    static long nbtVersionAtAsk = 0;
+    static String nbtStandId = "";
+    static boolean nbtSawDiamonds = false;
+
+    /** BuildPali's blueprint library in the run's config folder. */
+    static java.nio.file.Path schemDir() {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("buildpali").resolve("schematics");
+    }
+
+    /** schem.code_install: the stepper, and whether the code went out. */
+    static int installStep = 0;
+    static boolean installSent = false;
+
+    /** schem.loadall_random_paste: the stepper's tick. */
+    static int poolStep = 0;
+
+    /** The non-player entities in and around region {@code idx}, read on the server. */
+    static java.util.List<net.minecraft.entity.Entity> regionEntities(int idx) {
+        return onServer(sv -> new java.util.ArrayList<>(sv.getOverworld().getOtherEntities(null,
+            new Box(regionMin(idx)).expand(14), e -> !(e instanceof net.minecraft.entity.player.PlayerEntity))),
+            java.util.List.<net.minecraft.entity.Entity>of());
+    }
+
+    /**
+     * Slot 0 of the container at {@code pos} on the integrated server: "minecraft:diamond x5",
+     * "empty", ... Runs on the server thread: World.getBlockEntity returns null off-thread.
+     */
+    static String serverSlot0(BlockPos pos) {
+        return onServer(server -> {
+            var be = server.getOverworld().getBlockEntity(pos);
+            if (!(be instanceof Inventory inv)) return "no container (" + be + ")";
+            var stack = inv.getStack(0);
+            return stack.isEmpty() ? "empty"
+                    : Registries.ITEM.getId(stack.getItem()) + " x" + stack.getCount();
+        }, "no server");
+    }
+
+    /** Puts 5 diamonds in slot 0 of the container at {@code pos} (vanilla /item, FIFO like runCommand). */
+    static void fillChest(BlockPos pos) {
+        runRaw("item replace block " + xyz(pos).replace(',', ' ') + " container.0 with minecraft:diamond 5");
+    }
+
+    static boolean folderSidebarOpened = false;
+
+    /** display.place_remove_undo: its step and the display's id. */
+    static int dispPhase = 0;
+    static java.util.UUID dispId = null;
+
+    /** Whether schem.browser_thumbnail expanded the right sidebar (and must collapse it again). */
+    static boolean thumbSidebarOpened = false;
+
+    /** Block count of the player's server-side clipboard (integrated server: same JVM). */
+    static int serverClipboardCount() {
+        try {
+            Object cb = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod")
+                    .getMethod("getPlayerClipboard", String.class)
+                    .invoke(null, MC.player.getUuidAsString());
+            return cb == null ? 0 : (Integer) cb.getClass().getMethod("getBlockCount").invoke(cb);
+        } catch (Throwable t) {
+            LOGGER.warn("[EditorTest] clipboard probe failed: {}", t.toString());
+            return -1;
+        }
+    }
+
+    /**
+     * True once {@code file} parses as complete gzip NBT. WorldEdit writes schematics on
+     * its own task thread straight into the target file, so "exists" is not "written".
+     */
+    static boolean nbtFileComplete(java.nio.file.Path file) {
+        if (!java.nio.file.Files.isRegularFile(file)) return false;
+        try {
+            NbtIo.readCompressed(file, NbtSizeTracker.ofUnlimitedBytes());
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    static java.nio.file.Path worldEditSchematic(String name) {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir()
+                .resolve("worldedit").resolve("schematics").resolve(name + ".schem");
+    }
 
     static void add(List<Case> CASES) {
         // 9v) WorldEdit 상호운용 — 진짜 WorldEdit 가 쓴 .schem(Sponge v3)을 BuildPali 가 읽는다.

@@ -1,5 +1,10 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.SnowBlock;
+import net.minecraft.world.LightType;
+
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import net.minecraft.util.math.BlockPos;
@@ -11,6 +16,11 @@ import net.minecraft.state.property.Properties;
 import net.minecraft.world.Heightmap;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessFiles.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessLight.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessPlayer.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessUi.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessWorld.*;
 
 /**
  * Editor harness cases: Region edits (set, replace, fills, paste order), shapes, physics and light.
@@ -21,6 +31,48 @@ final class EditCases {
 
     private EditCases() {}
 
+    /** Snow layers at {@code pos} on the server (0: not snow). */
+    static int snowLayers(BlockPos pos) {
+        return onServer(server -> {
+            var st = server.getOverworld().getBlockState(pos);
+            return st.isOf(Blocks.SNOW) ? st.get(SnowBlock.LAYERS) : 0;
+        }, 0);
+    }
+
+    /** edit.deform_moves_blocks: the region deform's check, taken before the brush dab. */
+    static boolean regionDeformOk = false;
+    /** edit.update_shapes: a middle fence's sides before the update. */
+    static String fenceConnectedBefore = "?";
+
+    /** A fence's west/east/north connections on the server, e.g. "WE-", "-E-"; "?" if not a fence. */
+    static String fenceSides(BlockPos pos) {
+        return onServer(server -> {
+            var st = server.getOverworld().getBlockState(pos);
+            if (!st.contains(Properties.EAST)) return "?";
+            return (st.get(Properties.WEST) ? "W" : "-")
+                + (st.get(Properties.EAST) ? "E" : "-")
+                + (st.get(Properties.NORTH) ? "N" : "-");
+        }, "?");
+    }
+
+    /** edit.paste_waits_for_set's big box: 40^3, 30 blocks above region 79 (clear of every region). */
+    static BlockPos bigBoxMin() {
+        return regionMin(79).add(-14, 30, -14);
+    }
+
+    /** The server-side physics setting for this player (PlacementPhysics, integrated server). */
+    static boolean serverPhysicsEnabled() {
+        try {
+            return (Boolean) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.PlacementPhysics")
+                    .getMethod("isEnabled", String.class).invoke(null, MC.player.getUuidAsString());
+        } catch (Throwable t) {
+            LOGGER.warn("[EditorTest] physics probe failed: {}", t.toString());
+            return false;
+        }
+    }
+
+    /** Natural terrain captured before edit.regen_restores_terrain edits it. */
+    static final java.util.Map<BlockPos, BlockState> REGEN_SNAPSHOT = new java.util.LinkedHashMap<>();
     static void add(List<Case> CASES) {
         // 1) 셰이프 — 구
         CASES.add(new Case("shape.sphere", 1,
@@ -420,175 +472,6 @@ final class EditCases {
                     ? "PASS the 16-layer peak came down to " + peak + "; its neighbours got " + west + " layers each; the floor is untouched"
                     : "FAIL peak " + peak + " (<16) west " + west + " east " + east + " north " + north + " floor stone " + stone + "/81";
             }, 3));
-
-        // 빠른 편집의 조명 = 바닐라 조명: 같은 모양(석판·돌 큐브·발광석)을 빠른 편집으로 영역 189에, 바닐라 배치로 멀리
-        //     떨어진 영역 201에 짓고 조명이 가라앉은 뒤 모든 칸의 하늘빛·블록빛을 비교한다(빠른 편집은 조명 검사를 청크마다
-        //     한 작업으로 묶어 조명 스레드에 넘긴다). 되돌린 뒤엔 두 영역 모두 짓기 전 조명으로 돌아와야 한다.
-        CASES.add(new Case("light.fast_matches_vanilla", 189,
-            () -> { },
-            () -> {
-                BlockPos a = regionMin(189), b = regionMin(201);
-                lightBeforeA = lightField(a);
-                lightBeforeB = lightField(b);
-                lightStep = 0;
-                lightWait = 0;
-                runCommand("util fast on");
-                lightShapes(a);
-            },
-            () -> { },
-            () -> {
-                BlockPos a = regionMin(189), b = regionMin(201);
-                if (lightStep == 0) {   // A built fast; the setting is read when a job runs, so B waits for A
-                    if ((!isServerBlock(a.add(8, 2, 8), "minecraft:glowstone") || bpJobs() > 0) && ++lightWait < 200) return false;
-                    runCommand("util fast off");
-                    lightShapes(b);
-                    lightStep = 1;
-                    lightWait = 0;
-                    return false;
-                }
-                if (lightStep == 1) {   // B built the vanilla way; light settled
-                    if ((!isServerBlock(b.add(8, 2, 8), "minecraft:glowstone") || bpJobs() > 0) && ++lightWait < 200) return false;
-                    if (!lightSettled()) return false;
-                    int[] fa = lightField(a), fb = lightField(b);
-                    lightBuiltDiff = diffCount(fa, fb);
-                    lightBuiltChanged = diffCount(fa, lightBeforeA);
-                    runCommand("util fast on");
-                    runCommand("history undo block 6");
-                    lightStep = 2;
-                    lightWait = 0;
-                    return false;
-                }
-                if ((isServerBlock(a.add(8, 2, 8), "minecraft:glowstone") || isServerBlock(b.add(8, 2, 8), "minecraft:glowstone") || bpJobs() > 0)
-                        && ++lightWait < 200) return false;
-                if (!lightSettled()) return false;
-                lightUndoneDiffA = diffCount(lightField(a), lightBeforeA);
-                lightUndoneDiffB = diffCount(lightField(b), lightBeforeB);
-                return true;
-            },
-            () -> {
-                boolean ok = lightBuiltChanged > 100 && lightBuiltDiff == 0 && lightUndoneDiffA == 0 && lightUndoneDiffB == 0;
-                return (ok ? "PASS " : "FAIL ") + "cells whose sky/block light differs between the fast build and the vanilla one: "
-                    + lightBuiltDiff + " (of " + LIGHT_FIELD + ", " + lightBuiltChanged + " changed by the build); after undo, "
-                    + "differing from before: fast region " + lightUndoneDiffA + ", vanilla region " + lightUndoneDiffB;
-            }, 0));
-
-        // 섹션 통째 교체: 빠른 편집이 16³ 섹션의 4096칸을 모두 한 블록으로 채우면 새 섹션으로 갈아 끼운다(4096번 쓰는 대신).
-        //     섹션에 맞춘 32³ 상자(섹션 8개)를 빠른 편집으로 A에, 바닐라 배치로 B에 채워 조명(하늘빛·블록빛)을 칸마다
-        //     비교하고, 하이트맵 4종과 하늘빛 표면이 블록과 맞는지, A의 섹션이 통째 교체됐는지(팔레트에 돌뿐), 클라이언트가
-        //     서버와 같은 블록을 받았는지 본다. 상자 안엔 미리 발광석·돌을 하나씩(바닐라로) 둬 빛이 사라지는 쪽도 본다.
-        CASES.add(new Case("edit.section_fill", 190,
-            () -> { },
-            () -> {
-                fillStep = 0;
-                fillWait = 0;
-                runCommand("util fast off");
-                for (int k = 0; k < 2; k++) {
-                    setOneBlock(fillBox(k).add(8, 8, 8), "glowstone");
-                    setOneBlock(fillBox(k).add(20, 20, 20), "stone");
-                }
-            },
-            () -> { },
-            () -> {
-                BlockPos a = fillBox(0), b = fillBox(1);
-                if (fillStep == 0) {   // the glowstone and stone in both: light settled, then A filled fast
-                    if ((!isServerBlock(b.add(20, 20, 20), "minecraft:stone") || bpJobs() > 0) && ++fillWait < 100) return false;
-                    if (!lightSettled()) return false;
-                    fillBeforeA = fillLight(a);
-                    fillBeforeB = fillLight(b);
-                    fillBeforeDiff = diffCount(fillBeforeA, fillBeforeB);
-                    fillMapsBefore = fillMaps(a);
-                    runCommand("util fast on");
-                    selectFillBox(a);
-                    runCommand("edit set stone");
-                    fillStep = 1;
-                    fillWait = 0;
-                    return false;
-                }
-                if (fillStep == 1) {   // A done: B the vanilla way
-                    if ((!isServerBlock(a, "minecraft:stone") || bpJobs() > 0) && ++fillWait < 100) return false;
-                    runCommand("util fast off");
-                    selectFillBox(b);
-                    runCommand("edit set stone");
-                    fillStep = 2;
-                    fillWait = 0;
-                    return false;
-                }
-                if (fillStep == 2) {
-                    if ((!isServerBlock(b, "minecraft:stone") || bpJobs() > 0) && ++fillWait < 100) return false;
-                    if (!lightSettled()) return false;
-                    int[] la = fillLight(a);
-                    fillLightDiff = diffCount(la, fillLight(b));
-                    fillLightChanged = diffCount(la, fillBeforeA);
-                    fillMapsA = fillMaps(a);
-                    fillMapsB = fillMaps(b);
-                    fillWholeA = fillWholeSections(a, Blocks.STONE);
-                    fillWholeB = fillWholeSections(b, Blocks.STONE);
-                    runCommand("util fast on");
-                    fillStep = 3;
-                    fillWait = 0;
-                    return false;
-                }
-                fillClientDiff = fillClientDiff(a);   // the clients' copy: every block, sent as vanilla sends changes
-                return fillClientDiff == 0 || ++fillWait >= 40;
-            },
-            () -> {
-                boolean ok = fillBeforeDiff == 0 && fillLightChanged > 1000 && fillLightDiff == 0 && fillWholeA == 8 && fillWholeB == 0
-                    && fillMapsBefore[0] == 0 && fillMapsBefore[1] == 0 && fillMapsA[0] == 0 && fillMapsA[1] == 0
-                    && fillMapsB[0] == 0 && fillMapsB[1] == 0 && fillClientDiff == 0;
-                return (ok ? "PASS " : "FAIL ") + "32x32x32 of stone (8 sections): replaced whole " + fillWholeA + " of 8 fast, "
-                    + fillWholeB + " the vanilla way; cells whose light differs from the vanilla fill " + fillLightDiff
-                    + " (" + fillLightChanged + " changed; the two sites differed by " + fillBeforeDiff + " before); heightmap/sky-surface"
-                    + " entries off: before " + fillMapsBefore[0] + "/" + fillMapsBefore[1] + ", fast " + fillMapsA[0] + "/" + fillMapsA[1]
-                    + ", vanilla " + fillMapsB[0] + "/" + fillMapsB[1] + "; client blocks differing " + fillClientDiff;
-            }, 0));
-
-        // 이 케이스는 edit.section_fill 바로 뒤에 와야 한다: 케이스마다 되돌리기를 요청보다 2회 더 돌리므로
-        //     (runUndo), 사이에 다른 케이스가 끼면 그 여유분이 여기서 되돌릴 채우기를 먼저 되돌린다.
-        // 섹션 통째 교체의 되돌리기: 두 상자를 빠른 편집으로 되돌리면 빈 섹션 6개는 공기로 통째 교체(발광석·돌이 있던
-        //     2개는 블록 단위). 조명은 채우기 전과 같고, 하이트맵·하늘빛 표면이 맞고, 클라이언트도 같아야 한다.
-        CASES.add(new Case("edit.section_fill_undo", 191,
-            () -> { },
-            () -> {
-                fillStep = 10;
-                fillWait = 0;
-                fillUndoWhere = "";
-                // both fills must still be standing: a case run in between would have undone them (see the note above)
-                fillUndoStood = isServerBlock(fillBox(0), "minecraft:stone") && isServerBlock(fillBox(1), "minecraft:stone");
-                runCommand("util fast on");
-                runCommand("history undo block 2");
-            },
-            () -> { },
-            () -> {
-                BlockPos a = fillBox(0), b = fillBox(1);
-                if (fillStep == 10) {   // both undone, light settled
-                    if ((isServerBlock(a, "minecraft:stone") || isServerBlock(b, "minecraft:stone") || bpJobs() > 0) && ++fillWait < 100) return false;
-                    if (!lightSettled()) return false;
-                    int[] lightA = fillLight(a), lightB = fillLight(b);
-                    fillUndoDiffA = diffCount(lightA, fillBeforeA);
-                    fillUndoDiffB = diffCount(lightB, fillBeforeB);
-                    fillUndoWhere += (fillUndoDiffA > 0 ? " fast:" + lightDiffWhere(lightA, fillBeforeA, a, 6) : "")
-                        + (fillUndoDiffB > 0 ? " vanilla:" + lightDiffWhere(lightB, fillBeforeB, b, 6) : "");
-                    fillMapsUndone = fillMaps(a);
-                    fillUndoWholeA = fillWholeSections(a, Blocks.AIR);
-                    fillStep = 11;
-                    fillWait = 0;
-                    return false;
-                }
-                fillUndoClientDiff = fillClientDiff(a);
-                return fillUndoClientDiff == 0 || ++fillWait >= 40;
-            },
-            () -> {
-                boolean ok = fillUndoStood && fillUndoDiffA == 0 && fillUndoDiffB == 0 && fillUndoWholeA == 6
-                    && fillMapsUndone[0] == 0 && fillMapsUndone[1] == 0 && fillUndoClientDiff == 0;
-                if (!fillUndoStood) {
-                    return "FAIL the fills were already undone before this case ran — a case between it and"
-                        + " edit.section_fill undid them (every case undoes 2 more than it asks for, see runUndo)";
-                }
-                return (ok ? "PASS " : "FAIL ") + "undo of both fills: air sections replaced whole " + fillUndoWholeA
-                    + " of 6; cells whose light differs from before: fast site " + fillUndoDiffA + ", vanilla site " + fillUndoDiffB
-                    + "; heightmap/sky-surface entries off " + fillMapsUndone[0] + "/" + fillMapsUndone[1]
-                    + "; client blocks differing " + fillUndoClientDiff + fillUndoWhere;
-            }, 0));
 
         // 그레이디언트와 흩뿌리기 — Gemini 의 그레이디언트 버튼은 없는 명령(edit gradient)을, 흩뿌리기는 표면 마스크를
         //     전역 마스크로 남겨 두고 보냈다. 이제 #gradient 패턴: 가운데가 빈 돌기둥을 금→철→다이아로 칠하면 빈칸은

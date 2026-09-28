@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
+import net.minecraft.server.MinecraftServer;
+
 import dev.buildpali.gui.integration.SystemCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
@@ -27,6 +29,11 @@ import net.minecraft.world.LightType;
 import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessFiles.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessLight.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessPlayer.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessUi.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessWorld.*;
 
 /**
  * Editor harness cases: Util and sys commands, jobs, world rules and sync.
@@ -36,6 +43,85 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorIntera
 final class UtilCases {
 
     private UtilCases() {}
+
+    static int rulesPressed = 0;
+    static String jobsSeen = "";
+    static int jobsWait;
+    static boolean jobsModalShowsResume = false;
+    static long rulesVersionAtAct = 0;
+    /** world.block_rules: each World-panel lever's label key and the side it is flipped to. */
+    static final String[][] RULE_LEVERS = {
+        {"gui.panel.world.rule.drops", "false"}, {"gui.panel.world.rule.gravity", "false"},
+        {"gui.panel.world.rule.trample", "false"}, {"gui.panel.world.rule.invulnerable", "true"}};
+    /** util.timeout_stops_generate: gold after the timed-out generate. */
+    static int timeoutGoldBefore = -1;
+
+    /** util.setlight_undo: the probe's light at each stage. */
+    static String lightBefore = "?/?";
+    static String lightSet = "?";
+    static String lightUndone = "?";
+    static String lightRemoved = "?";
+    static String lightRestored = "?";
+
+    /** util.perf_side_effects: the stepper, ticks waited in a stage, and the two light readings. */
+    static int perfStep = 0;
+    static int perfLightOff = -1;
+    static int perfLightDelayed = -1;
+
+    /** util.confirm_over_limit: the stepper, and whether the set was held before the confirm. */
+    static int confirmStep = 0;
+    static boolean confirmHeld = false;
+    static boolean rulesInvulnBefore = true;
+    static int rulesDrops = -1;
+
+    /** util.pregen: the spot this run pre-generates, and whether its region file was there before. */
+    static BlockPos pregenAt = BlockPos.ORIGIN;
+    static boolean pregenFileBefore = false;
+    static int pregenWait = 0;
+
+    /** The world's region file holding {@link #pregenAt}, or null if the save path can't be had. */
+    static java.io.File pregenRegionFile() {
+        java.nio.file.Path save = onServer(sv -> sv.getSavePath(net.minecraft.util.WorldSavePath.ROOT), null);
+        if (save == null) return null;
+        int rx = (pregenAt.getX() >> 4) >> 5, rz = (pregenAt.getZ() >> 4) >> 5;
+        return save.resolve("region").resolve("r." + rx + "." + rz + ".mca").toFile();
+    }
+
+    /** The owo button on the editor screen whose label is {@code label}, or null. */
+    /** A boolean game rule by name (BuildPali's own rules aren't reachable from the gui module's classes). */
+    static boolean ruleOn(MinecraftServer sv, String name) {
+        return sv.getOverworld().getGameRules().getBoolean(
+            new GameRules.Key<>(name, GameRules.Category.MISC));
+    }
+
+    /** Scroll the panel that holds {@code widget} until it shows (for a screenshot); null: nothing. */
+    static void scrollIntoView(Object widget) {
+        if (!(widget instanceof io.wispforest.owo.ui.core.Component c)) return;
+        for (var p = c.parent(); p != null; p = p.parent()) {
+            if (p instanceof io.wispforest.owo.ui.container.ScrollContainer<?> sc) {
+                sc.scrollTo(c);
+                return;
+            }
+        }
+    }
+
+    static String describe(io.wispforest.owo.ui.component.ButtonComponent b) {
+        return b == null ? "missing" : "(" + b.getX() + "," + b.getY() + " " + b.getWidth() + "w)";
+    }
+
+    /** This player's side effects on the integrated server (SideEffects.describe()), or "?". */
+    static String serverSideEffects() {
+        try {
+            Object s = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.util.SideEffects")
+                    .getMethod("of", String.class).invoke(null, MC.player.getUuidAsString());
+            return (String) s.getClass().getMethod("describe").invoke(s);
+        } catch (Throwable t) {
+            return "?";
+        }
+    }
+
+    /** world.properties_panel: the time before it, and whether it opened the right dock. */
+    static long worldTimeBefore = 0L;
 
     static void add(List<Case> CASES) {
         // 9i) S2C 선택영역 동기화 — 서버에서만 바뀐 선택이 클라 EditorState 에 반영되는지.

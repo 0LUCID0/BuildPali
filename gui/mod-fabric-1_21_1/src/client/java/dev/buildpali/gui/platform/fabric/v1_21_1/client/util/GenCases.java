@@ -14,6 +14,11 @@ import net.minecraft.util.math.Direction;
 import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessFiles.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessLight.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessPlayer.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessUi.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessWorld.*;
 
 /**
  * Editor harness cases: Generators (vanilla features, ores, recipes, terrain) and the biome panel.
@@ -23,6 +28,45 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorIntera
 final class GenCases {
 
     private GenCases() {}
+
+    /** gen.vanilla_structure: snow blocks around the chunk before and after the igloo. */
+    static final int[] iglooSnow = new int[2];
+    /** gen.ores_in_stone: the box under region 148, and ore/dirt counts before, after, after undo. */
+    static BlockPos[] oresBox = null;
+    static final int[] oresCounts = new int[5];
+    static int oresStep = 0;
+    /** gen.ores_in_stone: stone, dirt and ore cells in its box before the case (natural terrain in a new world). */
+    static final int[] oresBase = new int[3];
+
+    static int countOres(BlockPos[] box) {
+        return onServer(server -> {
+            var world = server.getOverworld();
+            int n = 0;
+            for (BlockPos p : BlockPos.iterate(box[0], box[1])) {
+                if (Registries.BLOCK.getId(world.getBlockState(p).getBlock()).getPath().endsWith("_ore")) n++;
+            }
+            return n;
+        }, -1);
+    }
+    /** gen.heightmap_image_and_brush: the generated column heights, west to east. */
+    static String heightmapColumns = "";
+
+    /** Snow blocks (server side) in the 3×3 chunks around {@code pos}'s chunk, full height. */
+    static int snowAroundChunk(BlockPos pos) {
+        return onServer(server -> {
+            var world = server.getOverworld();
+            int cx = pos.getX() >> 4, cz = pos.getZ() >> 4, n = 0;
+            BlockPos.Mutable at = new BlockPos.Mutable();
+            for (int x = (cx - 1) << 4; x < (cx + 2) << 4; x++)
+                for (int z = (cz - 1) << 4; z < (cz + 2) << 4; z++)
+                    for (int y = world.getBottomY(); y < world.getTopY(); y++)
+                        if (world.getBlockState(at.set(x, y, z)).isOf(Blocks.SNOW_BLOCK)) n++;
+            return n;
+        }, -1);
+    }
+
+    /** The way the player looked when gen.recipe_arch_wall built (arches and walls follow it). */
+    static String recipeFacing = "north";
 
     static void add(List<Case> CASES) {
         // 바이옴 패널 — 바이옴 도구가 늘 plains 로만 켜졌다(고를 곳이 없었다). 오른쪽 도크의 바이옴
@@ -148,7 +192,7 @@ final class GenCases {
         // FastAsyncWorldEdit 의 //img — 그림을 콘크리트·양털·테라코타로. 빨강·파랑/흰색·투명 2×2 그림을 벽으로 세우면
         //     블록은 셋(투명은 비움)이고 각각 빨강·파랑·흰 계열이다.
         CASES.add(new Case("gen.image_in_blocks", 159,
-            EditorInteractionTestHarness::writeColourPng,
+            HarnessFiles::writeColourPng,
             () -> teleportLooking(regionMin(159).add(5, 3, 2), 0f, 0f),
             () -> runCommand("gen image bp_test_colour 2 wall"),
             () -> playerNear(regionMin(159).add(5, 3, 2), 1.5),

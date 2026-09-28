@@ -1,5 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.command.CommandOutput;
+import net.minecraft.text.Text;
+
 import dev.buildpali.gui.integration.CommandBuilder;
 import dev.buildpali.gui.integration.SystemCommandHelper;
 import dev.buildpali.gui.integration.ShapeCommandHelper;
@@ -21,6 +25,11 @@ import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
 import net.minecraft.server.command.ServerCommandSource;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessFiles.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessLight.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessPlayer.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessUi.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessWorld.*;
 
 /**
  * Editor harness cases: The command tree: every GUI button's command parses, refusals, and help covering every command.
@@ -30,6 +39,91 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorIntera
 final class CommandCases {
 
     private CommandCases() {}
+
+    /** help.covers_every_command: the pages read (by address), the ones still to read, and the page that first linked each. */
+    static final java.util.Map<String, HelpPage> helpPages = new java.util.LinkedHashMap<>();
+    static final java.util.ArrayDeque<String> helpQueue = new java.util.ArrayDeque<>();
+    static final java.util.Map<String, String> helpFrom = new java.util.HashMap<>();
+
+    /** help.bare_equals_help: the commands asked, and each one's lines and links. */
+    static final List<String> pageCmds = new ArrayList<>();
+    static final java.util.Map<String, List<String>> pageOut = new java.util.LinkedHashMap<>();
+    static final java.util.Map<String, List<ChatLink>> pageLinks = new java.util.LinkedHashMap<>();
+    static int pageIdx = 0;
+    static int pageMark = 0;
+    static int pageSeen = 0;
+    static int pageWait = 0;
+
+    /**
+     * One step of reading pages: runs the next of {@link #pageCmds}, and once its lines have stopped coming (or after
+     * 12 polls) keeps them in {@link #pageOut} and their links in {@link #pageLinks}. True when every one is in.
+     */
+    static boolean capturePages() {
+        if (pageIdx >= pageCmds.size()) return true;
+        if (pageWait == 0) {
+            pageMark = CHAT.size();
+            pageSeen = pageMark;
+            runCommand(pageCmds.get(pageIdx));
+        }
+        int now = CHAT.size();
+        boolean settled = now > pageMark && now == pageSeen;
+        pageSeen = now;
+        if (!settled && ++pageWait < 12) return false;
+        synchronized (CHAT) {
+            pageOut.put(pageCmds.get(pageIdx), new ArrayList<>(CHAT.subList(pageMark, now)));
+            List<ChatLink> links = new ArrayList<>();
+            for (List<ChatLink> l : CHAT_LINKS.subList(pageMark, now)) links.addAll(l);
+            pageLinks.put(pageCmds.get(pageIdx), links);
+        }
+        pageIdx++;
+        pageWait = 0;
+        return pageIdx >= pageCmds.size();
+    }
+
+    /** Core's rule for option words (clip paste -a, util fast on): an option of the command before it, so no page. */
+    static boolean isOptionWord(int index, String word) {
+        try {
+            return (Boolean) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands")
+                .getMethod("isOptionWord", int.class, String.class).invoke(null, index, word);
+        } catch (ReflectiveOperationException e) {
+            return index >= 2 && (word.startsWith("-") || java.util.Set.of("on", "off", "all", "confirm", "reset", "unlimited").contains(word));
+        }
+    }
+
+    /** One of core's help reports (flowProblems, flowCoverage) for {@code source}; on the server thread. */
+    @SuppressWarnings("unchecked")
+    static List<String> helpReport(ServerCommandSource source, String method) {
+        try {
+            return (List<String>) Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.command.categories.HelpCommands")
+                .getMethod(method, ServerCommandSource.class).invoke(null, source);
+        } catch (ReflectiveOperationException e) {
+            return List.of("? " + method + ": " + e);
+        }
+    }
+
+    /** One help page as the player would get it: its lines and links. */
+    record HelpPage(List<String> lines, List<ChatLink> links) {}
+
+    /** /bp help {@code address}, run for the player on the server with its answer kept here instead of sent. */
+    static HelpPage renderHelp(MinecraftServer server, String address) {
+        ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
+        List<Text> got = new ArrayList<>();
+        if (sp == null) return new HelpPage(List.of(), List.of());
+        var output = new CommandOutput() {
+            @Override public void sendMessage(Text message) { got.add(message); }
+            @Override public boolean shouldReceiveFeedback() { return true; }
+            @Override public boolean shouldTrackOutput() { return true; }
+            @Override public boolean shouldBroadcastConsoleToOps() { return false; }
+        };
+        server.getCommandManager().executeWithPrefix(sp.getCommandSource().withOutput(output), address.isEmpty() ? "/bp help" : "/bp help " + address);
+        List<String> lines = new ArrayList<>();
+        List<ChatLink> links = new ArrayList<>();
+        for (Text t : got) {
+            lines.add(t.getString());
+            links.addAll(linksOf(t));
+        }
+        return new HelpPage(lines, links);
+    }
 
     static void add(List<Case> CASES) {
         // 명령 경로 — 도움말/WorldEdit 프리셋이 안내하는 경로가 실제로 파싱되는지.
@@ -527,7 +621,7 @@ final class CommandCases {
                 pageCmds.add("help util filling");
             },
             () -> { },
-            EditorInteractionTestHarness::capturePages,
+            CommandCases::capturePages,
             () -> {
                 List<String> cats = new ArrayList<>();
                 for (String c : pageCmds) if (!c.isEmpty() && !c.contains(" ") && !c.equals("help")) cats.add(c);

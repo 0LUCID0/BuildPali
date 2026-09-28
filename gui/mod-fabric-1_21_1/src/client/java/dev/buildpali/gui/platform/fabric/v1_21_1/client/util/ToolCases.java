@@ -1,5 +1,7 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.tab.TabManager;
+
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
 import net.minecraft.registry.RegistryKey;
@@ -26,6 +28,11 @@ import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessFiles.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessLight.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessPlayer.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessUi.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessWorld.*;
 
 /**
  * Editor harness cases: Bound tools, far clicks, wand and the tool panel.
@@ -35,6 +42,128 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorIntera
 final class ToolCases {
 
     private ToolCases() {}
+
+    static boolean clentArmed = false;
+    /** tool.modelling_surfaces: the Catmull-Rom control net. */
+    static java.util.List<BlockPos> modellingNet = java.util.List.of();
+    /** tool.range_tracemask: the step the per-tick stepper is on (-1: waiting for the setup). */
+    static int traceStep = -1;
+    /** tool.stacker: ticks since the first click (-1: not yet clicked). */
+    static int stackerClickTick = -1;
+
+    /**
+     * Who could take a click at (x, y) on the editor screen: the owo component chain under
+     * it and every legacy dock panel whose bounds contain it. Diagnostics only.
+     */
+    static String whatIsUnder(double x, double y) {
+        StringBuilder sb = new StringBuilder();
+        try {
+            var f = io.wispforest.owo.ui.base.BaseOwoScreen.class.getDeclaredField("uiAdapter");
+            f.setAccessible(true);
+            var adapter = (io.wispforest.owo.ui.core.OwoUIAdapter<?>) f.get(MC.currentScreen);
+            io.wispforest.owo.ui.core.Component c = adapter.rootComponent;
+            sb.append("owo[");
+            for (int depth = 0; c != null && depth < 24; depth++) {
+                sb.append(c.getClass().getSimpleName());
+                if (c.id() != null) sb.append('#').append(c.id());
+                sb.append('>');
+                if (!(c instanceof io.wispforest.owo.ui.core.ParentComponent pc)) break;
+                io.wispforest.owo.ui.core.Component next = pc.childAt((int) x, (int) y);
+                if (next == null || next == c) break;
+                c = next;
+            }
+            sb.append(']');
+        } catch (Throwable t) {
+            sb.append("owo?").append(t.getClass().getSimpleName());
+        }
+        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) try {
+            TabManager[] managers = scr.getAllTabManagers();
+            sb.append(" legacy[");
+            if (managers != null) for (TabManager m : managers) {
+                if (m == null) continue;
+                var panel = m.getActivePanel();
+                if (panel != null && panel.isMouseOver(x, y)) {
+                    sb.append(panel.panelType).append('@').append(panel.x).append(',').append(panel.y)
+                      .append(' ').append(panel.width).append('x').append(panel.height).append(';');
+                }
+            }
+            sb.append(']');
+        } catch (Throwable t) {
+            sb.append(" legacy?").append(t.getClass().getSimpleName()).append(':').append(t.getMessage());
+        }
+        return sb.toString();
+    }
+
+    /** Where the far-click cases stand: 12 up and 14 back from their target, ~15 blocks away. */
+    static BlockPos farStand(int region) {
+        return regionMin(region).add(6, 12, -8);
+    }
+
+    static BlockPos farTarget(int region) {
+        return regionMin(region).add(6, 8, 6);
+    }
+
+    /** Teleports to {@link #farStand} looking straight at the centre of {@link #farTarget}. */
+    static void standFarLookingAt(int region) {
+        BlockPos stand = farStand(region), target = farTarget(region);
+        double ex = stand.getX() + 0.5, ey = stand.getY() + 1.62, ez = stand.getZ() + 0.5;   // eye
+        double dx = target.getX() + 0.5 - ex, dy = target.getY() + 0.5 - ey, dz = target.getZ() + 0.5 - ez;
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+        farAim = new float[]{yaw, pitch};
+        teleportLooking(stand, yaw, pitch);
+    }
+
+    /** The aim of the last {@link #standFarLookingAt}. */
+    static float[] farAim = {0f, 0f};
+
+    /**
+     * Turns the client player to that aim, as a player looking at the block would: the item-use
+     * packet sends the client's own rotation, which the editor camera may have left elsewhere.
+     */
+    static void faceFarAim() {
+        MC.player.setYaw(farAim[0]);
+        MC.player.setPitch(farAim[1]);
+    }
+
+    /** The teleport has landed (the far clicks trace from where the server thinks we stand). */
+    static boolean standingFar(int region) {
+        BlockPos stand = farStand(region);
+        return MC.player != null && MC.player.getBlockPos().getSquaredDistance(stand) <= 2;
+    }
+
+    static boolean toolsAttackCancelled;
+    /** The screen the tool cases closed (the editor), put back when they end. */
+    static net.minecraft.client.gui.screen.Screen toolsScreenWas;
+    static int sculptFiredBefore, sculptFired;
+
+    /**
+     * A 7x7 stone floor one above the region's bottom, the player 2 above its near edge looking at
+     * its centre (r + 6,1,6) from within reach, no screen open.
+     */
+    static void toolsPrep(int idx) {
+        BlockPos r = regionMin(idx);
+        toolsScreenWas = MC.currentScreen;
+        MC.setScreen(null);
+        GuiEditorPackets.selectPos(1, r.add(3, 1, 3));
+        GuiEditorPackets.selectPos(2, r.add(9, 1, 9));
+        GuiEditorPackets.op("set", "stone");
+        BlockPos stand = r.add(6, 3, 3), target = r.add(6, 1, 6);
+        double ex = stand.getX() + 0.5, ey = stand.getY() + 1.62, ez = stand.getZ() + 0.5;
+        double dx = target.getX() + 0.5 - ex, dy = target.getY() + 1.0 - ey, dz = target.getZ() + 0.5 - ez;
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+        teleportLooking(stand, yaw, pitch);
+        MC.player.setYaw(yaw);
+        MC.player.setPitch(pitch);
+    }
+
+    /** tool.biome_paint_undo: the biome before the paint, and whether the client saw the desert. */
+    static String biomeBefore = "?";
+    static boolean biomeClientSaw = false;
+
+    /** What tool.paste_place_click's click did, for its failure message. */
+    static String placeDiag = "";
 
     static void add(List<Case> CASES) {
         // 8) 나무 심기 (positional gen)  — soft assert (성장 랜덤/비동기 가능)

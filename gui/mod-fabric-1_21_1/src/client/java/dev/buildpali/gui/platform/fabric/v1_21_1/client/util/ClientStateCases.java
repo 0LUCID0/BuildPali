@@ -1,5 +1,10 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.block.MushroomBlock;
+import net.minecraft.registry.Registries;
+import net.minecraft.state.property.BooleanProperty;
+
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
@@ -25,6 +30,11 @@ import net.minecraft.util.math.Vec3d;
 import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessFiles.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessLight.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessPlayer.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessUi.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessWorld.*;
 
 /**
  * Editor harness cases: Chat feedback, client-side editor state and the server's capability answers.
@@ -34,6 +44,46 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorIntera
 final class ClientStateCases {
 
     private ClientStateCases() {}
+
+    static double noclipMoved = -1;
+
+    /** chat.pos_feedback_order: where its messages start, its step, and what each step saw. */
+    static int orderMark = 0, orderBarMark = 0, orderStep = 0, orderWait = 0;
+    static long orderT0;
+    static String orderTyped = "", orderRun = "", orderTrail = "";
+    static boolean orderTypedOk, orderRunOk, orderTrailOk;
+
+    /** A wand click setting pos1 ({@code first}) or pos2, the way the wand does it. On the server thread. */
+    static void wandClick(MinecraftServer sv, BlockPos p, boolean first) throws ReflectiveOperationException {
+        ServerPlayerEntity sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
+        Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.event.WandEventHandler")
+            .getMethod("setPosition", ServerPlayerEntity.class, BlockPos.class, boolean.class).invoke(null, sp, p, first);
+    }
+
+    /** A position as "Pos1 set" writes it. */
+    static String spaced(BlockPos p) {
+        return p.getX() + ", " + p.getY() + ", " + p.getZ();
+    }
+
+    /** capabilities case: the player's block reach before and with Infinite Reach. */
+    static double capReachBefore = -1, capReachOn = -1;
+
+    /** Which horizontal cap faces of the mushroom block at {@code pos} are on ("east", "north+west", ...). */
+    static String mushroomFaces(BlockPos pos) {
+        var st = MC.world.getBlockState(pos);
+        if (!(st.getBlock() instanceof MushroomBlock)) {
+            return Registries.BLOCK.getId(st.getBlock()).toString();
+        }
+        StringBuilder sb = new StringBuilder();
+        String[] names = {"north", "east", "south", "west"};
+        BooleanProperty[] props = {
+            Properties.NORTH, Properties.EAST,
+            Properties.SOUTH, Properties.WEST};
+        for (int i = 0; i < 4; i++) {
+            if (st.get(props[i])) sb.append(sb.length() == 0 ? "" : "+").append(names[i]);
+        }
+        return sb.length() == 0 ? "none" : sb.toString();
+    }
 
     static void add(List<Case> CASES) {
         // 9w) 블록 상태 보존 — 방향 있는 블록을 set 으로 놓고, 복사해 옆에 붙여넣는다.

@@ -1,5 +1,9 @@
 package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
 
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.util.ScreenshotRecorder;
+import java.util.ArrayList;
+
 import dev.buildpali.gui.integration.EditCommandHelper;
 import dev.buildpali.gui.integration.GuiEditorPackets;
 import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
@@ -29,6 +33,11 @@ import net.minecraft.util.math.Vec3d;
 import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessFiles.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessLight.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessPlayer.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessUi.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessWorld.*;
 
 /**
  * Editor harness cases: Editor UI: panels, modals, settings, keys, window resize, palette, hotbar history, annotations.
@@ -38,6 +47,309 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorIntera
 final class UiCases {
 
     private UiCases() {}
+
+    static String styleBefore = "", styleExported = "", styleImportError = "";
+    static int styleMagentaBefore = -1, styleMagentaSet = -1, styleMagentaReset = -1, styleMagentaImported = -1;
+    static int styleStep = 0, styleBright = -1;
+    static boolean styleLightButton = false, stylePresetLight = false;
+    static String styleSaved = "";
+    static int rebuildStarted = -1, rebuildMidClient = -1, rebuildMidServer = -1;
+    static boolean rebuildTopHidden = false;
+
+    static String aiKeyResult = "FAIL not run";
+
+    /** Every component under {@code root}. */
+    static java.util.List<io.wispforest.owo.ui.core.Component> descendants(io.wispforest.owo.ui.core.Component root) {
+        java.util.List<io.wispforest.owo.ui.core.Component> out = new java.util.ArrayList<>();
+        java.util.ArrayDeque<io.wispforest.owo.ui.core.Component> todo = new java.util.ArrayDeque<>();
+        todo.add(root);
+        while (!todo.isEmpty()) {
+            var c = todo.poll();
+            out.add(c);
+            if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) todo.addAll(pc.children());
+        }
+        return out;
+    }
+
+    static io.wispforest.owo.ui.component.ButtonComponent buttonUnder(io.wispforest.owo.ui.core.Component root, String part) {
+        for (var c : descendants(root)) {
+            if (c instanceof io.wispforest.owo.ui.component.ButtonComponent b && b.getMessage().getString().contains(part)) return b;
+        }
+        return null;
+    }
+
+    static byte[] readOrNull(java.nio.file.Path f) {
+        try {
+            return java.nio.file.Files.exists(f) ? java.nio.file.Files.readAllBytes(f) : null;
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
+    static void putBack(java.nio.file.Path f, byte[] was) {
+        try {
+            if (was == null) java.nio.file.Files.deleteIfExists(f);
+            else java.nio.file.Files.write(f, was);
+        } catch (java.io.IOException e) {
+            LOGGER.warn("[EditorTest] could not restore {}: {}", f, e.toString());
+        }
+    }
+
+    /**
+     * settings.ai_provider_key: the real AI settings panel, built off screen, driven through its
+     * provider list and key box; the files it writes are put back afterwards.
+     */
+    static String aiProviderKeyCheck() {
+        var aiFile = java.nio.file.Paths.get("config", "buildpali", "ai", "config.json");
+        var editorFile = java.nio.file.Paths.get("config", "buildpali-editor-settings.json");
+        byte[] aiWas = readOrNull(aiFile), editorWas = readOrNull(editorFile);
+        var st = EditorState.get();
+        int providerWas = st.selectedAiModel;
+        boolean localWas = st.useLocalLlm;
+        String urlWas = st.aiBaseUrl, modelWas = st.aiModel, keyWas = st.aiApiKey, localUrlWas = st.localLlmUrl;
+        StringBuilder bad = new StringBuilder();
+        try {
+            var panel = new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AiAgentSettingsPanel().buildPanel(null);
+            // the provider list: open it, pick Claude
+            var list = buttonUnder(panel, "\u25be");
+            if (list == null) return "FAIL no provider list";
+            list.onPress();
+            var claude = buttonUnder(panel, net.minecraft.text.Text.translatable("gui.settings.ai.model.opt2").getString());
+            if (claude == null) return "FAIL no Claude entry in the provider list";
+            claude.onPress();
+            // the key box: the empty text box the cloud rows show
+            io.wispforest.owo.ui.component.TextBoxComponent keyBox = null;
+            for (var c : descendants(panel)) {
+                if (c instanceof io.wispforest.owo.ui.component.TextBoxComponent tb && tb.getText().isEmpty()) { keyBox = tb; break; }
+            }
+            if (keyBox == null) return "FAIL no key box after picking Claude";
+            String key = "sk-ant-api03-" + "x".repeat(91) + "TAIL";   // 108 characters
+            keyBox.setText(key);
+            String typed = keyBox.getText();
+            if (!typed.equals(key)) bad.append(" key box kept ").append(typed.length()).append(" of ").append(key.length()).append(" characters;");
+            var ai = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(aiFile)).getAsJsonObject();
+            if (!key.equals(ai.get("openAiApiKey").getAsString())) bad.append(" AI config key differs;");
+            if (!ai.get("baseUrl").getAsString().equals("https://api.anthropic.com/v1/chat/completions")) bad.append(" baseUrl ").append(ai.get("baseUrl")).append(';');
+            if (!ai.has("model") || !ai.get("model").getAsString().startsWith("claude-")) bad.append(" model ").append(ai.get("model")).append(';');
+            if (ai.get("useLocalLlm").getAsBoolean()) bad.append(" still local;");
+            // an emptied box keeps the saved key
+            keyBox.setText("");
+            var ai2 = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(aiFile)).getAsJsonObject();
+            if (!key.equals(ai2.get("openAiApiKey").getAsString())) bad.append(" emptying the box wiped the key;");
+            // the editor's own settings file never holds it
+            dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.saveSettings();
+            if (java.nio.file.Files.readString(editorFile).contains("TAIL")) bad.append(" the editor settings file holds the key;");
+            // a bare local host gets its chat path
+            String ollama = dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.localEndpoint("http://localhost:11434");
+            String lmStudio = dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.localEndpoint("http://localhost:1234/");
+            String given = dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.localEndpoint("http://box:8080/api/chat");
+            if (!ollama.equals("http://localhost:11434/api/chat") || !lmStudio.equals("http://localhost:1234/v1/chat/completions")
+                    || !given.equals("http://box:8080/api/chat")) {
+                bad.append(" local endpoints ").append(ollama).append(", ").append(lmStudio).append(", ").append(given).append(';');
+            }
+            return bad.length() == 0
+                ? "PASS picking Claude set the Anthropic endpoint and a claude- model; the 108-character key went whole into"
+                    + " the AI config, stayed when the box was emptied, and isn't in the editor settings file; bare local hosts"
+                    + " get /api/chat (Ollama) or /v1/chat/completions (LM Studio)"
+                : "FAIL" + bad;
+        } catch (Throwable t) {
+            return "FAIL " + t;
+        } finally {
+            st.selectedAiModel = providerWas;
+            st.useLocalLlm = localWas;
+            st.aiBaseUrl = urlWas;
+            st.aiModel = modelWas;
+            st.aiApiKey = keyWas;
+            st.localLlmUrl = localUrlWas;
+            putBack(aiFile, aiWas);
+            putBack(editorFile, editorWas);
+        }
+    }
+
+    static String settingsApplyResult = "";
+    static byte[] coreConfigWas;
+    static int historyMaxWas;
+
+    /**
+     * settings.pages_apply, first step: every settings page builds; the building page's history
+     * limit is changed through the same sync the page uses (the file is put back in the verify).
+     */
+    static String settingsPagesCheck() {
+        StringBuilder bad = new StringBuilder();
+        Object[] pages = {
+            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.KeybindingsSettingsPanel(),
+            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.UiThemeSettingsPanel(),
+            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.CameraSettingsPanel(),
+            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.BuildingSettingsPanel(),
+            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AiAgentSettingsPanel(),
+            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.PerformanceSettingsPanel(),
+            new dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.ModuleInfoSettingsPanel(i -> { })};
+        int built = 0;
+        for (Object page : pages) {
+            try {
+                var root = ((dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.SettingsCategoryPanel) page).buildPanel(null);
+                if (descendants(root).size() > 1) built++;
+                else bad.append(' ').append(page.getClass().getSimpleName()).append(" is empty;");
+            } catch (Throwable t) {
+                bad.append(' ').append(page.getClass().getSimpleName()).append(" threw ").append(t).append(';');
+            }
+        }
+        var core = java.nio.file.Paths.get("config", "buildpali-core.json");
+        coreConfigWas = readOrNull(core);
+        var st = EditorState.get();
+        historyMaxWas = st.historyMaxSize;
+        st.historyMaxSize = 37;
+        dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.syncWithCoreBackend(st);
+        try {
+            if (!java.nio.file.Files.readString(core).contains("\"historyMaxSize\": 37")) bad.append(" the core config file doesn't say 37;");
+        } catch (java.io.IOException e) {
+            bad.append(" no core config file;");
+        }
+        return bad.length() == 0 ? "PASS built " + built + " of " + pages.length + " pages" : "FAIL" + bad;
+    }
+
+    /** settings.pages_apply, last step: the server reads 37 after the reload; then all is put back. */
+    static String settingsApplyVerify() {
+        Integer onServer = onServer(sv -> {
+            try {
+                Object cfg = Class.forName("dev.buildpali.core.platform.fabric.v1_21_1.BuildPaliCoreFabricMod").getMethod("getConfig").invoke(null);
+                return (Integer) cfg.getClass().getMethod("getHistoryMaxSize").invoke(cfg);
+            } catch (Throwable t) {
+                return -1;
+            }
+        }, -1);
+        EditorState.get().historyMaxSize = historyMaxWas;
+        putBack(java.nio.file.Paths.get("config", "buildpali-core.json"), coreConfigWas);
+        runCommand("sys reload");   // the server back on the restored file
+        boolean pagesOk = settingsApplyResult.startsWith("PASS");
+        return pagesOk && onServer == 37
+            ? settingsApplyResult + "; a changed history limit went to buildpali-core.json and, after the automatic"
+                + " /bp sys reload, the server's config reads 37"
+            : "FAIL pages: " + settingsApplyResult + "; server history limit " + onServer + " (want 37)";
+    }
+
+    static String hotbarHistoryResult = "FAIL not run";
+
+    /** creative.hotbar_history: BlockHistoryManager's hotbar snapshots, with the game loaded. */
+    static String hotbarHistoryCheck() {
+        try {
+            var m = new dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.BlockHistoryManager();
+            net.minecraft.item.ItemStack E = net.minecraft.item.ItemStack.EMPTY;
+            StringBuilder bad = new StringBuilder();
+            if (m.canUndo() || m.canRedo()) bad.append(" undo/redo before any snapshot;");
+            m.saveHotbarSnapshot(new net.minecraft.item.ItemStack[]{E, null}, "Initial");
+            if (m.getHotbarSnapshotCount() != 1 || m.canUndo()) bad.append(" first snapshot;");
+            m.saveHotbarSnapshot(new net.minecraft.item.ItemStack[]{null, E}, "Modified 1");
+            if (!m.canUndo() || m.canRedo()) bad.append(" second snapshot;");
+            var back = m.undoHotbar();
+            if (back == null || !"Initial".equals(back.description) || !m.canRedo()) bad.append(" undo;");
+            var fwd = m.redoHotbar();
+            if (fwd == null || !"Modified 1".equals(fwd.description)) bad.append(" redo;");
+            m.undoHotbar();
+            m.saveHotbarSnapshot(new net.minecraft.item.ItemStack[]{E, E}, "Branch 2");
+            if (m.getHotbarSnapshotCount() != 2 || m.canRedo() || !"Branch 2".equals(m.getCurrentSnapshot().description)) {
+                bad.append(" a snapshot after undo didn't cut the redo branch;");
+            }
+            var snap = new dev.buildpali.gui.platform.fabric.v1_21_1.client.creative.BlockHistoryManager.HotbarSnapshot(
+                new net.minecraft.item.ItemStack[]{E, null}, "Test");
+            net.minecraft.item.ItemStack[] target = new net.minecraft.item.ItemStack[2];
+            snap.restore(target);
+            if (target[0] != E || target[1] != E) bad.append(" restore left ").append(java.util.Arrays.toString(target)).append(';');
+            snap.restore(null);
+            m.recordUsage(net.minecraft.block.Blocks.STONE, "placed");
+            m.clearHistory();
+            m.clearHotbarHistory();
+            if (!m.getAllHistory().isEmpty() || m.getHotbarSnapshotCount() != 0 || m.getCurrentSnapshot() != null) bad.append(" clear;");
+            return bad.length() == 0
+                ? "PASS hotbar snapshots save, undo, redo and cut the redo branch; restore fills nulls with EMPTY and takes"
+                    + " a null target; clearing empties both histories"
+                : "FAIL" + bad;
+        } catch (Throwable t) {
+            return "FAIL " + t;
+        }
+    }
+
+    static boolean annotCamWas;
+    static String resizeResult = "";
+    static int[] resizeWas = {0, 0};
+    static String resizeCollapsed;
+    static Object resizeModalBefore;
+
+    /** The settings modal open on the editor screen, or null. */
+    static dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal openSettings() {
+        if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return null;
+        return scr.getModalCoordinator().getSettingsModal();
+    }
+
+    static int settingsPage(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal modal) {
+        return modal == null ? -1 : modal.selectedCategory();
+    }
+
+    static Object modalOverlayBefore;
+    static int modalScaleWas;
+
+    /** The export modal's backdrop on the editor screen, or null. */
+    static io.wispforest.owo.ui.container.FlowLayout exportOverlay() {
+        if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return null;
+        // through the getters, not reflection: a private-field lookup found nothing once the coordinator was split
+        // (the overlay had moved to another coordinator) and the case reported the modal "closed"
+        return scr.getModalCoordinator().tools().getExportOverlay();
+    }
+    /** views.saved_view_round_trip: 0 = going to A, 1 = saved and going to B, 2 = at B. */
+    static int viewPhase = 0;
+    static boolean viewSaved = false;
+
+    /** annotations.pin_and_draw: the frame with the note showing; the cloud setting it turned off. */
+    static int[] annotShot = null;
+    static CloudRenderMode cloudsBefore = CloudRenderMode.FANCY;
+
+    /** The current frame's pixels (ABGR), optionally saved as {@code file}; null if it failed. */
+    /**
+     * The share (percent) of the right dock's background showing magenta, or (bright) near-white —
+     * sampled from a screenshot, below the header and above the status bar. Magenta has red and
+     * blue high and green low, so the pixel byte order doesn't matter.
+     */
+    static int dockShare(boolean bright) {
+        if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return -1;
+        int[] px = grabPixels(null);
+        int fw = MC.getFramebuffer().textureWidth, fh = MC.getFramebuffer().textureHeight;
+        if (px == null || px.length != fw * fh) return -1;
+        double k = fw / (double) scr.width;
+        int x0 = (int) ((scr.width - scr.getRightReservedWidth() + 3) * k), x1 = (int) ((scr.width - 3) * k);
+        int y0 = (int) (40 * k), y1 = (int) ((scr.height - 24) * k);
+        int n = 0, hit = 0;
+        for (int y = y0; y < y1; y += 3) for (int x = x0; x < x1; x += 3) {
+            int c = px[y * fw + x];
+            int lo = c & 0xFF, mid = (c >> 8) & 0xFF, hi = (c >> 16) & 0xFF;
+            n++;
+            if (bright ? (lo > 200 && mid > 190 && hi > 180) : (lo > 170 && hi > 170 && mid < 90)) hit++;
+        }
+        return n == 0 ? -1 : hit * 100 / n;
+    }
+
+    static int[] grabPixels(String file) {
+        try {
+            NativeImage img = ScreenshotRecorder.takeScreenshot(MC.getFramebuffer());
+            int w = img.getWidth(), hgt = img.getHeight();
+            int[] px = new int[w * hgt];
+            for (int y = 0; y < hgt; y++) for (int x = 0; x < w; x++) px[y * w + x] = img.getColor(x, y);
+            if (file != null) img.writeTo(new File(file));
+            img.close();
+            return px;
+        } catch (Throwable t) {
+            LOGGER.warn("[EditorTest] frame grab failed: {}", t.toString());
+            return null;
+        }
+    }
+
+    /** Presses a key on the open editor screen, as the keyboard would. */
+    static void pressKey(int keyCode, int modifiers) {
+        if (MC.currentScreen == null) {
+            LOGGER.warn("[EditorTest] no screen open for key {}", keyCode);
+            return;
+        }
+        MC.currentScreen.keyPressed(keyCode, 0, modifiers);
+    }
 
     static void add(List<Case> CASES) {
         // 마스크 패널 — "설정" 버튼이 /bp edit mask 를 채팅 글로 보내 아무 일도 없었다(경로도 없었다).

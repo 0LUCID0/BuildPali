@@ -14,6 +14,11 @@ import net.minecraft.util.math.Vec3d;
 import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessFiles.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessLight.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessPlayer.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessUi.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessWorld.*;
 
 /**
  * Editor harness cases: Clipboard copy/paste, transforms and clipboard history.
@@ -23,6 +28,33 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorIntera
 final class ClipboardCases {
 
     private ClipboardCases() {}
+
+    static boolean clipModalListed = false;
+    static int clipGhostAfterSelect = -1;
+
+    /** clip.lazycopy_reads_at_paste: the stepper. */
+    static int lazyStep = 0;
+
+    /** clipboard.copy_paste: ticks since the copy (0 = not yet copied). */
+    static int copyStep = 0;
+
+    /** An owo button on the editor screen whose label contains {@code part}, or null. */
+    static io.wispforest.owo.ui.component.ButtonComponent findButtonContaining(String part) {
+        try {
+            var f = io.wispforest.owo.ui.base.BaseOwoScreen.class.getDeclaredField("uiAdapter");
+            f.setAccessible(true);
+            var adapter = (io.wispforest.owo.ui.core.OwoUIAdapter<?>) f.get(MC.currentScreen);
+            java.util.ArrayDeque<io.wispforest.owo.ui.core.Component> todo = new java.util.ArrayDeque<>();
+            todo.add(adapter.rootComponent);
+            while (!todo.isEmpty()) {
+                var c = todo.poll();
+                if (c instanceof io.wispforest.owo.ui.component.ButtonComponent b
+                        && b.getMessage().getString().contains(part)) return b;
+                if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) todo.addAll(pc.children());
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
 
     static void add(List<Case> CASES) {
         // 9k) 클립보드 엔진 — copy 가 실제로 월드를 읽고, paste 가 그걸 다시 쓰는지.

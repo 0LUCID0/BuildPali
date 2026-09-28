@@ -10,6 +10,11 @@ import net.minecraft.state.property.Properties;
 import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessFiles.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessLight.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessPlayer.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessUi.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessWorld.*;
 
 /**
  * Editor harness cases: Brushes: shapes, masks, smoothing, blend, script and procedural brushes.
@@ -19,6 +24,35 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorIntera
 final class BrushCases {
 
     private BrushCases() {}
+
+    static int fluidWaterMid = -1;
+    static boolean fluidLoggedMid = false;
+
+    /** brush.gravity_clipboard_fall: the stepper's tick. */
+    static int gravityStep = 0;
+
+    /** brush.scroll_size: the stepper, and the hotbar slot after the two wheel-ups. */
+    static int scrollStep = 0;
+    static int scrollSlotAfter = -1;
+
+    /** brush.item_hoe_tills: ticks since the click. */
+    static int itemStep = 0;
+
+    /** brush.secondary_left_click: ticks since the left click. */
+    static int leftStep = 0;
+
+    /** The two-click brushes' stepper: ticks since their dabs began. */
+    static int dabStep = 0;
+
+    /**
+     * One GUI brush dab at each of {@code at}, every other tick (the server drops dabs closer
+     * than 40 ms apart); true a few ticks after the last.
+     */
+    static boolean dabs(BlockPos... at) {
+        int step = dabStep++;
+        if (step % 2 == 0 && step / 2 < at.length) GuiEditorPackets.applyBrush(at[step / 2], "");
+        return step >= at.length * 2 + 4;
+    }
 
     static void add(List<Case> CASES) {
         // 0) 브러시 — 구 (sphere) : configure + apply → 실제 블록 증가

@@ -16,6 +16,11 @@ import net.minecraft.util.math.Direction;
 import java.util.List;
 
 import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessFiles.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessLight.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessPlayer.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessUi.*;
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.HarnessWorld.*;
 
 /**
  * Editor harness cases: Pattern and mask syntax, FAWE extensions included.
@@ -25,6 +30,23 @@ import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorIntera
 final class PatternMaskCases {
 
     private PatternMaskCases() {}
+
+    static String weBiomeHere = "?";
+
+    /** fawe.target_stencil_pull: the stepper's tick; gold the stencil laid {white side, black side}. */
+    static int faweStep = 0;
+    static int[] faweStencil = new int[2];
+    /** fawe.blob_surface_command: the blob's size. */
+    static int faweBlob = 0;
+
+    /** fawe.lay_recursive_placer_air: lay's check and the recursive brush's. */
+    static boolean faweLay = false, faweRecursive = false;
+
+    /** pattern.biome_pattern_hotbar_mask: a block not in the hotbar, and the biomes at each stage. */
+    static String patBiomeOther = "sponge";
+    static String patBiomeBefore = "?/?";
+    static String patBiomeAfter = "?";
+    static String patBiomeUndone = "?";
 
     static void add(List<Case> CASES) {
         // WorldEdit 마스크 문법 — >stone 은 "돌 위의 블록". 예전엔 블록 이름 ">stone" 으로 읽혀
