@@ -24,6 +24,7 @@ import net.minecraft.util.Clearable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.math.ChunkSectionPos;
 import net.minecraft.world.Heightmap;
 import net.minecraft.world.LightType;
 import net.minecraft.world.chunk.ChunkSection;
@@ -177,7 +178,7 @@ class FabricBulkPlacementHelper {
                 }
             }
             bp.set(x, y, z);
-            if (wasEmpty != section.isEmpty()) light.setSectionStatus(bp, section.isEmpty());
+            if (wasEmpty != section.isEmpty()) sectionStatus(light, lighting, lightChecks, chunk, chunk.getSectionIndex(y), bp, section.isEmpty());
             if (ChunkLightProvider.needsLightUpdate(chunk, bp, old, st)) {
                 var sky = chunk.getChunkSkyLight();
                 if (st.isAir() && y + 1 >= sky.get(lx, lz)) {
@@ -223,18 +224,58 @@ class FabricBulkPlacementHelper {
         return handled;
     }
 
+    /**
+     * A section's empty/non-empty status for the light engine. Vanilla sends it and the light check in the same light
+     * cycle (both PRE_UPDATE tasks). The batched checks below arrive a cycle later (POST_UPDATE), and a section marked
+     * empty in between lost its light data before the removal of its light source ran: the source's light stayed in
+     * the neighbouring sections (ghost block light around a glowstone a fast undo removed, 898 cells, saved with the
+     * chunk). So "became empty" waits for its checks and goes just before them; "became non-empty" stays immediate.
+     */
+    private void sectionStatus(LightingProvider light, SideEffects.State lighting, LightChecks checks,
+                               WorldChunk chunk, int sectionIndex, BlockPos pos, boolean empty) {
+        if (empty && light instanceof ServerLightingProvider) {
+            if (lighting == SideEffects.State.ON) {
+                checks.emptied(chunk, sectionIndex, ChunkSectionPos.toLong(pos));
+                return;
+            }
+            if (lighting == SideEffects.State.DELAYED) {
+                DeferredLighting.addEmptied(world, chunk, sectionIndex, ChunkSectionPos.toLong(pos));
+                return;
+            }
+        }
+        light.setSectionStatus(pos, empty);
+    }
+
     private static void checkLight(LightingProvider light, long chunkKey, LightChecks checks) {
-        if (checks.size == 0) return;
+        if (checks.size == 0 && checks.emptiedCount == 0) return;
         final long[] positions = Arrays.copyOf(checks.positions, checks.size);
+        final WorldChunk[] emptiedChunks = Arrays.copyOf(checks.emptiedChunks, checks.emptiedCount);
+        final int[] emptiedIndex = Arrays.copyOf(checks.emptiedIndex, checks.emptiedCount);
+        final long[] emptiedKey = Arrays.copyOf(checks.emptiedKey, checks.emptiedCount);
         checks.size = 0;
+        checks.emptiedCount = 0;
         if (!(light instanceof ServerLightingProvider server)) {
             BlockPos.Mutable m = new BlockPos.Mutable();
             for (long p : positions) light.checkBlock(m.set(p));
             return;
         }
+        // only if still empty when sent (a later write in the batch may have filled the section again)
+        final Runnable sendEmptied = () -> {
+            for (int k = 0; k < emptiedChunks.length; k++) {
+                if (emptiedChunks[k].getSection(emptiedIndex[k]).isEmpty()) {
+                    server.setSectionStatus(ChunkSectionPos.from(emptiedKey[k]), true);
+                }
+            }
+        };
+        if (positions.length == 0) {
+            sendEmptied.run();
+            return;
+        }
         final Thread caller = Thread.currentThread();
         server.enqueue(ChunkPos.getPackedX(chunkKey), ChunkPos.getPackedZ(chunkKey)).thenRun(() -> {
             BlockPos.Mutable m = new BlockPos.Mutable();
+            // a PRE_UPDATE task of the next light cycle, whose light updates then take the checks queued below
+            sendEmptied.run();
             if (Thread.currentThread() == caller) {
                 for (long p : positions) server.checkBlock(m.set(p));
                 return;
@@ -252,10 +293,27 @@ class FabricBulkPlacementHelper {
     private static final class LightChecks {
         long[] positions = new long[256];
         int size;
+        /** Sections that became empty, sent with the checks (see sectionStatus). */
+        WorldChunk[] emptiedChunks = new WorldChunk[8];
+        int[] emptiedIndex = new int[8];
+        long[] emptiedKey = new long[8];
+        int emptiedCount;
 
         void add(long pos) {
             if (size == positions.length) positions = Arrays.copyOf(positions, size * 2);
             positions[size++] = pos;
+        }
+
+        void emptied(WorldChunk chunk, int sectionIndex, long sectionKey) {
+            for (int k = 0; k < emptiedCount; k++) if (emptiedKey[k] == sectionKey) return;
+            if (emptiedCount == emptiedKey.length) {
+                emptiedChunks = Arrays.copyOf(emptiedChunks, emptiedCount * 2);
+                emptiedIndex = Arrays.copyOf(emptiedIndex, emptiedCount * 2);
+                emptiedKey = Arrays.copyOf(emptiedKey, emptiedCount * 2);
+            }
+            emptiedChunks[emptiedCount] = chunk;
+            emptiedIndex[emptiedCount] = sectionIndex;
+            emptiedKey[emptiedCount++] = sectionKey;
         }
     }
 
@@ -318,7 +376,7 @@ class FabricBulkPlacementHelper {
         chunk.getSectionArray()[si] = filled;
         int bottom = chunk.sectionIndexToCoord(si) << 4, top = bottom + 15;
         if (old.isEmpty() != filled.isEmpty()) {
-            chunks.getLightingProvider().setSectionStatus(
+            sectionStatus(chunks.getLightingProvider(), lighting, lightChecks, chunk, si,
                 bp.set(chunk.getPos().getStartX(), bottom, chunk.getPos().getStartZ()), filled.isEmpty());
         }
         for (int h = 0; h < heightmaps.length; h++) {
@@ -393,7 +451,14 @@ class FabricBulkPlacementHelper {
         section.setBlockState(lx, ly, lz, state);
         for (Heightmap.Type type : HEIGHTMAPS) chunk.getHeightmap(type).trackUpdate(lx, y, lz, state);
         var light = world.getChunkManager().getLightingProvider();
-        if (wasEmpty != section.isEmpty()) light.setSectionStatus(bp, section.isEmpty());
+        if (wasEmpty != section.isEmpty()) {
+            // ON checks right away (same light cycle, like vanilla); DELAYED sends "empty" with its later checks
+            if (section.isEmpty() && effects.get(SideEffects.Effect.LIGHTING) == SideEffects.State.DELAYED) {
+                DeferredLighting.addEmptied(world, chunk, chunk.getSectionIndex(y), ChunkSectionPos.toLong(bp));
+            } else {
+                light.setSectionStatus(bp, section.isEmpty());
+            }
+        }
         if (ChunkLightProvider.needsLightUpdate(chunk, bp, old, state)) {
             chunk.getChunkSkyLight().isSkyLightAccessible(chunk, lx, y, lz);
             switch (effects.get(SideEffects.Effect.LIGHTING)) {
