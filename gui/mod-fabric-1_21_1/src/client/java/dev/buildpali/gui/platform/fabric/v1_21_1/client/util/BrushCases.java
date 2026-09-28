@@ -191,22 +191,28 @@ final class BrushCases {
                 GuiEditorPackets.configureBrush("blend", "stone", 3, 1, "");
                 GuiEditorPackets.applyBrush(regionMin(99).add(6, 3, 5), "");
             },
+            // Each solid cell in the sphere becomes a random pick from its 3x3x3 neighbours, so only the two seam columns
+            // (x 5 and 6) can change: 25 stone cells with a 1/3 chance each to turn dirt, 27 dirt cells with 1/3 to turn
+            // stone (about 8 and 9). The old "more than 3 on each side" failed 2.28% of correct dabs (100,000 simulated;
+            // it failed once with 2); at least 1 on each side fails 0.006%. What never varies is checked exactly: every
+            // cell outside the seam columns keeps its block.
             () -> {
                 BlockPos r = regionMin(99);
-                int stoneOnDirtSide = 0, dirtOnStoneSide = 0, other = 0, air = 0;
+                int stoneOnDirtSide = 0, dirtOnStoneSide = 0, other = 0, air = 0, changedAway = 0;
                 for (int x = 1; x <= 10; x++) for (int y = 1; y <= 5; y++) for (int z = 1; z <= 9; z++) {
                     BlockPos p = r.add(x, y, z);
                     boolean stone = serverHas(p, "minecraft:stone"), dirt = serverHas(p, "minecraft:dirt");
                     if (x >= 6 && stone) stoneOnDirtSide++;
                     if (x <= 5 && dirt) dirtOnStoneSide++;
+                    if ((x <= 4 && !stone) || (x >= 7 && !dirt)) changedAway++;
                     if (!stone && !dirt) { if (serverHas(p, "minecraft:air")) air++; else other++; }
                 }
                 boolean aboveKept = serverHas(r.add(6, 6, 5), "minecraft:air");
-                return (stoneOnDirtSide > 3 && dirtOnStoneSide > 3 && air == 0 && other == 0 && aboveKept)
+                return (stoneOnDirtSide >= 1 && dirtOnStoneSide >= 1 && changedAway == 0 && air == 0 && other == 0 && aboveKept)
                     ? "PASS the blend frayed the seam (" + stoneOnDirtSide + " stone on the dirt side, " + dirtOnStoneSide
-                        + " dirt on the stone side); nothing became air, nothing new appeared"
-                    : "FAIL stoneOnDirtSide=" + stoneOnDirtSide + " dirtOnStoneSide=" + dirtOnStoneSide + " air=" + air
-                        + " other=" + other + " airAboveKept=" + aboveKept;
+                        + " dirt on the stone side), only in the two seam columns; nothing became air, nothing new appeared"
+                    : "FAIL stoneOnDirtSide=" + stoneOnDirtSide + " dirtOnStoneSide=" + dirtOnStoneSide + " changedAwayFromSeam="
+                        + changedAway + " air=" + air + " other=" + other + " airAboveKept=" + aboveKept;
             }, 3));
 
         // 메우기 브러시 — Axiom 의 Weld. 두 겹 돌 바닥 윗겹에 난 구멍 두 개가 메워지고, 바닥 위
