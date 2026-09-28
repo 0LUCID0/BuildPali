@@ -1,0 +1,792 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
+
+import dev.buildpali.gui.integration.SystemCommandHelper;
+import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import net.minecraft.util.math.BlockPos;
+import java.io.File;
+import java.nio.file.Files;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.JobListStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.WorldRuleStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.LeverComponent;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.block.FenceBlock;
+import net.minecraft.block.RedstoneLampBlock;
+import net.minecraft.block.ScaffoldingBlock;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.FallingBlockEntity;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.registry.Registries;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.Box;
+import net.minecraft.world.GameRules;
+import net.minecraft.world.LightType;
+import java.util.List;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness.*;
+
+/**
+ * Editor harness cases: Util and sys commands, jobs, world rules and sync.
+ * <p>Cases are defined here and run in {@link EditorInteractionTestHarness#RUN_ORDER}; order matters (an
+ * undo reaches two steps past its own edits, and some cases consume what the one before left).</p>
+ */
+final class UtilCases {
+
+    private UtilCases() {}
+
+    static void add(List<Case> CASES) {
+        // 9i) S2C 선택영역 동기화 — 서버에서만 바뀐 선택이 클라 EditorState 에 반영되는지.
+        //     selectPos 는 클라에도 직접 쓰므로, 서버만 바꾸는 expand 로 확인해야 한다.
+        //     (이 경로는 core 클라 리시버의 리플렉션 패키지명이 틀려서 조용히 죽어 있었다.)
+        CASES.add(new Case("sync.selection_s2c", 18,
+            () -> selRegion(18, 1, 3),                      // pos1=min+1, pos2=min+4
+            () -> GuiEditorPackets.op("expand", 3, "up"),   // 서버에서만 위로 3 확장
+            () -> {
+                var st = EditorState.get();
+                if (st.selectionPos1 == null || st.selectionPos2 == null) return "FAIL no client selection";
+                int maxY = Math.max(st.selectionPos1.getY(), st.selectionPos2.getY());
+                int expected = regionMin(18).getY() + 4 + 3;
+                return (maxY == expected)
+                    ? "PASS client selection followed server expand (maxY=" + maxY + ")"
+                    : "FAIL maxY=" + maxY + " expected " + expected + " (S2C selection sync dead?)";
+            }, 1));
+
+        // 9m) util drain — 물을 실제로 없애는지 (명령이 "성공"만 하는 게 아니라 효과가 있는지).
+        //     util 계열은 플레이어 기준이라 해당 영역으로 이동시킨 뒤 실행한다.
+        //     물은 유리 껍질 안에 가둔다: 허공에 놓은 물은 물리로 선택영역 밖까지 흘러 나가고,
+        //     drain 이 그 흐른 물까지 지운 걸 undo 가 되살리면 원천 없는 물이 남는다
+        //     (WorldEdit 의 //set water 도 같다 — 편집기 문제가 아니라 유체 물리).
+        CASES.add(new Case("util.drain", 23,
+            () -> { selRegion(23, 2, 4); GuiEditorPackets.op("set", "glass"); },           // 5^3 shell
+            () -> {
+                selRegion(23, 3, 2);                                                        // 3^3 inside
+                GuiEditorPackets.op("set", "water");
+                teleportTo(regionMin(23).add(4, 8, 4));
+            },
+            () -> runCommand("util drain 6"),
+            () -> {
+                int water = countOf(MC, 23, "minecraft:water");
+                int glass = countOf(MC, 23, "minecraft:glass");
+                return (water == 0 && glass == 98) ? "PASS water drained to 0, glass shell (98) untouched"
+                                    : "FAIL water=" + water + " glass=" + glass + " (expected 0 / 98)";
+            }, 3));
+
+        // 9n) util replacenear — stone 을 dirt 로 실제 치환하는지
+        CASES.add(new Case("util.replacenear", 24,
+            () -> { selRegion(24, 3, 3); GuiEditorPackets.op("set", "stone"); },
+            () -> teleportTo(regionMin(24).add(5, 5, 5)),
+            () -> runCommand("util replacenear 6 stone dirt"),
+            () -> {
+                int stone = countOf(MC, 24, "minecraft:stone");
+                int dirt = countOf(MC, 24, "minecraft:dirt");
+                return (dirt > 0 && stone == 0)
+                    ? "PASS stone->dirt (dirt=" + dirt + ", stone=0)"
+                    : "FAIL stone=" + stone + " dirt=" + dirt;
+            }, 2));
+
+        // 9o) util removeabove — 머리 위 블록을 실제로 걷어내는지
+        CASES.add(new Case("util.removeabove", 25,
+            () -> { selRegion(25, 4, 2); GuiEditorPackets.op("set", "stone"); },
+            () -> teleportTo(regionMin(25).add(5, 1, 5)),
+            () -> runCommand("util removeabove 4 12"),
+            () -> {
+                int stone = countOf(MC, 25, "minecraft:stone");
+                return (stone == 0) ? "PASS ceiling removed"
+                                    : "FAIL stone=" + stone + " (removeabove had no effect)";
+            }, 2));
+
+        // 월드 속성 패널 — Axiom 처럼 시간·날씨·월드 멈추기. 패널 버튼이 보내는 패킷 그대로:
+        //     정오 → 비 → 해 멈춤. 허용 목록 밖(keepInventory)과 이상한 값은 거절돼야 한다.
+        //     끝나면 시간·날씨·규칙을 원래대로 돌린다.
+        CASES.add(new Case("world.properties_panel", 82,
+            () -> {},
+            () -> {
+                worldTimeBefore = onServer(server -> server.getOverworld().getTimeOfDay(), 0L);
+                GuiEditorPackets.world("time", "6000");
+                GuiEditorPackets.world("weather", "rain");
+                GuiEditorPackets.world("rule", "doDaylightCycle=false");
+                GuiEditorPackets.world("rule", "keepInventory=true");     // not on the list
+                GuiEditorPackets.world("time", "noon; op @a");             // not a tick count
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
+                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                }
+            },
+            () -> {
+                screenshot("editor-test-world.png");
+                // two-button rows: "noon" sits beside "sunrise" and is on screen (it used to be
+                // pushed off the dock by an expand(100) per button)
+                var sunrise = findButton(Text.translatable("gui.panel.world.sunrise").getString());
+                var noonBtn = findButton(Text.translatable("gui.panel.world.noon").getString());
+                boolean sideBySide = sunrise != null && noonBtn != null
+                        && noonBtn.getX() >= sunrise.getX() + sunrise.getWidth() && noonBtn.getY() == sunrise.getY()
+                        && noonBtn.getX() + noonBtn.getWidth() <= MC.currentScreen.width && noonBtn.getWidth() > 8;
+                long tod = onServer(server -> server.getOverworld().getTimeOfDay() % 24000L, -1L);
+                boolean raining = onServer(server -> server.getOverworld().isRaining(), false);
+                boolean sunStopped = !onServer(server -> server.getOverworld().getGameRules()
+                        .getBoolean(GameRules.DO_DAYLIGHT_CYCLE), true);
+                boolean keptOff = !onServer(server -> server.getOverworld().getGameRules()
+                        .getBoolean(GameRules.KEEP_INVENTORY), true);
+                // put the world back
+                GuiEditorPackets.world("rule", "doDaylightCycle=true");
+                GuiEditorPackets.world("weather", "clear");
+                GuiEditorPackets.world("time", String.valueOf(worldTimeBefore % 24000L));
+                if (worldSidebarOpened
+                        && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    scr.toggleRightSidebarCollapse();
+                }
+                boolean noon = tod >= 6000 && tod < 6300;
+                return (noon && raining && sunStopped && keptOff && sideBySide)
+                    ? "PASS the world panel set noon, rain and a stopped sun; keepInventory and a bad value were refused;"
+                        + " its two-button rows show both buttons"
+                    : "FAIL timeOfDay=" + tod + " raining=" + raining + " sunStopped=" + sunStopped
+                        + " keepInventoryStillOff=" + keptOff + " twoButtonRow=" + sideBySide
+                        + " sunrise=" + describe(sunrise) + " noon=" + describe(noonBtn);
+            }, 0));
+
+        // 월드 속성: 블록과 플레이어 — Axiom 의 Block Drops / Block Gravity / Trample Farmland /
+        //     Player Invulnerability. 월드 패널 레버 넷을 클릭해 규칙을 바꾸고 서버에서 결과를 본다: 흙을
+        //     부숴도 아이템이 안 나오고, 공중의 모래가 그대로 있고, 10칸에서 떨어져도 농지가 흙이 안
+        //     되고, 플레이어가 피해를 안 받는다. 규칙은 끝나면 원래대로 돌린다.
+        //     (-PeditorTestFlag=rulesControl: 블록 규칙 버튼을 안 누른다 — 실패해야 한다)
+        CASES.add(new Case("world.block_rules", 113,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(113).add(5, 1, 5));
+                GuiEditorPackets.selectPos(2, regionMin(113).add(5, 1, 5));
+                GuiEditorPackets.op("set", "farmland[moisture=7]");   // wet: a random tick dries it, never turns it to dirt
+                rulesInvulnBefore = onServer(sv -> sv.getPlayerManager().getPlayer(MC.player.getUuid())
+                    .isInvulnerableTo(sv.getOverworld().getDamageSources().generic()), true);
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
+                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                }
+            },
+            () -> {
+                boolean control = Boolean.getBoolean("buildpali.editorTest.rulesControl");
+                rulesPressed = 0;
+                rulesVersionAtAct = WorldRuleStore.version();
+                for (String[] b : RULE_LEVERS) {
+                    if (control && !b[0].endsWith("invulnerable")) continue;
+                    // a click, as a player flips it: the panel asked for the rules 20 ticks ago,
+                    // so each lever must already show the other side
+                    if (findButton(Text.translatable(b[0]).getString()) instanceof LeverComponent lever
+                            && lever.on() != null && lever.on() != Boolean.parseBoolean(b[1])) {
+                        lever.onPress();
+                        rulesPressed++;
+                    }
+                }
+            },
+            () -> {
+                // bring the levers into view for the screenshot the check takes
+                scrollIntoView(findButton(Text.translatable("gui.panel.world.rule.ticks").getString()));
+                onServer(sv -> {
+                    var w = sv.getOverworld();
+                    var sp = sv.getPlayerManager().getPlayer(MC.player.getUuid());
+                    BlockPos r = regionMin(113);
+                    w.setBlockState(r.add(2, 1, 2), Blocks.DIRT.getDefaultState());
+                    w.breakBlock(r.add(2, 1, 2), true);
+                    // count the drop now: the region floats, so an item would fall out of any box by verify time
+                    var items = w.getEntitiesByClass(ItemEntity.class,
+                        new Box(r.add(2, 1, 2)).expand(2), e -> true);
+                    rulesDrops = items.size();
+                    items.forEach(Entity::discard);
+                    w.setBlockState(r.add(8, 6, 8), Blocks.SAND.getDefaultState());
+                    BlockPos f = r.add(5, 1, 5);
+                    var farm = w.getBlockState(f);
+                    farm.getBlock().onLandedUpon(w, farm, f, sp, 10f);
+                    return true;
+                }, false);
+            },
+            () -> serverHas(regionMin(113).add(5, 1, 5), "minecraft:farmland")
+                && onServer(sv -> ruleOn(sv, "buildpaliPlayerInvulnerability"), false),
+            () -> {
+                BlockPos r = regionMin(113);
+                int drops = rulesDrops;
+                boolean sandStayed = serverHas(r.add(8, 6, 8), "minecraft:sand");
+                boolean farmKept = serverHas(r.add(5, 1, 5), "minecraft:farmland");
+                boolean invuln = onServer(sv -> sv.getPlayerManager().getPlayer(MC.player.getUuid())
+                    .isInvulnerableTo(sv.getOverworld().getDamageSources().generic()), false);
+                // the levers show what the server answered after the change
+                boolean answered = WorldRuleStore.version() > rulesVersionAtAct;
+                StringBuilder leverWrong = new StringBuilder();
+                for (String[] b : RULE_LEVERS) {
+                    var lever = findButton(Text.translatable(b[0]).getString()) instanceof LeverComponent l ? l : null;
+                    if (lever == null || lever.on() == null || lever.on() != Boolean.parseBoolean(b[1])) {
+                        leverWrong.append(' ').append(b[0].substring(b[0].lastIndexOf('.') + 1))
+                            .append('=').append(lever == null ? "missing" : lever.on());
+                    }
+                }
+                screenshot("editor-test-levers.png");
+                // put the world back: rules, the sand (placed outside history), stray drops
+                for (String rule : new String[]{"doTileDrops=true", "buildpaliDoBlockGravity=true",
+                        "buildpaliDoTrampleFarmland=true", "buildpaliPlayerInvulnerability=false"}) {
+                    GuiEditorPackets.world("rule", rule);
+                }
+                onServer(sv -> {
+                    var w = sv.getOverworld();
+                    for (var e : w.getEntitiesByClass(ItemEntity.class, new Box(r).expand(12), e -> true)) e.discard();
+                    for (var e : w.getEntitiesByClass(FallingBlockEntity.class, new Box(r).expand(12), e -> true)) e.discard();
+                    for (int y = 0; y <= 7; y++) {
+                        if (w.getBlockState(r.add(8, y, 8)).isOf(Blocks.SAND)) w.setBlockState(r.add(8, y, 8), Blocks.AIR.getDefaultState());
+                    }
+                    return true;
+                }, false);
+                if (worldSidebarOpened
+                        && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    scr.toggleRightSidebarCollapse();
+                }
+                return (rulesPressed == 4 && drops == 0 && sandStayed && farmKept && !rulesInvulnBefore && invuln
+                        && answered && leverWrong.isEmpty())
+                    ? "PASS four World-panel levers flipped: broken dirt dropped nothing, floating sand stayed, a 10-block"
+                        + " landing left the farmland, the player became invulnerable (was not before), and each lever"
+                        + " shows the server's answer"
+                    : "FAIL flipped=" + rulesPressed + "/4 drops=" + drops + " sandStayed=" + sandStayed
+                        + " farmlandKept=" + farmKept + " invulnerable " + rulesInvulnBefore + " -> " + invuln
+                        + " serverAnswered=" + answered + " leversWrong:" + (leverWrong.isEmpty() ? " none" : leverWrong);
+            }, 1));
+
+        // FastAsyncWorldEdit 의 /confirm — 한도(util limit)를 넘는 편집은 경고만 하고 그냥 실행됐고, 안내한 "/bp confirm"
+        //     은 없는 명령이었다. 한도 10 에 27칸 set 은 멈춰 있다가 util confirm 뒤에야 채워진다.
+        CASES.add(new Case("util.confirm_over_limit", 163,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(163);
+                runCommand("util limit 10");
+                runCommand("sel pos1 " + xyz(r.add(2, 2, 2)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(4, 4, 4)).replace(',', ' '));
+                runCommand("edit set gold_block");
+                confirmStep = 0;
+                confirmHeld = false;
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(163);
+                if (++confirmStep == 10) {
+                    confirmHeld = countIn(new BlockPos[]{r.add(2, 2, 2), r.add(4, 4, 4)}, "minecraft:gold_block") == 0;
+                    runCommand("util confirm");
+                }
+                return confirmStep > 40;
+            },
+            () -> {
+                BlockPos r = regionMin(163);
+                int gold = countIn(new BlockPos[]{r.add(2, 2, 2), r.add(4, 4, 4)}, "minecraft:gold_block");
+                runCommand("util limit unlimited");
+                return (confirmHeld && gold == 27)
+                    ? "PASS the 27-block set waited over the limit of 10, and util confirm ran it"
+                    : "FAIL held before confirm " + confirmHeld + ", gold after " + gold + "/27";
+            }, 1));
+
+        // FastAsyncWorldEdit 의 //gsmask 와 //gtransform — 전역. gsmask gold_block 이면 금·돌 줄을 복사해도 금만 붙고,
+        //     gtransform offset 0 5 0 이면 선택한 칸에 한 set 이 5칸 위에 선다.
+        CASES.add(new Case("util.gsmask_gtransform", 171,
+            () -> {
+                BlockPos r = regionMin(171);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(1, 1, 1));
+                GuiEditorPackets.op("set", "gold_block");
+                GuiEditorPackets.selectPos(1, r.add(2, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(2, 1, 1));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> extraStep = 0,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(171);
+                int step = extraStep++;
+                if (step == 0) {
+                    if (!(serverHas(r.add(1, 1, 1), "minecraft:gold_block") && serverHas(r.add(2, 1, 1), "minecraft:stone"))) {
+                        extraStep = 0;
+                        return false;
+                    }
+                    runCommand("util gsmask gold_block");
+                    runCommand("sel pos1 " + xyz(r.add(1, 1, 1)).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(r.add(2, 1, 1)).replace(',', ' '));
+                    GuiEditorPackets.op("copy");
+                }
+                if (step == 10) {
+                    runCommand("util gsmask none");
+                    GuiEditorPackets.pasteAt(r.add(1, 1, 6));
+                }
+                if (step == 20) {
+                    runCommand("util gtransform offset 0 5 0");
+                    runCommand("sel pos1 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(r.add(8, 1, 8)).replace(',', ' '));
+                    runCommand("edit set diamond_block");
+                }
+                if (step == 35) runCommand("util gtransform none");
+                return step > 45;
+            },
+            () -> {
+                BlockPos r = regionMin(171);
+                boolean onlyGold = serverHas(r.add(1, 1, 6), "minecraft:gold_block") && serverHas(r.add(2, 1, 6), "minecraft:air");
+                boolean lifted = serverHas(r.add(8, 6, 8), "minecraft:diamond_block") && serverHas(r.add(8, 1, 8), "minecraft:air");
+                runCommand("util gsmask none");
+                runCommand("util gtransform none");
+                extraStep = 0;
+                return (onlyGold && lifted)
+                    ? "PASS gsmask copied only the gold (the stone's cell stayed empty); gtransform lifted the set 5 blocks"
+                    : "FAIL gsmask copy only gold " + onlyGold + ", gtransform lift " + lifted;
+            }, 4));
+
+        // FastAsyncWorldEdit 의 #color 패턴과 //gtexture — 색에 가장 가까운 블록. #color:ff0000 은 빨간 양털·콘크리트,
+        //     gtexture 를 테라코타 둘로 좁히면 같은 색이 빨간 테라코타가 된다.
+        CASES.add(new Case("util.gtexture_color", 173,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(173);
+                runCommand("sel pos1 " + xyz(r.add(2, 2, 2)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(2, 2, 2)).replace(',', ' '));
+                runCommand("edit set #color:ff0000");
+                extraStep = 0;
+            },
+            () -> { },
+            // the sets run as jobs, and a pattern reads the limit when its job runs: one at a time
+            () -> {
+                BlockPos r = regionMin(173);
+                if (extraStep == 0) {
+                    if (serverHas(r.add(2, 2, 2), "minecraft:air")) return false;
+                    runCommand("util gtexture red_terracotta,orange_terracotta");
+                    runCommand("sel pos1 " + xyz(r.add(5, 2, 2)).replace(',', ' '));
+                    runCommand("sel pos2 " + xyz(r.add(5, 2, 2)).replace(',', ' '));
+                    runCommand("edit set #color:ff0000");
+                    extraStep = 1;
+                    return false;
+                }
+                return !serverHas(r.add(5, 2, 2), "minecraft:air");
+            },
+            () -> {
+                BlockPos r = regionMin(173);
+                String plain = onServer(sv -> Registries.BLOCK.getId(
+                    sv.getOverworld().getBlockState(r.add(2, 2, 2)).getBlock()).getPath(), "?");
+                String limited = onServer(sv -> Registries.BLOCK.getId(
+                    sv.getOverworld().getBlockState(r.add(5, 2, 2)).getBlock()).getPath(), "?");
+                boolean red = plain.equals("red_wool") || plain.equals("red_concrete");
+                runCommand("util gtexture none");
+                return (red && limited.equals("red_terracotta"))
+                    ? "PASS #color:ff0000 set " + plain + "; with gtexture on two terracottas it set red_terracotta"
+                    : "FAIL without gtexture " + plain + ", with it " + limited;
+            }, 2));
+
+        // WorldEdit 의 CraftScripts(/cs, /.s) — /bp 명령 스크립트. $1..$4 를 받아 한 칸을 채우는 스크립트를 run 하면
+        //     금이, again 에 새 인수를 주면 두 칸 위에 다이아가 선다.
+        CASES.add(new Case("sys.cs_scripts", 174,
+            () -> {
+                try {
+                    var dir = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("buildpali").resolve("scripts");
+                    java.nio.file.Files.createDirectories(dir);
+                    java.nio.file.Files.writeString(dir.resolve("bp_probe.bps"),
+                        "# one block: x y z block\n/bp sel pos1 $1 $2 $3\nsel pos2 $1 $2 $3\nedit set $4\n");
+                } catch (Exception e) {
+                    LOGGER.warn("[EditorTest] couldn't write the probe script: {}", e.toString());
+                }
+            },
+            () -> {
+                BlockPos a = regionMin(174).add(3, 2, 3);
+                runCommand("sys cs run bp_probe " + a.getX() + " " + a.getY() + " " + a.getZ() + " gold_block");
+                extraStep = 0;
+            },
+            () -> { },
+            () -> {
+                BlockPos a = regionMin(174).add(3, 2, 3);
+                if (extraStep == 0) {
+                    if (!serverHas(a, "minecraft:gold_block")) return false;
+                    runCommand("sys cs again " + a.getX() + " " + (a.getY() + 2) + " " + a.getZ() + " diamond_block");
+                    extraStep = 1;
+                    return false;
+                }
+                return serverHas(a.up(2), "minecraft:diamond_block") || ++extraStep > 60;
+            },
+            () -> {
+                BlockPos a = regionMin(174).add(3, 2, 3);
+                boolean run = serverHas(a, "minecraft:gold_block");
+                boolean again = serverHas(a.up(2), "minecraft:diamond_block");
+                try {
+                    java.nio.file.Files.deleteIfExists(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir()
+                        .resolve("buildpali").resolve("scripts").resolve("bp_probe.bps"));
+                } catch (Exception ignored) {
+                    // a probe left behind is harmless
+                }
+                extraStep = 0;
+                return (run && again)
+                    ? "PASS the script set gold at its arguments, and cs again with new ones set diamond two above"
+                    : "FAIL run " + run + ", again " + again;
+            }, 2));
+
+        // WorldEdit 의 //perf — 부수 효과 하나씩. 각 효과를 켠 쪽과 기본값(대조) 쪽을 나란히 놓고 월드 상태로 본다:
+        //     lighting off 면 발광석 옆 블록광 0, delayed 면 편집 뒤 14. neighbors 켜면 레드스톤 블록 옆 램프가 켜지고,
+        //     validation 켜면 돌 옆 울타리가 이어지고, update 켜면 발판 위 비계가 거리를 다시 잰다(3 -> 0).
+        //     entity_ai off 여도 클라이언트는 블록을 받는다. 대조 쪽은 모두 그대로. 효과마다 편집이 따로라
+        //     (설정은 작업이 돌 때 읽힌다) 블록이 선 걸 보고 다음 설정으로 넘어간다. 바뀐 칸은 모두 편집이 쓴 칸이라
+        //     기본값으로 undo 해도 복원된다.
+        CASES.add(new Case("util.perf_side_effects", 175,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(175);
+                teleportLooking(r.add(6, 14, -3), 0f, 45f);
+                perfStep = 0;
+                perfWait = 0;
+                perfLightOff = -1;
+                perfLightDelayed = -1;
+                runCommand("util perf lighting off");
+                setOne(r.add(1, 2, 1), "glowstone");
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(175);
+                switch (perfStep) {
+                    case 0 -> {
+                        if (!serverHas(r.add(1, 2, 1), "minecraft:glowstone")) return false;
+                        perfWait = 0;
+                        perfStep = 1;
+                    }
+                    case 1 -> {
+                        // the light engine runs after the tick, on its own thread: give it time to (not) light
+                        if (++perfWait < 10) return false;
+                        perfLightOff = onServer(sv -> sv.getOverworld().getLightLevel(LightType.BLOCK, r.add(1, 3, 1)), -1);
+                        runCommand("util perf lighting delayed");
+                        setOne(r.add(10, 2, 1), "glowstone");
+                        perfStep = 2;
+                    }
+                    case 2 -> {
+                        if (!serverHas(r.add(10, 2, 1), "minecraft:glowstone")) return false;
+                        perfWait = 0;
+                        perfStep = 3;
+                    }
+                    case 3 -> {
+                        // lit once the edit has stopped writing and the engine has run: poll for it
+                        if (++perfWait < 10) return false;
+                        perfLightDelayed = onServer(sv -> sv.getOverworld().getLightLevel(LightType.BLOCK, r.add(10, 3, 1)), -1);
+                        if (perfLightDelayed <= 0 && perfWait < 60) return false;
+                        runCommand("util perf lighting on");
+                        // with the defaults: both lamps, the control's redstone block, both fences, the control's
+                        // stone, both scaffolding pads and the control's scaffolding
+                        setOne(r.add(1, 2, 5), "redstone_lamp");
+                        setOne(r.add(2, 2, 5), "redstone_block");
+                        setOne(r.add(5, 2, 5), "redstone_lamp");
+                        setOne(r.add(1, 2, 8), "oak_fence");
+                        setOne(r.add(2, 2, 8), "stone");
+                        setOne(r.add(5, 2, 8), "oak_fence");
+                        setOne(r.add(1, 1, 11), "stone");
+                        setOne(r.add(5, 1, 11), "stone");
+                        setOne(r.add(1, 2, 11), "scaffolding[distance=3,bottom=true]");
+                        perfStep = 4;
+                    }
+                    case 4 -> {
+                        if (!serverHas(r.add(1, 2, 11), "minecraft:scaffolding")) return false;
+                        runCommand("util perf neighbors on");
+                        setOne(r.add(6, 2, 5), "redstone_block");
+                        perfStep = 5;
+                    }
+                    case 5 -> {
+                        if (!serverHas(r.add(6, 2, 5), "minecraft:redstone_block")) return false;
+                        runCommand("util perf neighbors off");
+                        runCommand("util perf validation on");
+                        setOne(r.add(6, 2, 8), "stone");
+                        perfStep = 6;
+                    }
+                    case 6 -> {
+                        if (!serverHas(r.add(6, 2, 8), "minecraft:stone")) return false;
+                        runCommand("util perf validation off");
+                        runCommand("util perf update on");
+                        setOne(r.add(5, 2, 11), "scaffolding[distance=3,bottom=true]");
+                        perfStep = 7;
+                    }
+                    case 7 -> {
+                        if (!serverHas(r.add(5, 2, 11), "minecraft:scaffolding")) return false;
+                        runCommand("util perf update off");
+                        runCommand("util perf entity_ai off");
+                        setOne(r.add(9, 2, 8), "emerald_block");
+                        perfStep = 8;
+                    }
+                    case 8 -> {
+                        if (!serverHas(r.add(9, 2, 8), "minecraft:emerald_block")) return false;
+                        runCommand("util perf entity_ai on");
+                        chatMark = CHAT.size();
+                        runCommand("util perf");
+                        runCommand("util perf neighbors delayed");
+                        perfWait = 0;
+                        perfStep = 9;
+                    }
+                    default -> {
+                        return ++perfWait > 5;
+                    }
+                }
+                return false;
+            },
+            () -> {
+                BlockPos r = regionMin(175);
+                var lamp = RedstoneLampBlock.LIT;
+                var east = FenceBlock.EAST;
+                var dist = ScaffoldingBlock.DISTANCE;
+                String lamps = onServer(sv -> {
+                    var w = sv.getOverworld();
+                    var a = w.getBlockState(r.add(1, 2, 5));
+                    var b = w.getBlockState(r.add(5, 2, 5));
+                    return (a.contains(lamp) ? a.get(lamp) : "?") + "/" + (b.contains(lamp) ? b.get(lamp) : "?");
+                }, "?");
+                String fences = onServer(sv -> {
+                    var w = sv.getOverworld();
+                    var a = w.getBlockState(r.add(1, 2, 8));
+                    var b = w.getBlockState(r.add(5, 2, 8));
+                    return (a.contains(east) ? a.get(east) : "?") + "/" + (b.contains(east) ? b.get(east) : "?");
+                }, "?");
+                String scaffolds = onServer(sv -> {
+                    var w = sv.getOverworld();
+                    var a = w.getBlockState(r.add(1, 2, 11));
+                    var b = w.getBlockState(r.add(5, 2, 11));
+                    return (a.contains(dist) ? a.get(dist) : "?") + "/" + (b.contains(dist) ? b.get(dist) : "?");
+                }, "?");
+                boolean clientGotIt = MC.world != null
+                    && MC.world.getBlockState(r.add(9, 2, 8)).isOf(Blocks.EMERALD_BLOCK);
+                boolean box = chatSince(chatMark, "Entity AI") || chatSince(chatMark, "몹 AI");
+                boolean refused = chatSince(chatMark, "can't be delayed") || chatSince(chatMark, "미룰 수 없습니다");
+                String settings = serverSideEffects();
+                // back to the defaults whatever happened above
+                runCommand("util physics off");
+                runCommand("util perf lighting on");
+                runCommand("util perf entity_ai on");
+                perfStep = 0;
+                boolean ok = perfLightOff == 0 && perfLightDelayed >= 13
+                    && lamps.equals("false/true") && fences.equals("false/true") && scaffolds.equals("3/0")
+                    && clientGotIt && box && refused
+                    && settings.equals("lighting=on neighbors=off update=off validation=off entity_ai=on");
+                String what = "block light by the unlit glowstone " + perfLightOff + ", by the delayed one " + perfLightDelayed
+                    + "; lamps lit (defaults/neighbors on) " + lamps + ", fences joined east (defaults/validation on) " + fences
+                    + ", scaffolding distance (defaults/update on) " + scaffolds + "; client got the entity_ai-off block "
+                    + clientGotIt + "; perf box " + box + ", neighbors delayed refused " + refused + "; settings after " + settings;
+                return (ok ? "PASS " : "FAIL ") + what;
+            }, 15));
+
+        // FastAsyncWorldEdit 의 //setblocklight · //removelighting — 돌 바닥 위 빈 칸들에 setblocklight 12 면 서버의 블록광이
+        //     12, undo 한 번이면 원래대로. removelighting 은 블록광·하늘광을 0 으로, undo 한 번(한 묶음)에 하늘광이 돌아온다.
+        CASES.add(new Case("util.setlight_undo", 183,
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(183);
+                runCommand("sel pos1 " + (r.getX() + 2) + " " + (r.getY() + 1) + " " + (r.getZ() + 2));
+                runCommand("sel pos2 " + (r.getX() + 6) + " " + (r.getY() + 1) + " " + (r.getZ() + 6));
+                runCommand("edit set stone");
+                extraStep = 0;
+                perfWait = 0;
+            },
+            () -> { },
+            () -> {
+                BlockPos r = regionMin(183);
+                BlockPos probe = r.add(4, 3, 4);
+                java.util.function.Function<LightType, Integer> light = t -> onServer(sv ->
+                    sv.getOverworld().getLightLevel(t, probe), -1);
+                switch (extraStep) {
+                    case 0 -> {
+                        if (!serverHas(r.add(6, 1, 6), "minecraft:stone") || ++perfWait < 10) return false;
+                        lightBefore = light.apply(LightType.BLOCK) + "/" + light.apply(LightType.SKY);
+                        runCommand("sel pos1 " + (r.getX() + 3) + " " + (r.getY() + 2) + " " + (r.getZ() + 3));
+                        runCommand("sel pos2 " + (r.getX() + 5) + " " + (r.getY() + 4) + " " + (r.getZ() + 5));
+                        runCommand("util setblocklight 12");
+                        perfWait = 0;
+                        extraStep = 1;
+                    }
+                    case 1 -> {
+                        if (light.apply(LightType.BLOCK) != 12 && ++perfWait < 60) return false;
+                        // and the client got it (what the player sees)
+                        int client = MC.world != null ? MC.world.getLightLevel(LightType.BLOCK, probe) : -1;
+                        if (client != 12 && perfWait < 60) {
+                            perfWait++;
+                            return false;
+                        }
+                        lightSet = light.apply(LightType.BLOCK) + "/" + (serverHas(probe, "minecraft:air") ? "air" : "block!")
+                            + "/client" + client;
+                        runCommand("history undo block 1");
+                        perfWait = 0;
+                        extraStep = 2;
+                    }
+                    case 2 -> {
+                        if (light.apply(LightType.BLOCK) == 12 && ++perfWait < 60) return false;
+                        lightUndone = String.valueOf(light.apply(LightType.BLOCK));
+                        runCommand("util removelighting");
+                        perfWait = 0;
+                        extraStep = 3;
+                    }
+                    case 3 -> {
+                        if (light.apply(LightType.SKY) != 0 && ++perfWait < 60) return false;
+                        lightRemoved = light.apply(LightType.BLOCK) + "/" + light.apply(LightType.SKY);
+                        runCommand("history undo block 1");
+                        perfWait = 0;
+                        extraStep = 4;
+                    }
+                    default -> {
+                        if (light.apply(LightType.SKY) == 0 && ++perfWait < 60) return false;
+                        lightRestored = String.valueOf(light.apply(LightType.SKY));
+                        return true;
+                    }
+                }
+                return false;
+            },
+            () -> {
+                String[] before = lightBefore.split("/");
+                boolean set = lightSet.equals("12/air/client12");
+                boolean undone = lightUndone.equals(before[0]);
+                boolean removed = lightRemoved.equals("0/0") && !before[1].equals("0");
+                boolean restored = lightRestored.equals(before[1]);
+                extraStep = 0;
+                boolean ok = set && undone && removed && restored;
+                return (ok ? "PASS " : "FAIL ") + "block/sky light before " + lightBefore + "; setblocklight 12 gave " + lightSet
+                    + ", one undo " + lightUndone + "; removelighting gave " + lightRemoved + ", one undo brought sky back to " + lightRestored;
+            }, 5));
+
+        // WorldEdit 의 //timeout — util timeout 1 뒤에는 12³ 을 채우는 gen generate 가 시간이 다 돼 멈추고 아무것도
+        //     안 놓으며, util timeout 0(제한 없음) 뒤 같은 명령은 1728 칸을 다 채운다.
+        CASES.add(new Case("util.timeout_stops_generate", 145,
+            () -> {
+                BlockPos r = regionMin(145);
+                runCommand("sel pos1 " + xyz(r).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(11, 11, 11)).replace(',', ' '));
+                runCommand("util timeout 1");
+                runCommand("gen generate gold_block sin(x)*cos(z)*sin(y)+cos(x*y) < 3");
+            },
+            () -> timeoutGoldBefore = countOf(MC, 145, "minecraft:gold_block"),
+            () -> {
+                runCommand("util timeout 0");
+                runCommand("gen generate gold_block sin(x)*cos(z)*sin(y)+cos(x*y) < 3");
+            },
+            () -> {
+                int gold = countOf(MC, 145, "minecraft:gold_block");
+                return (timeoutGoldBefore == 0 && gold == 1728)
+                    ? "PASS a 1 ms timeout stopped the generate with nothing placed; with no limit it filled all 1728"
+                    : "FAIL gold after the 1 ms run " + timeoutGoldBefore + " (want 0), after the unlimited run " + gold + " (want 1728)";
+            }, 1));
+
+        // WorldEdit 의 /ex — 네더랙 위 불 셋이 util ex 8 로 꺼지고(되돌리기로 돌아옴), 반경 밖 불은 그대로.
+        CASES.add(new Case("util.extinguish", 142,
+            () -> {
+                BlockPos r = regionMin(142);
+                GuiEditorPackets.selectPos(1, r.add(2, 1, 2));
+                GuiEditorPackets.selectPos(2, r.add(10, 1, 2));
+                GuiEditorPackets.op("set", "netherrack");
+                GuiEditorPackets.selectPos(1, r.add(2, 2, 2));
+                GuiEditorPackets.selectPos(2, r.add(4, 2, 2));
+                GuiEditorPackets.op("set", "fire");
+                GuiEditorPackets.selectPos(1, r.add(10, 2, 2));
+                GuiEditorPackets.selectPos(2, r.add(10, 2, 2));
+                GuiEditorPackets.op("set", "fire");
+            },
+            () -> teleportLooking(regionMin(142).add(3, 4, 2), 0f, 90f),
+            () -> runCommand("util ex 4"),
+            () -> serverHas(regionMin(142).add(10, 2, 2), "minecraft:fire") && playerNear(regionMin(142).add(3, 2, 2), 3.5),
+            () -> {
+                BlockPos r = regionMin(142);
+                int near = 0;
+                for (int x = 2; x <= 4; x++) if (serverHas(r.add(x, 2, 2), "minecraft:fire")) near++;
+                boolean farKept = serverHas(r.add(10, 2, 2), "minecraft:fire");
+                return (near == 0 && farKept)
+                    ? "PASS util ex 4 put out the three fires near the player; the one 7 blocks off still burns"
+                    : "FAIL near fires left " + near + ", far fire kept " + farKept;
+            }, 4));
+
+        // WorldEdit 의 //placement — util placement pos1 2 0 0 뒤에 좌표 없는 shape sphere 는 플레이어가 아니라
+        //     pos1 에서 x+2 인 곳을 중심으로 생긴다. 끝나면 player 로 되돌린다.
+        CASES.add(new Case("util.placement_pos1", 137,
+            () -> {},
+            () -> {
+                BlockPos r = regionMin(137);
+                runCommand("sel pos1 " + xyz(r.add(3, 6, 6)).replace(',', ' '));
+                runCommand("util placement pos1 2 0 0");
+                runCommand("shape sphere gold_block 1");
+                runCommand("util placement player");
+            },
+            () -> {
+                BlockPos c = regionMin(137).add(5, 6, 6);
+                int gold = countOf(MC, 137, "minecraft:gold_block");
+                boolean centre = serverHas(c, "minecraft:gold_block") && serverHas(c.east(), "minecraft:gold_block") && serverHas(c.west(), "minecraft:gold_block");
+                boolean atPos1 = serverHas(regionMin(137).add(3, 6, 6), "minecraft:gold_block");
+                return (centre && !atPos1 && gold >= 7)
+                    ? "PASS the sphere without coordinates centred on pos1 + (2,0,0) (" + gold + " gold)"
+                    : "FAIL centre " + centre + " atPos1 " + atPos1 + " gold " + gold;
+            }, 1));
+
+        CASES.add(new Case("util.pregen", 208,
+            () -> {
+                int strip = (int) ((System.currentTimeMillis() / 1000) % 512);
+                pregenAt = new BlockPos(((anchor.getX() - 60_000 - strip * 512) >> 4) << 4, 40, (anchor.getZ() >> 4) << 4);
+                pregenWait = 0;
+                pregenFileBefore = pregenRegionFile() != null && pregenRegionFile().isFile();
+            },
+            () -> {
+                runCommand("sel pos1 " + pregenAt.getX() + " 60 " + pregenAt.getZ());
+                runCommand("sel pos2 " + (pregenAt.getX() + 31) + " 70 " + (pregenAt.getZ() + 31));
+                runCommand("util pregen");
+            },
+            () -> onServer(sv -> {   // what pre-generating left is written when the chunks unload; make sure it is
+                sv.getCommandManager().executeWithPrefix(sv.getCommandSource(), "save-all");
+                return 0;
+            }, 0),
+            () -> ++pregenWait > 60,   // 3 s: four chunks take well under one
+            () -> {
+                java.io.File f = pregenRegionFile();
+                boolean there = f != null && f.isFile() && f.length() > 0;
+                if (pregenFileBefore) {
+                    return "SOFT this run's spot had been generated before (its region file was already there): "
+                        + pregenAt.getX() + "," + pregenAt.getZ();
+                }
+                return (there ? "PASS " : "FAIL ") + "/bp util pregen made the four chunks at " + pregenAt.getX() + ","
+                    + pregenAt.getZ() + " (never generated before): its region file " + (f == null ? "?" : f.getName())
+                    + " is " + (there ? f.length() + " bytes now" : "still not there");
+            }, 0));
+
+        // 작업 모니터 — Gemini 의 모달은 가짜 작업 세 개와 고정 TPS 20.0 을 보여 주고, 버튼은 없는 명령을 보냈다.
+        //     이제 서버의 작업 목록: 바닐라 배치로 큰 상자를 채우는 작업을 서버에서 멈춰 두고 모니터를 열면, 그 작업이
+        //     '일시 정지됨'과 [재개] 버튼으로 보여야 하고 TPS 가 들어와야 한다. [재개] 버튼 경로로 다시 돌린다.
+        //     (위쪽 큰 상자라 다른 케이스에 그늘을 드리우지 않게 맨 마지막 케이스)
+        CASES.add(new Case("jobs.monitor_live", 193,
+            () -> {
+                jobsSeen = "";
+                jobsWait = 0;
+                jobsModalShowsResume = false;
+                runCommand("util fast off");   // vanilla placement: the job lasts over a second
+            },
+            () -> {
+                BlockPos r = regionMin(193);
+                int yLo = r.getY() + 14, yHi = Math.min(319, yLo + 59);
+                GuiEditorPackets.selectPos(1, new BlockPos(r.getX() - 20, yLo, r.getZ() - 20));
+                GuiEditorPackets.selectPos(2, new BlockPos(r.getX() + 79, yHi, r.getZ() + 79));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                JobListStore.request();
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openJobMonitorModal();
+            },
+            // the job is running: pause it as soon as the server lists it
+            () -> {
+                JobListStore.requestIfStale(50);
+                var listed = JobListStore.jobs();
+                if (listed.isEmpty()) return ++jobsWait > 300;   // it never started, or it is already over
+                if (listed.get(0).paused()) return true;
+                runCommand("sys job pause all");   // until the list itself says it stopped
+                return ++jobsWait > 300;
+            },
+            () -> {
+                var jobs = JobListStore.jobs();
+                double tps = JobListStore.tps();
+                var job = jobs.isEmpty() ? null : jobs.get(0);
+                jobsSeen = job == null ? "none" : "#" + job.number() + " " + job.completed() + "/" + job.total()
+                    + (job.paused() ? " paused" : " running");
+                String resume = "▶ " + Text.translatable("gui.job_monitor.btn_resume").getString();
+                var resumeBtn = findButton(resume);
+                jobsModalShowsResume = resumeBtn != null;
+                // the button's own path resumes it
+                if (resumeBtn != null) resumeBtn.onPress();
+                else if (job != null) SystemCommandHelper.sendJobResumeCommand(String.valueOf(job.number()));
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().closeJobMonitorModal();
+                runCommand("util fast on");
+                boolean ok = job != null && job.paused() && job.total() > 100_000 && tps > 0 && jobsModalShowsResume;
+                return (ok ? "PASS the monitor listed the server's job (" : "FAIL listed ") + jobsSeen
+                    + ", TPS " + String.format(java.util.Locale.ROOT, "%.1f", tps)
+                    + (jobsModalShowsResume ? ", with its Resume button" : ", no Resume button in the modal")
+                    + (ok ? "); resumed from that button" : "");
+            }, 1));
+    }
+}

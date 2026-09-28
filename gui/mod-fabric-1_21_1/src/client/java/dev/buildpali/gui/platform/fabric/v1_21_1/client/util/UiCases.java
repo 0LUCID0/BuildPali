@@ -1,0 +1,523 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
+
+import dev.buildpali.gui.integration.EditCommandHelper;
+import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import net.minecraft.util.math.BlockPos;
+import java.io.File;
+import java.nio.file.Files;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.panel.DockablePanel;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnimatedRebuild;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.AnnotationStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.ClipboardGhostStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SavedViewStore;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.ui.EditorStyle;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.view.PanelViews;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.client.option.CloudRenderMode;
+import net.minecraft.inventory.Inventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.text.Style;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+import java.util.List;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness.*;
+
+/**
+ * Editor harness cases: Editor UI: panels, modals, settings, keys, window resize, palette, hotbar history, annotations.
+ * <p>Cases are defined here and run in {@link EditorInteractionTestHarness#RUN_ORDER}; order matters (an
+ * undo reaches two steps past its own edits, and some cases consume what the one before left).</p>
+ */
+final class UiCases {
+
+    private UiCases() {}
+
+    static void add(List<Case> CASES) {
+        // 마스크 패널 — "설정" 버튼이 /bp edit mask 를 채팅 글로 보내 아무 일도 없었다(경로도 없었다).
+        //     그리고 plain mask 는 생성기만 따른다: 패널은 모든 편집에 걸리는 전역 마스크(gmask)여야 한다.
+        //     이제 패킷으로 util mask 를 돌린다: 돌·공기·돌 한 줄에 마스크 stone 을 걸고 흙으로
+        //     채우면 돌 두 칸만 흙이 되고 가운데 공기는 그대로여야 한다. 끝나면 마스크를 푼다.
+        CASES.add(new Case("gui.mask_panel_via_packet", 84,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(84).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(84).add(3, 1, 1));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(84).add(2, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(84).add(2, 1, 1));
+                GuiEditorPackets.op("set", "air");
+            },
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(84).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(84).add(3, 1, 1));
+                EditCommandHelper.sendGlobalMaskCommand("stone");    // the mask panel's "set" button
+                GuiEditorPackets.op("set", "dirt");
+            },
+            () -> serverHas(regionMin(84).add(1, 1, 1), "minecraft:stone")
+                && serverHas(regionMin(84).add(2, 1, 1), "minecraft:air")
+                && serverHas(regionMin(84).add(3, 1, 1), "minecraft:stone"),
+            () -> {
+                boolean ends = serverHas(regionMin(84).add(1, 1, 1), "minecraft:dirt")
+                        && serverHas(regionMin(84).add(3, 1, 1), "minecraft:dirt");
+                boolean gapKept = serverHas(regionMin(84).add(2, 1, 1), "minecraft:air");
+                EditCommandHelper.sendGlobalMaskCommand("");         // the panel's "clear" button
+                return (ends && gapKept)
+                    ? "PASS the mask panel's stone mask reached the server: the fill turned only the two stones to dirt"
+                    : "FAIL ends dirt=" + ends + " middle still air=" + gapKept
+                        + " (the middle filled = no mask: the button's command never ran)";
+            }, 3));
+
+        // 저장된 시점 — Axiom 의 Views. A 에서 저장 → B 로 이동 → 불러오면 A(와 그때 방향)로 돌아온다.
+        //     파일(config/buildpali/views.json)에 남고, 지우면 목록에서 빠진다.
+        CASES.add(new Case("views.saved_view_round_trip", 88,
+            () -> {},
+            () -> {
+                viewPhase = 0;
+                viewSaved = false;
+                SavedViewStore.delete("harness_view");
+                teleportLooking(regionMin(88).add(2, 1, 2), 90f, 10f);
+            },
+            () -> SavedViewStore.go("harness_view"),
+            () -> {
+                BlockPos a = regionMin(88).add(2, 1, 2), b = regionMin(88).add(9, 1, 9);
+                if (viewPhase == 0 && MC.player.getBlockPos().equals(a)) {
+                    viewSaved = SavedViewStore.save("harness_view");
+                    GuiEditorPackets.teleport(b.getX() + 0.5, b.getY(), b.getZ() + 0.5, 0f, 0f);
+                    viewPhase = 1;
+                } else if (viewPhase == 1 && MC.player.getBlockPos().equals(b)) {
+                    viewPhase = 2;
+                    return true;                                   // at B: now go back to the view
+                }
+                return false;
+            },
+            () -> {
+                BlockPos a = regionMin(88).add(2, 1, 2);
+                boolean back = MC.player.getBlockPos().equals(a);
+                float yaw = MC.player.getYaw();
+                boolean inFile;
+                try {
+                    inFile = Files.readString(new File("config/buildpali/views.json").toPath()).contains("harness_view");
+                } catch (Exception e) {
+                    inFile = false;
+                }
+                SavedViewStore.delete("harness_view");
+                boolean gone = SavedViewStore.list().stream()
+                        .noneMatch(v -> v.name().equals("harness_view"));
+                boolean facing = Math.abs(MathHelper.wrapDegrees(yaw - 90f)) < 1f;
+                return (viewSaved && viewPhase == 2 && back && facing && inFile && gone)
+                    ? "PASS saved a view at A, walked to B, went back to A facing the same way; it was in views.json and deleting it worked"
+                    : "FAIL saved=" + viewSaved + " reachedB=" + (viewPhase == 2) + " backAtA=" + back + " (at " + MC.player.getBlockPos()
+                        + ") yaw=" + yaw + " inFile=" + inFile + " deleted=" + gone;
+            }, 0));
+
+        // 메모(Annotations) — Axiom 처럼 블록에 단 메모가 월드에 떠 보인다. 메모를 달고 그쪽을 보면
+        //     화면에 노란 글자가 그려지고, 파일에 남으며, 지우면 목록에서 빠진다.
+        CASES.add(new Case("annotations.pin_and_draw", 96,
+            () -> {},
+            () -> {
+                // the player's view: the editor camera (on whenever the editor screen opens) would not
+                // follow the teleport below, so the note was only in view if an earlier case turned it off
+                annotCamWas = EditorCameraManager.isActive();
+                if (annotCamWas) EditorCameraManager.disable(MC);
+                AnnotationStore.setVisible(true);
+                if (!Boolean.getBoolean("buildpali.editorTest.noteControl")) {   // negative control: no note
+                    AnnotationStore.add("HARNESS NOTE", regionMin(96).add(6, 1, 6));
+                }
+                cloudsBefore = MC.options.getCloudRenderMode().getValue();
+                MC.options.getCloudRenderMode().setValue(CloudRenderMode.OFF);   // they drift
+                teleportLooking(regionMin(96).add(6, 2, 1), 0f, 5f);    // facing it from 5 blocks
+            },
+            () -> {
+                // the frame with the note, then hide notes: verify's frame is the same view without it
+                annotShot = grabPixels("editor-test-annotation.png");
+                AnnotationStore.setVisible(false);
+            },
+            () -> {
+                int[] without = grabPixels(null);
+                MC.options.getCloudRenderMode().setValue(cloudsBefore);
+                if (annotCamWas) EditorCameraManager.enable(MC);
+                int changed = 0;
+                int fw = MC.getFramebuffer().textureWidth, fh = MC.getFramebuffer().textureHeight;
+                if (annotShot != null && without != null && annotShot.length == without.length && without.length == fw * fh) {
+                    // only around the middle of the view, where the note straight ahead is drawn
+                    for (int y = fh / 3; y < fh * 2 / 3; y++) for (int x = fw / 4; x < fw * 3 / 4; x++) {
+                        int i = y * fw + x;
+                        int a = annotShot[i], b = without[i];
+                        int d = Math.abs((a & 0xFF) - (b & 0xFF)) + Math.abs(((a >> 8) & 0xFF) - ((b >> 8) & 0xFF))
+                                + Math.abs(((a >> 16) & 0xFF) - ((b >> 16) & 0xFF));
+                        if (d > 60) changed++;
+                    }
+                }
+                AnnotationStore.setVisible(true);
+                boolean inFile;
+                try {
+                    inFile = Files.readString(new File("config/buildpali/annotations.json").toPath()).contains("HARNESS NOTE");
+                } catch (Exception e) {
+                    inFile = false;
+                }
+                var note = AnnotationStore.list().stream()
+                        .filter(a -> a.text().equals("HARNESS NOTE")).findFirst().orElse(null);
+                boolean removed = note != null && AnnotationStore.remove(note)
+                        && AnnotationStore.list().stream()
+                            .noneMatch(a -> a.text().equals("HARNESS NOTE"));
+                return (changed > 150 && inFile && removed)
+                    ? "PASS the note was drawn (" + changed + " pixels go when notes are hidden), saved to annotations.json, and deleted"
+                    : "FAIL pixelsTheNoteDrew=" + changed + " (want >150) inFile=" + inFile + " removed=" + removed;
+            }, 0));
+
+        // 블록 팔레트 — Axiom 의 Inventory/Active Block. 블록 id 를 타이핑하지 않고 아이콘을 누르면
+        //     브러시·도형·글자가 쓰는 블록이 그걸로 바뀐다. 오른쪽 도크에서 "gold_block" 으로 찾아 누른다.
+        CASES.add(new Case("palette.pick_block", 97,
+            () -> {},
+            () -> {
+                PanelViews.setPaletteQuery("gold_block");
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
+                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    scr.activateRightPanel(DockablePanel.PanelType.INVENTORY);
+                }
+            },
+            () -> {
+                screenshot("editor-test-palette.png");
+                var st = EditorState.get();
+                String brushBefore = st.brushBlock, shapeBefore = st.shapePreviewMaterial;
+                io.wispforest.owo.ui.component.ItemComponent gold = null;
+                try {
+                    var f = io.wispforest.owo.ui.base.BaseOwoScreen.class.getDeclaredField("uiAdapter");
+                    f.setAccessible(true);
+                    var adapter = (io.wispforest.owo.ui.core.OwoUIAdapter<?>) f.get(MC.currentScreen);
+                    java.util.ArrayDeque<io.wispforest.owo.ui.core.Component> todo = new java.util.ArrayDeque<>();
+                    todo.add(adapter.rootComponent);
+                    while (!todo.isEmpty() && gold == null) {
+                        var c = todo.poll();
+                        if (c instanceof io.wispforest.owo.ui.component.ItemComponent ic
+                                && ic.stack().isOf(Items.GOLD_BLOCK)) gold = ic;
+                        if (c instanceof io.wispforest.owo.ui.core.ParentComponent pc) todo.addAll(pc.children());
+                    }
+                } catch (Throwable ignored) {}
+                if (gold != null) gold.onMouseDown(1, 1, 0);
+                boolean picked = "gold_block".equals(st.brushBlock) && "gold_block".equals(st.shapePreviewMaterial);
+                st.brushBlock = brushBefore;
+                st.shapePreviewMaterial = shapeBefore;
+                PanelViews.setPaletteQuery("");
+                if (worldSidebarOpened
+                        && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    scr.toggleRightSidebarCollapse();
+                }
+                return (gold != null && picked)
+                    ? "PASS the palette showed the gold block icon; clicking it made gold_block the brush and shape material"
+                    : "FAIL icon=" + (gold != null) + " picked=" + picked;
+            }, 0));
+
+        // 다시 짓기 애니메이션 — Axiom 의 Animated Rebuild 창. 3×4×3 돌 기둥을 선택하고 월드 패널의
+        //     "아래에서 위로" 를 누르면(틱당 1블록) 중간에는 클라이언트에서 윗부분이 비어 보이지만 서버의
+        //     블록은 36개 그대로여야 하고(월드는 안 바뀐다), 끝나면 클라이언트도 36개 다 보인다.
+        CASES.add(new Case("window.animated_rebuild", 115,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(115).add(4, 1, 4));
+                GuiEditorPackets.selectPos(2, regionMin(115).add(6, 4, 6));
+                GuiEditorPackets.op("set", "stone");
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
+                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                }
+            },
+            () -> {
+                var st = EditorState.get();
+                st.updatePos1(regionMin(115).add(4, 1, 4));
+                st.updatePos2(regionMin(115).add(6, 4, 6));
+                AnimatedRebuild.speed = 1;   // the slider's value
+                var btn = findButton(Text.translatable("gui.panel.rebuild.order.bottom_up").getString());
+                if (btn != null) btn.onPress();
+                rebuildStarted = AnimatedRebuild.remaining();
+            },
+            () -> {
+                BlockPos r = regionMin(115);
+                int clientStone = 0, serverStone = 0;
+                for (BlockPos p : BlockPos.iterate(r.add(4, 1, 4), r.add(6, 4, 6))) {
+                    if (MC.world.getBlockState(p).isOf(Blocks.STONE)) clientStone++;
+                    if (serverHas(p.toImmutable(), "minecraft:stone")) serverStone++;
+                }
+                rebuildMidClient = clientStone;
+                rebuildMidServer = serverStone;
+                rebuildTopHidden = MC.world.getBlockState(r.add(4, 4, 4)).isAir();   // a top corner comes back last
+            },
+            () -> true,
+            () -> {
+                BlockPos r = regionMin(115);
+                int clientStone = 0;
+                for (BlockPos p : BlockPos.iterate(r.add(4, 1, 4), r.add(6, 4, 6))) {
+                    if (MC.world.getBlockState(p).isOf(Blocks.STONE)) clientStone++;
+                }
+                boolean done = !AnimatedRebuild.running();
+                AnimatedRebuild.stop();
+                AnimatedRebuild.speed = 20;
+                if (worldSidebarOpened
+                        && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    scr.toggleRightSidebarCollapse();
+                }
+                boolean mid = rebuildMidClient > 0 && rebuildMidClient < 36 && rebuildTopHidden;
+                return (rebuildStarted == 36 && mid && rebuildMidServer == 36 && clientStone == 36 && done)
+                    ? "PASS the World panel's rebuild hid 36 blocks on screen and brought them back bottom-up"
+                        + " (mid-way " + rebuildMidClient + "/36 shown, a top corner still hidden) while the server kept all 36"
+                    : "FAIL started=" + rebuildStarted + " midClient=" + rebuildMidClient + " topHidden=" + rebuildTopHidden
+                        + " midServer=" + rebuildMidServer + "/36 endClient=" + clientStone + "/36 done=" + done;
+            }, 1));
+
+        // 스타일 편집기 — Axiom 의 Style Editor. 창 배경을 자홍색으로 바꾸면 오른쪽 도크가 실제로
+        //     자홍색으로 칠해져야 하고(예전 테마 설정은 저장만 되고 아무 데서도 안 읽혔다), 내보낸 한 줄을
+        //     초기화 뒤 가져오면 다시 같은 색이 된다. 설정 창의 "라이트" 프리셋 버튼은 도크를 밝게 한다.
+        //     끝나면 원래 스타일로 되돌린다.
+        CASES.add(new Case("ui.style_editor_recolors", 128,
+            () -> {
+                styleBefore = EditorStyle.export();
+                styleStep = 0;
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    worldSidebarOpened = scr.getRightReservedWidth() < 60;
+                    if (worldSidebarOpened) scr.toggleRightSidebarCollapse();
+                    scr.activateRightPanel(DockablePanel.PanelType.WORLD);
+                }
+            },
+            () -> styleStep = 0,
+            () -> {},
+            // one step per tick, so a frame is drawn between a change and the screenshot of it
+            () -> {
+                switch (styleStep++) {
+                    case 0 -> {
+                        styleMagentaBefore = dockShare(false);
+                        EditorStyle.setOverride(EditorStyle.Token.WINDOW_BG, 0xFFFF00FF);
+                        styleExported = EditorStyle.export();
+                    }
+                    case 2 -> {
+                        styleMagentaSet = dockShare(false);
+                        EditorStyle.resetOverrides();
+                    }
+                    case 4 -> {
+                        styleMagentaReset = dockShare(false);
+                        String why = EditorStyle.importStyle(styleExported);
+                        styleImportError = why == null ? "" : why;
+                    }
+                    case 6 -> {
+                        styleMagentaImported = dockShare(false);
+                        EditorStyle.resetOverrides();
+                        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openSettingsModal(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_THEME);
+                    }
+                    case 10 -> {   // the settings window's light preset button, pressed as a click does
+                        var light = findButton(Text.translatable("gui.settings.theme.preset.light").getString());
+                        styleLightButton = light != null;
+                        if (light != null) light.onPress();
+                        stylePresetLight = EditorStyle.preset() == 3;
+                        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().closeSettingsModal();
+                    }
+                    case 12 -> {
+                        styleBright = dockShare(true);
+                        EditorStyle.setPreset(0);
+                        styleSaved = EditorState.get().styleOverrides;
+                        return true;
+                    }
+                    default -> { }
+                }
+                return false;
+            },
+            () -> {
+                EditorStyle.importStyle(styleBefore);   // the style as it was
+                if (worldSidebarOpened && MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.toggleRightSidebarCollapse();
+                boolean ok = styleMagentaBefore >= 0 && styleMagentaBefore < 2 && styleMagentaSet >= 15 && styleMagentaReset < 2
+                    && styleImportError.isEmpty() && styleMagentaImported >= 15 && styleExported.contains("window_bg=FFFF00FF")
+                    && styleLightButton && stylePresetLight && styleBright >= 15 && styleSaved.startsWith("BPStyle1");
+                return ok
+                    ? "PASS window background magenta: the dock turned magenta (" + styleMagentaSet + "% of it), reset cleared it,"
+                        + " importing the exported line brought it back (" + styleMagentaImported + "%); the settings window's light"
+                        + " preset button lit the dock (" + styleBright + "% bright); the style is saved with the settings"
+                    : "FAIL magenta before/set/reset/imported=" + styleMagentaBefore + "/" + styleMagentaSet + "/" + styleMagentaReset
+                        + "/" + styleMagentaImported + "% import='" + styleImportError + "' exported=" + styleExported
+                        + " lightButton=" + styleLightButton + " preset->light=" + stylePresetLight + " bright=" + styleBright + "%"
+                        + " saved=" + styleSaved;
+            }, 0));
+
+        // 9k) 에디터 단축키 — 설정 창에서 바꿀 수는 있었지만 에디터 안에서는 아무 동작도 안 했다.
+        //     실제 에디터 화면의 keyPressed 로 누른다(화면 → 디스패처 → 패킷 전부 실제 경로).
+        CASES.add(new Case("keys.ctrl_z_undoes", 56,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(56).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(56).add(1, 1, 1));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_Z, org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL),
+            () -> !isBlock(regionMin(56).add(1, 1, 1), "minecraft:gold_block")
+                ? "PASS Ctrl+Z in the editor undid the set"
+                : "FAIL gold still there after Ctrl+Z", 0));
+
+        CASES.add(new Case("keys.r_rotates_clipboard", 57,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(57).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(57).add(1, 1, 1));
+                GuiEditorPackets.op("set", "oak_stairs[facing=east,half=top]");
+            },
+            () -> GuiEditorPackets.op("copy"),
+            () -> {
+                pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_R, 0);                 // rotate packet, then
+                GuiEditorPackets.pasteAt(regionMin(57).add(4, 1, 1));       // the paste packet
+            },
+            () -> {
+                String st = stairState(regionMin(57).add(4, 1, 1));
+                return "south/top".equals(st)
+                    ? "PASS R rotated the clipboard 90 degrees: pasted stair faces south"
+                    : "FAIL pasted stair: " + st + " (expected south/top; east/top = R did nothing)";
+            }, 2));
+
+        // 9k') Ctrl+C / Ctrl+V — 키맵에 아예 없던 복사/붙여넣기. 붙여넣기는 버튼과 같이 미리보기 자리에.
+        CASES.add(new Case("keys.ctrl_c_ctrl_v", 58,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(58).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(58).add(2, 1, 1));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_C, org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL),
+            () -> {
+                BlockPos r = regionMin(58);
+                ViewportRaycastManager.setTestRay(
+                        new Vec3d(r.getX() + 1.5, r.getY() + 10, r.getZ() + 1.5),
+                        new Vec3d(0, -1, 0));          // top face of +(1,1,1)
+                try {
+                    pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_V, org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL);
+                } finally {
+                    ViewportRaycastManager.setTestRay(null, null);
+                }
+            },
+            () -> EditorState.get().clipboardPreviewActive
+                    && ClipboardGhostStore.getBlocks().size() == 2,
+            () -> {
+                boolean a = isBlock(regionMin(58).add(1, 2, 1), "minecraft:gold_block");
+                boolean b = isBlock(regionMin(58).add(2, 2, 1), "minecraft:gold_block");
+                return (a && b)
+                    ? "PASS Ctrl+C copied, Ctrl+V pasted on the face under the cursor"
+                    : "FAIL pasted at +(1,2,1)=" + a + " +(2,2,1)=" + b;
+            }, 2));
+
+        // AI 설정 — API 키 칸이 64자에서 잘렸고(요즘 키는 100자가 넘는다) 가려지지 않았고, 키가 편집기 설정 파일에도
+        //     평문으로 들어갔고, 제공자 목록은 아무것도 바꾸지 않았다(늘 OpenAI 주소로). 이제 실제 설정 패널에서
+        //     Claude 를 고르고 108자 키를 넣으면 AI 설정 파일에 Anthropic 주소·모델·키 전체가 들어가고, 편집기 설정
+        //     파일에는 키가 없고, 칸을 비워도 키는 남는다. 로컬 주소는 호스트만 줘도 대화 경로가 붙는다.
+        //     개발 환경의 두 설정 파일은 끝나고 원래대로 되돌린다.
+        CASES.add(new Case("settings.ai_provider_key", 200,
+            () -> {},
+            () -> aiKeyResult = aiProviderKeyCheck(),
+            () -> aiKeyResult,
+            0));
+
+        // 설정 창 — 74개 중 41개가 저장만 되고 효과가 없었고, 코어·AI 설정은 파일에 쓰기만 하고 다시 읽히지
+        //     않았다. 이제 효과 없는 줄은 빠졌고(지형·3D 페이지는 통째로), 남은 페이지는 모두 만들어지며, 코어 설정을
+        //     바꾸면 파일이 바뀌고 /bp sys reload 로 서버가 새 값을 쓴다(싱글플레이). 설정 파일은 끝나고 되돌린다.
+        CASES.add(new Case("settings.pages_apply", 201,
+            () -> settingsApplyResult = settingsPagesCheck(),
+            () -> dev.buildpali.gui.platform.fabric.v1_21_1.client.config.EditorConfigPersistenceManager.applyPendingReloads(),
+            () -> settingsApplyVerify(),
+            0));
+
+        // 핫바 스냅샷 기록(BlockHistoryManager) — 단위 테스트는 ItemStack 이 게임 초기화를 요구해 늘 실패했다(3건).
+        //     게임이 뜬 여기서 같은 검사를 한다: 저장·Undo·Redo·분기 절단, null·크기 불일치에 안전한 복원, 비우기.
+        CASES.add(new Case("creative.hotbar_history", 204,
+            () -> {},
+            () -> hotbarHistoryResult = hotbarHistoryCheck(),
+            () -> hotbarHistoryResult,
+            0));
+
+        // 창 크기 변경 — 설정 창을 연 채 창 크기를 바꾸면, init() 이 설정 창을 닫고 새로 열어 첫 페이지로 돌아갔고
+        //     검색·스크롤·펼친 섹션·저장 안 한 단축키 기준점이 사라졌다. 건축 페이지를 스크롤하고 섹션 하나를 접은 뒤
+        //     화면 크기를 바꾸면, 같은 페이지·같은 스크롤·같은 섹션 상태로 새 크기에 맞춰져야 한다. 크기는 되돌린다.
+        CASES.add(new Case("settings.survives_resize", 206,
+            () -> {
+                resizeResult = "FAIL not run";
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    resizeWas = new int[]{scr.width, scr.height};
+                    scr.modals().openSettingsModal(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD);
+                }
+            },
+            () -> {
+                var modal = openSettings();
+                if (modal == null) { resizeResult = "FAIL no settings modal open"; return; }
+                modal.restoreDetailScroll(80);
+                var open = dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AccordionSection.expandedByTitle();
+                resizeCollapsed = open.entrySet().stream().filter(java.util.Map.Entry::getValue).map(java.util.Map.Entry::getKey)
+                    .findFirst().orElse(null);
+                if (resizeCollapsed != null) {
+                    dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AccordionSection.restoreExpanded(
+                        java.util.Map.of(resizeCollapsed, false));
+                }
+                resizeModalBefore = modal;
+            },
+            () -> {
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.resize(MC, resizeWas[0] - 40, resizeWas[1] - 20);
+            },
+            () -> {
+                var modal = openSettings();
+                String out;
+                if (modal == null) {
+                    out = "FAIL the settings modal closed on resize";
+                } else {
+                    int page = settingsPage(modal);
+                    double scrolled = modal.detailScrollOffset();
+                    Boolean sectionOpen = resizeCollapsed == null ? null
+                        : dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.settings.AccordionSection.expandedByTitle().get(resizeCollapsed);
+                    boolean ok = modal == resizeModalBefore
+                        && page == dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD
+                        && scrolled > 0 && (resizeCollapsed == null || Boolean.FALSE.equals(sectionOpen));
+                    out = (ok ? "PASS " : "FAIL ") + "after a resize the settings stayed on page " + page + " (building "
+                        + dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal.CAT_BUILD + "), same modal "
+                        + (modal == resizeModalBefore) + ", scrolled " + Math.round(scrolled) + ", section '" + resizeCollapsed
+                        + "' open=" + sectionOpen;
+                }
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) {
+                    scr.resize(MC, resizeWas[0], resizeWas[1]);
+                    scr.modals().closeSettingsModal();
+                }
+                return out;
+            }, 0));
+
+        // 창 크기 변경(모든 모달) — 모달 배경과 카드는 열 때의 창 크기로 고정돼, 연 채로 창 크기가 바뀌면 배경이 창을
+        //     다 덮지 못하거나(그 밖의 클릭이 아래 UI 로 샜다) 카드가 창보다 컸다. GUI 배율을 바꿔 진짜 크기 변경을
+        //     일으키면, 열려 있던 내보내기 모달의 배경이 새 창 크기가 되고 카드가 그 안에 들어와야 한다(같은 모달).
+        CASES.add(new Case("ui.modals_follow_resize", 207,
+            () -> {
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().openExportModal();
+            },
+            () -> {
+                modalOverlayBefore = exportOverlay();
+                var opt = MC.options.getGuiScale();
+                modalScaleWas = opt.getValue();
+                double now = MC.getWindow().getScaleFactor();
+                opt.setValue(now > 1 ? 1 : 2);
+                MC.onResolutionChanged();
+            },
+            () -> {
+                var overlay = exportOverlay();
+                int sw = MC.getWindow().getScaledWidth(), sh = MC.getWindow().getScaledHeight();
+                String out;
+                if (overlay == null || overlay.parent() == null) {
+                    out = "FAIL the export modal closed on resize";
+                } else {
+                    var card = overlay.children().isEmpty() ? null : overlay.children().get(0);
+                    int cw = card == null ? -1 : card.width(), ch = card == null ? -1 : card.height();
+                    boolean ok = overlay == modalOverlayBefore && overlay.width() == sw && overlay.height() == sh
+                        && cw > 0 && cw <= sw && ch <= sh;
+                    out = (ok ? "PASS " : "FAIL ") + "after the GUI scale changed the window to " + sw + "x" + sh
+                        + ", the open export modal's backdrop is " + overlay.width() + "x" + overlay.height()
+                        + " and its card " + cw + "x" + ch + " (same modal " + (overlay == modalOverlayBefore) + ")";
+                }
+                MC.options.getGuiScale().setValue(modalScaleWas);
+                MC.onResolutionChanged();
+                if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) scr.modals().closeExportModal();
+                return out;
+            }, 0));
+    }
+}

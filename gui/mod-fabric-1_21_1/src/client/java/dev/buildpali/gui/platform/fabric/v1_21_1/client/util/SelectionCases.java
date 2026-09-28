@@ -1,0 +1,631 @@
+package dev.buildpali.gui.platform.fabric.v1_21_1.client.util;
+
+import dev.buildpali.gui.integration.GuiEditorPackets;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliOwoMainScreen;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.math.BlockPos;
+import java.util.List;
+import dev.buildpali.gui.integration.SelectionCommandHelper;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.EditorCameraManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.gizmo.SelectionGrabHandler;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.input.ViewportRaycastManager;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.EditorState;
+import dev.buildpali.gui.platform.fabric.v1_21_1.client.state.SelectionShapeStore;
+import net.minecraft.item.Items;
+import net.minecraft.util.math.Vec3d;
+
+import static dev.buildpali.gui.platform.fabric.v1_21_1.client.util.EditorInteractionTestHarness.*;
+
+/**
+ * Editor harness cases: Selections, the selection gizmo, the editor camera and the viewport cursor ray.
+ * <p>Cases are defined here and run in {@link EditorInteractionTestHarness#RUN_ORDER}; order matters (an
+ * undo reaches two steps past its own edits, and some cases consume what the one before left).</p>
+ */
+final class SelectionCases {
+
+    private SelectionCases() {}
+
+    static void add(List<Case> CASES) {
+        // 3) 선택영역 set (박스셀렉트 → 영역 op)
+        CASES.add(new Case("selection.set", 3,
+            () -> selRegion(3, 1, 7),  // 8^3 = 512
+            () -> GuiEditorPackets.op("set", "stone"),
+            () -> {
+                int stone = countOf(MC, 3, "minecraft:stone");
+                return (stone >= 400) ? "PASS stone=" + stone : "FAIL stone=" + stone + " (expected >=400)";
+            }, 1));
+
+        // 4) 선택영역 walls
+        CASES.add(new Case("selection.walls", 4,
+            () -> { selRegion(4, 1, 7); GuiEditorPackets.op("set", "dirt"); },
+            () -> GuiEditorPackets.op("walls", "stone"),
+            () -> {
+                int stone = countOf(MC, 4, "minecraft:stone");
+                int dirt = countOf(MC, 4, "minecraft:dirt");
+                return (stone >= 100 && dirt > 0)
+                    ? "PASS stone=" + stone + " dirt=" + dirt
+                    : "FAIL stone=" + stone + " dirt=" + dirt;
+            }, 2));
+
+        // 6) 선택영역 stack
+        CASES.add(new Case("selection.stack", 6,
+            () -> { selRegion(6, 1, 3); GuiEditorPackets.op("set", "stone"); }, // 4^3
+            () -> GuiEditorPackets.op("stack", 2, "up"),
+            () -> {
+                int stone = countOf(MC, 6, "minecraft:stone");
+                return (stone >= 120) ? "PASS stone=" + stone : "FAIL stone=" + stone + " (expected >=120, 3x64)";
+            }, 2));
+
+        // 7) 선택영역 move
+        CASES.add(new Case("selection.move", 7,
+            () -> { selRegion(7, 1, 3); GuiEditorPackets.op("set", "stone"); },
+            () -> GuiEditorPackets.op("move", 4, "up"),
+            () -> {
+                // 원위치(하단)는 비고, 위로 4칸 이동한 자리에 존재
+                BlockPos origin = regionMin(7).add(2, 2, 2);
+                BlockPos moved = origin.add(0, 4, 0);
+                boolean originAir = MC.world != null && MC.world.getBlockState(origin).isAir();
+                boolean movedSolid = MC.world != null && !MC.world.getBlockState(moved).isAir();
+                return (originAir && movedSolid)
+                    ? "PASS moved up 4 (origin cleared)"
+                    : "FAIL originAir=" + originAir + " movedSolid=" + movedSolid;
+            }, 2));
+
+        // 9b) 선택영역 expand — 방향 인자가 실린 sel op 검증 (op() dir 수정 확인)
+        CASES.add(new Case("selection.expand", 11,
+            () -> { selRegion(11, 1, 3); GuiEditorPackets.op("set", "stone"); }, // 4^3 = 64
+            () -> { GuiEditorPackets.op("expand", 3, "up"); GuiEditorPackets.op("set", "dirt"); },
+            () -> {
+                int dirt = countOf(MC, 11, "minecraft:dirt");
+                // 4 x (4+3) x 4 = 112
+                return (dirt >= 100) ? "PASS dirt=" + dirt + " (expanded +3 up)"
+                                     : "FAIL dirt=" + dirt + " (expected >=100)";
+            }, 3));
+
+        // 9c) 선택영역 clone — 원본은 그대로, 오프셋 위치에 사본만 추가되는지 확인
+        CASES.add(new Case("selection.clone", 12,
+            () -> { selRegion(12, 1, 3); GuiEditorPackets.op("set", "stone"); }, // 4^3 = 64, x[1..4]
+            () -> GuiEditorPackets.op("clone", 3, "east"),                       // copy to x[4..7]
+            () -> {
+                int stone = countOf(MC, 12, "minecraft:stone");
+                // 원본 64 + 사본 64 - 겹치는 x=4 평면 16 = 112. 원본이 지워지지 않았는지가 핵심.
+                return (stone >= 100) ? "PASS stone=" + stone + " (source kept + clone placed)"
+                                      : "FAIL stone=" + stone + " (expected >=100)";
+            }, 2));
+
+        // 9l) 제자리 회전 기즈모 — 4x1x2 금블록 막대를 90° 돌리면 2x1x4 로 바뀌어야 한다.
+        //     금블록을 쓰는 이유: 먼 영역은 자연 지형(돌)과 겹칠 수 있어 돌 개수로는 판정이 오염된다.
+        //     rotate_sel/flip_sel 은 워크큐가 아니라 서버 스레드에서 바로 실행되므로
+        //     같은 틱의 selectPos 뒤에 보내도 경쟁이 없다.
+        CASES.add(new Case("gizmo.rotate_inplace", 26,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(26).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(26).add(4, 1, 2));   // x 4칸, z 2칸
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> GuiEditorPackets.op("rotate_sel", 90),
+            () -> {
+                int gold = countOf(MC, 26, "minecraft:gold_block");
+                // 중심 고정: 새 발자국은 x 2..3, z 0..3 (영역 상대좌표).
+                boolean oldEndGone = !isBlock(regionMin(26).add(4, 1, 1), "minecraft:gold_block");
+                boolean newEndThere = isBlock(regionMin(26).add(2, 1, 0), "minecraft:gold_block");
+                if (gold != 8) return "FAIL gold=" + gold + " (expected 8 conserved)";
+                return (oldEndGone && newEndThere)
+                    ? "PASS 4x2 -> 2x4 about centre, 8 blocks conserved"
+                    : "FAIL oldEndGone=" + oldEndGone + " newEndThere=" + newEndThere;
+            }, 2));
+
+        // 9m) 제자리 반전 기즈모 — 6칸 선택의 왼쪽 2칸에만 금블록 → X 반전 후 오른쪽 2칸으로.
+        CASES.add(new Case("gizmo.flip_inplace", 27,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(27).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(27).add(2, 1, 1));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                // 선택을 6칸으로 넓힌 뒤 반전 (둘 다 서버 스레드에서 순서대로 처리됨)
+                GuiEditorPackets.selectPos(1, regionMin(27).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(27).add(6, 1, 1));
+                GuiEditorPackets.op("flip_sel", 1, "x");
+            },
+            () -> {
+                int gold = countOf(MC, 27, "minecraft:gold_block");
+                boolean leftGone = !isBlock(regionMin(27).add(1, 1, 1), "minecraft:gold_block");
+                boolean rightThere = isBlock(regionMin(27).add(6, 1, 1), "minecraft:gold_block");
+                if (gold != 2) return "FAIL gold=" + gold + " (expected 2 conserved)";
+                return (leftGone && rightThere)
+                    ? "PASS mirrored across X within the selection"
+                    : "FAIL leftGone=" + leftGone + " rightThere=" + rightThere;
+            }, 2));
+
+        // 9q) Extrude 바깥으로 — 3^3 금블록의 동쪽 면(9칸)을 2층 밀어내면 27 + 18 = 45.
+        CASES.add(new Case("gizmo.extrude_out", 31,
+            () -> { selRegion(31, 1, 2); GuiEditorPackets.op("set", "gold_block"); },   // x 1..3
+            () -> GuiEditorPackets.op("extrude_sel", 2, "east"),
+            () -> {
+                int gold = countOf(MC, 31, "minecraft:gold_block");
+                boolean reached = isBlock(regionMin(31).add(5, 2, 2), "minecraft:gold_block");
+                boolean stopped = !isBlock(regionMin(31).add(6, 2, 2), "minecraft:gold_block");
+                return (gold == 45 && reached && stopped)
+                    ? "PASS east face pushed out 2 layers (45 = 27 + 9x2)"
+                    : "FAIL gold=" + gold + " reached=" + reached + " stopped=" + stopped;
+            }, 2));
+
+        // 9r) Extrude 음수 = 안으로 깎기 — 윗면 1층(9칸)을 깎으면 27 - 9 = 18.
+        CASES.add(new Case("gizmo.extrude_carve", 32,
+            () -> { selRegion(32, 1, 2); GuiEditorPackets.op("set", "gold_block"); },   // y 1..3
+            () -> GuiEditorPackets.op("extrude_sel", -1, "up"),
+            () -> {
+                int gold = countOf(MC, 32, "minecraft:gold_block");
+                boolean topGone = !isBlock(regionMin(32).add(2, 3, 2), "minecraft:gold_block");
+                boolean belowKept = isBlock(regionMin(32).add(2, 2, 2), "minecraft:gold_block");
+                return (gold == 18 && topGone && belowKept)
+                    ? "PASS top layer carved (18 = 27 - 9)"
+                    : "FAIL gold=" + gold + " topGone=" + topGone + " belowKept=" + belowKept;
+            }, 2));
+
+        // 9s) 기즈모 축 드래그를 "음(-) 방향"으로 — 부호 버그 회귀 테스트.
+        //     예전 코드는 부호를 두 번 곱해 어느 쪽으로 끌든 +X 로 움직였다.
+        //     실제 SelectionGrabHandler 경로(호버 → 잡기 → 광선 투영 → 릴리스 → 패킷)를 그대로 탄다.
+        CASES.add(new Case("gizmo.drag_move_negative", 33,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(33).add(7, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(33).add(9, 3, 3));   // x 7..9
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                double[] b = selBounds();
+                if (b == null) { LOGGER.warn("[EditorTest] no client selection for drag"); return; }
+                double cx = (b[0] + b[3]) / 2, cy = (b[1] + b[4]) / 2, cz = (b[2] + b[5]) / 2;
+                double xLen = Math.max(1.2, (b[3] - b[0]) / 2 + 0.8);            // = detectNearestAxis
+                var handle = new Vec3d(cx + xLen, cy, cz);
+                var camera = new Vec3d(cx, cy, cz - 12);  // looking +Z
+                var st = EditorState.get();
+                String prevTool = st.builderTool;
+                st.builderTool = "move";
+                try {
+                    simulateHandleDrag(false, handle, new Vec3d(1, 0, 0), -4, camera);
+                } finally {
+                    st.builderTool = prevTool;
+                }
+            },
+            () -> {
+                // -4 → x 3..5. +4(버그) 였다면 x 11..13 으로 가서 아래 판정이 전부 뒤집힌다.
+                boolean movedWest = isBlock(regionMin(33).add(4, 2, 2), "minecraft:gold_block");
+                boolean vacated = !isBlock(regionMin(33).add(8, 2, 2), "minecraft:gold_block");
+                boolean notEast = !isBlock(regionMin(33).add(11, 2, 2), "minecraft:gold_block");
+                return (movedWest && vacated && notEast)
+                    ? "PASS dragged -4 on X moved the object west (sign-correct)"
+                    : "FAIL movedWest=" + movedWest + " vacated=" + vacated + " notEast=" + notEast;
+            }, 2));
+
+        // 9t) 기즈모 면 드래그 "안쪽" = 축소 — 예전엔 죽은 코드였던 contract 분기.
+        CASES.add(new Case("gizmo.drag_face_contract", 34,
+            () -> selRegion(34, 1, 3),                                           // 4^3 selection, no blocks
+            () -> {
+                double[] b = selBounds();
+                if (b == null) { LOGGER.warn("[EditorTest] no client selection for drag"); return; }
+                double my = (b[1] + b[4]) / 2, mz = (b[2] + b[5]) / 2;
+                var handle = new Vec3d(b[3], my, mz);      // X_MAX face centre
+                var camera = new Vec3d(b[3], my, mz - 12);
+                var st = EditorState.get();
+                String prevTool = st.builderTool;
+                st.builderTool = "";
+                try {
+                    simulateHandleDrag(true, handle, new Vec3d(1, 0, 0), -1, camera);
+                } finally {
+                    st.builderTool = prevTool;
+                }
+            },
+            () -> {
+                double[] b = selBounds();
+                if (b == null) return "FAIL no client selection";
+                int width = (int) Math.round(b[3] - b[0]);
+                // 4 → 3 이어야 한다. 예전 버그면 확장돼서 5.
+                return width == 3
+                    ? "PASS inward face drag contracted the selection (4 -> 3)"
+                    : "FAIL width=" + width + " (expected 3; 5 = the old expand-only bug)";
+            }, 1));
+
+        // 9u) 기즈모 면 드래그 + Extrude — 면 핸들을 밖으로 2칸 끌어 밀어내기.
+        CASES.add(new Case("gizmo.drag_extrude", 35,
+            () -> { selRegion(35, 1, 2); GuiEditorPackets.op("set", "gold_block"); },   // 3^3, x 1..3
+            () -> {
+                double[] b = selBounds();
+                if (b == null) { LOGGER.warn("[EditorTest] no client selection for drag"); return; }
+                double my = (b[1] + b[4]) / 2, mz = (b[2] + b[5]) / 2;
+                var handle = new Vec3d(b[3], my, mz);
+                var camera = new Vec3d(b[3], my, mz - 12);
+                var st = EditorState.get();
+                String prevTool = st.builderTool;
+                st.builderTool = "extrude";
+                try {
+                    simulateHandleDrag(true, handle, new Vec3d(1, 0, 0), 2, camera);
+                } finally {
+                    st.builderTool = prevTool;
+                }
+            },
+            () -> {
+                int gold = countOf(MC, 35, "minecraft:gold_block");
+                boolean reached = isBlock(regionMin(35).add(5, 2, 2), "minecraft:gold_block");
+                return (gold == 45 && reached)
+                    ? "PASS dragging the face out 2 extruded it (45 = 27 + 9x2)"
+                    : "FAIL gold=" + gold + " reached=" + reached;
+            }, 2));
+
+        // 자유 에디터 카메라(F4) — 켜면 "활성화" 안내가 떴지만 GUI 믹스인 설정이 등록조차 안 돼
+        //     실제 화면 카메라는 그대로였다. 켜고 15칸 위로 날린 뒤: 화면 카메라가 따라가고,
+        //     플레이어 몸은 제자리여야 한다.
+        CASES.add(new Case("camera.editor_cam_moves_view", 80,
+            () -> {},
+            () -> {
+                camPlayerStart = MC.player.getPos();
+                camSpeedWas = EditorState.get().flightSpeed;
+                EditorState.get().flightSpeed = 1.0;   // the saved speed drifts with the scroll cases before this
+                EditorCameraManager.enable(MC);
+                EditorCameraManager
+                        .moveFlight(false, false, false, false, true, false, false, 1.0f);   // straight up
+                camWait = 0;
+            },
+            () -> { },
+            () -> {   // one push flies far on an idle client and 1.4 blocks on a busy one: keep pushing until it is up
+                double climbed = MC.gameRenderer.getCamera().getPos().y - MC.player.getEyePos().y;
+                if (climbed > 5) return true;
+                EditorCameraManager.moveFlight(false, false, false, false, true, false, false, 1.0f);
+                return ++camWait > 200;
+            },
+            () -> {
+                var cam = MC.gameRenderer.getCamera().getPos();
+                var want = EditorCameraManager.getInterpolatedPos(1f);
+                double rise = cam.y - MC.player.getEyePos().y;
+                double playerMoved = MC.player.getPos().distanceTo(camPlayerStart);
+                EditorCameraManager.disable(MC);
+                EditorState.get().flightSpeed = camSpeedWas;
+                boolean follows = cam.distanceTo(want) < 0.5 && rise > 5;
+                return (follows && playerMoved < 0.5)
+                    ? "PASS the free camera flew " + String.format("%.1f", rise) + " blocks up and the view went with it; the player stayed"
+                    : "FAIL camera " + cam + " editor camera " + want + " rise=" + String.format("%.1f", rise)
+                        + " playerMoved=" + String.format("%.2f", playerMoved) + " (rise 0 = the camera mixin is not applied)";
+            }, 0));
+
+        // 마법 선택 — 클릭한 블록과 이어진 같은 블록만. 금 5칸짜리 ㄱ자(상자 3x3 중 4칸은 빈칸)를
+        //     고른 뒤 다이아로 채우면 5칸만 바뀌어야 한다. 예전 /bp sel fuzzy 는 이어진 블록을 찾고도
+        //     상자만 선택으로 남겨 9칸을 채웠다. 도구를 켜고 화면 클릭 경로로 누른다.
+        CASES.add(new Case("selection.magic_select_exact", 81,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(81).add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, regionMin(81).add(3, 1, 1));
+                GuiEditorPackets.op("set", "gold_block");                        // ——
+            },
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(81).add(3, 2, 1));
+                GuiEditorPackets.selectPos(2, regionMin(81).add(3, 3, 1));
+                GuiEditorPackets.op("set", "gold_block");                        //   |  → an L of 5
+                teleportLooking(regionMin(81).add(2, 3, -5), 0f, 15f);            // facing the L, for the screenshot
+            },
+            () -> {
+                // the deselect button first: the camera now faces the old selection, and a click on
+                // its gizmo handle would (rightly) grab the gizmo instead of reaching the tool
+                SelectionCommandHelper.sendClearSelectionCommand();
+                EditorState.get().activateMagicSelectTool();
+                BlockPos r = regionMin(81);
+                ViewportRaycastManager.setTestRay(
+                        new Vec3d(r.getX() + 1.5, r.getY() + 10, r.getZ() + 1.5),
+                        new Vec3d(0, -1, 0));          // top of the L's end, +(1,1,1)
+                try {
+                    double cx = MC.currentScreen.width / 2.0, cy = MC.currentScreen.height / 2.0;
+                    MC.currentScreen.mouseClicked(cx, cy, 0);
+                    MC.currentScreen.mouseReleased(cx, cy, 0);
+                } finally {
+                    ViewportRaycastManager.setTestRay(null, null);
+                }
+                GuiEditorPackets.op("set", "diamond_block");                      // after the select packet
+            },
+            () -> isBlock(regionMin(81).add(3, 3, 1), "minecraft:gold_block"),
+            () -> {
+                screenshot("editor-test-magic.png");
+                EditorState.get().deactivateActiveTool();
+                int diamond = countOf(MC, 81, "minecraft:diamond_block");
+                int gold = countOf(MC, 81, "minecraft:gold_block");
+                boolean gapsEmpty = MC.world.getBlockState(regionMin(81).add(1, 2, 1)).isAir()
+                        && MC.world.getBlockState(regionMin(81).add(2, 3, 1)).isAir();
+                // the viewport shows the selected blocks, not their box
+                int shape = SelectionShapeStore.size();
+                boolean shapeRight = shape == 5
+                        && SelectionShapeStore.contains(regionMin(81).add(3, 3, 1))
+                        && !SelectionShapeStore.contains(regionMin(81).add(1, 2, 1));
+                return (diamond == 5 && gold == 0 && gapsEmpty && shapeRight)
+                    ? "PASS magic select took exactly the 5 connected gold blocks (the viewport shows those 5);"
+                        + " the 4 empty cells of their box stayed empty"
+                    : "FAIL diamond=" + diamond + " gold=" + gold + " gapsEmpty=" + gapsEmpty + " clientShape=" + shape
+                        + " (9 diamond = the box was selected, not the blocks)";
+            }, 3));
+
+        // 자유 카메라 'T' — 카메라 자리로 플레이어를 옮기는 키가 없는 /bp tp 를 채팅에 보냈다.
+        //     이제 teleport 패킷(서버가 플레이어의 /tp 로 실행): 카메라를 띄우고 T, 서버 쪽 플레이어가
+        //     카메라 칸에 있어야 한다. 끝나면 제자리로.
+        CASES.add(new Case("camera.t_teleports_player", 87,
+            () -> {},
+            () -> {
+                camPlayerStart = MC.player.getPos();
+                onServer(server -> {
+                    ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
+                    if (sp != null) { sp.getAbilities().flying = true; sp.sendAbilitiesUpdate(); }
+                    return true;
+                }, false);
+                EditorCameraManager.enable(MC);
+                EditorCameraManager
+                        .moveFlight(false, false, false, false, true, false, false, 1.0f);   // up
+            },
+            () -> {
+                var cam = EditorCameraManager.getInterpolatedPos(1f);
+                camTpTarget = new Vec3d(Math.floor(cam.x) + 0.5, Math.floor(cam.y), Math.floor(cam.z) + 0.5);
+                EditorCameraManager.teleportPlayerToCamera(MC);
+            },
+            () -> {
+                Vec3d got = onServer(server -> {
+                    ServerPlayerEntity sp = server.getPlayerManager().getPlayer(MC.player.getUuid());
+                    return sp == null ? Vec3d.ZERO : sp.getPos();
+                }, Vec3d.ZERO);
+                EditorCameraManager.disable(MC);
+                double off = got.distanceTo(camTpTarget);
+                double rose = camTpTarget.y - camPlayerStart.y;
+                teleportLooking(BlockPos.ofFloored(camPlayerStart), 0f, 0f);   // back where it stood
+                return (off < 0.6 && rose > 3)
+                    ? "PASS T moved the player " + String.format(java.util.Locale.ROOT, "%.1f", rose) + " blocks up to the free camera"
+                    : "FAIL player at " + got + " camera spot " + camTpTarget + " (off " + String.format(java.util.Locale.ROOT, "%.2f", off)
+                        + "; unmoved = the teleport never ran)";
+            }, 0));
+
+        // 올가미 — /bp sel lasso 는 점을 모으고 "다각형 안에만 적용" 이라 했지만 어떤 편집도 그 점을
+        //     읽지 않았다. 이제 올가미가 선택 영역이 된다: 세 점 삼각형을 금으로 채우면 대각선까지의
+        //     45칸만 금이고, 삼각형 밖 모서리는 비어 있다.
+        CASES.add(new Case("selection.lasso_triangle", 93,
+            () -> {},
+            () -> {
+                BlockPos r = regionMin(93);
+                GuiEditorPackets.lasso(java.util.List.of(r.add(1, 1, 1), r.add(9, 1, 1), r.add(1, 1, 9)), r.getY() + 1, r.getY() + 1);
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                BlockPos r = regionMin(93);
+                int gold = 0;
+                for (int x = 0; x < REGION; x++) for (int z = 0; z < REGION; z++) {
+                    if (serverHas(r.add(x, 1, z), "minecraft:gold_block")) gold++;
+                }
+                boolean corners = serverHas(r.add(1, 1, 1), "minecraft:gold_block") && serverHas(r.add(9, 1, 1), "minecraft:gold_block")
+                        && serverHas(r.add(1, 1, 9), "minecraft:gold_block");
+                boolean diagonal = serverHas(r.add(5, 1, 5), "minecraft:gold_block");
+                boolean outside = !serverHas(r.add(8, 1, 8), "minecraft:gold_block");
+                return (gold == 45 && corners && diagonal && outside)
+                    ? "PASS the lasso triangle was the selection: 45 blocks up to the diagonal, the corner past it untouched"
+                    : "FAIL gold=" + gold + " (want 45) corners=" + corners + " diagonal=" + diagonal + " outsideEmpty=" + outside
+                        + " (81 = the box was filled: the lasso never reached the edit)";
+            }, 1));
+
+        // 선택 거르기 — Axiom 의 Filter Selection. 돌 바닥 3x3 에 흙 두 칸, 그 위 공기까지 고른 뒤
+        //     "흙만" 으로 거르고 금으로 채우면 흙 두 칸만 금이 된다.
+        CASES.add(new Case("selection.filter_mask", 94,
+            () -> {
+                BlockPos r = regionMin(94);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(3, 1, 3));
+                GuiEditorPackets.op("set", "stone");
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(1, 1, 1));
+                GuiEditorPackets.op("set", "dirt");
+                GuiEditorPackets.selectPos(1, r.add(3, 1, 2));
+                GuiEditorPackets.selectPos(2, r.add(3, 1, 2));
+                GuiEditorPackets.op("set", "dirt");
+            },
+            () -> {
+                BlockPos r = regionMin(94);
+                GuiEditorPackets.selectPos(1, r.add(1, 1, 1));
+                GuiEditorPackets.selectPos(2, r.add(3, 2, 3));
+                GuiEditorPackets.selFilter("dirt");
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                BlockPos r = regionMin(94);
+                int gold = 0, stone = 0, air = 0;
+                for (int x = 1; x <= 3; x++) for (int z = 1; z <= 3; z++) {
+                    if (serverHas(r.add(x, 1, z), "minecraft:gold_block")) gold++;
+                    if (serverHas(r.add(x, 1, z), "minecraft:stone")) stone++;
+                    if (serverHas(r.add(x, 2, z), "minecraft:air")) air++;
+                }
+                boolean onDirt = serverHas(r.add(1, 1, 1), "minecraft:gold_block") && serverHas(r.add(3, 1, 2), "minecraft:gold_block");
+                return (gold == 2 && onDirt && stone == 7 && air == 9)
+                    ? "PASS filtered to the two dirt blocks: only they turned gold; stone and the air above untouched"
+                    : "FAIL gold=" + gold + " onDirt=" + onDirt + " stone=" + stone + " (want 7) airAbove=" + air + " (want 9)";
+            }, 4));
+
+        // 붓 선택 — Axiom 의 Freehand Select. 돌 바닥 위를 두 번 찍어(첫 번째는 새로, 두 번째는 더하기)
+        //     고른 뒤 금으로 채우면 두 구 안의 돌만 금이 되고, 위의 공기와 구 밖의 돌은 그대로다.
+        CASES.add(new Case("selection.freehand_paint", 100,
+            () -> {
+                GuiEditorPackets.selectPos(1, regionMin(100).add(0, 1, 0));
+                GuiEditorPackets.selectPos(2, regionMin(100).add(11, 1, 11));
+                GuiEditorPackets.op("set", "stone");
+            },
+            () -> {
+                BlockPos r = regionMin(100);
+                GuiEditorPackets.selPaint(r.add(3, 1, 3), 2, true);
+                GuiEditorPackets.selPaint(r.add(8, 1, 8), 2, false);
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                BlockPos r = regionMin(100);
+                int gold = 0, want = 0, air = 0;
+                for (int x = 0; x < REGION; x++) for (int z = 0; z < REGION; z++) {
+                    int d1 = (x - 3) * (x - 3) + (z - 3) * (z - 3), d2 = (x - 8) * (x - 8) + (z - 8) * (z - 8);
+                    boolean inside = d1 <= 4 || d2 <= 4;
+                    if (inside) want++;
+                    if (serverHas(r.add(x, 1, z), "minecraft:gold_block")) {
+                        if (inside) gold++; else gold -= 1000;          // a stray gold block fails it
+                    }
+                    if (serverHas(r.add(x, 2, z), "minecraft:air")) air++;
+                }
+                return (gold == want && air == REGION * REGION)
+                    ? "PASS two dabs of the selection brush selected exactly the " + want + " stone blocks under them"
+                    : "FAIL gold=" + gold + " (want " + want + "; negative = gold outside the dabs) airAbove=" + air;
+            }, 2));
+
+        // WorldEdit 의 //trim — 12³ 선택 안에 블록 셋(돌, 금, 돌)이 흩어져 있으면 sel trim 은 선택을
+        //     셋을 감싸는 가장 작은 상자(2,3,4)~(7,5,9)로 줄이고, sel trim gold_block 은 금 한 칸으로 줄인다.
+        CASES.add(new Case("sel.trim_to_blocks", 129,
+            () -> {
+                BlockPos r = regionMin(129);
+                for (Object[] b : new Object[][]{{r.add(2, 3, 4), "stone"}, {r.add(5, 4, 6), "gold_block"}, {r.add(7, 5, 9), "stone"}}) {
+                    GuiEditorPackets.selectPos(1, (BlockPos) b[0]);
+                    GuiEditorPackets.selectPos(2, (BlockPos) b[0]);
+                    GuiEditorPackets.op("set", (String) b[1]);
+                }
+            },
+            () -> {
+                BlockPos r = regionMin(129);
+                runCommand("sel pos1 " + xyz(r).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(r.add(11, 11, 11)).replace(',', ' '));
+                runCommand("sel trim");
+            },
+            () -> {
+                trimFirst = selBounds();
+                runCommand("sel trim minecraft:gold_block");
+            },
+            () -> {
+                BlockPos r = regionMin(129);
+                double[] second = selBounds();
+                double[] wantFirst = {r.getX() + 2, r.getY() + 3, r.getZ() + 4, r.getX() + 8, r.getY() + 6, r.getZ() + 10};
+                double[] wantSecond = {r.getX() + 5, r.getY() + 4, r.getZ() + 6, r.getX() + 6, r.getY() + 5, r.getZ() + 7};
+                boolean first = java.util.Arrays.equals(trimFirst, wantFirst);
+                boolean gold = java.util.Arrays.equals(second, wantSecond);
+                return (first && gold)
+                    ? "PASS sel trim shrank 12³ to the 6×3×6 box around the three blocks; trim gold_block to the one gold block"
+                    : "FAIL trim " + java.util.Arrays.toString(trimFirst) + " want " + java.util.Arrays.toString(wantFirst)
+                        + " / gold " + java.util.Arrays.toString(second) + " want " + java.util.Arrays.toString(wantSecond);
+            }, 3));
+
+        // WorldEdit 의 //toggleeditwand 와 /we report — 지팡이를 끄면 나무 도끼 우클릭이 pos2 를 안 바꾸고, 다시
+        //     켜면 바꾼다. sys report 는 게임 폴더 buildpali/reports 에 보고서를 쓴다.
+        CASES.add(new Case("sel.toggleeditwand_report", 141,
+            () -> {
+                wandStep = -1;
+                GuiEditorPackets.selectPos(1, regionMin(141).add(5, 1, 5));
+                GuiEditorPackets.selectPos(2, regionMin(141).add(5, 1, 5));
+                GuiEditorPackets.op("set", "gold_block");
+            },
+            () -> {
+                reportsBefore = reportCount();
+                runRaw("item replace entity @s weapon.mainhand with minecraft:wooden_axe");
+                teleportLooking(regionMin(141).add(5, 3, 2), 0f, 45f);
+                runCommand("sel pos2 " + xyz(regionMin(141).add(1, 1, 1)).replace(',', ' '));
+                runCommand("sel toggleeditwand");
+                runCommand("sys report");
+            },
+            () -> {},
+            () -> {
+                BlockPos gold = regionMin(141).add(5, 1, 5);
+                if (wandStep < 0) {
+                    if (!(serverHas(gold, "minecraft:gold_block") && playerNear(gold, 4.5)
+                        && MC.player.getMainHandStack().isOf(Items.WOODEN_AXE))) return false;
+                    wandStep = 0;
+                }
+                switch (wandStep++) {
+                    case 0 -> rightClickBlock(gold);                       // wand off: pos2 stays
+                    case 12 -> { wandPos2Off = MC.player == null ? null : EditorState.get().selectionPos2;
+                                 runCommand("sel toggleeditwand"); }
+                    case 24 -> rightClickBlock(gold);                      // wand on: pos2 = the gold
+                    default -> {}
+                }
+                return wandStep > 36;
+            },
+            () -> {
+                BlockPos r = regionMin(141);
+                BlockPos now = EditorState.get().selectionPos2;
+                boolean offKept = r.add(1, 1, 1).equals(wandPos2Off);
+                boolean onSet = r.add(5, 1, 5).equals(now);
+                String report = newestReport();
+                boolean reported = reportCount() > reportsBefore && report.contains("== You") && report.contains("placement:");
+                runRaw("item replace entity @s weapon.mainhand with minecraft:air");
+                return (offKept && onSet && reported)
+                    ? "PASS wand off: right click left pos2 alone; on again: pos2 = the clicked block; sys report wrote a report"
+                    : "FAIL pos2 with the wand off " + wandPos2Off + " (want " + r.add(1, 1, 1) + "), on " + now + ", report " + reported;
+            }, 1));
+
+        // 9u') 다중 선택 — 떨어진 두 상자를 union 한 뒤 채우기. 두 상자만 채워져야 한다(16).
+        //      바운딩 박스(6x2x2=24)로 채워지면 사이 공간까지 채운 것.
+        CASES.add(new Case("selection.union_fills_only_boxes", 60,
+            () -> {
+                runCommand("sel pos1 " + xyz(regionMin(60).add(1, 1, 1)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(regionMin(60).add(2, 2, 2)).replace(',', ' '));
+                runCommand("sel store harness_box_a");
+            },
+            () -> {
+                runCommand("sel pos1 " + xyz(regionMin(60).add(5, 1, 1)).replace(',', ' '));
+                runCommand("sel pos2 " + xyz(regionMin(60).add(6, 2, 2)).replace(',', ' '));
+                runCommand("sel union");
+                GuiEditorPackets.op("set", "gold_block");               // packet: after the commands
+            },
+            () -> {
+                int gold = countOf(MC, 60, "minecraft:gold_block");
+                boolean gapEmpty = !isBlock(regionMin(60).add(3, 1, 1), "minecraft:gold_block")
+                        && !isBlock(regionMin(60).add(4, 2, 2), "minecraft:gold_block");
+                runCommand("sel clearregions");
+                return (gold == 16 && gapEmpty)
+                    ? "PASS union of two boxes filled just the boxes (16), not the gap"
+                    : "FAIL gold=" + gold + " gapEmpty=" + gapEmpty + " (24 = filled the bounding box)";
+            }, 1));
+
+        // 미리 생성 — 편집이 한 번도 생성된 적 없는 땅을 만나면 그 자리에서 청크를 만들며 느려진다. /bp util pregen 은
+        //     선택 영역의 청크를 청크 작업 스레드에 미리 맡기고, 청크가 생기는 즉시 티켓을 놓는다(월드를 붙잡지 않으니
+        //     곧 언로드된다 — 그래서 "지금 로드되어 있나"로는 확인할 수 없다). 매 실행마다 다른 먼 자리(아무도 가 본 적
+        //     없는 리전)를 골라 돌리면, 명령 전에는 없던 리전 파일이 디스크에 생겨야 한다.
+        // 커서 광선 — 고스트 미리보기가 커서보다 조금 왼쪽 위에 그려졌다(사용자 보고 09-28). 광선이 (1) GUI 좌표를
+        //     int 로 잘라 늘 왼쪽 위로 최대 한 칸(배율 3~4 에서 3~4 픽셀) 밀렸고, (2) 설정 FOV 를 써서 줌·동적 FOV 로
+        //     실제 그려진 FOV 와 달랐다. 진짜 마우스 이벤트로 커서를 소수 GUI 좌표에 두고(줌 1.4 배) 한 프레임 뒤,
+        //     광선을 그 프레임이 실제로 쓴 투영 행렬로 화면에 되돌리면 커서 위에 떨어져야 한다. 같은 자리에서 예전
+        //     방식 광선은 눈에 띄게 어긋나야 한다(이 검사가 그 버그를 잡는다는 대조군).
+        CASES.add(new Case("viewport.cursor_ray_on_cursor", 209,
+            () -> {
+                ViewportRaycastManager.setTestRay(null, null);
+                rayZoomWas = dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.getFovMultiplier();
+                // -PeditorTestFlag=rayNoZoom: at zoom 1, what the report was about (the flying FOV and the truncation only)
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.setFovMultiplier(
+                    Boolean.getBoolean("buildpali.editorTest.rayNoZoom") ? 1f : 1.4f);
+            },
+            () -> {
+                if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return;
+                var vb = scr.getViewportBounds();
+                double s = (double) MC.getWindow().getWidth() / scr.width;
+                // lower right of the viewport, 0.7 of a GUI unit past a whole unit: both old errors pull up-left here
+                double px = Math.floor(vb.x + vb.width * 0.8) * s + 0.7 * s, py = Math.floor(vb.y + vb.height * 0.8) * s + 0.7 * s;
+                try {
+                    var m = net.minecraft.client.Mouse.class.getDeclaredMethod("onCursorPos", long.class, double.class, double.class);
+                    m.setAccessible(true);
+                    m.invoke(MC.mouse, MC.getWindow().getHandle(), px, py);
+                } catch (ReflectiveOperationException e) {
+                    throw new RuntimeException(e);
+                }
+                rayFramesAt = worldFrames;
+            },
+            () -> {},
+            () -> worldFrames >= rayFramesAt + 3,
+            () -> {
+                double gx = MC.mouse.getX() * MC.getWindow().getScaledWidth() / MC.getWindow().getWidth();
+                double gy = MC.mouse.getY() * MC.getWindow().getScaledHeight() / MC.getWindow().getHeight();
+                Vec3d ray = ViewportRaycastManager.getCurrentRayDirection();
+                String out;
+                if (ray == null || !ViewportRaycastManager.isCursorInViewport()) {
+                    out = "FAIL no cursor ray (inViewport=" + ViewportRaycastManager.isCursorInViewport() + ")";
+                } else {
+                    double[] now = onScreen(ray), old = onScreen(oldCursorRay(gx, gy));
+                    double err = Math.hypot(now[0] - gx, now[1] - gy), oldErr = Math.hypot(old[0] - gx, old[1] - gy);
+                    boolean ok = err < 0.3 && (oldErr > 1.0 || Boolean.getBoolean("buildpali.editorTest.rayNoZoom"));
+                    out = (ok ? "PASS " : "FAIL ") + String.format(java.util.Locale.ROOT,
+                        "cursor at (%.2f, %.2f) GUI, zoom %.1f: the ray lands %.2f units off (old way %.2f off, at %.1f, %.1f)",
+                        gx, gy, dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.getFovMultiplier(), err, oldErr, old[0], old[1]);
+                }
+                dev.buildpali.gui.platform.fabric.v1_21_1.client.camera.CameraOffsetHelper.setFovMultiplier(rayZoomWas);
+                return out;
+            }, 0));
+    }
+}
