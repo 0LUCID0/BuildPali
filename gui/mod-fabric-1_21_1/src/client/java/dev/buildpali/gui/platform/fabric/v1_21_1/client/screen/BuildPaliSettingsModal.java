@@ -239,6 +239,11 @@ public final class BuildPaliSettingsModal {
     private io.wispforest.owo.ui.container.ScrollContainer<?> detailScroll;
 
     /** How far the page is scrolled, or 0. */
+    /** The page shown, one of the {@code CAT_*} constants. */
+    public int selectedCategory() {
+        return selectedCategory;
+    }
+
     public double detailScrollOffset() {
         try {
             var f = io.wispforest.owo.ui.container.ScrollContainer.class.getDeclaredField("scrollOffset");

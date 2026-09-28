@@ -1115,15 +1115,12 @@ public final class EditorInteractionTestHarness {
         } catch (Throwable t) {
             sb.append("owo?").append(t.getClass().getSimpleName());
         }
-        try {
-            var f = BuildPaliOwoMainScreen.class
-                    .getDeclaredField("allTabManagers");
-            f.setAccessible(true);
-            Object[] managers = (Object[]) f.get(MC.currentScreen);
+        if (MC.currentScreen instanceof BuildPaliOwoMainScreen scr) try {
+            TabManager[] managers = scr.getAllTabManagers();
             sb.append(" legacy[");
-            if (managers != null) for (Object m : managers) {
+            if (managers != null) for (TabManager m : managers) {
                 if (m == null) continue;
-                var panel = ((TabManager) m).getActivePanel();
+                var panel = m.getActivePanel();
                 if (panel != null && panel.isMouseOver(x, y)) {
                     sb.append(panel.panelType).append('@').append(panel.x).append(',').append(panel.y)
                       .append(' ').append(panel.width).append('x').append(panel.height).append(';');
@@ -1466,26 +1463,11 @@ public final class EditorInteractionTestHarness {
     /** The settings modal open on the editor screen, or null. */
     private static dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal openSettings() {
         if (!(MC.currentScreen instanceof BuildPaliOwoMainScreen scr)) return null;
-        try {
-            var cf = BuildPaliOwoMainScreen.class.getDeclaredField("modalCoordinator");
-            cf.setAccessible(true);
-            Object coord = cf.get(scr);
-            var mf = coord.getClass().getDeclaredField("settingsModal");
-            mf.setAccessible(true);
-            return (dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal) mf.get(coord);
-        } catch (ReflectiveOperationException e) {
-            return null;
-        }
+        return scr.getModalCoordinator().getSettingsModal();
     }
 
-    private static int settingsPage(Object modal) {
-        try {
-            var f = modal.getClass().getDeclaredField("selectedCategory");
-            f.setAccessible(true);
-            return f.getInt(modal);
-        } catch (ReflectiveOperationException e) {
-            return -1;
-        }
+    private static int settingsPage(dev.buildpali.gui.platform.fabric.v1_21_1.client.screen.BuildPaliSettingsModal modal) {
+        return modal == null ? -1 : modal.selectedCategory();
     }
 
     private static Object modalOverlayBefore;

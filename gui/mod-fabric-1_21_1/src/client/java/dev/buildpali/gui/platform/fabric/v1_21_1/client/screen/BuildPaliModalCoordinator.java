@@ -140,6 +140,11 @@ public class BuildPaliModalCoordinator {
         return settingsModal != null;
     }
 
+    /** The open settings modal, or null. */
+    public BuildPaliSettingsModal getSettingsModal() {
+        return settingsModal;
+    }
+
     // ── Openers that close other modals first ──
 
     public void openPatternModal(BuildPaliOwoMainScreen mainScreen, FlowLayout rootComponent) {
