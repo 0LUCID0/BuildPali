@@ -692,9 +692,10 @@ public final class EditorInteractionTestHarness {
                 // leftovers and saw "0 changed"). Clear them first; a region used earlier this run is left alone
                 // (edit.section_fill_undo takes what edit.section_fill leaves).
                 if (USED_REGIONS.add(c.region())) {
+                    LEFTOVER_KINDS.clear();
                     int cleared = clearLeftovers(client, c.region());
                     if (cleared > 0) {
-                        LOGGER.warn("[EditorTest]   {}: cleared {} blocks an earlier run left in region {}", c.name(), cleared, c.region());
+                        LOGGER.warn("[EditorTest]   {}: cleared {} blocks an earlier run left in region {}: {}", c.name(), cleared, c.region(), LEFTOVER_KINDS);
                         waitTicks = 10;   // let the client see it before the snapshot
                         return;
                     }
@@ -783,6 +784,9 @@ public final class EditorInteractionTestHarness {
     /** Regions a case has run in during this run. */
     static final java.util.Set<Integer> USED_REGIONS = new java.util.HashSet<>();
 
+    /** What the last clearLeftovers found (block@y offset -> count), for its log line. */
+    static final java.util.Map<String, Integer> LEFTOVER_KINDS = new java.util.TreeMap<>();
+
     /** Sets every non-air cell of a region to air on the server (no drops, no neighbour updates); how many there were. */
     static int clearLeftovers(MinecraftClient client, int idx) {
         BlockPos min = regionMin(idx);
@@ -795,6 +799,7 @@ public final class EditorInteractionTestHarness {
                     for (int z = 0; z < REGION; z++) {
                         p.set(min.getX() + x, min.getY() + y, min.getZ() + z);
                         if (!w.getBlockState(p).isAir()) {
+                            LEFTOVER_KINDS.merge(net.minecraft.registry.Registries.BLOCK.getId(w.getBlockState(p).getBlock()).getPath() + "@y" + y, 1, Integer::sum);
                             w.setBlockState(p, Blocks.AIR.getDefaultState(),
                                 net.minecraft.block.Block.NOTIFY_LISTENERS | net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.SKIP_DROPS);
                             n++;
@@ -918,14 +923,55 @@ public final class EditorInteractionTestHarness {
     static int auditIndex = 0;
     static final List<String> AUDIT_RESULTS = new ArrayList<>();
 
+    static int auditWait = 0;
+    /** How far around the audit's spot its commands can reach (radius-4 fills, a 64-block paste, radius-5 brushes). */
+    static final int AUDIT_CLEAR = 16;
+
+    /** Where the command audit runs: in the lane, 48 blocks west of the case grid, clear of every region. */
+    static BlockPos auditSpot() {
+        return anchor.add(-48, 0, REGION);
+    }
+
+    /** Sets every non-air cell in a box to air on the server (no drops, no neighbour updates); how many there were. */
+    static int clearBox(BlockPos min, BlockPos max) {
+        return onServer(sv -> {
+            var w = sv.getOverworld();
+            int n = 0;
+            for (BlockPos p : BlockPos.iterate(min, max)) {
+                if (!w.getBlockState(p).isAir()) {
+                    w.setBlockState(p, Blocks.AIR.getDefaultState(),
+                        net.minecraft.block.Block.NOTIFY_LISTENERS | net.minecraft.block.Block.FORCE_STATE | net.minecraft.block.Block.SKIP_DROPS);
+                    n++;
+                }
+            }
+            return n;
+        }, 0);
+    }
+
     static void runCommandAudit(MinecraftClient client) {
-        if (auditIndex == 0) {
+        if (auditIndex == 0 && auditWait == 0) {
             LOGGER.info("[EditorTest] === command audit: {} commands ===", AUDIT_COMMANDS.length);
-            // give the audit a valid selection so selection-dependent commands
-            // fail for the right reason (missing impl) rather than missing input
-            selRegion(21, 1, 3);
+            // The audit's commands edit where the player stands and in the selection, and nothing undoes them. It ran
+            // wherever the last case left the player (tools.sculpt_mode, region 203: util fillr/replacenear left ~256
+            // blocks there) with its selection in region 21 (schem.browser_delete's: 16 more), and the next run on
+            // the lane started with them. It now runs at its own spot beside the grid, cleared when it is done.
+            BlockPos spot = auditSpot();
+            teleportTo(spot.add(2, 6, 2));
+            // a valid selection, so selection-dependent commands fail for the right reason (missing impl), not input
+            runCommand("sel pos1 " + xyz(spot.add(1, 1, 1)).replace(',', ' '));
+            runCommand("sel pos2 " + xyz(spot.add(3, 3, 3)).replace(',', ' '));
+            auditWait = 1;
+            waitTicks = 40;   // the spot's chunks load before the first command
+            return;
         }
         if (auditIndex >= AUDIT_COMMANDS.length) {
+            // the last commands' jobs finish before the spot is cleared
+            if (++auditWait < 40 || (bpJobs() > 0 && auditWait < 400)) {
+                waitTicks = 1;
+                return;
+            }
+            int cleared = clearBox(auditSpot().add(-AUDIT_CLEAR, -AUDIT_CLEAR, -AUDIT_CLEAR), auditSpot().add(AUDIT_CLEAR, AUDIT_CLEAR, AUDIT_CLEAR));
+            LOGGER.info("[EditorTest] command audit done: cleared {} blocks its commands left at its spot", cleared);
             phase = Phase.REPORT;
             return;
         }
