@@ -5,7 +5,7 @@ This module provides the integrated IDE-style editor client for BuildPali, built
 ## Architecture & Design Principles
 
 Following the project-wide **SOLID / Single Responsibility Principle (SRP)** and **Level 3 Clean Architecture**:
-- **Strict Size Guardrail**: Every class is kept under **500 lines** (target range: 150 ~ 300 lines).
+- **Split by reason to change, not by line count**: a class is split when it has more than one reason to change. Size is a review signal (typical 100–300 lines; past ~500, check for mixed responsibilities), not a cap — a cohesive algorithm may stay longer. No pure forwarding layers: if most of a class's methods are one-line delegations, callers should reach the owner directly (see [docs/STRUCTURE.md](../../docs/STRUCTURE.md), rule 4).
 - **View - Presenter / Controller Separation**: UI rendering components (`AiChatView`, `SelectionGrabHandler`) delegate events, data binding, and packet generation to dedicated controllers (`AiChatInputController`, `SelectionGrabDragController`).
 - **Zero-Allocation Render Loop**: Raycasting and viewport overlays reuse mutable positions (`BlockPos.Mutable`), cached static unit vectors, and primitive calculations to minimize GC allocation.
 - **Dedicated Sub-Managers**: The main window (`BuildPaliOwoMainScreen`) delegates rendering, input routing, modal management, layout building, and lifecycle teardown to dedicated sub-managers.
